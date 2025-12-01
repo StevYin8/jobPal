@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 我的</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: 75px;
+        }
+        
+        .ios-status-bar {
+            display: none;
+        }
+        
+        .page-header {
+            background-color: white;
+            padding: 16px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .header-right {
+            position: absolute;
+            right: 16px;
+            top: 16px;
+            color: #007AFF;
+            font-size: 16px;
+        }
+        
+        .user-profile {
+            background: white;
+            padding: 20px 16px;
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #E1F0FF;
+            color: #007AFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 600;
+            margin-right: 16px;
+            border: 2px solid #C7E2FF;
+        }
+        
+        .user-info {
+            flex: 1;
+        }
+        
+        .user-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .user-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .profile-stats {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stat-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .upgrade-banner {
+            background: linear-gradient(135deg, #0080FF, #004DC7);
+            margin: 0 16px 12px;
+            padding: 16px;
+            border-radius: 12px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .upgrade-info {
+            flex: 1;
+        }
+        
+        .upgrade-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .upgrade-desc {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .upgrade-button {
+            background: white;
+            color: #0066CC;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin: 16px 16px 12px;
+        }
+        
+        .menu-group {
+            background: white;
+            border-radius: 12px;
+            margin: 0 16px 16px;
+            overflow: hidden;
+        }
+        
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            position: relative;
+        }
+        
+        .menu-item:not(:last-child) {
+            border-bottom: 1px solid #F0F0F0;
+        }
+        
+        .menu-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .menu-icon.blue {
+            background: #007AFF;
+        }
+        
+        .menu-icon.green {
+            background: #34C759;
+        }
+        
+        .menu-icon.orange {
+            background: #FF9500;
+        }
+        
+        .menu-icon.purple {
+            background: #AF52DE;
+        }
+        
+        .menu-icon.red {
+            background: #FF3B30;
+        }
+        
+        .menu-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+        }
+        
+        .menu-arrow {
+            color: #C7C7CC;
+        }
+        
+        .menu-badge {
+            background: #FF3B30;
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 8px;
+        }
+        
+        .footer-text {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin: 20px 0;
+        }
+        
+        .ios-tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            height: 60px;
+            padding: 5px 0;
+            border-top: 1px solid #e8e8e8;
+            z-index: 1000;
+        }
+        
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 12px;
+            width: 25%;
+        }
+        
+        .tab-item i {
+            font-size: 22px;
+            margin-bottom: 4px;
+            color: #999;
+        }
+        
+        .tab-item.active {
+            color: #007AFF;
+        }
+        
+        .tab-item.active i {
+            color: #007AFF;
+        }
+    </style>
+</head>
+<body>
+    <!-- iOS 状态栏 -->
+    <!-- 移除状态栏
+    <div class="ios-status-bar">
+        <div class="status-left">14:30</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    -->
+
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <div class="header-title">我的</div>
+        <div class="header-right"><i class="fas fa-cog"></i></div>
+    </div>
+
+    <!-- 用户信息 -->
+    <div class="user-profile">
+        <div class="avatar">L</div>
+        <div class="user-info">
+            <div class="user-name">李明</div>
+            <div class="user-title">前端工程师</div>
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <div class="stat-value">32</div>
+                    <div class="stat-label">总投递</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">24</div>
+                    <div class="stat-label">面试</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">5</div>
+                    <div class="stat-label">Offer</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 会员升级横幅 -->
+    <div class="upgrade-banner">
+        <div class="upgrade-info">
+            <div class="upgrade-title">升级至 JobPal Pro</div>
+            <div class="upgrade-desc">解锁高级分析和AI求职助手</div>
+        </div>
+        <div class="upgrade-button">立即升级</div>
+    </div>
+
+    <!-- 我的求职功能 -->
+    <div class="section-title">求职助手</div>
+    <div class="menu-group">
+        <div class="menu-item">
+            <div class="menu-icon blue">
+                <i class="fas fa-file-alt"></i>
+            </div>
+            <div class="menu-text">我的简历</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon green">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="menu-text">面试备忘录</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon orange">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <div class="menu-text">技能认证</div>
+            <div class="menu-badge">NEW</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 应用设置 -->
+    <div class="section-title">应用设置</div>
+    <div class="menu-group">
+        <div class="menu-item">
+            <div class="menu-icon purple">
+                <i class="fas fa-bell"></i>
+            </div>
+            <div class="menu-text">提醒设置</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon blue">
+                <i class="fas fa-cloud"></i>
+            </div>
+            <div class="menu-text">数据备份</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon red">
+                <i class="fas fa-unlock-alt"></i>
+            </div>
+            <div class="menu-text">隐私设置</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 支持与反馈 -->
+    <div class="section-title">支持与反馈</div>
+    <div class="menu-group">
+        <div class="menu-item">
+            <div class="menu-icon blue">
+                <i class="fas fa-info-circle"></i>
+            </div>
+            <div class="menu-text">关于我们</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon orange">
+                <i class="fas fa-star"></i>
+            </div>
+            <div class="menu-text">应用评分</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+        <div class="menu-item">
+            <div class="menu-icon green">
+                <i class="fas fa-headset"></i>
+            </div>
+            <div class="menu-text">联系客服</div>
+            <div class="menu-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-text">JobPal 求职记 v1.0.0</div>
+
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="my_profile.html" class="tab-item active">
+            <i class="fas fa-user" style="color: #007AFF;"></i>
+            <span>我的</span>
+        </a>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 菜单项点击事件
+        const menuItems = document.querySelectorAll('.menu-item');
+        
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                // 这里可以根据点击的菜单项执行相应的操作
+                console.log('菜单项点击:', this.querySelector('.menu-text').textContent);
+            });
+        });
+        
+        // 设置按钮点击事件
+        const settingsButton = document.querySelector('.header-right');
+        
+        settingsButton.addEventListener('click', function() {
+            console.log('打开设置页面');
+        });
+        
+        // 会员升级按钮点击事件
+        const upgradeButton = document.querySelector('.upgrade-button');
+        
+        upgradeButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            console.log('升级会员');
+        });
+        
+        // 头像点击事件
+        const avatar = document.querySelector('.avatar');
+        
+        avatar.addEventListener('click', function() {
+            console.log('修改个人信息');
+        });
+    });
+    </script>
+</body>
+</html> 

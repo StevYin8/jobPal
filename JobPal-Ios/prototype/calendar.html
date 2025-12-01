@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 日历</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="calendar-page">
+    <!-- 内容区域 -->
+    <div class="content-area calendar-minimal">
+        <!-- 日期选择器 -->
+        <div class="date-selector centered-date-selector" id="dateSelector">
+            <div class="month-year-selector">
+                <button class="month-arrow"><i class="fas fa-chevron-left"></i></button>
+                <div class="current-date">
+                    <span class="date-text">2023年9月</span>
+                </div>
+                <button class="month-arrow"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+        
+        <div class="calendar-scroll-container" id="calendarContainer">
+            <!-- 星期标题 -->
+            <div class="week-days modern compact-week">
+                <div class="week-day">日</div>
+                <div class="week-day">一</div>
+                <div class="week-day">二</div>
+                <div class="week-day">三</div>
+                <div class="week-day">四</div>
+                <div class="week-day">五</div>
+                <div class="week-day">六</div>
+            </div>
+            
+            <!-- 日历天数 -->
+            <div class="modern-calendar calendar-compact" id="calendarGrid">
+                <!-- 第一行 - 包含本月第一天 -->
+                <div class="calendar-day previous-month rounded-day">
+                    <span class="day-number">27</span>
+                </div>
+                <div class="calendar-day previous-month rounded-day">
+                    <span class="day-number">28</span>
+                </div>
+                <div class="calendar-day previous-month rounded-day">
+                    <span class="day-number">29</span>
+                </div>
+                <div class="calendar-day previous-month rounded-day">
+                    <span class="day-number">30</span>
+                </div>
+                <div class="calendar-day previous-month rounded-day">
+                    <span class="day-number">31</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="1">
+                    <span class="day-number">1</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="2">
+                    <span class="day-number">2</span>
+                </div>
+                
+                <!-- 第二行 -->
+                <div class="calendar-day rounded-day" data-date="3">
+                    <span class="day-number">3</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="4">
+                    <span class="day-number">4</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="5">
+                    <span class="day-number">5</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="6">
+                    <span class="day-number">6</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="7">
+                    <span class="day-number">7</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="8">
+                    <span class="day-number">8</span>
+                </div>
+                <div class="calendar-day highlight rounded-day" data-date="9">
+                    <span class="day-number">9</span>
+                    <div class="event-preview"></div>
+                </div>
+                
+                <!-- 第三行 -->
+                <div class="calendar-day highlight rounded-day" data-date="10">
+                    <span class="day-number">10</span>
+                    <div class="event-preview"></div>
+                </div>
+                <div class="calendar-day rounded-day" data-date="11">
+                    <span class="day-number">11</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="12">
+                    <span class="day-number">12</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="13">
+                    <span class="day-number">13</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="14">
+                    <span class="day-number">14</span>
+                </div>
+                <div class="calendar-day highlight rounded-day" data-date="15">
+                    <span class="day-number">15</span>
+                    <div class="event-preview"></div>
+                </div>
+                <div class="calendar-day rounded-day" data-date="16">
+                    <span class="day-number">16</span>
+                </div>
+                
+                <!-- 第四行 -->
+                <div class="calendar-day rounded-day" data-date="17">
+                    <span class="day-number">17</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="18">
+                    <span class="day-number">18</span>
+                </div>
+                <div class="calendar-day highlight selected rounded-day" data-date="19">
+                    <span class="day-number">19</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="20">
+                    <span class="day-number">20</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="21">
+                    <span class="day-number">21</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="22">
+                    <span class="day-number">22</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="23">
+                    <span class="day-number">23</span>
+                </div>
+                
+                <!-- 第五行 - 包含本月最后一天 -->
+                <div class="calendar-day rounded-day" data-date="24">
+                    <span class="day-number">24</span>
+                </div>
+                <div class="calendar-day highlight rounded-day" data-date="25">
+                    <span class="day-number">25</span>
+                    <div class="event-preview"></div>
+                </div>
+                <div class="calendar-day rounded-day" data-date="26">
+                    <span class="day-number">26</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="27">
+                    <span class="day-number">27</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="28">
+                    <span class="day-number">28</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="29">
+                    <span class="day-number">29</span>
+                </div>
+                <div class="calendar-day rounded-day" data-date="30">
+                    <span class="day-number">30</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 即将到来的面试 -->
+        <div class="upcoming-section" id="upcomingSection">
+            <h3 id="sectionTitle">今日面试</h3>
+            
+            <!-- 今日无面试提示 -->
+            <div class="no-events-container" id="noEventsContainer">
+                <div class="no-events-message">
+                    <i class="far fa-calendar-check" style="font-size: 32px; color: #007AFF; margin-bottom: 12px;"></i>
+                    <p style="font-size: 16px; color: #666; text-align: center; margin: 0;">今日无面试安排</p>
+                    <p style="font-size: 14px; color: #999; text-align: center; margin-top: 8px;">您可以点击右下角的"+"按钮添加面试</p>
+                </div>
+            </div>
+            
+            <!-- 9日面试 -->
+            <div class="event-item-container" data-date="9" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">9</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">华为 - 初试</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 11:00 - 12:00
+                        </div>
+                        <div class="event-location">
+                            <i class="fas fa-map-marker-alt"></i> 华为园区，现场面试
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 10日面试 -->
+            <div class="event-item-container" data-date="10" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">10</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">字节跳动 - 技术面试</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 14:00 - 15:00
+                        </div>
+                        <div class="event-location">
+                            <i class="fas fa-map-marker-alt"></i> Zoom线上面试
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 15日面试 -->
+            <div class="event-item-container" data-date="15" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">15</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">腾讯 - HR面试</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 10:30 - 11:30
+                        </div>
+                        <div class="event-location">
+                            <i class="fas fa-map-marker-alt"></i> 腾讯大厦，现场面试
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 18日面试 -->
+            <div class="event-item-container" data-date="18" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">18</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">阿里巴巴 - 技术终面</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 16:30 - 17:30
+                        </div>
+                        <div class="event-location warning">
+                            <i class="fas fa-exclamation-triangle"></i> 30分钟后开始
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 19日面试 -->
+            <div class="event-item-container" data-date="19" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">19</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">小米 - 技术面试</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 13:30 - 14:30
+                        </div>
+                        <div class="event-location">
+                            <i class="fas fa-map-marker-alt"></i> 小米科技园，现场面试
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 25日面试 -->
+            <div class="event-item-container" data-date="25" style="display: none;">
+                <div class="event-item modern">
+                    <div class="event-date">
+                        <div class="event-day">25</div>
+                        <div class="event-month">9月</div>
+                    </div>
+                    <div class="event-content">
+                        <div class="event-title">百度 - 笔试截止日</div>
+                        <div class="event-time">
+                            <i class="far fa-clock"></i> 23:59
+                        </div>
+                        <div class="event-location warning">
+                            <i class="fas fa-exclamation-triangle"></i> 截止日期，请提前完成
+                        </div>
+                    </div>
+                    <div class="event-reminder active">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加面试按钮 -->
+    <a href="add_interview.html" class="floating-add-button">
+        <i class="fas fa-plus"></i>
+        <span class="add-text">面试</span>
+    </a>
+    
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item active">
+            <i class="fas fa-calendar-alt"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="my_profile.html" class="tab-item">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </a>
+    </div>
+
+    <style>
+    .calendar-scroll-container.minimized {
+        max-height: 60px;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+
+    .calendar-scroll-container.minimized .modern-calendar {
+        transform: scale(0.8);
+        transform-origin: top center;
+    }
+
+    .calendar-scroll-container {
+        max-height: 400px;
+        transition: max-height 0.3s ease;
+    }
+
+    .upcoming-section {
+        transition: transform 0.3s ease;
+        padding-bottom: 70px; /* 为底部导航栏留出空间 */
+    }
+
+    .event-item-container {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.3s ease;
+    }
+
+    .event-item-container.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .no-events-container {
+        padding: 40px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background-color: white;
+        border-radius: 12px;
+        margin: 16px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        animation: fadeIn 0.5s ease;
+    }
+    
+    .no-events-message {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* 底部导航栏样式 */
+    .ios-tab-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        display: flex;
+        height: 65px;
+        padding-bottom: 10px;
+        border-top: 1px solid #e8e8e8;
+        z-index: 1000;
+    }
+    
+    .tab-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        font-size: 12px;
+        width: 25%;
+    }
+    
+    .tab-item i {
+        font-size: 22px;
+        margin-bottom: 5px;
+        color: #999;
+    }
+    
+    .tab-item.active {
+        color: #007AFF;
+    }
+    
+    .tab-item.active i {
+        color: #007AFF;
+    }
+    
+    /* 浮动按钮样式 */
+    .floating-add-button {
+        position: fixed;
+        right: 20px;
+        bottom: 85px;
+        width: 120px;
+        height: 50px;
+        border-radius: 25px;
+        background: #0088FF;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(0, 136, 255, 0.4);
+        z-index: 1001;
+        font-size: 18px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .floating-add-button .add-text {
+        margin-left: 8px;
+        font-weight: 500;
+    }
+    
+    .floating-add-button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 15px rgba(0, 136, 255, 0.5);
+    }
+    
+    /* 当前选中的日期样式 */
+    .calendar-day.selected {
+        background-color: #007AFF;
+        color: white;
+        font-weight: bold;
+    }
+    
+    .calendar-day.selected .day-number {
+        color: white;
+    }
+    
+    /* 今日标题样式 */
+    #sectionTitle {
+        font-size: 24px;
+        font-weight: bold;
+        margin: 20px 16px 10px;
+        color: #333;
+    }
+    </style>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 日历天数点击事件
+        const days = document.querySelectorAll('.calendar-day[data-date]');
+        const eventContainers = document.querySelectorAll('.event-item-container');
+        const noEventsContainer = document.getElementById('noEventsContainer');
+        
+        days.forEach(day => {
+            day.addEventListener('click', function() {
+                // 移除旧的选中状态
+                days.forEach(d => d.classList.remove('selected'));
+                // 添加新的选中状态
+                this.classList.add('selected');
+                
+                // 获取选中的日期
+                const selectedDate = this.getAttribute('data-date');
+                
+                // 隐藏所有事件容器
+                eventContainers.forEach(container => {
+                    container.style.display = 'none';
+                });
+                
+                // 显示选中日期的事件
+                const selectedContainer = document.querySelector(`.event-item-container[data-date="${selectedDate}"]`);
+                if (selectedContainer) {
+                    selectedContainer.style.display = 'block';
+                    noEventsContainer.style.display = 'none';
+                } else {
+                    // 如果选中日期没有事件，显示"无面试"提示
+                    noEventsContainer.style.display = 'flex';
+                }
+            });
+        });
+        
+        // 提醒铃铛点击事件
+        const reminderButtons = document.querySelectorAll('.event-reminder');
+        
+        reminderButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.stopPropagation();
+                this.classList.toggle('active');
+                const eventTitle = this.closest('.event-item').querySelector('.event-title').textContent;
+                
+                if (this.classList.contains('active')) {
+                    console.log('已开启提醒:', eventTitle);
+                } else {
+                    console.log('已关闭提醒:', eventTitle);
+                }
+            });
+        });
+        
+        // 事件项目点击事件
+        const eventItems = document.querySelectorAll('.event-item');
+        
+        eventItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const eventTitle = this.querySelector('.event-title').textContent;
+                console.log('打开事件详情:', eventTitle);
+                // 这里可以添加跳转到事件详情页的逻辑
+            });
+        });
+        
+        // 月份选择器点击事件
+        const dateSelector = document.querySelector('.current-date');
+        
+        dateSelector.addEventListener('click', function() {
+            console.log('打开月份/年份选择器');
+            // 这里可以添加打开月份选择器的逻辑
+        });
+
+        const calendarContainer = document.getElementById('calendarContainer');
+        const upcomingSection = document.getElementById('upcomingSection');
+        const sectionTitle = document.getElementById('sectionTitle');
+        const calendarGrid = document.getElementById('calendarGrid');
+        let lastScrollTop = 0;
+        let isMinimized = false;
+        
+        // 监听滚动事件
+        upcomingSection.addEventListener('scroll', function(e) {
+            const scrollTop = upcomingSection.scrollTop;
+            const scrollDirection = scrollTop > lastScrollTop ? 'down' : 'up';
+            
+            // 当向上滚动超过阈值时
+            if (scrollTop > 50 && !isMinimized) {
+                calendarContainer.classList.add('minimized');
+                sectionTitle.textContent = '即将到来的面试';
+                isMinimized = true;
+                showAllUpcomingInterviews();
+            }
+            
+            // 当向下滚动回到顶部时
+            if (scrollTop < 50 && isMinimized) {
+                calendarContainer.classList.remove('minimized');
+                sectionTitle.textContent = '今日面试';
+                isMinimized = false;
+                showTodayInterviews();
+            }
+            
+            // 更新日历选中日期
+            updateCalendarSelection();
+            
+            lastScrollTop = scrollTop;
+        });
+        
+        function showAllUpcomingInterviews() {
+            const allEvents = document.querySelectorAll('.event-item-container');
+            let hasAnyEvents = false;
+            
+            allEvents.forEach((event, index) => {
+                event.style.display = 'block';
+                hasAnyEvents = true;
+            });
+            
+            // 如果没有任何面试，显示"无面试"提示
+            if (!hasAnyEvents) {
+                noEventsContainer.style.display = 'flex';
+            } else {
+                noEventsContainer.style.display = 'none';
+            }
+        }
+        
+        function showTodayInterviews() {
+            const today = 19; // 根据参考图片，当前选中的是19号
+            const allEvents = document.querySelectorAll('.event-item-container');
+            let hasEventsToday = false;
+            
+            allEvents.forEach(event => {
+                const eventDate = parseInt(event.getAttribute('data-date'));
+                if (eventDate === today) {
+                    event.style.display = 'block';
+                    hasEventsToday = true;
+                } else {
+                    event.style.display = 'none';
+                }
+            });
+            
+            // 如果今天没有面试，显示"无面试"提示
+            if (!hasEventsToday) {
+                noEventsContainer.style.display = 'flex';
+            } else {
+                noEventsContainer.style.display = 'none';
+            }
+        }
+        
+        function updateCalendarSelection() {
+            // 根据参考图片，当前选中的是19号
+            const today = 19;
+            
+            // 更新日历选中状态
+            const days = document.querySelectorAll('.calendar-day[data-date]');
+            days.forEach(day => {
+                if (day.getAttribute('data-date') == today) {
+                    day.classList.add('selected');
+                    
+                    // 计算并滚动到对应的日历行
+                    const weekRow = Math.floor((parseInt(today) - 1) / 7);
+                    const scrollTop = weekRow * 60; // 假设每行高度为60px
+                    calendarGrid.scrollTop = scrollTop;
+                }
+            });
+        }
+        
+        // 初始化显示
+        showTodayInterviews();
+    });
+    </script>
+</body>
+</html> 

@@ -1,0 +1,220 @@
+# JobPal AI Backend
+
+JobPal 后端服务，基于 Python FastAPI 构建，集成阿里云通义千问 AI 能力。
+
+## 功能特性
+
+- **简历优化** (`POST /api/ai/resume/optimize`): 优化用户简历内容
+- **JD 匹配分析** (`POST /api/ai/jd/match`): 分析简历与职位的匹配度
+- **JD 解析** (`POST /api/ai/jd/parse`): 解析职位描述为结构化数据
+- **面试信息解析** (`POST /api/ai/interview/parse`): 从面试通知中提取结构化信息
+
+## 技术栈
+
+- **语言**: Python 3.11+
+- **Web 框架**: FastAPI
+- **数据库**: MySQL 8.0 / PostgreSQL (通过 SQLAlchemy 支持)
+- **ORM**: SQLAlchemy + Alembic (数据库迁移)
+- **AI 模型**: 阿里云 DashScope (通义千问)
+
+## 快速开始
+
+### 1. 安装依赖
+
+```bash
+# 创建虚拟环境
+python3 -m venv venv
+source venv/bin/activate  # macOS/Linux
+# venv\Scripts\activate  # Windows
+
+# 安装依赖
+pip install -r requirements.txt
+```
+
+### 2. 配置环境变量
+
+```bash
+# 复制示例配置
+cp .env.example .env
+
+# 编辑 .env 文件，填入实际配置
+```
+
+必须配置的环境变量:
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `DB_URL` | 数据库连接字符串 | `mysql+pymysql://user:pass@localhost:3306/jobpal_ai` |
+| `DASHSCOPE_API_KEY` | 通义千问 API Key | `sk-xxxxxxxx` |
+
+可选配置:
+
+| 变量名 | 说明 | 默认值 |
+|--------|------|--------|
+| `AI_DAILY_CALL_LIMIT_FREE` | 免费用户每日 AI 调用次数限制 | `20` |
+| `AI_DAILY_TOKENS_LIMIT_FREE` | 免费用户每日 Token 限制 | `50000` |
+| `AI_MODEL_NAME` | 使用的 AI 模型 | `qwen-turbo` |
+| `LOG_LEVEL` | 日志级别 | `info` |
+| `ALLOW_ORIGINS` | CORS 允许的源 | `*` |
+
+### 3. 初始化数据库
+
+```bash
+# 方式一：使用 Alembic 迁移（推荐生产环境）
+alembic upgrade head
+
+# 方式二：直接创建表（开发环境）
+# 启动应用时会自动创建表
+```
+
+### 4. 运行服务
+
+```bash
+# 开发模式（支持热重载）
+python run.py
+
+# 或使用 uvicorn
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+服务启动后访问:
+- API 文档: http://localhost:8000/api/docs
+- ReDoc 文档: http://localhost:8000/api/redoc
+- 健康检查: http://localhost:8000/api/health
+
+## API 使用说明
+
+### 通用请求头
+
+所有 AI 接口需要携带以下 Header:
+
+```
+X-User-Id: <用户匿名ID，UUID格式>
+X-App-Version: <App版本号，可选>
+```
+
+### 统一响应格式
+
+成功响应:
+```json
+{
+  "success": true,
+  "data": { ... },
+  "error": null
+}
+```
+
+错误响应:
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "Daily AI usage limit reached",
+    "details": {}
+  }
+}
+```
+
+### 错误码
+
+| 错误码 | 说明 |
+|--------|------|
+| `MISSING_USER_ID` | 缺少 X-User-Id 请求头 |
+| `RATE_LIMIT_EXCEEDED` | 超出每日使用限额 |
+| `INVALID_INPUT` | 请求参数无效 |
+| `MODEL_ERROR` | AI 模型调用失败 |
+| `URL_FETCH_ERROR` | URL 内容获取失败 |
+| `INTERNAL_ERROR` | 服务器内部错误 |
+
+## 项目结构
+
+```
+JobPal-backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py              # FastAPI 应用入口
+│   ├── config.py            # 配置管理
+│   ├── database.py          # 数据库连接
+│   ├── models/              # 数据库模型
+│   │   ├── user.py          # 用户模型
+│   │   └── ai_usage.py      # AI 使用记录模型
+│   ├── schemas/             # Pydantic 模型
+│   │   ├── common.py        # 通用响应模型
+│   │   ├── resume.py        # 简历相关模型
+│   │   ├── jd.py            # JD 相关模型
+│   │   └── interview.py     # 面试相关模型
+│   ├── services/            # 业务服务
+│   │   ├── user_service.py  # 用户服务
+│   │   ├── rate_limiter.py  # 限流服务
+│   │   ├── ai_service.py    # AI 服务
+│   │   ├── prompts.py       # AI Prompt 模板
+│   │   └── url_fetcher.py   # URL 内容获取
+│   └── api/                 # API 路由
+│       ├── dependencies.py  # 依赖注入
+│       └── routes/          # 路由定义
+│           ├── health.py
+│           ├── resume.py
+│           ├── jd.py
+│           └── interview.py
+├── alembic/                 # 数据库迁移
+│   ├── env.py
+│   └── versions/
+├── alembic.ini
+├── requirements.txt
+├── .env.example
+├── run.py
+└── README.md
+```
+
+## 生产部署
+
+### 使用 Gunicorn + Uvicorn
+
+```bash
+gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
+```
+
+### Nginx 反向代理配置
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+### Docker 部署
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+## 获取通义千问 API Key
+
+1. 访问 [阿里云 DashScope 控制台](https://dashscope.console.aliyun.com/)
+2. 开通 DashScope 服务
+3. 创建 API Key
+4. 将 API Key 配置到 `.env` 文件中
+
+## License
+
+MIT

@@ -1,0 +1,207 @@
+二、iOS 客户端需求文档（JobPal 接入 AI 后端，Phase1 + Phase2）
+
+目标：在现有 JobPal iOS 应用中集成新的后端，使用通义千问能力实现 Phase1 和 Phase2。
+当前只使用匿名用户（无注册登录），所有后端调用通过 X-User-Id 识别用户。
+
+1. 全局约定
+
+1.1 匿名用户 ID 管理
+	•	启动 App 时检查 Keychain 中是否已有 JobPal_AnonymousUserID
+	•	若无：
+	•	生成新的 UUID().uuidString
+	•	写入 Keychain
+	•	全局单例 UserIdentityManager 提供：
+	•	var anonymousUserId: String（从 Keychain 读取）
+
+所有调用后端时，在 HTTP Header 中加入：
+	•	X-User-Id: <anonymousUserId>
+	•	（可选）X-App-Version: CFBundleShortVersionString
+
+1.2 后端地址
+	•	使用配置常量：
+	•	let baseURL = "https://<your-domain-or-ip>/api"
+	•	所有请求路径基于此，例如：
+	•	/ai/resume/optimize
+	•	/ai/jd/match
+	•	/ai/jd/parse
+	•	/ai/interview/parse
+
+1.3 网络层封装
+	•	新建 AIService / JobPalAIClient，负责：
+	•	构造 URLRequest
+	•	设置 Header（含 X-User-Id）
+	•	统一解析 success/data/error 结构
+	•	对错误 code RATE_LIMIT_EXCEEDED 等做统一处理（弹出友好提示）
+
+⸻
+
+2. Phase 1 - 简历优化 & JD 匹配（iOS 侧行为）
+
+2.1 简历优化 / 生成
+UI 入口建议：
+	•	在「简历管理」页面：
+	•	每份简历详情中增加一个按钮：「AI 优化简历」
+	•	也可以在简历编辑界面顶部放一个小按钮「用 AI 优化本简历」
+
+调用逻辑：
+	•	用户点击「AI 优化简历」：
+	1.	从本地获取该简历的完整纯文本（可以组合：个人简介 + 项目经历 + 技能）
+	2.	可选：让用户选择「是否针对某个目标岗位优化」（选中一个已存在的职位记录，拿到职位名称 + JD 文本）
+	3.	构造请求：
+
+POST /ai/resume/optimize
+{
+  "resume_text": "<本地简历文本>",
+  "target_job_title": "<可选职位名称>",
+  "target_jd_text": "<可选职位 JD 文本>",
+  "language": "zh",
+  "tone": "professional"
+}
+
+	•	收到响应后：
+	•	显示一个对比界面：
+	•	左边：原始简历片段
+	•	右边：AI 优化后的版本
+	•	用户可以：
+	•	「替换原文」某一段
+	•	或「复制」到剪贴板后，自行粘贴
+
+错误处理：
+	•	若返回 success = false 且 error.code = RATE_LIMIT_EXCEEDED：
+	•	弹窗提示：「今日 AI 使用次数已达上限，明天再试或开通 Pro（预留）。」
+	•	其他错误：简单提示「AI 服务暂时不可用，请稍后再试。」
+
+2.2 JD 匹配分析
+UI 入口：
+	•	在「职位详情」页面增加一个按钮：
+	•	文案类似：「查看简历匹配度」 / 「AI 分析是否值得投」
+
+调用逻辑：
+	1.	用户点击按钮时：
+	•	选择要使用的简历（若用户有多份简历）
+	•	获取所选简历文本
+	•	获取当前职位的 JD 文本（本地已有存储）
+	2.	调用：
+
+POST /ai/jd/match
+{
+  "resume_text": "<简历文本>",
+  "jd_text": "<JD 文本>",
+  "job_title": "<职位名称>",
+  "output_language": "zh"
+}
+
+	3.	将返回的：
+	•	score（0–100）
+	•	level（low/medium/high）
+	•	highlights / gaps / suggestions_for_resume / suggestions_for_decision
+渲染成一个结果弹窗或独立详情页。
+
+界面建议：
+	•	大号分数（例如 82/100）
+	•	简单标签（「匹配度高 / 一般 / 较低」）
+	•	三个小模块：
+	•	✅ 优势亮点
+	•	⚠️ 不足之处
+	•	✍ 简历优化建议（可点击跳转到简历编辑，并预填建议）
+
+⸻
+
+3. Phase 2 - JD 自动解析 & 面试信息解析（iOS 侧行为）
+
+3.1 JD 自动解析（从文本或链接）
+UI 入口：
+	•	在「新增职位」页面增加一个入口：
+	•	顶部按钮：「从 JD 文本/链接智能创建」
+	•	或新增一个 Tab：「AI 导入」
+
+交互流程（建议）：
+
+方案 A：从文本
+	1.	用户在弹框中粘贴 JD 文本（从 Boss 直聘、猎聘等复制的内容）
+	2.	点击「智能解析」按钮
+	3.	调用：
+
+POST /ai/jd/parse
+{
+  "jd_text": "<用户粘贴的 JD 文本>",
+  "jd_url": null,
+  "source": "boss_zhipin" 或 "other"
+}
+
+	4.	收到解析结果后：
+	•	直接跳转到「新增职位」表单
+	•	将 job_title/company_name/location/salary_range/... 等字段预填入
+	•	用户可手动修改后点击保存
+
+方案 B：从链接（可作为次要功能）
+	1.	用户从 Boss / 猎聘 / 智联复制职位链接
+	2.	在 JobPal 中粘贴链接并点击「智能解析」
+	3.	调用：
+
+POST /ai/jd/parse
+{
+  "jd_text": null,
+  "jd_url": "<URL>",
+  "source": "boss_zhipin"
+}
+
+	4.	若后端解析失败（如 error code INVALID_INPUT / PARSE_FAILED）：
+	•	提示用户：「当前链接无法自动识别，请改为复制 JD 文本。」
+
+3.2 面试信息解析（从邮件 / 消息文本）
+UI 入口：
+	•	在「新增面试记录」页面增加：
+	•	「从通知文本解析」按钮
+	•	或在「职位详情 > 面试记录」区域增加：
+	•	「粘贴面试通知，一键生成面试记录」
+
+交互流程：
+	1.	用户在邮件 / 微信 / 日历中复制一整段面试通知文字
+	2.	回到 JobPal，在输入框中粘贴文本
+	3.	调用：
+
+POST /ai/interview/parse
+{
+  "raw_text": "<粘贴的面试通知全文>",
+  "related_job_title": "<当前职位名称，可选>",
+  "related_company_name": "<当前公司名称，可选>",
+  "output_language": "zh"
+}
+
+	4.	收到结果后：
+	•	预填到本地「新增面试」表单：
+	•	轮次（round / round_number）
+	•	面试时间（start_time / end_time）
+	•	类型（online/onsite/phone）
+	•	地点 / 会议链接
+	•	联系人信息
+	•	用户可继续修改，确认保存
+
+注意事项：
+	•	iOS 端负责将 ISO8601 时间字符串解析成本地 Date / DateComponents
+	•	若返回 parsed_success = false 或缺失关键字段：
+	•	仍可填入部分字段，其余留空，让用户补全
+
+⸻
+
+4. 错误与限额处理（iOS 侧）
+	•	当后端返回 success = false：
+	•	若 error.code = RATE_LIMIT_EXCEEDED：
+	•	统一弹出「今日 AI 使用已达上限」的提示（文案可在多处复用）
+	•	其他错误：
+	•	显示通用「AI 服务暂不可用」提示，必要时展示 error.message
+	•	建议在设置页增加一个简单区域：
+	•	「AI 使用说明」
+	•	「免费版每日调用上限说明」
+
+⸻
+
+5. 后续扩展预留（Phase 3 用）
+
+当前 iOS 端只需完成：
+	•	正确携带 X-User-Id
+	•	正确解析 Phase1 & Phase2 的响应结构
+	•	不做用户登录/账号绑定
+
+未来 Phase3（面试准备包、模拟面、Offer 分析…）可以在这套基础上继续扩展 API 与 UI 按钮。

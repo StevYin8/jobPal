@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 原型展示</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .device {
+            width: 390px;
+            height: 844px;
+            margin: 30px;
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            position: relative;
+            /* background: #fff; */
+            border: 10px solid #000;
+            display: inline-block;
+        }
+        .device-content {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .device-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #333;
+        }
+        .grid-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header class="bg-white shadow py-4">
+        <div class="container mx-auto px-4">
+            <h1 class="text-2xl font-bold text-gray-800">JobPal 求职记 - 原型展示</h1>
+            <p class="text-gray-600">基于开发文档的高保真iOS原型设计</p>
+        </div>
+    </header>
+
+    <div class="grid-container">
+        <!-- 仪表盘页面 -->
+        <div>
+            <div class="device-title">仪表盘页面</div>
+            <div class="device">
+                <iframe src="dashboard.html" class="device-content"></iframe>
+            </div>
+        </div>
+
+        <!-- 日历页面 -->
+        <div>
+            <div class="device-title">日历页面</div>
+            <div class="device">
+                <iframe src="calendar.html" class="device-content"></iframe>
+            </div>
+        </div>
+
+        <!-- 数据分析页面 -->
+        <div>
+            <div class="device-title">数据分析页面</div>
+            <div class="device">
+                <iframe src="analytics.html" class="device-content"></iframe>
+            </div>
+        </div>
+
+        <!-- 我的页面 -->
+        <div>
+            <div class="device-title">我的页面</div>
+            <div class="device">
+                <iframe src="my_profile.html" class="device-content"></iframe>
+            </div>
+        </div>
+
+        <!-- 添加职位弹窗 -->
+        <div>
+            <div class="device-title">添加职位弹窗</div>
+            <div class="device">
+                <iframe src="add_job.html" class="device-content"></iframe>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

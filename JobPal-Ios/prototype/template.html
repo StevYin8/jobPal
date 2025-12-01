@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- iOS状态栏 -->
+    <div class="ios-status-bar">
+        <div class="status-left">9:41</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    
+    <!-- 页面导航栏 -->
+    <div class="ios-nav-bar">
+        <div class="nav-left"></div>
+        <div class="nav-title">页面标题</div>
+        <div class="nav-right"></div>
+    </div>
+    
+    <!-- 内容区域 -->
+    <div class="content-area">
+        <!-- 页面内容将在这里 -->
+    </div>
+    
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-chart-bar"></i>
+            <span>仪表盘</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="interviews.html" class="tab-item">
+            <i class="fas fa-file-alt"></i>
+            <span>记录</span>
+        </a>
+    </div>
+
+    <script>
+        // 根据当前页面设置活动选项卡
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentPage = window.location.pathname.split('/').pop();
+            const tabItems = document.querySelectorAll('.tab-item');
+            
+            tabItems.forEach(item => {
+                const href = item.getAttribute('href');
+                if (href === currentPage) {
+                    item.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

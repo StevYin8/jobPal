@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 首页</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .ios-status-bar {
+            display: none;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: 75px; /* 为底部标签栏留出空间 */
+            padding-top: 0; /* 如果有为状态栏预留的padding，也一并移除 */
+        }
+        
+        .search-container {
+            padding: 16px;
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: none;
+            background-color: #E5E5E5;
+            font-size: 15px;
+            color: #333;
+            box-sizing: border-box;
+        }
+        
+        .search-input::placeholder {
+            color: #666;
+        }
+        
+        .filter-tags {
+            display: flex;
+            padding: 0 16px 16px;
+            gap: 8px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+        }
+        
+        .filter-tags::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+        
+        .filter-tag {
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 14px;
+            background: #EEEEEE;
+            color: #333;
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .filter-tag.active {
+            background: #007AFF;
+            color: white;
+        }
+        
+        .job-card {
+            background: #E5E5E5;
+            border-radius: 12px;
+            margin: 0 16px 16px;
+            padding: 16px;
+            position: relative;
+        }
+        
+        .job-header {
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .company-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .position-name {
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .more-button {
+            position: absolute;
+            top: 0;
+            right: 0;
+            color: #333;
+            font-size: 20px;
+        }
+        
+        .progress-track {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            position: relative;
+        }
+        
+        .progress-line {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #BBBBBB;
+            z-index: 1;
+        }
+        
+        .progress-node {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #E0E0E0;
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .progress-node.completed {
+            background: #4CAF50;
+        }
+        
+        .progress-node.current {
+            background: #0088FF;
+        }
+        
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 4px;
+        }
+        
+        .progress-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .interview-list {
+            margin-top: 16px;
+        }
+        
+        .interview-item {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .interview-status-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4CAF50;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+        
+        .interview-content {
+            flex-grow: 1;
+        }
+        
+        .interview-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .interview-date {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .interview-result {
+            background: #E8F5E9;
+            color: #388E3C;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        /* 自定义底部导航栏样式 */
+        .ios-tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            height: 60px;
+            padding: 5px 0;
+            border-top: 1px solid #e8e8e8;
+            z-index: 1000;
+        }
+        
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 12px;
+            width: 25%;
+        }
+        
+        .tab-item i {
+            font-size: 22px;
+            margin-bottom: 4px;
+            color: #999;
+        }
+        
+        .tab-item.active {
+            color: #007AFF;
+        }
+        
+        .tab-item.active i {
+            color: #007AFF;
+        }
+        
+        /* 图1中的样式修正 */
+        .tab-item:nth-child(1) i {
+            color: #007AFF;
+            font-size: 24px;
+        }
+        
+        .tab-item:nth-child(2) i {
+            color: #999;
+            font-size: 24px;
+        }
+        
+        .tab-item:nth-child(3) i {
+            color: #999;
+            font-size: 22px;
+        }
+        
+        .tab-item:nth-child(4) i {
+            color: #999;
+            font-size: 22px;
+        }
+        
+        /* 添加+按钮悬浮样式 */
+        .floating-add-button {
+            position: fixed;
+            right: 20px;
+            bottom: 80px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #007AFF;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 123, 255, 0.5);
+            z-index: 1001;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+    <!-- 搜索框 -->
+    <div class="container">
+        <div class="search-container">
+            <div class="search-input-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" placeholder="搜索公司、职位...">
+            </div>
+        </div>
+        
+        <!-- 筛选标签 -->
+        <div class="filter-container">
+            <span class="filter-tag active">全部</span>
+            <span class="filter-tag">待处理</span>
+            <span class="filter-tag">进行中</span>
+            <span class="filter-tag">已完成</span>
+        </div>
+        
+        <!-- 无记录提示信息 -->
+        <div class="no-records-message" style="display: none; text-align: center; padding: 30px; color: #888; font-size: 14px;">
+            <i class="fas fa-inbox" style="font-size: 40px; color: #ccc; display: block; margin-bottom: 10px;"></i>
+            暂无记录
+        </div>
+    </div>
+
+    <!-- 公司卡片 - 字节跳动 -->
+    <div class="job-card">
+        <div class="job-header">
+            <div class="company-name">字节跳动</div>
+            <div class="position-name">后端工程师</div>
+            <div class="more-button">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+        </div>
+        
+        <div class="progress-track">
+            <div class="progress-line"></div>
+            <div class="progress-node completed"></div>
+            <div class="progress-node completed"></div>
+            <div class="progress-node completed"></div>
+            <div class="progress-node"></div>
+            <div class="progress-node"></div>
+        </div>
+        
+        <div class="progress-labels">
+            <div class="progress-label">HR</div>
+            <div class="progress-label">笔试</div>
+            <div class="progress-label">面试</div>
+            <div class="progress-label">二面</div>
+            <div class="progress-label">终面</div>
+        </div>
+    </div>
+
+    <!-- 公司卡片 - 阿里 -->
+    <div class="job-card">
+        <div class="job-header">
+            <div class="company-name">阿里</div>
+            <div class="position-name">算法工程师</div>
+            <div class="more-button">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+        </div>
+        
+        <div class="progress-track">
+            <div class="progress-line"></div>
+            <div class="progress-node completed"></div>
+            <div class="progress-node completed"></div>
+            <div class="progress-node current"></div>
+            <div class="progress-node"></div>
+            <div class="progress-node"></div>
+        </div>
+        
+        <div class="progress-labels">
+            <div class="progress-label">HR</div>
+            <div class="progress-label">笔试</div>
+            <div class="progress-label">面试</div>
+            <div class="progress-label">二面</div>
+            <div class="progress-label">终面</div>
+        </div>
+        
+        <div class="interview-list">
+            <div class="interview-item">
+                <div class="interview-status-icon"></div>
+                <div class="interview-content">
+                    <div class="interview-title">HR 初筛</div>
+                    <div class="interview-date">3月18日 14:00</div>
+                </div>
+                <div class="interview-result">已通过</div>
+            </div>
+            
+            <div class="interview-item">
+                <div class="interview-status-icon"></div>
+                <div class="interview-content">
+                    <div class="interview-title">笔试</div>
+                    <div class="interview-date">3月20日 19:00</div>
+                </div>
+                <div class="interview-result">已通过</div>
+            </div>
+            
+            <div class="interview-item">
+                <div class="interview-status-icon"></div>
+                <div class="interview-content">
+                    <div class="interview-title">技术面试1</div>
+                    <div class="interview-date">4月1日 10:00</div>
+                </div>
+                <div class="interview-result">已通过</div>
+            </div>
+            
+            <div class="interview-item">
+                <div class="interview-status-icon"></div>
+                <div class="interview-content">
+                    <div class="interview-title">技术面试2</div>
+                    <div class="interview-date">4月3日 14:00</div>
+                </div>
+                <div class="interview-result">已通过</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 悬浮添加按钮 -->
+    <a href="add_job.html" class="floating-add-button">
+        <i class="fas fa-plus"></i>
+    </a>
+
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item active">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="my_profile.html" class="tab-item">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </a>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 筛选标签点击事件
+        const filterTags = document.querySelectorAll('.filter-tag');
+        const jobCards = document.querySelectorAll('.job-card');
+        const noRecordsMessage = document.querySelector('.no-records-message');
+        
+        // 筛选功能
+        function filterJobs(status) {
+            let visibleCount = 0;
+            
+            jobCards.forEach(card => {
+                if (status === '全部') {
+                    card.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    // 这里根据实际数据结构进行筛选
+                    // 假设我们通过进度节点的状态来判断
+                    const progressNodes = card.querySelectorAll('.progress-node');
+                    let cardStatus = '待处理';
+                    
+                    // 检查是否有正在进行的节点
+                    const hasCurrentNode = card.querySelector('.progress-node.current');
+                    // 检查是否所有节点都已完成
+                    const allNodesCompleted = progressNodes.length > 0 && 
+                                              Array.from(progressNodes).every(node => node.classList.contains('completed'));
+                    
+                    if (hasCurrentNode) {
+                        cardStatus = '进行中';
+                    } else if (allNodesCompleted) {
+                        cardStatus = '已完成';
+                    }
+                    
+                    if (status === cardStatus) {
+                        card.style.display = 'block';
+                        visibleCount++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                }
+            });
+            
+            // 如果没有可见的卡片，显示"暂无记录"消息
+            if (visibleCount === 0) {
+                noRecordsMessage.style.display = 'block';
+            } else {
+                noRecordsMessage.style.display = 'none';
+            }
+        }
+        
+        filterTags.forEach(tag => {
+            tag.addEventListener('click', function() {
+                filterTags.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 执行筛选
+                filterJobs(this.textContent);
+            });
+        });
+        
+        // 初始化筛选（默认显示"全部"）
+        filterJobs('全部');
+        
+        // 菜单点击事件
+        const moreButtons = document.querySelectorAll('.more-button');
+        
+        moreButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.stopPropagation();
+                console.log('打开菜单');
+                // 这里可以添加显示菜单的逻辑
+            });
+        });
+        
+        // 卡片点击展开
+        jobCards.forEach(card => {
+            card.addEventListener('click', function() {
+                // 展开/收起逻辑
+                const interviewList = this.querySelector('.interview-list');
+                if (interviewList) {
+                    interviewList.style.display = 
+                        interviewList.style.display === 'none' ? 'block' : 'none';
+                }
+            });
+        });
+    });
+    </script>
+</body>
+</html> 

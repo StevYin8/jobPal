@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+*.swp
+
+# IDE
+.idea/
+*.xcuserstate
+xcuserdata/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+
+# iOS
+*.ipa
+DerivedData/
+build/
+
+# Logs
+*.log

@@ -1,0 +1,309 @@
+
+一、后端需求文档（Python + 阿里云 + 通义千问 Flash）
+
+目标：实现一个独立的后端服务，部署在阿里云 ECS，上接 iOS 客户端，下接阿里通义千问 Flash 模型 + 阿里云数据库。
+当前仅支持 匿名用户（无登录），只实现 Phase1 + Phase2 的 AI 能力 + 简单计费/限额。
+
+1. 技术栈约定
+	•	语言：Python 3.11+
+	•	Web 框架：FastAPI（优先）或等价的现代异步框架
+	•	WSGI/ASGI：uvicorn / gunicorn + uvicorn workers
+	•	数据库：
+	•	阿里云 RDS（MySQL 8.0 或 Postgres，任选一种，需求中以 MySQL 为例）
+	•	ORM：SQLAlchemy + Alembic（支持迁移）
+	•	调用大模型：
+	•	阿里云 DashScope / 通义千问 官方 Python SDK
+	•	模型：qwen-flash 或等价「Flash」档模型（可通过配置切换）
+	•	部署环境：
+	•	阿里云 ECS（轻量应用服务器即可）
+	•	Nginx 反向代理（可选）
+
+2. 配置与环境变量
+
+通过环境变量管理：
+	•	DB_URL：数据库连接字符串（例：mysql+pymysql://user:pass@host:3306/jobpal_ai）
+	•	DASHSCOPE_API_KEY：通义千问 API Key
+	•	AI_DAILY_CALL_LIMIT_FREE：普通用户每日最大调用次数（默认 20）
+	•	AI_DAILY_TOKENS_LIMIT_FREE：普通用户每日最大 token 数（例如 50_000）
+	•	LOG_LEVEL：日志级别（info/debug）
+	•	ALLOW_ORIGINS：前端允许的 CORS 源（iOS 用 * 或指定域）
+
+3. 概念与数据模型
+
+当前阶段不做完整账号系统，只使用「匿名用户 ID」来区分用户。
+
+3.1 用户匿名 ID
+	•	由 iOS 客户端本地生成 UUID，并存入 Keychain。
+	•	每次调用后端 API 时，在 Header 中携带：
+	•	X-User-Id: <uuid>
+	•	后端将 X-User-Id 视为唯一用户标识，自动在数据库中创建/更新用户记录。
+
+3.2 数据库表设计（最小可用）
+(1) users 表
+
+用于记录匿名用户与基础信息。
+
+users (
+  id               BIGINT PK AUTO_INCREMENT,
+  anonymous_id     VARCHAR(64) UNIQUE NOT NULL,   -- 对应 X-User-Id
+  created_at       DATETIME NOT NULL,
+  updated_at       DATETIME NOT NULL,
+  last_ip          VARCHAR(64) NULL,
+  last_seen_at     DATETIME NULL,
+  platform         VARCHAR(32) NULL,             -- 'ios'
+  app_version      VARCHAR(32) NULL,             -- 例如 '1.0.3'
+  is_pro           TINYINT(1) DEFAULT 0,         -- 预留，当前可全部为 0
+  pro_type         VARCHAR(32) NULL,             -- 'lifetime', 'monthly' 等，暂时可为空
+  pro_expire_at    DATETIME NULL
+)
+
+(2) ai_usage_daily 表
+
+按用户 + 日期统计 AI 用量，用于限额。
+
+ai_usage_daily (
+  id               BIGINT PK AUTO_INCREMENT,
+  user_id          BIGINT NOT NULL,              -- FK -> users.id
+  date             DATE NOT NULL,                -- 统计维度
+  calls_used       INT NOT NULL DEFAULT 0,       -- 当日调用次数
+  tokens_input     INT NOT NULL DEFAULT 0,
+  tokens_output    INT NOT NULL DEFAULT 0,
+  created_at       DATETIME NOT NULL,
+  updated_at       DATETIME NOT NULL,
+  UNIQUE KEY uniq_user_date (user_id, date)
+)
+
+(3) ai_logs 表（可选但建议）
+
+用于记录每次调用，便于调试与分析。
+
+ai_logs (
+  id               BIGINT PK AUTO_INCREMENT,
+  user_id          BIGINT NOT NULL,
+  task_type        VARCHAR(64) NOT NULL,   -- 'resume_optimize', 'jd_match', 'jd_parse', 'interview_parse'
+  model_name       VARCHAR(64) NOT NULL,   -- 如 'qwen-flash'
+  prompt_tokens    INT NOT NULL DEFAULT 0,
+  completion_tokens INT NOT NULL DEFAULT 0,
+  total_tokens     INT NOT NULL DEFAULT 0,
+  status           VARCHAR(32) NOT NULL,   -- 'success', 'rate_limited', 'error'
+  error_code       VARCHAR(64) NULL,
+  error_message    TEXT NULL,
+  created_at       DATETIME NOT NULL
+)
+
+4. 通用 API 设计规范
+	•	所有接口路径都以 /api 开头，例如 /api/ai/resume/optimize
+	•	统一要求 Header：
+	•	X-User-Id: <uuid-string>
+	•	X-App-Version: <string>（可选）
+	•	统一返回格式（JSON）：
+
+{
+  "success": true,
+  "data": { ... },        // 成功时的数据
+  "error": null           // 或错误对象
+}
+
+错误时：
+
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "message": "Daily AI usage limit reached",
+    "details": {}
+  }
+}
+
+需要定义的错误 code 示例：
+	•	MISSING_USER_ID
+	•	RATE_LIMIT_EXCEEDED
+	•	INVALID_INPUT
+	•	MODEL_ERROR
+	•	INTERNAL_ERROR
+
+5. 限额与计费逻辑（简版）
+
+在每个 AI 功能接口的业务处理前，都要执行同一套逻辑：
+	1.	根据 X-User-Id 查/创建用户记录。
+	2.	获取当天 ai_usage_daily 记录（无则创建）。
+	3.	判断：
+	•	calls_used >= AI_DAILY_CALL_LIMIT_FREE → 直接返回 RATE_LIMIT_EXCEEDED
+	•	或 tokens_input + tokens_output >= AI_DAILY_TOKENS_LIMIT_FREE → 同上
+	4.	若未超限：
+	•	调用通义千问模型
+	•	从返回结果的 usage 字段中拿到 token 数（根据 SDK 实际字段）
+	•	更新 ai_usage_daily 的 calls_used +1、tokens_input、tokens_output
+	•	写一条 ai_logs 记录
+
+当前阶段只做「统计 + 限额」，不做真实金钱计费。未来可以基于这些数据做收费策略。
+
+6. 业务 API：Phase1 & Phase2
+
+6.1 Phase 1 - 简历优化 / 生成 & JD 匹配
+6.1.1 简历优化 / 生成接口
+	•	Endpoint：POST /api/ai/resume/optimize
+	•	功能：
+	•	输入用户现有简历文本（或片段），返回优化后的文案
+	•	可选输入目标岗位名称 / JD 文本，用于生成更匹配该岗位的版本
+	•	Request Body 示例：
+
+{
+  "resume_text": "string, 用户现有简历纯文本（或 markdown）",
+  "target_job_title": "后端开发工程师",
+  "target_jd_text": "可选，完整 JD 文本，用于定向优化",
+  "language": "zh",                // 'zh' or 'en'
+  "tone": "professional",          // 语气，可简单枚举
+  "sections": ["summary", "projects", "skills"]  // 可选，优化/生成哪些部分
+}
+
+	•	Response data 示例：
+
+{
+  "optimized_resume": {
+    "summary": "优化后的个人简介...",
+    "projects": [
+      {
+        "title": "xxx 项目",
+        "content": "项目描述..."
+      }
+    ],
+    "skills": ["Java", "Spring Boot", "MySQL"],
+    "raw_markdown": "完整的 markdown 版简历文本"
+  }
+}
+
+	•	模型 Prompt 逻辑要求（由后端实现）：
+	•	根据 language 决定中文 / 英文输出
+	•	保持用户原有信息真实性，不虚构经历
+	•	若提供了 target_jd_text，应强调与目标 JD 的匹配度优化
+
+6.1.2 JD 匹配分析接口
+	•	Endpoint：POST /api/ai/jd/match
+	•	功能：
+	•	输入简历文本 + JD 文本，返回匹配度评分 + 优劣势 + 调整建议
+	•	Request Body：
+
+{
+  "resume_text": "string, 用户简历文本",
+  "jd_text": "string, 职位 JD 文本",
+  "job_title": "Java 后端开发工程师",
+  "output_language": "zh"
+}
+
+	•	Response data：
+
+{
+  "score": 82,                 // 0-100
+  "level": "high",             // 'low' | 'medium' | 'high'
+  "highlights": [
+    "你的 Java 开发经验与岗位要求高度匹配",
+    "有大型互联网支付项目经验"
+  ],
+  "gaps": [
+    "JD 要求有 Kafka 经验，而简历中未体现",
+    "对分布式系统的描述偏少"
+  ],
+  "suggestions_for_resume": [
+    "在项目 A 中补充你使用消息队列的场景",
+    "单独增加一个【分布式与中间件】技能小节"
+  ],
+  "suggestions_for_decision": "建议投递。匹配度较高，缺少的技能可以在面试中用学习能力弥补。"
+}
+
+	•	模型 Prompt 逻辑要求：
+	•	不要胡乱给分，解释分数原因
+	•	保持输出结构固定，便于 iOS 解析展示
+
+⸻
+
+6.2 Phase 2 - JD 自动解析 & 面试信息解析
+6.2.1 JD 解析接口（从文本 / 链接）
+	•	Endpoint：POST /api/ai/jd/parse
+	•	功能：
+	•	输入 JD 文本或 JD URL，输出结构化职位信息
+	•	当前阶段：URL 只做简单拉取 HTML，无法解析时返回错误，由 iOS 提示用户复制文本
+	•	Request Body：
+
+{
+  "jd_text": "string, 直接粘贴的 JD 文本",
+  "jd_url": "https://...",              // 可选，二选一；若有 url, 后端尝试抓取 HTML -> 提取正文
+  "source": "boss_zhipin"               // 可选，'boss_zhipin', 'linkedin', 'lagou', 'other'
+}
+
+	•	Response data：
+
+{
+  "job_title": "资深后端开发工程师",
+  "company_name": "某互联网公司",
+  "location": "北京 · 海淀区",
+  "salary_range": "30k-45k·14薪",
+  "work_place_type": "hybrid",            // 'onsite' | 'remote' | 'hybrid'
+  "experience_level": "3-5 年",
+  "degree_requirement": "本科及以上",
+  "industry": "互联网/软件",
+  "employment_type": "fulltime",
+  " responsibilities": [
+    "负责公司核心支付系统的设计与开发",
+    "参与架构优化和性能调优"
+  ],
+  "requirements": [
+    "3 年以上 Java 开发经验",
+    "熟悉 Spring Boot、MySQL、Redis",
+    "有高并发系统经验优先"
+  ],
+  "tags": ["Java", "后端", "高并发", "支付"],
+  "raw_text_cleaned": "模型清洗后的 JD 文本，用于后续展示",
+  "source_url": "https://...",          // 透传/回传
+  "parsed_success": true
+}
+
+	•	模型 Prompt 要求：
+	•	尽量填充结构化字段，不确定的可以置为 null 或空字符串
+	•	responsibilities / requirements 均用列表形式输出
+
+6.2.2 面试信息解析接口（从邮件/消息文本）
+	•	Endpoint：POST /api/ai/interview/parse
+	•	功能：
+	•	输入一段文本（面试通知邮件、聊天、日历描述等），输出结构化面试记录信息
+	•	只负责解析，不写入任何业务表（当前阶段 JobPal 仍本地存储）
+	•	Request Body：
+
+{
+  "raw_text": "string, 面试通知的完整文本（中/英文均可）",
+  "related_job_title": "Java 后端工程师",     // 可选，辅助解析
+  "related_company_name": "某某科技",         // 可选
+  "output_language": "zh"
+}
+
+	•	Response data：
+
+{
+  "company_name": "某某科技",
+  "job_title": "Java 后端工程师",
+  "round": "一面",                    // 文本版本，例如 '一面', 'HR 面', '技术二面'
+  "round_number": 1,                  // 数字形式，可选
+  "interview_type": "online",         // 'online' | 'onsite' | 'phone'
+  "start_time": "2025-09-10T14:00:00+08:00",
+  "end_time": "2025-09-10T15:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "location": "北京市海淀区xx大厦",       // 若在线则可能为空
+  "meeting_link": "https://zoom.us/xxx",   // 若有则填
+  "contact_person": "张老师",
+  "contact_email": "hr@example.com",
+  "contact_phone": "+86 138xxxxxx",
+  "notes": "可提前 10 分钟加入会议；需要自备耳机与稳定网络。",
+  "parsed_success": true
+}
+
+	•	模型 Prompt 要求：
+	•	尽可能从文本中识别出时间、地点、轮次、联系人等信息
+	•	若无法确定，则返回空字段，但 parsed_success 仍可为 true 并附带 notes 提示不确定点
+
+⸻
+
+7. 日志与监控
+	•	统一在每次 AI 调用前后记录 ai_logs
+	•	若出现异常（SDK 报错、HTTP error、解析失败等），记录 status = 'error' + error_code + error_message
+	•	可以预留一个简单的健康检查接口：GET /api/health 返回 { "status": "ok" }

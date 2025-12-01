@@ -1,0 +1,664 @@
+/* 
+  Localizable.strings
+  JobPal - English
+*/
+
+/* Tab Bar */
+"tab.home" = "Home";
+"tab.calendar" = "Calendar";
+"tab.analytics" = "Analytics";
+"tab.profile" = "Profile";
+
+/* Dashboard */
+"dashboard.search" = "Search company or position";
+"dashboard.all" = "All";
+"dashboard.empty" = "No job records yet";
+"dashboard.empty.subtitle" = "Start tracking your job search journey";
+"dashboard.add.first" = "Add your first position";
+"dashboard.no.results" = "No results found";
+"dashboard.no.results.message" = "No positions found containing \"%@\", try other keywords";
+"dashboard.no.results.status" = "No positions with %@ status";
+"dashboard.no.results.try" = "Try other filter criteria";
+"dashboard.pin" = "Pin";
+"dashboard.unpin" = "Unpin";
+"dashboard.edit" = "Edit";
+"dashboard.delete" = "Delete";
+"dashboard.cancel" = "Cancel";
+"dashboard.recent.interview" = "Recent Interview";
+"dashboard.select.action" = "Select Action";
+
+/* Job Status */
+"status.wishlist" = "Wishlist";
+"status.applied" = "Applied";
+"status.interviewing" = "Interviewing";
+"status.offer" = "Offer";
+"status.rejected" = "Terminated";
+"status.wishlist.short" = "Wish";
+"status.applied.short" = "Applied";
+"status.interviewing.short" = "Interview";
+"status.offer.short" = "Offer";
+"status.rejected.short" = "Terminated";
+
+/* Status Short Names */
+"status.wishlist.short" = "Wish";
+"status.applied.short" = "Applied";
+"status.interviewing.short" = "Interview";
+"status.offer.short" = "Offer";
+"status.rejected.short" = "Terminated";
+
+/* Interview Status */
+"interview.scheduled" = "Scheduled";
+"interview.completed" = "Awaiting";
+"interview.canceled" = "Canceled";
+"interview.rescheduled" = "Rescheduled";
+"interview.success" = "Success";
+"interview.failure" = "Failure";
+
+/* Interview Type */
+"interview.phone" = "Phone Interview";
+"interview.video" = "Video Interview";
+"interview.onsite" = "On-site Interview";
+"interview.ability" = "Ability Test";
+"interview.culture" = "Culture Fit";
+
+/* Add Job */
+"addjob.title" = "Add Position";
+"addjob.edit.title" = "Edit Position";
+"addjob.basic.info" = "Basic Information";
+"addjob.company.name" = "Company Name";
+"addjob.company.placeholder" = "Enter company name";
+"addjob.position" = "Position Title";
+"addjob.position.placeholder" = "Enter position title";
+"addjob.status" = "Position Status";
+"addjob.date" = "Application Date";
+"addjob.date.picker" = "Select date";
+"addjob.salary.info" = "Salary Information";
+"addjob.salary" = "Salary Range";
+"addjob.salary.placeholder" = "e.g.: $80K-$120K";
+"addjob.salary.hint" = "Enter monthly salary range, e.g.: $80K-$120K, $100K+";
+"addjob.description" = "Position Details";
+"addjob.description.label" = "Job Description";
+"addjob.description.type.text" = "Text";
+"addjob.description.type.images" = "Images";
+"addjob.description.select.images" = "Tap to select images";
+"addjob.description.max.images" = "Up to %@ images allowed";
+"addjob.description.add.image" = "Add";
+"addjob.description.drag.hint" = "Long press and drag to reorder images";
+"addjob.notes" = "Notes";
+"addjob.notes.label" = "Personal Notes";
+"addjob.notes.hint" = "Record your thoughts or important points";
+"addjob.save" = "Save";
+"addjob.job.url" = "Job Link";
+"addjob.job.url.label" = "Job URL";
+"addjob.job.url.placeholder" = "Enter job link";
+"addjob.job.url.hint" = "Paste the job source link for future reference";
+"addjob.location" = "Location";
+"addjob.location.label" = "Address";
+"addjob.location.placeholder" = "Enter work location";
+"addjob.location.hint" = "Enter company address for navigation";
+
+/* Calendar */
+"calendar.title" = "Calendar";
+"calendar.today" = "Today's Interviews";
+"calendar.upcoming" = "Upcoming Interviews";
+"calendar.no.interview" = "No interviews scheduled for today";
+"calendar.no.interview.hint" = "Tap the \"+\" button to add an interview";
+"calendar.add.interview" = "Add Interview";
+"calendar.sun" = "Sun";
+"calendar.mon" = "Mon";
+"calendar.tue" = "Tue";
+"calendar.wed" = "Wed";
+"calendar.thu" = "Thu";
+"calendar.fri" = "Fri";
+"calendar.sat" = "Sat";
+"calendar.select.job" = "Select position to add interview";
+"calendar.back" = "Back";
+
+/* Analytics */
+"analytics.title" = "Analytics";
+"analytics.page.title" = "Job Analytics";
+"analytics.job.count" = "Job Applications";
+"analytics.interview.count" = "Interviews";
+"analytics.response.rate" = "Response Rate";
+"analytics.offer.rate" = "Offer Rate";
+"analytics.progress.distribution" = "Application Progress";
+"analytics.interview.distribution" = "Interview Type Distribution";
+"analytics.chart" = "Chart";
+"analytics.list" = "List";
+"analytics.no.data" = "No interview data yet";
+"analytics.times" = " times";
+"analytics.interviews" = " interviews";
+
+/* Analytics - Overview */
+"analytics.score" = "pts";
+"analytics.job.score" = "Job Score";
+"analytics.score.excellent" = "Excellent! Keep it up!";
+"analytics.score.good" = "Good progress, room for improvement";
+"analytics.score.needimprove" = "Need more effort, increase applications";
+"analytics.vs.last.week" = "vs last week";
+"analytics.applied.count" = "Applied";
+"analytics.replied.count" = "Replied";
+"analytics.offer.count" = "Offers";
+
+/* Analytics - Funnel */
+"analytics.funnel.title" = "Application Funnel";
+"analytics.funnel.wishlist" = "Wishlist";
+"analytics.funnel.applied" = "Applied";
+"analytics.funnel.round" = "Round %d";
+"analytics.funnel.offer" = "Hired";
+
+/* Analytics - Trend */
+"analytics.trend.title" = "Trend Chart";
+"analytics.trend.apply" = "Apply";
+"analytics.trend.interview" = "Interview";
+"analytics.trend.apply.count" = "Applications";
+"analytics.trend.interview.count" = "Interviews";
+"analytics.trend.total" = "This Week";
+"analytics.trend.daily.avg" = "Daily Avg";
+
+/* Analytics - Insights */
+"analytics.insights.title" = "Insights";
+"analytics.insights.nodata" = "Add more job data to generate insights";
+"analytics.insight.low.response.title" = "Low Response Rate";
+"analytics.insight.low.response.desc" = "Consider optimizing your resume or expanding channels";
+"analytics.insight.slow.progress.title" = "Slow Interview Progress";
+"analytics.insight.slow.progress.desc" = "Review common interview questions to improve";
+"analytics.insight.insufficient.apply.title" = "Low Application Volume";
+"analytics.insight.insufficient.apply.desc" = "Aim for at least 3-5 new applications";
+"analytics.insight.decreasing.title" = "Slowing Down";
+"analytics.insight.decreasing.desc" = "Increase application frequency to stay motivated";
+"analytics.insight.good.title" = "Good Progress";
+"analytics.insight.good.desc" = "Keep up the current pace!";
+
+/* Analytics - Next Steps */
+"analytics.nextsteps.title" = "Next Steps";
+"analytics.action.add.application" = "Add New Application";
+"analytics.action.review.interview" = "Review Interview Records";
+"analytics.action.check.resume" = "Check Resume";
+"analytics.action.view.wishlist" = "View Wishlist";
+
+/* Analytics - Empty State */
+"analytics.empty.title" = "No Job Data Yet";
+"analytics.empty.subtitle" = "Add your first job to start tracking your progress";
+"analytics.empty.add.job" = "Add Job";
+
+/* Profile */
+"profile.title" = "Profile";
+"profile.edit" = "Edit";
+"profile.job.record" = "Job Records";
+"profile.view.all" = "View All";
+"profile.applied" = "Applied";
+"profile.interviewed" = "Interviewed";
+"profile.offered" = "Offered";
+"profile.settings" = "Settings";
+"profile.resume.management" = "Resume Management";
+"profile.data.import.export" = "Data Import/Export";
+"profile.language.settings" = "Language Settings";
+"profile.subscription.management" = "Subscription";
+"profile.upgrade.subscription" = "Upgrade Subscription";
+"profile.service.terms" = "Terms of Service";
+"profile.privacy.policy" = "Privacy Policy";
+"profile.user.agreement" = "User Agreement";
+"profile.about.us" = "About Us";
+"profile.edit.profile" = "Edit Profile";
+"profile.personal.info" = "Personal Information";
+"profile.name" = "Name";
+"profile.job.title" = "Job Title";
+"profile.save.button" = "Save";
+"profile.cancel.button" = "Cancel";
+"profile.free.version" = "Free";
+"profile.pro.version" = "Pro";
+
+/* Subscription */
+"subscription.upgrade.title" = "Upgrade to JobPal Pro";
+"subscription.upgrade.subtitle" = "Unlock all features and boost your job search";
+"subscription.pro.title" = "JobPal Pro";
+"subscription.pro.thank.you" = "You're a Pro user, thank you for your support";
+"subscription.monthly" = "Monthly Pro";
+"subscription.quarterly" = "Quarterly Pro";
+"subscription.lifetime" = "Lifetime Pro";
+"subscription.per.month" = "per month";
+"subscription.per.3months" = "per 3 months";
+"subscription.one.time" = "one-time";
+"subscription.save" = "Save ¥%@";
+"subscription.limited.offer" = "Limited Offer";
+"subscription.comparison" = "Comparison";
+"subscription.feature" = "Features";
+"subscription.free" = "Free";
+"subscription.pro" = "Pro";
+"subscription.job.limit" = "Up to 3";
+"subscription.job.unlimited" = "Unlimited";
+"subscription.interview.limit" = "2 per job";
+"subscription.interview.unlimited" = "Unlimited";
+"subscription.resume.limit" = "1 resume";
+"subscription.resume.unlimited" = "Unlimited";
+"subscription.data.export" = "Data Import/Export";
+"subscription.data.export.supported" = "Supported";
+"subscription.data.export.not.supported" = "Not supported";
+"subscription.select.plan" = "Select Subscription Plan";
+"subscription.upgrade.now" = "Upgrade Now";
+"subscription.management" = "Subscription Management";
+"subscription.renewal.agreement" = "Renewal Agreement";
+"subscription.user.agreement" = "User Agreement";
+"subscription.privacy.policy" = "Privacy Policy";
+"subscription.restore.purchase" = "Restore Purchase";
+"subscription.current.status" = "Current Subscription";
+"subscription.valid.until" = "Valid until: %@";
+"subscription.permanent" = "Permanent";
+"subscription.switch.to" = "Switch to %@";
+"subscription.purchase" = "Purchase %@";
+"subscription.activated" = "Activated";
+"subscription.processing" = "Processing...";
+"subscription.job.records" = "Job Records";
+"subscription.interview.records" = "Interview Records";
+"subscription.resume.management" = "Resume Management";
+"subscription.quarterly.note" = "Quarterly Pro will automatically take effect after your current Monthly Pro expires, and the page will update automatically.";
+"subscription.lifetime.success" = "You have successfully subscribed to the lifetime version of JobPal Pro";
+"subscription.cancel.title" = "Cancel Subscription";
+"subscription.cancel.confirm" = "Confirm Cancel";
+"subscription.cancel.keep" = "Keep Subscription";
+"subscription.cancel.message" = "After canceling your subscription, you will lose all Pro features. Are you sure you want to cancel?";
+"subscription.restore.title" = "Restore Purchase";
+"subscription.restore.success.lifetime" = "Successfully restored your JobPal Pro lifetime subscription!";
+"subscription.restore.no.purchases" = "No valid purchase records found. If you have purchased before, please contact customer service.";
+"subscription.restore.failed" = "Restore purchase failed, please try again later.";
+"subscription.real.cancel.title" = "Real Cancel Subscription";
+"subscription.real.cancel.confirm" = "Confirm Refund Request";
+"subscription.real.cancel.message" = "This will request a refund from Apple and truly cancel your subscription. If the refund request is successful, your subscription will be immediately canceled. This action cannot be undone. Are you sure you want to continue?";
+"subscription.purchase.success.title" = "Purchase Successful";
+"subscription.purchase.success.message" = "Congratulations! You have successfully upgraded to JobPal Pro! You can now enjoy unlimited features.";
+"subscription.purchase.failed.title" = "Purchase Failed";
+"subscription.switch.success.title" = "Subscription Switch Successful";
+"subscription.switch.success.message" = "You have successfully switched to %@! The new subscription will take effect immediately.";
+"subscription.switch.failed.title" = "Subscription Switch Failed";
+"subscription.switch.failed.message" = "Subscription switch failed, please try again later. If the problem persists, please contact customer service.";
+"subscription.refund.submitted.title" = "Refund Request Submitted";
+"subscription.refund.submitted.message" = "Your refund request has been successfully submitted to Apple. Refund processing usually takes a few minutes to a few hours, and your subscription will be automatically canceled after processing is complete.";
+"subscription.refund.failed.title" = "Refund Request Failed";
+"subscription.refund.failed.message" = "Refund request failed or was canceled. If you need help, please contact Apple customer service or use the 'Go to App Store to manage subscription' feature.";
+"subscription.lifetime.upgrade.success" = "Congratulations! You have successfully upgraded to the lifetime Pro version! Your previous subscription will be automatically refunded, and lifetime membership benefits have been activated.";
+"subscription.switch.message" = "Successfully switched to %@! The new subscription plan has taken effect, and the old subscription will be automatically processed.";
+"subscription.nav.title.active" = "Subscription Management";
+"subscription.nav.title.upgrade" = "Upgrade Subscription";
+"subscription.status.update.hint" = "\n\nNote: If the status does not update immediately, please manually refresh to check later.";
+
+/* Upgrade Prompt */
+"upgrade.prompt.title" = "Upgrade to Pro";
+"upgrade.prompt.message.job" = "Free version allows up to 3 job records. Upgrade to Pro for unlimited job records and more advanced features.";
+"upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
+"upgrade.prompt.upgrade" = "Upgrade";
+"upgrade.prompt.cancel" = "Cancel";
+
+/* Common */
+"common.ok" = "OK";
+"common.cancel" = "Cancel";
+"common.save" = "Save";
+"common.edit" = "Edit";
+"common.delete" = "Delete";
+"common.delete.title" = "Confirm Delete";
+"common.confirm" = "Confirm";
+"common.required" = "Required";
+"common.optional" = "Optional";
+"common.search" = "Search";
+"common.filter" = "Filter";
+"common.sort" = "Sort";
+"common.add" = "Add";
+"common.back" = "Back";
+"common.next" = "Next";
+"common.previous" = "Previous";
+"common.done" = "Done";
+"common.close" = "Close";
+"commonOk" = "OK";
+"commonSettings" = "Go to Settings";
+
+/* Job Progress */
+"job.status.terminated" = "Terminated";
+"job.status.interview.short" = "Int";
+"job.unarchive.title" = "Restore Job";
+"job.unarchive.confirm" = "Restore";
+"job.unarchive.message" = "This job is archived. Would you like to restore it and continue adjusting progress?";
+"job.progress.updated" = "Progress updated";
+"job.clear.application.date.title" = "Switch to Wishlist";
+"job.clear.application.date.confirm" = "Confirm";
+"job.clear.application.date.message" = "Switching to wishlist will clear the application date. Are you sure?";
+
+/* Language */
+"language.system" = "Follow System";
+"language.chinese" = "中文";
+"language.english" = "English";
+"language.settings" = "Language Settings";
+"language.select" = "Select Language";
+
+/* Date Format */
+"date.format.month" = "%@ ";
+"date.format.day" = "%@";
+"date.format.month.day" = "%@ %@";
+"date.format.year.month" = "%@ %@";
+
+/* Job Detail */
+"jobdetail.title" = "Job Details";
+"jobdetail.edit" = "Edit";
+"jobdetail.application.date" = "Application Date: %@";
+"jobdetail.salary.range" = "Salary Range";
+"jobdetail.application.progress" = "Application Progress";
+"jobdetail.interview.records" = "Interview Records";
+"jobdetail.add.interview" = "Add Interview";
+"jobdetail.no.interview" = "No Interview Records";
+"jobdetail.resume" = "Resume";
+"jobdetail.change.resume" = "Change";
+"jobdetail.no.resume.selected" = "No Resume Selected";
+"jobdetail.go.select" = "Select";
+"jobdetail.job.description" = "Job Description";
+"jobdetail.job.url" = "Job Link";
+"jobdetail.no.job.url" = "No link available";
+"jobdetail.notes" = "Notes";
+"jobdetail.no.notes" = "No Notes";
+"jobdetail.location" = "Location";
+"jobdetail.navigate" = "Navigate";
+"jobdetail.select.map" = "Select Map App";
+"jobdetail.map.apple" = "Apple Maps";
+"jobdetail.map.amap" = "Amap (高德地图)";
+"jobdetail.map.baidu" = "Baidu Maps";
+"jobdetail.preview" = "Preview";
+"jobdetail.delete" = "Delete";
+"jobdetail.default" = "Default";
+"jobdetail.last.updated" = "Last updated: %@";
+"jobdetail.unarchive.confirm.title" = "Unarchive Job";
+"jobdetail.unarchive.confirm.message" = "This job has been archived. If you change the status to Interviewing, Wishlist, or Applied, it will be removed from the archive. Do you want to proceed?";
+"jobdetail.unarchive.confirm.button" = "Confirm";
+
+/* Resume Selection */
+"resume.select.title" = "Select Resume";
+"resume.select.no.resume" = "No Resumes Available";
+"resume.select.upload.prompt" = "Please upload a resume in Resume Management first";
+"resume.select.go.upload" = "Upload Resume";
+
+/* Add Interview */
+"addinterview.title" = "Add Interview";
+"addinterview.edit.title" = "Edit Interview";
+"addinterview.save" = "Save";
+"addinterview.interview.details" = "Interview Details";
+"addinterview.interview.date" = "Interview Date";
+"addinterview.interview.time" = "Interview Time";
+"addinterview.start.time" = "Start Time";
+"addinterview.end.time" = "End Time";
+"addinterview.to" = "to";
+"addinterview.interview.format" = "Interview Format";
+"addinterview.online" = "Online";
+"addinterview.offline" = "Offline";
+"addinterview.enter.url" = "Enter interview URL";
+"addinterview.enter.location" = "Enter interview location";
+"addinterview.interview.type" = "Interview Type";
+"addinterview.other" = "Other";
+"addinterview.preparation" = "Preparation";
+"addinterview.preparation.items" = "Interview Preparation";
+"addinterview.preparation.placeholder" = "Prepare project experience and personal strengths...";
+"addinterview.custom.type.title" = "Custom Interview Type";
+"addinterview.custom.type.message" = "Enter new interview type name";
+
+/* Job Record */
+"job.record.title" = "Job Records";
+"job.record.detail" = "Job Record Details";
+"job.record.total" = "Total";
+"job.record.no.results" = "No matching records found";
+"job.record.sort.date.descending" = "Date (Newest)";
+"job.record.sort.date.ascending" = "Date (Oldest)";
+"job.record.sort.company" = "Company Name";
+"job.record.sort.status" = "Status";
+
+/* Saved Jobs */
+"savedjobs.title" = "Saved Jobs";
+"savedjobs.empty.title" = "No Saved Jobs";
+"savedjobs.empty.subtitle" = "Click the save button on job detail page to add jobs to your saved list";
+"savedjobs.saved.count" = "Saved %d jobs";
+"savedjobs.recent.interview" = "Recent Interview";
+"savedjobs.add.to.applied" = "Add to Applied";
+"savedjobs.unsave" = "Unsave";
+
+/* Interview Detail */
+"interview.detail.title" = "Interview Details";
+"interview.detail.edit" = "Edit";
+"interview.detail.time" = "Interview Time";
+"interview.detail.date" = "Date";
+"interview.detail.time.label" = "Time";
+"interview.detail.location" = "Location";
+"interview.detail.add.to.calendar" = "Add to Calendar";
+"interview.detail.added.to.calendar" = "Added to Calendar";
+"interview.detail.preparation" = "Interview Preparation";
+"interview.detail.no.preparation" = "No preparation items";
+"interview.detail.feedback" = "Interview Feedback";
+"interview.detail.add.feedback" = "Add Feedback";
+"interview.detail.no.feedback" = "No feedback yet. Add feedback after the interview.";
+"interview.detail.mark.completed" = "Mark as Completed";
+"interview.detail.cancel.completed" = "Cancel Completed Status";
+"interview.detail.withdraw.completed" = "Withdraw Completed Status";
+"interview.detail.reminder.success" = "Reminder successfully added to calendar";
+"interview.detail.reminder.failed" = "Failed to add reminder, please try again";
+"interview.detail.add.feedback.title" = "Add Feedback";
+"interview.detail.enter.feedback" = "Enter interview feedback...";
+"interview.detail.save" = "Save";
+"interview.detail.cancel" = "Cancel";
+"interview.detail.calendar.permission" = "Calendar Permission Required";
+"interview.detail.calendar.permission.message" = "Calendar access is required to add interview reminders. Please allow JobPal to access your calendar in Settings.";
+"interview.detail.calendar.added.title" = "Added to Calendar";
+"interview.detail.calendar.added.message" = "Interview reminder has been successfully added to calendar.";
+"interview.detail.calendar.readd.title" = "Add to Calendar Again?";
+"interview.detail.calendar.readd.message" = "You have already added this interview to calendar. Do you want to add it again?";
+"interview.detail.calendar.continue" = "Continue Adding";
+"interview.detail.result.confirm.title" = "Confirm Interview Result";
+"interview.detail.result.confirm.message" = "Are you sure you want to mark this interview as %@?";
+"interview.detail.result.withdraw.title" = "Withdraw Result";
+"interview.detail.result.withdraw.message" = "Are you sure you want to withdraw the interview result?";
+"interview.detail.confirm" = "Confirm";
+"interview.detail.withdraw" = "Withdraw";
+"interview.detail.navigate" = "Navigate";
+"interview.detail.open.link" = "Open Link";
+"interview.detail.select.map" = "Select Map App";
+"interview.detail.map.apple" = "Apple Maps";
+"interview.detail.map.amap" = "Amap (高德地图)";
+"interview.detail.map.baidu" = "Baidu Maps (百度地图)";
+
+/* Interview Result */
+"interview.result.none" = "No result";
+"interview.result.pending" = "Pending";
+
+/* Resume Management */
+"resume.management.title" = "Resume Management";
+"resume.management.subtitle" = "Upload and manage multiple resumes, automatically recommend the most suitable resume for different positions";
+"resume.management.add.button" = "Add New Resume";
+"resume.management.tips.title" = "Tips";
+"resume.management.tips.1" = "Customize different versions of resumes for different positions to improve success rate";
+"resume.management.tips.2" = "Upload PDF format resume for better analysis and recommendation";
+"resume.management.preview" = "Preview";
+"resume.management.edit" = "Edit";
+"resume.management.set.default" = "Set as Default";
+"resume.management.delete" = "Delete";
+"resume.management.no.file" = "Cannot Preview";
+"resume.management.no.file.message" = "No file uploaded yet, please upload a resume file first.";
+"resume.management.default" = "Default";
+"resume.management.last.updated" = "Last updated: %@";
+"resume.management.add.title" = "Add Resume";
+"resume.management.name" = "Resume Name";
+"resume.management.select.file" = "Select File";
+"resume.management.file.not.exist" = "Resume file does not exist";
+"resume.management.file.moved" = "File may have been moved or deleted";
+"resume.management.done" = "Done";
+"resume.management.alert.title" = "Notice";
+"resume.management.select.file.prompt" = "Please select a file first";
+"resume.management.replace.file" = "Replace File";
+"resume.management.delete.confirm.title" = "Confirm Delete";
+"resume.management.delete.confirm.message" = "Are you sure you want to delete this resume? This action cannot be undone.";
+
+/* Data Import/Export */
+"data.export.title" = "Export Data";
+"data.export.subtitle" = "Export your job records as a file and save to file manager";
+"data.export.button" = "Export Data";
+"data.export.no.data" = "No data to export";
+"data.import.title" = "Import Data";
+"data.import.subtitle" = "Select a previously exported JSON file from file manager";
+"data.import.button" = "Select File to Import";
+"data.format.title" = "Supported Formats";
+"data.format.json" = "JSON Format";
+"data.format.json.desc" = "Structured data, easy to process and save all information";
+"data.import.success" = "Import Successful";
+"data.import.success.message" = "Data has been successfully imported";
+"data.import.failed" = "Import Failed";
+"data.import.failed.message" = "File reading or parsing failed: %@";
+"data.import.no.file" = "No valid file selected";
+"data.import.unsupported" = "Unsupported file format, please select a JSON file";
+"data.export.failed" = "Export Failed";
+"data.export.failed.message" = "Data generation failed: %@";
+
+/* About Us */
+"about.title" = "About Us";
+"about.version" = "Version %@ (%@)";
+"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process, track application progress, and provide intelligent job matching recommendations.";
+"about.description.2" = "Our mission is to simplify the job search process, so that every job seeker can find their ideal job opportunity.";
+"about.features.title" = "Key Features";
+"about.feature.job.tracking" = "Job Tracking";
+"about.feature.job.tracking.desc" = "Easily manage all applied positions";
+"about.feature.interview" = "Interview Management";
+"about.feature.interview.desc" = "Record interview schedules and set reminders";
+"about.feature.analytics" = "Data Analytics";
+"about.feature.analytics.desc" = "View job search progress and statistics";
+"about.feature.resume" = "Resume Management";
+"about.feature.resume.desc" = "Upload and manage multiple resumes";
+"about.contact.title" = "Contact Us";
+"about.contact.email" = "Email";
+"about.contact.xiaohongshu" = "Developer on Xiaohongshu";
+"about.copyright" = "© 2025 JobPal. All rights reserved.";
+"about.email.alert" = "Email";
+"about.email.copied" = "Unable to open email app, email address copied to clipboard: %@";
+"about.email.no.app" = "Email app not configured, email address copied to clipboard: %@";
+
+/* Appearance Settings */
+"appearance.settings" = "Appearance";
+"appearance.system" = "System";
+"appearance.light" = "Light";
+"appearance.dark" = "Dark";
+"appearance.system.description" = "Follow system settings";
+"appearance.description" = "Choose your preferred appearance mode. System mode will follow your device's system settings.";
+
+/* Job Archive */
+"jobarchive.title" = "History Archive";
+"jobarchive.empty.title" = "No Archived Jobs";
+"jobarchive.empty.subtitle" = "Archive jobs from the home page to view them here";
+"jobarchive.total" = "Total";
+"jobarchive.offered" = "Offered";
+"jobarchive.rejected" = "Terminated";
+"jobarchive.inprogress" = "In Progress";
+"jobarchive.restore" = "Restore";
+"jobarchive.restore.title" = "Restore Job";
+"jobarchive.restore.message" = "Are you sure you want to restore this job to the home page?";
+"jobarchive.restore.confirm" = "Restore";
+"jobarchive.delete.message" = "Are you sure you want to delete this job? This action cannot be undone.";
+"dashboard.archive" = "Archive";
+"profile.job.archive" = "History Archive";
+"dashboard.archive.status.select.title" = "Select Status";
+"dashboard.archive.status.select.message" = "Please select the final status for this job before archiving:";
+"dashboard.archive.confirm.title" = "Confirm Archive";
+"dashboard.archive.confirm.message" = "Archived data will not be included in statistics and analysis. Are you sure?";
+"dashboard.archive.confirm.button" = "Archive";
+
+/* Interview Stats */
+"interview.stats.title" = "Interview Stats";
+"interview.stats.entry.title" = "Interview Stats";
+"interview.stats.entry.subtitle" = "View your interview performance by company, role, and stage";
+"interview.stats.entry.button" = "View";
+"interview.stats.summary" = "Summary";
+"interview.stats.total" = "Total";
+"interview.stats.passed" = "Passed";
+"interview.stats.pass.rate" = "Pass Rate";
+"interview.stats.failed" = "Failed";
+"interview.stats.recent" = "Recent";
+"interview.stats.type.title" = "Interview Type";
+"interview.stats.company.title" = "By Company";
+"interview.stats.jobtitle.title" = "By Job Title";
+"interview.stats.stage.title" = "Stage Performance";
+"interview.stats.stage.no.data" = "No stage data (auto-calculated after adding interviews)";
+"interview.stats.trend.title" = "Trend Over Time";
+"interview.stats.trend.interview" = "Interviews";
+"interview.stats.trend.passed" = "Passed";
+"interview.stats.no.data" = "No data";
+"interview.stats.interviews" = "interviews";
+"interview.stats.offer" = "Offer";
+"interview.stats.passed.short" = "passed";
+"interview.stats.show.more" = "Show more";
+"interview.stats.show.less" = "Show less";
+"interview.stats.empty.title" = "No Interview Records";
+"interview.stats.empty.subtitle" = "Add interview records to see detailed statistics here";
+"interview.stats.stage.round1" = "Round 1";
+"interview.stats.stage.round2" = "Round 2";
+"interview.stats.stage.round3" = "Round 3";
+"interview.stats.stage.round4" = "Round 4";
+"interview.stats.stage.round5" = "Round 5";
+"interview.stats.stage.roundN" = "Round %@";
+
+/* Dashboard Overview */
+"dashboard.activity.score" = "Activity Score";
+"dashboard.score.unit" = "pts";
+"dashboard.score.excellent" = "Excellent! Great momentum!";
+"dashboard.score.good" = "Keep it up, you're doing great!";
+"dashboard.score.moderate" = "Try increasing your applications~";
+"dashboard.score.needimprove" = "Consider refocusing and boost activity!";
+
+/* Dashboard - Score Info Sheet */
+"dashboard.score.info.title" = "Scoring Rules";
+"dashboard.score.info.desc" = "Activity score is calculated based on your job search behavior over the past 30 days, with a maximum of 100 points.";
+"dashboard.score.info.plus" = "Bonus Points";
+"dashboard.score.info.minus" = "Deductions";
+"dashboard.score.info.levels" = "Score Levels";
+"dashboard.score.rule.apply" = "New application";
+"dashboard.score.rule.reply" = "Received reply";
+"dashboard.score.rule.interview" = "Completed interview";
+"dashboard.score.rule.offer" = "Got an offer";
+"dashboard.score.rule.streak" = "Consecutive applications (3+ days)";
+"dashboard.score.rule.inactive" = "No activity for a week";
+
+/* Dashboard - Weekly Summary */
+"dashboard.weekly.summary.title" = "Past 7 Days";
+"dashboard.weekly.applied" = "Applied to %d positions";
+"dashboard.weekly.interviews" = "Received %d interviews";
+"dashboard.weekly.completed" = "Completed %d interviews";
+"dashboard.weekly.empty" = "No job search activity in the past 7 days";
+"dashboard.weekly.applied.short" = "Applied";
+"dashboard.weekly.interviews.short" = "Interviews";
+"dashboard.weekly.completed.short" = "Completed";
+
+/* Dashboard - Upcoming Event */
+"dashboard.upcoming.title" = "Upcoming";
+"dashboard.upcoming.empty" = "No plans this week, try finding more opportunities 🙂";
+
+/* Dashboard - Job Summary */
+"dashboard.summary.has.offer" = "Congrats! You already have great offer results!";
+"dashboard.summary.interviewing" = "You're in late-stage interviews with %d companies, keep going!";
+"dashboard.summary.has.interviews" = "Interviews in progress, keep up the momentum!";
+"dashboard.summary.applied.only" = "Few interviews recently, consider more applications ☕️";
+"dashboard.summary.wishlist.only" = "Wishlist ready, start applying!";
+"dashboard.summary.start" = "Start your job search journey!";
+
+/* Job Detail - Update Application Result */
+"jobdetail.update.result.title" = "Update Application Result";
+"jobdetail.add.interview.button" = "Add Interview";
+"jobdetail.mark.rejected.button" = "Mark Rejected";
+"jobdetail.reject.confirm.title" = "Confirm Rejection";
+"jobdetail.reject.confirm.message" = "Are you sure you want to mark this position as rejected? This will update the status to 'Terminated'.";
+"jobdetail.reject.confirm.button" = "Confirm";
+"jobdetail.mark.interview.completed" = "Mark Interview as Completed · Awaiting Result";
+"jobdetail.interview.result.title" = "Update Interview Result";
+"jobdetail.interview.success" = "Success";
+"jobdetail.interview.failure" = "Failure";
+"jobdetail.interview.success.confirm.title" = "Confirm Success";
+"jobdetail.interview.success.confirm.message" = "Are you sure you want to mark this interview as successful?";
+"jobdetail.interview.failure.confirm.title" = "Confirm Failure";
+"jobdetail.interview.failure.confirm.message" = "Are you sure you want to mark this interview as failed? This will update the job status to 'Terminated'.";
+"jobdetail.interview.result.confirm.title" = "Confirm Interview Result";
+"jobdetail.interview.result.confirm.message" = "Are you sure you want to mark this interview as '%@'?";
+"jobdetail.confirm" = "Confirm";
+"jobdetail.cancel" = "Cancel";
+
+/* Analytics Funnel - New Stages */
+"analytics.funnel.feedback" = "Got Feedback";
+"analytics.funnel.gotinterview" = "Got Interview";
+"analytics.funnel.completed" = "Completed";
+

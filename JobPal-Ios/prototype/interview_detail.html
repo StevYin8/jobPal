@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 面试详情</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- iOS状态栏 -->
+    <div class="ios-status-bar">
+        <div class="status-left">9:41</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    
+    <!-- 内容区域 -->
+    <div class="content-area">
+        <!-- 面试详情卡片 -->
+        <div class="detail-card">
+            <div class="detail-header">
+                <div class="company-logo large" style="background-color: #007AFF;">
+                    <span>A</span>
+                </div>
+                <div class="detail-info">
+                    <div class="detail-company">阿里巴巴</div>
+                    <div class="detail-position">高级前端工程师</div>
+                    <div class="detail-stage">二面</div>
+                </div>
+            </div>
+            
+            <!-- 面试时间信息 -->
+            <div class="detail-section">
+                <div class="detail-section-title">面试信息</div>
+                <div class="detail-row">
+                    <div class="detail-label">
+                        <i class="far fa-calendar-alt"></i>
+                        <span>日期</span>
+                    </div>
+                    <div class="detail-value">2023年5月15日</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">
+                        <i class="far fa-clock"></i>
+                        <span>时间</span>
+                    </div>
+                    <div class="detail-value">14:30 - 15:30</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>地点</span>
+                    </div>
+                    <div class="detail-value">线上视频面试</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">
+                        <i class="fas fa-user"></i>
+                        <span>面试官</span>
+                    </div>
+                    <div class="detail-value">张工（技术主管）</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">
+                        <i class="fas fa-circle"></i>
+                        <span>状态</span>
+                    </div>
+                    <div class="detail-value status-upcoming">即将开始</div>
+                </div>
+            </div>
+            
+            <!-- 面试准备资料 -->
+            <div class="detail-section">
+                <div class="detail-section-title">准备资料</div>
+                <div class="detail-link">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>个人简历.pdf</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </div>
+                <div class="detail-link">
+                    <i class="fas fa-file-code"></i>
+                    <span>项目代码演示</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </div>
+                <div class="detail-link">
+                    <i class="fas fa-link"></i>
+                    <span>公司官网</span>
+                    <i class="fas fa-external-link-alt"></i>
+                </div>
+            </div>
+            
+            <!-- 面试问题记录 -->
+            <div class="detail-section">
+                <div class="detail-section-title">预期问题</div>
+                
+                <div class="question-item">
+                    <div class="question-header collapsed">
+                        <div class="question-title">自我介绍</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="question-content">
+                        <div class="question-notes">
+                            重点介绍前端开发经验和项目成果，强调解决复杂问题的能力和团队协作经历。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="question-item">
+                    <div class="question-header collapsed">
+                        <div class="question-title">项目经历与技术挑战</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="question-content">
+                        <div class="question-notes">
+                            分享最近的电商项目，着重讲解性能优化和微服务架构设计的挑战与解决方案。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="question-item">
+                    <div class="question-header collapsed">
+                        <div class="question-title">前端框架与技术栈</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="question-content">
+                        <div class="question-notes">
+                            准备讨论React、Vue等框架的优缺点，以及SSR、微前端等架构方案的实践经验。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="question-item">
+                    <div class="question-header collapsed">
+                        <div class="question-title">算法与数据结构</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="question-content">
+                        <div class="question-notes">
+                            复习常见算法题：二叉树遍历、动态规划、排序算法等。准备一些实际项目中的算法应用案例。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="question-item">
+                    <div class="question-header collapsed">
+                        <div class="question-title">性能优化经验</div>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="question-content">
+                        <div class="question-notes">
+                            准备讨论前端性能优化的各个方面：加载优化、渲染优化、资源优化等，并提供具体的优化数据。
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 反馈与总结 -->
+            <div class="detail-section">
+                <div class="detail-section-title">反馈与总结</div>
+                <div class="detail-textarea">
+                    <textarea placeholder="面试结束后在此记录反馈和总结..."></textarea>
+                </div>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="detail-actions">
+                <button class="btn-primary">
+                    <i class="fas fa-edit"></i>
+                    <span>编辑记录</span>
+                </button>
+                <button class="btn-secondary">
+                    <i class="fas fa-share-alt"></i>
+                    <span>分享</span>
+                </button>
+                <button class="btn-danger">
+                    <i class="fas fa-trash"></i>
+                    <span>删除</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="my_profile.html" class="tab-item active">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </a>
+    </div>
+</body>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 问题折叠功能
+        const questionHeaders = document.querySelectorAll('.question-header');
+        questionHeaders.forEach(header => {
+            header.addEventListener('click', function() {
+                this.classList.toggle('collapsed');
+                const icon = this.querySelector('i.fa-chevron-down, i.fa-chevron-up');
+                if (icon) {
+                    if (icon.classList.contains('fa-chevron-down')) {
+                        icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+                    } else {
+                        icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+                    }
+                }
+            });
+        });
+
+        // 按钮交互
+        const editBtn = document.getElementById('edit-btn');
+        if (editBtn) {
+            editBtn.addEventListener('click', function() {
+                alert('编辑面试信息');
+            });
+        }
+
+        const shareBtn = document.getElementById('share-btn');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', function() {
+                alert('分享面试信息');
+            });
+        }
+
+        const deleteBtn = document.getElementById('delete-btn');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', function() {
+                if (confirm('确定要删除这个面试记录吗？')) {
+                    alert('面试记录已删除');
+                    window.location.href = 'interviews.html';
+                }
+            });
+        }
+    });
+</script>
+</html> 
