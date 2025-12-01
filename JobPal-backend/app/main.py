@@ -15,7 +15,7 @@ from loguru import logger
 
 from app.config import get_settings
 from app.database import engine, Base
-from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router
+from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router
 
 settings = get_settings()
 
@@ -73,6 +73,7 @@ app.include_router(jd_router, prefix="/api")
 app.include_router(interview_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
 app.include_router(stream_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
 
 
 @app.get("/")

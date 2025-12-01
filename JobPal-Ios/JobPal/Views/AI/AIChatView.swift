@@ -1,0 +1,702 @@
+//
+//  AIChatView.swift
+//  JobPal
+//
+//  AI Chat Assistant View - Modern Design
+//
+
+import SwiftUI
+
+struct AIChatView: View {
+    @EnvironmentObject var dataManager: DataManager
+    @StateObject private var viewModel = AIChatViewModel()
+    @State private var showHelpAlert = false
+    @FocusState private var isInputFocused: Bool
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header with gradient
+            headerView
+            
+            // Scene shortcuts with modern pills
+            sceneShortcutsView
+            
+            // Messages list
+            messagesListView
+            
+            // Modern input area
+            inputAreaView
+        }
+        .background(Color.background)
+        .navigationBarHidden(true)
+        .onAppear {
+            viewModel.setDataManager(dataManager)
+            Task {
+                await viewModel.fetchUsageInfo()
+            }
+        }
+        .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.help.message".localized)
+        }
+        .sheet(isPresented: $viewModel.showUpgradePrompt) {
+            upgradePromptView
+        }
+    }
+    
+    // MARK: - Header View
+    
+    private var headerView: some View {
+        HStack(alignment: .center) {
+            // AI Avatar
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.7)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 32, height: 32)
+                
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white)
+            }
+            
+            VStack(alignment: .leading, spacing: 1) {
+                Text("ai.title".localized)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                
+                Text("ai.subtitle".localized)
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondaryText)
+                    .lineLimit(1)
+            }
+            
+            Spacer()
+            
+            // Usage badge (for free users)
+            if !viewModel.isPro {
+                usageBadge
+            }
+            
+            Button {
+                showHelpAlert = true
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 18))
+                    .foregroundColor(.secondaryText)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            Color.secondaryBackground
+                .shadow(color: Color.black.opacity(0.03), radius: 4, x: 0, y: 1)
+        )
+    }
+    
+    // MARK: - Usage Badge
+    
+    private var usageBadge: some View {
+        Button {
+            if viewModel.hasReachedLimit {
+                viewModel.showUpgradePrompt = true
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: viewModel.hasReachedLimit ? "exclamationmark.circle.fill" : "sparkle")
+                    .font(.system(size: 10, weight: .medium))
+                
+                if viewModel.hasReachedLimit {
+                    Text("ai.upgrade.pro".localized)
+                        .font(.system(size: 11, weight: .medium))
+                } else {
+                    Text("\(viewModel.remainingCalls)")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(
+                Capsule()
+                    .fill(viewModel.hasReachedLimit ? Color.warning.opacity(0.15) : Color.primaryAccent.opacity(0.12))
+            )
+            .foregroundColor(viewModel.hasReachedLimit ? .warning : .primaryAccent)
+        }
+    }
+    
+    // MARK: - Scene Shortcuts
+    
+    private var sceneShortcutsView: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(ChatSceneType.allCases.filter { $0 != .general }) { scene in
+                    ModernSceneButton(
+                        scene: scene,
+                        isSelected: viewModel.selectedScene == scene
+                    ) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            viewModel.selectScene(scene)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(Color.secondaryBackground)
+    }
+    
+    // MARK: - Messages List
+    
+    private var messagesListView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    // Welcome message if empty
+                    if viewModel.messages.isEmpty {
+                        welcomeView
+                    }
+                    
+                    ForEach(viewModel.messages) { message in
+                        ModernMessageBubble(
+                            message: message,
+                            onRetry: {
+                                viewModel.retryMessage(message.id)
+                            }
+                        )
+                        .id(message.id)
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .move(edge: .bottom)),
+                            removal: .opacity
+                        ))
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 12)
+            }
+            .onChange(of: viewModel.messages.count) { _ in
+                withAnimation(.easeOut(duration: 0.3)) {
+                    if let lastMessage = viewModel.messages.last {
+                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                    }
+                }
+            }
+            .onChange(of: viewModel.messages.last?.content) { _ in
+                if let lastMessage = viewModel.messages.last,
+                   lastMessage.status == .streaming {
+                    proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Welcome View
+    
+    private var welcomeView: some View {
+        VStack(spacing: 20) {
+            // AI greeting bubble
+            HStack {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "hand.wave.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.primaryAccent)
+                        Text("ai.welcome.greeting".localized)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.primaryText)
+                    }
+                    
+                    Text("ai.welcome.description".localized)
+                        .font(.system(size: 14))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(4)
+                }
+                .padding(16)
+                .background(Color.tertiaryBackground)
+                .cornerRadius(16)
+                
+                Spacer(minLength: 40)
+            }
+            
+            // Quick action suggestions
+            VStack(spacing: 10) {
+                ForEach(quickSuggestions, id: \.self) { suggestion in
+                    Button {
+                        viewModel.inputText = suggestion
+                    } label: {
+                        HStack {
+                            Text(suggestion)
+                                .font(.system(size: 14))
+                                .foregroundColor(.primaryText)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            
+                            Spacer()
+                            
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.secondaryText)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.divider, lineWidth: 1)
+                        )
+                    }
+                }
+            }
+        }
+        .padding(.top, 20)
+    }
+    
+    private var quickSuggestions: [String] {
+        [
+            "ai.suggestion.resume".localized,
+            "ai.suggestion.interview".localized,
+            "ai.suggestion.jd".localized
+        ]
+    }
+    
+    // MARK: - Input Area
+    
+    private var inputAreaView: some View {
+        VStack(spacing: 0) {
+            // Selected scene indicator
+            if let scene = viewModel.selectedScene {
+                HStack(spacing: 6) {
+                    Image(systemName: scene.icon)
+                        .font(.system(size: 11))
+                    Text(scene.displayName)
+                        .font(.system(size: 12, weight: .medium))
+                    
+                    Spacer()
+                    
+                    Button {
+                        withAnimation(.spring(response: 0.3)) {
+                            viewModel.selectedScene = nil
+                        }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondaryText)
+                    }
+                }
+                .foregroundColor(.primaryAccent)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Color.primaryAccent.opacity(0.08))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            
+            Divider()
+            
+            HStack(alignment: .bottom, spacing: 10) {
+                // Modern text input
+                ModernInputField(
+                    text: $viewModel.inputText,
+                    placeholder: "ai.input.placeholder".localized,
+                    isFocused: _isInputFocused,
+                    isLoading: viewModel.isLoading
+                )
+                
+                // Send/Stop button
+                Button {
+                    if viewModel.isLoading {
+                        viewModel.cancelStreaming()
+                    } else {
+                        viewModel.sendMessage()
+                        isInputFocused = false
+                    }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(viewModel.canSendMessage || viewModel.isLoading 
+                                  ? Color.primaryAccent 
+                                  : Color.tertiaryBackground)
+                            .frame(width: 36, height: 36)
+                        
+                        Image(systemName: viewModel.isLoading ? "stop.fill" : "arrow.up")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(viewModel.canSendMessage || viewModel.isLoading ? .white : .tertiaryText)
+                    }
+                }
+                .disabled(!viewModel.canSendMessage && !viewModel.isLoading)
+                .animation(.spring(response: 0.3), value: viewModel.canSendMessage)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+        .background(Color.secondaryBackground)
+    }
+    
+    // MARK: - Upgrade Prompt
+    
+    private var upgradePromptView: some View {
+        VStack(spacing: 24) {
+            // Animated icon
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.primaryAccent.opacity(0.2), Color.primaryAccent.opacity(0.05)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 80, height: 80)
+                
+                Image(systemName: "sparkles")
+                    .font(.system(size: 36, weight: .medium))
+                    .foregroundColor(.primaryAccent)
+            }
+            .padding(.top, 30)
+            
+            VStack(spacing: 8) {
+                Text("ai.upgrade.title".localized)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(.primaryText)
+                
+                Text("ai.upgrade.message".localized)
+                    .font(.system(size: 15))
+                    .foregroundColor(.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+            }
+            .padding(.horizontal, 30)
+            
+            VStack(spacing: 12) {
+                Button {
+                    viewModel.showUpgradePrompt = false
+                } label: {
+                    Text("ai.upgrade.button".localized)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(
+                            LinearGradient(
+                                colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.85)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(14)
+                }
+                
+                Button {
+                    viewModel.showUpgradePrompt = false
+                } label: {
+                    Text("ai.upgrade.later".localized)
+                        .font(.system(size: 14))
+                        .foregroundColor(.secondaryText)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 30)
+        }
+        .background(Color.secondaryBackground)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+// MARK: - Modern Scene Button
+
+struct ModernSceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: scene.icon)
+                    .font(.system(size: 10, weight: .medium))
+                Text(scene.displayName)
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Group {
+                    if isSelected {
+                        LinearGradient(
+                            colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.85)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    } else {
+                        Color.tertiaryBackground
+                    }
+                }
+            )
+            .foregroundColor(isSelected ? .white : .primaryText)
+            .cornerRadius(16)
+            .shadow(color: isSelected ? Color.primaryAccent.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Scale Button Style
+
+struct ScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Modern Message Bubble
+
+struct ModernMessageBubble: View {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            if message.role == .user {
+                Spacer(minLength: 60)
+            } else {
+                // AI Avatar
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.primaryAccent.opacity(0.2), Color.primaryAccent.opacity(0.1)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 28, height: 28)
+                    
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.primaryAccent)
+                }
+            }
+            
+            VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 6) {
+                // Message content
+                if message.status == .streaming && message.content.isEmpty {
+                    // Modern loading indicator
+                    HStack(spacing: 8) {
+                        ModernLoadingDots()
+                        Text("ai.thinking".localized)
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondaryText)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.tertiaryBackground)
+                    .cornerRadius(16)
+                } else {
+                    // Message bubble with markdown support for AI
+                    if message.role == .assistant {
+                        MarkdownTextView(message.content)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(Color.tertiaryBackground)
+                            .cornerRadius(16)
+                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                    } else {
+                        Text(message.content)
+                            .font(.system(size: 15))
+                            .foregroundColor(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.9)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .cornerRadius(16)
+                            .cornerRadius(16, corners: [.topLeft, .topRight, .bottomLeft])
+                    }
+                }
+                
+                // Status indicators
+                if case .failed(let errorMsg) = message.status {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 11))
+                        Text(errorMsg)
+                            .font(.system(size: 12))
+                        Button {
+                            onRetry()
+                        } label: {
+                            Text("ai.retry".localized)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.primaryAccent)
+                        }
+                    }
+                    .foregroundColor(.error)
+                    .padding(.top, 4)
+                }
+                
+                if message.status == .streaming && !message.content.isEmpty {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .scaleEffect(0.5)
+                        Text("ai.generating".localized)
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondaryText)
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            
+            if message.role == .assistant {
+                Spacer(minLength: 20)
+            }
+        }
+    }
+}
+
+// MARK: - Corner Radius Extension
+
+extension View {
+    func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
+        clipShape(RoundedCorner(radius: radius, corners: corners))
+    }
+}
+
+struct RoundedCorner: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
+    }
+}
+
+// MARK: - Modern Input Field
+
+struct ModernInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 15))
+                        .foregroundColor(.tertiaryText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                }
+                
+                TextEditor(text: $text)
+                    .font(.system(size: 15))
+                    .focused($isFocused)
+                    .frame(minHeight: 38, maxHeight: 120)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .scrollContentBackground(.hidden)
+                    .disabled(isLoading)
+            }
+        }
+        .background(Color.tertiaryBackground)
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(isFocused ? Color.primaryAccent.opacity(0.5) : Color.clear, lineWidth: 1.5)
+        )
+        .animation(.easeInOut(duration: 0.2), value: isFocused)
+    }
+}
+
+// MARK: - Modern Loading Dots
+
+struct ModernLoadingDots: View {
+    @State private var animationPhase = 0
+    
+    let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
+    
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3) { index in
+                Circle()
+                    .fill(Color.primaryAccent)
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(animationPhase == index ? 1.2 : 0.8)
+                    .opacity(animationPhase == index ? 1 : 0.4)
+            }
+        }
+        .onReceive(timer) { _ in
+            withAnimation(.easeInOut(duration: 0.25)) {
+                animationPhase = (animationPhase + 1) % 3
+            }
+        }
+    }
+}
+
+// MARK: - Legacy Components (kept for compatibility)
+
+struct SceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        ModernSceneButton(scene: scene, isSelected: isSelected, action: action)
+    }
+}
+
+struct MessageBubbleView: View {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    
+    var body: some View {
+        ModernMessageBubble(message: message, onRetry: onRetry)
+    }
+}
+
+struct MessageInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    
+    var body: some View {
+        ModernInputField(text: $text, placeholder: placeholder, isFocused: _isFocused, isLoading: isLoading)
+    }
+}
+
+struct LoadingDotsView: View {
+    var body: some View {
+        ModernLoadingDots()
+    }
+}
+
+// MARK: - Preview
+
+struct AIChatView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationView {
+            AIChatView()
+                .environmentObject(DataManager())
+        }
+    }
+}

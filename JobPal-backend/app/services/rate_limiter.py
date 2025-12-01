@@ -186,3 +186,38 @@ class RateLimiter:
             "tokens_limit": token_limit,
             "date": str(usage.date)
         }
+    
+    def get_current_usage(self, user: User) -> Optional[dict]:
+        """
+        Get current usage for user.
+        
+        Args:
+            user: User instance
+        
+        Returns:
+            Dict with usage info or None
+        """
+        today = date.today()
+        
+        usage = self.db.query(AIUsageDaily).filter(
+            AIUsageDaily.user_id == user.id,
+            AIUsageDaily.date == today
+        ).first()
+        
+        if not usage:
+            # Return default values for new user
+            calls_limit = 999999 if user.is_pro else settings.ai_daily_call_limit_free
+            return {
+                "calls_used": 0,
+                "calls_limit": calls_limit,
+                "date": str(today)
+            }
+        
+        # Calculate limits based on user type
+        calls_limit = 999999 if user.is_pro else settings.ai_daily_call_limit_free
+        
+        return {
+            "calls_used": usage.calls_used,
+            "calls_limit": calls_limit,
+            "date": str(usage.date)
+        }

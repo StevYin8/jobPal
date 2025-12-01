@@ -6,6 +6,7 @@
 /* Tab Bar */
 "tab.home" = "首页";
 "tab.calendar" = "日历";
+"tab.ai" = "AI";
 "tab.analytics" = "数据";
 "tab.profile" = "我的";
 
@@ -661,4 +662,53 @@
 "analytics.funnel.feedback" = "有反馈";
 "analytics.funnel.gotinterview" = "收到面试";
 "analytics.funnel.completed" = "完成面试";
+
+/* AI Chat */
+"ai.title" = "AI 求职助手";
+"ai.subtitle" = "我可以根据你在 JobPal 中的记录，帮你改简历、分析岗位、准备和总结面试。";
+"ai.welcome.message" = "你好，我是 JobPal 的 AI 求职助手。我可以帮你改简历、分析岗位、准备和总结面试，有需要直接问我就行～";
+"ai.help.title" = "使用帮助";
+"ai.help.message" = "AI 助手可以根据你的求职记录提供个性化建议。\n\n• 改简历：优化简历内容\n• 分析职位：解读 JD 要求\n• 面试准备：预测面试问题\n• 面试总结：复盘面试表现\n• 比较 Offer：对比多个机会";
+"ai.thinking" = "AI 正在思考…";
+"ai.generating" = "生成中…";
+"ai.retry" = "重试";
+"ai.input.placeholder" = "输入你的问题…";
+"ai.usage.remaining" = "本月还可使用 AI %d 次";
+"ai.usage.exhausted" = "本月 AI 次数已用完";
+"ai.upgrade.pro" = "升级 Pro 不限次数";
+"ai.upgrade.title" = "升级 Pro 版";
+"ai.upgrade.message" = "本月 AI 使用次数已用完，可在下月继续使用，或升级 Pro 不限次数。";
+"ai.upgrade.button" = "升级 Pro";
+"ai.upgrade.later" = "下次再说";
+
+/* AI Scenes */
+"ai.scene.general" = "通用";
+"ai.scene.resume" = "改简历";
+"ai.scene.job" = "分析职位";
+"ai.scene.interview.prep" = "面试准备";
+"ai.scene.interview.summary" = "面试总结";
+"ai.scene.offer" = "比较Offer";
+
+/* AI Scene Prompts */
+"ai.prompt.resume" = "请根据我现有的求职记录和简历，帮我优化一份适合目标岗位的简历。";
+"ai.prompt.job" = "请帮我分析这个职位的要求，以及我的匹配程度。";
+"ai.prompt.interview.prep" = "请根据这个职位帮我准备面试，预测可能的问题和建议的回答。";
+"ai.prompt.interview.summary" = "请帮我总结这次面试，分析表现和改进建议。";
+"ai.prompt.offer" = "请帮我对比这几个Offer，从薪资、发展、工作内容等维度分析。";
+
+/* AI Errors */
+"ai.error.network" = "网络错误";
+"ai.error.invalid.response" = "服务器响应无效";
+"ai.error.streaming" = "流式响应错误";
+"ai.error.decoding" = "数据解析错误";
+"ai.error.rate.limit" = "本月 AI 次数已用完";
+"ai.error.no.response" = "抱歉，未能获取回复";
+"ai.error.request.failed" = "请求失败，请重试";
+
+/* AI Welcome & Suggestions */
+"ai.welcome.greeting" = "你好！我是你的求职助手";
+"ai.welcome.description" = "我可以帮你优化简历、分析职位、准备面试，有任何求职问题都可以问我～";
+"ai.suggestion.resume" = "帮我优化一下简历，让它更有竞争力";
+"ai.suggestion.interview" = "我有一场面试要准备，帮我预测可能的问题";
+"ai.suggestion.jd" = "帮我分析一下这个职位的要求和匹配度";
 

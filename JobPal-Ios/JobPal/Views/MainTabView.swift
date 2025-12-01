@@ -25,13 +25,22 @@ struct MainTabView: View {
             .tag(1)
             
             NavigationView {
+                AIChatView()
+            }
+            .tabItem {
+                Image(systemName: "sparkles")
+                Text(LocalizedStrings.tabAI.localized)
+            }
+            .tag(2)
+            
+            NavigationView {
                 AnalyticsViewNew(selectedTab: $selectedTab)
             }
             .tabItem {
                 Image(systemName: "chart.pie.fill")
                 Text(LocalizedStrings.tabAnalytics.localized)
             }
-            .tag(2)
+            .tag(3)
             
             NavigationView {
                 ProfileView()
@@ -40,7 +49,7 @@ struct MainTabView: View {
                 Image(systemName: "person.fill")
                 Text(LocalizedStrings.tabProfile.localized)
             }
-            .tag(3)
+            .tag(4)
         }
         .accentColor(.primary)
         .preferredColorScheme(themeManager.preferredColorScheme)

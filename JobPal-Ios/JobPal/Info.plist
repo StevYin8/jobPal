@@ -47,6 +47,8 @@
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
 			<key>120.55.96.42</key>
@@ -58,5 +60,7 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>JobPal 需要访问网络来连接 AI 服务。</string>
 </dict>
 </plist>
