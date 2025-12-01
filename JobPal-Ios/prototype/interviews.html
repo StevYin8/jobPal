@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 面试记录</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="interview-page">
+    <!-- iOS状态栏 -->
+    <div class="ios-status-bar">
+        <div class="status-left">9:41</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    
+    <!-- 内容区域 -->
+    <div class="content-area">
+        <!-- 搜索框 -->
+        <div class="search-container">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" placeholder="搜索公司或职位">
+        </div>
+        
+        <!-- 筛选标签 -->
+        <div class="filter-container">
+            <span class="filter-tag active">全部</span>
+            <span class="filter-tag">已安排</span>
+            <span class="filter-tag">已完成</span>
+            <span class="filter-tag">已取消</span>
+        </div>
+        
+        <!-- 无记录提示信息 -->
+        <div class="no-records-message" style="display: none; text-align: center; padding: 30px; color: #888; font-size: 14px;">
+            <i class="fas fa-inbox" style="font-size: 40px; color: #ccc; display: block; margin-bottom: 10px;"></i>
+            暂无记录
+        </div>
+        
+        <!-- 按公司分组的面试记录 -->
+        <div class="companies-list">
+            <!-- 阿里巴巴 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-avatar" style="background-color: #007AFF;">
+                        <span>A</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">阿里巴巴</div>
+                        <div class="company-stats">3次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="interview-checkbox">
+                                <i class="far fa-circle"></i>
+                            </div>
+                            <div class="interview-content">
+                                <div class="position-name">高级前端工程师</div>
+                                <div class="interview-meta">
+                                    <span class="interview-stage">二面</span>
+                                    <span class="interview-dot">·</span>
+                                    <span class="interview-time">今天 14:30-15:30</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="interview-status status-upcoming">
+                            <span>即将开始</span>
+                        </div>
+                    </a>
+                    
+                    <!-- 面试2 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="interview-checkbox">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="interview-content">
+                                <div class="position-name">资深前端工程师</div>
+                                <div class="interview-meta">
+                                    <span class="interview-stage">一面</span>
+                                    <span class="interview-dot">·</span>
+                                    <span class="interview-time">5月5日</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="interview-status status-passed">
+                            <span>已通过</span>
+                        </div>
+                    </a>
+                    
+                    <!-- 面试3 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="interview-checkbox">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="interview-content">
+                                <div class="position-name">客户端开发</div>
+                                <div class="interview-meta">
+                                    <span class="interview-stage">笔试</span>
+                                    <span class="interview-dot">·</span>
+                                    <span class="interview-time">4月28日</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="interview-status status-completed">
+                            <span>已完成</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 腾讯 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-avatar" style="background-color: #FF9500;">
+                        <span>T</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">腾讯</div>
+                        <div class="company-stats">2次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="interview-checkbox">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="interview-content">
+                                <div class="position-name">产品经理</div>
+                                <div class="interview-meta">
+                                    <span class="interview-stage">一面</span>
+                                    <span class="interview-dot">·</span>
+                                    <span class="interview-time">今天 10:00-11:00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="interview-status status-completed">
+                            <span>已完成</span>
+                        </div>
+                    </a>
+                    
+                    <!-- 面试2 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="interview-checkbox">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="interview-content">
+                                <div class="position-name">iOS开发工程师</div>
+                                <div class="interview-meta">
+                                    <span class="interview-stage">技术面</span>
+                                    <span class="interview-dot">·</span>
+                                    <span class="interview-time">5月3日</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="interview-status status-passed">
+                            <span>已通过</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 百度 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-logo" style="background-color: #5AC8FA;">
+                        <span>B</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">百度</div>
+                        <div class="company-stats">1次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="position-name">AI算法工程师</div>
+                            <div class="interview-meta">
+                                <span class="interview-stage">三面</span>
+                                <span class="interview-dot">·</span>
+                                <span class="interview-time">明天 15:00-16:00</span>
+                            </div>
+                        </div>
+                        <div class="interview-status status-upcoming">
+                            <span class="status-dot"></span>
+                            <span>待开始</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 字节跳动 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-logo" style="background-color: #9571F6;">
+                        <span>B</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">字节跳动</div>
+                        <div class="company-stats">1次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="position-name">后端开发工程师</div>
+                            <div class="interview-meta">
+                                <span class="interview-stage">一面</span>
+                                <span class="interview-dot">·</span>
+                                <span class="interview-time">5月8日</span>
+                            </div>
+                        </div>
+                        <div class="interview-status status-pending">
+                            <span class="status-dot"></span>
+                            <span>待定</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 美团 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-logo" style="background-color: #FF3B30;">
+                        <span>M</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">美团</div>
+                        <div class="company-stats">1次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="position-name">全栈工程师</div>
+                            <div class="interview-meta">
+                                <span class="interview-stage">三面</span>
+                                <span class="interview-dot">·</span>
+                                <span class="interview-time">5月10日</span>
+                            </div>
+                        </div>
+                        <div class="interview-status status-failed">
+                            <span class="status-dot"></span>
+                            <span>未通过</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 京东 -->
+            <div class="company-section">
+                <div class="company-header">
+                    <div class="company-logo" style="background-color: #34C759;">
+                        <span>J</span>
+                    </div>
+                    <div class="company-info">
+                        <div class="company-name">京东</div>
+                        <div class="company-stats">1次面试</div>
+                    </div>
+                    <div class="company-action">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                
+                <div class="company-interviews">
+                    <!-- 面试1 -->
+                    <a href="interview_detail.html" class="interview-item">
+                        <div class="interview-info">
+                            <div class="position-name">前端开发工程师</div>
+                            <div class="interview-meta">
+                                <span class="interview-stage">二面</span>
+                                <span class="interview-dot">·</span>
+                                <span class="interview-time">昨天</span>
+                            </div>
+                        </div>
+                        <div class="interview-status status-passed">
+                            <span class="status-dot"></span>
+                            <span>已通过</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item">
+            <i class="fas fa-chart-pie"></i>
+            <span>数据</span>
+        </a>
+        <a href="interviews.html" class="tab-item active">
+            <i class="fas fa-file-alt"></i>
+            <span>记录</span>
+        </a>
+    </div>
+
+    <!-- 浮动添加按钮 -->
+    <div class="floating-button">
+        <a href="add_interview.html" class="add-event-button">
+            <i class="fas fa-plus"></i>
+        </a>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 公司区块折叠/展开功能
+            const companyHeaders = document.querySelectorAll('.company-header');
+            
+            companyHeaders.forEach(header => {
+                header.addEventListener('click', function() {
+                    const companySection = this.parentElement;
+                    const interviews = companySection.querySelector('.company-interviews');
+                    const chevron = this.querySelector('.fa-chevron-down');
+                    
+                    if (interviews.style.display === 'none' || interviews.style.display === '') {
+                        interviews.style.display = 'block';
+                        chevron.style.transform = 'rotate(180deg)';
+                    } else {
+                        interviews.style.display = 'none';
+                        chevron.style.transform = 'rotate(0deg)';
+                    }
+                });
+            });
+            
+            // 筛选标签切换
+            const filterTags = document.querySelectorAll('.filter-tag');
+            
+            filterTags.forEach(tag => {
+                tag.addEventListener('click', function() {
+                    filterTags.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 这里可以添加筛选逻辑
+                    const filter = this.textContent;
+                    console.log('筛选条件:', filter);
+                });
+            });
+
+            // 面试项复选框切换
+            const checkboxes = document.querySelectorAll('.interview-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const icon = this.querySelector('i');
+                    if (icon.classList.contains('fa-circle')) {
+                        icon.classList.remove('far', 'fa-circle');
+                        icon.classList.add('fas', 'fa-check-circle');
+                    } else {
+                        icon.classList.remove('fas', 'fa-check-circle');
+                        icon.classList.add('far', 'fa-circle');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html> 

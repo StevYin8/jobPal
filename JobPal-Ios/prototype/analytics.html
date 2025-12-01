@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobPal 求职记 - 数据分析</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: 75px;
+        }
+        
+        .page-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+        
+        .header-container {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .time-filter {
+            display: flex;
+            align-items: center;
+            background: #E8E8E8;
+            border-radius: 16px;
+            padding: 4px;
+        }
+        
+        .time-option {
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 12px;
+            color: #666;
+        }
+        
+        .time-option.active {
+            background: #007AFF;
+            color: white;
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 0 16px 16px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        
+        .card-value {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 8px 0;
+            color: #333;
+        }
+        
+        .card-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .progress-card {
+            margin: 0 16px;
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 16px;
+        }
+        
+        .progress-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .progress-title-right {
+            font-size: 14px;
+            color: #007AFF;
+            font-weight: 500;
+        }
+        
+        .progress-item {
+            margin-bottom: 16px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        
+        .progress-name {
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .progress-value {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .progress-bar-bg {
+            height: 8px;
+            background: #E8E8E8;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: #007AFF;
+            border-radius: 4px;
+        }
+        
+        .chart-card {
+            margin: 0 16px 16px;
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .chart-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .chart-action {
+            padding: 4px 8px;
+            background: #F5F5F5;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .chart-action.active {
+            background: #007AFF;
+            color: white;
+        }
+        
+        .donut-chart-container {
+            position: relative;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .donut-chart {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #4CAF50 0% 20%,
+                #2196F3 20% 45%,
+                #FF9800 45% 65%,
+                #F44336 65% 100%
+            );
+            position: relative;
+        }
+        
+        .donut-chart::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: white;
+            border-radius: 50%;
+        }
+        
+        .donut-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 1;
+        }
+        
+        .donut-percent {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .donut-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .chart-legend {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+        
+        .legend-text {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+        
+        .legend-value {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .ios-tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            height: 60px;
+            padding: 5px 0;
+            border-top: 1px solid #e8e8e8;
+            z-index: 1000;
+        }
+        
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 12px;
+            width: 25%;
+        }
+        
+        .tab-item i {
+            font-size: 22px;
+            margin-bottom: 4px;
+            color: #999;
+        }
+        
+        .tab-item.active {
+            color: #007AFF;
+        }
+        
+        .tab-item.active i {
+            color: #007AFF;
+        }
+        
+        .floating-add-button {
+            position: fixed;
+            right: 20px;
+            bottom: 80px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #007AFF;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 123, 255, 0.5);
+            z-index: 1001;
+            font-size: 24px;
+        }
+        
+        .trend-chart {
+            height: 180px;
+            margin-top: 16px;
+            position: relative;
+        }
+        
+        .trend-line {
+            height: 100%;
+            width: 100%;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+        }
+        
+        .trend-bar {
+            flex: 1;
+            background: rgba(0, 123, 255, 0.2);
+            margin: 0 3px;
+            border-radius: 3px 3px 0 0;
+            position: relative;
+        }
+        
+        .trend-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: #007AFF;
+            border-radius: 3px 3px 0 0;
+        }
+        
+        .trend-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .trend-label {
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .insight-section {
+            margin: 0 16px 16px;
+            background: #E8F5FF;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        
+        .insight-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .insight-title i {
+            color: #007AFF;
+        }
+        
+        .insight-title-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .insight-content {
+            font-size: 14px;
+            color: #333;
+            line-height: 1.5;
+        }
+        
+        .statistics-row {
+            display: flex;
+            margin: 0 16px 16px;
+            gap: 12px;
+        }
+        
+        .statistics-card {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        
+        .statistics-value {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin: 6px 0;
+        }
+        
+        .statistics-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .header-tabs {
+            display: flex;
+            background: white;
+            padding: 0 16px;
+            border-bottom: 1px solid #EEEEEE;
+        }
+        
+        .header-tab {
+            padding: 12px 0;
+            margin-right: 24px;
+            font-size: 16px;
+            color: #666;
+            position: relative;
+        }
+        
+        .header-tab.active {
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .header-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #007AFF;
+            border-radius: 1.5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- iOS状态栏 -->
+    <div class="ios-status-bar">
+        <div class="status-left">9:41</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+
+    <!-- 页面标题 -->
+    <div class="header-container">
+        <h1 class="page-title">数据分析</h1>
+        <div class="time-filter">
+            <div class="time-option">周</div>
+            <div class="time-option">月</div>
+            <div class="time-option active">总计</div>
+        </div>
+    </div>
+    
+    <!-- 分析切换标签 -->
+    <div class="header-tabs">
+        <div class="header-tab active">总览</div>
+        <div class="header-tab">进度</div>
+        <div class="header-tab">分类</div>
+    </div>
+
+    <!-- 关键数据统计卡片 -->
+    <div class="statistics-row">
+        <div class="statistics-card">
+            <div class="statistics-value">32</div>
+            <div class="statistics-label">总投递</div>
+        </div>
+        <div class="statistics-card">
+            <div class="statistics-value">24</div>
+            <div class="statistics-label">总面试</div>
+        </div>
+        <div class="statistics-card">
+            <div class="statistics-value">5</div>
+            <div class="statistics-label">收到Offer</div>
+        </div>
+    </div>
+
+    <!-- 核心数据汇总 -->
+    <div class="summary-cards">
+        <div class="summary-card">
+            <div class="card-label">投递简历回复率</div>
+            <div class="card-value">75%</div>
+            <div class="card-label">高于同行12%</div>
+        </div>
+        <div class="summary-card">
+            <div class="card-label">面试通过率</div>
+            <div class="card-value">62%</div>
+            <div class="card-label">高于同行16%</div>
+        </div>
+        <div class="summary-card">
+            <div class="card-label">一轮通过概率</div>
+            <div class="card-value">45%</div>
+            <div class="card-label">高于同行9%</div>
+        </div>
+        <div class="summary-card">
+            <div class="card-label">Offer转化率</div>
+            <div class="card-value">20.8%</div>
+            <div class="card-label">行业平均15.6%</div>
+        </div>
+    </div>
+
+    <!-- AI洞察建议 -->
+    <div class="insight-section">
+        <div class="insight-title">
+            <i class="fas fa-lightbulb"></i>
+            <div class="insight-title-text">求职洞察</div>
+        </div>
+        <div class="insight-content">
+            您的面试通过率在后端开发领域处于较高水平，建议关注字节跳动和阿里巴巴的机会，它们的面试邀请率达到了83%，明显高于其他企业。考虑优化简历中的项目经验描述，进一步提升面试机会。
+        </div>
+    </div>
+
+    <!-- 面试进度分布 -->
+    <div class="progress-card">
+        <div class="progress-card-title">
+            <span>面试进度分布</span>
+            <span class="progress-title-right">查看详情</span>
+        </div>
+        <div class="progress-item">
+            <div class="progress-label">
+                <div class="progress-name">简历筛选</div>
+                <div class="progress-value">24/32</div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: 75%"></div>
+            </div>
+        </div>
+        <div class="progress-item">
+            <div class="progress-label">
+                <div class="progress-name">技术面试</div>
+                <div class="progress-value">15/24</div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: 62.5%"></div>
+            </div>
+        </div>
+        <div class="progress-item">
+            <div class="progress-label">
+                <div class="progress-name">HR面试</div>
+                <div class="progress-value">7/15</div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: 46.7%"></div>
+            </div>
+        </div>
+        <div class="progress-item">
+            <div class="progress-label">
+                <div class="progress-name">Offer</div>
+                <div class="progress-value">5/7</div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width: 71.4%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公司分类占比 -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <div class="chart-title">公司分类占比</div>
+            <div class="chart-actions">
+                <div class="chart-action">数量</div>
+                <div class="chart-action active">比例</div>
+            </div>
+        </div>
+        <div class="donut-chart-container">
+            <div class="donut-chart"></div>
+            <div class="donut-center">
+                <div class="donut-percent">32</div>
+                <div class="donut-label">总投递</div>
+            </div>
+        </div>
+        <div class="chart-legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4CAF50;"></div>
+                <div class="legend-text">
+                    <span>互联网</span>
+                    <span class="legend-value">20%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #2196F3;"></div>
+                <div class="legend-text">
+                    <span>金融科技</span>
+                    <span class="legend-value">25%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF9800;"></div>
+                <div class="legend-text">
+                    <span>电商</span>
+                    <span class="legend-value">20%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #F44336;"></div>
+                <div class="legend-text">
+                    <span>其他</span>
+                    <span class="legend-value">35%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 职位类型分布 -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <div class="chart-title">岗位分类比例</div>
+            <div class="chart-actions">
+                <div class="chart-action">数量</div>
+                <div class="chart-action active">比例</div>
+            </div>
+        </div>
+        <div class="donut-chart-container">
+            <div class="donut-chart" style="background: conic-gradient(
+                #4285F4 0% 40%,
+                #EA4335 40% 70%,
+                #FBBC05 70% 85%,
+                #34A853 85% 100%
+            );"></div>
+            <div class="donut-center">
+                <div class="donut-percent">32</div>
+                <div class="donut-label">总投递</div>
+            </div>
+        </div>
+        <div class="chart-legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4285F4;"></div>
+                <div class="legend-text">
+                    <span>后端开发</span>
+                    <span class="legend-value">40%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #EA4335;"></div>
+                <div class="legend-text">
+                    <span>前端开发</span>
+                    <span class="legend-value">30%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FBBC05;"></div>
+                <div class="legend-text">
+                    <span>算法</span>
+                    <span class="legend-value">15%</span>
+                </div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #34A853;"></div>
+                <div class="legend-text">
+                    <span>其他</span>
+                    <span class="legend-value">15%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 月度投递趋势 -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <div class="chart-title">月度投递趋势</div>
+        </div>
+        <div class="trend-chart">
+            <div class="trend-line">
+                <div class="trend-bar" style="height: 30%;"></div>
+                <div class="trend-bar" style="height: 45%;"></div>
+                <div class="trend-bar" style="height: 60%;"></div>
+                <div class="trend-bar" style="height: 80%;"></div>
+                <div class="trend-bar" style="height: 50%;"></div>
+                <div class="trend-bar" style="height: 65%;"></div>
+            </div>
+        </div>
+        <div class="trend-labels">
+            <div class="trend-label">1月</div>
+            <div class="trend-label">2月</div>
+            <div class="trend-label">3月</div>
+            <div class="trend-label">4月</div>
+            <div class="trend-label">5月</div>
+            <div class="trend-label">6月</div>
+        </div>
+    </div>
+
+    <!-- 悬浮添加按钮 -->
+    <a href="add_job.html" class="floating-add-button">
+        <i class="fas fa-plus"></i>
+    </a>
+
+    <!-- 底部标签栏 -->
+    <div class="ios-tab-bar">
+        <a href="dashboard.html" class="tab-item">
+            <i class="fas fa-home"></i>
+            <span>首页</span>
+        </a>
+        <a href="calendar.html" class="tab-item">
+            <i class="fas fa-calendar-alt"></i>
+            <span>日历</span>
+        </a>
+        <a href="analytics.html" class="tab-item active">
+            <i class="fas fa-chart-pie" style="color: #007AFF; font-size: 22px;"></i>
+            <span>数据</span>
+        </a>
+        <a href="my_profile.html" class="tab-item">
+            <i class="fas fa-user"></i>
+            <span>我的</span>
+        </a>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 时间筛选按钮
+        const timeOptions = document.querySelectorAll('.time-option');
+        timeOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                timeOptions.forEach(opt => opt.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+        
+        // 图表类型切换
+        const chartActions = document.querySelectorAll('.chart-action');
+        chartActions.forEach(action => {
+            action.addEventListener('click', function() {
+                const actionSet = this.parentElement.querySelectorAll('.chart-action');
+                actionSet.forEach(act => act.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+        
+        // 分析页面标签切换
+        const headerTabs = document.querySelectorAll('.header-tab');
+        headerTabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                headerTabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+    });
+    </script>
+</body>
+</html> 

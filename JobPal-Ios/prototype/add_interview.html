@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>JobPal 求职记 - 添加面试</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* 添加面试页面样式 */
+        body {
+            background-color: #FFFFFF;
+            padding-bottom: 0;
+            color: #333;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        
+        .ios-status-bar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="add-interview-page">
+    <!-- iOS 状态栏 -->
+    <!-- 移除状态栏
+    <div class="ios-status-bar">
+        <div class="status-left">14:30</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    -->
+
+    <!-- 页面头部 -->
+    <div class="add-job-header">
+        <button class="back-button">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <h1>添加面试</h1>
+        <button class="header-action" id="saveButton">保存</button>
+    </div>
+
+    <!-- 表单容器 -->
+    <div class="form-container">
+        <form id="addInterviewForm">
+            <!-- 公司和职位信息 -->
+            <div class="form-group">
+                <label class="form-label">选择职位<span class="required">*</span></label>
+                <select class="form-select" id="jobSelect" required>
+                    <option value="">请选择已申请的职位</option>
+                    <option value="1">阿里巴巴 - 高级前端工程师</option>
+                    <option value="2">腾讯 - 资深后端开发</option>
+                    <option value="3">百度 - 算法工程师</option>
+                </select>
+                <div class="form-hint">
+                    <a href="add_job.html">+ 添加新职位</a>
+                </div>
+            </div>
+
+            <!-- 面试信息 -->
+            <div class="form-group">
+                <label class="form-label">面试类型<span class="required">*</span></label>
+                <select class="form-select" id="interviewType" required>
+                    <option value="">请选择面试类型</option>
+                    <option value="技术面试">技术面试</option>
+                    <option value="HR面试">HR面试</option>
+                    <option value="行为面试">行为面试</option>
+                    <option value="现场编码">现场编码</option>
+                    <option value="笔试">笔试</option>
+                    <option value="电话初筛">电话初筛</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">面试轮次<span class="required">*</span></label>
+                <select class="form-select" id="interviewRound" required>
+                    <option value="">请选择面试轮次</option>
+                    <option value="1">第一轮</option>
+                    <option value="2">第二轮</option>
+                    <option value="3">第三轮</option>
+                    <option value="4">第四轮</option>
+                    <option value="5">第五轮</option>
+                    <option value="终面">终面</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">面试日期<span class="required">*</span></label>
+                <div class="date-input-container">
+                    <input type="date" class="form-input" id="interviewDate" required>
+                    <i class="fas fa-calendar"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">面试时间<span class="required">*</span></label>
+                <div class="time-range-container">
+                    <input type="time" class="form-input time-input" id="startTime" required>
+                    <span class="time-separator">至</span>
+                    <input type="time" class="form-input time-input" id="endTime" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">面试形式</label>
+                <select class="form-select" id="interviewFormat">
+                    <option value="">请选择面试形式</option>
+                    <option value="线上">线上视频面试</option>
+                    <option value="电话">电话面试</option>
+                    <option value="现场">现场面试</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="locationGroup">
+                <label class="form-label">面试地点</label>
+                <input type="text" class="form-input" id="location" placeholder="请输入面试地点或线上会议链接">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">面试官</label>
+                <input type="text" class="form-input" id="interviewer" placeholder="请输入面试官姓名和职位">
+            </div>
+
+            <!-- 面试准备 -->
+            <div class="form-group">
+                <label class="form-label">准备材料</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="form-checkbox" name="materials" value="简历">
+                        <span>简历</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="form-checkbox" name="materials" value="作品集">
+                        <span>作品集</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="form-checkbox" name="materials" value="项目代码">
+                        <span>项目代码</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="form-checkbox" name="materials" value="推荐信">
+                        <span>推荐信</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="form-checkbox" name="materials" value="身份证">
+                        <span>身份证</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">预计面试题目</label>
+                <textarea class="form-textarea" id="expectedQuestions" placeholder="记录可能被问到的问题，如：自我介绍、项目经验等"></textarea>
+            </div>
+
+            <!-- 提醒设置 -->
+            <div class="form-group">
+                <div class="switch-container">
+                    <label class="form-label">设置面试提醒</label>
+                    <label class="switch">
+                        <input type="checkbox" id="reminderSwitch" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="form-hint">开启后，将在面试前一天提醒你</div>
+            </div>
+
+            <div class="form-group" id="reminderTimeGroup">
+                <label class="form-label">提醒时间</label>
+                <select class="form-select" id="reminderTime">
+                    <option value="30">面试前30分钟</option>
+                    <option value="60">面试前1小时</option>
+                    <option value="120">面试前2小时</option>
+                    <option value="1440">面试前1天</option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 设置日期和时间选择器默认值
+        const today = new Date();
+        const dateString = today.toISOString().split('T')[0];
+        document.getElementById('interviewDate').value = dateString;
+        
+        // 设置默认开始时间为当前时间向上取整到最近的半小时
+        const hours = today.getHours();
+        const minutes = today.getMinutes() >= 30 ? 30 : 0;
+        const nextHour = minutes === 30 ? hours : hours + 1;
+        const nextMinutes = minutes === 30 ? 0 : 30;
+        
+        const formatTime = (h, m) => `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
+        
+        document.getElementById('startTime').value = formatTime(hours, minutes);
+        document.getElementById('endTime').value = formatTime(nextHour, nextMinutes);
+        
+        // 返回按钮
+        document.querySelector('.back-button').addEventListener('click', function() {
+            window.history.back();
+        });
+        
+        // 保存按钮
+        document.getElementById('saveButton').addEventListener('click', function() {
+            const form = document.getElementById('addInterviewForm');
+            if(form.checkValidity()) {
+                // 模拟保存成功
+                alert('面试添加成功！');
+                window.location.href = 'interview_detail.html';
+            } else {
+                // 触发表单验证
+                form.reportValidity();
+            }
+        });
+        
+        // 根据面试形式显示/隐藏地点输入框
+        const interviewFormat = document.getElementById('interviewFormat');
+        const locationGroup = document.getElementById('locationGroup');
+        
+        interviewFormat.addEventListener('change', function() {
+            if(this.value === '线上' || this.value === '电话') {
+                locationGroup.querySelector('label').textContent = '会议链接/电话号码';
+                locationGroup.querySelector('input').placeholder = this.value === '线上' ? 
+                    '请输入视频会议链接' : '请输入面试官电话号码';
+            } else {
+                locationGroup.querySelector('label').textContent = '面试地点';
+                locationGroup.querySelector('input').placeholder = '请输入面试地点详细地址';
+            }
+        });
+        
+        // 提醒开关控制提醒时间选择器
+        const reminderSwitch = document.getElementById('reminderSwitch');
+        const reminderTimeGroup = document.getElementById('reminderTimeGroup');
+        
+        reminderSwitch.addEventListener('change', function() {
+            reminderTimeGroup.style.display = this.checked ? 'block' : 'none';
+        });
+        
+        // 初始检查提醒开关状态
+        reminderTimeGroup.style.display = reminderSwitch.checked ? 'block' : 'none';
+    });
+    </script>
+</body>
+</html> 

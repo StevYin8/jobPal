@@ -1,0 +1,42 @@
+"""
+Application configuration using pydantic-settings.
+All configuration is loaded from environment variables.
+"""
+from pydantic_settings import BaseSettings
+from functools import lru_cache
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+    
+    # Database (阿里云 RDS MySQL - 外网地址)
+    db_url: str = "mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z39o.mysql.rds.aliyuncs.com:3306/jobpal-backend"
+    
+    # DashScope API
+    dashscope_api_key: str = "sk-9fb7e991014d432f880057fcb5a6c442"
+    
+    # AI Usage Limits (Free Tier)
+    ai_daily_call_limit_free: int = 20
+    ai_daily_tokens_limit_free: int = 50000
+    
+    # AI Model
+    ai_model_name: str = "qwen-flash"
+    
+    # Application
+    log_level: str = "info"
+    allow_origins: str = "*"
+    
+    # Server
+    host: str = "0.0.0.0"
+    port: int = 8000
+    
+    class Config:
+        env_file = ".env"
+        env_file_encoding = "utf-8"
+        case_sensitive = False
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    """Get cached settings instance."""
+    return Settings()

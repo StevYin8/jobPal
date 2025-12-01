@@ -1,0 +1,460 @@
+import Foundation
+
+// MARK: - API Configuration
+
+struct AIServiceConfig {
+    // 生产环境后端地址
+    static let baseURL = "http://120.55.96.42:8000/api"
+    
+    static let timeout: TimeInterval = 60
+}
+
+// MARK: - API Error Types
+
+enum AIServiceError: LocalizedError {
+    case networkError(Error)
+    case invalidResponse
+    case serverError(String)
+    case rateLimitExceeded(String)
+    case invalidInput(String)
+    case decodingError(Error)
+    case unknown
+    
+    var errorDescription: String? {
+        switch self {
+        case .networkError(let error):
+            return "网络错误: \(error.localizedDescription)"
+        case .invalidResponse:
+            return "服务器响应无效"
+        case .serverError(let message):
+            return message
+        case .rateLimitExceeded(let message):
+            return message
+        case .invalidInput(let message):
+            return message
+        case .decodingError(let error):
+            return "数据解析错误: \(error.localizedDescription)"
+        case .unknown:
+            return "未知错误"
+        }
+    }
+    
+    var isRateLimitError: Bool {
+        if case .rateLimitExceeded = self {
+            return true
+        }
+        return false
+    }
+}
+
+// MARK: - API Response Models
+
+struct APIResponse<T: Decodable>: Decodable {
+    let success: Bool
+    let data: T?
+    let error: APIError?
+}
+
+struct APIError: Decodable {
+    let code: String
+    let message: String
+}
+
+// MARK: - Resume Optimization Models
+
+struct ResumeOptimizeRequest: Encodable {
+    let resumeText: String
+    let targetJobTitle: String?
+    let targetJdText: String?
+    let language: String
+    let tone: String
+    
+    enum CodingKeys: String, CodingKey {
+        case resumeText = "resume_text"
+        case targetJobTitle = "target_job_title"
+        case targetJdText = "target_jd_text"
+        case language, tone
+    }
+}
+
+struct ResumeOptimizeResponse: Decodable {
+    let optimizedResume: OptimizedResume
+    
+    enum CodingKeys: String, CodingKey {
+        case optimizedResume = "optimized_resume"
+    }
+}
+
+struct OptimizedResume: Decodable {
+    let summary: String?
+    let projects: [ProjectItem]?
+    let skills: [String]?
+    let rawMarkdown: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case summary, projects, skills
+        case rawMarkdown = "raw_markdown"
+    }
+}
+
+struct ProjectItem: Decodable {
+    let title: String
+    let content: String
+}
+
+// MARK: - JD Match Models
+
+struct JDMatchRequest: Encodable {
+    let resumeText: String
+    let jdText: String
+    let jobTitle: String?
+    let outputLanguage: String
+    
+    enum CodingKeys: String, CodingKey {
+        case resumeText = "resume_text"
+        case jdText = "jd_text"
+        case jobTitle = "job_title"
+        case outputLanguage = "output_language"
+    }
+}
+
+struct JDMatchResponse: Decodable {
+    let score: Int
+    let level: String
+    let highlights: [String]
+    let gaps: [String]
+    let suggestionsForResume: [String]
+    let suggestionsForDecision: [String]
+    let summary: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case score, level, highlights, gaps, summary
+        case suggestionsForResume = "suggestions_for_resume"
+        case suggestionsForDecision = "suggestions_for_decision"
+    }
+}
+
+// MARK: - JD Parse Models
+
+struct JDParseRequest: Encodable {
+    let jdText: String?
+    let jdUrl: String?
+    let source: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case jdText = "jd_text"
+        case jdUrl = "jd_url"
+        case source
+    }
+}
+
+struct JDParseResponse: Decodable {
+    let jobTitle: String?
+    let companyName: String?
+    let location: String?
+    let salaryRange: String?
+    let workPlaceType: String?
+    let experienceLevel: String?
+    let degreeRequirement: String?
+    let industry: String?
+    let employmentType: String?
+    let responsibilities: [String]?
+    let requirements: [String]?
+    let tags: [String]?
+    let rawTextCleaned: String?
+    let parsedSuccess: Bool
+    
+    enum CodingKeys: String, CodingKey {
+        case jobTitle = "job_title"
+        case companyName = "company_name"
+        case location
+        case salaryRange = "salary_range"
+        case workPlaceType = "work_place_type"
+        case experienceLevel = "experience_level"
+        case degreeRequirement = "degree_requirement"
+        case industry
+        case employmentType = "employment_type"
+        case responsibilities, requirements, tags
+        case rawTextCleaned = "raw_text_cleaned"
+        case parsedSuccess = "parsed_success"
+    }
+}
+
+// MARK: - Interview Parse Models
+
+struct InterviewParseRequest: Encodable {
+    let rawText: String
+    let relatedJobTitle: String?
+    let relatedCompanyName: String?
+    let outputLanguage: String
+    
+    enum CodingKeys: String, CodingKey {
+        case rawText = "raw_text"
+        case relatedJobTitle = "related_job_title"
+        case relatedCompanyName = "related_company_name"
+        case outputLanguage = "output_language"
+    }
+}
+
+struct InterviewParseResponse: Decodable {
+    let companyName: String?
+    let jobTitle: String?
+    let round: String?
+    let roundNumber: Int?
+    let interviewType: String?
+    let startTime: String?
+    let endTime: String?
+    let timezone: String?
+    let location: String?
+    let meetingLink: String?
+    let contactPerson: String?
+    let contactPhone: String?
+    let contactEmail: String?
+    let notes: String?
+    let parsedSuccess: Bool
+    
+    enum CodingKeys: String, CodingKey {
+        case companyName = "company_name"
+        case jobTitle = "job_title"
+        case round
+        case roundNumber = "round_number"
+        case interviewType = "interview_type"
+        case startTime = "start_time"
+        case endTime = "end_time"
+        case timezone, location
+        case meetingLink = "meeting_link"
+        case contactPerson = "contact_person"
+        case contactPhone = "contact_phone"
+        case contactEmail = "contact_email"
+        case notes
+        case parsedSuccess = "parsed_success"
+    }
+}
+
+// MARK: - Usage Quota Models
+
+struct UsageQuotaResponse: Decodable {
+    let userId: String
+    let date: String
+    let callsUsed: Int
+    let callsLimit: Int
+    let callsRemaining: Int
+    let tokensUsed: Int
+    let tokensLimit: Int
+    let tokensRemaining: Int
+    let isPro: Bool
+    
+    enum CodingKeys: String, CodingKey {
+        case userId = "user_id"
+        case date
+        case callsUsed = "calls_used"
+        case callsLimit = "calls_limit"
+        case callsRemaining = "calls_remaining"
+        case tokensUsed = "tokens_used"
+        case tokensLimit = "tokens_limit"
+        case tokensRemaining = "tokens_remaining"
+        case isPro = "is_pro"
+    }
+}
+
+// MARK: - AI Service
+
+class AIService {
+    static let shared = AIService()
+    
+    private let session: URLSession
+    private let decoder: JSONDecoder
+    private let encoder: JSONEncoder
+    
+    private init() {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = AIServiceConfig.timeout
+        config.timeoutIntervalForResource = AIServiceConfig.timeout * 2
+        self.session = URLSession(configuration: config)
+        
+        self.decoder = JSONDecoder()
+        self.encoder = JSONEncoder()
+    }
+    
+    // MARK: - Private Helpers
+    
+    private func createRequest(path: String, method: String = "POST", body: Data? = nil) -> URLRequest {
+        let url = URL(string: AIServiceConfig.baseURL + path)!
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
+        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        request.httpBody = body
+        return request
+    }
+    
+    private func performRequest<T: Decodable>(_ request: URLRequest) async throws -> T {
+        do {
+            let (data, response) = try await session.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw AIServiceError.invalidResponse
+            }
+            
+            // 打印调试信息
+            #if DEBUG
+            if let jsonString = String(data: data, encoding: .utf8) {
+                print("📥 API Response (\(httpResponse.statusCode)): \(jsonString.prefix(500))")
+            }
+            #endif
+            
+            // 解析响应
+            let apiResponse = try decoder.decode(APIResponse<T>.self, from: data)
+            
+            if apiResponse.success, let responseData = apiResponse.data {
+                return responseData
+            } else if let error = apiResponse.error {
+                // 处理特定错误码
+                switch error.code {
+                case "RATE_LIMIT_EXCEEDED":
+                    throw AIServiceError.rateLimitExceeded(error.message)
+                case "INVALID_INPUT":
+                    throw AIServiceError.invalidInput(error.message)
+                default:
+                    throw AIServiceError.serverError(error.message)
+                }
+            } else {
+                throw AIServiceError.invalidResponse
+            }
+            
+        } catch let error as AIServiceError {
+            throw error
+        } catch let error as DecodingError {
+            print("❌ Decoding error: \(error)")
+            throw AIServiceError.decodingError(error)
+        } catch {
+            throw AIServiceError.networkError(error)
+        }
+    }
+    
+    // MARK: - Public API Methods
+    
+    /// 优化简历
+    func optimizeResume(
+        resumeText: String,
+        targetJobTitle: String? = nil,
+        targetJdText: String? = nil,
+        language: String = "zh",
+        tone: String = "professional"
+    ) async throws -> ResumeOptimizeResponse {
+        let requestBody = ResumeOptimizeRequest(
+            resumeText: resumeText,
+            targetJobTitle: targetJobTitle,
+            targetJdText: targetJdText,
+            language: language,
+            tone: tone
+        )
+        
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/resume/optimize", body: body)
+        
+        #if DEBUG
+        print("📤 Optimizing resume...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+    
+    /// JD 匹配分析
+    func matchJD(
+        resumeText: String,
+        jdText: String,
+        jobTitle: String? = nil,
+        outputLanguage: String = "zh"
+    ) async throws -> JDMatchResponse {
+        let requestBody = JDMatchRequest(
+            resumeText: resumeText,
+            jdText: jdText,
+            jobTitle: jobTitle,
+            outputLanguage: outputLanguage
+        )
+        
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/jd/match", body: body)
+        
+        #if DEBUG
+        print("📤 Matching JD...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+    
+    /// 解析 JD
+    func parseJD(
+        jdText: String? = nil,
+        jdUrl: String? = nil,
+        source: String? = nil
+    ) async throws -> JDParseResponse {
+        let requestBody = JDParseRequest(
+            jdText: jdText,
+            jdUrl: jdUrl,
+            source: source
+        )
+        
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/jd/parse", body: body)
+        
+        #if DEBUG
+        print("📤 Parsing JD...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+    
+    /// 解析面试通知
+    func parseInterview(
+        rawText: String,
+        relatedJobTitle: String? = nil,
+        relatedCompanyName: String? = nil,
+        outputLanguage: String = "zh"
+    ) async throws -> InterviewParseResponse {
+        let requestBody = InterviewParseRequest(
+            rawText: rawText,
+            relatedJobTitle: relatedJobTitle,
+            relatedCompanyName: relatedCompanyName,
+            outputLanguage: outputLanguage
+        )
+        
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/interview/parse", body: body)
+        
+        #if DEBUG
+        print("📤 Parsing interview notification...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+    
+    /// 获取使用配额
+    func getUsageQuota() async throws -> UsageQuotaResponse {
+        let request = createRequest(path: "/ai/quota", method: "GET")
+        
+        #if DEBUG
+        print("📤 Getting usage quota...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+    
+    /// 健康检查
+    func healthCheck() async -> Bool {
+        let request = createRequest(path: "/health", method: "GET")
+        
+        do {
+            let (_, response) = try await session.data(for: request)
+            if let httpResponse = response as? HTTPURLResponse {
+                return httpResponse.statusCode == 200
+            }
+        } catch {
+            print("❌ Health check failed: \(error)")
+        }
+        
+        return false
+    }
+}

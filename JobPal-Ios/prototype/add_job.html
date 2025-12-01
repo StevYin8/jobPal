@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>JobPal 求职记 - 添加职位</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 添加职位页面样式 */
+        body {
+            background-color: #FFFFFF;
+            padding-bottom: 0;
+            color: #333;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        
+        .ios-status-bar {
+            display: none;
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background-color: #FFFFFF;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .header-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .header-button {
+            font-size: 16px;
+            font-weight: 500;
+            background: transparent;
+            border: none;
+            padding: 8px 0;
+            min-width: 50px;
+            text-align: center;
+        }
+        
+        .back-button {
+            color: #007AFF;
+            display: flex;
+            align-items: center;
+        }
+        
+        .back-button i {
+            margin-right: 4px;
+            font-size: 14px;
+        }
+        
+        .save-button {
+            color: #007AFF;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        
+        .save-button.active {
+            opacity: 1;
+        }
+        
+        /* 表单容器样式 */
+        .form-container {
+            padding: 0 0 32px;
+        }
+        
+        /* 表单部分样式 */
+        .form-section {
+            padding: 20px 20px 5px;
+            border-bottom: 8px solid #F2F2F7;
+            position: relative;
+        }
+        
+        .form-section:last-child {
+            border-bottom: none;
+        }
+        
+        .section-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .required {
+            color: #FF3B30;
+            margin-left: 2px;
+        }
+        
+        .form-input {
+            width: 100%;
+            background-color: #F5F5F5;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 16px;
+            color: #333;
+            transition: background-color 0.2s;
+        }
+        
+        .form-input:focus {
+            background-color: #E8E8E8;
+            outline: none;
+        }
+        
+        .form-input::placeholder {
+            color: #999;
+        }
+        
+        .form-select {
+            width: 100%;
+            background-color: #F5F5F5;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-size: 16px;
+            color: #333;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 9l4-4H2l4 4z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+        
+        .form-select:focus {
+            background-color: #E8E8E8;
+            outline: none;
+        }
+        
+        .form-hint {
+            font-size: 13px;
+            color: #8E8E93;
+            margin-top: 6px;
+        }
+        
+        /* 自定义按钮 */
+        .custom-option {
+            display: flex;
+            align-items: center;
+            background-color: rgba(0,122,255,0.08);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .custom-option:active {
+            background-color: rgba(0,122,255,0.16);
+        }
+        
+        .custom-option-text {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+            color: #007AFF;
+        }
+        
+        .custom-option-icon {
+            color: #007AFF;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        
+        /* 开关样式 */
+        .switch-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 51px;
+            height: 31px;
+        }
+        
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #E9E9EA;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 27px;
+            width: 27px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        input:checked + .slider {
+            background-color: #007AFF;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+        
+        /* 面试流程相关样式 */
+        .interview-stages {
+            display: flex;
+            align-items: center;
+            overflow-x: auto;
+            padding: 10px 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        
+        .interview-stages::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .stage-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 10px;
+            position: relative;
+            min-width: 70px;
+        }
+        
+        .stage-item:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            top: 12px;
+            right: -16px;
+            width: 20px;
+            height: 1px;
+            background-color: #D1D1D6;
+        }
+        
+        .stage-node {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #D1D1D6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            color: white;
+            font-size: 12px;
+        }
+        
+        .stage-node.active {
+            background-color: #007AFF;
+        }
+        
+        .stage-label {
+            font-size: 12px;
+            color: #8E8E93;
+            white-space: nowrap;
+        }
+        
+        .add-stage-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 10px;
+        }
+        
+        .add-stage-button {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: rgba(0,122,255,0.1);
+            color: #007AFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 6px;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .add-stage-label {
+            font-size: 12px;
+            color: #007AFF;
+            white-space: nowrap;
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            width: 90%;
+            max-width: 340px;
+            background-color: white;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            padding: 16px;
+            border-bottom: 1px solid #E5E5EA;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+        }
+        
+        .close-button {
+            background: transparent;
+            border: none;
+            color: #8E8E93;
+            font-size: 24px;
+            line-height: 1;
+            padding: 0;
+            cursor: pointer;
+        }
+        
+        .modal-body {
+            padding: 16px;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        
+        .modal-footer {
+            padding: 12px 16px;
+            border-top: 1px solid #E5E5EA;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .modal-button {
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .modal-button.primary {
+            background-color: #007AFF;
+            color: white;
+        }
+        
+        .modal-button.secondary {
+            background-color: #F2F2F7;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <!-- iOS 状态栏 -->
+    <!-- 移除状态栏
+    <div class="ios-status-bar">
+        <div class="status-left">14:30</div>
+        <div class="status-right">
+            <i class="fas fa-signal"></i>
+            <i class="fas fa-wifi"></i>
+            <i class="fas fa-battery-full"></i>
+        </div>
+    </div>
+    -->
+
+    <!-- 页面头部 -->
+    <div class="page-header">
+        <button class="header-button back-button">
+            <i class="fas fa-chevron-left"></i> 返回
+        </button>
+        <h1 class="header-title">添加职位</h1>
+        <button class="header-button save-button" id="saveButton">保存</button>
+    </div>
+
+    <!-- 表单容器 -->
+    <div class="form-container">
+        <form id="addJobForm">
+            <!-- 公司信息部分 -->
+            <div class="form-section">
+                <h2 class="section-title">公司信息</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">公司名称<span class="required">*</span></label>
+                    <input type="text" class="form-input" id="companyName" placeholder="请输入公司名称" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">公司性质</label>
+                    <select class="form-select" id="companyType">
+                        <option value="">请选择公司性质</option>
+                        <option value="互联网">互联网</option>
+                        <option value="国企">国企</option>
+                        <option value="外企">外企</option>
+                        <option value="事业单位">事业单位</option>
+                        <option value="其他">其他</option>
+                    </select>
+                    <div class="custom-option" id="customizeCompanyType">
+                        <span class="custom-option-text">自定义企业性质</span>
+                        <i class="fas fa-cog custom-option-icon"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 职位信息部分 -->
+            <div class="form-section">
+                <h2 class="section-title">职位信息</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">职位名称<span class="required">*</span></label>
+                    <input type="text" class="form-input" id="jobTitle" placeholder="请输入职位名称" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">薪资范围</label>
+                    <input type="text" class="form-input" id="salary" placeholder="例如：15k-20k">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">工作地点</label>
+                    <input type="text" class="form-input" id="location" placeholder="例如：北京，上海，或远程">
+                </div>
+            </div>
+            
+            <!-- 面试流程部分 -->
+            <div class="form-section">
+                <h2 class="section-title">面试流程</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">面试阶段</label>
+                    <div class="interview-stages" id="interviewStages">
+                        <div class="stage-item">
+                            <div class="stage-node active">
+                                <i class="fas fa-check fa-xs"></i>
+                            </div>
+                            <span class="stage-label">简历筛选</span>
+                        </div>
+                        <div class="stage-item">
+                            <div class="stage-node">
+                                <i class="fas fa-xs"></i>
+                            </div>
+                            <span class="stage-label">HR面试</span>
+                        </div>
+                        <div class="stage-item">
+                            <div class="stage-node">
+                                <i class="fas fa-xs"></i>
+                            </div>
+                            <span class="stage-label">技术面试</span>
+                        </div>
+                        <div class="stage-item">
+                            <div class="stage-node">
+                                <i class="fas fa-xs"></i>
+                            </div>
+                            <span class="stage-label">终面</span>
+                        </div>
+                        <div class="stage-item">
+                            <div class="stage-node">
+                                <i class="fas fa-xs"></i>
+                            </div>
+                            <span class="stage-label">Offer</span>
+                        </div>
+                        <div class="add-stage-item">
+                            <button type="button" class="add-stage-button" id="addStageButton">
+                                <i class="fas fa-plus fa-xs"></i>
+                            </button>
+                            <span class="add-stage-label">添加</span>
+                        </div>
+                    </div>
+                    <div class="form-hint">可自定义面试阶段，默认已添加常见面试流程</div>
+                </div>
+            </div>
+
+            <!-- 申请信息部分 -->
+            <div class="form-section">
+                <h2 class="section-title">申请信息</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">申请日期<span class="required">*</span></label>
+                    <input type="date" class="form-input" id="applyDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">申请渠道</label>
+                    <select class="form-select" id="applyChannel">
+                        <option value="">请选择申请渠道</option>
+                        <option value="官网">官网</option>
+                        <option value="招聘网站">招聘网站</option>
+                        <option value="内推">内推</option>
+                        <option value="猎头">猎头</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 提醒设置部分 -->
+            <div class="form-section">
+                <h2 class="section-title">提醒设置</h2>
+                
+                <div class="form-group">
+                    <div class="switch-container">
+                        <label class="form-label" style="margin-bottom: 0">设置面试提醒</label>
+                        <label class="switch">
+                            <input type="checkbox" id="reminderSwitch" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-hint">开启后，将在面试前一天提醒你</div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- 添加面试阶段模态框 -->
+    <div class="modal" id="addStageModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加面试阶段</h3>
+                <button class="close-button">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">阶段名称</label>
+                    <input type="text" class="form-input" id="stageName" placeholder="例如：技术二面">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button secondary close-modal">取消</button>
+                <button class="modal-button primary" id="saveStage">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 企业性质自定义模态框 -->
+    <div class="modal" id="companyTypeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>自定义企业性质</h3>
+                <button class="close-button">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="company-type-list">
+                    <div class="company-type-item">
+                        <span class="type-name">互联网</span>
+                        <div class="type-actions">
+                            <button class="edit-button"><i class="fas fa-edit"></i></button>
+                            <button class="delete-button"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="company-type-item">
+                        <span class="type-name">国企</span>
+                        <div class="type-actions">
+                            <button class="edit-button"><i class="fas fa-edit"></i></button>
+                            <button class="delete-button"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="company-type-item">
+                        <span class="type-name">外企</span>
+                        <div class="type-actions">
+                            <button class="edit-button"><i class="fas fa-edit"></i></button>
+                            <button class="delete-button"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="company-type-item">
+                        <span class="type-name">事业单位</span>
+                        <div class="type-actions">
+                            <button class="edit-button"><i class="fas fa-edit"></i></button>
+                            <button class="delete-button"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="company-type-item">
+                        <span class="type-name">其他</span>
+                        <div class="type-actions">
+                            <button class="edit-button"><i class="fas fa-edit"></i></button>
+                            <button class="delete-button"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="add-type-form">
+                    <input type="text" class="add-type-input" placeholder="新增企业性质">
+                    <button class="add-type-button">添加</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button secondary close-modal">取消</button>
+                <button class="modal-button primary" id="saveTypes">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 设置日期选择器默认值为今天
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('applyDate').value = today;
+        
+        // 返回按钮
+        document.querySelector('.back-button').addEventListener('click', function() {
+            window.history.back();
+        });
+        
+        // 保存按钮
+        document.getElementById('saveButton').addEventListener('click', function() {
+            const form = document.getElementById('addJobForm');
+            if(form.checkValidity()) {
+                // 模拟保存成功
+                alert('职位添加成功！');
+                window.location.href = 'dashboard.html';
+            } else {
+                // 触发表单验证
+                form.reportValidity();
+            }
+        });
+        
+        // 表单输入检测，动态更新保存按钮状态
+        const requiredInputs = document.querySelectorAll('input[required]');
+        function updateSaveButtonState() {
+            let valid = true;
+            requiredInputs.forEach(input => {
+                if (!input.value.trim()) {
+                    valid = false;
+                }
+            });
+            
+            if (valid) {
+                document.getElementById('saveButton').classList.add('active');
+            } else {
+                document.getElementById('saveButton').classList.remove('active');
+            }
+        }
+        
+        requiredInputs.forEach(input => {
+            input.addEventListener('input', updateSaveButtonState);
+        });
+        
+        // 初始检查表单状态
+        updateSaveButtonState();
+        
+        // 企业性质模态框
+        const companyTypeModal = document.getElementById('companyTypeModal');
+        const customizeButton = document.getElementById('customizeCompanyType');
+        
+        customizeButton.addEventListener('click', function(e) {
+            e.preventDefault();
+            companyTypeModal.style.display = 'flex';
+        });
+        
+        // 添加面试阶段模态框
+        const stageModal = document.getElementById('addStageModal');
+        const addStageButton = document.getElementById('addStageButton');
+        
+        addStageButton.addEventListener('click', function() {
+            stageModal.style.display = 'flex';
+        });
+        
+        // 关闭按钮
+        const closeButtons = document.querySelectorAll('.close-button, .close-modal');
+        
+        closeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                companyTypeModal.style.display = 'none';
+                stageModal.style.display = 'none';
+            });
+        });
+        
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(event) {
+            if (event.target === companyTypeModal) {
+                companyTypeModal.style.display = 'none';
+            }
+            if (event.target === stageModal) {
+                stageModal.style.display = 'none';
+            }
+        });
+        
+        // 保存企业性质
+        document.getElementById('saveTypes').addEventListener('click', function() {
+            companyTypeModal.style.display = 'none';
+            // 模拟保存成功
+            alert('企业性质设置已保存');
+        });
+        
+        // 添加新企业性质
+        const addTypeButton = document.querySelector('.add-type-button');
+        const addTypeInput = document.querySelector('.add-type-input');
+        
+        addTypeButton.addEventListener('click', function() {
+            const newType = addTypeInput.value.trim();
+            if(newType) {
+                // 创建新元素
+                const typeItem = document.createElement('div');
+                typeItem.className = 'company-type-item';
+                typeItem.innerHTML = `
+                    <span class="type-name">${newType}</span>
+                    <div class="type-actions">
+                        <button class="edit-button"><i class="fas fa-edit"></i></button>
+                        <button class="delete-button"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                
+                // 添加到列表中
+                document.querySelector('.company-type-list').appendChild(typeItem);
+                
+                // 清空输入框
+                addTypeInput.value = '';
+            }
+        });
+        
+        // 处理编辑和删除按钮
+        document.querySelector('.company-type-list').addEventListener('click', function(e) {
+            if(e.target.closest('.delete-button')) {
+                const item = e.target.closest('.company-type-item');
+                if(confirm('确定要删除此企业性质吗？')) {
+                    item.remove();
+                }
+            } else if(e.target.closest('.edit-button')) {
+                const item = e.target.closest('.company-type-item');
+                const typeName = item.querySelector('.type-name');
+                const newValue = prompt('请输入新的企业性质名称', typeName.textContent);
+                if(newValue && newValue.trim()) {
+                    typeName.textContent = newValue.trim();
+                }
+            }
+        });
+        
+        // 添加面试阶段
+        document.getElementById('saveStage').addEventListener('click', function() {
+            const stageName = document.getElementById('stageName').value.trim();
+            if (stageName) {
+                const stageItem = document.createElement('div');
+                stageItem.className = 'stage-item';
+                stageItem.innerHTML = `
+                    <div class="stage-node">
+                        <i class="fas fa-xs"></i>
+                    </div>
+                    <span class="stage-label">${stageName}</span>
+                `;
+                
+                // 在"添加"按钮前插入新阶段
+                const interviewStages = document.getElementById('interviewStages');
+                interviewStages.insertBefore(stageItem, interviewStages.lastElementChild);
+                
+                // 重新连接线条
+                const allStages = document.querySelectorAll('.stage-item');
+                allStages.forEach((stage, index) => {
+                    if (index < allStages.length - 1) {
+                        stage.style.marginRight = '30px';
+                    }
+                });
+                
+                // 关闭模态框并清空输入
+                stageModal.style.display = 'none';
+                document.getElementById('stageName').value = '';
+            }
+        });
+    });
+    </script>
+</body>
+</html> 

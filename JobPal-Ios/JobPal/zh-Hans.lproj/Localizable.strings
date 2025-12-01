@@ -1,0 +1,664 @@
+/* 
+  Localizable.strings
+  JobPal - Chinese (Simplified)
+*/
+
+/* Tab Bar */
+"tab.home" = "首页";
+"tab.calendar" = "日历";
+"tab.analytics" = "数据";
+"tab.profile" = "我的";
+
+/* Dashboard */
+"dashboard.search" = "搜索公司或职位";
+"dashboard.all" = "全部";
+"dashboard.empty" = "暂无求职数据";
+"dashboard.empty.subtitle" = "开始记录您的求职之旅";
+"dashboard.add.first" = "添加第一个职位";
+"dashboard.no.results" = "未找到匹配结果";
+"dashboard.no.results.message" = "没有找到包含\"%@\"的职位，请尝试其他关键词";
+"dashboard.no.results.status" = "当前没有%@状态的职位";
+"dashboard.no.results.try" = "请尝试其他筛选条件";
+"dashboard.pin" = "置顶";
+"dashboard.unpin" = "取消置顶";
+"dashboard.edit" = "编辑";
+"dashboard.delete" = "删除";
+"dashboard.cancel" = "取消";
+"dashboard.recent.interview" = "最近面试";
+"dashboard.select.action" = "选择操作";
+
+/* Job Status */
+"status.wishlist" = "意愿清单";
+"status.applied" = "已申请";
+"status.interviewing" = "面试中";
+"status.offer" = "已录用";
+"status.rejected" = "已中止";
+"status.wishlist.short" = "意愿";
+"status.applied.short" = "申请";
+"status.interviewing.short" = "面试";
+"status.offer.short" = "录用";
+"status.rejected.short" = "中止";
+
+/* Status Short Names */
+"status.wishlist.short" = "意愿";
+"status.applied.short" = "申请";
+"status.interviewing.short" = "面试";
+"status.offer.short" = "录用";
+"status.rejected.short" = "中止";
+
+/* Interview Status */
+"interview.scheduled" = "已安排";
+"interview.completed" = "等结果";
+"interview.canceled" = "已取消";
+"interview.rescheduled" = "已改期";
+"interview.success" = "成功";
+"interview.failure" = "失败";
+
+/* Interview Type */
+"interview.phone" = "电话面试";
+"interview.video" = "视频面试";
+"interview.onsite" = "现场面试";
+"interview.ability" = "能力测试";
+"interview.culture" = "文化面试";
+
+/* Add Job */
+"addjob.title" = "添加职位";
+"addjob.edit.title" = "编辑职位";
+"addjob.basic.info" = "基本信息";
+"addjob.company.name" = "公司名称";
+"addjob.company.placeholder" = "请输入公司名称";
+"addjob.position" = "职位名称";
+"addjob.position.placeholder" = "请输入职位名称";
+"addjob.status" = "职位状态";
+"addjob.date" = "申请日期";
+"addjob.date.picker" = "选择日期";
+"addjob.salary.info" = "薪资信息";
+"addjob.salary" = "薪资范围";
+"addjob.salary.placeholder" = "例如：20K-30K";
+"addjob.salary.hint" = "填写月薪范围，例如：20K-30K，25K以上等";
+"addjob.description" = "职位信息";
+"addjob.description.label" = "职位描述";
+"addjob.description.type.text" = "文字";
+"addjob.description.type.images" = "图片";
+"addjob.description.select.images" = "点击选择图片";
+"addjob.description.max.images" = "最多可添加%@张图片";
+"addjob.description.add.image" = "添加";
+"addjob.description.drag.hint" = "长按拖动可调整图片顺序";
+"addjob.notes" = "备注";
+"addjob.notes.label" = "个人备注";
+"addjob.notes.hint" = "可以记录一些个人想法或注意事项";
+"addjob.save" = "保存";
+"addjob.job.url" = "职位链接";
+"addjob.job.url.label" = "职位URL";
+"addjob.job.url.placeholder" = "请输入职位链接";
+"addjob.job.url.hint" = "粘贴职位来源的链接，方便后续查看";
+"addjob.location" = "工作地点";
+"addjob.location.label" = "地址";
+"addjob.location.placeholder" = "请输入工作地点";
+"addjob.location.hint" = "填写公司地址，方便后续导航";
+
+/* Calendar */
+"calendar.title" = "日历";
+"calendar.today" = "今日面试";
+"calendar.upcoming" = "即将到来的面试";
+"calendar.no.interview" = "今日无面试安排";
+"calendar.no.interview.hint" = "您可以点击右下角的\"+\"按钮添加面试";
+"calendar.add.interview" = "添加面试";
+"calendar.sun" = "日";
+"calendar.mon" = "一";
+"calendar.tue" = "二";
+"calendar.wed" = "三";
+"calendar.thu" = "四";
+"calendar.fri" = "五";
+"calendar.sat" = "六";
+"calendar.select.job" = "选择要添加面试的职位";
+"calendar.back" = "返回";
+
+/* Analytics */
+"analytics.title" = "数据分析";
+"analytics.page.title" = "求职分析";
+"analytics.job.count" = "申请职位数";
+"analytics.interview.count" = "面试次数";
+"analytics.response.rate" = "响应率";
+"analytics.offer.rate" = "录用率";
+"analytics.progress.distribution" = "申请进度分布";
+"analytics.interview.distribution" = "面试类型分布";
+"analytics.chart" = "图表";
+"analytics.list" = "列表";
+"analytics.no.data" = "暂无面试数据";
+"analytics.times" = "次";
+"analytics.interviews" = "次面试";
+
+/* Analytics - Overview */
+"analytics.score" = "分";
+"analytics.job.score" = "求职评分";
+"analytics.score.excellent" = "表现优秀，继续保持！";
+"analytics.score.good" = "进展良好，还有提升空间";
+"analytics.score.needimprove" = "需要加把劲，增加投递量";
+"analytics.vs.last.week" = "较上周";
+"analytics.applied.count" = "已申请";
+"analytics.replied.count" = "已回复";
+"analytics.offer.count" = "已录用";
+
+/* Analytics - Funnel */
+"analytics.funnel.title" = "求职漏斗";
+"analytics.funnel.wishlist" = "意愿清单";
+"analytics.funnel.applied" = "已申请";
+"analytics.funnel.round" = "第%d轮面试";
+"analytics.funnel.offer" = "已录用";
+
+/* Analytics - Trend */
+"analytics.trend.title" = "趋势图";
+"analytics.trend.apply" = "申请";
+"analytics.trend.interview" = "面试";
+"analytics.trend.apply.count" = "申请次数";
+"analytics.trend.interview.count" = "面试次数";
+"analytics.trend.total" = "本周总计";
+"analytics.trend.daily.avg" = "日均";
+
+/* Analytics - Insights */
+"analytics.insights.title" = "求职洞察";
+"analytics.insights.nodata" = "添加更多求职数据后，将为您生成洞察";
+"analytics.insight.low.response.title" = "回复率偏低";
+"analytics.insight.low.response.desc" = "建议优化简历或增加投递渠道";
+"analytics.insight.slow.progress.title" = "面试推进较慢";
+"analytics.insight.slow.progress.desc" = "建议复盘常见面试问题，提升面试表现";
+"analytics.insight.insufficient.apply.title" = "本周投递量偏低";
+"analytics.insight.insufficient.apply.desc" = "建议至少新增3-5个投递";
+"analytics.insight.decreasing.title" = "求职节奏变慢";
+"analytics.insight.decreasing.desc" = "建议提高申请频率，保持求职动力";
+"analytics.insight.good.title" = "进展顺利";
+"analytics.insight.good.desc" = "继续保持当前的求职节奏！";
+
+/* Analytics - Next Steps */
+"analytics.nextsteps.title" = "下一步行动";
+"analytics.action.add.application" = "新增投递";
+"analytics.action.review.interview" = "复盘面试记录";
+"analytics.action.check.resume" = "查看简历管理";
+"analytics.action.view.wishlist" = "查看意愿清单";
+
+/* Analytics - Empty State */
+"analytics.empty.title" = "暂无求职数据";
+"analytics.empty.subtitle" = "添加您的第一个求职记录，开始追踪求职进展";
+"analytics.empty.add.job" = "添加职位";
+
+/* Profile */
+"profile.title" = "我的";
+"profile.edit" = "编辑";
+"profile.job.record" = "求职记录";
+"profile.view.all" = "查看全部";
+"profile.applied" = "已申请";
+"profile.interviewed" = "已面试";
+"profile.offered" = "已录用";
+"profile.settings" = "设置";
+"profile.resume.management" = "简历管理";
+"profile.data.import.export" = "数据导入导出";
+"profile.language.settings" = "语言设置";
+"profile.subscription.management" = "订阅管理";
+"profile.upgrade.subscription" = "升级订阅";
+"profile.service.terms" = "服务条款";
+"profile.privacy.policy" = "隐私政策";
+"profile.user.agreement" = "用户协议";
+"profile.about.us" = "关于我们";
+"profile.edit.profile" = "编辑个人资料";
+"profile.personal.info" = "个人信息";
+"profile.name" = "姓名";
+"profile.job.title" = "职位";
+"profile.save.button" = "保存";
+"profile.cancel.button" = "取消";
+"profile.free.version" = "免费版";
+"profile.pro.version" = "Pro";
+
+/* Subscription */
+"subscription.upgrade.title" = "升级至 JobPal Pro";
+"subscription.upgrade.subtitle" = "解锁全部功能，提升求职效率";
+"subscription.pro.title" = "JobPal Pro";
+"subscription.pro.thank.you" = "您已是Pro用户，感谢您的支持";
+"subscription.monthly" = "月度Pro版";
+"subscription.quarterly" = "季度Pro版";
+"subscription.lifetime" = "终身Pro版";
+"subscription.per.month" = "每月";
+"subscription.per.3months" = "每3个月";
+"subscription.one.time" = "一次性";
+"subscription.save" = "省¥%@";
+"subscription.limited.offer" = "限时优惠";
+"subscription.comparison" = "对比";
+"subscription.feature" = "功能对比";
+"subscription.free" = "免费版";
+"subscription.pro" = "Pro版";
+"subscription.job.limit" = "最多3个";
+"subscription.job.unlimited" = "无限制";
+"subscription.interview.limit" = "每职位2个";
+"subscription.interview.unlimited" = "无限制";
+"subscription.resume.limit" = "1个简历";
+"subscription.resume.unlimited" = "无限制";
+"subscription.data.export" = "数据导入导出";
+"subscription.data.export.supported" = "支持";
+"subscription.data.export.not.supported" = "不支持";
+"subscription.select.plan" = "选择订阅计划";
+"subscription.upgrade.now" = "立即升级";
+"subscription.management" = "订阅管理";
+"subscription.renewal.agreement" = "续费协议";
+"subscription.user.agreement" = "用户协议";
+"subscription.privacy.policy" = "隐私政策";
+"subscription.restore.purchase" = "恢复购买";
+"subscription.current.status" = "当前订阅状态";
+"subscription.valid.until" = "有效期至：%@";
+"subscription.permanent" = "永久有效";
+"subscription.switch.to" = "切换到%@";
+"subscription.purchase" = "购买%@";
+"subscription.activated" = "您已开通";
+"subscription.processing" = "处理中...";
+"subscription.job.records" = "求职记录数量";
+"subscription.interview.records" = "面试记录";
+"subscription.resume.management" = "简历管理";
+"subscription.quarterly.note" = "季度Pro将在当前月度Pro到期后自动生效，届时页面会自动更新。";
+"subscription.lifetime.success" = "您已成功订阅永久版JobPal Pro";
+"subscription.cancel.title" = "取消订阅";
+"subscription.cancel.confirm" = "确认取消";
+"subscription.cancel.keep" = "保留订阅";
+"subscription.cancel.message" = "取消订阅后，您将失去Pro版的所有功能。确定要取消吗？";
+"subscription.restore.title" = "恢复购买";
+"subscription.restore.success.lifetime" = "成功恢复您的 JobPal Pro 终身订阅！";
+"subscription.restore.no.purchases" = "未找到有效的购买记录。如果您确实购买过，请联系客服。";
+"subscription.restore.failed" = "恢复购买失败，请稍后重试。";
+"subscription.real.cancel.title" = "真实取消订阅";
+"subscription.real.cancel.confirm" = "确认申请退款";
+"subscription.real.cancel.message" = "这将向Apple申请退款并真正取消您的订阅。如果退款申请成功，您的订阅将被立即取消。此操作不可撤销，确定要继续吗？";
+"subscription.purchase.success.title" = "购买成功";
+"subscription.purchase.success.message" = "恭喜您成功升级至 JobPal Pro！现在可以享受无限制的功能了。";
+"subscription.purchase.failed.title" = "购买失败";
+"subscription.switch.success.title" = "订阅切换成功";
+"subscription.switch.success.message" = "您已成功切换到 %@！新的订阅将立即生效。";
+"subscription.switch.failed.title" = "订阅切换失败";
+"subscription.switch.failed.message" = "订阅切换失败，请稍后重试。如果问题持续存在，请联系客服。";
+"subscription.refund.submitted.title" = "退款申请已提交";
+"subscription.refund.submitted.message" = "您的退款申请已成功提交给Apple。退款处理通常需要几分钟到几小时，处理完成后您的订阅将被自动取消。";
+"subscription.refund.failed.title" = "退款申请失败";
+"subscription.refund.failed.message" = "退款申请失败或被取消。如需帮助，请联系Apple客服或使用'前往App Store管理订阅'功能。";
+"subscription.lifetime.upgrade.success" = "恭喜您成功升级至终身Pro版！您的之前订阅将自动退款，终身会员权益已激活。";
+"subscription.switch.message" = "成功切换到%@！新的订阅计划已生效，旧订阅将自动处理。";
+"subscription.nav.title.active" = "订阅管理";
+"subscription.nav.title.upgrade" = "升级订阅";
+"subscription.status.update.hint" = "\n\n提示：如果状态未立即更新，请稍后手动刷新查看。";
+
+/* Upgrade Prompt */
+"upgrade.prompt.title" = "升级到Pro版";
+"upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
+"upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
+"upgrade.prompt.upgrade" = "升级";
+"upgrade.prompt.cancel" = "取消";
+
+/* Common */
+"common.ok" = "确定";
+"common.cancel" = "取消";
+"common.save" = "保存";
+"common.edit" = "编辑";
+"common.delete" = "删除";
+"common.delete.title" = "确认删除";
+"common.confirm" = "确认";
+"common.required" = "必填";
+"common.optional" = "选填";
+"common.search" = "搜索";
+"common.filter" = "筛选";
+"common.sort" = "排序";
+"common.add" = "添加";
+"common.back" = "返回";
+"common.next" = "下一步";
+"common.previous" = "上一步";
+"common.done" = "完成";
+"common.close" = "关闭";
+"commonOk" = "好的";
+"commonSettings" = "去设置";
+
+/* Job Progress */
+"job.status.terminated" = "中止";
+"job.status.interview.short" = "面试";
+"job.unarchive.title" = "恢复职位";
+"job.unarchive.confirm" = "恢复";
+"job.unarchive.message" = "该职位已归档，是否要恢复并继续调整进度？";
+"job.progress.updated" = "进度更新于";
+"job.clear.application.date.title" = "确认切换到意愿清单";
+"job.clear.application.date.confirm" = "确认";
+"job.clear.application.date.message" = "切换到意愿清单将清除申请日期，是否确认？";
+
+/* Language */
+"language.system" = "跟随系统";
+"language.chinese" = "中文";
+"language.english" = "English";
+"language.settings" = "语言设置";
+"language.select" = "选择语言";
+
+/* Date Format */
+"date.format.month" = "%@月";
+"date.format.day" = "%@日";
+"date.format.month.day" = "%@月%@日";
+"date.format.year.month" = "%@年%@月";
+
+/* Job Detail */
+"jobdetail.title" = "职位详情";
+"jobdetail.edit" = "编辑";
+"jobdetail.application.date" = "申请日期: %@";
+"jobdetail.salary.range" = "薪资范围";
+"jobdetail.application.progress" = "申请进度";
+"jobdetail.interview.records" = "面试记录";
+"jobdetail.add.interview" = "添加面试";
+"jobdetail.no.interview" = "暂无面试记录";
+"jobdetail.resume" = "简历";
+"jobdetail.change.resume" = "更换";
+"jobdetail.no.resume.selected" = "未选择简历";
+"jobdetail.go.select" = "去选择";
+"jobdetail.job.description" = "职位描述";
+"jobdetail.job.url" = "职位链接";
+"jobdetail.no.job.url" = "暂无链接";
+"jobdetail.notes" = "备注";
+"jobdetail.no.notes" = "无备注";
+"jobdetail.location" = "工作地点";
+"jobdetail.navigate" = "导航";
+"jobdetail.select.map" = "选择地图应用";
+"jobdetail.map.apple" = "苹果地图";
+"jobdetail.map.amap" = "高德地图";
+"jobdetail.map.baidu" = "百度地图";
+"jobdetail.preview" = "预览";
+"jobdetail.delete" = "删除";
+"jobdetail.default" = "默认";
+"jobdetail.last.updated" = "最后更新：%@";
+"jobdetail.unarchive.confirm.title" = "移除归档";
+"jobdetail.unarchive.confirm.message" = "此职位信息已经归档，若状态修改为其他状态（意愿、申请、面试），则会移除归档，请确认是否进行操作？";
+"jobdetail.unarchive.confirm.button" = "确认";
+
+/* Resume Selection */
+"resume.select.title" = "选择简历";
+"resume.select.no.resume" = "无可用简历";
+"resume.select.upload.prompt" = "请先在简历管理中上传简历";
+"resume.select.go.upload" = "去上传简历";
+
+/* Add Interview */
+"addinterview.title" = "添加面试";
+"addinterview.edit.title" = "编辑面试";
+"addinterview.save" = "保存";
+"addinterview.interview.details" = "面试详情";
+"addinterview.interview.date" = "面试日期";
+"addinterview.interview.time" = "面试时间";
+"addinterview.start.time" = "开始时间";
+"addinterview.end.time" = "结束时间";
+"addinterview.to" = "至";
+"addinterview.interview.format" = "面试形式";
+"addinterview.online" = "线上";
+"addinterview.offline" = "线下";
+"addinterview.enter.url" = "请输入面试URL地址";
+"addinterview.enter.location" = "请输入面试地点";
+"addinterview.interview.type" = "面试类型";
+"addinterview.other" = "其他";
+"addinterview.preparation" = "准备事项";
+"addinterview.preparation.items" = "面试准备";
+"addinterview.preparation.placeholder" = "需要准备项目经验和个人优势...";
+"addinterview.custom.type.title" = "自定义面试类型";
+"addinterview.custom.type.message" = "请输入新的面试类型名称";
+
+/* Job Record */
+"job.record.title" = "求职记录";
+"job.record.detail" = "求职记录详情";
+"job.record.total" = "总计";
+"job.record.no.results" = "未找到匹配的记录";
+"job.record.sort.date.descending" = "日期（最新）";
+"job.record.sort.date.ascending" = "日期（最早）";
+"job.record.sort.company" = "公司名称";
+"job.record.sort.status" = "状态";
+
+/* Saved Jobs */
+"savedjobs.title" = "收藏职位";
+"savedjobs.empty.title" = "暂无收藏职位";
+"savedjobs.empty.subtitle" = "在职位详情页点击收藏按钮，可将职位添加到收藏列表";
+"savedjobs.saved.count" = "已收藏 %d 个职位";
+"savedjobs.recent.interview" = "最近面试";
+"savedjobs.add.to.applied" = "添加到已申请";
+"savedjobs.unsave" = "取消收藏";
+
+/* Interview Detail */
+"interview.detail.title" = "面试详情";
+"interview.detail.edit" = "编辑";
+"interview.detail.time" = "面试时间";
+"interview.detail.date" = "日期";
+"interview.detail.time.label" = "时间";
+"interview.detail.location" = "地点";
+"interview.detail.add.to.calendar" = "添加到日历";
+"interview.detail.added.to.calendar" = "已添加到日历";
+"interview.detail.preparation" = "面试准备";
+"interview.detail.no.preparation" = "无准备事项";
+"interview.detail.feedback" = "面试反馈";
+"interview.detail.add.feedback" = "添加反馈";
+"interview.detail.no.feedback" = "暂无反馈，面试完成后可添加反馈。";
+"interview.detail.mark.completed" = "标记为已完成";
+"interview.detail.cancel.completed" = "取消已完成状态";
+"interview.detail.withdraw.completed" = "撤回已完成状态";
+"interview.detail.reminder.success" = "提醒已成功添加到日历";
+"interview.detail.reminder.failed" = "提醒添加失败，请重试";
+"interview.detail.add.feedback.title" = "添加反馈";
+"interview.detail.enter.feedback" = "输入面试反馈...";
+"interview.detail.save" = "保存";
+"interview.detail.cancel" = "取消";
+"interview.detail.calendar.permission" = "需要日历权限";
+"interview.detail.calendar.permission.message" = "需要访问日历权限才能添加面试提醒。请在设置中允许JobPal访问您的日历。";
+"interview.detail.calendar.added.title" = "已添加到日历";
+"interview.detail.calendar.added.message" = "面试提醒已成功添加到日历。";
+"interview.detail.calendar.readd.title" = "再次添加到日历？";
+"interview.detail.calendar.readd.message" = "您已经将此面试添加到日历中，是否还要再次添加？";
+"interview.detail.calendar.continue" = "继续添加";
+"interview.detail.result.confirm.title" = "确认面试结果";
+"interview.detail.result.confirm.message" = "您确定要将此面试标记为%@吗？";
+"interview.detail.result.withdraw.title" = "撤回结果";
+"interview.detail.result.withdraw.message" = "您确定要撤回面试结果吗？";
+"interview.detail.confirm" = "确认";
+"interview.detail.withdraw" = "撤回";
+"interview.detail.navigate" = "导航";
+"interview.detail.open.link" = "打开链接";
+"interview.detail.select.map" = "选择地图应用";
+"interview.detail.map.apple" = "苹果地图";
+"interview.detail.map.amap" = "高德地图";
+"interview.detail.map.baidu" = "百度地图";
+
+/* Interview Result */
+"interview.result.none" = "无结果";
+"interview.result.pending" = "待定";
+
+/* Resume Management */
+"resume.management.title" = "简历管理";
+"resume.management.subtitle" = "上传并管理多份简历，针对不同职位自动推荐最合适的简历";
+"resume.management.add.button" = "添加新简历";
+"resume.management.tips.title" = "使用贴士";
+"resume.management.tips.1" = "针对不同岗位定制不同版本的简历，可提高求职成功率";
+"resume.management.tips.2" = "上传PDF格式简历可获得更好的解析效果和推荐匹配";
+"resume.management.preview" = "预览";
+"resume.management.edit" = "编辑";
+"resume.management.set.default" = "设为默认";
+"resume.management.delete" = "删除";
+"resume.management.no.file" = "无法预览";
+"resume.management.no.file.message" = "该简历尚未上传文件，请先上传简历文件后再进行预览。";
+"resume.management.default" = "默认";
+"resume.management.last.updated" = "最后更新: %@";
+"resume.management.add.title" = "添加简历";
+"resume.management.name" = "简历名称";
+"resume.management.select.file" = "选择文件";
+"resume.management.file.not.exist" = "简历文件不存在";
+"resume.management.file.moved" = "文件可能已被移动或删除";
+"resume.management.done" = "完成";
+"resume.management.alert.title" = "提示";
+"resume.management.select.file.prompt" = "请先选择一个文件";
+"resume.management.replace.file" = "更换文件";
+"resume.management.delete.confirm.title" = "确认删除";
+"resume.management.delete.confirm.message" = "确定要删除这份简历吗？此操作无法撤销。";
+
+/* Data Import/Export */
+"data.export.title" = "导出数据";
+"data.export.subtitle" = "将您的求职记录导出为文件，保存到文件管理器中";
+"data.export.button" = "导出数据";
+"data.export.no.data" = "暂无数据可导出";
+"data.import.title" = "导入数据";
+"data.import.subtitle" = "从文件管理器选择之前导出的JSON文件进行导入";
+"data.import.button" = "选择文件导入";
+"data.format.title" = "支持格式";
+"data.format.json" = "JSON格式";
+"data.format.json.desc" = "结构化数据，便于程序处理和完整保存所有信息";
+"data.import.success" = "导入成功";
+"data.import.success.message" = "数据已成功导入到应用中";
+"data.import.failed" = "导入失败";
+"data.import.failed.message" = "文件读取或解析失败：%@";
+"data.import.no.file" = "未选择有效文件";
+"data.import.unsupported" = "不支持的文件格式，请选择JSON文件";
+"data.export.failed" = "导出失败";
+"data.export.failed.message" = "数据生成失败：%@";
+
+/* About Us */
+"about.title" = "关于我们";
+"about.version" = "版本 %@ (%@)";
+"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度，并提供智能化的职位匹配推荐。";
+"about.description.2" = "我们的使命是简化求职过程，让每一位求职者都能找到理想的工作机会。";
+"about.features.title" = "功能亮点";
+"about.feature.job.tracking" = "职位跟踪";
+"about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
+"about.feature.interview" = "面试管理";
+"about.feature.interview.desc" = "记录面试安排并设置提醒";
+"about.feature.analytics" = "数据分析";
+"about.feature.analytics.desc" = "查看求职进度和统计信息";
+"about.feature.resume" = "简历管理";
+"about.feature.resume.desc" = "上传并管理多份简历";
+"about.contact.title" = "联系我们";
+"about.contact.email" = "电子邮件";
+"about.contact.xiaohongshu" = "开发者小红书";
+"about.copyright" = "© 2025 JobPal. 保留所有权利。";
+"about.email.alert" = "邮件";
+"about.email.copied" = "无法打开邮件应用，已将邮箱地址复制到剪贴板：%@";
+"about.email.no.app" = "设备未配置邮件应用，已将邮箱地址复制到剪贴板：%@";
+
+/* Appearance Settings */
+"appearance.settings" = "外观设置";
+"appearance.system" = "跟随系统";
+"appearance.light" = "浅色模式";
+"appearance.dark" = "深色模式";
+"appearance.system.description" = "跟随系统设置";
+"appearance.description" = "选择您偏好的外观模式。跟随系统模式将根据您设备的系统设置自动切换。";
+
+/* Job Archive */
+"jobarchive.title" = "历史档案";
+"jobarchive.empty.title" = "暂无归档职位";
+"jobarchive.empty.subtitle" = "在首页向左滑动职位卡片，点击归档按钮即可将职位归档";
+"jobarchive.total" = "档案数";
+"jobarchive.offered" = "已录用";
+"jobarchive.rejected" = "已中止";
+"jobarchive.inprogress" = "进行中";
+"jobarchive.restore" = "恢复";
+"jobarchive.restore.title" = "恢复职位";
+"jobarchive.restore.message" = "确定要将此职位恢复到首页吗？";
+"jobarchive.restore.confirm" = "恢复";
+"jobarchive.delete.message" = "确定要删除此职位吗？此操作无法撤销。";
+"dashboard.archive" = "归档";
+"profile.job.archive" = "历史档案";
+"dashboard.archive.status.select.title" = "选择状态";
+"dashboard.archive.status.select.message" = "归档前，请选择此职位的最终状态：";
+"dashboard.archive.confirm.title" = "确认归档";
+"dashboard.archive.confirm.message" = "归档后的数据将不参与数据统计和分析，是否确认归档？";
+"dashboard.archive.confirm.button" = "确认归档";
+
+/* Interview Stats */
+"interview.stats.title" = "面试统计";
+"interview.stats.entry.title" = "面试统计";
+"interview.stats.entry.subtitle" = "查看你在不同公司、岗位和轮次的面试表现";
+"interview.stats.entry.button" = "查看";
+"interview.stats.summary" = "面试概览";
+"interview.stats.total" = "总面试";
+"interview.stats.passed" = "通过";
+"interview.stats.pass.rate" = "通过率";
+"interview.stats.failed" = "失败";
+"interview.stats.recent" = "最近面试";
+"interview.stats.type.title" = "面试类型统计";
+"interview.stats.company.title" = "按公司统计";
+"interview.stats.jobtitle.title" = "按岗位统计";
+"interview.stats.stage.title" = "面试轮次表现";
+"interview.stats.stage.no.data" = "暂无轮次数据（添加面试记录后自动统计）";
+"interview.stats.trend.title" = "时间趋势分析";
+"interview.stats.trend.interview" = "面试次数";
+"interview.stats.trend.passed" = "通过次数";
+"interview.stats.no.data" = "暂无数据";
+"interview.stats.interviews" = "次面试";
+"interview.stats.offer" = "已录用";
+"interview.stats.passed.short" = "通过";
+"interview.stats.show.more" = "显示更多";
+"interview.stats.show.less" = "收起";
+"interview.stats.empty.title" = "暂无面试记录";
+"interview.stats.empty.subtitle" = "添加面试记录后，这里将显示详细的面试统计分析";
+"interview.stats.stage.round1" = "一面";
+"interview.stats.stage.round2" = "二面";
+"interview.stats.stage.round3" = "三面";
+"interview.stats.stage.round4" = "四面";
+"interview.stats.stage.round5" = "五面";
+"interview.stats.stage.roundN" = "第%@面";
+
+/* Dashboard Overview - 求职总览 */
+"dashboard.activity.score" = "求职活跃度";
+"dashboard.score.unit" = "分";
+"dashboard.score.excellent" = "表现优秀！求职势头很好！";
+"dashboard.score.good" = "继续保持，你已经很努力了！";
+"dashboard.score.moderate" = "可以稍微加大投递量试试～";
+"dashboard.score.needimprove" = "建议尝试重新整理方向，提高活跃度！";
+
+/* Dashboard - Score Info Sheet */
+"dashboard.score.info.title" = "评分规则";
+"dashboard.score.info.desc" = "求职活跃度评分基于您过去30天的求职行为计算，满分100分。";
+"dashboard.score.info.plus" = "加分项";
+"dashboard.score.info.minus" = "减分项";
+"dashboard.score.info.levels" = "评分等级";
+"dashboard.score.rule.apply" = "新增投递";
+"dashboard.score.rule.reply" = "收到回复";
+"dashboard.score.rule.interview" = "完成一次面试";
+"dashboard.score.rule.offer" = "成功录用";
+"dashboard.score.rule.streak" = "连续投递（3天以上）";
+"dashboard.score.rule.inactive" = "一周无操作";
+
+/* Dashboard - Weekly Summary */
+"dashboard.weekly.summary.title" = "过去7天";
+"dashboard.weekly.applied" = "投递了 %d 个职位";
+"dashboard.weekly.interviews" = "收到 %d 次面试";
+"dashboard.weekly.completed" = "完成 %d 次面试";
+"dashboard.weekly.empty" = "过去7天暂无求职活动";
+"dashboard.weekly.applied.short" = "投递";
+"dashboard.weekly.interviews.short" = "收到面试";
+"dashboard.weekly.completed.short" = "完成面试";
+
+/* Dashboard - Upcoming Event */
+"dashboard.upcoming.title" = "最近事项";
+"dashboard.upcoming.empty" = "本周还没有计划，不妨多找几个机会试试 🙂";
+
+/* Dashboard - Job Summary */
+"dashboard.summary.has.offer" = "恭喜，你已经有不错的录用结果啦！";
+"dashboard.summary.interviewing" = "你正在冲刺 %d 家公司的中后期面试，加油！";
+"dashboard.summary.has.interviews" = "面试进展中，继续保持良好状态！";
+"dashboard.summary.applied.only" = "近期面试较少，适合增加主动投递 ☕️";
+"dashboard.summary.wishlist.only" = "意愿清单已准备好，开始投递吧！";
+"dashboard.summary.start" = "开始你的求职之旅吧！";
+
+/* Job Detail - Update Application Result */
+"jobdetail.update.result.title" = "更新申请结果";
+"jobdetail.add.interview.button" = "添加面试";
+"jobdetail.mark.rejected.button" = "反馈拒绝";
+"jobdetail.reject.confirm.title" = "确认标记为拒绝";
+"jobdetail.reject.confirm.message" = "确认将此职位标记为已拒绝？此操作会将职位状态更新为「中止」。";
+"jobdetail.reject.confirm.button" = "确认拒绝";
+"jobdetail.mark.interview.completed" = "标记面试结果为已完成 · 等结果";
+"jobdetail.interview.result.title" = "更新面试结果";
+"jobdetail.interview.success" = "面试成功";
+"jobdetail.interview.failure" = "面试失败";
+"jobdetail.interview.success.confirm.title" = "确认面试成功";
+"jobdetail.interview.success.confirm.message" = "确认将此面试标记为成功？";
+"jobdetail.interview.failure.confirm.title" = "确认面试失败";
+"jobdetail.interview.failure.confirm.message" = "确认将此面试标记为失败？此操作会将职位状态更新为「中止」。";
+"jobdetail.interview.result.confirm.title" = "确认面试结果";
+"jobdetail.interview.result.confirm.message" = "确认将此面试标记为「%@」？";
+"jobdetail.confirm" = "确认";
+"jobdetail.cancel" = "取消";
+
+/* Analytics Funnel - New Stages */
+"analytics.funnel.feedback" = "有反馈";
+"analytics.funnel.gotinterview" = "收到面试";
+"analytics.funnel.completed" = "完成面试";
+
