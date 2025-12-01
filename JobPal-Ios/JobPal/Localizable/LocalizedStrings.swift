@@ -30,6 +30,7 @@ struct LocalizedStrings {
     // MARK: - Tab Bar
     static let tabHome = "tab.home"
     static let tabCalendar = "tab.calendar"
+    static let tabAI = "tab.ai"
     static let tabAnalytics = "tab.analytics"
     static let tabProfile = "tab.profile"
     

@@ -6,6 +6,7 @@
 /* Tab Bar */
 "tab.home" = "Home";
 "tab.calendar" = "Calendar";
+"tab.ai" = "AI";
 "tab.analytics" = "Analytics";
 "tab.profile" = "Profile";
 
@@ -661,4 +662,53 @@
 "analytics.funnel.feedback" = "Got Feedback";
 "analytics.funnel.gotinterview" = "Got Interview";
 "analytics.funnel.completed" = "Completed";
+
+/* AI Chat */
+"ai.title" = "AI Job Assistant";
+"ai.subtitle" = "I can help optimize your resume, analyze job postings, and prepare for interviews based on your JobPal records.";
+"ai.welcome.message" = "Hi! I'm JobPal's AI job assistant. I can help you optimize your resume, analyze job postings, prepare for interviews, and more. Just ask me anything~";
+"ai.help.title" = "Help";
+"ai.help.message" = "AI assistant provides personalized advice based on your job records.\n\n• Resume: Optimize content\n• Job Analysis: Understand JD requirements\n• Interview Prep: Predict questions\n• Interview Summary: Review performance\n• Compare Offers: Analyze opportunities";
+"ai.thinking" = "AI is thinking…";
+"ai.generating" = "Generating…";
+"ai.retry" = "Retry";
+"ai.input.placeholder" = "Type your question…";
+"ai.usage.remaining" = "%d AI calls remaining this month";
+"ai.usage.exhausted" = "Monthly AI quota exhausted";
+"ai.upgrade.pro" = "Upgrade Pro for unlimited";
+"ai.upgrade.title" = "Upgrade to Pro";
+"ai.upgrade.message" = "Your monthly AI quota is exhausted. You can continue next month or upgrade to Pro for unlimited access.";
+"ai.upgrade.button" = "Upgrade Pro";
+"ai.upgrade.later" = "Maybe Later";
+
+/* AI Scenes */
+"ai.scene.general" = "General";
+"ai.scene.resume" = "Resume";
+"ai.scene.job" = "Job Analysis";
+"ai.scene.interview.prep" = "Interview Prep";
+"ai.scene.interview.summary" = "Interview Review";
+"ai.scene.offer" = "Compare Offers";
+
+/* AI Scene Prompts */
+"ai.prompt.resume" = "Please help me optimize my resume based on my job records to match the target position.";
+"ai.prompt.job" = "Please analyze this job posting's requirements and my fit for the role.";
+"ai.prompt.interview.prep" = "Please help me prepare for this interview with potential questions and suggested answers.";
+"ai.prompt.interview.summary" = "Please help me summarize this interview and provide improvement suggestions.";
+"ai.prompt.offer" = "Please help me compare these offers in terms of salary, growth, and job content.";
+
+/* AI Errors */
+"ai.error.network" = "Network error";
+"ai.error.invalid.response" = "Invalid server response";
+"ai.error.streaming" = "Streaming error";
+"ai.error.decoding" = "Data parsing error";
+"ai.error.rate.limit" = "Monthly AI quota exhausted";
+"ai.error.no.response" = "Sorry, couldn't get a response";
+"ai.error.request.failed" = "Request failed, please retry";
+
+/* AI Welcome & Suggestions */
+"ai.welcome.greeting" = "Hi! I'm your job search assistant";
+"ai.welcome.description" = "I can help you optimize your resume, analyze job postings, and prepare for interviews. Ask me anything!";
+"ai.suggestion.resume" = "Help me improve my resume to be more competitive";
+"ai.suggestion.interview" = "I have an interview coming up, help me prepare";
+"ai.suggestion.jd" = "Analyze this job posting and check my fit";
 
