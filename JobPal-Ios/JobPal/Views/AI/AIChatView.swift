@@ -21,6 +21,11 @@ struct AIChatView: View {
     @State private var showPersonaSelection = false
     @FocusState private var isInputFocused: Bool
     
+    // MARK: - Current Theme
+    private var currentTheme: AIThemeConfig {
+        viewModel.selectedPersona.themeConfig
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
             // Header with gradient
@@ -35,7 +40,22 @@ struct AIChatView: View {
             // Modern input area
             inputAreaView
         }
-        .background(Color.background)
+        .background(
+            ZStack {
+                Color.background
+                // Subtle persona-themed background gradient
+                LinearGradient(
+                    colors: [
+                        currentTheme.primaryColor.opacity(0.03),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+            }
+        )
+        .environment(\.aiTheme, currentTheme)
+        .animation(.easeInOut(duration: currentTheme.transitionDuration), value: viewModel.selectedPersona)
         .navigationBarHidden(true)
         .onAppear {
             viewModel.setDataManager(dataManager)
@@ -100,35 +120,30 @@ struct AIChatView: View {
     
     private var headerView: some View {
         HStack(alignment: .center) {
-            // AI Avatar
+            // AI Avatar with themed gradient
             ZStack {
                 Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.7)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 32, height: 32)
+                    .fill(currentTheme.avatarGradient)
+                    .frame(width: 36, height: 36)
                 
-                Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .medium))
+                Image(systemName: viewModel.selectedPersona.icon)
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundColor(.white)
             }
+            .shadow(color: currentTheme.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
             
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text("ai.title".localized)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(currentTheme.headerTitleFont)
                         .foregroundColor(.primaryText)
                     
-                    // Current persona badge
-                    PersonaBadge(persona: viewModel.selectedPersona, showLabel: false)
+                    // Current persona badge with emoji
+                    ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
                 
                 Text(viewModel.selectedPersona.displayName)
-                    .font(.system(size: 11))
+                    .font(.system(size: 11, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
                     .lineLimit(1)
             }
@@ -184,10 +199,14 @@ struct AIChatView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(
-            Color.secondaryBackground
-                .shadow(color: Color.black.opacity(0.03), radius: 4, x: 0, y: 1)
+            ZStack {
+                Color.secondaryBackground
+                // Subtle themed header overlay
+                currentTheme.headerGradient
+            }
+            .shadow(color: currentTheme.primaryColor.opacity(0.08), radius: 6, x: 0, y: 2)
         )
     }
     
@@ -227,9 +246,10 @@ struct AIChatView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(ChatSceneType.allCases.filter { $0 != .general }) { scene in
-                    ModernSceneButton(
+                    ThemedSceneButton(
                         scene: scene,
-                        isSelected: viewModel.selectedScene == scene
+                        isSelected: viewModel.selectedScene == scene,
+                        theme: currentTheme
                     ) {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             viewModel.selectScene(scene)
@@ -240,7 +260,7 @@ struct AIChatView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .background(Color.secondaryBackground)
+        .background(Color.secondaryBackground.opacity(0.95))
     }
     
     // MARK: - Messages List
@@ -370,13 +390,13 @@ struct AIChatView: View {
     
     private var inputAreaView: some View {
         VStack(spacing: 0) {
-            // Selected scene indicator
+            // Selected scene indicator with theme
             if let scene = viewModel.selectedScene {
                 HStack(spacing: 6) {
                     Image(systemName: scene.icon)
                         .font(.system(size: 11))
                     Text(scene.displayName)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 12, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
                     
                     Spacer()
                     
@@ -390,25 +410,26 @@ struct AIChatView: View {
                             .foregroundColor(.secondaryText)
                     }
                 }
-                .foregroundColor(.primaryAccent)
+                .foregroundColor(currentTheme.primaryColor)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.primaryAccent.opacity(0.08))
+                .background(currentTheme.primaryColor.opacity(0.08))
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             
             Divider()
             
             HStack(alignment: .bottom, spacing: 10) {
-                // Modern text input
-                ModernInputField(
+                // Modern text input with theme
+                ThemedInputField(
                     text: $viewModel.inputText,
                     placeholder: "ai.input.placeholder".localized,
                     isFocused: _isInputFocused,
-                    isLoading: viewModel.isLoading
+                    isLoading: viewModel.isLoading,
+                    theme: currentTheme
                 )
                 
-                // Send/Stop button
+                // Send/Stop button with themed gradient
                 Button {
                     if viewModel.isLoading {
                         viewModel.cancelStreaming()
@@ -419,15 +440,21 @@ struct AIChatView: View {
                 } label: {
                     ZStack {
                         Circle()
-                            .fill(viewModel.canSendMessage || viewModel.isLoading 
-                                  ? Color.primaryAccent 
-                                  : Color.tertiaryBackground)
+                            .fill(
+                                viewModel.canSendMessage || viewModel.isLoading
+                                    ? LinearGradient(colors: currentTheme.avatarGradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    : LinearGradient(colors: [Color.tertiaryBackground, Color.tertiaryBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            )
                             .frame(width: 36, height: 36)
                         
                         Image(systemName: viewModel.isLoading ? "stop.fill" : "arrow.up")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(viewModel.canSendMessage || viewModel.isLoading ? .white : .tertiaryText)
                     }
+                    .shadow(
+                        color: viewModel.canSendMessage || viewModel.isLoading ? currentTheme.primaryColor.opacity(0.3) : Color.clear,
+                        radius: 4, x: 0, y: 2
+                    )
                 }
                 .disabled(!viewModel.canSendMessage && !viewModel.isLoading)
                 .animation(.spring(response: 0.3), value: viewModel.canSendMessage)
@@ -567,13 +594,15 @@ struct ModernSceneButton: View {
     let isSelected: Bool
     let action: () -> Void
     
+    @Environment(\.aiTheme) private var theme
+    
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 Image(systemName: scene.icon)
                     .font(.system(size: 10, weight: .medium))
                 Text(scene.displayName)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -581,7 +610,7 @@ struct ModernSceneButton: View {
                 Group {
                     if isSelected {
                         LinearGradient(
-                            colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.85)],
+                            colors: theme.avatarGradientColors,
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -591,8 +620,47 @@ struct ModernSceneButton: View {
                 }
             )
             .foregroundColor(isSelected ? .white : .primaryText)
-            .cornerRadius(16)
-            .shadow(color: isSelected ? Color.primaryAccent.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
+            .cornerRadius(theme.buttonStyle.cornerRadius)
+            .shadow(color: isSelected ? theme.primaryColor.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Themed Scene Button
+
+struct ThemedSceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let theme: AIThemeConfig
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: scene.icon)
+                    .font(.system(size: 10, weight: .medium))
+                Text(scene.displayName)
+                    .font(.system(size: 12, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Group {
+                    if isSelected {
+                        LinearGradient(
+                            colors: theme.avatarGradientColors,
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    } else {
+                        Color.tertiaryBackground
+                    }
+                }
+            )
+            .foregroundColor(isSelected ? .white : .primaryText)
+            .cornerRadius(theme.buttonStyle.cornerRadius)
+            .shadow(color: isSelected ? theme.primaryColor.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -616,17 +684,19 @@ struct ModernMessageBubble: View {
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     
+    @Environment(\.aiTheme) private var theme
+    
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             if message.role == .user {
                 Spacer(minLength: 60)
             } else {
-                // AI Avatar
+                // AI Avatar with themed gradient
                 ZStack {
                     Circle()
                         .fill(
                             LinearGradient(
-                                colors: [Color.primaryAccent.opacity(0.2), Color.primaryAccent.opacity(0.1)],
+                                colors: theme.avatarGradientColors.map { $0.opacity(0.25) },
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
@@ -635,33 +705,43 @@ struct ModernMessageBubble: View {
                     
                     Image(systemName: "sparkles")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.primaryAccent)
+                        .foregroundColor(theme.primaryColor)
                 }
             }
             
             VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 6) {
                 // Message content
                 if message.status == .streaming && message.content.isEmpty {
-                    // Modern loading indicator
+                    // Modern loading indicator with theme
                     HStack(spacing: 8) {
-                        ModernLoadingDots()
+                        ThemedLoadingDots(theme: theme)
                         Text("ai.thinking".localized)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                             .foregroundColor(.secondaryText)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color.tertiaryBackground)
-                    .cornerRadius(16)
+                    .background(theme.bubbleBackgroundColor)
+                    .cornerRadius(theme.bubbleStyle.cornerRadius)
                 } else {
-                    // Message bubble with markdown support for AI
+                    // Message bubble with themed style for AI
                     if message.role == .assistant {
                         MarkdownTextView(message.content)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .background(Color.tertiaryBackground)
-                            .cornerRadius(16)
+                            .background(theme.bubbleBackgroundColor)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                            )
+                            .cornerRadius(theme.bubbleStyle.cornerRadius)
                             .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                            .shadow(
+                                color: theme.bubbleShadow,
+                                radius: theme.bubbleStyle.shadowRadius,
+                                x: 0,
+                                y: 2
+                            )
                             .contextMenu {
                                 Button {
                                     UIPasteboard.general.string = message.content
@@ -682,21 +762,22 @@ struct ModernMessageBubble: View {
                                 }
                             }
                     } else {
+                        // User message with themed primary color
                         Text(message.content)
-                            .font(.system(size: 15))
+                            .font(theme.messageFont)
                             .foregroundColor(.white)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .background(
                                 LinearGradient(
-                                    colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.9)],
+                                    colors: theme.avatarGradientColors,
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
-                            .cornerRadius(16)
-                            .cornerRadius(16, corners: [.topLeft, .topRight, .bottomLeft])
+                            .cornerRadius(theme.bubbleStyle.cornerRadius)
+                            .cornerRadius(theme.bubbleStyle.cornerRadius, corners: [.topLeft, .topRight, .bottomLeft])
                     }
                 }
                 
@@ -712,7 +793,7 @@ struct ModernMessageBubble: View {
                         } label: {
                             Text("ai.retry".localized)
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.primaryAccent)
+                                .foregroundColor(theme.primaryColor)
                         }
                     }
                     .foregroundColor(.error)
@@ -723,8 +804,9 @@ struct ModernMessageBubble: View {
                     HStack(spacing: 6) {
                         ProgressView()
                             .scaleEffect(0.5)
+                            .tint(theme.primaryColor)
                         Text("ai.generating".localized)
-                            .font(.system(size: 11))
+                            .font(.system(size: 11, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                             .foregroundColor(.secondaryText)
                     }
                     .padding(.top, 2)
@@ -768,19 +850,21 @@ struct ModernInputField: View {
     @FocusState var isFocused: Bool
     let isLoading: Bool
     
+    @Environment(\.aiTheme) private var theme
+    
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(placeholder)
-                        .font(.system(size: 15))
+                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                         .foregroundColor(.tertiaryText)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                 }
                 
                 TextEditor(text: $text)
-                    .font(.system(size: 15))
+                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                     .focused($isFocused)
                     .frame(minHeight: 36, maxHeight: 80)
                     .padding(.horizontal, 10)
@@ -793,7 +877,47 @@ struct ModernInputField: View {
         .cornerRadius(20)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(isFocused ? Color.primaryAccent.opacity(0.5) : Color.clear, lineWidth: 1.5)
+                .stroke(isFocused ? theme.primaryColor.opacity(0.5) : Color.clear, lineWidth: 1.5)
+        )
+        .animation(.easeInOut(duration: 0.2), value: isFocused)
+    }
+}
+
+// MARK: - Themed Input Field
+
+struct ThemedInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    let theme: AIThemeConfig
+    
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                        .foregroundColor(.tertiaryText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                }
+                
+                TextEditor(text: $text)
+                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                    .focused($isFocused)
+                    .frame(minHeight: 36, maxHeight: 80)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .scrollContentBackground(.hidden)
+                    .disabled(isLoading)
+            }
+        }
+        .background(Color.tertiaryBackground)
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(isFocused ? theme.primaryColor.opacity(0.5) : Color.clear, lineWidth: 1.5)
         )
         .animation(.easeInOut(duration: 0.2), value: isFocused)
     }
@@ -803,6 +927,7 @@ struct ModernInputField: View {
 
 struct ModernLoadingDots: View {
     @State private var animationPhase = 0
+    @Environment(\.aiTheme) private var theme
     
     let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
     
@@ -810,7 +935,7 @@ struct ModernLoadingDots: View {
         HStack(spacing: 5) {
             ForEach(0..<3) { index in
                 Circle()
-                    .fill(Color.primaryAccent)
+                    .fill(theme.primaryColor)
                     .frame(width: 7, height: 7)
                     .scaleEffect(animationPhase == index ? 1.2 : 0.8)
                     .opacity(animationPhase == index ? 1 : 0.4)
@@ -821,6 +946,52 @@ struct ModernLoadingDots: View {
                 animationPhase = (animationPhase + 1) % 3
             }
         }
+    }
+}
+
+// MARK: - Themed Loading Dots
+
+struct ThemedLoadingDots: View {
+    let theme: AIThemeConfig
+    @State private var animationPhase = 0
+    
+    let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
+    
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3) { index in
+                Circle()
+                    .fill(theme.primaryColor)
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(animationPhase == index ? 1.2 : 0.8)
+                    .opacity(animationPhase == index ? 1 : 0.4)
+            }
+        }
+        .onReceive(timer) { _ in
+            withAnimation(.easeInOut(duration: 0.25)) {
+                animationPhase = (animationPhase + 1) % 3
+            }
+        }
+    }
+}
+
+// MARK: - Themed Persona Badge
+
+struct ThemedPersonaBadge: View {
+    let persona: AIPersonaType
+    let theme: AIThemeConfig
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(theme.badgeIcon)
+                .font(.system(size: 10))
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(
+            Capsule()
+                .fill(theme.primaryColor.opacity(0.15))
+        )
     }
 }
 
