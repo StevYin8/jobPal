@@ -110,6 +110,10 @@ class AIChatViewModel: ObservableObject {
     private let minCharDelay: UInt64 = 5_000_000 // 最小每字延迟 5ms
     private let baseCharDelay: UInt64 = 25_000_000 // 基础每字延迟 25ms
     
+    // Stream timeout settings
+    private let streamTimeout: TimeInterval = 60.0 // 流式响应超时时间（秒）
+    private var streamStartTime: Date?
+    
     // MARK: - Constants
     
     private let freeMonthlyLimit = 5
@@ -418,7 +422,7 @@ class AIChatViewModel: ObservableObject {
         currentTask = nil
         isLoading = false
         
-        // Update loading message to cancelled state
+        // Update loading message to cancelled state - 保留已输出的内容
         if let index = messages.lastIndex(where: { $0.status == .streaming }) {
             if messages[index].content.isEmpty {
                 messages.remove(at: index)
@@ -426,6 +430,9 @@ class AIChatViewModel: ObservableObject {
                 messages[index].status = .sent
             }
         }
+        
+        // 无论如何都保存当前状态
+        saveMessages()
     }
     
     // MARK: - Private Methods
@@ -542,6 +549,8 @@ class AIChatViewModel: ObservableObject {
         print("⌨️ Starting typing animation: \(charCount) chars, delay: \(charDelay / 1_000_000)ms per char")
         
         var currentContent = ""
+        var lastSaveTime = Date()
+        let saveInterval: TimeInterval = 2.0 // 每2秒保存一次
         
         // Update status to streaming before starting animation
         if let index = messages.firstIndex(where: { $0.id == messageId }) {
@@ -557,6 +566,13 @@ class AIChatViewModel: ObservableObject {
             // Update message content
             if let msgIndex = messages.firstIndex(where: { $0.id == messageId }) {
                 messages[msgIndex].content = currentContent
+            }
+            
+            // 定期保存 - 每隔 saveInterval 秒保存一次，确保内容不丢失
+            let now = Date()
+            if now.timeIntervalSince(lastSaveTime) >= saveInterval {
+                saveMessages()
+                lastSaveTime = now
             }
             
             // Variable delay for more natural typing feel
@@ -592,7 +608,7 @@ class AIChatViewModel: ObservableObject {
         
         isLoading = false
         print("✅ Typing animation complete")
-        saveMessages()
+        saveMessages() // 最终保存
     }
     
     // MARK: - Persistence
@@ -638,8 +654,19 @@ class AIChatViewModel: ObservableObject {
         let userMessages = messages.filter { $0.role == .user && $0.status == .sent }
         guard !userMessages.isEmpty else { return }
         
+        // 保存所有有内容的消息（包括正在流式输出的消息）
         let savedMessages = messages
-            .filter { $0.status == .sent }
+            .filter { msg in
+                // 保存已发送的消息，以及有内容的流式消息
+                switch msg.status {
+                case .sent:
+                    return true
+                case .streaming:
+                    return !msg.content.isEmpty  // 流式消息只要有内容就保存
+                default:
+                    return false
+                }
+            }
             .map { SavedChatMessage(from: $0) }
         
         if let existingIndex = chatSessions.firstIndex(where: { $0.id == sessionId }) {
