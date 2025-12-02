@@ -215,24 +215,38 @@ class AIChatService {
                     
                     var currentEvent = "message"
                     var currentData = ""
+                    var isFinished = false
                     
                     // Helper function to process and yield current event
                     func processCurrentEvent() {
-                        guard !currentData.isEmpty else { return }
-                        if let event = self.parseSSEMessage("event: \(currentEvent)\ndata: \(currentData)") {
+                        guard !currentData.isEmpty, !isFinished else { return }
+                        
+                        let eventString = "event: \(currentEvent)\ndata: \(currentData)"
+                        print("🔄 Processing event: \(currentEvent), data length: \(currentData.count)")
+                        
+                        if let event = self.parseSSEMessage(eventString) {
+                            print("✅ Yielding event: \(event)")
                             continuation.yield(event)
                             
                             if case .done = event {
+                                print("🏁 Done event received, finishing stream")
+                                isFinished = true
                                 continuation.finish()
                             }
                             if case .error = event {
+                                print("❌ Error event received, finishing stream")
+                                isFinished = true
                                 continuation.finish()
                             }
+                        } else {
+                            print("⚠️ Failed to parse SSE event: \(eventString.prefix(100))")
                         }
                     }
                     
                     // Use lines API for proper UTF-8 handling
                     for try await line in bytes.lines {
+                        if isFinished { break }
+                        
                         print("📥 SSE line: \(line)")
                         
                         // Empty line means end of SSE message
@@ -258,9 +272,15 @@ class AIChatService {
                     }
                     
                     // Process any remaining content
-                    processCurrentEvent()
+                    if !isFinished {
+                        print("🔄 Processing remaining content after loop")
+                        processCurrentEvent()
+                    }
                     
-                    continuation.finish()
+                    if !isFinished {
+                        print("🏁 Stream ended without done event, finishing")
+                        continuation.finish()
+                    }
                     
                 } catch {
                     print("❌ Stream error: \(error)")

@@ -1106,6 +1106,10 @@ struct ChatHistorySheet: View {
 struct ChatHistoryRow: View {
     let session: ChatSession
     
+    private var personaTheme: AIThemeConfig {
+        session.personaType.themeConfig
+    }
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -1121,7 +1125,22 @@ struct ChatHistoryRow: View {
                     .foregroundColor(.tertiaryText)
             }
             
-            HStack {
+            HStack(spacing: 8) {
+                // 人格标签
+                HStack(spacing: 4) {
+                    Text(personaTheme.badgeIcon)
+                        .font(.system(size: 10))
+                    Text(session.personaType.displayName)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(personaTheme.primaryColor)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule()
+                        .fill(personaTheme.primaryColor.opacity(0.12))
+                )
+                
                 Text("\(session.messages.count) " + "ai.history.messages".localized)
                     .font(.system(size: 13))
                     .foregroundColor(.secondaryText)
