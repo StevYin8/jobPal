@@ -517,8 +517,8 @@ struct JobDetailView: View {
                     .background(Color.tertiaryBackground)
                     .cornerRadius(10)
                 }
-                .disabled(job.description == nil || job.description?.isEmpty == true)
-                .opacity(job.description == nil || job.description?.isEmpty == true ? 0.5 : 1)
+                // 现在支持多种匹配模式，只要有简历就可以分析
+                // 不再需要 disabled，因为有 AI 推断模式保底
                 
                 // 面试通知解析按钮
                 Button(action: { showingAIInterviewParseView = true }) {
