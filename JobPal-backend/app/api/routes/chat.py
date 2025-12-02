@@ -119,7 +119,8 @@ def build_chat_messages(request: ChatRequest) -> list:
 
 def stream_chat_response(
     messages: list,
-    model: str
+    model: str,
+    timeout: int = 60
 ) -> Generator[dict, None, None]:
     """Stream chat response from AI model."""
     try:
@@ -129,7 +130,8 @@ def stream_chat_response(
             temperature=0.7,
             result_format="message",
             stream=True,
-            incremental_output=True
+            incremental_output=True,
+            timeout=timeout  # 添加超时设置
         )
         
         for response in responses:
@@ -202,15 +204,12 @@ async def stream_with_rate_limit(
                 done_sent = True  # 错误也算结束
                 break
             
-            # Send content chunk - 逐字符发送以获得更流畅的打字效果
+            # Send content chunk - 直接发送整个 chunk，打字效果由客户端实现
             if chunk.get("content"):
-                content = chunk["content"]
-                # 将内容拆分成单个字符逐个发送
-                for char in content:
-                    yield create_sse_message({
-                        "content": char,
-                        "done": False
-                    })
+                yield create_sse_message({
+                    "content": chunk["content"],
+                    "done": False
+                })
             
             # Track usage from final chunk
             if chunk.get("done"):

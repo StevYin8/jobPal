@@ -110,10 +110,6 @@ class AIChatViewModel: ObservableObject {
     private let minCharDelay: UInt64 = 5_000_000 // 最小每字延迟 5ms
     private let baseCharDelay: UInt64 = 25_000_000 // 基础每字延迟 25ms
     
-    // Stream timeout settings
-    private let streamTimeout: TimeInterval = 60.0 // 流式响应超时时间（秒）
-    private var streamStartTime: Date?
-    
     // MARK: - Constants
     
     private let freeMonthlyLimit = 5
