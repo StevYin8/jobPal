@@ -181,12 +181,15 @@ async def stream_with_rate_limit(
                 yield create_sse_message(chunk, "error")
                 break
             
-            # Send content chunk
+            # Send content chunk - 逐字符发送以获得更流畅的打字效果
             if chunk.get("content"):
-                yield create_sse_message({
-                    "content": chunk["content"],
-                    "done": chunk["done"]
-                })
+                content = chunk["content"]
+                # 将内容拆分成单个字符逐个发送
+                for char in content:
+                    yield create_sse_message({
+                        "content": char,
+                        "done": False
+                    })
             
             # Track usage from final chunk
             if chunk.get("done") and chunk.get("usage"):

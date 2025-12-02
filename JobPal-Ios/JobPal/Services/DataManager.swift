@@ -110,6 +110,9 @@ class DataManager: ObservableObject {
             do {
                 let decoder = JSONDecoder()
                 resumes = try decoder.decode([Resume].self, from: data)
+                
+                // 如果只有一个简历且没有设置默认，自动设为默认
+                ensureDefaultResume()
             } catch {
                 print("加载简历数据失败: \(error.localizedDescription)")
                 resumes = []
@@ -337,7 +340,14 @@ class DataManager: ObservableObject {
     }
     
     func addResume(_ resume: Resume) {
-        resumes.append(resume)
+        var newResume = resume
+        
+        // 如果是第一个简历，自动设为默认
+        if resumes.isEmpty {
+            newResume.isDefault = true
+        }
+        
+        resumes.append(newResume)
         saveResumes()
     }
     
@@ -357,6 +367,10 @@ class DataManager: ObservableObject {
         
         // 删除简历记录
         resumes.removeAll { $0.id == id }
+        
+        // 确保还有默认简历
+        ensureDefaultResume()
+        
         saveResumes()
     }
     
@@ -384,6 +398,20 @@ class DataManager: ObservableObject {
         }
         
         saveResumes()
+    }
+    
+    /// 确保有一个默认简历（如果只有一个简历或没有默认简历时）
+    private func ensureDefaultResume() {
+        // 如果没有简历，不需要处理
+        guard !resumes.isEmpty else { return }
+        
+        // 检查是否已有默认简历
+        let hasDefault = resumes.contains { $0.isDefault }
+        
+        // 如果没有默认简历，将第一个设为默认
+        if !hasDefault {
+            resumes[0].isDefault = true
+        }
     }
     
     // MARK: - 统计数据

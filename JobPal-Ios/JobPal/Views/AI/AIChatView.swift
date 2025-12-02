@@ -11,6 +11,9 @@ struct AIChatView: View {
     @EnvironmentObject var dataManager: DataManager
     @StateObject private var viewModel = AIChatViewModel()
     @State private var showHelpAlert = false
+    @State private var showSubscriptionView = false
+    @State private var showClearConfirmation = false
+    @State private var showHistorySheet = false
     @FocusState private var isInputFocused: Bool
     
     var body: some View {
@@ -35,6 +38,14 @@ struct AIChatView: View {
                 await viewModel.fetchUsageInfo()
             }
         }
+        .onDisappear {
+            // 离开页面时保存当前会话
+            viewModel.saveMessages()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            // App 进入后台时保存
+            viewModel.saveMessages()
+        }
         .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
             Button("common.ok".localized, role: .cancel) {}
         } message: {
@@ -42,6 +53,23 @@ struct AIChatView: View {
         }
         .sheet(isPresented: $viewModel.showUpgradePrompt) {
             upgradePromptView
+        }
+        .sheet(isPresented: $showSubscriptionView) {
+            NavigationView {
+                SubscriptionUpgradeView()
+                    .environmentObject(dataManager)
+            }
+        }
+        .alert("ai.clear.confirm.title".localized, isPresented: $showClearConfirmation) {
+            Button("ai.clear.confirm.cancel".localized, role: .cancel) {}
+            Button("ai.clear.confirm.delete".localized, role: .destructive) {
+                viewModel.clearMessages()
+            }
+        } message: {
+            Text("ai.clear.confirm.message".localized)
+        }
+        .sheet(isPresented: $showHistorySheet) {
+            ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
         }
     }
     
@@ -84,10 +112,37 @@ struct AIChatView: View {
                 usageBadge
             }
             
-            Button {
-                showHelpAlert = true
+            // 聊天记录管理菜单
+            Menu {
+                Button {
+                    viewModel.startNewSession()
+                } label: {
+                    Label("ai.new.chat".localized, systemImage: "plus.bubble")
+                }
+                
+                Button {
+                    showHistorySheet = true
+                } label: {
+                    Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
+                }
+                
+                Divider()
+                
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
+                    Label("ai.clear.history".localized, systemImage: "trash")
+                }
+                
+                Divider()
+                
+                Button {
+                    showHelpAlert = true
+                } label: {
+                    Label("ai.help.title".localized, systemImage: "questionmark.circle")
+                }
             } label: {
-                Image(systemName: "questionmark.circle")
+                Image(systemName: "ellipsis.circle")
                     .font(.system(size: 18))
                     .foregroundColor(.secondaryText)
             }
@@ -376,6 +431,10 @@ struct AIChatView: View {
             VStack(spacing: 12) {
                 Button {
                     viewModel.showUpgradePrompt = false
+                    // 延迟一小段时间后打开订阅页面，避免 sheet 冲突
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        showSubscriptionView = true
+                    }
                 } label: {
                     Text("ai.upgrade.button".localized)
                         .font(.system(size: 16, weight: .semibold))
@@ -604,15 +663,15 @@ struct ModernInputField: View {
                         .font(.system(size: 15))
                         .foregroundColor(.tertiaryText)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
                 }
                 
                 TextEditor(text: $text)
                     .font(.system(size: 15))
                     .focused($isFocused)
-                    .frame(minHeight: 38, maxHeight: 120)
+                    .frame(minHeight: 36, maxHeight: 80)
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                     .scrollContentBackground(.hidden)
                     .disabled(isLoading)
             }
@@ -687,6 +746,125 @@ struct MessageInputField: View {
 struct LoadingDotsView: View {
     var body: some View {
         ModernLoadingDots()
+    }
+}
+
+// MARK: - Chat History Sheet
+
+struct ChatHistorySheet: View {
+    @ObservedObject var viewModel: AIChatViewModel
+    @Binding var isPresented: Bool
+    
+    var body: some View {
+        NavigationView {
+            Group {
+                if viewModel.sortedSessions.isEmpty {
+                    // 空状态
+                    VStack(spacing: 16) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                            .font(.system(size: 50))
+                            .foregroundColor(.secondaryText)
+                        
+                        Text("ai.history.empty".localized)
+                            .font(.system(size: 16))
+                            .foregroundColor(.secondaryText)
+                        
+                        Text("ai.history.empty.hint".localized)
+                            .font(.system(size: 14))
+                            .foregroundColor(.tertiaryText)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 40)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List {
+                        ForEach(viewModel.sortedSessions) { session in
+                            ChatHistoryRow(session: session)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    viewModel.loadSession(session)
+                                    isPresented = false
+                                }
+                        }
+                        .onDelete { indexSet in
+                            for index in indexSet {
+                                let session = viewModel.sortedSessions[index]
+                                viewModel.deleteSession(session)
+                            }
+                        }
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("ai.history.title".localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("common.close".localized) {
+                        isPresented = false
+                    }
+                }
+                
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        viewModel.startNewSession()
+                        isPresented = false
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct ChatHistoryRow: View {
+    let session: ChatSession
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(session.title.isEmpty ? "ai.history.untitled".localized : session.title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(.primaryText)
+                    .lineLimit(1)
+                
+                Spacer()
+                
+                Text(formatDate(session.updatedAt))
+                    .font(.system(size: 12))
+                    .foregroundColor(.tertiaryText)
+            }
+            
+            HStack {
+                Text("\(session.messages.count) " + "ai.history.messages".localized)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                
+                Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12))
+                    .foregroundColor(.tertiaryText)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+    
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        let calendar = Calendar.current
+        
+        if calendar.isDateInToday(date) {
+            formatter.dateFormat = "HH:mm"
+        } else if calendar.isDateInYesterday(date) {
+            return "ai.history.yesterday".localized
+        } else {
+            formatter.dateFormat = "MM-dd"
+        }
+        
+        return formatter.string(from: date)
     }
 }
 

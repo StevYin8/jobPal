@@ -712,3 +712,17 @@
 "ai.suggestion.interview" = "我有一场面试要准备，帮我预测可能的问题";
 "ai.suggestion.jd" = "帮我分析一下这个职位的要求和匹配度";
 
+/* AI Chat History */
+"ai.new.chat" = "新建会话";
+"ai.history" = "历史会话";
+"ai.history.title" = "历史会话";
+"ai.history.empty" = "暂无历史会话";
+"ai.history.empty.hint" = "发送消息后，会话将自动保存到这里";
+"ai.history.messages" = "条消息";
+"ai.history.untitled" = "新对话";
+"ai.history.yesterday" = "昨天";
+"ai.clear.history" = "清空当前对话";
+"ai.clear.confirm.title" = "新建会话";
+"ai.clear.confirm.message" = "当前对话将被保存到历史记录，确定要开始新会话吗？";
+"ai.clear.confirm.delete" = "确定";
+"ai.clear.confirm.cancel" = "取消";

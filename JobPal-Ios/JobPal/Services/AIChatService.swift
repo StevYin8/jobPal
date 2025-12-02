@@ -390,6 +390,8 @@ extension AIChatService {
         let interviews = dataManager.interviews
         let resumes = dataManager.resumes
         
+        print("📋 Building context - Jobs: \(jobs.count), Resumes: \(resumes.count), Interviews: \(interviews.count)")
+        
         // Count jobs by status
         var statusCounts: [String: Int] = [:]
         for status in JobStatus.allCases {
@@ -410,13 +412,26 @@ extension AIChatService {
         }
         
         // Get default resume with extracted text content
-        let defaultResume = resumes.first { $0.isDefault }.map { resume in
+        // 优先使用默认简历，如果没有默认简历则使用第一个简历
+        let targetResume = resumes.first { $0.isDefault } ?? resumes.first
+        
+        let defaultResume: JobContextSummary.ResumeInfo?
+        if let resume = targetResume {
+            print("📄 Found resume: \(resume.name), isDefault: \(resume.isDefault)")
             let resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
-            return JobContextSummary.ResumeInfo(
+            if let content = resumeContent {
+                print("📄 Resume content extracted: \(content.prefix(100))...")
+            } else {
+                print("⚠️ Failed to extract resume content")
+            }
+            defaultResume = JobContextSummary.ResumeInfo(
                 name: resume.name,
                 lastUpdated: formatDate(resume.lastUpdated),
                 content: resumeContent
             )
+        } else {
+            print("⚠️ No resume found in DataManager")
+            defaultResume = nil
         }
         
         // Get upcoming interviews (next 7 days)
@@ -445,8 +460,12 @@ extension AIChatService {
         
         guard let data = try? JSONEncoder().encode(summary),
               let jsonString = String(data: data, encoding: .utf8) else {
+            print("❌ Failed to encode context summary")
             return nil
         }
+        
+        print("📋 Context summary built, length: \(jsonString.count) chars")
+        print("📋 Has resume content: \(defaultResume?.content != nil)")
         
         return jsonString
     }
