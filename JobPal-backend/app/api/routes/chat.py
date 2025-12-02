@@ -193,11 +193,13 @@ async def stream_with_rate_limit(
     # Stream the response
     total_input_tokens = 0
     total_output_tokens = 0
+    done_sent = False  # 确保只发送一次 done 事件
     
     try:
         for chunk in stream_chat_response(messages, model):
             if chunk.get("error"):
                 yield create_sse_message(chunk, "error")
+                done_sent = True  # 错误也算结束
                 break
             
             # Send content chunk - 逐字符发送以获得更流畅的打字效果
@@ -211,26 +213,28 @@ async def stream_with_rate_limit(
                     })
             
             # Track usage from final chunk
-            if chunk.get("done") and chunk.get("usage"):
-                total_input_tokens = chunk["usage"]["input_tokens"]
-                total_output_tokens = chunk["usage"]["output_tokens"]
-                
-                # Record usage
-                rate_limiter.record_usage(
-                    usage=usage,
-                    input_tokens=total_input_tokens,
-                    output_tokens=total_output_tokens
-                )
-                
-                # Log successful call
-                rate_limiter.log_ai_call(
-                    user_id=user.id,
-                    task_type=f"chat_{request.scene_type}",
-                    model_name=model,
-                    prompt_tokens=total_input_tokens,
-                    completion_tokens=total_output_tokens,
-                    status="success"
-                )
+            if chunk.get("done"):
+                # 记录 usage（如果有）
+                if chunk.get("usage"):
+                    total_input_tokens = chunk["usage"]["input_tokens"]
+                    total_output_tokens = chunk["usage"]["output_tokens"]
+                    
+                    # Record usage
+                    rate_limiter.record_usage(
+                        usage=usage,
+                        input_tokens=total_input_tokens,
+                        output_tokens=total_output_tokens
+                    )
+                    
+                    # Log successful call
+                    rate_limiter.log_ai_call(
+                        user_id=user.id,
+                        task_type=f"chat_{request.scene_type}",
+                        model_name=model,
+                        prompt_tokens=total_input_tokens,
+                        completion_tokens=total_output_tokens,
+                        status="success"
+                    )
                 
                 # Get updated usage count
                 current_usage = rate_limiter.get_current_usage(user)
@@ -244,6 +248,21 @@ async def stream_with_rate_limit(
                         "output_tokens": total_output_tokens
                     }
                 }, "done")
+                done_sent = True
+                break  # done 后退出循环
+        
+        # 如果循环结束但没发送 done，补发一个
+        if not done_sent:
+            logger.warning("Stream ended without done signal, sending done event")
+            current_usage = rate_limiter.get_current_usage(user)
+            yield create_sse_message({
+                "done": True,
+                "usage_count": current_usage["calls_used"] if current_usage else 0,
+                "usage": {
+                    "input_tokens": total_input_tokens,
+                    "output_tokens": total_output_tokens
+                }
+            }, "done")
                 
     except Exception as e:
         logger.exception(f"Chat streaming error: {str(e)}")
