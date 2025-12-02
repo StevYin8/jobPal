@@ -17,7 +17,12 @@ struct JDMatchContext {
     let resumeText: String
     let resumeName: String
     
-    /// Generate the initial prompt for AI chat
+    /// 显示给用户的简短消息（不包含职位详情和简历内容）
+    var displayPrompt: String {
+        "请帮我分析这份简历「\(resumeName)」与「\(job.companyName) - \(job.position)」职位的匹配度"
+    }
+    
+    /// 生成发送给 AI 的完整 prompt（包含完整职位信息和简历）
     func generatePrompt() -> String {
         var prompt = """
         请帮我分析这份简历与职位的匹配度：
@@ -35,11 +40,23 @@ struct JDMatchContext {
             prompt += "\n地点：\(location)"
         }
         
+        // 分级发送职位信息（不截断）：
+        // 1. 优先使用文字版职位描述
         if let description = job.description, !description.isEmpty {
-            prompt += "\n\n【职位描述】\n\(description.prefix(1500))"
+            prompt += "\n\n【职位描述】\n\(description)"
+        }
+        // 2. 其次提供职位链接（如果有）
+        else if let jobUrl = job.jobUrl, !jobUrl.isEmpty {
+            prompt += "\n\n【职位链接】\n\(jobUrl)"
+            prompt += "\n（请根据职位名称和公司信息推断市场典型要求）"
+        }
+        // 3. 如果都没有，提示 AI 使用推断模式
+        else {
+            prompt += "\n\n（没有详细职位描述，请根据职位名称、公司和薪资信息推断市场典型要求进行分析）"
         }
         
-        prompt += "\n\n【简历内容】（\(resumeName)）\n\(resumeText.prefix(2000))"
+        // 发送完整简历内容（不截断）
+        prompt += "\n\n【简历内容】（\(resumeName)）\n\(resumeText)"
         
         prompt += """
         

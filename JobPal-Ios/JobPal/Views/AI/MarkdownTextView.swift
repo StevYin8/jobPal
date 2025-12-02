@@ -14,6 +14,8 @@ struct MarkdownTextView: View {
     let text: String
     let isUserMessage: Bool
     
+    @Environment(\.aiTheme) private var theme
+    
     // MARK: - Performance Thresholds
     
     /// Content longer than this will use simple text rendering (no markdown parsing)
@@ -55,7 +57,7 @@ struct MarkdownTextView: View {
                 // Simple text for long content - much faster, no memory issues
                 Text(text)
                     .font(.body)
-                    .foregroundColor(isUserMessage ? .white : .primaryText)
+                    .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 // Full markdown rendering for shorter content
@@ -280,7 +282,7 @@ struct MarkdownTextView: View {
         Text(text)
             .font(headingFont(for: level))
             .fontWeight(.semibold)
-            .foregroundColor(isUserMessage ? .white : .primaryText)
+            .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
             .padding(.top, level == 1 ? 8 : 4)
     }
     
@@ -297,7 +299,7 @@ struct MarkdownTextView: View {
         // The overhead of regex parsing is not worth it for most content
         Text(text)
             .font(.body)
-            .foregroundColor(isUserMessage ? .white : .primaryText)
+            .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
             .fixedSize(horizontal: false, vertical: true)
     }
     
@@ -308,7 +310,7 @@ struct MarkdownTextView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Text("•")
                         .font(.body)
-                        .foregroundColor(isUserMessage ? .white.opacity(0.8) : .secondaryText)
+                        .foregroundColor(isUserMessage ? .white.opacity(0.8) : theme.bubbleSecondaryTextColor)
                     renderInlineText(items[index])
                 }
             }
@@ -322,7 +324,7 @@ struct MarkdownTextView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Text("\(index + 1).")
                         .font(.body)
-                        .foregroundColor(isUserMessage ? .white.opacity(0.8) : .secondaryText)
+                        .foregroundColor(isUserMessage ? .white.opacity(0.8) : theme.bubbleSecondaryTextColor)
                         .frame(minWidth: 20, alignment: .trailing)
                     renderInlineText(items[index])
                 }
@@ -334,7 +336,7 @@ struct MarkdownTextView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             Text(code)
                 .font(.system(.caption, design: .monospaced))
-                .foregroundColor(isUserMessage ? .white : .primaryText)
+                .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
                 .padding(12)
         }
         .background(isUserMessage ? Color.white.opacity(0.15) : Color.tertiaryBackground)
@@ -344,19 +346,19 @@ struct MarkdownTextView: View {
     private func renderBlockquote(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 0) {
             Rectangle()
-                .fill(isUserMessage ? Color.white.opacity(0.5) : Color.primaryAccent)
+                .fill(isUserMessage ? Color.white.opacity(0.5) : theme.primaryColor)
                 .frame(width: 3)
             
             renderInlineText(text)
                 .italic()
-                .foregroundColor(isUserMessage ? .white.opacity(0.9) : .secondaryText)
+                .foregroundColor(isUserMessage ? .white.opacity(0.9) : theme.bubbleSecondaryTextColor)
                 .padding(.leading, 12)
                 .padding(.vertical, 6)
         }
         .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 4)
-                .fill(isUserMessage ? Color.white.opacity(0.1) : Color.primaryAccent.opacity(0.08))
+                .fill(isUserMessage ? Color.white.opacity(0.1) : theme.primaryColor.opacity(0.08))
                 .padding(.leading, 3)
         )
     }

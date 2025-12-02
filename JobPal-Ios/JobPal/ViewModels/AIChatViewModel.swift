@@ -778,6 +778,11 @@ class AIChatViewModel: ObservableObject {
         // Cancel any existing welcome streaming
         welcomeTask?.cancel()
         
+        // Cancel any existing streaming task
+        currentTask?.cancel()
+        currentTask = nil
+        isLoading = false
+        
         // Keep user's selected persona (don't force change)
         // selectedPersona stays as is - using user's last selected persona
         
@@ -794,20 +799,51 @@ class AIChatViewModel: ObservableObject {
         )
         messages.append(welcomeMessage)
         
-        // Set the input text to the generated prompt and send
-        inputText = context.generatePrompt()
+        // 显示给用户的简短消息（不包含职位详情和简历内容）
+        let displayMessage = context.displayPrompt
+        // 发送给 AI 的完整内容
+        let fullPrompt = context.generatePrompt()
+        
+        // 创建用户消息（显示简短版本）
+        let userMessage = ChatMessage(
+            role: .user,
+            content: displayMessage,
+            status: .sent,
+            sceneType: .jobAnalysis
+        )
+        messages.append(userMessage)
+        
+        // 创建 AI 回复的 loading 消息
+        let loadingMessage = ChatMessage.loadingMessage()
+        messages.append(loadingMessage)
+        
+        isLoading = true
+        errorMessage = nil
         
         // Save current session ID
         UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
         
         print("📊 Started JD match analysis for \(context.job.companyName) - \(context.job.position)")
         
-        // Auto-send the message after a short delay
-        Task {
-            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms delay
-            await MainActor.run {
-                self.sendMessage()
-            }
+        // Get conversation history (excluding loading message)
+        let history = messages.filter { 
+            $0.role != .system && 
+            $0.status != .streaming &&
+            $0.id != loadingMessage.id
+        }
+        
+        // Build context (不包含简历，因为已经在 fullPrompt 中)
+        let contextSummary = dataManager.flatMap { AIChatService.buildContextSummary(from: $0) }
+        
+        // 发送完整的 prompt 给 AI（而不是显示的简短消息）
+        currentTask = Task {
+            await streamChat(
+                message: fullPrompt,
+                scene: .jobAnalysis,
+                context: contextSummary,
+                history: history,
+                loadingMessageId: loadingMessage.id
+            )
         }
     }
     
