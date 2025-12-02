@@ -198,7 +198,7 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     /// Common formatting rules appended to all personas
     private static let formatRules = """
     
-    【格式要求】输出纯文本，禁止使用Markdown语法（不要用#、**、```、|表格|等），用【】做标题，用空行分段。
+    【格式要求】输出纯文本，禁止Markdown（不用#、**、```、表格），用【】做标题，空行分段，控制在800字内。
     """
     
     var systemPrompt: String {
@@ -270,7 +270,7 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     // English format rules
     private static let formatRulesEnglish = """
     
-    [Format] Output plain text only. No Markdown (no #, **, ```, tables). Use【】for titles. Separate paragraphs with blank lines.
+    [Format] Plain text only, no Markdown. Use【】for titles. Keep under 800 words.
     """
     
     // English system prompts for API

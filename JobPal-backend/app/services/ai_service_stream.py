@@ -29,7 +29,8 @@ class AIStreamService:
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.7,
-        timeout: int = 60
+        timeout: int = 120,
+        max_tokens: int = 4096
     ) -> Generator[dict, None, None]:
         """
         Call the AI model with streaming and yield chunks.
@@ -45,10 +46,11 @@ class AIStreamService:
                     {"role": "user", "content": user_prompt}
                 ],
                 temperature=temperature,
+                max_tokens=max_tokens,  # 增加输出 token 限制，防止截断
                 result_format="message",
                 stream=True,
                 incremental_output=True,
-                timeout=timeout  # 添加超时设置
+                timeout=timeout
             )
             
             for response in responses:
