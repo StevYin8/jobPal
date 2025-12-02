@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selectedTab = 0
+    @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     
     var body: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: $navigationCoordinator.selectedTab) {
             NavigationView {
                 DashboardView()
             }
@@ -34,7 +34,7 @@ struct MainTabView: View {
             .tag(2)
             
             NavigationView {
-                AnalyticsViewNew(selectedTab: $selectedTab)
+                AnalyticsViewNew(selectedTab: $navigationCoordinator.selectedTab)
             }
             .tabItem {
                 Image(systemName: "chart.pie.fill")

@@ -29,8 +29,9 @@ struct JobDetailView: View {
     @State private var isAutoUpdatingStatus = false  // 标记是否正在自动更新状态
     
     // AI 功能相关
-    @State private var showingAIMatchView = false
+    @State private var showingResumeSelectionForMatch = false
     @State private var showingAIInterviewParseView = false
+    @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     
     // 从 dataManager 获取最新的 job 数据
     private var job: Job {
@@ -194,7 +195,17 @@ struct JobDetailView: View {
             .sheet(isPresented: $showingResumePreview) { resumePreviewSheet }
             .sheet(isPresented: $showingAddInterviewView) { addInterviewSheet }
             .sheet(isPresented: $showingSubscriptionUpgrade) { subscriptionSheet }
-            .sheet(isPresented: $showingAIMatchView) { JDMatchView(job: job).environmentObject(dataManager) }
+            .sheet(isPresented: $showingResumeSelectionForMatch) {
+                ResumeSelectionSheet(job: job) { resume, resumeText in
+                    // Navigate to AI chat with JD match context
+                    navigationCoordinator.navigateToAIChatWithJDMatch(
+                        job: job,
+                        resumeText: resumeText,
+                        resumeName: resume.name
+                    )
+                }
+                .environmentObject(dataManager)
+            }
             .sheet(isPresented: $showingAIInterviewParseView) { InterviewParseView(job: job).environmentObject(dataManager) }
             .overlay(upgradePromptOverlay)
             .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
@@ -471,7 +482,7 @@ struct JobDetailView: View {
             
             VStack(spacing: 12) {
                 // JD 匹配分析按钮
-                Button(action: { showingAIMatchView = true }) {
+                Button(action: { showingResumeSelectionForMatch = true }) {
                     HStack(spacing: 12) {
                         Image(systemName: "chart.bar.doc.horizontal")
                             .font(.title3)

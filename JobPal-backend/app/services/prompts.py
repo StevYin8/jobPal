@@ -64,6 +64,7 @@ JD_MATCH_PROMPT = """你是一位资深的招聘顾问和职业规划专家，�
 {
   "score": 82,
   "level": "high",
+  "summary": "一句话总结匹配情况",
   "highlights": [
     "匹配优势点1",
     "匹配优势点2"
@@ -83,6 +84,7 @@ JD_MATCH_PROMPT = """你是一位资深的招聘顾问和职业规划专家，�
 注意：
 - score 必须是 0-100 的整数
 - level 只能是 "low"、"medium"、"high" 之一
+- summary 是一句话的总体评价（20-50字）
 - 每个数组至少包含 2-3 条具体内容
 - suggestions_for_decision 应给出明确的投递建议
 """

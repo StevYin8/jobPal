@@ -154,10 +154,14 @@ struct JDMatchView: View {
     }
     
     private func loadResumeText(_ resume: Resume) {
-        // TODO: 实现从文件读取简历文本
-        // 这里需要根据实际的简历存储方式来实现
-        // 暂时使用占位文本
-        resumeText = "简历内容：\(resume.name)"
+        // 使用 ResumeTextExtractor 从简历文件提取文本
+        if let extractedText = ResumeTextExtractor.shared.extractText(from: resume) {
+            resumeText = extractedText
+        } else {
+            // 提取失败时清空文本
+            resumeText = ""
+            print("⚠️ Failed to extract text from resume: \(resume.name)")
+        }
     }
     
     private func analyzeMatch() {

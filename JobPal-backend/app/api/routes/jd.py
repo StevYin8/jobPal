@@ -98,6 +98,7 @@ async def match_jd(
         response_data = JDMatchResponse(
             score=result.get("score", 0),
             level=level,
+            summary=result.get("summary"),
             highlights=result.get("highlights", []),
             gaps=result.get("gaps", []),
             suggestions_for_resume=result.get("suggestions_for_resume", []),
