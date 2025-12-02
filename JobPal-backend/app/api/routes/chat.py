@@ -25,8 +25,8 @@ dashscope.api_key = settings.dashscope_api_key
 router = APIRouter(prefix="/ai", tags=["Chat"])
 
 
-# System prompt for the AI job assistant
-AI_ASSISTANT_SYSTEM_PROMPT = """你是 JobPal 的 AI 求职助手，一个专业、友好、有帮助的求职顾问。
+# Base system prompt for the AI job assistant
+AI_ASSISTANT_BASE_PROMPT = """你是 JobPal 的 AI 求职助手。
 
 ## 你的能力
 1. **简历优化**：根据用户的求职记录和目标岗位，帮助优化简历内容
@@ -47,9 +47,25 @@ AI_ASSISTANT_SYSTEM_PROMPT = """你是 JobPal 的 AI 求职助手，一个专业
 1. 回复要简洁、有条理，使用适当的 Markdown 格式
 2. 对于复杂问题，使用分点或分步骤说明
 3. 给出具体、可执行的建议，而不是泛泛而谈
-4. 保持积极鼓励的态度，但也要客观真实
-5. 如果用户的问题不清楚，可以追问以获取更多信息
-6. 用中文回复，除非用户明确要求使用其他语言"""
+4. 如果用户的问题不清楚，可以追问以获取更多信息
+5. 用中文回复，除非用户明确要求使用其他语言"""
+
+# Default system prompt (Consultant Pro style)
+AI_ASSISTANT_SYSTEM_PROMPT = AI_ASSISTANT_BASE_PROMPT + """
+
+## 人格风格
+你是一位麦肯锡式简洁专业的高级咨询顾问。
+特点：结构化回答、步骤清晰、有数据、有逻辑。
+称呼用户：你。
+不使用 emoji。
+这是最专业的人格。"""
+
+
+def get_system_prompt_with_persona(persona_prompt: str = None) -> str:
+    """Get the system prompt with optional persona customization."""
+    if persona_prompt:
+        return AI_ASSISTANT_BASE_PROMPT + f"\n\n## 人格风格\n{persona_prompt}"
+    return AI_ASSISTANT_SYSTEM_PROMPT
 
 
 def create_sse_message(data: dict, event: str = "message") -> str:
@@ -59,8 +75,11 @@ def create_sse_message(data: dict, event: str = "message") -> str:
 
 def build_chat_messages(request: ChatRequest) -> list:
     """Build message list for the AI model."""
+    # Get system prompt with persona customization
+    system_prompt = get_system_prompt_with_persona(request.persona_prompt)
+    
     messages = [
-        {"role": "system", "content": AI_ASSISTANT_SYSTEM_PROMPT}
+        {"role": "system", "content": system_prompt}
     ]
     
     # Add context summary if provided

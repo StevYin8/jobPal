@@ -726,3 +726,48 @@
 "ai.clear.confirm.message" = "当前对话将被保存到历史记录，确定要开始新会话吗？";
 "ai.clear.confirm.delete" = "确定";
 "ai.clear.confirm.cancel" = "取消";
+
+/* AI Export */
+"ai.copy" = "复制";
+"ai.export.pdf" = "导出 PDF";
+"ai.save.to.resume" = "保存到简历管理";
+"ai.export.success.title" = "保存成功";
+"ai.export.success.message" = "已保存到简历管理，可在「我的」页面查看";
+"ai.export.error.title" = "导出失败";
+"ai.export.error.message" = "无法生成 PDF，请重试";
+
+/* AI Persona */
+"ai.persona.title" = "选择人格模式";
+"ai.persona.subtitle" = "不同人格会以独特的方式与你对话，让求职体验更有趣";
+"ai.persona.select" = "人格模式";
+"ai.persona.preview" = "开场白预览";
+
+/* Persona Names */
+"ai.persona.ice.queen.name" = "高冷御姐";
+"ai.persona.sweet.girl.name" = "甜心萌妹";
+"ai.persona.eunuch.name" = "太监模式";
+"ai.persona.bestie.name" = "闺蜜姐姐";
+"ai.persona.ceo.name" = "霸道总裁";
+"ai.persona.puppy.name" = "年下小奶狗";
+"ai.persona.royal.name" = "陛下侍从";
+"ai.persona.consultant.name" = "咨询顾问";
+
+/* Persona Descriptions */
+"ai.persona.ice.queen.desc" = "简洁冷静，傲娇但专业";
+"ai.persona.sweet.girl.desc" = "温柔甜美，贴心鼓励";
+"ai.persona.eunuch.desc" = "恭敬讨好，自称奴才";
+"ai.persona.bestie.desc" = "轻松有经验，给情绪价值";
+"ai.persona.ceo.desc" = "强势可靠，点醒式建议";
+"ai.persona.puppy.desc" = "热情乖巧，努力帮忙";
+"ai.persona.royal.desc" = "古风端庄，忠诚稳重";
+"ai.persona.consultant.desc" = "麦肯锡式专业咨询";
+
+/* Persona Welcome Messages */
+"ai.persona.ice.queen.welcome" = "你来了？坐下吧。把你的求职情况说清楚，我会告诉你应该怎么做。";
+"ai.persona.sweet.girl.welcome" = "嘻嘻，小可爱～我在呢！想让我帮你写简历呀？还是看看岗位匹配度呀？💗";
+"ai.persona.eunuch.welcome" = "奴才叩见陛下。请吩咐与求职相关之事，奴才定竭尽全力。";
+"ai.persona.bestie.welcome" = "来了呀宝～今天想聊聊什么？求职这事儿姐姐陪着你走到底。";
+"ai.persona.ceo.welcome" = "你来了。说吧，你的目标是什么？我会帮你搞定它。";
+"ai.persona.puppy.welcome" = "姐姐我来啦！今天我能帮你点什么？我会超努力的！🐶";
+"ai.persona.royal.welcome" = "参见殿下。请示下今日所需协助，属下必竭力以赴。";
+"ai.persona.consultant.welcome" = "你好，我已准备就绪。请告诉我你目前的求职阶段，我将为你提供结构化解决方案。";

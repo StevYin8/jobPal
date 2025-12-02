@@ -81,12 +81,29 @@ class AIChatViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var chatSessions: [ChatSession] = []
     @Published var currentSessionId: UUID?
+    @Published var showPersonaSelection: Bool = false
+    
+    // MARK: - Persona
+    
+    @Published var selectedPersona: AIPersonaType {
+        didSet {
+            savePersona()
+            // Update welcome message when persona changes
+            if messages.count == 1 && messages.first?.role == .assistant {
+                messages[0] = ChatMessage.welcomeMessage(for: selectedPersona)
+            }
+        }
+    }
     
     // MARK: - Dependencies
     
     private let chatService = AIChatService.shared
     private weak var dataManager: DataManager?
     private var currentTask: Task<Void, Never>?
+    
+    // Throttle UI updates for streaming
+    private var lastUIUpdateTime: Date = Date.distantPast
+    private let uiUpdateInterval: TimeInterval = 0.05 // 50ms throttle
     
     // MARK: - Constants
     
@@ -95,6 +112,7 @@ class AIChatViewModel: ObservableObject {
     private let currentSessionKey = "ai_chat_current_session"
     private let usageCountKey = "ai_chat_usage_count"
     private let usageMonthKey = "ai_chat_usage_month"
+    private let personaStorageKey = "ai_selected_persona"
     private let maxSessions = 20 // 最多保存 20 个会话
     
     // MARK: - Computed Properties
@@ -149,19 +167,27 @@ class AIChatViewModel: ObservableObject {
     init(dataManager: DataManager? = nil) {
         self.dataManager = dataManager
         
+        // Load saved persona
+        if let savedRawValue = UserDefaults.standard.string(forKey: "ai_selected_persona"),
+           let persona = AIPersonaType(rawValue: savedRawValue) {
+            self.selectedPersona = persona
+        } else {
+            self.selectedPersona = .consultantPro
+        }
+        
         loadSessions()
         loadCurrentSession()
         
-        // Add welcome message if empty
+        // Add welcome message if empty (with persona)
         if messages.isEmpty {
-            messages.append(.welcomeMessage())
+            messages.append(.welcomeMessage(for: selectedPersona))
         }
         
         // 确保初始状态正确
         isLoading = false
         currentTask = nil
         
-        print("🤖 AIChatViewModel initialized - Sessions: \(chatSessions.count), Current: \(currentSessionId?.uuidString.prefix(8) ?? "none")")
+        print("🤖 AIChatViewModel initialized - Sessions: \(chatSessions.count), Current: \(currentSessionId?.uuidString.prefix(8) ?? "none"), Persona: \(selectedPersona.rawValue)")
     }
     
     func setDataManager(_ dataManager: DataManager) {
@@ -313,7 +339,7 @@ class AIChatViewModel: ObservableObject {
         // 创建新会话
         let newSession = ChatSession()
         currentSessionId = newSession.id
-        messages = [.welcomeMessage()]
+        messages = [.welcomeMessage(for: selectedPersona)]
         
         // 保存当前会话 ID
         UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
@@ -330,7 +356,7 @@ class AIChatViewModel: ObservableObject {
         
         // 如果消息为空，添加欢迎消息
         if messages.isEmpty {
-            messages.append(.welcomeMessage())
+            messages.append(.welcomeMessage(for: selectedPersona))
         }
         
         // 保存当前会话 ID
@@ -401,7 +427,8 @@ class AIChatViewModel: ObservableObject {
                 sceneType: scene,
                 contextSummary: context,
                 history: Array(history.suffix(10)),
-                isPro: isPro
+                isPro: isPro,
+                persona: selectedPersona
             ) {
                 // Check for cancellation
                 if Task.isCancelled { break }
@@ -410,15 +437,20 @@ class AIChatViewModel: ObservableObject {
                 case .message(let content, _):
                     fullContent += content
                     
-                    // Update message content
-                    if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-                        messages[index].content = fullContent
-                        messages[index].status = .streaming
+                    // Throttle UI updates to avoid overwhelming SwiftUI
+                    let now = Date()
+                    if now.timeIntervalSince(lastUIUpdateTime) >= uiUpdateInterval {
+                        lastUIUpdateTime = now
+                        if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
+                            messages[index].content = fullContent
+                            messages[index].status = .streaming
+                        }
                     }
                     
                 case .done(let usageCount):
-                    // Mark as complete
+                    // Final update with complete content
                     if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
+                        messages[index].content = fullContent
                         messages[index].status = .sent
                     }
                     
@@ -541,5 +573,16 @@ class AIChatViewModel: ObservableObject {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM"
         return formatter.string(from: Date())
+    }
+    
+    // MARK: - Persona Persistence
+    
+    private func savePersona() {
+        UserDefaults.standard.set(selectedPersona.rawValue, forKey: personaStorageKey)
+    }
+    
+    /// Change persona and update welcome message
+    func changePersona(to persona: AIPersonaType) {
+        selectedPersona = persona
     }
 }

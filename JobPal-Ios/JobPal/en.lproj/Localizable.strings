@@ -726,3 +726,48 @@
 "ai.clear.confirm.message" = "Current chat will be saved to history. Start a new chat?";
 "ai.clear.confirm.delete" = "Confirm";
 "ai.clear.confirm.cancel" = "Cancel";
+
+/* AI Export */
+"ai.copy" = "Copy";
+"ai.export.pdf" = "Export PDF";
+"ai.save.to.resume" = "Save to Resumes";
+"ai.export.success.title" = "Saved Successfully";
+"ai.export.success.message" = "Saved to Resume Management. View in Profile tab.";
+"ai.export.error.title" = "Export Failed";
+"ai.export.error.message" = "Unable to generate PDF. Please try again.";
+
+/* AI Persona */
+"ai.persona.title" = "Choose Persona";
+"ai.persona.subtitle" = "Different personas chat with unique styles, making your job search more engaging";
+"ai.persona.select" = "Persona Mode";
+"ai.persona.preview" = "Welcome Preview";
+
+/* Persona Names */
+"ai.persona.ice.queen.name" = "Ice Queen";
+"ai.persona.sweet.girl.name" = "Sweet Girl";
+"ai.persona.eunuch.name" = "Eunuch Mode";
+"ai.persona.bestie.name" = "Bestie Big Sis";
+"ai.persona.ceo.name" = "CEO Alpha";
+"ai.persona.puppy.name" = "Younger Puppy";
+"ai.persona.royal.name" = "Royal Servant";
+"ai.persona.consultant.name" = "Consultant Pro";
+
+/* Persona Descriptions */
+"ai.persona.ice.queen.desc" = "Cool, calm, tsundere but professional";
+"ai.persona.sweet.girl.desc" = "Sweet, caring, encouraging";
+"ai.persona.eunuch.desc" = "Humble, respectful, attentive";
+"ai.persona.bestie.desc" = "Relaxed, experienced, supportive";
+"ai.persona.ceo.desc" = "Strong, reliable, wake-up calls";
+"ai.persona.puppy.desc" = "Eager, obedient, hardworking";
+"ai.persona.royal.desc" = "Classical, dignified, loyal";
+"ai.persona.consultant.desc" = "McKinsey-style professional";
+
+/* Persona Welcome Messages */
+"ai.persona.ice.queen.welcome" = "You're here? Sit down. Tell me about your job search clearly, and I'll tell you what to do.";
+"ai.persona.sweet.girl.welcome" = "Hehe, sweetie~ I'm here! Want me to help with your resume? Or check job matching? 💗";
+"ai.persona.eunuch.welcome" = "Your humble servant greets Your Majesty. Please command me on job-related matters, I shall do my utmost.";
+"ai.persona.bestie.welcome" = "Hey babe~ What's on your mind today? Sis is here to help you through this job search journey.";
+"ai.persona.ceo.welcome" = "You're here. Tell me, what's your goal? I'll help you get it done.";
+"ai.persona.puppy.welcome" = "Sis, I'm here! What can I help you with today? I'll try super hard! 🐶";
+"ai.persona.royal.welcome" = "Greetings, Your Highness. Please instruct me on today's assistance needs, I shall give my all.";
+"ai.persona.consultant.welcome" = "Hello, I'm ready. Please tell me your current job search stage, and I'll provide structured solutions.";

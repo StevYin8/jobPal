@@ -129,11 +129,17 @@ struct ChatMessage: Identifiable, Equatable {
         lhs.status == rhs.status
     }
     
-    // Create a welcome message
-    static func welcomeMessage() -> ChatMessage {
-        ChatMessage(
+    // Create a welcome message based on persona
+    static func welcomeMessage(for persona: AIPersonaType? = nil) -> ChatMessage {
+        let content: String
+        if let persona = persona {
+            content = persona.welcomeMessage
+        } else {
+            content = "ai.welcome.message".localized
+        }
+        return ChatMessage(
             role: .assistant,
-            content: "ai.welcome.message".localized,
+            content: content,
             status: .sent
         )
     }
@@ -167,6 +173,8 @@ struct ChatRequest: Encodable {
     let message: String
     let contextSummary: String?
     let history: [ChatHistoryItem]?
+    let persona: String?
+    let personaPrompt: String?
     
     enum CodingKeys: String, CodingKey {
         case userId = "user_id"
@@ -175,6 +183,8 @@ struct ChatRequest: Encodable {
         case message
         case contextSummary = "context_summary"
         case history
+        case persona
+        case personaPrompt = "persona_prompt"
     }
 }
 

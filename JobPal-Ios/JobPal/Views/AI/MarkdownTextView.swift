@@ -88,7 +88,11 @@ struct MarkdownTextView: View {
                 while i < lines.count {
                     let currentLine = lines[i].trimmingCharacters(in: .whitespaces)
                     if currentLine.hasPrefix(">") {
-                        quoteLines.append(String(currentLine.dropFirst()).trimmingCharacters(in: .whitespaces))
+                        let quotedText = String(currentLine.dropFirst()).trimmingCharacters(in: .whitespaces)
+                        // Only append non-empty lines
+                        if !quotedText.isEmpty {
+                            quoteLines.append(quotedText)
+                        }
                         i += 1
                     } else if currentLine.isEmpty {
                         i += 1
@@ -97,7 +101,11 @@ struct MarkdownTextView: View {
                         break
                     }
                 }
-                blocks.append(.blockquote(text: quoteLines.joined(separator: "\n")))
+                // Filter out empty lines and join with space for cleaner display
+                let cleanedText = quoteLines.filter { !$0.isEmpty }.joined(separator: " ")
+                if !cleanedText.isEmpty {
+                    blocks.append(.blockquote(text: cleanedText))
+                }
                 continue
             }
             
@@ -302,18 +310,23 @@ struct MarkdownTextView: View {
     }
     
     private func renderBlockquote(_ text: String) -> some View {
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             Rectangle()
                 .fill(isUserMessage ? Color.white.opacity(0.5) : Color.primaryAccent)
                 .frame(width: 3)
             
-            Text(text)
-                .font(.body)
+            renderInlineText(text)
                 .italic()
                 .foregroundColor(isUserMessage ? .white.opacity(0.9) : .secondaryText)
                 .padding(.leading, 12)
-                .padding(.vertical, 4)
+                .padding(.vertical, 6)
         }
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(isUserMessage ? Color.white.opacity(0.1) : Color.primaryAccent.opacity(0.08))
+                .padding(.leading, 3)
+        )
     }
 }
 
