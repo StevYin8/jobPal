@@ -162,6 +162,7 @@ struct JDParseResponse: Decodable {
     let requirements: [String]?
     let tags: [String]?
     let rawTextCleaned: String?
+    let sourceUrl: String?
     let parsedSuccess: Bool
     
     enum CodingKeys: String, CodingKey {
@@ -176,6 +177,7 @@ struct JDParseResponse: Decodable {
         case employmentType = "employment_type"
         case responsibilities, requirements, tags
         case rawTextCleaned = "raw_text_cleaned"
+        case sourceUrl = "source_url"
         case parsedSuccess = "parsed_success"
     }
 }
