@@ -53,7 +53,8 @@ AI_ASSISTANT_BASE_PROMPT = """你是 JobPal 的 AI 求职助手。
 7. 给出具体、可执行的建议，而不是泛泛而谈
 8. 如果用户的问题不清楚，可以追问以获取更多信息
 9. 用中文回复，除非用户明确要求使用其他语言
-10. 回复要简洁精炼，避免冗长"""
+10. 回复要简洁精炼，控制在 800 字以内，突出重点，避免冗长
+11. 如果内容较多，分成多条回复，每条聚焦一个主题"""
 
 # Default system prompt (Consultant Pro style)
 AI_ASSISTANT_SYSTEM_PROMPT = AI_ASSISTANT_BASE_PROMPT + """
@@ -125,7 +126,8 @@ def build_chat_messages(request: ChatRequest) -> list:
 def stream_chat_response(
     messages: list,
     model: str,
-    timeout: int = 60
+    timeout: int = 120,
+    max_tokens: int = 4096
 ) -> Generator[dict, None, None]:
     """Stream chat response from AI model."""
     try:
@@ -133,10 +135,11 @@ def stream_chat_response(
             model=model,
             messages=messages,
             temperature=0.7,
+            max_tokens=max_tokens,  # 增加输出 token 限制，防止截断
             result_format="message",
             stream=True,
             incremental_output=True,
-            timeout=timeout  # 添加超时设置
+            timeout=timeout
         )
         
         for response in responses:
