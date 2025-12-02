@@ -41,6 +41,7 @@ class JDMatchResponse(BaseModel):
     """Response data for JD matching analysis."""
     score: int = Field(..., ge=0, le=100, description="Match score 0-100")
     level: MatchLevel = Field(..., description="Match level classification")
+    summary: Optional[str] = Field(None, description="One-line summary of the match")
     highlights: List[str] = Field(default_factory=list, description="Matching strengths")
     gaps: List[str] = Field(default_factory=list, description="Missing or weak areas")
     suggestions_for_resume: List[str] = Field(default_factory=list, description="Resume improvement suggestions")

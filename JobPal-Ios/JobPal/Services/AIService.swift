@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // MARK: - API Configuration
 
@@ -124,13 +125,46 @@ struct JDMatchResponse: Decodable {
     let highlights: [String]
     let gaps: [String]
     let suggestionsForResume: [String]
-    let suggestionsForDecision: [String]
+    private let _suggestionsForDecision: String
     let summary: String?
     
     enum CodingKeys: String, CodingKey {
         case score, level, highlights, gaps, summary
         case suggestionsForResume = "suggestions_for_resume"
-        case suggestionsForDecision = "suggestions_for_decision"
+        case _suggestionsForDecision = "suggestions_for_decision"
+    }
+    
+    /// 求职建议（转换为数组以便 UI 展示）
+    var suggestionsForDecision: [String] {
+        _suggestionsForDecision.isEmpty ? [] : [_suggestionsForDecision]
+    }
+    
+    /// 匹配等级对应的颜色
+    var levelColor: Color {
+        switch level.lowercased() {
+        case "high":
+            return .green
+        case "medium":
+            return .orange
+        case "low":
+            return .red
+        default:
+            return .gray
+        }
+    }
+    
+    /// 匹配等级的中文描述
+    var levelText: String {
+        switch level.lowercased() {
+        case "high":
+            return "高度匹配"
+        case "medium":
+            return "中等匹配"
+        case "low":
+            return "匹配度低"
+        default:
+            return "未知"
+        }
     }
 }
 

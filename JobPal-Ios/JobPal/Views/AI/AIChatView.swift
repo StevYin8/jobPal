@@ -10,6 +10,7 @@ import SwiftUI
 struct AIChatView: View {
     @EnvironmentObject var dataManager: DataManager
     @StateObject private var viewModel = AIChatViewModel()
+    @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     @State private var showHelpAlert = false
     @State private var showSubscriptionView = false
     @State private var showClearConfirmation = false
@@ -61,6 +62,19 @@ struct AIChatView: View {
             viewModel.setDataManager(dataManager)
             Task {
                 await viewModel.fetchUsageInfo()
+            }
+            // Check for pending JD match context
+            if navigationCoordinator.shouldProcessJDMatch,
+               let context = navigationCoordinator.pendingJDMatchContext {
+                viewModel.processJDMatchContext(context)
+                navigationCoordinator.clearPendingContext()
+            }
+        }
+        .onChange(of: navigationCoordinator.shouldProcessJDMatch) { shouldProcess in
+            // Handle JD match context when navigated from JobDetailView
+            if shouldProcess, let context = navigationCoordinator.pendingJDMatchContext {
+                viewModel.processJDMatchContext(context)
+                navigationCoordinator.clearPendingContext()
             }
         }
         .onDisappear {

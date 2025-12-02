@@ -732,6 +732,50 @@ class AIChatViewModel: ObservableObject {
         print("🔄 Persona changed to \(persona.rawValue), started new session: \(newSession.id.uuidString.prefix(8))")
     }
     
+    // MARK: - JD Match Context Handling
+    
+    /// Process pending JD match context from NavigationCoordinator
+    /// This saves the current session and starts a new one with the JD match prompt
+    func processJDMatchContext(_ context: JDMatchContext) {
+        // Save current session to history (if has content)
+        saveCurrentSessionToHistory()
+        
+        // Cancel any existing welcome streaming
+        welcomeTask?.cancel()
+        
+        // Use the professional consultant persona for JD matching
+        selectedPersona = .consultantPro
+        
+        // Create new session
+        let newSession = ChatSession(personaType: selectedPersona)
+        currentSessionId = newSession.id
+        messages = []
+        
+        // Add a brief welcome message (not streaming for faster experience)
+        let welcomeMessage = ChatMessage(
+            role: .assistant,
+            content: "好的，我来帮你分析这份简历与「\(context.job.companyName) - \(context.job.position)」职位的匹配度。",
+            status: .sent
+        )
+        messages.append(welcomeMessage)
+        
+        // Set the input text to the generated prompt and send
+        inputText = context.generatePrompt()
+        
+        // Save current session ID
+        UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
+        
+        print("📊 Started JD match analysis for \(context.job.companyName) - \(context.job.position)")
+        
+        // Auto-send the message after a short delay
+        Task {
+            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms delay
+            await MainActor.run {
+                self.sendMessage()
+            }
+        }
+    }
+    
     // MARK: - Welcome Message Streaming
     
     /// Stream welcome message with typing animation effect
