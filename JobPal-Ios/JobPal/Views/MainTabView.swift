@@ -4,6 +4,9 @@ struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     
+    // Keep AIChatViewModel alive across tab switches to prevent re-initialization
+    @StateObject private var aiChatViewModel = AIChatViewModel()
+    
     var body: some View {
         TabView(selection: $navigationCoordinator.selectedTab) {
             NavigationView {
@@ -25,7 +28,7 @@ struct MainTabView: View {
             .tag(1)
             
             NavigationView {
-                AIChatView()
+                AIChatView(viewModel: aiChatViewModel)
             }
             .tabItem {
                 Image(systemName: "sparkles")
@@ -97,6 +100,7 @@ struct MainTabView_Previews: PreviewProvider {
         MainTabView()
             .environmentObject(DataManager())
             .environmentObject(ThemeManager.shared)
+            .environmentObject(LanguageManager.shared)
     }
 }
 
