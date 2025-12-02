@@ -130,7 +130,8 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
         # 尝试提取职位描述
         desc_elem = soup.find("div", class_="job-detail") or soup.find("div", class_="job-sec") or soup.find("div", class_="text")
         if desc_elem:
-            job_info_parts.append(f"\n职位描述:\n{desc_elem.get_text(separator='\n', strip=True)}")
+            desc_text = desc_elem.get_text(separator="\n", strip=True)
+            job_info_parts.append(f"\n职位描述:\n{desc_text}")
     
     # 方法3: 如果以上都失败，提取页面主要文本
     if not job_info_parts:

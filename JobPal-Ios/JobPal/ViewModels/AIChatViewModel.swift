@@ -743,8 +743,8 @@ class AIChatViewModel: ObservableObject {
         // Cancel any existing welcome streaming
         welcomeTask?.cancel()
         
-        // Use the professional consultant persona for JD matching
-        selectedPersona = .consultantPro
+        // Keep user's selected persona (don't force change)
+        // selectedPersona stays as is - using user's last selected persona
         
         // Create new session
         let newSession = ChatSession(personaType: selectedPersona)
