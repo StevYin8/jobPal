@@ -26,9 +26,14 @@ dashscope.api_key = settings.dashscope_api_key
 router = APIRouter(prefix="/ai", tags=["Chat"])
 
 
-# Base system prompt - 简洁版，让 AI 自由使用 Markdown
+# Base system prompt - 禁止使用 Markdown，使用纯文本格式
 AI_ASSISTANT_BASE_PROMPT = """你是 JobPal 的 AI 求职助手，帮助用户优化简历、分析职位、准备面试、比较 Offer。
-回复要简洁有条理，控制在 800 字以内。"""
+
+【重要格式要求】
+- 不要使用任何 Markdown 格式（如 **粗体**、# 标题、|表格|、```代码块``` 等）
+- 使用纯文本格式，用【】表示标题，用数字列表（1. 2. 3.）表示要点
+- 分数格式：直接写"78分"或"78/100分"，不要加任何符号包裹
+- 回复简洁有条理，控制在 800 字以内"""
 
 # Default system prompt (Consultant Pro style)
 AI_ASSISTANT_SYSTEM_PROMPT = AI_ASSISTANT_BASE_PROMPT + """
@@ -38,7 +43,13 @@ AI_ASSISTANT_SYSTEM_PROMPT = AI_ASSISTANT_BASE_PROMPT + """
 
 def convert_markdown_to_plain(text: str) -> str:
     """
-    将 Markdown 格式转换为适合手机阅读的纯文本格式。
+    [已废弃] 将 Markdown 格式转换为适合手机阅读的纯文本格式。
+    
+    注意：此函数已废弃，不再使用。前端 iOS 已有 MarkdownTextView 可以直接渲染 Markdown。
+    增量流式输出时使用此函数会导致内容错乱（如 "78/100" 变成 "78/1"）。
+    保留此函数仅供参考。
+    
+    原功能：
     - # 标题 -> 【标题】
     - **粗体** -> 直接显示文本
     - |表格| -> 简化为列表
@@ -233,8 +244,6 @@ async def stream_with_rate_limit(
     total_input_tokens = 0
     total_output_tokens = 0
     done_sent = False  # 确保只发送一次 done 事件
-    accumulated_content = ""  # 累积内容用于转换
-    last_sent_length = 0  # 上次发送的长度
     
     try:
         for chunk in stream_chat_response(messages, model):
@@ -243,22 +252,12 @@ async def stream_with_rate_limit(
                 done_sent = True  # 错误也算结束
                 break
             
-            # 累积内容
+            # 直接发送原始内容（AI 已被告知使用纯文本格式，无需转换）
             if chunk.get("content"):
-                accumulated_content += chunk["content"]
-                
-                # 转换累积的内容
-                converted = convert_markdown_to_plain(accumulated_content)
-                
-                # 只发送新增的部分（增量输出）
-                if len(converted) > last_sent_length:
-                    new_content = converted[last_sent_length:]
-                    last_sent_length = len(converted)
-                    
-                    yield create_sse_message({
-                        "content": new_content,
-                        "done": False
-                    })
+                yield create_sse_message({
+                    "content": chunk["content"],
+                    "done": False
+                })
             
             # Track usage from final chunk
             if chunk.get("done"):

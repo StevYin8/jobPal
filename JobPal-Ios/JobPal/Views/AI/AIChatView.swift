@@ -742,7 +742,7 @@ struct ModernMessageBubble: View {
                         ThemedLoadingDots(theme: theme)
                         Text("ai.thinking".localized)
                             .font(.system(size: 13, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
-                            .foregroundColor(.secondaryText)
+                            .foregroundColor(theme.bubbleSecondaryTextColor)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)

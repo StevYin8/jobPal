@@ -157,6 +157,16 @@ struct AIThemeConfig: Equatable {
         primaryColor.opacity(bubbleStyle.shadowOpacity)
     }
     
+    /// 气泡内文字颜色 - 固定深色，确保在浅色气泡背景上始终可读（解决深色模式下看不清的问题）
+    var bubbleTextColor: Color {
+        Color(hex: "1C1C1E")
+    }
+    
+    /// 气泡内次要文字颜色
+    var bubbleSecondaryTextColor: Color {
+        Color(hex: "666666")
+    }
+    
     var messageFont: Font {
         Font.system(size: 15, weight: fontStyle.weight, design: fontStyle.design)
     }
