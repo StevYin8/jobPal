@@ -90,22 +90,51 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     var color: Color {
         switch self {
         case .iceQueen:
-            return Color(hex: "5AC8FA") // Ice blue
+            return Color(hex: "A9D6FF") // Ice blue
         case .sweetGirl:
-            return Color(hex: "FF6B9D") // Pink
+            return Color(hex: "FFB7D5") // Pink
         case .eunuchMode:
-            return Color(hex: "FFD700") // Gold
+            return Color(hex: "E7C45A") // Gold
         case .bestieBigSis:
-            return Color(hex: "FF9500") // Orange
+            return Color(hex: "FFC48C") // Orange
         case .ceoAlpha:
             return Color(hex: "1C1C1E") // Dark
         case .youngerPuppy:
-            return Color(hex: "8B5CF6") // Purple
+            return Color(hex: "C9B6FF") // Purple
         case .royalServant:
-            return Color(hex: "C9A227") // Royal gold
+            return Color(hex: "D1A954") // Royal gold
         case .consultantPro:
-            return Color(hex: "007AFF") // Blue
+            return Color(hex: "4A90E2") // Blue
         }
+    }
+    
+    // MARK: - Theme Configuration
+    
+    /// Returns the complete theme configuration for this persona
+    var themeConfig: AIThemeConfig {
+        switch self {
+        case .iceQueen:
+            return .iceQueen
+        case .sweetGirl:
+            return .sweetGirl
+        case .eunuchMode:
+            return .eunuchMode
+        case .bestieBigSis:
+            return .bestieBigSis
+        case .ceoAlpha:
+            return .ceoAlpha
+        case .youngerPuppy:
+            return .youngerPuppy
+        case .royalServant:
+            return .royalServant
+        case .consultantPro:
+            return .consultantPro
+        }
+    }
+    
+    /// Badge icon emoji for this persona
+    var badgeEmoji: String {
+        themeConfig.badgeIcon
     }
     
     // MARK: - Welcome Messages
