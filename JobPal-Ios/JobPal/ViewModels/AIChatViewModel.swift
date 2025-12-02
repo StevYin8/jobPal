@@ -88,9 +88,9 @@ class AIChatViewModel: ObservableObject {
     @Published var selectedPersona: AIPersonaType {
         didSet {
             savePersona()
-            // Update welcome message when persona changes
+            // Update welcome message when persona changes with typing animation
             if messages.count == 1 && messages.first?.role == .assistant {
-                messages[0] = ChatMessage.welcomeMessage(for: selectedPersona)
+                streamWelcomeMessage(for: selectedPersona, replaceFirst: true)
             }
         }
     }
@@ -100,6 +100,7 @@ class AIChatViewModel: ObservableObject {
     private let chatService = AIChatService.shared
     private weak var dataManager: DataManager?
     private var currentTask: Task<Void, Never>?
+    private var welcomeTask: Task<Void, Never>?
     
     // Throttle UI updates for streaming
     private var lastUIUpdateTime: Date = Date.distantPast
@@ -178,9 +179,9 @@ class AIChatViewModel: ObservableObject {
         loadSessions()
         loadCurrentSession()
         
-        // Add welcome message if empty (with persona)
+        // Add welcome message if empty (with persona and typing animation)
         if messages.isEmpty {
-            messages.append(.welcomeMessage(for: selectedPersona))
+            streamWelcomeMessage(for: selectedPersona)
         }
         
         // 确保初始状态正确
@@ -216,6 +217,9 @@ class AIChatViewModel: ObservableObject {
             showUpgradePrompt = true
             return
         }
+        
+        // Cancel welcome message streaming if in progress
+        cancelWelcomeStreaming()
         
         // Cancel any existing streaming task
         if let existingTask = currentTask {
@@ -333,13 +337,19 @@ class AIChatViewModel: ObservableObject {
     
     /// Start a new chat session
     func startNewSession() {
+        // Cancel any existing welcome streaming
+        welcomeTask?.cancel()
+        
         // 保存当前会话
         saveCurrentSessionToHistory()
         
         // 创建新会话
         let newSession = ChatSession()
         currentSessionId = newSession.id
-        messages = [.welcomeMessage(for: selectedPersona)]
+        messages = []
+        
+        // Stream welcome message with typing animation
+        streamWelcomeMessage(for: selectedPersona)
         
         // 保存当前会话 ID
         UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
@@ -347,6 +357,9 @@ class AIChatViewModel: ObservableObject {
     
     /// Load a specific session from history
     func loadSession(_ session: ChatSession) {
+        // Cancel any existing welcome streaming
+        welcomeTask?.cancel()
+        
         // 保存当前会话
         saveCurrentSessionToHistory()
         
@@ -354,9 +367,9 @@ class AIChatViewModel: ObservableObject {
         currentSessionId = session.id
         messages = session.messages.map { $0.toChatMessage() }
         
-        // 如果消息为空，添加欢迎消息
+        // 如果消息为空，添加欢迎消息（带打字动画）
         if messages.isEmpty {
-            messages.append(.welcomeMessage(for: selectedPersona))
+            streamWelcomeMessage(for: selectedPersona)
         }
         
         // 保存当前会话 ID
@@ -584,5 +597,89 @@ class AIChatViewModel: ObservableObject {
     /// Change persona and update welcome message
     func changePersona(to persona: AIPersonaType) {
         selectedPersona = persona
+    }
+    
+    // MARK: - Welcome Message Streaming
+    
+    /// Stream welcome message with typing animation effect
+    /// - Parameters:
+    ///   - persona: The AI persona to use
+    ///   - replaceFirst: Whether to replace the first message (for persona change)
+    func streamWelcomeMessage(for persona: AIPersonaType, replaceFirst: Bool = false) {
+        // Cancel any existing welcome task
+        welcomeTask?.cancel()
+        
+        // Get the full welcome message content
+        let fullContent = persona.getWelcomeMessage()
+        
+        // Create or replace the streaming message
+        if replaceFirst && !messages.isEmpty {
+            messages[0] = ChatMessage.streamingWelcomeMessage(for: persona)
+        } else {
+            messages.append(ChatMessage.streamingWelcomeMessage(for: persona))
+        }
+        
+        let messageIndex = replaceFirst ? 0 : messages.count - 1
+        let messageId = messages[messageIndex].id
+        
+        // Start streaming animation
+        welcomeTask = Task { [weak self] in
+            guard let self = self else { return }
+            
+            var currentContent = ""
+            let characters = Array(fullContent)
+            
+            // Typing speed: 30-50ms per character for natural feel
+            let baseDelay: UInt64 = 35_000_000 // 35ms in nanoseconds
+            
+            for (index, char) in characters.enumerated() {
+                // Check for cancellation
+                if Task.isCancelled { break }
+                
+                currentContent.append(char)
+                
+                // Update message content
+                await MainActor.run {
+                    if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                        self.messages[msgIndex].content = currentContent
+                    }
+                }
+                
+                // Variable delay for more natural typing feel
+                // Longer pause after punctuation
+                var delay = baseDelay
+                if "，。！？,.!?;；".contains(char) {
+                    delay = 100_000_000 // 100ms pause after punctuation
+                } else if char == "\n" {
+                    delay = 150_000_000 // 150ms pause after newline
+                }
+                
+                // Skip delay for last character
+                if index < characters.count - 1 {
+                    try? await Task.sleep(nanoseconds: delay)
+                }
+            }
+            
+            // Mark as sent when complete
+            await MainActor.run {
+                if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                    self.messages[msgIndex].status = .sent
+                }
+            }
+        }
+    }
+    
+    /// Cancel welcome message streaming
+    func cancelWelcomeStreaming() {
+        welcomeTask?.cancel()
+        welcomeTask = nil
+        
+        // Mark any streaming welcome message as sent
+        if let index = messages.firstIndex(where: { $0.status == .streaming && $0.role == .assistant }) {
+            if messages[index].content.isEmpty {
+                messages[index].content = selectedPersona.getWelcomeMessage()
+            }
+            messages[index].status = .sent
+        }
     }
 }
