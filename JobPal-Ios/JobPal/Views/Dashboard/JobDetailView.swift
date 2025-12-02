@@ -326,10 +326,17 @@ struct JobDetailView: View {
         if let resumeId = job.selectedResumeId {
             selectedResume = dataManager.getResume(byId: resumeId)
         } else if selectedResume == nil {
-            selectedResume = dataManager.getDefaultResume()
-            if let defaultResume = selectedResume {
+            // 优先选择默认简历，如果没有默认简历则选择第一个
+            if let defaultResume = dataManager.getDefaultResume() {
+                selectedResume = defaultResume
+            } else if let firstResume = dataManager.resumes.first {
+                selectedResume = firstResume
+            }
+            
+            // 如果选中了简历，更新职位的关联
+            if let resume = selectedResume {
                 var updatedJob = job
-                updatedJob.selectedResumeId = defaultResume.id
+                updatedJob.selectedResumeId = resume.id
                 dataManager.updateJob(updatedJob)
             }
         }

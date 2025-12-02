@@ -105,16 +105,33 @@ struct ProjectItem: Decodable {
 
 // MARK: - JD Match Models
 
+/// 匹配分析模式
+enum JDMatchMode: String, Encodable {
+    case full = "full"     // 完整 JD 文本匹配
+    case url = "url"       // 通过 URL 获取 JD
+    case infer = "infer"   // 根据基本信息推断匹配
+}
+
 struct JDMatchRequest: Encodable {
     let resumeText: String
-    let jdText: String
+    let jdText: String?
+    let jdUrl: String?
     let jobTitle: String?
+    let companyName: String?
+    let location: String?
+    let salary: String?
+    let matchMode: JDMatchMode
     let outputLanguage: String
     
     enum CodingKeys: String, CodingKey {
         case resumeText = "resume_text"
         case jdText = "jd_text"
+        case jdUrl = "jd_url"
         case jobTitle = "job_title"
+        case companyName = "company_name"
+        case location
+        case salary
+        case matchMode = "match_mode"
         case outputLanguage = "output_language"
     }
 }
@@ -137,34 +154,6 @@ struct JDMatchResponse: Decodable {
     /// 求职建议（转换为数组以便 UI 展示）
     var suggestionsForDecision: [String] {
         _suggestionsForDecision.isEmpty ? [] : [_suggestionsForDecision]
-    }
-    
-    /// 匹配等级对应的颜色
-    var levelColor: Color {
-        switch level.lowercased() {
-        case "high":
-            return .green
-        case "medium":
-            return .orange
-        case "low":
-            return .red
-        default:
-            return .gray
-        }
-    }
-    
-    /// 匹配等级的中文描述
-    var levelText: String {
-        switch level.lowercased() {
-        case "high":
-            return "高度匹配"
-        case "medium":
-            return "中等匹配"
-        case "low":
-            return "匹配度低"
-        default:
-            return "未知"
-        }
     }
 }
 
@@ -398,16 +387,35 @@ class AIService {
     }
     
     /// JD 匹配分析
+    /// - Parameters:
+    ///   - resumeText: 简历文本
+    ///   - jdText: JD 文本（可选）
+    ///   - jdUrl: JD 链接（可选，用于 URL 模式）
+    ///   - jobTitle: 职位名称
+    ///   - companyName: 公司名称（用于推断模式）
+    ///   - location: 工作地点（用于推断模式）
+    ///   - salary: 薪资范围（用于推断模式）
+    ///   - matchMode: 匹配模式
     func matchJD(
         resumeText: String,
-        jdText: String,
+        jdText: String? = nil,
+        jdUrl: String? = nil,
         jobTitle: String? = nil,
+        companyName: String? = nil,
+        location: String? = nil,
+        salary: String? = nil,
+        matchMode: JDMatchMode = .full,
         outputLanguage: String = "zh"
     ) async throws -> JDMatchResponse {
         let requestBody = JDMatchRequest(
             resumeText: resumeText,
             jdText: jdText,
+            jdUrl: jdUrl,
             jobTitle: jobTitle,
+            companyName: companyName,
+            location: location,
+            salary: salary,
+            matchMode: matchMode,
             outputLanguage: outputLanguage
         )
         
@@ -415,7 +423,7 @@ class AIService {
         let request = createRequest(path: "/ai/jd/match", body: body)
         
         #if DEBUG
-        print("📤 Matching JD...")
+        print("📤 Matching JD (mode: \(matchMode.rawValue))...")
         #endif
         
         return try await performRequest(request)
