@@ -101,15 +101,6 @@ class AIChatViewModel: ObservableObject {
     private var welcomeTask: Task<Void, Never>?
     private var typingTask: Task<Void, Never>?
     
-    // Throttle UI updates for streaming
-    private var lastUIUpdateTime: Date = Date.distantPast
-    private let uiUpdateInterval: TimeInterval = 0.05 // 50ms throttle
-    
-    // Typing animation settings
-    private let maxTypingDuration: TimeInterval = 8.0 // 最大打字动画时间（秒）
-    private let minCharDelay: UInt64 = 5_000_000 // 最小每字延迟 5ms
-    private let baseCharDelay: UInt64 = 25_000_000 // 基础每字延迟 25ms
-    
     // MARK: - Constants
     
     private let freeMonthlyLimit = 5
@@ -537,51 +528,60 @@ class AIChatViewModel: ObservableObject {
         let characters = Array(content)
         let charCount = characters.count
         
-        // Calculate delay per character based on content length and max duration
-        // Ensure animation doesn't exceed maxTypingDuration
-        let maxDelayNanos = UInt64(maxTypingDuration * 1_000_000_000) / UInt64(max(charCount, 1))
-        let charDelay = min(baseCharDelay, max(minCharDelay, maxDelayNanos))
+        // 对于长内容，使用更快的批量更新策略
+        let batchSize: Int
+        let batchDelay: UInt64
         
-        print("⌨️ Starting typing animation: \(charCount) chars, delay: \(charDelay / 1_000_000)ms per char")
+        if charCount > 500 {
+            // 长内容：每 20 个字符更新一次，间隔 30ms
+            batchSize = 20
+            batchDelay = 30_000_000
+        } else if charCount > 200 {
+            // 中等内容：每 10 个字符更新一次，间隔 40ms
+            batchSize = 10
+            batchDelay = 40_000_000
+        } else {
+            // 短内容：每 5 个字符更新一次，间隔 50ms
+            batchSize = 5
+            batchDelay = 50_000_000
+        }
         
-        var currentContent = ""
-        var lastSaveTime = Date()
-        let saveInterval: TimeInterval = 2.0 // 每2秒保存一次
+        print("⌨️ Starting typing animation: \(charCount) chars, batch: \(batchSize), delay: \(batchDelay / 1_000_000)ms")
         
         // Update status to streaming before starting animation
         if let index = messages.firstIndex(where: { $0.id == messageId }) {
             messages[index].status = .streaming
         }
         
-        for (index, char) in characters.enumerated() {
+        var currentIndex = 0
+        var lastSaveTime = Date()
+        let saveInterval: TimeInterval = 3.0 // 每3秒保存一次
+        
+        while currentIndex < charCount {
             // Check for cancellation
             if Task.isCancelled { break }
             
-            currentContent.append(char)
+            // 计算本批次结束位置
+            let endIndex = min(currentIndex + batchSize, charCount)
+            let currentContent = String(characters[0..<endIndex])
             
-            // Update message content
+            // 批量更新 UI（减少重绘次数）
             if let msgIndex = messages.firstIndex(where: { $0.id == messageId }) {
                 messages[msgIndex].content = currentContent
             }
             
-            // 定期保存 - 每隔 saveInterval 秒保存一次，确保内容不丢失
+            currentIndex = endIndex
+            
+            // 定期保存
             let now = Date()
             if now.timeIntervalSince(lastSaveTime) >= saveInterval {
                 saveMessages()
                 lastSaveTime = now
             }
             
-            // Variable delay for more natural typing feel
-            var delay = charDelay
-            if "，。！？,.!?;；".contains(char) {
-                delay = min(charDelay * 3, 80_000_000) // Longer pause after punctuation, max 80ms
-            } else if char == "\n" {
-                delay = min(charDelay * 4, 100_000_000) // Longer pause after newline, max 100ms
-            }
-            
-            // Skip delay for last character
-            if index < characters.count - 1 {
-                try? await Task.sleep(nanoseconds: delay)
+            // 等待下一批
+            if currentIndex < charCount {
+                try? await Task.sleep(nanoseconds: batchDelay)
             }
         }
         
