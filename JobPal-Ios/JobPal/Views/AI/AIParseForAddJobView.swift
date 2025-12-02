@@ -12,8 +12,16 @@ struct AIParseForAddJobView: View {
     @Binding var salary: String
     @Binding var location: String
     @Binding var description: String
+    @Binding var jobUrl: String
     
     @State private var jdText = ""
+    
+    /// 检测输入是否为 URL
+    private var isInputURL: Bool {
+        let trimmed = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed) else { return false }
+        return url.scheme == "http" || url.scheme == "https"
+    }
     
     var body: some View {
         NavigationStack {
@@ -22,7 +30,7 @@ struct AIParseForAddJobView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         // 说明文字
-                        Text("粘贴职位描述（JD）文本，AI 将自动提取信息并填充到表单")
+                        Text("粘贴职位描述（JD）文本或职位链接，AI 将自动提取信息并填充到表单")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                             .padding(.horizontal)
@@ -31,7 +39,7 @@ struct AIParseForAddJobView: View {
                         // 文本输入框
                         ZStack(alignment: .topLeading) {
                             if jdText.isEmpty {
-                                Text("在此粘贴 JD 内容...\n\n例如：\n职位：高级后端工程师\n公司：字节跳动\n地点：北京\n薪资：40-60K\n要求：5年以上开发经验...")
+                                Text("在此粘贴 JD 内容或职位链接...\n\n支持：\n• 直接粘贴职位链接（如 Boss直聘、猎聘等）\n• 粘贴职位描述文本\n\n例如：\nhttps://www.zhipin.com/job/xxx\n或\n职位：高级后端工程师\n公司：字节跳动...")
                                     .foregroundColor(.gray.opacity(0.5))
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 16)
@@ -48,8 +56,13 @@ struct AIParseForAddJobView: View {
                         
                         // 提示
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("支持从 Boss直聘、猎聘、智联等平台复制", systemImage: "doc.on.clipboard")
+                            Label("支持粘贴职位链接或文本内容", systemImage: "link")
+                            Label("支持 Boss直聘、猎聘、智联等平台", systemImage: "doc.on.clipboard")
                             Label("解析后自动填充公司、职位、薪资等信息", systemImage: "checkmark.circle")
+                            if isInputURL {
+                                Label("检测到链接，将从网页获取职位信息", systemImage: "globe")
+                                    .foregroundColor(.blue)
+                            }
                         }
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -104,7 +117,13 @@ struct AIParseForAddJobView: View {
     
     private func parseAndFill() {
         Task {
-            await viewModel.parseJD(jdText: jdText)
+            // 根据输入类型选择解析方式
+            if isInputURL {
+                let url = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
+                await viewModel.parseJDFromURL(url: url)
+            } else {
+                await viewModel.parseJD(jdText: jdText)
+            }
             
             if let parsed = viewModel.parsedJD {
                 // 填充解析结果到表单
@@ -123,6 +142,13 @@ struct AIParseForAddJobView: View {
                 if let rawText = parsed.rawTextCleaned, !rawText.isEmpty {
                     description = rawText
                 }
+                // 填充职位链接
+                if let sourceUrl = parsed.sourceUrl, !sourceUrl.isEmpty {
+                    jobUrl = sourceUrl
+                } else if isInputURL {
+                    // 如果是 URL 输入但解析结果没有 source_url，使用输入的 URL
+                    jobUrl = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
                 
                 // 关闭视图
                 dismiss()
@@ -137,6 +163,7 @@ struct AIParseForAddJobView: View {
         position: .constant(""),
         salary: .constant(""),
         location: .constant(""),
-        description: .constant("")
+        description: .constant(""),
+        jobUrl: .constant("")
     )
 }

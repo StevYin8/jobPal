@@ -82,7 +82,7 @@ struct AddJobView: View {
                                 Text("AI 智能解析 JD")
                                     .font(.headline)
                                     .foregroundColor(.primary)
-                                Text("粘贴职位描述，自动填充信息")
+                                Text("粘贴职位描述或链接，自动填充信息")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
@@ -255,7 +255,8 @@ struct AddJobView: View {
                 position: $position,
                 salary: $salary,
                 location: $location,
-                description: $description
+                description: $description,
+                jobUrl: $jobUrl
             )
         }
         .overlay(

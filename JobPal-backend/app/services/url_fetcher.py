@@ -2,9 +2,12 @@
 URL content fetcher for JD parsing from URLs.
 """
 import httpx
+import re
+import json
 from bs4 import BeautifulSoup
 from loguru import logger
-from typing import Optional
+from typing import Optional, Tuple
+from urllib.parse import urlparse, parse_qs
 
 
 class URLFetchError(Exception):
@@ -16,19 +19,147 @@ class URLFetchError(Exception):
         super().__init__(message)
 
 
-async def fetch_jd_from_url(url: str, timeout: float = 10.0) -> str:
+def detect_job_site(url: str) -> Optional[str]:
+    """
+    Detect which job site the URL belongs to.
+    
+    Returns:
+        Site identifier: 'boss_zhipin', 'liepin', 'zhilian', 'lagou', 'linkedin', or None
+    """
+    parsed = urlparse(url)
+    domain = parsed.netloc.lower()
+    
+    if 'zhipin.com' in domain or 'bosszhipin' in domain:
+        return 'boss_zhipin'
+    elif 'liepin.com' in domain:
+        return 'liepin'
+    elif 'zhaopin.com' in domain:
+        return 'zhilian'
+    elif 'lagou.com' in domain:
+        return 'lagou'
+    elif 'linkedin.com' in domain:
+        return 'linkedin'
+    
+    return None
+
+
+async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
+    """
+    Fetch JD content from Boss直聘.
+    
+    Boss直聘的移动端页面使用 JavaScript 渲染，需要特殊处理。
+    尝试多种方式获取内容：
+    1. 直接请求移动端页面
+    2. 尝试转换为 PC 端 URL
+    3. 从页面中提取 JSON 数据
+    """
+    headers = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Referer": "https://www.zhipin.com/",
+    }
+    
+    try:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+            response = await client.get(url, headers=headers)
+            response.raise_for_status()
+            html_content = response.text
+            
+    except httpx.TimeoutException:
+        logger.error(f"Timeout fetching Boss直聘 URL: {url}")
+        raise URLFetchError("请求超时，Boss直聘页面加载较慢，请稍后重试或直接粘贴JD文本", url)
+    except httpx.HTTPStatusError as e:
+        logger.error(f"HTTP error fetching Boss直聘 URL: {url}, status: {e.response.status_code}")
+        raise URLFetchError(f"无法访问Boss直聘页面 (HTTP {e.response.status_code})", url)
+    except Exception as e:
+        logger.error(f"Error fetching Boss直聘 URL: {url}, error: {str(e)}")
+        raise URLFetchError(f"获取Boss直聘页面失败: {str(e)}", url)
+    
+    # 尝试从页面中提取职位信息
+    soup = BeautifulSoup(html_content, "lxml")
+    
+    # 方法1: 尝试从 script 标签中提取 JSON 数据
+    job_info_parts = []
+    
+    # 查找包含职位数据的 script 标签
+    for script in soup.find_all("script"):
+        script_text = script.string or ""
+        # 查找 window.__INITIAL_STATE__ 或类似的数据
+        if "__INITIAL_STATE__" in script_text or "jobInfo" in script_text:
+            try:
+                # 尝试提取 JSON
+                json_match = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});', script_text, re.DOTALL)
+                if json_match:
+                    data = json.loads(json_match.group(1))
+                    # 尝试从数据中提取职位信息
+                    if "jobInfo" in data:
+                        job_data = data["jobInfo"]
+                        if "jobName" in job_data:
+                            job_info_parts.append(f"职位名称: {job_data['jobName']}")
+                        if "brandName" in job_data:
+                            job_info_parts.append(f"公司名称: {job_data['brandName']}")
+                        if "salaryDesc" in job_data:
+                            job_info_parts.append(f"薪资: {job_data['salaryDesc']}")
+                        if "cityName" in job_data:
+                            job_info_parts.append(f"工作地点: {job_data['cityName']}")
+                        if "jobLabels" in job_data:
+                            job_info_parts.append(f"标签: {', '.join(job_data['jobLabels'])}")
+                        if "postDescription" in job_data:
+                            job_info_parts.append(f"\n职位描述:\n{job_data['postDescription']}")
+            except (json.JSONDecodeError, KeyError):
+                pass
+    
+    # 方法2: 从 HTML 元素中提取
+    if not job_info_parts:
+        # 尝试提取职位标题
+        title_elem = soup.find("div", class_="job-title") or soup.find("h1", class_="name") or soup.find("div", class_="job-name")
+        if title_elem:
+            job_info_parts.append(f"职位名称: {title_elem.get_text(strip=True)}")
+        
+        # 尝试提取公司名称
+        company_elem = soup.find("div", class_="company-name") or soup.find("a", class_="company-name") or soup.find("div", class_="info-company")
+        if company_elem:
+            job_info_parts.append(f"公司名称: {company_elem.get_text(strip=True)}")
+        
+        # 尝试提取薪资
+        salary_elem = soup.find("span", class_="salary") or soup.find("div", class_="salary")
+        if salary_elem:
+            job_info_parts.append(f"薪资: {salary_elem.get_text(strip=True)}")
+        
+        # 尝试提取职位描述
+        desc_elem = soup.find("div", class_="job-detail") or soup.find("div", class_="job-sec") or soup.find("div", class_="text")
+        if desc_elem:
+            job_info_parts.append(f"\n职位描述:\n{desc_elem.get_text(separator='\n', strip=True)}")
+    
+    # 方法3: 如果以上都失败，提取页面主要文本
+    if not job_info_parts:
+        # 移除不需要的元素
+        for element in soup(["script", "style", "nav", "header", "footer", "aside"]):
+            element.decompose()
+        
+        # 获取主要内容区域
+        main_content = soup.find("div", class_="job-detail") or soup.find("main") or soup.find("body")
+        if main_content:
+            text = main_content.get_text(separator="\n", strip=True)
+            text = re.sub(r'\n{3,}', '\n\n', text)
+            if len(text) > 50:
+                return text
+    
+    if job_info_parts:
+        return "\n".join(job_info_parts)
+    
+    raise URLFetchError("无法从Boss直聘页面提取职位信息，该页面可能需要登录或使用了动态加载。请直接复制粘贴JD文本。", url)
+
+
+async def fetch_jd_from_url(url: str, timeout: float = 15.0) -> str:
     """
     Fetch JD content from a URL.
     
-    This is a simple implementation that:
-    1. Fetches the HTML content
-    2. Extracts text from the body
-    3. Cleans up whitespace
-    
-    For production, you may want to add:
-    - Site-specific parsers for popular job sites
-    - JavaScript rendering support
-    - Rate limiting
+    This implementation:
+    1. Detects the job site
+    2. Uses site-specific parsers for popular job sites
+    3. Falls back to generic HTML parsing
     
     Args:
         url: URL to fetch
@@ -40,9 +171,17 @@ async def fetch_jd_from_url(url: str, timeout: float = 10.0) -> str:
     Raises:
         URLFetchError: If fetching fails
     """
+    # Detect job site and use specialized parser
+    site = detect_job_site(url)
+    
+    if site == 'boss_zhipin':
+        logger.info(f"Detected Boss直聘 URL, using specialized parser: {url}")
+        return await fetch_boss_zhipin_jd(url, timeout)
+    
+    # Generic fetcher for other sites
     headers = {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     }
     
@@ -55,13 +194,13 @@ async def fetch_jd_from_url(url: str, timeout: float = 10.0) -> str:
             
     except httpx.TimeoutException:
         logger.error(f"Timeout fetching URL: {url}")
-        raise URLFetchError("Request timeout", url)
+        raise URLFetchError("请求超时，请稍后重试或直接粘贴JD文本", url)
     except httpx.HTTPStatusError as e:
         logger.error(f"HTTP error fetching URL: {url}, status: {e.response.status_code}")
-        raise URLFetchError(f"HTTP error: {e.response.status_code}", url)
+        raise URLFetchError(f"无法访问页面 (HTTP {e.response.status_code})", url)
     except Exception as e:
         logger.error(f"Error fetching URL: {url}, error: {str(e)}")
-        raise URLFetchError(f"Failed to fetch URL: {str(e)}", url)
+        raise URLFetchError(f"获取页面失败: {str(e)}", url)
     
     # Parse HTML and extract text
     try:
@@ -75,11 +214,10 @@ async def fetch_jd_from_url(url: str, timeout: float = 10.0) -> str:
         text = soup.get_text(separator="\n", strip=True)
         
         # Clean up multiple newlines
-        import re
         text = re.sub(r'\n{3,}', '\n\n', text)
         
         if not text or len(text) < 50:
-            raise URLFetchError("Could not extract meaningful content from URL", url)
+            raise URLFetchError("无法从页面提取有效内容，请直接粘贴JD文本", url)
         
         return text
         
@@ -87,7 +225,7 @@ async def fetch_jd_from_url(url: str, timeout: float = 10.0) -> str:
         raise
     except Exception as e:
         logger.error(f"Error parsing HTML from URL: {url}, error: {str(e)}")
-        raise URLFetchError(f"Failed to parse HTML: {str(e)}", url)
+        raise URLFetchError(f"解析页面失败: {str(e)}", url)
 
 
 def extract_jd_text_sync(html_content: str) -> str:
