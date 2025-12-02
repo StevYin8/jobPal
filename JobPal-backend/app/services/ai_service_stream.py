@@ -28,7 +28,8 @@ class AIStreamService:
         self,
         system_prompt: str,
         user_prompt: str,
-        temperature: float = 0.7
+        temperature: float = 0.7,
+        timeout: int = 60
     ) -> Generator[dict, None, None]:
         """
         Call the AI model with streaming and yield chunks.
@@ -46,7 +47,8 @@ class AIStreamService:
                 temperature=temperature,
                 result_format="message",
                 stream=True,
-                incremental_output=True
+                incremental_output=True,
+                timeout=timeout  # 添加超时设置
             )
             
             for response in responses:

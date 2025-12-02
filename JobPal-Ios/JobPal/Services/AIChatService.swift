@@ -203,7 +203,22 @@ class AIChatService {
                 do {
                     print("📡 Sending request...")
                     
-                    let (bytes, response) = try await session.bytes(for: request)
+                    // 添加超时机制：90秒内必须收到响应
+                    let streamTimeout: TimeInterval = 90
+                    let (bytes, response) = try await withThrowingTaskGroup(of: (URLSession.AsyncBytes, URLResponse).self) { group in
+                        group.addTask {
+                            return try await self.session.bytes(for: request)
+                        }
+                        group.addTask {
+                            try await Task.sleep(nanoseconds: UInt64(streamTimeout * 1_000_000_000))
+                            throw AIChatError.streamingError("请求超时，请稍后重试")
+                        }
+                        
+                        // 返回第一个完成的任务结果
+                        let result = try await group.next()!
+                        group.cancelAll()
+                        return result
+                    }
                     
                     print("📡 Got response status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
                     
@@ -444,8 +459,14 @@ extension AIChatService {
         let defaultResume: JobContextSummary.ResumeInfo?
         if let resume = targetResume {
             print("📄 Found resume: \(resume.name), isDefault: \(resume.isDefault)")
-            let resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
-            if let content = resumeContent {
+            var resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
+            
+            // 限制简历内容长度，避免 token 过多导致响应慢
+            let maxResumeLength = 2000
+            if let content = resumeContent, content.count > maxResumeLength {
+                resumeContent = String(content.prefix(maxResumeLength)) + "...(已截断)"
+                print("📄 Resume content truncated to \(maxResumeLength) chars")
+            } else if let content = resumeContent {
                 print("📄 Resume content extracted: \(content.prefix(100))...")
             } else {
                 print("⚠️ Failed to extract resume content")
