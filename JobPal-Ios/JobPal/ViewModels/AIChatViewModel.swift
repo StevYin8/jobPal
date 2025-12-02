@@ -527,7 +527,17 @@ class AIChatViewModel: ObservableObject {
         messageId: UUID,
         usageCount: Int
     ) async {
-        let characters = Array(content)
+        // 首先检查是否有操作指令
+        var displayContent = content
+        var pendingAction: AIAction?
+        
+        if let parsed = parseAIAction(from: content) {
+            displayContent = parsed.displayContent
+            pendingAction = parsed.action
+            print("🎯 Found AI action in response, display content length: \(displayContent.count)")
+        }
+        
+        let characters = Array(displayContent)
         let charCount = characters.count
         
         // 对于超长内容（>1000字符），跳过动画直接显示
@@ -537,7 +547,7 @@ class AIChatViewModel: ObservableObject {
             print("⚡ Long content (\(charCount) chars), skipping animation for better UX")
             
             if let index = messages.firstIndex(where: { $0.id == messageId }) {
-                messages[index].content = content
+                messages[index].content = displayContent
                 messages[index].status = .sent
             }
             
@@ -555,6 +565,11 @@ class AIChatViewModel: ObservableObject {
             isLoading = false
             print("✅ Content displayed immediately")
             saveMessages()
+            
+            // 执行操作指令
+            if let action = pendingAction {
+                await executeAIAction(action, messageId: messageId)
+            }
             return
         }
         
@@ -617,7 +632,7 @@ class AIChatViewModel: ObservableObject {
         
         // Final update - mark as sent
         if let index = messages.firstIndex(where: { $0.id == messageId }) {
-            messages[index].content = content // Ensure full content is displayed
+            messages[index].content = displayContent // Ensure full content is displayed (without action markers)
             messages[index].status = .sent
         }
         
@@ -635,6 +650,11 @@ class AIChatViewModel: ObservableObject {
         isLoading = false
         print("✅ Typing animation complete")
         saveMessages() // 最终保存
+        
+        // 执行操作指令（如果有）
+        if let action = pendingAction {
+            await executeAIAction(action, messageId: messageId)
+        }
     }
     
     // MARK: - Persistence
@@ -929,5 +949,158 @@ class AIChatViewModel: ObservableObject {
             }
             messages[index].status = .sent
         }
+    }
+    
+    // MARK: - AI Action Handling
+    
+    /// AI 操作指令类型
+    enum AIAction {
+        case addJob(url: String)
+    }
+    
+    /// 解析 AI 回复中的操作指令
+    /// 格式：<<<ACTION:ADD_JOB>>>{"url": "..."}<<<END_ACTION>>>
+    private func parseAIAction(from content: String) -> (displayContent: String, action: AIAction?)? {
+        // 查找操作指令
+        let actionPattern = "<<<ACTION:(\\w+)>>>(.*?)<<<END_ACTION>>>"
+        guard let regex = try? NSRegularExpression(pattern: actionPattern, options: [.dotMatchesLineSeparators]) else {
+            return nil
+        }
+        
+        let range = NSRange(content.startIndex..., in: content)
+        guard let match = regex.firstMatch(in: content, options: [], range: range) else {
+            return nil // 没有操作指令
+        }
+        
+        // 提取操作类型和数据
+        guard let actionTypeRange = Range(match.range(at: 1), in: content),
+              let dataRange = Range(match.range(at: 2), in: content) else {
+            return nil
+        }
+        
+        let actionType = String(content[actionTypeRange])
+        let dataString = String(content[dataRange]).trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // 移除操作指令，保留显示内容
+        let fullMatchRange = Range(match.range, in: content)!
+        var displayContent = content
+        displayContent.removeSubrange(fullMatchRange)
+        displayContent = displayContent.trimmingCharacters(in: .whitespacesAndNewlines)
+        
+        // 解析具体操作
+        var action: AIAction?
+        
+        switch actionType {
+        case "ADD_JOB":
+            // 解析 JSON 数据
+            if let jsonData = dataString.data(using: .utf8),
+               let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+               let url = json["url"] as? String {
+                action = .addJob(url: url)
+                print("🎯 Parsed ADD_JOB action with URL: \(url)")
+            }
+        default:
+            print("⚠️ Unknown action type: \(actionType)")
+        }
+        
+        return (displayContent, action)
+    }
+    
+    /// 执行 AI 操作指令
+    private func executeAIAction(_ action: AIAction, messageId: UUID) async {
+        switch action {
+        case .addJob(let url):
+            await executeAddJobAction(url: url, messageId: messageId)
+        }
+    }
+    
+    /// 执行添加职位操作
+    private func executeAddJobAction(url: String, messageId: UUID) async {
+        guard let dataManager = dataManager else {
+            print("❌ DataManager not available")
+            appendSystemMessage("添加失败：数据管理器不可用")
+            return
+        }
+        
+        print("🚀 Executing ADD_JOB action for URL: \(url)")
+        
+        // 添加一条系统消息表示正在处理
+        let processingMessage = ChatMessage(
+            role: .assistant,
+            content: "⏳ 正在解析职位信息...",
+            status: .streaming
+        )
+        messages.append(processingMessage)
+        let processingMessageId = processingMessage.id
+        
+        do {
+            // 调用 JD 解析 API
+            let aiService = AIService.shared
+            let parseResult = try await aiService.parseJD(jdUrl: url)
+            
+            if parseResult.parsedSuccess {
+                // 检查是否可以添加新职位
+                if !dataManager.canAddNewJob() {
+                    updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：已达到免费版职位数量上限，请升级 Pro 版本")
+                    return
+                }
+                
+                // 创建新职位
+                let newJob = Job(
+                    companyName: parseResult.companyName ?? "未知公司",
+                    position: parseResult.jobTitle ?? "未知职位",
+                    status: .wishlist,
+                    salary: parseResult.salaryRange ?? "",
+                    location: parseResult.location,
+                    description: parseResult.rawTextCleaned,
+                    jobUrl: parseResult.sourceUrl ?? url
+                )
+                
+                // 添加到 DataManager
+                dataManager.addJob(newJob)
+                
+                // 更新处理消息
+                let successMessage = """
+                ✅ 职位已添加到求职清单！
+                
+                【职位信息】
+                公司：\(newJob.companyName)
+                职位：\(newJob.position)
+                地点：\(newJob.location ?? "未知")
+                薪资：\(newJob.salary.isEmpty ? "面议" : newJob.salary)
+                
+                你可以在「首页」查看和管理这个职位。
+                """
+                updateProcessingMessage(id: processingMessageId, content: successMessage)
+                
+                print("✅ Job added successfully: \(newJob.companyName) - \(newJob.position)")
+            } else {
+                updateProcessingMessage(id: processingMessageId, content: "❌ 解析职位信息失败，请检查链接是否正确，或尝试手动添加。")
+            }
+        } catch {
+            print("❌ Failed to parse JD: \(error)")
+            updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：\(error.localizedDescription)")
+        }
+        
+        saveMessages()
+    }
+    
+    /// 更新处理中的消息
+    private func updateProcessingMessage(id: UUID, content: String) {
+        if let index = messages.firstIndex(where: { $0.id == id }) {
+            messages[index].content = content
+            messages[index].status = .sent
+        }
+    }
+    
+    /// 添加系统消息
+    private func appendSystemMessage(_ content: String) {
+        let message = ChatMessage(
+            role: .assistant,
+            content: content,
+            status: .sent
+        )
+        messages.append(message)
+        saveMessages()
     }
 }
