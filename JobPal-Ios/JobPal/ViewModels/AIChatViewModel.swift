@@ -16,13 +16,15 @@ struct ChatSession: Codable, Identifiable {
     var messages: [SavedChatMessage]
     var createdAt: Date
     var updatedAt: Date
+    var personaType: AIPersonaType
     
-    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date()) {
+    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date(), personaType: AIPersonaType = .consultantPro) {
         self.id = id
         self.title = title
         self.messages = messages
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.personaType = personaType
     }
     
     /// 从第一条用户消息生成标题
@@ -88,10 +90,6 @@ class AIChatViewModel: ObservableObject {
     @Published var selectedPersona: AIPersonaType {
         didSet {
             savePersona()
-            // Update welcome message when persona changes with typing animation
-            if messages.count == 1 && messages.first?.role == .assistant {
-                streamWelcomeMessage(for: selectedPersona, replaceFirst: true)
-            }
         }
     }
     
@@ -101,10 +99,16 @@ class AIChatViewModel: ObservableObject {
     private weak var dataManager: DataManager?
     private var currentTask: Task<Void, Never>?
     private var welcomeTask: Task<Void, Never>?
+    private var typingTask: Task<Void, Never>?
     
     // Throttle UI updates for streaming
     private var lastUIUpdateTime: Date = Date.distantPast
     private let uiUpdateInterval: TimeInterval = 0.05 // 50ms throttle
+    
+    // Typing animation settings
+    private let maxTypingDuration: TimeInterval = 8.0 // 最大打字动画时间（秒）
+    private let minCharDelay: UInt64 = 5_000_000 // 最小每字延迟 5ms
+    private let baseCharDelay: UInt64 = 25_000_000 // 基础每字延迟 25ms
     
     // MARK: - Constants
     
@@ -343,8 +347,8 @@ class AIChatViewModel: ObservableObject {
         // 保存当前会话
         saveCurrentSessionToHistory()
         
-        // 创建新会话
-        let newSession = ChatSession()
+        // 创建新会话（使用当前人格）
+        let newSession = ChatSession(personaType: selectedPersona)
         currentSessionId = newSession.id
         messages = []
         
@@ -367,13 +371,18 @@ class AIChatViewModel: ObservableObject {
         currentSessionId = session.id
         messages = session.messages.map { $0.toChatMessage() }
         
+        // 切换到该会话使用的人格
+        selectedPersona = session.personaType
+        
         // 如果消息为空，添加欢迎消息（带打字动画）
         if messages.isEmpty {
-            streamWelcomeMessage(for: selectedPersona)
+            streamWelcomeMessage(for: session.personaType)
         }
         
         // 保存当前会话 ID
         UserDefaults.standard.set(session.id.uuidString, forKey: currentSessionKey)
+        
+        print("📂 Loaded session: \(session.id.uuidString.prefix(8)), persona: \(session.personaType.rawValue)")
     }
     
     /// Delete a session from history
@@ -432,6 +441,7 @@ class AIChatViewModel: ObservableObject {
         
         do {
             var fullContent = ""
+            var usageCountResult: Int = 0
             
             print("🔄 Starting stream loop...")
             
@@ -444,45 +454,24 @@ class AIChatViewModel: ObservableObject {
                 persona: selectedPersona
             ) {
                 // Check for cancellation
-                if Task.isCancelled { break }
+                if Task.isCancelled {
+                    print("⚠️ Task cancelled, breaking loop")
+                    break
+                }
                 
                 switch event {
                 case .message(let content, _):
                     fullContent += content
-                    
-                    // Throttle UI updates to avoid overwhelming SwiftUI
-                    let now = Date()
-                    if now.timeIntervalSince(lastUIUpdateTime) >= uiUpdateInterval {
-                        lastUIUpdateTime = now
-                        if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-                            messages[index].content = fullContent
-                            messages[index].status = .streaming
-                        }
-                    }
+                    // Don't update UI here - we'll animate after receiving all content
                     
                 case .done(let usageCount):
-                    // Final update with complete content
-                    if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-                        messages[index].content = fullContent
-                        messages[index].status = .sent
-                    }
-                    
-                    // Update usage
-                    if !isPro {
-                        localUsageCount = usageCount
-                        usageInfo = AIUsageInfo(
-                            callsUsed: usageCount,
-                            callsLimit: freeMonthlyLimit,
-                            callsRemaining: max(0, freeMonthlyLimit - usageCount),
-                            isPro: false
-                        )
-                    }
-                    
-                    isLoading = false
-                    saveMessages()
+                    print("🎉 ViewModel received .done event, fullContent length: \(fullContent.count)")
+                    usageCountResult = usageCount
                     
                 case .error(let code, let errorMsg):
-                    // Handle error
+                    print("❌ ViewModel received .error event: \(code) - \(errorMsg)")
+                    
+                    // Handle error immediately
                     if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
                         if code == "RATE_LIMIT_EXCEEDED" {
                             messages[index].status = .failed("ai.error.rate.limit".localized)
@@ -495,11 +484,34 @@ class AIChatViewModel: ObservableObject {
                     
                     errorMessage = errorMsg
                     isLoading = false
+                    return
                 }
             }
             
-            // Ensure loading state is reset
-            isLoading = false
+            print("🔚 Stream loop ended, fullContent length: \(fullContent.count)")
+            
+            // Check for cancellation before starting animation
+            if Task.isCancelled {
+                print("⚠️ Task cancelled after stream loop")
+                return
+            }
+            
+            // Start typing animation for the response
+            guard !fullContent.isEmpty else {
+                if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
+                    messages[index].content = "ai.error.no.response".localized
+                    messages[index].status = .sent
+                }
+                isLoading = false
+                return
+            }
+            
+            // Animate the response with typing effect
+            await animateTyping(
+                content: fullContent,
+                messageId: loadingMessageId,
+                usageCount: usageCountResult
+            )
             
         } catch {
             // Handle streaming error
@@ -511,6 +523,76 @@ class AIChatViewModel: ObservableObject {
             errorMessage = error.localizedDescription
             isLoading = false
         }
+    }
+    
+    /// Animate typing effect for AI response
+    private func animateTyping(
+        content: String,
+        messageId: UUID,
+        usageCount: Int
+    ) async {
+        let characters = Array(content)
+        let charCount = characters.count
+        
+        // Calculate delay per character based on content length and max duration
+        // Ensure animation doesn't exceed maxTypingDuration
+        let maxDelayNanos = UInt64(maxTypingDuration * 1_000_000_000) / UInt64(max(charCount, 1))
+        let charDelay = min(baseCharDelay, max(minCharDelay, maxDelayNanos))
+        
+        print("⌨️ Starting typing animation: \(charCount) chars, delay: \(charDelay / 1_000_000)ms per char")
+        
+        var currentContent = ""
+        
+        // Update status to streaming before starting animation
+        if let index = messages.firstIndex(where: { $0.id == messageId }) {
+            messages[index].status = .streaming
+        }
+        
+        for (index, char) in characters.enumerated() {
+            // Check for cancellation
+            if Task.isCancelled { break }
+            
+            currentContent.append(char)
+            
+            // Update message content
+            if let msgIndex = messages.firstIndex(where: { $0.id == messageId }) {
+                messages[msgIndex].content = currentContent
+            }
+            
+            // Variable delay for more natural typing feel
+            var delay = charDelay
+            if "，。！？,.!?;；".contains(char) {
+                delay = min(charDelay * 3, 80_000_000) // Longer pause after punctuation, max 80ms
+            } else if char == "\n" {
+                delay = min(charDelay * 4, 100_000_000) // Longer pause after newline, max 100ms
+            }
+            
+            // Skip delay for last character
+            if index < characters.count - 1 {
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+        
+        // Final update - mark as sent
+        if let index = messages.firstIndex(where: { $0.id == messageId }) {
+            messages[index].content = content // Ensure full content is displayed
+            messages[index].status = .sent
+        }
+        
+        // Update usage
+        if !isPro {
+            localUsageCount = usageCount
+            usageInfo = AIUsageInfo(
+                callsUsed: usageCount,
+                callsLimit: freeMonthlyLimit,
+                callsRemaining: max(0, freeMonthlyLimit - usageCount),
+                isPro: false
+            )
+        }
+        
+        isLoading = false
+        print("✅ Typing animation complete")
+        saveMessages()
     }
     
     // MARK: - Persistence
@@ -539,9 +621,11 @@ class AIChatViewModel: ObservableObject {
            let session = chatSessions.first(where: { $0.id == sessionId }) {
             currentSessionId = sessionId
             messages = session.messages.map { $0.toChatMessage() }
+            // 恢复该会话使用的人格
+            selectedPersona = session.personaType
         } else {
-            // 创建新会话
-            let newSession = ChatSession()
+            // 创建新会话（使用当前人格）
+            let newSession = ChatSession(personaType: selectedPersona)
             currentSessionId = newSession.id
             messages = []
         }
@@ -562,14 +646,16 @@ class AIChatViewModel: ObservableObject {
             // 更新现有会话
             chatSessions[existingIndex].messages = savedMessages
             chatSessions[existingIndex].updatedAt = Date()
+            chatSessions[existingIndex].personaType = selectedPersona
             chatSessions[existingIndex].generateTitle()
         } else {
-            // 创建新会话
+            // 创建新会话（包含当前人格）
             var newSession = ChatSession(
                 id: sessionId,
                 messages: savedMessages,
                 createdAt: messages.first?.timestamp ?? Date(),
-                updatedAt: Date()
+                updatedAt: Date(),
+                personaType: selectedPersona
             )
             newSession.generateTitle()
             chatSessions.insert(newSession, at: 0)
@@ -594,9 +680,29 @@ class AIChatViewModel: ObservableObject {
         UserDefaults.standard.set(selectedPersona.rawValue, forKey: personaStorageKey)
     }
     
-    /// Change persona and update welcome message
+    /// Change persona - saves current session and starts a new one
     func changePersona(to persona: AIPersonaType) {
+        // Don't do anything if persona is the same
+        guard persona != selectedPersona else { return }
+        
+        // Save current session to history before switching
+        saveCurrentSessionToHistory()
+        
+        // Update persona
         selectedPersona = persona
+        
+        // Create new session with new persona
+        let newSession = ChatSession(personaType: persona)
+        currentSessionId = newSession.id
+        messages = []
+        
+        // Stream welcome message with typing animation for new persona
+        streamWelcomeMessage(for: persona)
+        
+        // Save current session ID
+        UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
+        
+        print("🔄 Persona changed to \(persona.rawValue), started new session: \(newSession.id.uuidString.prefix(8))")
     }
     
     // MARK: - Welcome Message Streaming
