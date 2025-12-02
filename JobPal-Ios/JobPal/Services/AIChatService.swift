@@ -83,6 +83,7 @@ class AIChatService {
         contextSummary: String?,
         history: [ChatMessage],
         isPro: Bool,
+        persona: AIPersonaType? = nil,
         onChunk: @escaping (String) -> Void,
         onComplete: @escaping (Int) -> Void,
         onError: @escaping (AIChatError) -> Void
@@ -95,7 +96,9 @@ class AIChatService {
             sceneType: sceneType.rawValue,
             message: message,
             contextSummary: contextSummary,
-            history: chatHistory.isEmpty ? nil : Array(chatHistory)
+            history: chatHistory.isEmpty ? nil : Array(chatHistory),
+            persona: persona?.rawValue,
+            personaPrompt: persona?.systemPrompt
         )
         
         guard let bodyData = try? JSONEncoder().encode(requestBody) else {
@@ -162,7 +165,8 @@ class AIChatService {
         sceneType: ChatSceneType,
         contextSummary: String?,
         history: [ChatMessage],
-        isPro: Bool
+        isPro: Bool,
+        persona: AIPersonaType? = nil
     ) -> AsyncThrowingStream<SSEEvent, Error> {
         AsyncThrowingStream { continuation in
             // Build request
@@ -173,7 +177,9 @@ class AIChatService {
                 sceneType: sceneType.rawValue,
                 message: message,
                 contextSummary: contextSummary,
-                history: chatHistory.isEmpty ? nil : Array(chatHistory)
+                history: chatHistory.isEmpty ? nil : Array(chatHistory),
+                persona: persona?.rawValue,
+                personaPrompt: persona?.systemPrompt
             )
             
             guard let bodyData = try? JSONEncoder().encode(requestBody) else {

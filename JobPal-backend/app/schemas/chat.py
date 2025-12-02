@@ -28,6 +28,14 @@ class ChatRequest(BaseModel):
         default=None,
         description="Previous conversation history (last 3-5 turns)"
     )
+    persona: Optional[str] = Field(
+        default=None,
+        description="AI persona type: ice_queen, sweet_girl, eunuch_mode, bestie_big_sis, ceo_alpha, younger_puppy, royal_servant, consultant_pro"
+    )
+    persona_prompt: Optional[str] = Field(
+        default=None,
+        description="Custom system prompt for the selected persona"
+    )
 
 
 class ChatResponse(BaseModel):

@@ -14,6 +14,11 @@ struct AIChatView: View {
     @State private var showSubscriptionView = false
     @State private var showClearConfirmation = false
     @State private var showHistorySheet = false
+    @State private var showExportSuccess = false
+    @State private var showExportError = false
+    @State private var exportedPDFURL: URL?
+    @State private var showShareSheet = false
+    @State private var showPersonaSelection = false
     @FocusState private var isInputFocused: Bool
     
     var body: some View {
@@ -71,6 +76,24 @@ struct AIChatView: View {
         .sheet(isPresented: $showHistorySheet) {
             ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
         }
+        .sheet(isPresented: $showPersonaSelection) {
+            AIPersonaSelectionView(viewModel: viewModel, isPresented: $showPersonaSelection)
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let url = exportedPDFURL {
+                ShareSheet(items: [url])
+            }
+        }
+        .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.success.message".localized)
+        }
+        .alert("ai.export.error.title".localized, isPresented: $showExportError) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.error.message".localized)
+        }
     }
     
     // MARK: - Header View
@@ -94,12 +117,17 @@ struct AIChatView: View {
                     .foregroundColor(.white)
             }
             
-            VStack(alignment: .leading, spacing: 1) {
-                Text("ai.title".localized)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.primaryText)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("ai.title".localized)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.primaryText)
+                    
+                    // Current persona badge
+                    PersonaBadge(persona: viewModel.selectedPersona, showLabel: false)
+                }
                 
-                Text("ai.subtitle".localized)
+                Text(viewModel.selectedPersona.displayName)
                     .font(.system(size: 11))
                     .foregroundColor(.secondaryText)
                     .lineLimit(1)
@@ -114,6 +142,14 @@ struct AIChatView: View {
             
             // 聊天记录管理菜单
             Menu {
+                Button {
+                    showPersonaSelection = true
+                } label: {
+                    Label("ai.persona.select".localized, systemImage: "person.crop.circle")
+                }
+                
+                Divider()
+                
                 Button {
                     viewModel.startNewSession()
                 } label: {
@@ -223,6 +259,12 @@ struct AIChatView: View {
                             message: message,
                             onRetry: {
                                 viewModel.retryMessage(message.id)
+                            },
+                            onExportPDF: { content in
+                                exportToPDF(content: content)
+                            },
+                            onSaveToResume: { content in
+                                saveToResume(content: content)
                             }
                         )
                         .id(message.id)
@@ -242,9 +284,12 @@ struct AIChatView: View {
                     }
                 }
             }
-            .onChange(of: viewModel.messages.last?.content) { _ in
+            .onChange(of: viewModel.messages.last?.content) { newValue in
+                // Only scroll when content actually changes significantly (throttled from ViewModel)
                 if let lastMessage = viewModel.messages.last,
-                   lastMessage.status == .streaming {
+                   lastMessage.status == .streaming,
+                   newValue != nil {
+                    // Use withAnimation sparingly during streaming to reduce overhead
                     proxy.scrollTo(lastMessage.id, anchor: .bottom)
                 }
             }
@@ -466,6 +511,53 @@ struct AIChatView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
     }
+    
+    // MARK: - PDF Export Methods
+    
+    private func exportToPDF(content: String) {
+        if let url = PDFExportService.shared.generatePDF(from: content, title: "AI_Resume_\(formattedDate())") {
+            exportedPDFURL = url
+            showShareSheet = true
+        } else {
+            showExportError = true
+        }
+    }
+    
+    private func saveToResume(content: String) {
+        let title = "AI简历_\(formattedDate())"
+        if let url = PDFExportService.shared.generatePDF(from: content, title: title) {
+            let fileSize = PDFExportService.shared.getFileSize(at: url)
+            let resume = Resume(
+                name: title,
+                lastUpdated: Date(),
+                fileType: "PDF",
+                fileSize: fileSize,
+                fileURL: url
+            )
+            dataManager.addResume(resume)
+            showExportSuccess = true
+        } else {
+            showExportError = true
+        }
+    }
+    
+    private func formattedDate() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd_HHmm"
+        return formatter.string(from: Date())
+    }
+}
+
+// MARK: - Share Sheet
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - Modern Scene Button
@@ -521,6 +613,8 @@ struct ScaleButtonStyle: ButtonStyle {
 struct ModernMessageBubble: View {
     let message: ChatMessage
     let onRetry: () -> Void
+    var onExportPDF: ((String) -> Void)?
+    var onSaveToResume: ((String) -> Void)?
     
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -568,6 +662,25 @@ struct ModernMessageBubble: View {
                             .background(Color.tertiaryBackground)
                             .cornerRadius(16)
                             .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                            .contextMenu {
+                                Button {
+                                    UIPasteboard.general.string = message.content
+                                } label: {
+                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
+                                }
+                                
+                                Button {
+                                    onExportPDF?(message.content)
+                                } label: {
+                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                                }
+                                
+                                Button {
+                                    onSaveToResume?(message.content)
+                                } label: {
+                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                                }
+                            }
                     } else {
                         Text(message.content)
                             .font(.system(size: 15))
