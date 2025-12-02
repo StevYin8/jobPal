@@ -68,7 +68,15 @@ struct AIChatView: View {
             viewModel.saveMessages()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-            // App 进入后台时保存
+            // App 进入后台时保存当前状态（继续后台输出）
+            viewModel.saveMessages()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+            // App 即将终止时保存
+            viewModel.saveMessages()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // App 回到前台时，如果流式已完成，保存消息
             viewModel.saveMessages()
         }
         .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
