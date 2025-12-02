@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.services.prompts import (
     RESUME_OPTIMIZE_PROMPT,
     JD_MATCH_PROMPT,
+    JD_MATCH_INFER_PROMPT,
     JD_PARSE_PROMPT,
     INTERVIEW_PARSE_PROMPT
 )
@@ -201,6 +202,52 @@ class AIService:
         
         response_text, usage = self._call_model(
             system_prompt=JD_MATCH_PROMPT,
+            user_prompt=user_prompt,
+            temperature=0.5
+        )
+        
+        result = self._parse_json_response(response_text)
+        return result, usage
+    
+    def match_jd_infer(
+        self,
+        resume_text: str,
+        job_title: Optional[str] = None,
+        company_name: Optional[str] = None,
+        location: Optional[str] = None,
+        salary: Optional[str] = None,
+        output_language: str = "zh"
+    ) -> Tuple[Dict[str, Any], Dict[str, int]]:
+        """
+        Analyze resume match using inferred job requirements.
+        Used when no JD text is available.
+        
+        Returns:
+            Tuple of (match_result_dict, usage_dict)
+        """
+        user_prompt = f"""
+请根据职位基本信息，推断该类职位的市场典型要求，并分析简历的匹配度：
+
+## 简历内容
+{resume_text}
+
+## 职位基本信息
+"""
+        
+        if job_title:
+            user_prompt += f"- 职位名称：{job_title}\n"
+        if company_name:
+            user_prompt += f"- 公司名称：{company_name}\n"
+        if location:
+            user_prompt += f"- 工作地点：{location}\n"
+        if salary:
+            user_prompt += f"- 薪资范围：{salary}\n"
+        
+        lang_text = "中文" if output_language == 'zh' else "英文"
+        user_prompt += f"\n请用{lang_text}输出分析结果。"
+        
+        response_text, usage = self._call_model(
+            system_prompt=JD_MATCH_INFER_PROMPT,
             user_prompt=user_prompt,
             temperature=0.5
         )

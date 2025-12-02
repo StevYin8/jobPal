@@ -28,12 +28,24 @@ class EmploymentType(str, Enum):
     INTERNSHIP = "internship"
 
 
+class MatchMode(str, Enum):
+    """Match analysis mode."""
+    FULL = "full"           # 完整 JD 文本匹配
+    URL = "url"             # 通过 URL 获取 JD
+    INFER = "infer"         # 根据基本信息推断匹配
+
+
 # JD Match schemas
 class JDMatchRequest(BaseModel):
     """Request body for JD matching analysis."""
     resume_text: str = Field(..., description="User's resume text")
-    jd_text: str = Field(..., description="Job description text")
+    jd_text: Optional[str] = Field(None, description="Job description text")
+    jd_url: Optional[str] = Field(None, description="Job URL to fetch JD from")
     job_title: Optional[str] = Field(None, description="Job title")
+    company_name: Optional[str] = Field(None, description="Company name for infer mode")
+    location: Optional[str] = Field(None, description="Job location for infer mode")
+    salary: Optional[str] = Field(None, description="Salary range for infer mode")
+    match_mode: MatchMode = Field(MatchMode.FULL, description="Match analysis mode")
     output_language: str = Field("zh", description="Output language: 'zh' or 'en'")
 
 
