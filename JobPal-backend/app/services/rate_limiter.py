@@ -77,8 +77,11 @@ class RateLimiter:
         """
         usage = self.get_or_create_daily_usage(user.id)
         
-        # Get limits based on user type (for now all users are free tier)
-        # TODO: Different limits for pro users
+        # Pro users have unlimited access - skip rate limit check
+        if user.is_pro:
+            return usage
+        
+        # Get limits for free tier users
         call_limit = settings.ai_daily_call_limit_free
         token_limit = settings.ai_daily_tokens_limit_free
         
@@ -176,6 +179,17 @@ class RateLimiter:
         """
         usage = self.get_or_create_daily_usage(user.id)
         
+        # Pro users have unlimited quota
+        if user.is_pro:
+            return {
+                "calls_remaining": 999999,
+                "calls_limit": 999999,
+                "tokens_remaining": 999999,
+                "tokens_limit": 999999,
+                "date": str(usage.date),
+                "is_pro": True
+            }
+        
         call_limit = settings.ai_daily_call_limit_free
         token_limit = settings.ai_daily_tokens_limit_free
         
@@ -184,7 +198,8 @@ class RateLimiter:
             "calls_limit": call_limit,
             "tokens_remaining": max(0, token_limit - (usage.tokens_input + usage.tokens_output)),
             "tokens_limit": token_limit,
-            "date": str(usage.date)
+            "date": str(usage.date),
+            "is_pro": False
         }
     
     def get_current_usage(self, user: User) -> Optional[dict]:
