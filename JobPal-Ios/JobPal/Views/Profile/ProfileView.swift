@@ -3,10 +3,9 @@ import SwiftUI
 struct ProfileView: View {
     @EnvironmentObject var dataManager: DataManager
 //    @EnvironmentObject var themeManager: ThemeManager
+    @ObservedObject private var profileManager = UserProfileManager.shared
     
     @State private var showingEditProfile = false
-    @State private var userName = "张三"
-    @State private var userTitle = "前端开发工程师"
     
     // 求职记录统计数据
     @State private var appliedCount = 0
@@ -182,7 +181,7 @@ struct ProfileView: View {
             }
         }
         .sheet(isPresented: $showingEditProfile) {
-            EditProfileView(userName: $userName, userTitle: $userTitle)
+            EditProfileView()
         }
         .onAppear {
             updateJobStatistics()
@@ -210,7 +209,7 @@ struct ProfileView: View {
                     .fill(Color(hex: "E1F0FF"))
                     .frame(width: 80, height: 80)
                 
-                Text(String(userName.prefix(1)))
+                Text(String(profileManager.displayName.prefix(1)))
                     .font(.system(size: 36, weight: .medium))
                     .foregroundColor(Color.secondaryAccent)
             }
@@ -222,7 +221,7 @@ struct ProfileView: View {
             // 用户信息
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(userName)
+                    Text(profileManager.displayName)
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundColor(Color.primaryText)
                     
@@ -230,7 +229,7 @@ struct ProfileView: View {
                     UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
                 }
                 
-                Text(userTitle)
+                Text(profileManager.userTitle.isEmpty ? "profile.job.title.placeholder".localized : profileManager.userTitle)
                     .font(.system(size: 15))
                     .foregroundColor(Color.secondaryText)
             }
@@ -692,8 +691,7 @@ struct SettingsRowWithSubtitle: View {
 
 struct EditProfileView: View {
     @Environment(\.presentationMode) var presentationMode
-    @Binding var userName: String
-    @Binding var userTitle: String
+    @ObservedObject private var profileManager = UserProfileManager.shared
     
     @State private var tempUserName: String = ""
     @State private var tempUserTitle: String = ""
@@ -708,8 +706,7 @@ struct EditProfileView: View {
                 
                 Section {
                     Button(LocalizedStrings.profileSaveButton.localized) {
-                        userName = tempUserName
-                        userTitle = tempUserTitle
+                        profileManager.updateProfile(name: tempUserName, title: tempUserTitle)
                         presentationMode.wrappedValue.dismiss()
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -723,8 +720,8 @@ struct EditProfileView: View {
                 }
             )
             .onAppear {
-                tempUserName = userName
-                tempUserTitle = userTitle
+                tempUserName = profileManager.userName
+                tempUserTitle = profileManager.userTitle
             }
         }
     }

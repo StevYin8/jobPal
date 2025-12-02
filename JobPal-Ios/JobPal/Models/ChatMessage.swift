@@ -129,11 +129,11 @@ struct ChatMessage: Identifiable, Equatable {
         lhs.status == rhs.status
     }
     
-    // Create a welcome message based on persona
-    static func welcomeMessage(for persona: AIPersonaType? = nil) -> ChatMessage {
+    // Create a welcome message based on persona with personalized greeting
+    static func welcomeMessage(for persona: AIPersonaType? = nil, userName: String? = nil) -> ChatMessage {
         let content: String
         if let persona = persona {
-            content = persona.welcomeMessage
+            content = persona.getWelcomeMessage(userName: userName)
         } else {
             content = "ai.welcome.message".localized
         }
@@ -141,6 +141,15 @@ struct ChatMessage: Identifiable, Equatable {
             role: .assistant,
             content: content,
             status: .sent
+        )
+    }
+    
+    // Create a welcome message that will be streamed (typing animation)
+    static func streamingWelcomeMessage(for persona: AIPersonaType? = nil) -> ChatMessage {
+        return ChatMessage(
+            role: .assistant,
+            content: "",
+            status: .streaming
         )
     }
     

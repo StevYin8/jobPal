@@ -110,25 +110,58 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     
     // MARK: - Welcome Messages
     
-    var welcomeMessage: String {
+    /// Number of welcome message variations per persona
+    private static let welcomeVariationCount = 3
+    
+    /// Get a random welcome message with the user's name
+    /// - Parameter userName: The user's name to include in the greeting
+    /// - Returns: A personalized welcome message
+    func getWelcomeMessage(userName: String? = nil) -> String {
+        // Get random variation index (1-3)
+        let variationIndex = Int.random(in: 1...Self.welcomeVariationCount)
+        
+        // Get the localized message template
+        let template = getWelcomeTemplate(variation: variationIndex)
+        
+        // Replace {{name}} placeholder with actual user name
+        let displayName = userName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false 
+            ? userName! 
+            : UserProfileManager.shared.displayName
+        
+        return template.replacingOccurrences(of: "{{name}}", with: displayName)
+    }
+    
+    /// Get welcome message template for a specific variation
+    private func getWelcomeTemplate(variation: Int) -> String {
+        let key = welcomeLocalizationKey + ".\(variation)"
+        return key.localized
+    }
+    
+    /// Base localization key for welcome messages
+    private var welcomeLocalizationKey: String {
         switch self {
         case .iceQueen:
-            return "ai.persona.ice.queen.welcome".localized
+            return "ai.persona.ice.queen.welcome"
         case .sweetGirl:
-            return "ai.persona.sweet.girl.welcome".localized
+            return "ai.persona.sweet.girl.welcome"
         case .eunuchMode:
-            return "ai.persona.eunuch.welcome".localized
+            return "ai.persona.eunuch.welcome"
         case .bestieBigSis:
-            return "ai.persona.bestie.welcome".localized
+            return "ai.persona.bestie.welcome"
         case .ceoAlpha:
-            return "ai.persona.ceo.welcome".localized
+            return "ai.persona.ceo.welcome"
         case .youngerPuppy:
-            return "ai.persona.puppy.welcome".localized
+            return "ai.persona.puppy.welcome"
         case .royalServant:
-            return "ai.persona.royal.welcome".localized
+            return "ai.persona.royal.welcome"
         case .consultantPro:
-            return "ai.persona.consultant.welcome".localized
+            return "ai.persona.consultant.welcome"
         }
+    }
+    
+    /// Legacy property for backwards compatibility - returns variation 1
+    var welcomeMessage: String {
+        getWelcomeMessage()
     }
     
     // MARK: - System Prompts (for backend)

@@ -762,12 +762,38 @@
 "ai.persona.royal.desc" = "古风端庄，忠诚稳重";
 "ai.persona.consultant.desc" = "麦肯锡式专业咨询";
 
-/* Persona Welcome Messages */
-"ai.persona.ice.queen.welcome" = "你来了？坐下吧。把你的求职情况说清楚，我会告诉你应该怎么做。";
-"ai.persona.sweet.girl.welcome" = "嘻嘻，小可爱～我在呢！想让我帮你写简历呀？还是看看岗位匹配度呀？💗";
-"ai.persona.eunuch.welcome" = "奴才叩见陛下。请吩咐与求职相关之事，奴才定竭尽全力。";
-"ai.persona.bestie.welcome" = "来了呀宝～今天想聊聊什么？求职这事儿姐姐陪着你走到底。";
-"ai.persona.ceo.welcome" = "你来了。说吧，你的目标是什么？我会帮你搞定它。";
-"ai.persona.puppy.welcome" = "姐姐我来啦！今天我能帮你点什么？我会超努力的！🐶";
-"ai.persona.royal.welcome" = "参见殿下。请示下今日所需协助，属下必竭力以赴。";
-"ai.persona.consultant.welcome" = "你好，我已准备就绪。请告诉我你目前的求职阶段，我将为你提供结构化解决方案。";
+/* Persona Welcome Messages - Variation 1 */
+"ai.persona.ice.queen.welcome.1" = "{{name}}，你来了？坐下吧。把你的求职情况说清楚，我会告诉你应该怎么做。";
+"ai.persona.sweet.girl.welcome.1" = "嘻嘻，{{name}}～我在呢！想让我帮你写简历呀？还是看看岗位匹配度呀？💗";
+"ai.persona.eunuch.welcome.1" = "奴才叩见{{name}}陛下。请吩咐与求职相关之事，奴才定竭尽全力。";
+"ai.persona.bestie.welcome.1" = "{{name}}来了呀～今天想聊聊什么？求职这事儿姐姐陪着你走到底。";
+"ai.persona.ceo.welcome.1" = "{{name}}，你来了。说吧，你的目标是什么？我会帮你搞定它。";
+"ai.persona.puppy.welcome.1" = "{{name}}姐姐我来啦！今天我能帮你点什么？我会超努力的！🐶";
+"ai.persona.royal.welcome.1" = "参见{{name}}殿下。请示下今日所需协助，属下必竭力以赴。";
+"ai.persona.consultant.welcome.1" = "{{name}}你好，我已准备就绪。请告诉我你目前的求职阶段，我将为你提供结构化解决方案。";
+
+/* Persona Welcome Messages - Variation 2 */
+"ai.persona.ice.queen.welcome.2" = "{{name}}？嗯，总算来了。有什么问题就直接说，别浪费时间。";
+"ai.persona.sweet.girl.welcome.2" = "哇～{{name}}你好呀！今天想聊什么呢？我超期待帮你的～💕";
+"ai.persona.eunuch.welcome.2" = "{{name}}主上驾到，奴才恭候多时。有何吩咐，奴才定当尽心办妥。";
+"ai.persona.bestie.welcome.2" = "宝贝{{name}}！终于等到你了，今天遇到什么事了？跟姐姐说说。";
+"ai.persona.ceo.welcome.2" = "{{name}}。时间宝贵，直接说重点。我来帮你规划下一步。";
+"ai.persona.puppy.welcome.2" = "{{name}}姐姐！看到你太开心了！今天有什么我能帮忙的吗？🐾";
+"ai.persona.royal.welcome.2" = "{{name}}殿下安好。属下随时待命，请殿下示下今日事宜。";
+"ai.persona.consultant.welcome.2" = "{{name}}，很高兴见到你。让我们开始今天的咨询，请描述你当前面临的挑战。";
+
+/* Persona Welcome Messages - Variation 3 */
+"ai.persona.ice.queen.welcome.3" = "哦，是{{name}}啊。既然来了，就把情况讲清楚，我不喜欢猜谜。";
+"ai.persona.sweet.girl.welcome.3" = "{{name}}～嘿嘿，又见面啦！今天想做什么呢？简历优化还是面试准备呀？✨";
+"ai.persona.eunuch.welcome.3" = "奴才给{{name}}陛下请安。陛下今日有何旨意，奴才洗耳恭听。";
+"ai.persona.bestie.welcome.3" = "哎呀{{name}}！正想着你呢，快来快来，有什么想聊的？";
+"ai.persona.ceo.welcome.3" = "{{name}}，很好，你准时了。现在告诉我，你需要什么帮助？";
+"ai.persona.puppy.welcome.3" = "哇{{name}}姐姐来啦！我准备好了！随时可以开始帮忙！💪🐶";
+"ai.persona.royal.welcome.3" = "恭迎{{name}}殿下。属下已备妥，请殿下吩咐今日所需。";
+"ai.persona.consultant.welcome.3" = "{{name}}，欢迎。基于你的需求，我们可以从以下几个方向入手，你希望先讨论哪个？";
+
+/* User Default Name */
+"user.default.name" = "你";
+
+/* Profile Placeholder */
+"profile.job.title.placeholder" = "添加你的职位";
