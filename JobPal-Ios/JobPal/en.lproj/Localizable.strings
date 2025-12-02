@@ -712,3 +712,17 @@
 "ai.suggestion.interview" = "I have an interview coming up, help me prepare";
 "ai.suggestion.jd" = "Analyze this job posting and check my fit";
 
+/* AI Chat History */
+"ai.new.chat" = "New Chat";
+"ai.history" = "Chat History";
+"ai.history.title" = "Chat History";
+"ai.history.empty" = "No chat history";
+"ai.history.empty.hint" = "Your conversations will be saved here automatically";
+"ai.history.messages" = "messages";
+"ai.history.untitled" = "New Chat";
+"ai.history.yesterday" = "Yesterday";
+"ai.clear.history" = "Clear Current Chat";
+"ai.clear.confirm.title" = "Start New Chat";
+"ai.clear.confirm.message" = "Current chat will be saved to history. Start a new chat?";
+"ai.clear.confirm.delete" = "Confirm";
+"ai.clear.confirm.cancel" = "Cancel";

@@ -8,6 +8,65 @@
 import Foundation
 import Combine
 
+// MARK: - Chat Session Model
+
+struct ChatSession: Codable, Identifiable {
+    let id: UUID
+    var title: String
+    var messages: [SavedChatMessage]
+    var createdAt: Date
+    var updatedAt: Date
+    
+    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date()) {
+        self.id = id
+        self.title = title
+        self.messages = messages
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+    
+    /// 从第一条用户消息生成标题
+    mutating func generateTitle() {
+        if let firstUserMessage = messages.first(where: { $0.role == "user" }) {
+            let content = firstUserMessage.content
+            title = String(content.prefix(20)) + (content.count > 20 ? "..." : "")
+        } else {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "MM-dd HH:mm"
+            title = "新对话 " + formatter.string(from: createdAt)
+        }
+    }
+}
+
+// MARK: - Saved Message Model
+
+struct SavedChatMessage: Codable {
+    let id: UUID
+    let role: String
+    let content: String
+    let timestamp: Date
+    let sceneType: String?
+    
+    init(from message: ChatMessage) {
+        self.id = message.id
+        self.role = message.role.rawValue
+        self.content = message.content
+        self.timestamp = message.timestamp
+        self.sceneType = message.sceneType?.rawValue
+    }
+    
+    func toChatMessage() -> ChatMessage {
+        ChatMessage(
+            id: id,
+            role: ChatMessageRole(rawValue: role) ?? .user,
+            content: content,
+            timestamp: timestamp,
+            status: .sent,
+            sceneType: sceneType.flatMap { ChatSceneType(rawValue: $0) }
+        )
+    }
+}
+
 @MainActor
 class AIChatViewModel: ObservableObject {
     
@@ -20,6 +79,8 @@ class AIChatViewModel: ObservableObject {
     @Published var usageInfo: AIUsageInfo?
     @Published var showUpgradePrompt: Bool = false
     @Published var errorMessage: String?
+    @Published var chatSessions: [ChatSession] = []
+    @Published var currentSessionId: UUID?
     
     // MARK: - Dependencies
     
@@ -30,14 +91,20 @@ class AIChatViewModel: ObservableObject {
     // MARK: - Constants
     
     private let freeMonthlyLimit = 5
-    private let messagesStorageKey = "ai_chat_messages"
+    private let sessionsStorageKey = "ai_chat_sessions"
+    private let currentSessionKey = "ai_chat_current_session"
     private let usageCountKey = "ai_chat_usage_count"
     private let usageMonthKey = "ai_chat_usage_month"
+    private let maxSessions = 20 // 最多保存 20 个会话
     
     // MARK: - Computed Properties
     
     var isPro: Bool {
-        dataManager?.isSubscriptionActive ?? false
+        // 优先使用 StoreKitManager 的直接检查，更可靠
+        if let storeKit = dataManager?.storeKitManager {
+            return storeKit.hasAnyProSubscription
+        }
+        return dataManager?.isSubscriptionActive ?? false
     }
     
     var remainingCalls: Int {
@@ -82,7 +149,8 @@ class AIChatViewModel: ObservableObject {
     init(dataManager: DataManager? = nil) {
         self.dataManager = dataManager
         
-        loadMessages()
+        loadSessions()
+        loadCurrentSession()
         
         // Add welcome message if empty
         if messages.isEmpty {
@@ -93,8 +161,7 @@ class AIChatViewModel: ObservableObject {
         isLoading = false
         currentTask = nil
         
-        print("🤖 AIChatViewModel initialized - DEBUG MODE CHECK")
-        print("🤖 isLoading: \(isLoading), canSendMessage will be: \(!inputText.isEmpty && !isLoading)")
+        print("🤖 AIChatViewModel initialized - Sessions: \(chatSessions.count), Current: \(currentSessionId?.uuidString.prefix(8) ?? "none")")
     }
     
     func setDataManager(_ dataManager: DataManager) {
@@ -229,10 +296,61 @@ class AIChatViewModel: ObservableObject {
         sendMessage()
     }
     
-    /// Clear all messages
+    /// Clear all messages and start new session
     func clearMessages() {
+        // 保存当前会话到历史（如果有内容）
+        saveCurrentSessionToHistory()
+        
+        // 创建新会话
+        startNewSession()
+    }
+    
+    /// Start a new chat session
+    func startNewSession() {
+        // 保存当前会话
+        saveCurrentSessionToHistory()
+        
+        // 创建新会话
+        let newSession = ChatSession()
+        currentSessionId = newSession.id
         messages = [.welcomeMessage()]
-        saveMessages()
+        
+        // 保存当前会话 ID
+        UserDefaults.standard.set(newSession.id.uuidString, forKey: currentSessionKey)
+    }
+    
+    /// Load a specific session from history
+    func loadSession(_ session: ChatSession) {
+        // 保存当前会话
+        saveCurrentSessionToHistory()
+        
+        // 加载选中的会话
+        currentSessionId = session.id
+        messages = session.messages.map { $0.toChatMessage() }
+        
+        // 如果消息为空，添加欢迎消息
+        if messages.isEmpty {
+            messages.append(.welcomeMessage())
+        }
+        
+        // 保存当前会话 ID
+        UserDefaults.standard.set(session.id.uuidString, forKey: currentSessionKey)
+    }
+    
+    /// Delete a session from history
+    func deleteSession(_ session: ChatSession) {
+        chatSessions.removeAll { $0.id == session.id }
+        saveSessions()
+        
+        // 如果删除的是当前会话，创建新会话
+        if session.id == currentSessionId {
+            startNewSession()
+        }
+    }
+    
+    /// Get sorted sessions (most recent first)
+    var sortedSessions: [ChatSession] {
+        chatSessions.sorted { $0.updatedAt > $1.updatedAt }
     }
     
     /// Fetch usage info from server
@@ -352,56 +470,76 @@ class AIChatViewModel: ObservableObject {
     
     // MARK: - Persistence
     
-    private func loadMessages() {
-        guard let data = UserDefaults.standard.data(forKey: messagesStorageKey),
-              let savedMessages = try? JSONDecoder().decode([SavedChatMessage].self, from: data) else {
+    private func loadSessions() {
+        guard let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+              let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) else {
             return
         }
+        chatSessions = sessions
+    }
+    
+    private func saveSessions() {
+        // 限制会话数量
+        let sessionsToSave = Array(chatSessions.prefix(maxSessions))
         
-        messages = savedMessages.map { saved in
-            ChatMessage(
-                id: saved.id,
-                role: ChatMessageRole(rawValue: saved.role) ?? .user,
-                content: saved.content,
-                timestamp: saved.timestamp,
-                status: .sent,
-                sceneType: saved.sceneType.flatMap { ChatSceneType(rawValue: $0) }
-            )
+        if let data = try? JSONEncoder().encode(sessionsToSave) {
+            UserDefaults.standard.set(data, forKey: sessionsStorageKey)
         }
     }
     
-    private func saveMessages() {
+    private func loadCurrentSession() {
+        // 尝试加载上次的会话
+        if let sessionIdString = UserDefaults.standard.string(forKey: currentSessionKey),
+           let sessionId = UUID(uuidString: sessionIdString),
+           let session = chatSessions.first(where: { $0.id == sessionId }) {
+            currentSessionId = sessionId
+            messages = session.messages.map { $0.toChatMessage() }
+        } else {
+            // 创建新会话
+            let newSession = ChatSession()
+            currentSessionId = newSession.id
+            messages = []
+        }
+    }
+    
+    private func saveCurrentSessionToHistory() {
+        guard let sessionId = currentSessionId else { return }
+        
+        // 只保存有实际内容的会话（排除只有欢迎消息的情况）
+        let userMessages = messages.filter { $0.role == .user && $0.status == .sent }
+        guard !userMessages.isEmpty else { return }
+        
         let savedMessages = messages
             .filter { $0.status == .sent }
-            .suffix(50) // Keep last 50 messages
             .map { SavedChatMessage(from: $0) }
         
-        if let data = try? JSONEncoder().encode(savedMessages) {
-            UserDefaults.standard.set(data, forKey: messagesStorageKey)
+        if let existingIndex = chatSessions.firstIndex(where: { $0.id == sessionId }) {
+            // 更新现有会话
+            chatSessions[existingIndex].messages = savedMessages
+            chatSessions[existingIndex].updatedAt = Date()
+            chatSessions[existingIndex].generateTitle()
+        } else {
+            // 创建新会话
+            var newSession = ChatSession(
+                id: sessionId,
+                messages: savedMessages,
+                createdAt: messages.first?.timestamp ?? Date(),
+                updatedAt: Date()
+            )
+            newSession.generateTitle()
+            chatSessions.insert(newSession, at: 0)
         }
+        
+        saveSessions()
+    }
+    
+    func saveMessages() {
+        saveCurrentSessionToHistory()
     }
     
     private func currentMonthString() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM"
         return formatter.string(from: Date())
-    }
-}
-
-// MARK: - Saved Message Model
-
-private struct SavedChatMessage: Codable {
-    let id: UUID
-    let role: String
-    let content: String
-    let timestamp: Date
-    let sceneType: String?
-    
-    init(from message: ChatMessage) {
-        self.id = message.id
-        self.role = message.role.rawValue
-        self.content = message.content
-        self.timestamp = message.timestamp
-        self.sceneType = message.sceneType?.rawValue
     }
 }
