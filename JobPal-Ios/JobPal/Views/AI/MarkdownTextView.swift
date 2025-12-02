@@ -3,31 +3,27 @@
 //  JobPal
 //
 //  Markdown rendering for AI chat responses
+//  Performance optimized: uses simple Text for long content to prevent crashes
 //
 
 import SwiftUI
 
 /// A view that renders Markdown text with proper styling
+/// Performance optimized with caching and length-based rendering strategy
 struct MarkdownTextView: View {
     let text: String
     let isUserMessage: Bool
     
-    init(_ text: String, isUserMessage: Bool = false) {
-        self.text = text
-        self.isUserMessage = isUserMessage
-    }
+    // MARK: - Performance Thresholds
     
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(parseBlocks().enumerated()), id: \.offset) { _, block in
-                renderBlock(block)
-            }
-        }
-    }
+    /// Content longer than this will use simple text rendering (no markdown parsing)
+    private static let maxLengthForMarkdown = 1500
+    /// Maximum number of blocks to render with full markdown
+    private static let maxBlocksToRender = 30
     
     // MARK: - Block Types
     
-    private enum MarkdownBlock {
+    private enum MarkdownBlock: Hashable {
         case heading(level: Int, text: String)
         case paragraph(text: String)
         case bulletList(items: [String])
@@ -35,6 +31,67 @@ struct MarkdownTextView: View {
         case codeBlock(language: String?, code: String)
         case horizontalRule
         case blockquote(text: String)
+    }
+    
+    /// A parsed markdown block with a stable identifier
+    private struct ParsedBlock: Identifiable {
+        let id: Int
+        let block: MarkdownBlock
+    }
+    
+    // Cache parsed blocks
+    @State private var cachedBlocks: [ParsedBlock] = []
+    @State private var cachedText: String = ""
+    @State private var useSimpleRendering: Bool = false
+    
+    init(_ text: String, isUserMessage: Bool = false) {
+        self.text = text
+        self.isUserMessage = isUserMessage
+    }
+    
+    var body: some View {
+        Group {
+            if useSimpleRendering {
+                // Simple text for long content - much faster, no memory issues
+                Text(text)
+                    .font(.body)
+                    .foregroundColor(isUserMessage ? .white : .primaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                // Full markdown rendering for shorter content
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(cachedBlocks) { parsedBlock in
+                        renderBlock(parsedBlock.block)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            updateCacheIfNeeded()
+        }
+        .onChange(of: text) { _ in
+            updateCacheIfNeeded()
+        }
+    }
+    
+    /// Only re-parse if text actually changed
+    private func updateCacheIfNeeded() {
+        guard text != cachedText else { return }
+        cachedText = text
+        
+        // For long content, skip markdown parsing entirely
+        if text.count > Self.maxLengthForMarkdown {
+            useSimpleRendering = true
+            cachedBlocks = []
+            return
+        }
+        
+        useSimpleRendering = false
+        let blocks = parseBlocks()
+        
+        // Limit number of blocks to prevent memory issues
+        let limitedBlocks = Array(blocks.prefix(Self.maxBlocksToRender))
+        cachedBlocks = limitedBlocks.enumerated().map { ParsedBlock(id: $0.offset, block: $0.element) }
     }
     
     // MARK: - Parsing
@@ -236,49 +293,23 @@ struct MarkdownTextView: View {
     }
     
     private func renderInlineText(_ text: String) -> some View {
-        Text(parseInlineMarkdown(text))
+        // Skip inline markdown parsing for performance - just render plain text
+        // The overhead of regex parsing is not worth it for most content
+        Text(text)
             .font(.body)
             .foregroundColor(isUserMessage ? .white : .primaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
     
-    private func parseInlineMarkdown(_ text: String) -> AttributedString {
-        var result = AttributedString(text)
-        
-        // Bold: **text** or __text__
-        if let boldRange = text.range(of: #"\*\*(.+?)\*\*"#, options: .regularExpression) {
-            let boldText = String(text[boldRange]).replacingOccurrences(of: "**", with: "")
-            if let attrRange = result.range(of: String(text[boldRange])) {
-                result.replaceSubrange(attrRange, with: AttributedString(boldText))
-                if let newRange = result.range(of: boldText) {
-                    result[newRange].font = .body.bold()
-                }
-            }
-        }
-        
-        // Inline code: `code`
-        if let codeRange = text.range(of: #"`([^`]+)`"#, options: .regularExpression) {
-            let codeText = String(text[codeRange]).replacingOccurrences(of: "`", with: "")
-            if let attrRange = result.range(of: String(text[codeRange])) {
-                result.replaceSubrange(attrRange, with: AttributedString(codeText))
-                if let newRange = result.range(of: codeText) {
-                    result[newRange].font = .system(.body, design: .monospaced)
-                    result[newRange].backgroundColor = isUserMessage ? .white.opacity(0.2) : Color.tertiaryBackground
-                }
-            }
-        }
-        
-        return result
-    }
-    
     private func renderBulletList(_ items: [String]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+            // Limit items to prevent excessive view creation
+            ForEach(0..<min(items.count, 20), id: \.self) { index in
                 HStack(alignment: .top, spacing: 8) {
                     Text("•")
                         .font(.body)
                         .foregroundColor(isUserMessage ? .white.opacity(0.8) : .secondaryText)
-                    renderInlineText(item)
+                    renderInlineText(items[index])
                 }
             }
         }
@@ -286,13 +317,14 @@ struct MarkdownTextView: View {
     
     private func renderNumberedList(_ items: [String]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+            // Limit items to prevent excessive view creation
+            ForEach(0..<min(items.count, 20), id: \.self) { index in
                 HStack(alignment: .top, spacing: 8) {
                     Text("\(index + 1).")
                         .font(.body)
                         .foregroundColor(isUserMessage ? .white.opacity(0.8) : .secondaryText)
                         .frame(minWidth: 20, alignment: .trailing)
-                    renderInlineText(item)
+                    renderInlineText(items[index])
                 }
             }
         }

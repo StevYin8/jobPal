@@ -110,6 +110,7 @@ class AIChatViewModel: ObservableObject {
     private let usageMonthKey = "ai_chat_usage_month"
     private let personaStorageKey = "ai_selected_persona"
     private let maxSessions = 20 // 最多保存 20 个会话
+    private let maxMessagesPerSession = 50 // 每个会话最多保存 50 条消息，防止内存溢出
     
     // MARK: - Computed Properties
     
@@ -358,9 +359,10 @@ class AIChatViewModel: ObservableObject {
         // 保存当前会话
         saveCurrentSessionToHistory()
         
-        // 加载选中的会话
+        // 加载选中的会话，限制消息数量防止内存溢出
         currentSessionId = session.id
-        messages = session.messages.map { $0.toChatMessage() }
+        let loadedMessages = session.messages.suffix(maxMessagesPerSession).map { $0.toChatMessage() }
+        messages = Array(loadedMessages)
         
         // 切换到该会话使用的人格
         selectedPersona = session.personaType
@@ -528,22 +530,50 @@ class AIChatViewModel: ObservableObject {
         let characters = Array(content)
         let charCount = characters.count
         
-        // 对于长内容，使用更快的批量更新策略
+        // 对于超长内容（>1000字符），跳过动画直接显示
+        // 因为 MarkdownTextView 渲染复杂内容（表格、列表等）非常耗时
+        // 每次 UI 更新都会触发完整的 markdown 重新解析
+        if charCount > 1000 {
+            print("⚡ Long content (\(charCount) chars), skipping animation for better UX")
+            
+            if let index = messages.firstIndex(where: { $0.id == messageId }) {
+                messages[index].content = content
+                messages[index].status = .sent
+            }
+            
+            // Update usage
+            if !isPro {
+                localUsageCount = usageCount
+                usageInfo = AIUsageInfo(
+                    callsUsed: usageCount,
+                    callsLimit: freeMonthlyLimit,
+                    callsRemaining: max(0, freeMonthlyLimit - usageCount),
+                    isPro: false
+                )
+            }
+            
+            isLoading = false
+            print("✅ Content displayed immediately")
+            saveMessages()
+            return
+        }
+        
+        // 对于中等长度内容，使用更大批次减少 UI 更新次数
         let batchSize: Int
         let batchDelay: UInt64
         
         if charCount > 500 {
-            // 长内容：每 20 个字符更新一次，间隔 30ms
+            // 中长内容：每 50 个字符更新一次，间隔 25ms（约20次更新）
+            batchSize = 50
+            batchDelay = 25_000_000
+        } else if charCount > 200 {
+            // 中等内容：每 20 个字符更新一次，间隔 30ms
             batchSize = 20
             batchDelay = 30_000_000
-        } else if charCount > 200 {
-            // 中等内容：每 10 个字符更新一次，间隔 40ms
-            batchSize = 10
-            batchDelay = 40_000_000
         } else {
-            // 短内容：每 5 个字符更新一次，间隔 50ms
+            // 短内容：每 5 个字符更新一次，间隔 40ms
             batchSize = 5
-            batchDelay = 50_000_000
+            batchDelay = 40_000_000
         }
         
         print("⌨️ Starting typing animation: \(charCount) chars, batch: \(batchSize), delay: \(batchDelay / 1_000_000)ms")
@@ -632,7 +662,9 @@ class AIChatViewModel: ObservableObject {
            let sessionId = UUID(uuidString: sessionIdString),
            let session = chatSessions.first(where: { $0.id == sessionId }) {
             currentSessionId = sessionId
-            messages = session.messages.map { $0.toChatMessage() }
+            // 限制加载的消息数量，防止内存溢出
+            let loadedMessages = session.messages.suffix(maxMessagesPerSession).map { $0.toChatMessage() }
+            messages = Array(loadedMessages)
             // 恢复该会话使用的人格
             selectedPersona = session.personaType
         } else {
@@ -651,7 +683,8 @@ class AIChatViewModel: ObservableObject {
         guard !userMessages.isEmpty else { return }
         
         // 保存所有有内容的消息（包括正在流式输出的消息）
-        let savedMessages = messages
+        // 限制消息数量，只保留最近的消息，防止内存溢出
+        let filteredMessages = messages
             .filter { msg in
                 // 保存已发送的消息，以及有内容的流式消息
                 switch msg.status {
@@ -663,7 +696,13 @@ class AIChatViewModel: ObservableObject {
                     return false
                 }
             }
-            .map { SavedChatMessage(from: $0) }
+        
+        // 如果消息太多，只保留最新的消息
+        let limitedMessages = filteredMessages.count > maxMessagesPerSession
+            ? Array(filteredMessages.suffix(maxMessagesPerSession))
+            : filteredMessages
+        
+        let savedMessages = limitedMessages.map { SavedChatMessage(from: $0) }
         
         if let existingIndex = chatSessions.firstIndex(where: { $0.id == sessionId }) {
             // 更新现有会话

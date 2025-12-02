@@ -459,18 +459,16 @@ extension AIChatService {
         let defaultResume: JobContextSummary.ResumeInfo?
         if let resume = targetResume {
             print("📄 Found resume: \(resume.name), isDefault: \(resume.isDefault)")
-            var resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
+            let resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
             
-            // 限制简历内容长度，避免 token 过多导致响应慢
-            let maxResumeLength = 2000
-            if let content = resumeContent, content.count > maxResumeLength {
-                resumeContent = String(content.prefix(maxResumeLength)) + "...(已截断)"
-                print("📄 Resume content truncated to \(maxResumeLength) chars")
-            } else if let content = resumeContent {
-                print("📄 Resume content extracted: \(content.prefix(100))...")
+            // 不再截断简历内容，发送完整简历给后端
+            // 后端会根据需要进行智能处理（如摘要提取）
+            if let content = resumeContent {
+                print("✅ Extracted \(content.count) characters from PDF")
             } else {
                 print("⚠️ Failed to extract resume content")
             }
+            
             defaultResume = JobContextSummary.ResumeInfo(
                 name: resume.name,
                 lastUpdated: formatDate(resume.lastUpdated),

@@ -6,10 +6,11 @@
 //
 
 import SwiftUI
+import Combine
 
 struct AIChatView: View {
     @EnvironmentObject var dataManager: DataManager
-    @StateObject private var viewModel = AIChatViewModel()
+    @ObservedObject var viewModel: AIChatViewModel
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     @State private var showHelpAlert = false
     @State private var showSubscriptionView = false
@@ -21,6 +22,11 @@ struct AIChatView: View {
     @State private var showShareSheet = false
     @State private var showPersonaSelection = false
     @FocusState private var isInputFocused: Bool
+    
+    // Support both external and internal ViewModel initialization
+    init(viewModel: AIChatViewModel? = nil) {
+        self._viewModel = ObservedObject(wrappedValue: viewModel ?? AIChatViewModel())
+    }
     
     // MARK: - Current Theme
     private var currentTheme: AIThemeConfig {
@@ -297,7 +303,7 @@ struct AIChatView: View {
                     }
                     
                     ForEach(viewModel.messages) { message in
-                        ModernMessageBubble(
+                        MessageBubbleWrapper(
                             message: message,
                             onRetry: {
                                 viewModel.retryMessage(message.id)
@@ -310,15 +316,12 @@ struct AIChatView: View {
                             }
                         )
                         .id(message.id)
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .move(edge: .bottom)),
-                            removal: .opacity
-                        ))
                     }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
+            .scrollDismissesKeyboard(.interactively)
             .onChange(of: viewModel.messages.count) { _ in
                 withAnimation(.easeOut(duration: 0.3)) {
                     if let lastMessage = viewModel.messages.last {
@@ -949,13 +952,12 @@ struct ThemedInputField: View {
 
 struct ModernLoadingDots: View {
     @State private var animationPhase = 0
+    @State private var timerSubscription: AnyCancellable?
     @Environment(\.aiTheme) private var theme
-    
-    let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
     
     var body: some View {
         HStack(spacing: 5) {
-            ForEach(0..<3) { index in
+            ForEach(0..<3, id: \.self) { index in
                 Circle()
                     .fill(theme.primaryColor)
                     .frame(width: 7, height: 7)
@@ -963,10 +965,20 @@ struct ModernLoadingDots: View {
                     .opacity(animationPhase == index ? 1 : 0.4)
             }
         }
-        .onReceive(timer) { _ in
-            withAnimation(.easeInOut(duration: 0.25)) {
-                animationPhase = (animationPhase + 1) % 3
-            }
+        .onAppear {
+            // Start timer only when visible
+            timerSubscription = Timer.publish(every: 0.35, on: .main, in: .common)
+                .autoconnect()
+                .sink { _ in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        animationPhase = (animationPhase + 1) % 3
+                    }
+                }
+        }
+        .onDisappear {
+            // Stop timer when not visible to save resources
+            timerSubscription?.cancel()
+            timerSubscription = nil
         }
     }
 }
@@ -976,12 +988,11 @@ struct ModernLoadingDots: View {
 struct ThemedLoadingDots: View {
     let theme: AIThemeConfig
     @State private var animationPhase = 0
-    
-    let timer = Timer.publish(every: 0.35, on: .main, in: .common).autoconnect()
+    @State private var timerSubscription: AnyCancellable?
     
     var body: some View {
         HStack(spacing: 5) {
-            ForEach(0..<3) { index in
+            ForEach(0..<3, id: \.self) { index in
                 Circle()
                     .fill(theme.primaryColor)
                     .frame(width: 7, height: 7)
@@ -989,10 +1000,20 @@ struct ThemedLoadingDots: View {
                     .opacity(animationPhase == index ? 1 : 0.4)
             }
         }
-        .onReceive(timer) { _ in
-            withAnimation(.easeInOut(duration: 0.25)) {
-                animationPhase = (animationPhase + 1) % 3
-            }
+        .onAppear {
+            // Start timer only when visible
+            timerSubscription = Timer.publish(every: 0.35, on: .main, in: .common)
+                .autoconnect()
+                .sink { _ in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        animationPhase = (animationPhase + 1) % 3
+                    }
+                }
+        }
+        .onDisappear {
+            // Stop timer when not visible to save resources
+            timerSubscription?.cancel()
+            timerSubscription = nil
         }
     }
 }
@@ -1035,6 +1056,34 @@ struct MessageBubbleView: View {
     
     var body: some View {
         ModernMessageBubble(message: message, onRetry: onRetry)
+    }
+}
+
+// MARK: - Message Bubble Wrapper (Performance Optimized)
+
+/// A wrapper that uses Equatable to prevent unnecessary redraws
+/// This significantly improves scroll performance by only redrawing when message content actually changes
+struct MessageBubbleWrapper: View, Equatable {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    var onExportPDF: ((String) -> Void)?
+    var onSaveToResume: ((String) -> Void)?
+    
+    static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
+        // Only compare message properties that affect rendering
+        lhs.message.id == rhs.message.id &&
+        lhs.message.content == rhs.message.content &&
+        lhs.message.status == rhs.message.status &&
+        lhs.message.role == rhs.message.role
+    }
+    
+    var body: some View {
+        ModernMessageBubble(
+            message: message,
+            onRetry: onRetry,
+            onExportPDF: onExportPDF,
+            onSaveToResume: onSaveToResume
+        )
     }
 }
 
