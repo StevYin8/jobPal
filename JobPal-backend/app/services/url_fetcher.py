@@ -43,38 +43,76 @@ def detect_job_site(url: str) -> Optional[str]:
     return None
 
 
+def convert_boss_mobile_to_pc_url(mobile_url: str) -> str:
+    """尝试将 Boss直聘移动端 URL 转换为 PC 端 URL"""
+    # m.zhipin.com/mpa/html/weijd/weijd-job/xxx -> www.zhipin.com/job_detail/xxx.html
+    import re
+    # 提取 job ID（通常是 URL 最后一部分）
+    match = re.search(r'/weijd-job/([^?]+)', mobile_url)
+    if match:
+        job_id = match.group(1)
+        return f"https://www.zhipin.com/job_detail/{job_id}.html"
+    return None
+
+
 async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
     """
     Fetch JD content from Boss直聘.
     
     Boss直聘的移动端页面使用 JavaScript 渲染，需要特殊处理。
     尝试多种方式获取内容：
-    1. 直接请求移动端页面
-    2. 尝试转换为 PC 端 URL
+    1. 尝试转换为 PC 端 URL 并请求
+    2. 直接请求移动端页面
     3. 从页面中提取 JSON 数据
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        "Referer": "https://www.zhipin.com/",
-    }
+    urls_to_try = [url]
     
-    try:
-        async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
-            response = await client.get(url, headers=headers)
-            response.raise_for_status()
-            html_content = response.text
+    # 尝试转换为 PC 端 URL
+    pc_url = convert_boss_mobile_to_pc_url(url)
+    if pc_url:
+        urls_to_try.insert(0, pc_url)  # 优先尝试 PC 端
+        logger.info(f"转换为 PC 端 URL: {pc_url}")
+    
+    # 不同的 User-Agent 配置
+    user_agents = [
+        # PC Chrome
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        # Mobile Safari
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+    ]
+    
+    html_content = None
+    last_error = None
+    
+    for try_url in urls_to_try:
+        for ua in user_agents:
+            headers = {
+                "User-Agent": ua,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+                "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+                "Referer": "https://www.zhipin.com/",
+                "Cache-Control": "no-cache",
+            }
             
-    except httpx.TimeoutException:
-        logger.error(f"Timeout fetching Boss直聘 URL: {url}")
-        raise URLFetchError("请求超时，Boss直聘页面加载较慢，请稍后重试或直接粘贴JD文本", url)
-    except httpx.HTTPStatusError as e:
-        logger.error(f"HTTP error fetching Boss直聘 URL: {url}, status: {e.response.status_code}")
-        raise URLFetchError(f"无法访问Boss直聘页面 (HTTP {e.response.status_code})", url)
-    except Exception as e:
-        logger.error(f"Error fetching Boss直聘 URL: {url}, error: {str(e)}")
-        raise URLFetchError(f"获取Boss直聘页面失败: {str(e)}", url)
+            try:
+                async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
+                    response = await client.get(try_url, headers=headers)
+                    response.raise_for_status()
+                    html_content = response.text
+                    logger.info(f"成功获取页面: {try_url}, 长度: {len(html_content)}")
+                    break
+            except Exception as e:
+                last_error = e
+                logger.debug(f"尝试 {try_url} 失败: {str(e)}")
+                continue
+        
+        if html_content:
+            break
+    
+    if not html_content:
+        if last_error:
+            raise URLFetchError(f"获取Boss直聘页面失败: {str(last_error)}", url)
+        raise URLFetchError("无法获取Boss直聘页面", url)
     
     # 尝试从页面中提取职位信息
     soup = BeautifulSoup(html_content, "lxml")
