@@ -45,6 +45,7 @@ struct AddInterviewView: View {
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
     @State private var showingAIParseSheet = false
+    @State private var isAIParsing = false  // 标记是否正在AI解析，避免自动更新endTime
     
     // 获取关联的职位
     private var job: Job? {
@@ -157,8 +158,10 @@ struct AddInterviewView: View {
         }
     }
     
-    // 在开始时间变化时更新结束时间
+    // 在开始时间变化时更新结束时间（仅在手动修改时触发，AI解析时不触发）
     private func updateEndTime() {
+        // AI解析时不自动更新结束时间
+        guard !isAIParsing else { return }
         // 结束时间为开始时间后1小时
         endTime = startTime.addingTimeInterval(3600)
     }
@@ -442,7 +445,12 @@ struct AddInterviewView: View {
                     .environmentObject(dataManager)
             }
         }
-        .sheet(isPresented: $showingAIParseSheet) {
+        .sheet(isPresented: $showingAIParseSheet, onDismiss: {
+            // AI解析完成后重置标志
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isAIParsing = false
+            }
+        }) {
             AIParseForAddInterviewView(
                 job: job,
                 selectedDate: $selectedDate,
@@ -454,6 +462,9 @@ struct AddInterviewView: View {
                 onlineUrl: $onlineUrl,
                 offlineAddress: $offlineAddress
             )
+            .onAppear {
+                isAIParsing = true
+            }
         }
         .refreshOnLanguageChange()
     }
