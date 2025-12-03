@@ -2,6 +2,12 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
+/// 输入模式枚举
+enum AIParseInputMode: String, CaseIterable {
+    case text = "文字"
+    case image = "图片"
+}
+
 /// 用于 AddJobView 的 AI 解析视图
 /// 解析完成后直接填充到表单字段
 struct AIParseForAddJobView: View {
@@ -18,11 +24,14 @@ struct AIParseForAddJobView: View {
     
     @State private var jdText = ""
     @State private var isProcessing = false  // 防重复点击
+    @State private var inputMode: AIParseInputMode = .text
     
-    // 图片选择相关
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    // 图片选择相关 - 支持多选
+    @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var selectedImages: [UIImage] = []
     @State private var isExtractingText = false
+    
+    private let maxImageCount = 5
     
     /// 检测输入是否为 URL
     private var isInputURL: Bool {
@@ -31,163 +40,55 @@ struct AIParseForAddJobView: View {
         return url.scheme == "http" || url.scheme == "https"
     }
     
+    /// 是否可以解析
+    private var canParse: Bool {
+        switch inputMode {
+        case .text:
+            return !jdText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .image:
+            return !selectedImages.isEmpty
+        }
+    }
+    
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // 输入区域
+                // 模式选择器
+                inputModeSelector
+                    .padding(.top, 16)
+                    .padding(.horizontal)
+                
+                // 内容区域
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        // 说明文字
-                        Text("粘贴职位描述（JD）文本或职位链接，AI 将自动提取信息并填充到表单")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal)
-                            .padding(.top)
-                        
-                        // 文本输入框
-                        ZStack(alignment: .topLeading) {
-                            if jdText.isEmpty {
-                                Text("粘贴职位链接或 JD 文本")
-                                    .foregroundColor(.gray.opacity(0.5))
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 16)
-                            }
-                            
-                            TextEditor(text: $jdText)
-                                .padding(12)
-                                .opacity(jdText.isEmpty ? 0.25 : 1)
+                        if inputMode == .text {
+                            textInputView
+                        } else {
+                            imageInputView
                         }
-                        .frame(minHeight: 250)
-                        .background(Color(.systemGray6))
-                        .cornerRadius(12)
-                        .padding(.horizontal)
-                        
-                        // 简洁提示
-                        if isInputURL {
-                            Label("检测到链接，将从网页获取信息", systemImage: "globe")
-                                .font(.caption)
-                                .foregroundColor(.blue)
-                                .padding(.horizontal)
-                        }
-                        
-                        // 图片上传区域
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("或上传职位截图")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            
-                            // 已选图片预览
-                            if !selectedImages.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 12) {
-                                        ForEach(selectedImages.indices, id: \.self) { index in
-                                            ZStack(alignment: .topTrailing) {
-                                                Image(uiImage: selectedImages[index])
-                                                    .resizable()
-                                                    .scaledToFill()
-                                                    .frame(width: 120, height: 160)
-                                                    .clipped()
-                                                    .cornerRadius(8)
-                                                
-                                                Button {
-                                                    selectedImages.remove(at: index)
-                                                } label: {
-                                                    Image(systemName: "xmark.circle.fill")
-                                                        .font(.title3)
-                                                        .foregroundColor(.white)
-                                                        .shadow(radius: 2)
-                                                }
-                                                .padding(4)
-                                            }
-                                        }
-                                        
-                                        // 添加更多图片按钮
-                                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                                            VStack {
-                                                Image(systemName: "plus")
-                                                    .font(.title2)
-                                                Text("添加")
-                                                    .font(.caption)
-                                            }
-                                            .foregroundColor(.secondary)
-                                            .frame(width: 80, height: 100)
-                                            .background(Color(.systemGray6))
-                                            .cornerRadius(8)
-                                        }
-                                    }
-                                }
-                                
-                                // OCR识别按钮
-                                Button {
-                                    Task { await extractTextFromImages() }
-                                } label: {
-                                    HStack {
-                                        if isExtractingText {
-                                            ProgressView()
-                                                .progressViewStyle(CircularProgressViewStyle())
-                                        } else {
-                                            Image(systemName: "text.viewfinder")
-                                        }
-                                        Text(isExtractingText ? "识别中..." : "识别图片文字")
-                                    }
-                                    .font(.subheadline)
-                                    .foregroundColor(.blue)
-                                }
-                                .disabled(isExtractingText)
-                                .padding(.top, 4)
-                            } else {
-                                // 上传图片按钮
-                                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                                    VStack(spacing: 12) {
-                                        Image(systemName: "photo.on.rectangle.angled")
-                                            .font(.system(size: 32))
-                                            .foregroundColor(.secondary)
-                                        Text("点击选择职位截图")
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                        Text("支持从招聘软件截图")
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 32)
-                                    .background(Color(.systemGray6))
-                                    .cornerRadius(12)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12)
-                                            .stroke(style: StrokeStyle(lineWidth: 1, dash: [5]))
-                                            .foregroundColor(.gray.opacity(0.5))
-                                    )
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
-                        .padding(.top, 8)
                     }
-                }
-                .onChange(of: selectedPhotoItem) { newValue in
-                    Task { await loadSelectedPhoto(newValue) }
+                    .padding(.top, 16)
                 }
                 
                 // 底部按钮
                 VStack(spacing: 12) {
                     Button(action: parseAndFill) {
                         HStack {
-                            if viewModel.isLoading {
+                            if viewModel.isLoading || isExtractingText {
                                 ProgressView()
                                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             } else {
                                 Image(systemName: "wand.and.stars")
                             }
-                            Text("智能解析并填充")
+                            Text(statusText)
                         }
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(jdText.isEmpty ? Color.gray : Color.accentColor)
+                        .background(canParse && !viewModel.isLoading && !isExtractingText ? Color.accentColor : Color.gray)
                         .foregroundColor(.white)
                         .cornerRadius(12)
                     }
-                    .disabled(jdText.isEmpty || viewModel.isLoading || isProcessing)
+                    .disabled(!canParse || viewModel.isLoading || isProcessing || isExtractingText)
                 }
                 .padding()
                 .background(Color(.systemBackground))
@@ -214,6 +115,182 @@ struct AIParseForAddJobView: View {
         }
     }
     
+    /// 状态文字
+    private var statusText: String {
+        if isExtractingText {
+            return "识别图片中..."
+        } else if viewModel.isLoading {
+            return "解析中..."
+        } else {
+            return "智能解析并填充"
+        }
+    }
+    
+    /// 模式选择器
+    private var inputModeSelector: some View {
+        HStack(spacing: 0) {
+            ForEach(AIParseInputMode.allCases, id: \.self) { mode in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        inputMode = mode
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: mode == .text ? "text.alignleft" : "photo")
+                        Text(mode.rawValue)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(inputMode == mode ? .white : .primary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(inputMode == mode ? Color.accentColor : Color.clear)
+                    )
+                }
+            }
+        }
+        .padding(4)
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
+    }
+    
+    /// 文字输入视图
+    private var textInputView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("粘贴职位描述或链接，AI 将自动提取信息")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .padding(.horizontal)
+            
+            // 文本输入框
+            ZStack(alignment: .topLeading) {
+                if jdText.isEmpty {
+                    Text("粘贴职位链接或 JD 文本...")
+                        .foregroundColor(.gray.opacity(0.5))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 16)
+                }
+                
+                TextEditor(text: $jdText)
+                    .padding(12)
+                    .opacity(jdText.isEmpty ? 0.25 : 1)
+            }
+            .frame(minHeight: 300)
+            .background(Color(.systemGray6))
+            .cornerRadius(12)
+            .padding(.horizontal)
+            
+            // 链接提示
+            if isInputURL {
+                Label("检测到链接，将从网页获取信息", systemImage: "globe")
+                    .font(.caption)
+                    .foregroundColor(.blue)
+                    .padding(.horizontal)
+            }
+        }
+    }
+    
+    /// 图片输入视图
+    private var imageInputView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("上传职位截图，AI 自动识别并提取信息")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                Spacer()
+                Text("\(selectedImages.count)/\(maxImageCount)")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal)
+            
+            // 图片选择区域
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    // 已选图片
+                    ForEach(selectedImages.indices, id: \.self) { index in
+                        ZStack(alignment: .topTrailing) {
+                            // 序号标签
+                            ZStack(alignment: .topLeading) {
+                                Image(uiImage: selectedImages[index])
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 140, height: 180)
+                                    .clipped()
+                                    .cornerRadius(12)
+                                
+                                // 序号
+                                Text("\(index + 1)")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Color.accentColor)
+                                    .clipShape(Circle())
+                                    .offset(x: 8, y: 8)
+                            }
+                            
+                            // 删除按钮
+                            Button {
+                                withAnimation {
+                                    selectedImages.remove(at: index)
+                                }
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.title2)
+                                    .foregroundColor(.white)
+                                    .shadow(color: .black.opacity(0.3), radius: 2)
+                            }
+                            .offset(x: -8, y: 8)
+                        }
+                    }
+                    
+                    // 添加图片按钮
+                    if selectedImages.count < maxImageCount {
+                        PhotosPicker(
+                            selection: $selectedPhotoItems,
+                            maxSelectionCount: maxImageCount - selectedImages.count,
+                            matching: .images
+                        ) {
+                            VStack(spacing: 8) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 32, weight: .light))
+                                Text("添加")
+                                    .font(.subheadline)
+                            }
+                            .foregroundColor(.secondary)
+                            .frame(width: 140, height: 180)
+                            .background(Color(.systemGray6))
+                            .cornerRadius(12)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(style: StrokeStyle(lineWidth: 1, dash: [5]))
+                                    .foregroundColor(.gray.opacity(0.5))
+                            )
+                        }
+                        .onChange(of: selectedPhotoItems) { newItems in
+                            Task { await loadSelectedPhotos(newItems) }
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+            
+            // 提示文字
+            if selectedImages.isEmpty {
+                Text("支持从招聘软件截图，最多可上传 \(maxImageCount) 张")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .padding(.horizontal)
+            } else {
+                Text("点击图片右上角 × 可删除")
+                    .font(.caption)
+                    .foregroundColor(.gray)
+                    .padding(.horizontal)
+            }
+        }
+    }
+    
     private func parseAndFill() {
         // 防止重复点击
         guard !isProcessing else { return }
@@ -222,12 +299,27 @@ struct AIParseForAddJobView: View {
         Task {
             defer { isProcessing = false }
             
-            // 根据输入类型选择解析方式
-            if isInputURL {
-                let url = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
-                await viewModel.parseJDFromURL(url: url)
-            } else {
-                await viewModel.parseJD(jdText: jdText)
+            // 根据输入模式选择解析方式
+            switch inputMode {
+            case .text:
+                if isInputURL {
+                    let url = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    await viewModel.parseJDFromURL(url: url)
+                } else {
+                    await viewModel.parseJD(jdText: jdText)
+                }
+                
+            case .image:
+                // 先提取图片文字，再解析
+                let extractedText = await extractTextFromImages()
+                guard !extractedText.isEmpty else {
+                    await MainActor.run {
+                        viewModel.errorMessage = "未能从图片中识别到文字"
+                        viewModel.showError = true
+                    }
+                    return
+                }
+                await viewModel.parseJD(jdText: extractedText)
             }
             
             if let parsed = viewModel.parsedJD {
@@ -250,7 +342,7 @@ struct AIParseForAddJobView: View {
                 // 填充职位链接
                 if let sourceUrl = parsed.sourceUrl, !sourceUrl.isEmpty {
                     jobUrl = sourceUrl
-                } else if isInputURL {
+                } else if isInputURL && inputMode == .text {
                     // 如果是 URL 输入但解析结果没有 source_url，使用输入的 URL
                     jobUrl = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
@@ -261,26 +353,34 @@ struct AIParseForAddJobView: View {
         }
     }
     
-    /// 加载选中的图片
-    private func loadSelectedPhoto(_ item: PhotosPickerItem?) async {
-        guard let item = item else { return }
+    /// 加载选中的多张图片
+    private func loadSelectedPhotos(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
         
-        do {
-            if let data = try await item.loadTransferable(type: Data.self),
-               let image = UIImage(data: data) {
-                await MainActor.run {
-                    selectedImages.append(image)
-                    selectedPhotoItem = nil
+        for item in items {
+            do {
+                if let data = try await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    await MainActor.run {
+                        if selectedImages.count < maxImageCount {
+                            selectedImages.append(image)
+                        }
+                    }
                 }
+            } catch {
+                print("⚠️ 加载图片失败: \(error)")
             }
-        } catch {
-            print("⚠️ 加载图片失败: \(error)")
+        }
+        
+        // 清空选择器
+        await MainActor.run {
+            selectedPhotoItems = []
         }
     }
     
-    /// 使用 Vision OCR 从图片提取文字
-    private func extractTextFromImages() async {
-        guard !selectedImages.isEmpty else { return }
+    /// 使用 Vision OCR 从图片提取文字，返回合并后的文本
+    private func extractTextFromImages() async -> String {
+        guard !selectedImages.isEmpty else { return "" }
         
         await MainActor.run { isExtractingText = true }
         
@@ -292,19 +392,9 @@ struct AIParseForAddJobView: View {
             }
         }
         
-        await MainActor.run {
-            isExtractingText = false
-            
-            if !extractedTexts.isEmpty {
-                let combinedText = extractedTexts.joined(separator: "\n\n")
-                // 将识别的文字填充到输入框
-                if jdText.isEmpty {
-                    jdText = combinedText
-                } else {
-                    jdText += "\n\n" + combinedText
-                }
-            }
-        }
+        await MainActor.run { isExtractingText = false }
+        
+        return extractedTexts.joined(separator: "\n\n")
     }
 }
 
