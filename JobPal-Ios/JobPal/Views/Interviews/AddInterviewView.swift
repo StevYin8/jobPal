@@ -439,8 +439,17 @@ struct AddInterviewView: View {
             }
         }
         .sheet(isPresented: $showingAIParseSheet) {
-            InterviewParseView(job: job)
-                .environmentObject(dataManager)
+            AIParseForAddInterviewView(
+                job: job,
+                selectedDate: $selectedDate,
+                startTime: $startTime,
+                endTime: $endTime,
+                interviewType: $interviewType,
+                notes: $notes,
+                interviewForm: $interviewForm,
+                onlineUrl: $onlineUrl,
+                offlineAddress: $offlineAddress
+            )
         }
         .refreshOnLanguageChange()
     }
