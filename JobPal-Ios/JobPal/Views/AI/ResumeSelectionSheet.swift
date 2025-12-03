@@ -22,6 +22,37 @@ struct ResumeSelectionSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                // AI分析标题区域
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 18))
+                            .foregroundColor(.white)
+                            .frame(width: 32, height: 32)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .cornerRadius(8)
+                        
+                        Text("AI分析岗位匹配度")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(.primaryText)
+                    }
+                    
+                    Text("AI将分析您的简历与该岗位的匹配程度，并给出优化建议")
+                        .font(.caption)
+                        .foregroundColor(.secondaryText)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .padding(.horizontal)
+                .background(Color.tertiaryBackground)
+                
                 // Job info header
                 jobInfoHeader
                     .padding()
@@ -155,13 +186,29 @@ struct ResumeSelectionSheet: View {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                 } else {
-                    Image(systemName: "sparkles")
+                    Image(systemName: "wand.and.stars")
                 }
                 Text("开始 AI 分析")
             }
             .frame(maxWidth: .infinity)
             .padding()
-            .background(canAnalyze ? Color.primaryAccent : Color.gray)
+            .background(
+                Group {
+                    if canAnalyze {
+                        LinearGradient(
+                            colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    } else {
+                        LinearGradient(
+                            colors: [Color.gray, Color.gray],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    }
+                }
+            )
             .foregroundColor(.white)
             .cornerRadius(12)
         }

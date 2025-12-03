@@ -314,11 +314,33 @@ class AIService:
         lang_text = "中文" if output_language == 'zh' else "英文"
         user_prompt += f"\n\n请用{lang_text}输出解析结果。"
         
+        # Log AI request
+        print("=" * 60)
+        print("[AIService] 发送面试解析请求到AI模型")
+        print(f"[AIService] System Prompt:\n{INTERVIEW_PARSE_PROMPT[:500]}...")
+        print(f"[AIService] User Prompt:\n{user_prompt}")
+        print("=" * 60)
+        
         response_text, usage = self._call_model(
             system_prompt=INTERVIEW_PARSE_PROMPT,
             user_prompt=user_prompt,
             temperature=0.3
         )
         
+        # Log AI response
+        print("=" * 60)
+        print("[AIService] 收到AI模型响应")
+        print(f"[AIService] Raw Response:\n{response_text}")
+        print(f"[AIService] Token Usage: {usage}")
+        print("=" * 60)
+        
         result = self._parse_json_response(response_text)
+        
+        # Log parsed result
+        print("=" * 60)
+        print("[AIService] 解析后的JSON结果")
+        for key, value in result.items():
+            print(f"[AIService]   {key}: {value}")
+        print("=" * 60)
+        
         return result, usage

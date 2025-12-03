@@ -408,12 +408,18 @@ struct JobDetailView: View {
                 
                 // 简历匹配分析按钮
                 Button(action: { showingResumeSelectionForMatch = true }) {
-                    Image(systemName: "chart.bar.doc.horizontal")
-                        .font(.system(size: 20))
-                        .foregroundColor(Color(hex: "0088FF"))
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 18))
+                        .foregroundColor(.white)
                         .frame(width: 40, height: 40)
-                        .background(Color(hex: "0088FF").opacity(0.1))
-                        .cornerRadius(8)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .cornerRadius(10)
                 }
             }
             
