@@ -88,19 +88,25 @@ async def fetch_with_playwright(url: str, timeout: float = 15.0) -> Optional[str
             # 使用 Chromium 浏览器
             browser = await p.chromium.launch(
                 headless=True,
-                args=['--no-sandbox', '--disable-setuid-sandbox']
+                args=['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
             )
+            # 使用 PC 端 UA，避免移动端跳转
             context = await browser.new_context(
-                user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
-                viewport={"width": 390, "height": 844}
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                viewport={"width": 1280, "height": 800}
             )
             page = await context.new_page()
             
-            # 访问页面
-            await page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
+            try:
+                # 访问页面，使用 load 而不是 networkidle，避免跳转问题
+                await page.goto(url, wait_until="load", timeout=timeout * 1000)
+            except Exception as nav_error:
+                # 如果导航失败，尝试等待一下再获取内容
+                logger.warning(f"Playwright 导航警告: {str(nav_error)}")
+                await page.wait_for_timeout(3000)
             
-            # 等待内容加载 - 增加等待时间
-            await page.wait_for_timeout(5000)  # 等待 5 秒让 JS 执行完
+            # 等待页面稳定
+            await page.wait_for_timeout(3000)
             
             # 获取页面内容
             html_content = await page.content()
@@ -298,8 +304,10 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
         return "\n".join(job_info_parts)
     
     # 方法4: 使用 Playwright 渲染动态页面
-    logger.info(f"普通抓取未提取到内容，尝试使用 Playwright: {url}")
-    playwright_html = await fetch_with_playwright(url, timeout=20.0)
+    # 优先使用 PC 端 URL，避免移动端跳转问题
+    playwright_url = pc_url if pc_url else url
+    logger.info(f"普通抓取未提取到内容，尝试使用 Playwright: {playwright_url}")
+    playwright_html = await fetch_with_playwright(playwright_url, timeout=20.0)
     
     if playwright_html:
         soup = BeautifulSoup(playwright_html, "lxml")
