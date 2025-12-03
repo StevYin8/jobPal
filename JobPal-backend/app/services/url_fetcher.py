@@ -85,30 +85,51 @@ async def fetch_with_playwright(url: str, timeout: float = 15.0) -> Optional[str
     
     try:
         async with async_playwright() as p:
-            # 使用 Chromium 浏览器
+            # 使用 Chromium 浏览器，添加反检测参数
             browser = await p.chromium.launch(
                 headless=True,
-                args=['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+                args=[
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--disable-blink-features=AutomationControlled',
+                    '--disable-infobars',
+                ]
             )
-            # 使用 PC 端 UA，避免移动端跳转
+            # 使用 PC 端 UA
             context = await browser.new_context(
                 user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                viewport={"width": 1280, "height": 800}
+                viewport={"width": 1280, "height": 800},
+                java_script_enabled=True,
+                locale="zh-CN",
             )
+            
             page = await context.new_page()
             
+            # 注入 JS 来隐藏 webdriver 特征
+            await page.add_init_script("""
+                Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+                Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
+                Object.defineProperty(navigator, 'languages', { get: () => ['zh-CN', 'zh', 'en'] });
+                window.chrome = { runtime: {} };
+            """)
+            
             # 访问页面
-            response = await page.goto(url, wait_until="commit", timeout=timeout * 1000)
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
             logger.info(f"Playwright 页面响应: status={response.status if response else 'None'}")
             
-            # 等待页面稳定，多等几秒让 JS 执行
-            await page.wait_for_timeout(5000)
+            # 等待页面加载完成
+            await page.wait_for_load_state("networkidle", timeout=10000)
             
-            # 尝试等待特定元素出现（Boss直聘的职位描述）
+            # 额外等待让 JS 执行
+            await page.wait_for_timeout(3000)
+            
+            # 尝试等待特定元素出现
             try:
-                await page.wait_for_selector(".job-sec-text, .job-detail, .text", timeout=5000)
+                await page.wait_for_selector(".job-sec-text, .job-detail, .text, .job-desc", timeout=5000)
+                logger.info("Playwright 检测到职位描述元素")
             except:
-                pass  # 元素可能不存在，继续
+                logger.warning("Playwright 未检测到职位描述元素")
             
             # 获取页面内容
             html_content = await page.content()
