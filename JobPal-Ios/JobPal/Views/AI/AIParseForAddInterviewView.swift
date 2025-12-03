@@ -432,18 +432,34 @@ struct AIParseForAddInterviewView: View {
     private func parseDateTime(_ dateTimeStr: String) -> Date? {
         print("parseDateTime 输入: \(dateTimeStr)")
         
-        // 1. 首先尝试 ISO 8601 格式（AI 返回的格式）
+        // 1. 首先尝试 ISO 8601 格式（AI 返回的格式如 2025-01-05T15:45:00+08:00）
         let iso8601Formatter = ISO8601DateFormatter()
-        iso8601Formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        
+        // 尝试带冒号时区格式 (+08:00)
+        iso8601Formatter.formatOptions = [.withInternetDateTime, .withColonSeparatorInTimeZone]
         if let date = iso8601Formatter.date(from: dateTimeStr) {
-            print("ISO8601 解析成功: \(date)")
+            print("ISO8601 (带冒号时区) 解析成功: \(date)")
             return date
         }
         
-        // 尝试不带毫秒的 ISO 8601
+        // 尝试带毫秒和冒号时区格式
+        iso8601Formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds, .withColonSeparatorInTimeZone]
+        if let date = iso8601Formatter.date(from: dateTimeStr) {
+            print("ISO8601 (带毫秒+冒号时区) 解析成功: \(date)")
+            return date
+        }
+        
+        // 尝试不带冒号的时区格式 (+0800)
         iso8601Formatter.formatOptions = [.withInternetDateTime]
         if let date = iso8601Formatter.date(from: dateTimeStr) {
-            print("ISO8601 (无毫秒) 解析成功: \(date)")
+            print("ISO8601 (不带冒号时区) 解析成功: \(date)")
+            return date
+        }
+        
+        // 尝试带毫秒不带冒号时区格式
+        iso8601Formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso8601Formatter.date(from: dateTimeStr) {
+            print("ISO8601 (带毫秒) 解析成功: \(date)")
             return date
         }
         
