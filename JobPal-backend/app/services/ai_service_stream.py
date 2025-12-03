@@ -164,13 +164,13 @@ class AIStreamService:
         output_language: str = "zh"
     ) -> Generator[dict, None, None]:
         """Stream interview info parsing."""
-        # 记录输入日志
-        logger.info("=" * 50)
-        logger.info("[Interview Parse] 开始解析面试通知")
-        logger.info(f"[Interview Parse] 原始文本:\n{raw_text}")
-        logger.info(f"[Interview Parse] 相关职位: {related_job_title}")
-        logger.info(f"[Interview Parse] 相关公司: {related_company_name}")
-        logger.info("=" * 50)
+        # 记录输入日志（使用 print 确保输出）
+        print("=" * 60)
+        print("[Interview Parse] 开始解析面试通知")
+        print(f"[Interview Parse] 原始文本:\n{raw_text}")
+        print(f"[Interview Parse] 相关职位: {related_job_title}")
+        print(f"[Interview Parse] 相关公司: {related_company_name}")
+        print("=" * 60)
         
         user_prompt = f"""
 请解析以下面试通知信息：
@@ -193,8 +193,8 @@ class AIStreamService:
                 full_content += chunk["content"]
             if chunk.get("done"):
                 # 记录输出日志
-                logger.info("=" * 50)
-                logger.info("[Interview Parse] 解析完成")
-                logger.info(f"[Interview Parse] AI 输出:\n{full_content}")
-                logger.info("=" * 50)
+                print("=" * 60)
+                print("[Interview Parse] 解析完成")
+                print(f"[Interview Parse] AI 输出:\n{full_content}")
+                print("=" * 60)
             yield chunk

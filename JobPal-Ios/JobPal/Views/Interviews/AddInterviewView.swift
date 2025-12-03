@@ -618,38 +618,19 @@ struct DatePickerField: View {
     }
     
     var body: some View {
-        ZStack {
-            // 背景和显示内容
-            HStack(spacing: 12) {
-                // 日历图标容器
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.blue.opacity(0.1))
-                        .frame(width: 44, height: 44)
-                    
-                    Image(systemName: "calendar")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundColor(.blue)
-                }
+        HStack(spacing: 12) {
+            // 日历图标容器
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.blue.opacity(0.1))
+                    .frame(width: 44, height: 44)
                 
-                // 日期显示
-                Text(dateFormatter.string(from: date))
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.primary)
-                
-                Spacer()
-                
-                // 箭头指示
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.secondary)
+                Image(systemName: "calendar")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.blue)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color(UIColor.systemGray6).opacity(0.6))
-            .cornerRadius(14)
             
-            // 完全透明的日期选择器覆盖整个区域
+            // 日期显示 + 选择器
             DatePicker(
                 "",
                 selection: $date,
@@ -658,9 +639,13 @@ struct DatePickerField: View {
             .datePickerStyle(CompactDatePickerStyle())
             .labelsHidden()
             .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
-            .opacity(0.02)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            
+            Spacer()
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(UIColor.systemGray6).opacity(0.6))
+        .cornerRadius(14)
     }
 }
 
@@ -692,23 +677,12 @@ struct TimeField: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(.secondary)
             
-            // 时间显示区域
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(UIColor.systemGray6).opacity(0.6))
-                    .frame(height: 52)
+            // 时间选择器
+            HStack {
+                Image(systemName: "clock")
+                    .font(.system(size: 14))
+                    .foregroundColor(.blue)
                 
-                HStack(spacing: 6) {
-                    Image(systemName: "clock")
-                        .font(.system(size: 14))
-                        .foregroundColor(.blue)
-                    
-                    Text(timeFormatter.string(from: time))
-                        .font(.system(size: 18, weight: .semibold, design: .rounded))
-                        .foregroundColor(.primary)
-                }
-                
-                // 隐藏的时间选择器
                 DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
                     .datePickerStyle(CompactDatePickerStyle())
                     .labelsHidden()
@@ -716,8 +690,11 @@ struct TimeField: View {
                     .onChange(of: time) { _ in
                         onChange?()
                     }
-                    .opacity(0.02)
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(UIColor.systemGray6).opacity(0.6))
+            .cornerRadius(12)
         }
         .frame(maxWidth: .infinity)
     }
