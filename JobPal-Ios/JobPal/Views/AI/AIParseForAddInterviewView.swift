@@ -460,7 +460,7 @@ struct AIParseForAddInterviewView: View {
         } else if lowercased.contains("现场") || lowercased.contains("onsite") || lowercased.contains("线下") {
             return InterviewType.onsite.rawValue
         } else if lowercased.contains("能力") || lowercased.contains("测试") || lowercased.contains("笔试") {
-            return InterviewType.assessment.rawValue
+            return InterviewType.ability.rawValue
         } else if lowercased.contains("文化") || lowercased.contains("hr") {
             return InterviewType.culture.rawValue
         }
