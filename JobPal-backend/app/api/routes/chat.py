@@ -16,6 +16,7 @@ from app.services.rate_limiter import RateLimiter, RateLimitExceeded
 from app.schemas.common import ErrorCode
 from app.schemas.chat import ChatRequest
 from app.config import get_settings
+from app.services.url_fetcher import fetch_jd_from_url, detect_job_site, URLFetchError
 
 import dashscope
 from dashscope import Generation
@@ -131,7 +132,17 @@ def create_sse_message(data: dict, event: str = "message") -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-def build_chat_messages(request: ChatRequest) -> list:
+def extract_job_urls(text: str) -> list:
+    """从文本中提取职位链接"""
+    full_urls = []
+    for match in re.finditer(r'https?://[^\s<>"\']+', text):
+        url = match.group(0)
+        if detect_job_site(url):
+            full_urls.append(url)
+    return full_urls
+
+
+async def build_chat_messages_async(request: ChatRequest) -> list:
     """Build message list for the AI model."""
     # Get system prompt with persona customization
     system_prompt = get_system_prompt_with_persona(request.persona_prompt)
@@ -165,11 +176,30 @@ def build_chat_messages(request: ChatRequest) -> list:
                 "content": msg.content
             })
     
-    # Add current user message with context
-    user_message = f"{context_intro}{scene_context}{request.message}"
+    # Check if user message contains job URLs and fetch content
+    user_message = request.message
+    job_urls = extract_job_urls(user_message)
+    
+    fetched_content = ""
+    if job_urls:
+        for url in job_urls[:1]:  # 只处理第一个链接
+            try:
+                logger.info(f"检测到职位链接，尝试抓取内容: {url}")
+                jd_content = await fetch_jd_from_url(url, timeout=10.0)
+                if jd_content and len(jd_content) > 50:
+                    fetched_content = f"\n\n【系统已为你抓取该链接的职位内容】\n{jd_content[:3000]}\n【链接内容结束】"
+                    logger.info(f"成功抓取职位内容，长度: {len(jd_content)}")
+            except URLFetchError as e:
+                logger.warning(f"抓取职位链接失败: {e.message}")
+                fetched_content = f"\n\n【系统提示】无法从该链接获取职位内容（{e.message}），请让用户直接粘贴 JD 文本。"
+            except Exception as e:
+                logger.error(f"抓取职位链接异常: {str(e)}")
+    
+    # Add current user message with context and fetched content
+    full_user_message = f"{context_intro}{scene_context}{user_message}{fetched_content}"
     messages.append({
         "role": "user",
-        "content": user_message
+        "content": full_user_message
     })
     
     return messages
@@ -352,8 +382,8 @@ async def stream_chat(
         user.is_pro = request.is_pro
         db.commit()
     
-    # Build messages for the model
-    messages = build_chat_messages(request)
+    # Build messages for the model (with URL content fetching)
+    messages = await build_chat_messages_async(request)
     
     return StreamingResponse(
         stream_with_rate_limit(user, db, request, messages),
