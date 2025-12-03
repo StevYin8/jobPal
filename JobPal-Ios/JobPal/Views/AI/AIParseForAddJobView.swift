@@ -165,7 +165,7 @@ struct AIParseForAddJobView: View {
                         .padding(.top, 8)
                     }
                 }
-                .onChange(of: selectedPhotoItem) { _, newValue in
+                .onChange(of: selectedPhotoItem) { newValue in
                     Task { await loadSelectedPhoto(newValue) }
                 }
                 
