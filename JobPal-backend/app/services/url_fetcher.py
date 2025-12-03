@@ -251,62 +251,21 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
     
     if playwright_html:
         soup = BeautifulSoup(playwright_html, "lxml")
-        job_info_parts = []
         
-        # 尝试从渲染后的页面提取信息
-        # Boss直聘移动端页面的常见类名
-        title_selectors = [
-            ("div", "job-title"), ("h1", "name"), ("div", "job-name"),
-            ("div", "title"), ("span", "job-name")
-        ]
-        for tag, cls in title_selectors:
-            elem = soup.find(tag, class_=cls)
-            if elem:
-                job_info_parts.append(f"职位名称: {elem.get_text(strip=True)}")
-                break
-        
-        company_selectors = [
-            ("div", "company-name"), ("a", "company-name"), ("div", "info-company"),
-            ("span", "company"), ("div", "company")
-        ]
-        for tag, cls in company_selectors:
-            elem = soup.find(tag, class_=cls)
-            if elem:
-                job_info_parts.append(f"公司名称: {elem.get_text(strip=True)}")
-                break
-        
-        salary_selectors = [("span", "salary"), ("div", "salary"), ("span", "red")]
-        for tag, cls in salary_selectors:
-            elem = soup.find(tag, class_=cls)
-            if elem:
-                job_info_parts.append(f"薪资: {elem.get_text(strip=True)}")
-                break
-        
-        # 尝试提取职位描述
-        desc_selectors = [
-            ("div", "job-detail"), ("div", "job-sec"), ("div", "text"),
-            ("div", "job-desc"), ("div", "detail-content")
-        ]
-        for tag, cls in desc_selectors:
-            elem = soup.find(tag, class_=cls)
-            if elem:
-                desc_text = elem.get_text(separator="\n", strip=True)
-                if len(desc_text) > 20:
-                    job_info_parts.append(f"\n职位描述:\n{desc_text}")
-                    break
-        
-        if job_info_parts:
-            logger.info(f"Playwright 成功提取到职位信息: {len(job_info_parts)} 个字段")
-            return "\n".join(job_info_parts)
-        
-        # 如果还是没有，提取页面主要文本
-        for element in soup(["script", "style", "nav", "header", "footer"]):
+        # 移除脚本、样式和不需要的元素
+        for element in soup(["script", "style", "nav", "footer", "header"]):
             element.decompose()
+        
+        # 直接提取并返回清理后的页面文本，让 AI 来解析
+        # 这比手动正则匹配更可靠
         text = soup.get_text(separator="\n", strip=True)
         text = re.sub(r'\n{3,}', '\n\n', text)
+        text = re.sub(r'[ \t]{2,}', ' ', text)
+        
         if len(text) > 100:
-            logger.info(f"Playwright 提取页面文本，长度: {len(text)}")
-            return text[:3000]
+            logger.info(f"Playwright 成功提取页面文本，长度: {len(text)}")
+            # 截取关键部分（职位信息通常在前面）
+            return text[:4000]
     
     raise URLFetchError("该链接无法直接抓取，请复制 JD 文本粘贴", url)
 
