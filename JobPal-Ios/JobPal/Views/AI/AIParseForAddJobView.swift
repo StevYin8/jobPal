@@ -22,6 +22,10 @@ struct AIParseForAddJobView: View {
     @Binding var description: String
     @Binding var jobUrl: String
     
+    // 图片描述相关
+    @Binding var descriptionImages: [UIImage]
+    @Binding var descriptionType: DescriptionType
+    
     @State private var jdText = ""
     @State private var isProcessing = false  // 防重复点击
     @State private var inputMode: AIParseInputMode = .text
@@ -209,11 +213,11 @@ struct AIParseForAddJobView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     // 已选图片
-                    ForEach(Array(selectedImages.enumerated()), id: \.offset) { index, image in
+                    ForEach(0..<selectedImages.count, id: \.self) { index in
                         ZStack(alignment: .topTrailing) {
                             // 序号标签
                             ZStack(alignment: .topLeading) {
-                                Image(uiImage: image)
+                                Image(uiImage: selectedImages[index])
                                     .resizable()
                                     .scaledToFill()
                                     .frame(width: 140, height: 180)
@@ -232,7 +236,7 @@ struct AIParseForAddJobView: View {
                             
                             // 删除按钮
                             Button {
-                                withAnimation {
+                                _ = withAnimation {
                                     selectedImages.remove(at: index)
                                 }
                             } label: {
@@ -347,6 +351,12 @@ struct AIParseForAddJobView: View {
                     jobUrl = jdText.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
                 
+                // 如果是图片模式，将图片传递给职位描述
+                if inputMode == .image && !selectedImages.isEmpty {
+                    descriptionImages = selectedImages
+                    descriptionType = .images
+                }
+                
                 // 关闭视图
                 dismiss()
             }
@@ -405,6 +415,8 @@ struct AIParseForAddJobView: View {
         salary: .constant(""),
         location: .constant(""),
         description: .constant(""),
-        jobUrl: .constant("")
+        jobUrl: .constant(""),
+        descriptionImages: .constant([]),
+        descriptionType: .constant(.text)
     )
 }

@@ -256,7 +256,9 @@ struct AddJobView: View {
                 salary: $salary,
                 location: $location,
                 description: $description,
-                jobUrl: $jobUrl
+                jobUrl: $jobUrl,
+                descriptionImages: $descriptionImages,
+                descriptionType: $descriptionType
             )
         }
         .overlay(
