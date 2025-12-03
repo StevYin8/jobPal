@@ -238,7 +238,7 @@ struct AddInterviewView: View {
                                     Spacer()
                                 }
                                 
-                                HStack(spacing: 0) {
+                                HStack(spacing: 12) {
                                     // 开始时间
                                     TimeField(
                                         placeholder: "开始时间",
@@ -246,11 +246,15 @@ struct AddInterviewView: View {
                                         onChange: { updateEndTime() }
                                     )
                                     
-                                    // 分隔线
-                                    Text("addinterview.to".localized)
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.gray)
-                                        .frame(width: 40, alignment: .center)
+                                    // 分隔符
+                                    VStack {
+                                        Spacer()
+                                        Text("addinterview.to".localized)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(.secondary)
+                                            .padding(.bottom, 14)
+                                    }
+                                    .frame(width: 30)
                                     
                                     // 结束时间
                                     TimeField(
@@ -597,19 +601,55 @@ struct DetailCardView<Content: View>: View {
     }
 }
 
-// 专为日期选择设计的字段
+// 专为日期选择设计的字段 - 美化版
 struct DatePickerField: View {
     @Binding var date: Date
     
+    private var dateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        let actualLanguage = LanguageManager.shared.actualLanguage
+        formatter.locale = Locale(identifier: actualLanguage.rawValue)
+        if actualLanguage == .chinese {
+            formatter.dateFormat = "yyyy年M月d日 EEEE"
+        } else {
+            formatter.dateFormat = "EEEE, MMM d, yyyy"
+        }
+        return formatter
+    }
+    
     var body: some View {
-        HStack {
-            // 日历图标
-            Image(systemName: "calendar")
-                .font(.system(size: 16))
-                .foregroundColor(Color.gray.opacity(0.7))
-                .padding(.leading, 14)
+        ZStack {
+            // 背景和显示内容
+            HStack(spacing: 12) {
+                // 日历图标容器
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(Color.blue.opacity(0.1))
+                        .frame(width: 44, height: 44)
+                    
+                    Image(systemName: "calendar")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(.blue)
+                }
+                
+                // 日期显示
+                Text(dateFormatter.string(from: date))
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.primary)
+                
+                Spacer()
+                
+                // 箭头指示
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(Color(UIColor.systemGray6).opacity(0.6))
+            .cornerRadius(14)
             
-            // 日期选择器
+            // 完全透明的日期选择器覆盖整个区域
             DatePicker(
                 "",
                 selection: $date,
@@ -617,15 +657,14 @@ struct DatePickerField: View {
             )
             .datePickerStyle(CompactDatePickerStyle())
             .labelsHidden()
-            .environment(\.locale, Locale(identifier: "zh_CN"))
+            .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
+            .opacity(0.02)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(height: 48)
-        .background(Color(UIColor.systemGray6))
-        .cornerRadius(12)
     }
 }
 
-// 专为时间选择设计的字段
+// 专为时间选择设计的字段 - 美化版
 struct TimeField: View {
     let placeholder: String
     @Binding var time: Date
@@ -640,24 +679,45 @@ struct TimeField: View {
         return placeholder
     }
     
+    private var timeFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }
+    
     var body: some View {
-        VStack(alignment: .center) {
+        VStack(spacing: 8) {
+            // 标签
             Text(localizedPlaceholder)
-                .font(.system(size: 14))
-                .foregroundColor(.gray)
-                .padding(.bottom, 4)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.secondary)
             
-            DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
-                .datePickerStyle(CompactDatePickerStyle())
-                .labelsHidden()
-                .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
-                .onChange(of: time) { _ in
-                    onChange?()
+            // 时间显示区域
+            ZStack {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(UIColor.systemGray6).opacity(0.6))
+                    .frame(height: 52)
+                
+                HStack(spacing: 6) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 14))
+                        .foregroundColor(.blue)
+                    
+                    Text(timeFormatter.string(from: time))
+                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .foregroundColor(.primary)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(8)
-                .background(Color(UIColor.systemGray6))
-                .cornerRadius(10)
+                
+                // 隐藏的时间选择器
+                DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(CompactDatePickerStyle())
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
+                    .onChange(of: time) { _ in
+                        onChange?()
+                    }
+                    .opacity(0.02)
+            }
         }
         .frame(maxWidth: .infinity)
     }

@@ -345,16 +345,33 @@ struct AIParseForAddInterviewView: View {
             
             if let parsed = viewModel.parsedInterview, parsed.parsedSuccess {
                 await MainActor.run {
+                    // 调试日志
+                    print("========== AI 解析结果 ==========")
+                    print("startTime: \(parsed.startTime ?? "nil")")
+                    print("endTime: \(parsed.endTime ?? "nil")")
+                    print("interviewType: \(parsed.interviewType ?? "nil")")
+                    print("location: \(parsed.location ?? "nil")")
+                    print("meetingLink: \(parsed.meetingLink ?? "nil")")
+                    print("==================================")
+                    
                     // 填充日期和时间
+                    // 先尝试从 startTime 解析完整日期时间
+                    var parsedDate: Date? = nil
+                    
                     if let startTimeStr = parsed.startTime {
+                        print("解析 startTime: \(startTimeStr)")
                         if let parsedDateTime = parseDateTime(startTimeStr) {
+                            print("解析结果: \(parsedDateTime)")
+                            parsedDate = parsedDateTime
                             selectedDate = Calendar.current.startOfDay(for: parsedDateTime)
                             startTime = parsedDateTime
                         }
                     }
                     
                     if let endTimeStr = parsed.endTime {
-                        if let parsedEndTime = parseDateTime(endTimeStr) {
+                        print("解析 endTime: \(endTimeStr)")
+                        if let parsedEndTime = parseEndTime(endTimeStr, referenceDate: parsedDate) {
+                            print("解析结果: \(parsedEndTime)")
                             endTime = parsedEndTime
                         }
                     }
@@ -413,31 +430,86 @@ struct AIParseForAddInterviewView: View {
     
     /// 解析日期时间字符串
     private func parseDateTime(_ dateTimeStr: String) -> Date? {
-        // 尝试多种格式解析
-        let formatters: [DateFormatter] = [
-            createFormatter("yyyy-MM-dd HH:mm:ss"),
-            createFormatter("yyyy-MM-dd HH:mm"),
-            createFormatter("yyyy年MM月dd日 HH:mm"),
-            createFormatter("yyyy/MM/dd HH:mm"),
-            createFormatter("MM月dd日 HH:mm"),
+        // 清理字符串：移除括号内容如"(周日)"，移除多余空格
+        var cleanedStr = dateTimeStr
+        // 移除括号及其内容
+        if let range = cleanedStr.range(of: "\\([^)]*\\)", options: .regularExpression) {
+            cleanedStr.removeSubrange(range)
+        }
+        // 移除"（）"中文括号
+        if let range = cleanedStr.range(of: "（[^）]*）", options: .regularExpression) {
+            cleanedStr.removeSubrange(range)
+        }
+        cleanedStr = cleanedStr.trimmingCharacters(in: .whitespaces)
+        // 将连续空格替换为单个空格
+        cleanedStr = cleanedStr.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        
+        // 尝试多种格式解析（包括单数字月/日）
+        let formats = [
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy年MM月dd日 HH:mm",
+            "yyyy年M月d日 HH:mm",
+            "yyyy年MM月dd日HH:mm",
+            "yyyy年M月d日HH:mm",
+            "yyyy/MM/dd HH:mm",
+            "yyyy/M/d HH:mm",
+            "MM月dd日 HH:mm",
+            "M月d日 HH:mm",
+            "yyyy-MM-dd",
+            "yyyy年MM月dd日",
+            "yyyy年M月d日",
+            "yyyy/MM/dd",
+            "yyyy/M/d",
         ]
         
-        for formatter in formatters {
-            if let date = formatter.date(from: dateTimeStr) {
+        for format in formats {
+            let formatter = createFormatter(format)
+            if let date = formatter.date(from: cleanedStr) {
                 return date
             }
         }
         
-        // 尝试只解析时间部分
-        let timeFormatter = createFormatter("HH:mm")
-        if let time = timeFormatter.date(from: dateTimeStr) {
-            // 使用今天的日期 + 解析的时间
-            let calendar = Calendar.current
-            let timeComponents = calendar.dateComponents([.hour, .minute], from: time)
-            return calendar.date(bySettingHour: timeComponents.hour ?? 0,
-                               minute: timeComponents.minute ?? 0,
-                               second: 0,
-                               of: Date())
+        // 尝试分别解析日期和时间
+        // 匹配 "2025年1月5日" 或类似格式
+        let datePattern = "(\\d{4})年(\\d{1,2})月(\\d{1,2})日"
+        let timePattern = "(\\d{1,2}):(\\d{2})"
+        
+        var year: Int?, month: Int?, day: Int?, hour: Int?, minute: Int?
+        
+        if let dateRegex = try? NSRegularExpression(pattern: datePattern),
+           let match = dateRegex.firstMatch(in: dateTimeStr, range: NSRange(dateTimeStr.startIndex..., in: dateTimeStr)) {
+            if let yearRange = Range(match.range(at: 1), in: dateTimeStr) {
+                year = Int(dateTimeStr[yearRange])
+            }
+            if let monthRange = Range(match.range(at: 2), in: dateTimeStr) {
+                month = Int(dateTimeStr[monthRange])
+            }
+            if let dayRange = Range(match.range(at: 3), in: dateTimeStr) {
+                day = Int(dateTimeStr[dayRange])
+            }
+        }
+        
+        if let timeRegex = try? NSRegularExpression(pattern: timePattern),
+           let match = timeRegex.firstMatch(in: dateTimeStr, range: NSRange(dateTimeStr.startIndex..., in: dateTimeStr)) {
+            if let hourRange = Range(match.range(at: 1), in: dateTimeStr) {
+                hour = Int(dateTimeStr[hourRange])
+            }
+            if let minuteRange = Range(match.range(at: 2), in: dateTimeStr) {
+                minute = Int(dateTimeStr[minuteRange])
+            }
+        }
+        
+        // 构建日期
+        var components = DateComponents()
+        components.year = year ?? Calendar.current.component(.year, from: Date())
+        components.month = month ?? Calendar.current.component(.month, from: Date())
+        components.day = day ?? Calendar.current.component(.day, from: Date())
+        components.hour = hour ?? 9
+        components.minute = minute ?? 0
+        
+        if year != nil || hour != nil {
+            return Calendar.current.date(from: components)
         }
         
         return nil
@@ -448,6 +520,36 @@ struct AIParseForAddInterviewView: View {
         formatter.dateFormat = format
         formatter.locale = Locale(identifier: "zh_CN")
         return formatter
+    }
+    
+    /// 解析结束时间（可能只有时间部分）
+    private func parseEndTime(_ timeStr: String, referenceDate: Date?) -> Date? {
+        // 先尝试完整的日期时间解析
+        if let fullDateTime = parseDateTime(timeStr) {
+            return fullDateTime
+        }
+        
+        // 如果只有时间部分，使用参考日期
+        let timePattern = "(\\d{1,2}):(\\d{2})"
+        if let timeRegex = try? NSRegularExpression(pattern: timePattern),
+           let match = timeRegex.firstMatch(in: timeStr, range: NSRange(timeStr.startIndex..., in: timeStr)) {
+            if let hourRange = Range(match.range(at: 1), in: timeStr),
+               let minuteRange = Range(match.range(at: 2), in: timeStr),
+               let hour = Int(timeStr[hourRange]),
+               let minute = Int(timeStr[minuteRange]) {
+                
+                // 使用参考日期或当前日期
+                let baseDate = referenceDate ?? Date()
+                let calendar = Calendar.current
+                
+                return calendar.date(bySettingHour: hour,
+                                   minute: minute,
+                                   second: 0,
+                                   of: baseDate)
+            }
+        }
+        
+        return nil
     }
     
     /// 映射面试类型
