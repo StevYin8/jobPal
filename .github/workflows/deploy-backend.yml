@@ -54,6 +54,9 @@ jobs:
             source venv/bin/activate
             pip install -r requirements.txt -q
             
+            # 安装 Playwright 浏览器（如果需要）
+            playwright install chromium --with-deps 2>/dev/null || true
+            
             # 重启服务
             supervisorctl restart jobpal
             
