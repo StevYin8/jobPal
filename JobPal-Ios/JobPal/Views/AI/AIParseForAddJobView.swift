@@ -15,6 +15,7 @@ struct AIParseForAddJobView: View {
     @Binding var jobUrl: String
     
     @State private var jdText = ""
+    @State private var isProcessing = false  // 防重复点击
     
     /// 检测输入是否为 URL
     private var isInputURL: Bool {
@@ -82,7 +83,7 @@ struct AIParseForAddJobView: View {
                         .foregroundColor(.white)
                         .cornerRadius(12)
                     }
-                    .disabled(jdText.isEmpty || viewModel.isLoading)
+                    .disabled(jdText.isEmpty || viewModel.isLoading || isProcessing)
                 }
                 .padding()
                 .background(Color(.systemBackground))
@@ -110,7 +111,13 @@ struct AIParseForAddJobView: View {
     }
     
     private func parseAndFill() {
+        // 防止重复点击
+        guard !isProcessing else { return }
+        isProcessing = true
+        
         Task {
+            defer { isProcessing = false }
+            
             // 根据输入类型选择解析方式
             if isInputURL {
                 let url = jdText.trimmingCharacters(in: .whitespacesAndNewlines)

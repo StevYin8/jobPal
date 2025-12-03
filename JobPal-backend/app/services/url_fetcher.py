@@ -97,16 +97,18 @@ async def fetch_with_playwright(url: str, timeout: float = 15.0) -> Optional[str
             )
             page = await context.new_page()
             
-            try:
-                # 访问页面，使用 load 而不是 networkidle，避免跳转问题
-                await page.goto(url, wait_until="load", timeout=timeout * 1000)
-            except Exception as nav_error:
-                # 如果导航失败，尝试等待一下再获取内容
-                logger.warning(f"Playwright 导航警告: {str(nav_error)}")
-                await page.wait_for_timeout(3000)
+            # 访问页面
+            response = await page.goto(url, wait_until="commit", timeout=timeout * 1000)
+            logger.info(f"Playwright 页面响应: status={response.status if response else 'None'}")
             
-            # 等待页面稳定
-            await page.wait_for_timeout(3000)
+            # 等待页面稳定，多等几秒让 JS 执行
+            await page.wait_for_timeout(5000)
+            
+            # 尝试等待特定元素出现（Boss直聘的职位描述）
+            try:
+                await page.wait_for_selector(".job-sec-text, .job-detail, .text", timeout=5000)
+            except:
+                pass  # 元素可能不存在，继续
             
             # 获取页面内容
             html_content = await page.content()
@@ -298,7 +300,9 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
                 # 截取前 4000 字符，避免太长
                 return text[:4000]
             else:
-                logger.warning(f"方法3: 页面文本太短 ({len(text)} 字符)，可能是 JS 渲染页面")
+                logger.warning(f"方法3: 页面文本太短 ({len(text)} 字符): {text[:100]}")
+                # 记录 HTML 前 1000 字符用于调试
+                logger.debug(f"方法3 HTML 前 1000 字符: {html_content[:1000]}")
     
     if job_info_parts:
         return "\n".join(job_info_parts)
