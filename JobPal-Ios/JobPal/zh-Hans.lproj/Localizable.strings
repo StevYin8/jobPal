@@ -683,18 +683,18 @@
 
 /* AI Scenes */
 "ai.scene.general" = "通用";
-"ai.scene.resume" = "改简历";
-"ai.scene.job" = "分析职位";
+"ai.scene.add.job" = "添加职位";
+"ai.scene.add.interview" = "添加面试";
+"ai.scene.job" = "分析岗位";
 "ai.scene.interview.prep" = "面试准备";
 "ai.scene.interview.summary" = "面试总结";
-"ai.scene.offer" = "比较Offer";
 
 /* AI Scene Prompts */
-"ai.prompt.resume" = "请根据我现有的求职记录和简历，帮我优化一份适合目标岗位的简历。";
-"ai.prompt.job" = "请帮我分析这个职位的要求，以及我的匹配程度。";
+"ai.prompt.add.job" = "请帮我添加一个新职位到求职清单。";
+"ai.prompt.add.interview" = "请帮我添加一场新的面试。";
+"ai.prompt.job" = "请帮我分析这个岗位的要求，以及我的匹配程度。";
 "ai.prompt.interview.prep" = "请根据这个职位帮我准备面试，预测可能的问题和建议的回答。";
 "ai.prompt.interview.summary" = "请帮我总结这次面试，分析表现和改进建议。";
-"ai.prompt.offer" = "请帮我对比这几个Offer，从薪资、发展、工作内容等维度分析。";
 
 /* AI Errors */
 "ai.error.network" = "网络错误";

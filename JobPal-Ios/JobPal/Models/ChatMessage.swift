@@ -11,11 +11,11 @@ import Foundation
 
 enum ChatSceneType: String, CaseIterable, Identifiable {
     case general = "general"
-    case resumeOptimize = "resume_optimize"
+    case addJob = "add_job"
+    case addInterview = "add_interview"
     case jobAnalysis = "job_analysis"
     case interviewPrep = "interview_prep"
     case interviewSummary = "interview_summary"
-    case offerCompare = "offer_compare"
     
     var id: String { rawValue }
     
@@ -23,16 +23,16 @@ enum ChatSceneType: String, CaseIterable, Identifiable {
         switch self {
         case .general:
             return "ai.scene.general".localized
-        case .resumeOptimize:
-            return "ai.scene.resume".localized
+        case .addJob:
+            return "ai.scene.add.job".localized
+        case .addInterview:
+            return "ai.scene.add.interview".localized
         case .jobAnalysis:
             return "ai.scene.job".localized
         case .interviewPrep:
             return "ai.scene.interview.prep".localized
         case .interviewSummary:
             return "ai.scene.interview.summary".localized
-        case .offerCompare:
-            return "ai.scene.offer".localized
         }
     }
     
@@ -40,16 +40,16 @@ enum ChatSceneType: String, CaseIterable, Identifiable {
         switch self {
         case .general:
             return "bubble.left.and.bubble.right"
-        case .resumeOptimize:
-            return "doc.text"
+        case .addJob:
+            return "plus.rectangle.on.folder"
+        case .addInterview:
+            return "calendar.badge.plus"
         case .jobAnalysis:
             return "magnifyingglass.circle"
         case .interviewPrep:
             return "person.wave.2"
         case .interviewSummary:
             return "list.bullet.clipboard"
-        case .offerCompare:
-            return "chart.bar.doc.horizontal"
         }
     }
     
@@ -57,16 +57,16 @@ enum ChatSceneType: String, CaseIterable, Identifiable {
         switch self {
         case .general:
             return ""
-        case .resumeOptimize:
-            return "ai.prompt.resume".localized
+        case .addJob:
+            return "ai.prompt.add.job".localized
+        case .addInterview:
+            return "ai.prompt.add.interview".localized
         case .jobAnalysis:
             return "ai.prompt.job".localized
         case .interviewPrep:
             return "ai.prompt.interview.prep".localized
         case .interviewSummary:
             return "ai.prompt.interview.summary".localized
-        case .offerCompare:
-            return "ai.prompt.offer".localized
         }
     }
 }
