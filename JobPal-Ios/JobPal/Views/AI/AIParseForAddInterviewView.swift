@@ -372,7 +372,9 @@ struct AIParseForAddInterviewView: View {
                         print("解析 endTime: \(endTimeStr)")
                         if let parsedEndTime = parseEndTime(endTimeStr, referenceDate: parsedDate) {
                             print("解析结果: \(parsedEndTime)")
+                            print("更新前 endTime: \(endTime)")
                             endTime = parsedEndTime
+                            print("更新后 endTime: \(endTime)")
                         }
                     }
                     
