@@ -16,17 +16,20 @@ from loguru import logger
 from app.config import get_settings
 from app.database import engine, Base
 from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router
+from app.middleware import RequestIDMiddleware
+from app.utils.request_context import request_id_filter
 
 settings = get_settings()
 
 # Configure logging
 logger.remove()
 
-# Console output
+# Console output with request_id
 logger.add(
     sys.stdout,
     level=settings.log_level.upper(),
-    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
+    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <yellow>{extra[request_id]}</yellow> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
+    filter=request_id_filter
 )
 
 # File output (for production)
@@ -38,11 +41,12 @@ if os.path.exists(log_dir) or os.environ.get("ENABLE_FILE_LOG"):
         logger.add(
             f"{log_dir}/jobpal.log",
             level=settings.log_level.upper(),
-            format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
+            format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {extra[request_id]} | {name}:{function}:{line} - {message}",
             rotation="10 MB",      # 每 10MB 轮转
             retention="7 days",    # 保留 7 天
             compression="gz",      # 压缩旧日志
             enqueue=True,          # 异步写入
+            filter=request_id_filter
         )
         logger.info(f"File logging enabled: {log_dir}/jobpal.log")
     except Exception as e:
@@ -103,6 +107,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Add Request ID middleware (must be after CORS)
+app.add_middleware(RequestIDMiddleware)
 
 # Include routers
 app.include_router(health_router, prefix="/api")
