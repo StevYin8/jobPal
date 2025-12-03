@@ -246,7 +246,12 @@ class AIViewModel: ObservableObject {
         if error.isRateLimitError {
             showRateLimitAlert = true
         } else {
-            showError(message: error.errorDescription ?? "未知错误")
+            // 简化错误消息
+            var message = error.errorDescription ?? "未知错误"
+            if message.contains("链接") || message.contains("URL") || message.contains("抓取") {
+                message = "无法获取链接内容，请直接粘贴 JD 文本"
+            }
+            showError(message: message)
         }
     }
     

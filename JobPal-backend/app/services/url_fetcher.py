@@ -188,7 +188,7 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
     if job_info_parts:
         return "\n".join(job_info_parts)
     
-    raise URLFetchError("无法从Boss直聘页面提取职位信息，该页面可能需要登录或使用了动态加载。请直接复制粘贴JD文本。", url)
+    raise URLFetchError("该链接无法直接抓取，请复制 JD 文本粘贴", url)
 
 
 async def fetch_jd_from_url(url: str, timeout: float = 15.0) -> str:

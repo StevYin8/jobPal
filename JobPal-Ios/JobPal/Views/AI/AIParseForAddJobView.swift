@@ -39,7 +39,7 @@ struct AIParseForAddJobView: View {
                         // 文本输入框
                         ZStack(alignment: .topLeading) {
                             if jdText.isEmpty {
-                                Text("在此粘贴 JD 内容或职位链接...\n\n支持：\n• 直接粘贴职位链接（如 Boss直聘、猎聘等）\n• 粘贴职位描述文本\n\n例如：\nhttps://www.zhipin.com/job/xxx\n或\n职位：高级后端工程师\n公司：字节跳动...")
+                                Text("粘贴职位链接或 JD 文本")
                                     .foregroundColor(.gray.opacity(0.5))
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 16)
@@ -54,19 +54,13 @@ struct AIParseForAddJobView: View {
                         .cornerRadius(12)
                         .padding(.horizontal)
                         
-                        // 提示
-                        VStack(alignment: .leading, spacing: 8) {
-                            Label("支持粘贴职位链接或文本内容", systemImage: "link")
-                            Label("支持 Boss直聘、猎聘、智联等平台", systemImage: "doc.on.clipboard")
-                            Label("解析后自动填充公司、职位、薪资等信息", systemImage: "checkmark.circle")
-                            if isInputURL {
-                                Label("检测到链接，将从网页获取职位信息", systemImage: "globe")
-                                    .foregroundColor(.blue)
-                            }
+                        // 简洁提示
+                        if isInputURL {
+                            Label("检测到链接，将从网页获取信息", systemImage: "globe")
+                                .font(.caption)
+                                .foregroundColor(.blue)
+                                .padding(.horizontal)
                         }
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal)
                     }
                 }
                 
