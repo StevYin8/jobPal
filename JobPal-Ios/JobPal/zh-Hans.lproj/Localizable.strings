@@ -513,13 +513,17 @@
 /* About Us */
 "about.title" = "关于我们";
 "about.version" = "版本 %@ (%@)";
-"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度，并提供智能化的职位匹配推荐。";
+"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。";
 "about.description.2" = "我们的使命是简化求职过程，让每一位求职者都能找到理想的工作机会。";
 "about.features.title" = "功能亮点";
 "about.feature.job.tracking" = "职位跟踪";
 "about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
 "about.feature.interview" = "面试管理";
 "about.feature.interview.desc" = "记录面试安排并设置提醒";
+"about.feature.calendar" = "日历视图";
+"about.feature.calendar.desc" = "直观查看面试日程安排";
+"about.feature.ai" = "AI 智能助手";
+"about.feature.ai.desc" = "JD解析、简历匹配、面试辅导";
 "about.feature.analytics" = "数据分析";
 "about.feature.analytics.desc" = "查看求职进度和统计信息";
 "about.feature.resume" = "简历管理";

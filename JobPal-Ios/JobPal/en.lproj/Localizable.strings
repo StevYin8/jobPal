@@ -513,13 +513,17 @@
 /* About Us */
 "about.title" = "About Us";
 "about.version" = "Version %@ (%@)";
-"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process, track application progress, and provide intelligent job matching recommendations.";
+"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process and track application progress. Built-in AI assistant supports JD parsing, resume matching analysis, and interview coaching for a more efficient job search.";
 "about.description.2" = "Our mission is to simplify the job search process, so that every job seeker can find their ideal job opportunity.";
 "about.features.title" = "Key Features";
 "about.feature.job.tracking" = "Job Tracking";
 "about.feature.job.tracking.desc" = "Easily manage all applied positions";
 "about.feature.interview" = "Interview Management";
 "about.feature.interview.desc" = "Record interview schedules and set reminders";
+"about.feature.calendar" = "Calendar View";
+"about.feature.calendar.desc" = "Visualize your interview schedule";
+"about.feature.ai" = "AI Assistant";
+"about.feature.ai.desc" = "JD parsing, resume matching, interview coaching";
 "about.feature.analytics" = "Data Analytics";
 "about.feature.analytics.desc" = "View job search progress and statistics";
 "about.feature.resume" = "Resume Management";
