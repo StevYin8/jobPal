@@ -955,7 +955,7 @@ class AIChatViewModel: ObservableObject {
     
     /// AI 操作指令类型
     enum AIAction {
-        case addJob(url: String)
+        case addJob(url: String, jobTitle: String?, companyName: String?, location: String?, salary: String?, description: String?)
     }
     
     /// 解析 AI 回复中的操作指令
@@ -996,8 +996,13 @@ class AIChatViewModel: ObservableObject {
             if let jsonData = dataString.data(using: .utf8),
                let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
                let url = json["url"] as? String {
-                action = .addJob(url: url)
-                print("🎯 Parsed ADD_JOB action with URL: \(url)")
+                let jobTitle = json["job_title"] as? String
+                let companyName = json["company_name"] as? String
+                let location = json["location"] as? String
+                let salary = json["salary"] as? String
+                let description = json["description"] as? String
+                action = .addJob(url: url, jobTitle: jobTitle, companyName: companyName, location: location, salary: salary, description: description)
+                print("🎯 Parsed ADD_JOB action: \(companyName ?? "") - \(jobTitle ?? "")")
             }
         default:
             print("⚠️ Unknown action type: \(actionType)")
@@ -1009,43 +1014,85 @@ class AIChatViewModel: ObservableObject {
     /// 执行 AI 操作指令
     private func executeAIAction(_ action: AIAction, messageId: UUID) async {
         switch action {
-        case .addJob(let url):
-            await executeAddJobAction(url: url, messageId: messageId)
+        case .addJob(let url, let jobTitle, let companyName, let location, let salary, let description):
+            await executeAddJobAction(url: url, jobTitle: jobTitle, companyName: companyName, location: location, salary: salary, description: description, messageId: messageId)
         }
     }
     
     /// 执行添加职位操作
-    private func executeAddJobAction(url: String, messageId: UUID) async {
+    private func executeAddJobAction(url: String, jobTitle: String?, companyName: String?, location: String?, salary: String?, description: String?, messageId: UUID) async {
         guard let dataManager = dataManager else {
             print("❌ DataManager not available")
             appendSystemMessage("添加失败：数据管理器不可用")
             return
         }
         
-        print("🚀 Executing ADD_JOB action for URL: \(url)")
+        print("🚀 Executing ADD_JOB action: \(companyName ?? "") - \(jobTitle ?? "")")
         
         // 添加一条系统消息表示正在处理
         let processingMessage = ChatMessage(
             role: .assistant,
-            content: "⏳ 正在解析职位信息...",
+            content: "⏳ 正在添加职位...",
             status: .streaming
         )
         messages.append(processingMessage)
         let processingMessageId = processingMessage.id
         
+        // 检查是否有基本的职位信息（职位名称或公司名称）
+        let hasBasicInfo = (jobTitle != nil && !jobTitle!.isEmpty) || (companyName != nil && !companyName!.isEmpty)
+        
+        if hasBasicInfo {
+            // AI 已经提取了职位信息，直接使用
+            // 检查是否可以添加新职位
+            if !dataManager.canAddNewJob() {
+                updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：已达到免费版职位数量上限，请升级 Pro 版本")
+                return
+            }
+            
+            // 创建新职位
+            let newJob = Job(
+                companyName: companyName ?? "未知公司",
+                position: jobTitle ?? "未知职位",
+                status: .wishlist,
+                salary: salary ?? "",
+                location: location,
+                description: description,
+                jobUrl: url
+            )
+            
+            // 添加到 DataManager
+            dataManager.addJob(newJob)
+            
+            // 更新处理消息
+            let successMessage = """
+            ✅ 职位已添加到求职清单！
+            
+            【职位信息】
+            公司：\(newJob.companyName)
+            职位：\(newJob.position)
+            地点：\(newJob.location ?? "未知")
+            薪资：\(newJob.salary.isEmpty ? "面议" : newJob.salary)
+            
+            你可以在「首页」查看和管理这个职位。
+            """
+            updateProcessingMessage(id: processingMessageId, content: successMessage)
+            
+            print("✅ Job added successfully: \(newJob.companyName) - \(newJob.position)")
+            saveMessages()
+            return
+        }
+        
+        // 如果 AI 没有提取到信息，尝试调用 API 解析（作为备选方案）
         do {
-            // 调用 JD 解析 API
             let aiService = AIService.shared
             let parseResult = try await aiService.parseJD(jdUrl: url)
             
             if parseResult.parsedSuccess {
-                // 检查是否可以添加新职位
                 if !dataManager.canAddNewJob() {
                     updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：已达到免费版职位数量上限，请升级 Pro 版本")
                     return
                 }
                 
-                // 创建新职位
                 let newJob = Job(
                     companyName: parseResult.companyName ?? "未知公司",
                     position: parseResult.jobTitle ?? "未知职位",
@@ -1056,10 +1103,8 @@ class AIChatViewModel: ObservableObject {
                     jobUrl: parseResult.sourceUrl ?? url
                 )
                 
-                // 添加到 DataManager
                 dataManager.addJob(newJob)
                 
-                // 更新处理消息
                 let successMessage = """
                 ✅ 职位已添加到求职清单！
                 
@@ -1072,14 +1117,13 @@ class AIChatViewModel: ObservableObject {
                 你可以在「首页」查看和管理这个职位。
                 """
                 updateProcessingMessage(id: processingMessageId, content: successMessage)
-                
-                print("✅ Job added successfully: \(newJob.companyName) - \(newJob.position)")
+                print("✅ Job added via API fallback: \(newJob.companyName) - \(newJob.position)")
             } else {
-                updateProcessingMessage(id: processingMessageId, content: "❌ 解析职位信息失败，请检查链接是否正确，或尝试手动添加。")
+                updateProcessingMessage(id: processingMessageId, content: "❌ 解析职位信息失败，请直接复制粘贴 JD 文本并告诉我添加。")
             }
         } catch {
             print("❌ Failed to parse JD: \(error)")
-            updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：\(error.localizedDescription)")
+            updateProcessingMessage(id: processingMessageId, content: "❌ 添加失败：无法从链接获取职位信息。请直接复制粘贴 JD 文本并告诉我添加。")
         }
         
         saveMessages()
