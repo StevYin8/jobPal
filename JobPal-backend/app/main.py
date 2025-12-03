@@ -21,11 +21,32 @@ settings = get_settings()
 
 # Configure logging
 logger.remove()
+
+# Console output
 logger.add(
     sys.stdout,
     level=settings.log_level.upper(),
     format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
 )
+
+# File output (for production)
+import os
+log_dir = os.environ.get("LOG_DIR", "/var/log/jobpal")
+if os.path.exists(log_dir) or os.environ.get("ENABLE_FILE_LOG"):
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        logger.add(
+            f"{log_dir}/jobpal.log",
+            level=settings.log_level.upper(),
+            format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
+            rotation="10 MB",      # 每 10MB 轮转
+            retention="7 days",    # 保留 7 天
+            compression="gz",      # 压缩旧日志
+            enqueue=True,          # 异步写入
+        )
+        logger.info(f"File logging enabled: {log_dir}/jobpal.log")
+    except Exception as e:
+        logger.warning(f"Could not setup file logging: {e}")
 
 
 @asynccontextmanager
