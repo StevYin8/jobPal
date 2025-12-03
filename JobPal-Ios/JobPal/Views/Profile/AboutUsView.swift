@@ -74,6 +74,15 @@ struct AboutUsView: View {
                         Divider()
                         
                         compactFeatureRow(
+                            icon: "sparkles",
+                            color: Color(hex: "5856D6"),
+                            title: "about.feature.ai".localized,
+                            description: "about.feature.ai.desc".localized
+                        )
+                        
+                        Divider()
+                        
+                        compactFeatureRow(
                             icon: "chart.bar",
                             color: Color(hex: "34C759"),
                             title: "about.feature.analytics".localized,
