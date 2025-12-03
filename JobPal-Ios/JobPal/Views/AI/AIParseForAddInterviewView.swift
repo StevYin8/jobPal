@@ -430,7 +430,24 @@ struct AIParseForAddInterviewView: View {
     
     /// 解析日期时间字符串
     private func parseDateTime(_ dateTimeStr: String) -> Date? {
-        // 清理字符串：移除括号内容如"(周日)"，移除多余空格
+        print("parseDateTime 输入: \(dateTimeStr)")
+        
+        // 1. 首先尝试 ISO 8601 格式（AI 返回的格式）
+        let iso8601Formatter = ISO8601DateFormatter()
+        iso8601Formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso8601Formatter.date(from: dateTimeStr) {
+            print("ISO8601 解析成功: \(date)")
+            return date
+        }
+        
+        // 尝试不带毫秒的 ISO 8601
+        iso8601Formatter.formatOptions = [.withInternetDateTime]
+        if let date = iso8601Formatter.date(from: dateTimeStr) {
+            print("ISO8601 (无毫秒) 解析成功: \(date)")
+            return date
+        }
+        
+        // 2. 清理字符串：移除括号内容如"(周日)"，移除多余空格
         var cleanedStr = dateTimeStr
         // 移除括号及其内容
         if let range = cleanedStr.range(of: "\\([^)]*\\)", options: .regularExpression) {
@@ -444,8 +461,11 @@ struct AIParseForAddInterviewView: View {
         // 将连续空格替换为单个空格
         cleanedStr = cleanedStr.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         
-        // 尝试多种格式解析（包括单数字月/日）
+        // 3. 尝试多种格式解析（包括单数字月/日）
         let formats = [
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd'T'HH:mm:ssXXXXX",
+            "yyyy-MM-dd'T'HH:mm:ss",
             "yyyy-MM-dd HH:mm:ss",
             "yyyy-MM-dd HH:mm",
             "yyyy年MM月dd日 HH:mm",
@@ -466,11 +486,12 @@ struct AIParseForAddInterviewView: View {
         for format in formats {
             let formatter = createFormatter(format)
             if let date = formatter.date(from: cleanedStr) {
+                print("格式 \(format) 解析成功: \(date)")
                 return date
             }
         }
         
-        // 尝试分别解析日期和时间
+        // 4. 尝试分别解析日期和时间
         // 匹配 "2025年1月5日" 或类似格式
         let datePattern = "(\\d{4})年(\\d{1,2})月(\\d{1,2})日"
         let timePattern = "(\\d{1,2}):(\\d{2})"
@@ -509,9 +530,12 @@ struct AIParseForAddInterviewView: View {
         components.minute = minute ?? 0
         
         if year != nil || hour != nil {
-            return Calendar.current.date(from: components)
+            let result = Calendar.current.date(from: components)
+            print("手动解析成功: \(String(describing: result))")
+            return result
         }
         
+        print("解析失败")
         return nil
     }
     
