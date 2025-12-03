@@ -65,14 +65,7 @@ async def parse_interview(
         )
     
     # Log request details
-    logger.info("=" * 60)
-    logger.info("[Interview Parse] 收到解析请求")
-    logger.info(f"[Interview Parse] 用户ID: {user.id}")
-    logger.info(f"[Interview Parse] 原始文本长度: {len(request.raw_text)}")
-    logger.info(f"[Interview Parse] 原始文本内容:\n{request.raw_text}")
-    logger.info(f"[Interview Parse] 相关职位: {request.related_job_title}")
-    logger.info(f"[Interview Parse] 相关公司: {request.related_company_name}")
-    logger.info("=" * 60)
+    logger.info(f"[Interview Parse] 请求 | 用户ID: {user.id} | 相关公司: {request.related_company_name} | 相关职位: {request.related_job_title} | 文本长度: {len(request.raw_text)} | 原文: {request.raw_text[:200]}{'...' if len(request.raw_text) > 200 else ''}")
     
     # Call AI service
     try:
@@ -126,22 +119,9 @@ async def parse_interview(
             parsed_success=result.get("parsed_success", True)
         )
         
-        # Log response details
-        logger.info("=" * 60)
-        logger.info("[Interview Parse] AI解析结果")
-        logger.info(f"[Interview Parse] company_name: {response_data.company_name}")
-        logger.info(f"[Interview Parse] job_title: {response_data.job_title}")
-        logger.info(f"[Interview Parse] round: {response_data.round}")
-        logger.info(f"[Interview Parse] interview_type: {response_data.interview_type}")
-        logger.info(f"[Interview Parse] start_time: {response_data.start_time}")
-        logger.info(f"[Interview Parse] end_time: {response_data.end_time}")
-        logger.info(f"[Interview Parse] location: {response_data.location}")
-        logger.info(f"[Interview Parse] meeting_link: {response_data.meeting_link}")
-        logger.info(f"[Interview Parse] contact_person: {response_data.contact_person}")
-        logger.info(f"[Interview Parse] notes: {response_data.notes}")
-        logger.info(f"[Interview Parse] parsed_success: {response_data.parsed_success}")
-        logger.info(f"[Interview Parse] Token使用: {token_usage}")
-        logger.info("=" * 60)
+        # Log response details (single line)
+        logger.info(f"[Interview Parse] 响应 | start_time: {response_data.start_time} | end_time: {response_data.end_time} | type: {response_data.interview_type} | company: {response_data.company_name} | job: {response_data.job_title} | meeting_link: {response_data.meeting_link} | location: {response_data.location} | contact: {response_data.contact_person} | tokens: {token_usage.get('total_tokens', 0)}")
+        logger.info(f"[Interview Parse] 备注 | round: {response_data.round} | notes: {response_data.notes} | parsed_success: {response_data.parsed_success}")
         
         return APIResponse.ok(response_data)
         
