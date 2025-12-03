@@ -44,6 +44,12 @@ struct AddInterviewView: View {
     @State private var offlineAddress: String = ""
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
+    @State private var showingAIParseSheet = false
+    
+    // 获取关联的职位
+    private var job: Job? {
+        dataManager.getJob(byId: jobId)
+    }
     
     // 系统颜色常量
     private let bgColor = Color(UIColor.systemGray6)
@@ -165,6 +171,44 @@ struct AddInterviewView: View {
             
             ScrollView {
                 VStack(spacing: 20) {
+                    // AI 智能解析面试通知入口（仅在新建模式显示）
+                    if !isEditing {
+                        Button(action: { showingAIParseSheet = true }) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "wand.and.stars")
+                                    .font(.title2)
+                                    .foregroundColor(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(
+                                        LinearGradient(
+                                            colors: [Color.purple, Color.blue],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .cornerRadius(12)
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("AI 智能解析面试通知")
+                                        .font(.headline)
+                                        .foregroundColor(.primary)
+                                    Text("粘贴面试通知，自动填充信息")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                Spacer()
+                                
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
+                            .background(Color(UIColor.secondarySystemBackground))
+                            .cornerRadius(16)
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    
                     // 面试详情部分
                     DetailCardView(title: "addinterview.interview.details".localized, icon: "calendar.badge.clock") {
                         // 修改后的日期时间选择部分
@@ -393,6 +437,10 @@ struct AddInterviewView: View {
                 SubscriptionUpgradeView()
                     .environmentObject(dataManager)
             }
+        }
+        .sheet(isPresented: $showingAIParseSheet) {
+            InterviewParseView(job: job)
+                .environmentObject(dataManager)
         }
         .refreshOnLanguageChange()
     }
