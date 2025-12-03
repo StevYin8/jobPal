@@ -209,11 +209,11 @@ struct AIParseForAddJobView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     // 已选图片
-                    ForEach(selectedImages.indices, id: \.self) { index in
+                    ForEach(Array(selectedImages.enumerated()), id: \.offset) { index, image in
                         ZStack(alignment: .topTrailing) {
                             // 序号标签
                             ZStack(alignment: .topLeading) {
-                                Image(uiImage: selectedImages[index])
+                                Image(uiImage: image)
                                     .resizable()
                                     .scaledToFill()
                                     .frame(width: 140, height: 180)
