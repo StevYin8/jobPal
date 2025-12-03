@@ -103,6 +103,7 @@ class OpenObserveHandler:
             "file": record["file"].name if record["file"] else "",
             "process": record["process"].name if record["process"] else "",
             "thread": record["thread"].name if record["thread"] else "",
+            "request_id": record["extra"].get("request_id", "-"),
         }
         
         # Add exception info if present
