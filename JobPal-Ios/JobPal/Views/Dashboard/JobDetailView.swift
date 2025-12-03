@@ -319,19 +319,9 @@ struct JobDetailView: View {
     }
     
     private var editButton: some View {
-        HStack(spacing: 16) {
-            // 简历匹配分析按钮
-            Button(action: { showingResumeSelectionForMatch = true }) {
-                Image(systemName: "chart.bar.doc.horizontal")
-                    .font(.system(size: 16))
-                    .foregroundColor(Color(hex: "0088FF"))
-            }
-            
-            // 编辑按钮
-            Button(action: { showingEditView = true }) {
-                Text("jobdetail.edit".localized)
-                    .foregroundColor(Color(hex: "0088FF"))
-            }
+        Button(action: { showingEditView = true }) {
+            Text("jobdetail.edit".localized)
+                .foregroundColor(Color(hex: "0088FF"))
         }
     }
     
@@ -415,6 +405,16 @@ struct JobDetailView: View {
                 }
                 
                 Spacer()
+                
+                // 简历匹配分析按钮
+                Button(action: { showingResumeSelectionForMatch = true }) {
+                    Image(systemName: "chart.bar.doc.horizontal")
+                        .font(.system(size: 20))
+                        .foregroundColor(Color(hex: "0088FF"))
+                        .frame(width: 40, height: 40)
+                        .background(Color(hex: "0088FF").opacity(0.1))
+                        .cornerRadius(8)
+                }
             }
             
             // 应用状态
@@ -592,33 +592,19 @@ struct JobDetailView: View {
                 
                 Spacer()
                 
-                // 已归档的职位不显示操作按钮
+                // 已归档的职位不显示"添加面试"按钮
                 if !job.isArchived {
-                    HStack(spacing: 16) {
-                        // AI 解析面试通知按钮
-                        Button(action: { showingAIInterviewParseView = true }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "text.magnifyingglass")
-                                    .font(.system(size: 12))
-                                Text("AI解析")
-                                    .font(.system(size: 14))
-                            }
-                            .foregroundColor(Color.purple)
+                    Button(action: {
+                        // 检查免费版限制
+                        if !dataManager.canAddInterview(forJobId: job.id) {
+                            showingUpgradePrompt = true
+                            return
                         }
-                        
-                        // 添加面试按钮
-                        Button(action: {
-                            // 检查免费版限制
-                            if !dataManager.canAddInterview(forJobId: job.id) {
-                                showingUpgradePrompt = true
-                                return
-                            }
-                            showingAddInterviewView = true
-                        }) {
-                            Text("jobdetail.add.interview".localized)
-                                .font(.system(size: 14))
-                                .foregroundColor(Color(hex: "0088FF"))
-                        }
+                        showingAddInterviewView = true
+                    }) {
+                        Text("jobdetail.add.interview".localized)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color(hex: "0088FF"))
                     }
                 }
             }
