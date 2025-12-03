@@ -205,42 +205,91 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
             except (json.JSONDecodeError, KeyError):
                 pass
     
-    # 方法2: 从 HTML 元素中提取
+    # 方法2: 从 HTML 元素中提取 (Boss直聘 PC 端新版页面结构)
     if not job_info_parts:
-        # 尝试提取职位标题
-        title_elem = soup.find("div", class_="job-title") or soup.find("h1", class_="name") or soup.find("div", class_="job-name")
-        if title_elem:
-            job_info_parts.append(f"职位名称: {title_elem.get_text(strip=True)}")
+        # 尝试提取职位标题 - 多种可能的选择器
+        title_selectors = [
+            ("div", {"class_": "job-title"}),
+            ("h1", {"class_": "name"}),
+            ("div", {"class_": "job-name"}),
+            ("div", {"class_": "info-primary"}),
+            ("h1", {}),  # 最后尝试第一个 h1
+        ]
+        for tag, attrs in title_selectors:
+            title_elem = soup.find(tag, **attrs)
+            if title_elem:
+                text = title_elem.get_text(strip=True)
+                if len(text) > 2 and len(text) < 100:
+                    job_info_parts.append(f"职位名称: {text}")
+                    break
         
         # 尝试提取公司名称
-        company_elem = soup.find("div", class_="company-name") or soup.find("a", class_="company-name") or soup.find("div", class_="info-company")
-        if company_elem:
-            job_info_parts.append(f"公司名称: {company_elem.get_text(strip=True)}")
+        company_selectors = [
+            ("div", {"class_": "company-name"}),
+            ("a", {"class_": "company-name"}),
+            ("div", {"class_": "info-company"}),
+            ("div", {"class_": "company-info"}),
+            ("a", {"class_": "name"}),
+        ]
+        for tag, attrs in company_selectors:
+            company_elem = soup.find(tag, **attrs)
+            if company_elem:
+                text = company_elem.get_text(strip=True)
+                if len(text) > 1 and len(text) < 100:
+                    job_info_parts.append(f"公司名称: {text}")
+                    break
         
         # 尝试提取薪资
-        salary_elem = soup.find("span", class_="salary") or soup.find("div", class_="salary")
-        if salary_elem:
-            job_info_parts.append(f"薪资: {salary_elem.get_text(strip=True)}")
+        salary_selectors = [
+            ("span", {"class_": "salary"}),
+            ("div", {"class_": "salary"}),
+            ("span", {"class_": re.compile(r"salary")}),
+        ]
+        for tag, attrs in salary_selectors:
+            salary_elem = soup.find(tag, **attrs)
+            if salary_elem:
+                text = salary_elem.get_text(strip=True)
+                if text:
+                    job_info_parts.append(f"薪资: {text}")
+                    break
         
-        # 尝试提取职位描述
-        desc_elem = soup.find("div", class_="job-detail") or soup.find("div", class_="job-sec") or soup.find("div", class_="text")
-        if desc_elem:
-            desc_text = desc_elem.get_text(separator="\n", strip=True)
-            job_info_parts.append(f"\n职位描述:\n{desc_text}")
+        # 尝试提取职位描述 - 多种可能的选择器
+        desc_selectors = [
+            ("div", {"class_": "job-detail"}),
+            ("div", {"class_": "job-sec"}),
+            ("div", {"class_": "text"}),
+            ("div", {"class_": "job-detail-section"}),
+            ("div", {"class_": re.compile(r"job.*desc")}),
+            ("div", {"class_": re.compile(r"detail")}),
+        ]
+        for tag, attrs in desc_selectors:
+            desc_elem = soup.find(tag, **attrs)
+            if desc_elem:
+                desc_text = desc_elem.get_text(separator="\n", strip=True)
+                if len(desc_text) > 50:
+                    job_info_parts.append(f"\n职位描述:\n{desc_text}")
+                    break
     
-    # 方法3: 如果以上都失败，提取页面主要文本
+    # 方法3: 如果以上都失败，提取页面主要文本并让 AI 解析
     if not job_info_parts:
         # 移除不需要的元素
         for element in soup(["script", "style", "nav", "header", "footer", "aside"]):
             element.decompose()
         
-        # 获取主要内容区域
-        main_content = soup.find("div", class_="job-detail") or soup.find("main") or soup.find("body")
-        if main_content:
-            text = main_content.get_text(separator="\n", strip=True)
+        # 获取 body 文本
+        body = soup.find("body")
+        if body:
+            text = body.get_text(separator="\n", strip=True)
             text = re.sub(r'\n{3,}', '\n\n', text)
-            if len(text) > 50:
-                return text
+            text = re.sub(r'[ \t]{2,}', ' ', text)
+            
+            # 如果文本超过 200 字符，说明有实质内容，直接返回让 AI 解析
+            if len(text) > 200:
+                logger.info(f"方法3: 提取页面文本成功，长度: {len(text)}")
+                # 截取前 4000 字符，避免太长
+                return text[:4000]
+            else:
+                logger.warning(f"方法3: 页面文本太短 ({len(text)} 字符)，可能是 JS 渲染页面")
     
     if job_info_parts:
         return "\n".join(job_info_parts)
@@ -257,14 +306,12 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
             element.decompose()
         
         # 直接提取并返回清理后的页面文本，让 AI 来解析
-        # 这比手动正则匹配更可靠
         text = soup.get_text(separator="\n", strip=True)
         text = re.sub(r'\n{3,}', '\n\n', text)
         text = re.sub(r'[ \t]{2,}', ' ', text)
         
         if len(text) > 100:
             logger.info(f"Playwright 成功提取页面文本，长度: {len(text)}")
-            # 截取关键部分（职位信息通常在前面）
             return text[:4000]
     
     raise URLFetchError("该链接无法直接抓取，请复制 JD 文本粘贴", url)

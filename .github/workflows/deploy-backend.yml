@@ -59,7 +59,8 @@ jobs:
             pip install -r requirements.txt -q
             
             # 安装 Playwright 浏览器（如果需要）
-            playwright install chromium --with-deps 2>/dev/null || true
+            echo "Installing Playwright..."
+            playwright install chromium --with-deps || echo "Warning: Playwright installation failed"
             
             # 重启服务
             supervisorctl restart jobpal
