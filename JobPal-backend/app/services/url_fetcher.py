@@ -86,7 +86,10 @@ async def fetch_with_playwright(url: str, timeout: float = 15.0) -> Optional[str
     try:
         async with async_playwright() as p:
             # 使用 Chromium 浏览器
-            browser = await p.chromium.launch(headless=True)
+            browser = await p.chromium.launch(
+                headless=True,
+                args=['--no-sandbox', '--disable-setuid-sandbox']
+            )
             context = await browser.new_context(
                 user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
                 viewport={"width": 390, "height": 844}
@@ -94,10 +97,10 @@ async def fetch_with_playwright(url: str, timeout: float = 15.0) -> Optional[str
             page = await context.new_page()
             
             # 访问页面
-            await page.goto(url, wait_until="networkidle", timeout=timeout * 1000)
+            await page.goto(url, wait_until="domcontentloaded", timeout=timeout * 1000)
             
-            # 等待内容加载
-            await page.wait_for_timeout(2000)  # 额外等待 2 秒让 JS 执行完
+            # 等待内容加载 - 增加等待时间
+            await page.wait_for_timeout(5000)  # 等待 5 秒让 JS 执行完
             
             # 获取页面内容
             html_content = await page.content()
@@ -301,6 +304,9 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
     if playwright_html:
         soup = BeautifulSoup(playwright_html, "lxml")
         
+        # 记录原始 HTML 长度用于调试
+        original_len = len(playwright_html)
+        
         # 移除脚本、样式和不需要的元素
         for element in soup(["script", "style", "nav", "footer", "header"]):
             element.decompose()
@@ -310,9 +316,14 @@ async def fetch_boss_zhipin_jd(url: str, timeout: float = 15.0) -> str:
         text = re.sub(r'\n{3,}', '\n\n', text)
         text = re.sub(r'[ \t]{2,}', ' ', text)
         
-        if len(text) > 100:
+        logger.info(f"Playwright 提取文本: 原始 HTML {original_len} 字节 -> 文本 {len(text)} 字符")
+        
+        if len(text) > 50:
             logger.info(f"Playwright 成功提取页面文本，长度: {len(text)}")
             return text[:4000]
+        else:
+            # 记录前 500 字符的 HTML 用于调试
+            logger.warning(f"Playwright 提取文本太短，HTML 前 500 字符: {playwright_html[:500]}")
     
     raise URLFetchError("该链接无法直接抓取，请复制 JD 文本粘贴", url)
 
