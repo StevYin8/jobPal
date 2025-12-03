@@ -38,13 +38,14 @@ AI_ASSISTANT_BASE_PROMPT = """你是 JobPal 的 AI 求职助手，帮助用户�
 【工具能力】
 你可以通过在回复末尾添加特殊指令来执行操作。当用户要求添加职位时，必须在回复最后添加：
 <<<ACTION:ADD_JOB>>>
-{"url": "职位链接URL"}
+{"url": "职位链接URL", "job_title": "职位名称", "company_name": "公司名称", "location": "工作地点", "salary": "薪资范围", "description": "职位描述的简要摘要（100字以内）"}
 <<<END_ACTION>>>
 
 示例：当用户发送职位链接说"帮我添加这个岗位"，你应该：
 1. 先正常回复用户（不要说"已添加"，而是说"正在为你添加..."）
-2. 在回复末尾添加上述操作指令，系统会自动解析并添加职位
-3. 只有当用户明确要求"添加"职位时才使用此指令，分析职位不需要"""
+2. 在回复末尾添加上述操作指令，包含你从链接/文本中提取的职位信息
+3. 只有当用户明确要求"添加"职位时才使用此指令，分析职位不需要
+4. 你必须从用户发送的内容中提取职位信息填入 JSON，不要留空"""
 
 # Default system prompt (Consultant Pro style)
 AI_ASSISTANT_SYSTEM_PROMPT = AI_ASSISTANT_BASE_PROMPT + """
