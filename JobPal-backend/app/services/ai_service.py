@@ -314,12 +314,8 @@ class AIService:
         lang_text = "中文" if output_language == 'zh' else "英文"
         user_prompt += f"\n\n请用{lang_text}输出解析结果。"
         
-        # Log AI request
-        print("=" * 60)
-        print("[AIService] 发送面试解析请求到AI模型")
-        print(f"[AIService] System Prompt:\n{INTERVIEW_PARSE_PROMPT[:500]}...")
-        print(f"[AIService] User Prompt:\n{user_prompt}")
-        print("=" * 60)
+        # Log AI request (single line)
+        print(f"[AIService] AI请求 | prompt长度: {len(user_prompt)} | 内容: {user_prompt[:300].replace(chr(10), ' ')}...")
         
         response_text, usage = self._call_model(
             system_prompt=INTERVIEW_PARSE_PROMPT,
@@ -327,20 +323,12 @@ class AIService:
             temperature=0.3
         )
         
-        # Log AI response
-        print("=" * 60)
-        print("[AIService] 收到AI模型响应")
-        print(f"[AIService] Raw Response:\n{response_text}")
-        print(f"[AIService] Token Usage: {usage}")
-        print("=" * 60)
+        # Log AI response (single line)
+        print(f"[AIService] AI响应 | tokens: {usage} | 原始响应: {response_text[:500].replace(chr(10), ' ')}{'...' if len(response_text) > 500 else ''}")
         
         result = self._parse_json_response(response_text)
         
-        # Log parsed result
-        print("=" * 60)
-        print("[AIService] 解析后的JSON结果")
-        for key, value in result.items():
-            print(f"[AIService]   {key}: {value}")
-        print("=" * 60)
+        # Log parsed result (single line)
+        print(f"[AIService] 解析结果 | start_time: {result.get('start_time')} | end_time: {result.get('end_time')} | type: {result.get('interview_type')} | meeting_link: {result.get('meeting_link')}")
         
         return result, usage
