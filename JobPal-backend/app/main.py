@@ -48,6 +48,23 @@ if os.path.exists(log_dir) or os.environ.get("ENABLE_FILE_LOG"):
     except Exception as e:
         logger.warning(f"Could not setup file logging: {e}")
 
+# OpenObserve integration (optional)
+openobserve_url = os.environ.get("OPENOBSERVE_URL")
+if openobserve_url:
+    try:
+        from app.utils.openobserve_handler import create_openobserve_handler
+        handler = create_openobserve_handler(
+            url=openobserve_url,
+            org=os.environ.get("OPENOBSERVE_ORG", "default"),
+            stream=os.environ.get("OPENOBSERVE_STREAM", "jobpal"),
+            username=os.environ.get("OPENOBSERVE_USER", "admin@jobpal.com"),
+            password=os.environ.get("OPENOBSERVE_PASSWORD", ""),
+        )
+        logger.add(handler, level="INFO")
+        logger.info(f"OpenObserve logging enabled: {openobserve_url}")
+    except Exception as e:
+        logger.warning(f"Could not setup OpenObserve logging: {e}")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
