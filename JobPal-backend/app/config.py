@@ -30,10 +30,18 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     
+    # OpenObserve (optional)
+    openobserve_url: str = ""
+    openobserve_org: str = "default"
+    openobserve_stream: str = "jobpal"
+    openobserve_user: str = ""
+    openobserve_password: str = ""
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
         case_sensitive = False
+        extra = "ignore"  # 忽略额外的环境变量
 
 
 @lru_cache()
