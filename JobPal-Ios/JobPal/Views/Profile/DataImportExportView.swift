@@ -1,6 +1,122 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// MARK: - 完整导出数据结构
+
+/// 导出数据的根结构
+struct CompleteExportData: Codable {
+    let version: String // 数据版本，用于向后兼容
+    let exportDate: Date
+    let jobs: [ExportableJob]
+    let interviews: [Interview]
+    let resumes: [ExportableResume]
+    let chatSessions: [ChatSession]
+    
+    static let currentVersion = "2.0"
+    
+    init(jobs: [ExportableJob], interviews: [Interview], resumes: [ExportableResume], chatSessions: [ChatSession]) {
+        self.version = Self.currentVersion
+        self.exportDate = Date()
+        self.jobs = jobs
+        self.interviews = interviews
+        self.resumes = resumes
+        self.chatSessions = chatSessions
+    }
+}
+
+/// 可导出的职位（包含图片数据）
+struct ExportableJob: Codable {
+    let job: Job
+    let descriptionImagesData: [String]? // Base64 编码的图片数据
+    
+    init(from job: Job) {
+        self.job = job
+        // 加载并编码图片
+        if let imagePaths = job.descriptionImagePaths, !imagePaths.isEmpty {
+            let images = JobDescriptionImageManager.shared.loadImages(fromPaths: imagePaths)
+            self.descriptionImagesData = images.compactMap { image in
+                image.jpegData(compressionQuality: 0.7)?.base64EncodedString()
+            }
+        } else {
+            self.descriptionImagesData = nil
+        }
+    }
+    
+    /// 导入时恢复图片并返回更新后的 Job
+    func toJobWithRestoredImages() -> Job {
+        var restoredJob = job
+        
+        // 如果有图片数据，恢复图片
+        if let imagesData = descriptionImagesData, !imagesData.isEmpty {
+            var images: [UIImage] = []
+            for base64String in imagesData {
+                if let data = Data(base64Encoded: base64String),
+                   let image = UIImage(data: data) {
+                    images.append(image)
+                }
+            }
+            
+            if !images.isEmpty {
+                // 保存图片并获取新路径
+                let newPaths = JobDescriptionImageManager.shared.saveImages(images, forJobId: restoredJob.id)
+                restoredJob.descriptionImagePaths = newPaths
+            }
+        }
+        
+        return restoredJob
+    }
+}
+
+/// 可导出的简历（包含文件数据）
+struct ExportableResume: Codable {
+    let resume: Resume
+    let fileData: String? // Base64 编码的文件数据
+    let originalFileName: String?
+    
+    init(from resume: Resume) {
+        self.resume = resume
+        
+        // 加载并编码简历文件
+        if let fileURL = resume.fileURL,
+           FileManager.default.fileExists(atPath: fileURL.path),
+           let data = try? Data(contentsOf: fileURL) {
+            self.fileData = data.base64EncodedString()
+            self.originalFileName = fileURL.lastPathComponent
+        } else {
+            self.fileData = nil
+            self.originalFileName = nil
+        }
+    }
+    
+    /// 导入时恢复文件并返回更新后的 Resume
+    func toResumeWithRestoredFile() -> Resume {
+        var restoredResume = resume
+        
+        // 如果有文件数据，恢复文件
+        if let base64Data = fileData,
+           let data = Data(base64Encoded: base64Data),
+           let fileName = originalFileName {
+            // 获取 Documents 目录
+            if let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                // 生成唯一文件名避免冲突
+                let uniqueFileName = "\(restoredResume.id.uuidString)_\(fileName)"
+                let fileURL = documentsDirectory.appendingPathComponent(uniqueFileName)
+                
+                do {
+                    try data.write(to: fileURL)
+                    restoredResume.fileURL = fileURL
+                } catch {
+                    print("恢复简历文件失败: \(error)")
+                }
+            }
+        }
+        
+        return restoredResume
+    }
+}
+
+// MARK: - DataImportExportView
+
 struct DataImportExportView: View {
     @EnvironmentObject var dataManager: DataManager
     @State private var showingImportPicker = false
@@ -249,6 +365,13 @@ struct DataImportExportView: View {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         
+        // 首先尝试解析新格式（完整数据）
+        if let completeData = try? decoder.decode(CompleteExportData.self, from: data) {
+            importCompleteData(completeData)
+            return
+        }
+        
+        // 兼容旧格式（仅职位数据）
         let importedJobs = try decoder.decode([Job].self, from: data)
         
         DispatchQueue.main.async {
@@ -262,6 +385,75 @@ struct DataImportExportView: View {
                 dataManager.addJob(job)
             }
         }
+    }
+    
+    // 导入完整数据
+    private func importCompleteData(_ data: CompleteExportData) {
+        DispatchQueue.main.async {
+            var importedJobsCount = 0
+            var importedInterviewsCount = 0
+            var importedResumesCount = 0
+            var importedChatSessionsCount = 0
+            
+            // 1. 导入职位（包含图片恢复）
+            for exportableJob in data.jobs {
+                // 检查是否已存在
+                if !dataManager.jobs.contains(where: { $0.id == exportableJob.job.id }) {
+                    let restoredJob = exportableJob.toJobWithRestoredImages()
+                    dataManager.addJob(restoredJob)
+                    importedJobsCount += 1
+                }
+            }
+            
+            // 2. 导入面试
+            for interview in data.interviews {
+                if !dataManager.interviews.contains(where: { $0.id == interview.id }) {
+                    dataManager.addInterview(interview)
+                    importedInterviewsCount += 1
+                }
+            }
+            
+            // 3. 导入简历（包含文件恢复）
+            for exportableResume in data.resumes {
+                if !dataManager.resumes.contains(where: { $0.id == exportableResume.resume.id }) {
+                    let restoredResume = exportableResume.toResumeWithRestoredFile()
+                    dataManager.addResume(restoredResume)
+                    importedResumesCount += 1
+                }
+            }
+            
+            // 4. 导入AI聊天记录
+            importedChatSessionsCount = importChatSessions(data.chatSessions)
+            
+            print("📦 导入完成: \(importedJobsCount) 职位, \(importedInterviewsCount) 面试, \(importedResumesCount) 简历, \(importedChatSessionsCount) 聊天记录")
+        }
+    }
+    
+    // 导入聊天记录
+    private func importChatSessions(_ sessions: [ChatSession]) -> Int {
+        let sessionsStorageKey = "ai_chat_sessions"
+        var existingSessions: [ChatSession] = []
+        
+        // 加载现有聊天记录
+        if let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+           let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) {
+            existingSessions = sessions
+        }
+        
+        // 过滤出不重复的会话
+        let newSessions = sessions.filter { newSession in
+            !existingSessions.contains(where: { $0.id == newSession.id })
+        }
+        
+        // 合并会话
+        existingSessions.append(contentsOf: newSessions)
+        
+        // 保存
+        if let encodedData = try? JSONEncoder().encode(existingSessions) {
+            UserDefaults.standard.set(encodedData, forKey: sessionsStorageKey)
+        }
+        
+        return newSessions.count
     }
     
     // 导出数据
@@ -280,13 +472,35 @@ struct DataImportExportView: View {
         }
     }
     
-    // 生成JSON数据
+    // 生成JSON数据（完整数据）
     private func generateJSONData() throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = .prettyPrinted
         
-        return try encoder.encode(dataManager.jobs)
+        // 准备导出数据
+        let exportableJobs = dataManager.jobs.map { ExportableJob(from: $0) }
+        let exportableResumes = dataManager.resumes.map { ExportableResume(from: $0) }
+        let chatSessions = loadChatSessions()
+        
+        let completeData = CompleteExportData(
+            jobs: exportableJobs,
+            interviews: dataManager.interviews,
+            resumes: exportableResumes,
+            chatSessions: chatSessions
+        )
+        
+        return try encoder.encode(completeData)
+    }
+    
+    // 加载聊天记录
+    private func loadChatSessions() -> [ChatSession] {
+        let sessionsStorageKey = "ai_chat_sessions"
+        guard let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+              let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) else {
+            return []
+        }
+        return sessions
     }
     
     // 保存到文件

@@ -333,10 +333,18 @@ async def stream_with_rate_limit(
                 # Get updated usage count
                 current_usage = rate_limiter.get_current_usage(user)
                 
+                # 计算剩余次数：Pro 用户返回 -1 表示无限
+                if user.is_pro:
+                    calls_remaining = -1
+                elif current_usage:
+                    calls_remaining = max(0, settings.ai_daily_call_limit_free - current_usage["calls_used"])
+                else:
+                    calls_remaining = settings.ai_daily_call_limit_free
+                
                 # Send done event with usage info
                 yield create_sse_message({
                     "done": True,
-                    "usage_count": current_usage["calls_used"] if current_usage else 0,
+                    "usage_count": calls_remaining,  # 返回剩余次数，不是已使用次数
                     "usage": {
                         "input_tokens": total_input_tokens,
                         "output_tokens": total_output_tokens
@@ -349,9 +357,18 @@ async def stream_with_rate_limit(
         if not done_sent:
             logger.warning("Stream ended without done signal, sending done event")
             current_usage = rate_limiter.get_current_usage(user)
+            
+            # 计算剩余次数
+            if user.is_pro:
+                calls_remaining = -1
+            elif current_usage:
+                calls_remaining = max(0, settings.ai_daily_call_limit_free - current_usage["calls_used"])
+            else:
+                calls_remaining = settings.ai_daily_call_limit_free
+            
             yield create_sse_message({
                 "done": True,
-                "usage_count": current_usage["calls_used"] if current_usage else 0,
+                "usage_count": calls_remaining,  # 返回剩余次数
                 "usage": {
                     "input_tokens": total_input_tokens,
                     "output_tokens": total_output_tokens
@@ -413,21 +430,30 @@ async def get_chat_usage(
     rate_limiter = RateLimiter(db)
     usage = rate_limiter.get_current_usage(user)
     
-    if usage:
+    # Pro 用户显示无限次数，免费用户显示实际剩余
+    if user.is_pro:
+        usage_info = UsageInfo(
+            calls_used=usage["calls_used"] if usage else 0,
+            calls_limit=-1,  # -1 表示无限
+            calls_remaining=-1,  # -1 表示无限
+            is_pro=True
+        )
+    elif usage:
+        calls_limit = settings.ai_daily_call_limit_free
         usage_info = UsageInfo(
             calls_used=usage["calls_used"],
-            calls_limit=usage["calls_limit"],
-            calls_remaining=max(0, usage["calls_limit"] - usage["calls_used"]),
-            is_pro=user.is_pro
+            calls_limit=calls_limit,
+            calls_remaining=max(0, calls_limit - usage["calls_used"]),
+            is_pro=False
         )
     else:
-        # Default for new users
-        calls_limit = 999999 if user.is_pro else 5
+        # Default for new free users
+        calls_limit = settings.ai_daily_call_limit_free
         usage_info = UsageInfo(
             calls_used=0,
             calls_limit=calls_limit,
             calls_remaining=calls_limit,
-            is_pro=user.is_pro
+            is_pro=False
         )
     
     return APIResponse.ok(usage_info.dict())
