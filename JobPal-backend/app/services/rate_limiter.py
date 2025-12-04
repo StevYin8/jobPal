@@ -4,6 +4,7 @@ Rate limiting service for AI usage.
 from datetime import datetime, date
 from typing import Tuple, Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from app.models.user import User
 from app.models.ai_usage import AIUsageDaily, AILog
 from app.config import get_settings
@@ -62,9 +63,38 @@ class RateLimiter:
         
         return usage
     
+    def get_monthly_usage(self, user_id: int) -> dict:
+        """
+        Get aggregated monthly usage for user.
+        
+        Args:
+            user_id: User database ID
+        
+        Returns:
+            Dict with monthly calls_used and tokens
+        """
+        today = date.today()
+        first_day_of_month = today.replace(day=1)
+        
+        # Aggregate all daily usage records for current month
+        result = self.db.query(
+            func.coalesce(func.sum(AIUsageDaily.calls_used), 0).label('calls_used'),
+            func.coalesce(func.sum(AIUsageDaily.tokens_input), 0).label('tokens_input'),
+            func.coalesce(func.sum(AIUsageDaily.tokens_output), 0).label('tokens_output')
+        ).filter(
+            AIUsageDaily.user_id == user_id,
+            AIUsageDaily.date >= first_day_of_month
+        ).first()
+        
+        return {
+            "calls_used": result.calls_used if result else 0,
+            "tokens_input": result.tokens_input if result else 0,
+            "tokens_output": result.tokens_output if result else 0
+        }
+    
     def check_limit(self, user: User) -> AIUsageDaily:
         """
-        Check if user has exceeded their daily limit.
+        Check if user has exceeded their monthly limit.
         
         Args:
             user: User instance
@@ -81,24 +111,25 @@ class RateLimiter:
         if user.is_pro:
             return usage
         
-        # Get limits for free tier users
-        call_limit = settings.ai_daily_call_limit_free
-        token_limit = settings.ai_daily_tokens_limit_free
+        # Get monthly usage for free tier users
+        monthly_usage = self.get_monthly_usage(user.id)
+        call_limit = settings.ai_monthly_call_limit_free
+        token_limit = settings.ai_monthly_tokens_limit_free
         
         # Check call limit
-        if usage.calls_used >= call_limit:
+        if monthly_usage["calls_used"] >= call_limit:
             raise RateLimitExceeded(
-                message="Daily AI call limit reached",
+                message="Monthly AI call limit reached",
                 limit_type="calls",
-                current=usage.calls_used,
+                current=monthly_usage["calls_used"],
                 limit=call_limit
             )
         
         # Check token limit
-        total_tokens = usage.tokens_input + usage.tokens_output
+        total_tokens = monthly_usage["tokens_input"] + monthly_usage["tokens_output"]
         if total_tokens >= token_limit:
             raise RateLimitExceeded(
-                message="Daily AI token limit reached",
+                message="Monthly AI token limit reached",
                 limit_type="tokens",
                 current=total_tokens,
                 limit=token_limit
@@ -172,12 +203,12 @@ class RateLimiter:
     
     def get_remaining_quota(self, user: User) -> dict:
         """
-        Get remaining quota for user.
+        Get remaining quota for user (monthly).
         
         Returns:
             Dict with remaining calls and tokens
         """
-        usage = self.get_or_create_daily_usage(user.id)
+        today = date.today()
         
         # Pro users have unlimited quota
         if user.is_pro:
@@ -186,25 +217,26 @@ class RateLimiter:
                 "calls_limit": 999999,
                 "tokens_remaining": 999999,
                 "tokens_limit": 999999,
-                "date": str(usage.date),
+                "date": str(today),
                 "is_pro": True
             }
         
-        call_limit = settings.ai_daily_call_limit_free
-        token_limit = settings.ai_daily_tokens_limit_free
+        monthly_usage = self.get_monthly_usage(user.id)
+        call_limit = settings.ai_monthly_call_limit_free
+        token_limit = settings.ai_monthly_tokens_limit_free
         
         return {
-            "calls_remaining": max(0, call_limit - usage.calls_used),
+            "calls_remaining": max(0, call_limit - monthly_usage["calls_used"]),
             "calls_limit": call_limit,
-            "tokens_remaining": max(0, token_limit - (usage.tokens_input + usage.tokens_output)),
+            "tokens_remaining": max(0, token_limit - (monthly_usage["tokens_input"] + monthly_usage["tokens_output"])),
             "tokens_limit": token_limit,
-            "date": str(usage.date),
+            "date": str(today),
             "is_pro": False
         }
     
     def get_current_usage(self, user: User) -> Optional[dict]:
         """
-        Get current usage for user.
+        Get current monthly usage for user.
         
         Args:
             user: User instance
@@ -214,25 +246,19 @@ class RateLimiter:
         """
         today = date.today()
         
-        usage = self.db.query(AIUsageDaily).filter(
-            AIUsageDaily.user_id == user.id,
-            AIUsageDaily.date == today
-        ).first()
-        
-        if not usage:
-            # Return default values for new user
-            calls_limit = 999999 if user.is_pro else settings.ai_daily_call_limit_free
+        # Pro users have unlimited
+        if user.is_pro:
             return {
                 "calls_used": 0,
-                "calls_limit": calls_limit,
+                "calls_limit": 999999,
                 "date": str(today)
             }
         
-        # Calculate limits based on user type
-        calls_limit = 999999 if user.is_pro else settings.ai_daily_call_limit_free
+        monthly_usage = self.get_monthly_usage(user.id)
+        calls_limit = settings.ai_monthly_call_limit_free
         
         return {
-            "calls_used": usage.calls_used,
+            "calls_used": monthly_usage["calls_used"],
             "calls_limit": calls_limit,
-            "date": str(usage.date)
+            "date": str(today)
         }
