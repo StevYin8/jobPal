@@ -39,7 +39,8 @@ class DataManager: ObservableObject {
             .map { productIDs in
                 productIDs.contains(StoreKitManager.lifetimeProProductID) ||
                 productIDs.contains(StoreKitManager.monthlyProProductID) ||
-                productIDs.contains(StoreKitManager.quarterlyProProductID)
+                productIDs.contains(StoreKitManager.quarterlyProProductID) ||
+                productIDs.contains(StoreKitManager.yearlyProProductID)
             }
             .assign(to: &$isSubscriptionActive)
     }

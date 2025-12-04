@@ -31,6 +31,7 @@ struct AddJobView: View {
     
     // AI 解析相关
     @State private var showingAIParseSheet = false
+    @State private var showingAIUpgradePrompt = false
     
     // 编辑模式的job参数
     var job: Job?
@@ -63,7 +64,13 @@ struct AddJobView: View {
             VStack(spacing: 0) {
                 // AI 智能解析入口（仅在新建模式显示）
                 if !isEditing {
-                    Button(action: { showingAIParseSheet = true }) {
+                    Button(action: {
+                        if dataManager.isSubscriptionActive {
+                            showingAIParseSheet = true
+                        } else {
+                            showingAIUpgradePrompt = true
+                        }
+                    }) {
                         HStack(spacing: 12) {
                             Image(systemName: "wand.and.stars")
                                 .font(.title2)
@@ -262,18 +269,33 @@ struct AddJobView: View {
             )
         }
         .overlay(
-            showingUpgradePrompt ? 
-            UpgradePromptView(
-                title: LocalizedStrings.upgradePromptTitle.localized,
-                message: LocalizedStrings.upgradePromptMessageJob.localized,
-                onUpgrade: {
-                    showingUpgradePrompt = false
-                    showingSubscriptionUpgrade = true
-                },
-                onCancel: {
-                    showingUpgradePrompt = false
+            Group {
+                if showingUpgradePrompt {
+                    UpgradePromptView(
+                        title: LocalizedStrings.upgradePromptTitle.localized,
+                        message: LocalizedStrings.upgradePromptMessageJob.localized,
+                        onUpgrade: {
+                            showingUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingUpgradePrompt = false
+                        }
+                    )
+                } else if showingAIUpgradePrompt {
+                    UpgradePromptView(
+                        title: "upgrade.prompt.title".localized,
+                        message: "upgrade.prompt.message.ai".localized,
+                        onUpgrade: {
+                            showingAIUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingAIUpgradePrompt = false
+                        }
+                    )
                 }
-            ) : nil
+            }
         )
         .refreshOnLanguageChange()
         .onAppear {
