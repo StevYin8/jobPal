@@ -120,9 +120,6 @@ struct ThemedPreviewSection: View {
                         Text(persona.displayName)
                             .font(.system(size: 13, weight: .semibold, design: theme.fontStyle.design))
                             .foregroundColor(.primaryText)
-                        
-                        Text(theme.badgeIcon)
-                            .font(.system(size: 10))
                     }
                     
                     Text(persona.welcomeMessage)
@@ -191,10 +188,6 @@ struct PersonaCard: View {
                     .font(.system(size: 14, weight: .semibold, design: theme.fontStyle.design))
                     .foregroundColor(.primaryText)
                     .lineLimit(1)
-                
-                // Badge emoji
-                Text(theme.badgeIcon)
-                    .font(.system(size: 12))
                 
                 // Description
                 Text(persona.description)
