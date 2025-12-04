@@ -721,6 +721,27 @@
 "ai.prompt.interview.prep" = "请根据这个职位帮我准备面试，预测可能的问题和建议的回答。";
 "ai.prompt.interview.summary" = "请帮我总结这次面试，分析表现和改进建议。";
 
+/* AI Add Interview Sheet */
+"ai.add.interview.title" = "AI 解析面试通知";
+"ai.add.interview.tab.text" = "文字";
+"ai.add.interview.tab.image" = "图片";
+"ai.add.interview.related.job" = "关联职位";
+"ai.add.interview.select.job" = "点击选择职位";
+"ai.add.interview.select.job.title" = "选择职位";
+"ai.add.interview.no.jobs" = "暂无职位，请先添加职位";
+"ai.add.interview.text.hint" = "粘贴面试通知（邮件、短信、微信消息等），AI 将自动提取面试信息";
+"ai.add.interview.text.placeholder" = "粘贴面试通知内容...";
+"ai.add.interview.image.hint" = "上传面试通知截图，AI 自动识别并提取信息";
+"ai.add.interview.image.support" = "支持从招聘软件、邮件截图，最多可上传 5 张";
+"ai.add.interview.add" = "添加";
+"ai.add.interview.example.title" = "示例内容：";
+"ai.add.interview.example.content" = "您好，诚邀您参加我司面试。\n时间：2024年1月15日 14:00-15:00\n地点：北京市朝阳区xxx大厦\n联系人：张先生 138xxxx1234";
+"ai.add.interview.start" = "开始添加";
+"ai.add.interview.prompt" = "帮我添加面试，以下是面试通知信息：";
+"ai.add.interview.job.info" = "关联职位：%@ @ %@";
+"ai.add.interview.content" = "面试通知内容：";
+"ai.add.interview.images.attached" = "[附带 %d 张图片]";
+
 /* AI Errors */
 "ai.error.network" = "网络错误";
 "ai.error.invalid.response" = "服务器响应无效";

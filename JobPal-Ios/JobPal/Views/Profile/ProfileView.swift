@@ -56,8 +56,8 @@ struct ProfileView: View {
                         
                         NavigationLink(destination: DataImportExportView().environmentObject(dataManager)) {
                             SettingsRow(
-                                icon: "icloud.and.arrow.up.and.arrow.down",
-                                iconColor: Color(hex: "007AFF"),
+                                icon: "arrow.up.arrow.down.circle",
+                                iconColor: Color(hex: "FF6B35"),
                                 title: LocalizedStrings.profileDataSync.localized
                             )
                         }

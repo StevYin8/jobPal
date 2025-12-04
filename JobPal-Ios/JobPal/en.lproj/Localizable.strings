@@ -708,6 +708,8 @@
 
 /* AI Scenes */
 "ai.scene.general" = "General";
+"ai.scene.add.job" = "Add Job";
+"ai.scene.add.interview" = "Add Interview";
 "ai.scene.resume" = "Resume";
 "ai.scene.job" = "Job Analysis";
 "ai.scene.interview.prep" = "Interview Prep";
@@ -720,6 +722,27 @@
 "ai.prompt.interview.prep" = "Please help me prepare for this interview with potential questions and suggested answers.";
 "ai.prompt.interview.summary" = "Please help me summarize this interview and provide improvement suggestions.";
 "ai.prompt.offer" = "Please help me compare these offers in terms of salary, growth, and job content.";
+
+/* AI Add Interview Sheet */
+"ai.add.interview.title" = "AI Parse Interview";
+"ai.add.interview.tab.text" = "Text";
+"ai.add.interview.tab.image" = "Image";
+"ai.add.interview.related.job" = "Related Job";
+"ai.add.interview.select.job" = "Tap to select a job";
+"ai.add.interview.select.job.title" = "Select Job";
+"ai.add.interview.no.jobs" = "No jobs yet. Please add a job first.";
+"ai.add.interview.text.hint" = "Paste interview notification (emails, texts, etc.). AI will automatically extract interview details.";
+"ai.add.interview.text.placeholder" = "Paste interview notification content...";
+"ai.add.interview.image.hint" = "Upload interview notification screenshots. AI will recognize and extract info.";
+"ai.add.interview.image.support" = "Supports screenshots from job apps, emails. Max 5 images.";
+"ai.add.interview.add" = "Add";
+"ai.add.interview.example.title" = "Example:";
+"ai.add.interview.example.content" = "Hello, we invite you to our interview.\nTime: Jan 15, 2024, 2:00-3:00 PM\nLocation: Building XXX, Chaoyang District\nContact: Mr. Zhang 138xxxx1234";
+"ai.add.interview.start" = "Start Adding";
+"ai.add.interview.prompt" = "Help me add an interview. Here's the interview notification:";
+"ai.add.interview.job.info" = "Related Job: %@ @ %@";
+"ai.add.interview.content" = "Interview Notification:";
+"ai.add.interview.images.attached" = "[%d image(s) attached]";
 
 /* AI Errors */
 "ai.error.network" = "Network error";
