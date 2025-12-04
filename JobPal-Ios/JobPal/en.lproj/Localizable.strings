@@ -193,7 +193,7 @@
 "profile.offered" = "Offered";
 "profile.settings" = "Settings";
 "profile.resume.management" = "Resume Management";
-"profile.data.import.export" = "Data Import/Export";
+"profile.data.import.export" = "Data Sync";
 "profile.language.settings" = "Language Settings";
 "profile.subscription.management" = "Subscription";
 "profile.upgrade.subscription" = "Upgrade Subscription";
@@ -235,7 +235,7 @@
 "subscription.interview.unlimited" = "Unlimited";
 "subscription.resume.limit" = "1 resume";
 "subscription.resume.unlimited" = "Unlimited";
-"subscription.data.export" = "Data Import/Export";
+"subscription.data.export" = "Data Sync";
 "subscription.data.export.supported" = "Supported";
 "subscription.data.export.not.supported" = "Not supported";
 "subscription.ai.assistant" = "AI Job Assistant";
@@ -296,7 +296,7 @@
 "upgrade.prompt.message.job" = "Free version allows up to 3 job records. Upgrade to Pro for unlimited job records and more advanced features.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
 "upgrade.prompt.message.ai" = "AI features are Pro exclusive. Upgrade to Pro for unlimited access to AI resume matching, JD parsing, interview parsing and more.";
-"upgrade.prompt.message.data" = "Data import/export is a Pro exclusive feature. Upgrade to Pro to export and import your job search data for backup and migration.";
+"upgrade.prompt.message.data" = "Data Sync is a Pro exclusive feature. Upgrade to Pro to sync, export and import your job search data for backup and migration.";
 "upgrade.prompt.upgrade" = "Upgrade";
 "upgrade.prompt.cancel" = "Cancel";
 
@@ -500,7 +500,18 @@
 "resume.management.delete.confirm.title" = "Confirm Delete";
 "resume.management.delete.confirm.message" = "Are you sure you want to delete this resume? This action cannot be undone.";
 
-/* Data Import/Export */
+/* Data Sync */
+"data.sync.title" = "Data Sync";
+"data.sync.icloud.title" = "iCloud Sync";
+"data.sync.icloud.subtitle" = "When enabled, your data will automatically sync to iCloud for seamless access across devices";
+"data.sync.icloud.enabled" = "Enabled";
+"data.sync.icloud.disabled" = "Disabled";
+"data.sync.icloud.syncing" = "Syncing...";
+"data.sync.icloud.last.sync" = "Last synced: %@";
+"data.sync.icloud.never" = "Never synced";
+"data.sync.icloud.error" = "Sync failed, please check your network connection";
+"data.sync.manual.title" = "Manual Import/Export";
+"data.sync.manual.subtitle" = "Manually export or import data files for backup or migration to other devices";
 "data.export.title" = "Export Data";
 "data.export.subtitle" = "Export your job records as a file and save to file manager";
 "data.export.button" = "Export Data";

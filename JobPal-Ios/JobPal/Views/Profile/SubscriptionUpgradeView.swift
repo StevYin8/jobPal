@@ -624,36 +624,25 @@ struct FeatureComparisonRow: View {
     var isLast: Bool = false
     var isAIFeature: Bool = false
     
-    // AI渐变背景色
-    private var aiGradient: LinearGradient {
-        LinearGradient(
-            gradient: Gradient(colors: [
-                Color(hex: "667EEA").opacity(0.15),
-                Color(hex: "764BA2").opacity(0.15)
-            ]),
-            startPoint: .leading,
-            endPoint: .trailing
-        )
-    }
-    
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                HStack(spacing: 6) {
-                    if isAIFeature {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    gradient: Gradient(colors: [Color(hex: "667EEA"), Color(hex: "764BA2")]),
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                    }
+                HStack(spacing: 4) {
                     Text(feature)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundColor(Color.primaryText)
+                    
+                    if isAIFeature {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 12))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    gradient: Gradient(colors: [Color(hex: "667EEA"), Color(hex: "764BA2")]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 
@@ -665,23 +654,13 @@ struct FeatureComparisonRow: View {
                     
                     Text(proValue)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(isAIFeature ? Color(hex: "764BA2") : Color(hex: "007AFF"))
+                        .foregroundColor(Color(hex: "007AFF"))
                         .frame(width: 80)
                 }
             }
             .padding(.vertical, 16)
             .padding(.horizontal, 20)
-            .background(
-                Group {
-                    if isAIFeature {
-                        aiGradient
-                    } else if isHighlighted {
-                        Color(hex: "007AFF").opacity(0.05)
-                    } else {
-                        Color.clear
-                    }
-                }
-            )
+            .background(isHighlighted ? Color(hex: "007AFF").opacity(0.05) : Color.clear)
             
             if !isLast {
                 Rectangle()

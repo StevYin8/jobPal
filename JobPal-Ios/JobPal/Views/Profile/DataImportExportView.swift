@@ -129,6 +129,11 @@ struct DataImportExportView: View {
     @State private var isExporting = false
     @State private var isImporting = false
     
+    // iCloud 同步状态
+    @AppStorage("iCloudSyncEnabled") private var iCloudSyncEnabled = false
+    @State private var isSyncing = false
+    @State private var lastSyncDate: Date? = nil
+    
     // 升级提示弹窗
     @ViewBuilder
     private var upgradePromptOverlay: some View {
@@ -149,6 +154,25 @@ struct DataImportExportView: View {
         ZStack {
             ScrollView {
                 VStack(spacing: 20) {
+                    // iCloud 同步区域
+                    iCloudSyncSection
+                    
+                    // 手动导入导出标题
+                    VStack(spacing: 8) {
+                        Text("data.sync.manual.title".localized)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
+                        
+                        Text("data.sync.manual.subtitle".localized)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
+                    }
+                    .padding(.top, 8)
+                    
                     // 导出数据区域
                     VStack(spacing: 16) {
                         Text("data.export.title".localized)
@@ -280,7 +304,7 @@ struct DataImportExportView: View {
                 .padding(.top, 16)
             }
             .background(Color.background.edgesIgnoringSafeArea(.all))
-            .navigationTitle(LocalizedStrings.profileDataImportExport.localized)
+            .navigationTitle("data.sync.title".localized)
             .navigationBarTitleDisplayMode(.inline)
             .fileImporter(
                 isPresented: $showingImportPicker,
@@ -305,6 +329,107 @@ struct DataImportExportView: View {
             if showingUpgradePrompt {
                 upgradePromptOverlay
             }
+        }
+    }
+    
+    // MARK: - iCloud 同步区域
+    private var iCloudSyncSection: some View {
+        VStack(spacing: 16) {
+            Text("data.sync.icloud.title".localized)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+            
+            VStack(spacing: 12) {
+                // iCloud 同步说明
+                Text("data.sync.icloud.subtitle".localized)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                
+                // iCloud 开关
+                HStack {
+                    // iCloud 图标
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color(hex: "007AFF").opacity(0.15))
+                            .frame(width: 40, height: 40)
+                        
+                        Image(systemName: "icloud.fill")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundColor(Color(hex: "007AFF"))
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("iCloud")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                        
+                        // 同步状态
+                        if isSyncing {
+                            Text("data.sync.icloud.syncing".localized)
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        } else if let lastSync = lastSyncDate {
+                            Text("data.sync.icloud.last.sync".localized(with: formatSyncDate(lastSync)))
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        } else if iCloudSyncEnabled {
+                            Text("data.sync.icloud.never".localized)
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    // 开关
+                    Toggle("", isOn: Binding(
+                        get: { iCloudSyncEnabled },
+                        set: { newValue in
+                            // 检查免费版限制
+                            if !dataManager.canUseDataImportExport() {
+                                showingUpgradePrompt = true
+                                return
+                            }
+                            iCloudSyncEnabled = newValue
+                            if newValue {
+                                // TODO: 启动 iCloud 同步
+                                triggerSync()
+                            }
+                        }
+                    ))
+                    .toggleStyle(SwitchToggleStyle(tint: Color(hex: "007AFF")))
+                    .labelsHidden()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+            }
+            .padding(.vertical, 16)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+            .padding(.horizontal, 16)
+        }
+    }
+    
+    // 格式化同步日期
+    private func formatSyncDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+    
+    // 触发同步
+    private func triggerSync() {
+        isSyncing = true
+        // TODO: 实现真正的 iCloud 同步逻辑
+        // 模拟同步延迟
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            isSyncing = false
+            lastSyncDate = Date()
         }
     }
     
