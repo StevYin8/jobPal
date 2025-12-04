@@ -191,7 +191,13 @@ struct SubscriptionUpgradeView: View {
                         FeatureComparisonRow(
                             feature: "subscription.ai.assistant".localized,
                             freeValue: "subscription.ai.limit".localized,
-                            proValue: "subscription.ai.unlimited".localized,
+                            proValue: "subscription.ai.unlimited".localized
+                        )
+                        
+                        FeatureComparisonRow(
+                            feature: "subscription.ai.parsing".localized,
+                            freeValue: "subscription.ai.parsing.not.supported".localized,
+                            proValue: "subscription.ai.parsing.supported".localized,
                             isLast: true
                         )
                         

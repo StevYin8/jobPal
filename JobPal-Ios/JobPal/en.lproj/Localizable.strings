@@ -239,6 +239,9 @@
 "subscription.data.export.supported" = "Supported";
 "subscription.data.export.not.supported" = "Not supported";
 "subscription.ai.assistant" = "AI Job Assistant";
+"subscription.ai.parsing" = "AI Smart Parsing";
+"subscription.ai.parsing.not.supported" = "Not supported";
+"subscription.ai.parsing.supported" = "Unlimited";
 "subscription.ai.limit" = "5/month";
 "subscription.ai.unlimited" = "Unlimited";
 "subscription.select.plan" = "Select Subscription Plan";
