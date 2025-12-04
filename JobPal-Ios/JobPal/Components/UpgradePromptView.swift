@@ -48,7 +48,7 @@ struct UpgradePromptView: View {
                 VStack(spacing: 12) {
                     // 升级按钮
                     Button(action: onUpgrade) {
-                        Text("升级到Pro版")
+                        Text("ai.upgrade.button".localized)
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
@@ -65,7 +65,7 @@ struct UpgradePromptView: View {
                     
                     // 取消按钮
                     Button(action: onCancel) {
-                        Text("暂不升级")
+                        Text("ai.upgrade.later".localized)
                             .font(.system(size: 16))
                             .foregroundColor(Color.secondaryText)
                             .frame(maxWidth: .infinity)

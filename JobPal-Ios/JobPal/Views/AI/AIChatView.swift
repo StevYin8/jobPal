@@ -21,6 +21,10 @@ struct AIChatView: View {
     @State private var exportedPDFURL: URL?
     @State private var showShareSheet = false
     @State private var showPersonaSelection = false
+    @State private var showAddInterviewSheet = false
+    @State private var interviewInputText = ""
+    @State private var interviewInputImages: [UIImage] = []
+    @State private var interviewSelectedJob: Job? = nil
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -39,7 +43,8 @@ struct AIChatView: View {
             headerView
             
             // Scene shortcuts with modern pills
-            sceneShortcutsView
+            // 本期暂不提供此功能
+            // sceneShortcutsView
             
             // Messages list
             messagesListView
@@ -145,6 +150,16 @@ struct AIChatView: View {
             if let url = exportedPDFURL {
                 ShareSheet(items: [url])
             }
+        }
+        .sheet(isPresented: $showAddInterviewSheet) {
+            AddInterviewInputSheet(
+                resultText: $interviewInputText,
+                resultImages: $interviewInputImages,
+                resultJob: $interviewSelectedJob
+            ) {
+                handleAddInterviewSubmit()
+            }
+            .environmentObject(dataManager)
         }
         .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
             Button("common.ok".localized, role: .cancel) {}
@@ -297,7 +312,12 @@ struct AIChatView: View {
                         theme: currentTheme
                     ) {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            viewModel.selectScene(scene)
+                            if scene == .addInterview {
+                                // 点击添加面试时弹出输入弹框
+                                showAddInterviewSheet = true
+                            } else {
+                                viewModel.selectScene(scene)
+                            }
                         }
                     }
                 }
@@ -306,6 +326,36 @@ struct AIChatView: View {
             .padding(.vertical, 8)
         }
         .background(Color.secondaryBackground.opacity(0.95))
+    }
+    
+    // MARK: - Add Interview Handler
+    
+    private func handleAddInterviewSubmit() {
+        guard let job = interviewSelectedJob else { return }
+        guard !interviewInputText.isEmpty || !interviewInputImages.isEmpty else { return }
+        
+        // 构建发送给 AI 的消息，包含关联职位信息
+        var message = "ai.add.interview.prompt".localized
+        message += "\n\n" + String(format: "ai.add.interview.job.info".localized, job.position, job.companyName)
+        
+        if !interviewInputText.isEmpty {
+            message += "\n\n" + "ai.add.interview.content".localized + "\n" + interviewInputText
+        }
+        
+        // 如果有图片，添加提示（当前版本不支持图片识别，但保留结构以便将来扩展）
+        if !interviewInputImages.isEmpty {
+            message += "\n\n" + String(format: "ai.add.interview.images.attached".localized, interviewInputImages.count)
+        }
+        
+        // 设置场景并发送消息
+        viewModel.selectedScene = .addInterview
+        viewModel.inputText = message
+        viewModel.sendMessage()
+        
+        // 清空输入
+        interviewInputText = ""
+        interviewInputImages = []
+        interviewSelectedJob = nil
     }
     
     // MARK: - Messages List

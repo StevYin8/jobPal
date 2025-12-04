@@ -100,6 +100,7 @@ class AIChatViewModel: ObservableObject {
     private var currentTask: Task<Void, Never>?
     private var welcomeTask: Task<Void, Never>?
     private var typingTask: Task<Void, Never>?
+    private var languageChangeCancellable: AnyCancellable?
     
     // MARK: - Constants
     
@@ -136,8 +137,7 @@ class AIChatViewModel: ObservableObject {
     
     var canSendMessage: Bool {
         !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !isLoading &&
-        !hasReachedLimit
+        !isLoading
     }
     
     // Local usage count for offline tracking
@@ -184,7 +184,39 @@ class AIChatViewModel: ObservableObject {
         isLoading = false
         currentTask = nil
         
+        // 监听语言变化
+        setupLanguageChangeObserver()
+        
         print("🤖 AIChatViewModel initialized - Sessions: \(chatSessions.count), Current: \(currentSessionId?.uuidString.prefix(8) ?? "none"), Persona: \(selectedPersona.rawValue)")
+    }
+    
+    /// 设置语言变化监听
+    private func setupLanguageChangeObserver() {
+        languageChangeCancellable = NotificationCenter.default
+            .publisher(for: NSNotification.Name("LanguageChanged"))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.handleLanguageChange()
+            }
+    }
+    
+    /// 处理语言变化
+    private func handleLanguageChange() {
+        // 检查是否只有欢迎消息（没有用户消息）
+        let hasUserMessage = messages.contains { $0.role == .user }
+        
+        if !hasUserMessage && !messages.isEmpty {
+            // 用户还没有提问，刷新欢迎消息
+            print("🌐 Language changed, refreshing welcome message")
+            
+            // 取消当前欢迎消息流
+            welcomeTask?.cancel()
+            welcomeTask = nil
+            
+            // 清空消息并重新流式显示欢迎消息
+            messages.removeAll()
+            streamWelcomeMessage(for: selectedPersona)
+        }
     }
     
     func setDataManager(_ dataManager: DataManager) {
@@ -472,6 +504,14 @@ class AIChatViewModel: ObservableObject {
                         if code == "RATE_LIMIT_EXCEEDED" {
                             messages[index].status = .failed("ai.error.rate.limit".localized)
                             showUpgradePrompt = true
+                            // 更新使用次数为0，确保UI显示正确
+                            localUsageCount = freeMonthlyLimit
+                            usageInfo = AIUsageInfo(
+                                callsUsed: freeMonthlyLimit,
+                                callsLimit: freeMonthlyLimit,
+                                callsRemaining: 0,
+                                isPro: false
+                            )
                         } else {
                             messages[index].status = .failed(errorMsg)
                         }
