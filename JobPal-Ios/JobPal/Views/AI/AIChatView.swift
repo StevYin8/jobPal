@@ -253,6 +253,9 @@ struct AIChatView: View {
                 if viewModel.hasReachedLimit {
                     Text("ai.upgrade.pro".localized)
                         .font(.system(size: 11, weight: .medium))
+                } else if viewModel.isPro {
+                    Text("∞")
+                        .font(.system(size: 13, weight: .semibold))
                 } else {
                     Text("\(viewModel.remainingCalls)")
                         .font(.system(size: 11, weight: .semibold))

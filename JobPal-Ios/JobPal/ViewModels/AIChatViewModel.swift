@@ -551,19 +551,28 @@ class AIChatViewModel: ObservableObject {
                 messages[index].status = .sent
             }
             
-            // Update usage
-            if !isPro {
-                localUsageCount = usageCount
+            // Update usage - usageCount 现在是剩余次数（-1 表示无限）
+            if isPro {
                 usageInfo = AIUsageInfo(
-                    callsUsed: usageCount,
+                    callsUsed: 0,
+                    callsLimit: -1,
+                    callsRemaining: -1,
+                    isPro: true
+                )
+            } else {
+                let remaining = max(0, usageCount)
+                let used = freeMonthlyLimit - remaining
+                localUsageCount = used
+                usageInfo = AIUsageInfo(
+                    callsUsed: used,
                     callsLimit: freeMonthlyLimit,
-                    callsRemaining: max(0, freeMonthlyLimit - usageCount),
+                    callsRemaining: remaining,
                     isPro: false
                 )
             }
             
             isLoading = false
-            print("✅ Content displayed immediately")
+            print("✅ Content displayed immediately, remaining: \(usageCount)")
             saveMessages()
             
             // 执行操作指令
@@ -636,19 +645,28 @@ class AIChatViewModel: ObservableObject {
             messages[index].status = .sent
         }
         
-        // Update usage
-        if !isPro {
-            localUsageCount = usageCount
+        // Update usage - usageCount 现在是剩余次数（-1 表示无限）
+        if isPro {
             usageInfo = AIUsageInfo(
-                callsUsed: usageCount,
+                callsUsed: 0,
+                callsLimit: -1,
+                callsRemaining: -1,
+                isPro: true
+            )
+        } else {
+            let remaining = max(0, usageCount)
+            let used = freeMonthlyLimit - remaining
+            localUsageCount = used
+            usageInfo = AIUsageInfo(
+                callsUsed: used,
                 callsLimit: freeMonthlyLimit,
-                callsRemaining: max(0, freeMonthlyLimit - usageCount),
+                callsRemaining: remaining,
                 isPro: false
             )
         }
         
         isLoading = false
-        print("✅ Typing animation complete")
+        print("✅ Typing animation complete, remaining: \(usageCount)")
         saveMessages() // 最终保存
         
         // 执行操作指令（如果有）
