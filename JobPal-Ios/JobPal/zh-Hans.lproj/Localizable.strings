@@ -293,6 +293,7 @@
 "upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
 "upgrade.prompt.message.ai" = "AI智能功能是Pro版专属功能。升级到Pro版即可无限使用AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能。";
+"upgrade.prompt.message.data" = "数据导入导出是Pro版专属功能。升级到Pro版即可导出和导入您的求职数据，方便备份和迁移。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
 
