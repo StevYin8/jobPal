@@ -104,8 +104,22 @@ struct AIChatView: View {
         } message: {
             Text("ai.help.message".localized)
         }
-        .sheet(isPresented: $viewModel.showUpgradePrompt) {
-            upgradePromptView
+        .overlay {
+            if viewModel.showUpgradePrompt {
+                UpgradePromptView(
+                    title: "ai.upgrade.title".localized,
+                    message: "ai.upgrade.message".localized,
+                    onUpgrade: {
+                        viewModel.showUpgradePrompt = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            showSubscriptionView = true
+                        }
+                    },
+                    onCancel: {
+                        viewModel.showUpgradePrompt = false
+                    }
+                )
+            }
         }
         .sheet(isPresented: $showSubscriptionView) {
             NavigationView {
@@ -493,79 +507,6 @@ struct AIChatView: View {
         .background(Color.secondaryBackground)
     }
     
-    // MARK: - Upgrade Prompt
-    
-    private var upgradePromptView: some View {
-        VStack(spacing: 24) {
-            // Animated icon
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.primaryAccent.opacity(0.2), Color.primaryAccent.opacity(0.05)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 80, height: 80)
-                
-                Image(systemName: "sparkles")
-                    .font(.system(size: 36, weight: .medium))
-                    .foregroundColor(.primaryAccent)
-            }
-            .padding(.top, 30)
-            
-            VStack(spacing: 8) {
-                Text("ai.upgrade.title".localized)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.primaryText)
-                
-                Text("ai.upgrade.message".localized)
-                    .font(.system(size: 15))
-                    .foregroundColor(.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-            }
-            .padding(.horizontal, 30)
-            
-            VStack(spacing: 12) {
-                Button {
-                    viewModel.showUpgradePrompt = false
-                    // 延迟一小段时间后打开订阅页面，避免 sheet 冲突
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        showSubscriptionView = true
-                    }
-                } label: {
-                    Text("ai.upgrade.button".localized)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
-                        .background(
-                            LinearGradient(
-                                colors: [Color.primaryAccent, Color.primaryAccent.opacity(0.85)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .cornerRadius(14)
-                }
-                
-                Button {
-                    viewModel.showUpgradePrompt = false
-                } label: {
-                    Text("ai.upgrade.later".localized)
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondaryText)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 30)
-        }
-        .background(Color.secondaryBackground)
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
-    }
     
     // MARK: - PDF Export Methods
     

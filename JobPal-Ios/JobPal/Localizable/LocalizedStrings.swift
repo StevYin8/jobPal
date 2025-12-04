@@ -140,7 +140,7 @@ struct LocalizedStrings {
     static let profileOffered = "profile.offered"
     static let profileSettings = "profile.settings"
     static let profileResumeManagement = "profile.resume.management"
-    static let profileDataImportExport = "profile.data.import.export"
+    static let profileDataSync = "profile.data.import.export"  // 保持key不变，但语义更新为"数据同步"
     static let profileLanguageSettings = "profile.language.settings"
     static let profileSubscriptionManagement = "profile.subscription.management"
     static let profileUpgradeSubscription = "profile.upgrade.subscription"

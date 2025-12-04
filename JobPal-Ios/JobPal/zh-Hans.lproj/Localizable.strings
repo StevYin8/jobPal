@@ -193,7 +193,7 @@
 "profile.offered" = "已录用";
 "profile.settings" = "设置";
 "profile.resume.management" = "简历管理";
-"profile.data.import.export" = "数据导入导出";
+"profile.data.import.export" = "数据同步";
 "profile.language.settings" = "语言设置";
 "profile.subscription.management" = "订阅管理";
 "profile.upgrade.subscription" = "升级订阅";
@@ -235,7 +235,7 @@
 "subscription.interview.unlimited" = "无限制";
 "subscription.resume.limit" = "1个简历";
 "subscription.resume.unlimited" = "无限制";
-"subscription.data.export" = "数据导入导出";
+"subscription.data.export" = "数据同步";
 "subscription.data.export.supported" = "支持";
 "subscription.data.export.not.supported" = "不支持";
 "subscription.ai.assistant" = "AI求职助手";
@@ -296,7 +296,7 @@
 "upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
 "upgrade.prompt.message.ai" = "AI智能功能是Pro版专属功能。升级到Pro版即可无限使用AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能。";
-"upgrade.prompt.message.data" = "数据导入导出是Pro版专属功能。升级到Pro版即可导出和导入您的求职数据，方便备份和迁移。";
+"upgrade.prompt.message.data" = "数据同步是Pro版专属功能。升级到Pro版即可同步、导出和导入您的求职数据，方便备份和迁移。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
 
@@ -500,7 +500,18 @@
 "resume.management.delete.confirm.title" = "确认删除";
 "resume.management.delete.confirm.message" = "确定要删除这份简历吗？此操作无法撤销。";
 
-/* Data Import/Export */
+/* Data Sync */
+"data.sync.title" = "数据同步";
+"data.sync.icloud.title" = "iCloud 同步";
+"data.sync.icloud.subtitle" = "开启后，您的数据将自动同步到 iCloud，可在多设备间无缝切换";
+"data.sync.icloud.enabled" = "已开启";
+"data.sync.icloud.disabled" = "已关闭";
+"data.sync.icloud.syncing" = "同步中...";
+"data.sync.icloud.last.sync" = "上次同步：%@";
+"data.sync.icloud.never" = "从未同步";
+"data.sync.icloud.error" = "同步失败，请检查网络连接";
+"data.sync.manual.title" = "手动导入导出";
+"data.sync.manual.subtitle" = "手动导出或导入数据文件，用于备份或迁移到其他设备";
 "data.export.title" = "导出数据";
 "data.export.subtitle" = "将您的求职记录导出为文件，保存到文件管理器中";
 "data.export.button" = "导出数据";
