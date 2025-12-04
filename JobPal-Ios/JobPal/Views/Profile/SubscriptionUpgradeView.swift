@@ -4,7 +4,7 @@ import StoreKit
 struct SubscriptionUpgradeView: View {
     @EnvironmentObject var dataManager: DataManager
     @Environment(\.presentationMode) var presentationMode
-    @State private var selectedPlan: SubscriptionPlan = .lifetime
+    @State private var selectedPlan: SubscriptionPlan = .monthly
     @State private var showingPurchaseAlert = false
     @State private var showingCancelAlert = false
     @State private var showingRestoreAlert = false
@@ -191,14 +191,16 @@ struct SubscriptionUpgradeView: View {
                         FeatureComparisonRow(
                             feature: "subscription.ai.assistant".localized,
                             freeValue: "subscription.ai.limit".localized,
-                            proValue: "subscription.ai.unlimited".localized
+                            proValue: "subscription.ai.unlimited".localized,
+                            isAIFeature: true
                         )
                         
                         FeatureComparisonRow(
                             feature: "subscription.ai.parsing".localized,
                             freeValue: "subscription.ai.parsing.not.supported".localized,
                             proValue: "subscription.ai.parsing.supported".localized,
-                            isLast: true
+                            isLast: true,
+                            isAIFeature: true
                         )
                         
                     }
@@ -620,14 +622,40 @@ struct FeatureComparisonRow: View {
     let proValue: String
     var isHighlighted: Bool = false
     var isLast: Bool = false
+    var isAIFeature: Bool = false
+    
+    // AI渐变背景色
+    private var aiGradient: LinearGradient {
+        LinearGradient(
+            gradient: Gradient(colors: [
+                Color(hex: "667EEA").opacity(0.15),
+                Color(hex: "764BA2").opacity(0.15)
+            ]),
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
     
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(feature)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    if isAIFeature {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    gradient: Gradient(colors: [Color(hex: "667EEA"), Color(hex: "764BA2")]),
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                    }
+                    Text(feature)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(Color.primaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 HStack(spacing: 20) {
                     Text(freeValue)
@@ -637,13 +665,23 @@ struct FeatureComparisonRow: View {
                     
                     Text(proValue)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(Color(hex: "007AFF"))
+                        .foregroundColor(isAIFeature ? Color(hex: "764BA2") : Color(hex: "007AFF"))
                         .frame(width: 80)
                 }
             }
             .padding(.vertical, 16)
             .padding(.horizontal, 20)
-            .background(isHighlighted ? Color(hex: "007AFF").opacity(0.05) : Color.clear)
+            .background(
+                Group {
+                    if isAIFeature {
+                        aiGradient
+                    } else if isHighlighted {
+                        Color(hex: "007AFF").opacity(0.05)
+                    } else {
+                        Color.clear
+                    }
+                }
+            )
             
             if !isLast {
                 Rectangle()
