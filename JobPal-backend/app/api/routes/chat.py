@@ -337,9 +337,9 @@ async def stream_with_rate_limit(
                 if user.is_pro:
                     calls_remaining = -1
                 elif current_usage:
-                    calls_remaining = max(0, settings.ai_daily_call_limit_free - current_usage["calls_used"])
+                    calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
                 else:
-                    calls_remaining = settings.ai_daily_call_limit_free
+                    calls_remaining = settings.ai_monthly_call_limit_free
                 
                 # Send done event with usage info
                 yield create_sse_message({
@@ -362,9 +362,9 @@ async def stream_with_rate_limit(
             if user.is_pro:
                 calls_remaining = -1
             elif current_usage:
-                calls_remaining = max(0, settings.ai_daily_call_limit_free - current_usage["calls_used"])
+                calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
             else:
-                calls_remaining = settings.ai_daily_call_limit_free
+                calls_remaining = settings.ai_monthly_call_limit_free
             
             yield create_sse_message({
                 "done": True,
@@ -439,7 +439,7 @@ async def get_chat_usage(
             is_pro=True
         )
     elif usage:
-        calls_limit = settings.ai_daily_call_limit_free
+        calls_limit = settings.ai_monthly_call_limit_free
         usage_info = UsageInfo(
             calls_used=usage["calls_used"],
             calls_limit=calls_limit,
@@ -448,7 +448,7 @@ async def get_chat_usage(
         )
     else:
         # Default for new free users
-        calls_limit = settings.ai_daily_call_limit_free
+        calls_limit = settings.ai_monthly_call_limit_free
         usage_info = UsageInfo(
             calls_used=0,
             calls_limit=calls_limit,
