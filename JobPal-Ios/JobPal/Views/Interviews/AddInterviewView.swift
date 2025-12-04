@@ -45,6 +45,7 @@ struct AddInterviewView: View {
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
     @State private var showingAIParseSheet = false
+    @State private var showingAIUpgradePrompt = false
     @State private var isAIParsing = false  // 标记是否正在AI解析，避免自动更新endTime
     
     // 获取关联的职位
@@ -176,7 +177,13 @@ struct AddInterviewView: View {
                 VStack(spacing: 20) {
                     // AI 智能解析面试通知入口（仅在新建模式显示）
                     if !isEditing {
-                        Button(action: { showingAIParseSheet = true }) {
+                        Button(action: {
+                            if dataManager.isSubscriptionActive {
+                                showingAIParseSheet = true
+                            } else {
+                                showingAIUpgradePrompt = true
+                            }
+                        }) {
                             HStack(spacing: 12) {
                                 Image(systemName: "wand.and.stars")
                                     .font(.title2)
@@ -426,18 +433,33 @@ struct AddInterviewView: View {
         )
         // 升级提示弹窗
         .overlay(
-            showingUpgradePrompt ? 
-            UpgradePromptView(
-                title: "升级到Pro版",
-                message: "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。",
-                onUpgrade: {
-                    showingUpgradePrompt = false
-                    showingSubscriptionUpgrade = true
-                },
-                onCancel: {
-                    showingUpgradePrompt = false
+            Group {
+                if showingUpgradePrompt {
+                    UpgradePromptView(
+                        title: "upgrade.prompt.title".localized,
+                        message: "upgrade.prompt.message.interview".localized,
+                        onUpgrade: {
+                            showingUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingUpgradePrompt = false
+                        }
+                    )
+                } else if showingAIUpgradePrompt {
+                    UpgradePromptView(
+                        title: "upgrade.prompt.title".localized,
+                        message: "upgrade.prompt.message.ai".localized,
+                        onUpgrade: {
+                            showingAIUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingAIUpgradePrompt = false
+                        }
+                    )
                 }
-            ) : nil
+            }
         )
         .sheet(isPresented: $showingSubscriptionUpgrade) {
             NavigationView {

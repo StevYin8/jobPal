@@ -217,9 +217,11 @@
 "subscription.pro.thank.you" = "您已是Pro用户，感谢您的支持";
 "subscription.monthly" = "月度Pro版";
 "subscription.quarterly" = "季度Pro版";
+"subscription.yearly" = "年度Pro版";
 "subscription.lifetime" = "终身Pro版";
 "subscription.per.month" = "每月";
 "subscription.per.3months" = "每3个月";
+"subscription.per.year" = "每年";
 "subscription.one.time" = "一次性";
 "subscription.save" = "省¥%@";
 "subscription.limited.offer" = "限时优惠";
@@ -236,6 +238,9 @@
 "subscription.data.export" = "数据导入导出";
 "subscription.data.export.supported" = "支持";
 "subscription.data.export.not.supported" = "不支持";
+"subscription.ai.assistant" = "AI求职助手";
+"subscription.ai.limit" = "每月5次";
+"subscription.ai.unlimited" = "无限制";
 "subscription.select.plan" = "选择订阅计划";
 "subscription.upgrade.now" = "立即升级";
 "subscription.management" = "订阅管理";
@@ -287,6 +292,7 @@
 "upgrade.prompt.title" = "升级到Pro版";
 "upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
+"upgrade.prompt.message.ai" = "AI智能功能是Pro版专属功能。升级到Pro版即可无限使用AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
 

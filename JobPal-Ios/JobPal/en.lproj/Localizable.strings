@@ -217,9 +217,11 @@
 "subscription.pro.thank.you" = "You're a Pro user, thank you for your support";
 "subscription.monthly" = "Monthly Pro";
 "subscription.quarterly" = "Quarterly Pro";
+"subscription.yearly" = "Yearly Pro";
 "subscription.lifetime" = "Lifetime Pro";
 "subscription.per.month" = "per month";
 "subscription.per.3months" = "per 3 months";
+"subscription.per.year" = "per year";
 "subscription.one.time" = "one-time";
 "subscription.save" = "Save ¥%@";
 "subscription.limited.offer" = "Limited Offer";
@@ -236,6 +238,9 @@
 "subscription.data.export" = "Data Import/Export";
 "subscription.data.export.supported" = "Supported";
 "subscription.data.export.not.supported" = "Not supported";
+"subscription.ai.assistant" = "AI Job Assistant";
+"subscription.ai.limit" = "5/month";
+"subscription.ai.unlimited" = "Unlimited";
 "subscription.select.plan" = "Select Subscription Plan";
 "subscription.upgrade.now" = "Upgrade Now";
 "subscription.management" = "Subscription Management";
@@ -287,6 +292,7 @@
 "upgrade.prompt.title" = "Upgrade to Pro";
 "upgrade.prompt.message.job" = "Free version allows up to 3 job records. Upgrade to Pro for unlimited job records and more advanced features.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
+"upgrade.prompt.message.ai" = "AI features are Pro exclusive. Upgrade to Pro for unlimited access to AI resume matching, JD parsing, interview parsing and more.";
 "upgrade.prompt.upgrade" = "Upgrade";
 "upgrade.prompt.cancel" = "Cancel";
 

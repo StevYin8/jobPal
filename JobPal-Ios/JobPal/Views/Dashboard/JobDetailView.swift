@@ -32,6 +32,7 @@ struct JobDetailView: View {
     // AI 功能相关
     @State private var showingResumeSelectionForMatch = false
     @State private var showingAIInterviewParseView = false
+    @State private var showingAIUpgradePrompt = false
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     
     // 简历缩略图
@@ -256,6 +257,13 @@ struct JobDetailView: View {
                 onUpgrade: { showingUpgradePrompt = false; showingSubscriptionUpgrade = true },
                 onCancel: { showingUpgradePrompt = false }
             )
+        } else if showingAIUpgradePrompt {
+            UpgradePromptView(
+                title: "upgrade.prompt.title".localized,
+                message: "upgrade.prompt.message.ai".localized,
+                onUpgrade: { showingAIUpgradePrompt = false; showingSubscriptionUpgrade = true },
+                onCancel: { showingAIUpgradePrompt = false }
+            )
         }
     }
     
@@ -407,7 +415,13 @@ struct JobDetailView: View {
                 Spacer()
                 
                 // 简历匹配分析按钮
-                Button(action: { showingResumeSelectionForMatch = true }) {
+                Button(action: {
+                    if dataManager.isSubscriptionActive {
+                        showingResumeSelectionForMatch = true
+                    } else {
+                        showingAIUpgradePrompt = true
+                    }
+                }) {
                     Image(systemName: "wand.and.stars")
                         .font(.system(size: 18))
                         .foregroundColor(.white)
