@@ -45,7 +45,7 @@ class AILog(Base):
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False)
     task_type = Column(String(64), nullable=False)  # 'resume_optimize', 'jd_match', 'jd_parse', 'interview_parse'
-    model_name = Column(String(64), nullable=False)  # e.g., 'qwen-max'
+    model_name = Column(String(64), nullable=False)  # e.g., 'qwen3-max'
     prompt_tokens = Column(Integer, nullable=False, default=0)
     completion_tokens = Column(Integer, nullable=False, default=0)
     total_tokens = Column(Integer, nullable=False, default=0)
