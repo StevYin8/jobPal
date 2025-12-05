@@ -319,7 +319,7 @@ extension AIThemeConfig {
 // MARK: - Theme Environment Key
 
 struct AIThemeKey: EnvironmentKey {
-    static let defaultValue: AIThemeConfig = .consultantPro
+    static let defaultValue: AIThemeConfig = .eunuchMode
 }
 
 extension EnvironmentValues {

@@ -6,7 +6,7 @@ from typing import Tuple, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.models.user import User
-from app.models.ai_usage import AIUsageDaily, AILog
+from app.models.ai_usage import AIUsageDaily, AILog, AIUsageMonthly, AIPersonaUsageMonthly
 from app.config import get_settings
 
 settings = get_settings()
@@ -166,10 +166,11 @@ class RateLimiter:
         completion_tokens: int,
         status: str,
         error_code: Optional[str] = None,
-        error_message: Optional[str] = None
+        error_message: Optional[str] = None,
+        persona_type: Optional[str] = None
     ) -> AILog:
         """
-        Create a log entry for an AI call.
+        Create a log entry for an AI call and update monthly statistics.
         
         Args:
             user_id: User database ID
@@ -180,6 +181,7 @@ class RateLimiter:
             status: Call status ('success', 'rate_limited', 'error')
             error_code: Error code if failed
             error_message: Error message if failed
+            persona_type: AI persona type (e.g., 'ice_queen', 'consultant_pro')
         
         Returns:
             Created AILog record
@@ -187,6 +189,7 @@ class RateLimiter:
         log = AILog(
             user_id=user_id,
             task_type=task_type,
+            persona_type=persona_type,
             model_name=model_name,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
@@ -199,7 +202,100 @@ class RateLimiter:
         self.db.add(log)
         self.db.commit()
         self.db.refresh(log)
+        
+        # Update monthly statistics for successful calls
+        if status == "success":
+            self._update_monthly_usage(
+                user_id=user_id,
+                input_tokens=prompt_tokens,
+                output_tokens=completion_tokens
+            )
+            
+            # Update persona usage if persona is provided
+            if persona_type:
+                self._update_persona_usage(
+                    user_id=user_id,
+                    persona_type=persona_type,
+                    input_tokens=prompt_tokens,
+                    output_tokens=completion_tokens
+                )
+        
         return log
+    
+    def _get_current_year_month(self) -> str:
+        """Get current year-month string in format 'YYYY-MM'."""
+        return date.today().strftime("%Y-%m")
+    
+    def _update_monthly_usage(
+        self,
+        user_id: int,
+        input_tokens: int,
+        output_tokens: int
+    ) -> None:
+        """
+        Update monthly usage statistics for a user.
+        Creates a new record if one doesn't exist for the current month.
+        """
+        year_month = self._get_current_year_month()
+        
+        usage = self.db.query(AIUsageMonthly).filter(
+            AIUsageMonthly.user_id == user_id,
+            AIUsageMonthly.year_month == year_month
+        ).first()
+        
+        if usage is None:
+            usage = AIUsageMonthly(
+                user_id=user_id,
+                year_month=year_month,
+                total_calls=1,
+                tokens_input=input_tokens,
+                tokens_output=output_tokens
+            )
+            self.db.add(usage)
+        else:
+            usage.total_calls += 1
+            usage.tokens_input += input_tokens
+            usage.tokens_output += output_tokens
+            usage.updated_at = datetime.utcnow()
+        
+        self.db.commit()
+    
+    def _update_persona_usage(
+        self,
+        user_id: int,
+        persona_type: str,
+        input_tokens: int,
+        output_tokens: int
+    ) -> None:
+        """
+        Update monthly persona usage statistics for a user.
+        Creates a new record if one doesn't exist for the current month and persona.
+        """
+        year_month = self._get_current_year_month()
+        
+        usage = self.db.query(AIPersonaUsageMonthly).filter(
+            AIPersonaUsageMonthly.user_id == user_id,
+            AIPersonaUsageMonthly.persona_type == persona_type,
+            AIPersonaUsageMonthly.year_month == year_month
+        ).first()
+        
+        if usage is None:
+            usage = AIPersonaUsageMonthly(
+                user_id=user_id,
+                persona_type=persona_type,
+                year_month=year_month,
+                usage_count=1,
+                tokens_input=input_tokens,
+                tokens_output=output_tokens
+            )
+            self.db.add(usage)
+        else:
+            usage.usage_count += 1
+            usage.tokens_input += input_tokens
+            usage.tokens_output += output_tokens
+            usage.updated_at = datetime.utcnow()
+        
+        self.db.commit()
     
     def get_remaining_quota(self, user: User) -> dict:
         """
