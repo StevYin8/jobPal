@@ -845,3 +845,23 @@
 
 /* Profile Placeholder */
 "profile.job.title.placeholder" = "Add your job title";
+
+/* Onboarding */
+"onboarding.step1.title" = "Track Every Application";
+"onboarding.step1.desc" = "Record companies, positions, and progress - no more chaos";
+"onboarding.step2.title" = "Manage Interview Schedule";
+"onboarding.step2.desc" = "Interview times and locations at a glance - never miss an opportunity";
+"onboarding.step3.title" = "Data-Driven Insights";
+"onboarding.step3.desc" = "Application rates, interview performance - optimize your strategy with data";
+"onboarding.step4.title" = "AI Job Assistant";
+"onboarding.step4.desc" = "Resume optimization, interview prep, job advice - AI by your side";
+"onboarding.next" = "Next";
+"onboarding.start" = "Get Started";
+"onboarding.skip" = "Skip Intro";
+"onboarding.load.sample" = "Load Sample Data";
+"onboarding.load.sample.hint" = "Experience full features first";
+"onboarding.start.fresh" = "Start Recording";
+
+/* Sample Data Banner */
+"sample.data.banner.text" = "Viewing sample data";
+"sample.data.banner.clear" = "Clear";

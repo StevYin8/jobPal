@@ -12,8 +12,8 @@ import SwiftUI
 
 enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     case eunuchMode = "eunuch_mode"
-    case youngerPuppy = "younger_puppy"
     case royalServant = "royal_servant"
+    case youngerPuppy = "younger_puppy"
     case iceQueen = "ice_queen"
     case sweetGirl = "sweet_girl"
     case bestieBigSis = "bestie_big_sis"
@@ -415,7 +415,7 @@ class AIPersonaManager: ObservableObject {
            let persona = AIPersonaType(rawValue: savedRawValue) {
             self.selectedPersona = persona
         } else {
-            self.selectedPersona = .consultantPro // Default persona
+            self.selectedPersona = .eunuchMode // Default persona
         }
     }
     
@@ -424,6 +424,6 @@ class AIPersonaManager: ObservableObject {
     }
     
     func resetToDefault() {
-        selectedPersona = .consultantPro
+        selectedPersona = .eunuchMode
     }
 }

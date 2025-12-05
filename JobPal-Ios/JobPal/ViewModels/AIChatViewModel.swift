@@ -18,7 +18,7 @@ struct ChatSession: Codable, Identifiable {
     var updatedAt: Date
     var personaType: AIPersonaType
     
-    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date(), personaType: AIPersonaType = .consultantPro) {
+    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date(), personaType: AIPersonaType = .eunuchMode) {
         self.id = id
         self.title = title
         self.messages = messages
@@ -169,7 +169,7 @@ class AIChatViewModel: ObservableObject {
            let persona = AIPersonaType(rawValue: savedRawValue) {
             self.selectedPersona = persona
         } else {
-            self.selectedPersona = .consultantPro
+            self.selectedPersona = .eunuchMode
         }
         
         loadSessions()
