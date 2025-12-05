@@ -119,6 +119,7 @@ struct ExportableResume: Codable {
 
 struct DataImportExportView: View {
     @EnvironmentObject var dataManager: DataManager
+    @EnvironmentObject var cloudKitSyncManager: CloudKitSyncManager
     @State private var showingImportPicker = false
 
     @State private var showingAlert = false
@@ -128,11 +129,6 @@ struct DataImportExportView: View {
     @State private var alertTitle = ""
     @State private var isExporting = false
     @State private var isImporting = false
-    
-    // iCloud 同步状态
-    @AppStorage("iCloudSyncEnabled") private var iCloudSyncEnabled = false
-    @State private var isSyncing = false
-    @State private var lastSyncDate: Date? = nil
     
     // 升级提示弹窗
     @ViewBuilder
@@ -349,6 +345,18 @@ struct DataImportExportView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                 
+                // iCloud 可用性提示
+                if !cloudKitSyncManager.iCloudAvailable && dataManager.iCloudSyncEnabled {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                        Text("data.sync.icloud.unavailable".localized)
+                            .font(.system(size: 12))
+                            .foregroundColor(.orange)
+                    }
+                    .padding(.horizontal, 20)
+                }
+                
                 // iCloud 开关
                 HStack {
                     // iCloud 图标
@@ -368,15 +376,19 @@ struct DataImportExportView: View {
                             .foregroundColor(Color.primaryText)
                         
                         // 同步状态
-                        if isSyncing {
-                            Text("data.sync.icloud.syncing".localized)
-                                .font(.system(size: 12))
-                                .foregroundColor(Color.secondaryText)
-                        } else if let lastSync = lastSyncDate {
+                        if cloudKitSyncManager.isSyncing {
+                            HStack(spacing: 4) {
+                                ProgressView()
+                                    .scaleEffect(0.7)
+                                Text("data.sync.icloud.syncing".localized)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.secondaryText)
+                            }
+                        } else if let lastSync = cloudKitSyncManager.lastSyncDate {
                             Text("data.sync.icloud.last.sync".localized(with: formatSyncDate(lastSync)))
                                 .font(.system(size: 12))
                                 .foregroundColor(Color.secondaryText)
-                        } else if iCloudSyncEnabled {
+                        } else if dataManager.iCloudSyncEnabled {
                             Text("data.sync.icloud.never".localized)
                                 .font(.system(size: 12))
                                 .foregroundColor(Color.secondaryText)
@@ -387,16 +399,22 @@ struct DataImportExportView: View {
                     
                     // 开关
                     Toggle("", isOn: Binding(
-                        get: { iCloudSyncEnabled },
+                        get: { dataManager.iCloudSyncEnabled },
                         set: { newValue in
                             // 检查免费版限制
                             if !dataManager.canUseDataImportExport() {
                                 showingUpgradePrompt = true
                                 return
                             }
-                            iCloudSyncEnabled = newValue
+                            
+                            // 检查 iCloud 可用性
+                            if newValue && !cloudKitSyncManager.iCloudAvailable {
+                                showAlert("data.sync.icloud.error".localized, "data.sync.icloud.unavailable".localized)
+                                return
+                            }
+                            
+                            dataManager.iCloudSyncEnabled = newValue
                             if newValue {
-                                // TODO: 启动 iCloud 同步
                                 triggerSync()
                             }
                         }
@@ -406,6 +424,29 @@ struct DataImportExportView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
+                
+                // 手动同步按钮
+                if dataManager.iCloudSyncEnabled {
+                    Button(action: {
+                        triggerSync()
+                    }) {
+                        HStack {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 14, weight: .medium))
+                            Text("data.sync.icloud.sync.now".localized)
+                                .font(.system(size: 14, weight: .medium))
+                        }
+                        .foregroundColor(Color(hex: "007AFF"))
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 16)
+                        .background(Color(hex: "007AFF").opacity(0.1))
+                        .cornerRadius(8)
+                    }
+                    .disabled(cloudKitSyncManager.isSyncing)
+                    .opacity(cloudKitSyncManager.isSyncing ? 0.5 : 1.0)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                }
             }
             .padding(.vertical, 16)
             .background(Color.secondaryBackground)
@@ -424,12 +465,16 @@ struct DataImportExportView: View {
     
     // 触发同步
     private func triggerSync() {
-        isSyncing = true
-        // TODO: 实现真正的 iCloud 同步逻辑
-        // 模拟同步延迟
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            isSyncing = false
-            lastSyncDate = Date()
+        dataManager.performFullSync { result in
+            switch result {
+            case .success(let syncResult):
+                let message = String(format: "data.sync.icloud.success.message".localized,
+                                    syncResult.uploadedJobsCount,
+                                    syncResult.downloadedJobs.count)
+                showAlert("data.sync.icloud.success".localized, message)
+            case .failure(let error):
+                showAlert("data.sync.icloud.error".localized, error.localizedDescription)
+            }
         }
     }
     
