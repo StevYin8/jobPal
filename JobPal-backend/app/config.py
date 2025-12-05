@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     ai_monthly_tokens_limit_free: int = 50000
     
     # AI Model
-    ai_model_name: str = "qwen-flash"
+    ai_model_name: str = "qwen-max"
     
     # Application
     log_level: str = "info"
