@@ -412,55 +412,62 @@ struct ResumeRow: View {
     
     var body: some View {
         HStack(spacing: 16) {
-            // 文件缩略图
-            ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(hex: "E9F0FC"))
-                    .frame(width: 52, height: 68)
-                
-                if let thumbnail = thumbnailImage {
-                    Image(uiImage: thumbnail)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+            // 可点击区域：缩略图 + 文件信息
+            HStack(spacing: 16) {
+                // 文件缩略图
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(hex: "E9F0FC"))
                         .frame(width: 52, height: 68)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                } else {
-                    VStack(spacing: 3) {
-                        Image(systemName: "doc.fill")
-                            .font(.system(size: 20))
-                            .foregroundColor(Color(hex: "4A86E8"))
-                        
-                        Text(resume.fileType)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(Color(hex: "4A86E8"))
+                    
+                    if let thumbnail = thumbnailImage {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 52, height: 68)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    } else {
+                        VStack(spacing: 3) {
+                            Image(systemName: "doc.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                            
+                            Text(resume.fileType)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                        }
                     }
                 }
-            }
-            .onAppear {
-                loadThumbnail()
-            }
-            
-            // 文件信息
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(resume.name)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(Color.primaryText)
-                    
-                    if resume.isDefault {
-                        Text("resume.management.default".localized)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color(hex: "007AFF"))
-                            .cornerRadius(4)
-                    }
+                .onAppear {
+                    loadThumbnail()
                 }
                 
-                Text("resume.management.last.updated".localized(with: formatDate(resume.lastUpdated)))
-                    .font(.system(size: 13))
-                    .foregroundColor(Color.secondaryText)
+                // 文件信息
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(resume.name)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                        
+                        if resume.isDefault {
+                            Text("resume.management.default".localized)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color(hex: "007AFF"))
+                                .cornerRadius(4)
+                        }
+                    }
+                    
+                    Text("resume.management.last.updated".localized(with: formatDate(resume.lastUpdated)))
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.secondaryText)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onPreview()
             }
             
             Spacer()

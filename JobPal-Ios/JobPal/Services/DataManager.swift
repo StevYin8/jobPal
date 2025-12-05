@@ -598,10 +598,16 @@ class DataManager: ObservableObject {
             return
         }
         
+        // 加载聊天记录和 MBTI 结果
+        let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
+        
         CloudKitSyncManager.shared.performFullSync(
             jobs: jobs,
             interviews: interviews,
             resumes: resumes,
+            chatSessions: chatSessions,
+            mbtiResults: mbtiResults,
             completion: { [weak self] result in
                 switch result {
                 case .success(let syncResult):
@@ -613,6 +619,42 @@ class DataManager: ObservableObject {
                 }
             }
         )
+    }
+    
+    /// 加载聊天记录
+    private func loadChatSessions() -> [ChatSession] {
+        let sessionsStorageKey = "ai_chat_sessions"
+        guard let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+              let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) else {
+            return []
+        }
+        return sessions
+    }
+    
+    /// 保存聊天记录
+    private func saveChatSessions(_ sessions: [ChatSession]) {
+        let sessionsStorageKey = "ai_chat_sessions"
+        if let data = try? JSONEncoder().encode(sessions) {
+            UserDefaults.standard.set(data, forKey: sessionsStorageKey)
+        }
+    }
+    
+    /// 加载 MBTI 结果
+    private func loadMBTIResults() -> [MBTIResult] {
+        let mbtiStorageKey = "mbti_test_results"
+        guard let data = UserDefaults.standard.data(forKey: mbtiStorageKey),
+              let results = try? JSONDecoder().decode([MBTIResult].self, from: data) else {
+            return []
+        }
+        return results
+    }
+    
+    /// 保存 MBTI 结果
+    private func saveMBTIResults(_ results: [MBTIResult]) {
+        let mbtiStorageKey = "mbti_test_results"
+        if let data = try? JSONEncoder().encode(results) {
+            UserDefaults.standard.set(data, forKey: mbtiStorageKey)
+        }
     }
     
     /// 合并从云端下载的数据
@@ -645,6 +687,37 @@ class DataManager: ObservableObject {
             }
         }
         saveResumes()
+        
+        // 合并聊天记录
+        if !syncResult.downloadedChatSessions.isEmpty {
+            var existingSessions = loadChatSessions()
+            for downloadedSession in syncResult.downloadedChatSessions {
+                if let index = existingSessions.firstIndex(where: { $0.id == downloadedSession.id }) {
+                    // 使用较新的数据
+                    if downloadedSession.updatedAt > existingSessions[index].updatedAt {
+                        existingSessions[index] = downloadedSession
+                    }
+                } else {
+                    existingSessions.append(downloadedSession)
+                }
+            }
+            saveChatSessions(existingSessions)
+        }
+        
+        // 合并 MBTI 结果
+        if !syncResult.downloadedMBTIResults.isEmpty {
+            var existingResults = loadMBTIResults()
+            for downloadedResult in syncResult.downloadedMBTIResults {
+                if !existingResults.contains(where: { $0.id == downloadedResult.id }) {
+                    existingResults.append(downloadedResult)
+                }
+            }
+            // 按测试日期排序，最新的在前
+            existingResults.sort { $0.testDate > $1.testDate }
+            saveMBTIResults(existingResults)
+            // 更新 MBTITestManager
+            MBTITestManager.shared.testResults = existingResults
+        }
         
         print("☁️ 数据合并完成")
     }

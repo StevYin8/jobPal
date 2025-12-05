@@ -102,6 +102,13 @@ class AIChatViewModel: ObservableObject {
     private var typingTask: Task<Void, Never>?
     private var languageChangeCancellable: AnyCancellable?
     
+    // MARK: - Temporary Greeting Tracking
+    
+    /// 追踪临时开场白的 ID（用户未回复时会被删除）
+    private var temporaryGreetingId: UUID?
+    /// 标记用户是否已回复过临时开场白
+    private var userHasRepliedToGreeting: Bool = false
+    
     // MARK: - Constants
     
     private let freeMonthlyLimit = 5
@@ -175,10 +182,7 @@ class AIChatViewModel: ObservableObject {
         loadSessions()
         loadCurrentSession()
         
-        // Add welcome message if empty (with persona and typing animation)
-        if messages.isEmpty {
-            streamWelcomeMessage(for: selectedPersona)
-        }
+        // 欢迎消息由 onTabAppear 处理，初始化时不添加
         
         // 确保初始状态正确
         isLoading = false
@@ -276,6 +280,9 @@ class AIChatViewModel: ObservableObject {
             sceneType: selectedScene
         )
         messages.append(userMessage)
+        
+        // 标记用户已回复开场白（使临时开场白变为正式消息）
+        markUserRepliedToGreeting()
         
         // Clear input and scene
         inputText = ""
@@ -1204,5 +1211,117 @@ class AIChatViewModel: ObservableObject {
         )
         messages.append(message)
         saveMessages()
+    }
+    
+    // MARK: - Tab Appearance Handling
+    
+    /// 用户点击进入 AI 页面时调用
+    /// - 没有对话内容时：显示新开场白
+    /// - 有对话内容时：在底部添加开场白
+    func onTabAppear() {
+        // 取消之前可能存在的欢迎消息流
+        welcomeTask?.cancel()
+        
+        // 检查是否有真实的用户对话内容（排除 assistant 消息）
+        let hasUserMessages = messages.contains { $0.role == .user }
+        
+        if !hasUserMessages {
+            // 没有用户消息，清空并显示新开场白
+            messages.removeAll()
+            addTemporaryGreeting()
+        } else {
+            // 有用户消息，在底部添加临时开场白
+            addTemporaryGreeting()
+        }
+        
+        print("👋 AI Tab appeared - Messages: \(messages.count), Has user messages: \(hasUserMessages)")
+    }
+    
+    /// 用户离开 AI 页面时调用
+    /// 如果用户没有回复临时开场白，则删除它
+    func onTabDisappear() {
+        // 检查是否有临时开场白且用户没有回复
+        if let greetingId = temporaryGreetingId, !userHasRepliedToGreeting {
+            // 删除未被回复的临时开场白
+            if let index = messages.firstIndex(where: { $0.id == greetingId }) {
+                messages.remove(at: index)
+                print("🗑️ Removed unanswered greeting message")
+            }
+        }
+        
+        // 重置追踪状态
+        temporaryGreetingId = nil
+        userHasRepliedToGreeting = false
+        
+        // 保存消息（不包含被删除的临时开场白）
+        saveMessages()
+        
+        print("👋 AI Tab disappeared")
+    }
+    
+    /// 添加临时开场白（带打字动画）
+    private func addTemporaryGreeting() {
+        // 重置追踪状态
+        userHasRepliedToGreeting = false
+        
+        // 创建流式欢迎消息
+        let greetingMessage = ChatMessage.streamingWelcomeMessage(for: selectedPersona)
+        messages.append(greetingMessage)
+        temporaryGreetingId = greetingMessage.id
+        
+        // 获取完整的欢迎内容
+        let fullContent = selectedPersona.getWelcomeMessage()
+        let messageId = greetingMessage.id
+        
+        // 开始打字动画
+        welcomeTask = Task { [weak self] in
+            guard let self = self else { return }
+            
+            var currentContent = ""
+            let characters = Array(fullContent)
+            let baseDelay: UInt64 = 35_000_000 // 35ms
+            
+            for (index, char) in characters.enumerated() {
+                if Task.isCancelled { break }
+                
+                currentContent.append(char)
+                
+                await MainActor.run {
+                    if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                        self.messages[msgIndex].content = currentContent
+                    }
+                }
+                
+                var delay = baseDelay
+                if "，。！？,.!?;；".contains(char) {
+                    delay = 100_000_000
+                } else if char == "\n" {
+                    delay = 150_000_000
+                }
+                
+                if index < characters.count - 1 {
+                    try? await Task.sleep(nanoseconds: delay)
+                }
+            }
+            
+            // 完成后标记为已发送
+            await MainActor.run {
+                if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                    self.messages[msgIndex].status = .sent
+                }
+            }
+        }
+        
+        print("✨ Added temporary greeting: \(greetingMessage.id)")
+    }
+    
+    /// 标记用户已回复开场白（在发送消息时调用）
+    private func markUserRepliedToGreeting() {
+        if temporaryGreetingId != nil {
+            userHasRepliedToGreeting = true
+            // 用户已回复，将临时开场白转为正式消息（不再删除）
+            temporaryGreetingId = nil
+            print("✅ User replied to greeting, marking as permanent")
+        }
     }
 }
