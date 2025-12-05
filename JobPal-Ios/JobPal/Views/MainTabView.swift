@@ -3,9 +3,13 @@ import SwiftUI
 struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
+    @EnvironmentObject var dataManager: DataManager
     
     // Keep AIChatViewModel alive across tab switches to prevent re-initialization
     @StateObject private var aiChatViewModel = AIChatViewModel()
+    
+    // 新手引导
+    @State private var showOnboarding = false
     
     var body: some View {
         TabView(selection: $navigationCoordinator.selectedTab) {
@@ -60,9 +64,17 @@ struct MainTabView: View {
         .refreshOnLanguageChange()
         .onAppear {
             updateTabBarAppearance()
+            // 检查是否首次启动，显示引导
+            if dataManager.isFirstLaunch {
+                showOnboarding = true
+            }
         }
         .onChange(of: themeManager.colorSchemeOption) { _ in
             updateTabBarAppearance()
+        }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView(isPresented: $showOnboarding)
+                .environmentObject(dataManager)
         }
     }
     

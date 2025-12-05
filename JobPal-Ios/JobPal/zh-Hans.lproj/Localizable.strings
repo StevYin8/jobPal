@@ -843,3 +843,23 @@
 
 /* Profile Placeholder */
 "profile.job.title.placeholder" = "添加你的职位";
+
+/* Onboarding */
+"onboarding.step1.title" = "追踪每一次求职";
+"onboarding.step1.desc" = "记录公司、职位、进度，让求职不再混乱";
+"onboarding.step2.title" = "管理面试日程";
+"onboarding.step2.desc" = "面试时间、地点一目了然，永不错过机会";
+"onboarding.step3.title" = "数据分析洞察";
+"onboarding.step3.desc" = "投递成功率、面试表现，用数据优化求职策略";
+"onboarding.step4.title" = "AI求职助手";
+"onboarding.step4.desc" = "简历优化、面试准备、求职建议，AI全程陪伴";
+"onboarding.next" = "下一步";
+"onboarding.start" = "开始使用";
+"onboarding.skip" = "跳过介绍";
+"onboarding.load.sample" = "加载示例数据";
+"onboarding.load.sample.hint" = "先体验完整功能";
+"onboarding.start.fresh" = "直接开始记录";
+
+/* Sample Data Banner */
+"sample.data.banner.text" = "您正在查看示例数据";
+"sample.data.banner.clear" = "清除";

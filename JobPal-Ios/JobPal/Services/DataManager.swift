@@ -467,4 +467,61 @@ class DataManager: ObservableObject {
         // 返回所有已归档的职位（包括任何状态）
         return jobs.filter { $0.isArchived }
     }
+    
+    // MARK: - 示例数据管理
+    
+    /// 加载示例数据
+    func loadSampleData() {
+        // 生成示例职位
+        let sampleJobs = SampleDataProvider.generateSampleJobs()
+        for job in sampleJobs {
+            jobs.append(job)
+        }
+        saveJobs()
+        
+        // 生成示例面试
+        let sampleInterviews = SampleDataProvider.generateSampleInterviews(for: jobs)
+        for interview in sampleInterviews {
+            interviews.append(interview)
+            // 同步到Job的interviews数组
+            if let jobIndex = jobs.firstIndex(where: { $0.id == interview.jobId }) {
+                jobs[jobIndex].interviews.append(interview)
+            }
+        }
+        saveInterviews()
+        saveJobs()
+        
+        // 标记示例数据已加载
+        UserDefaults.standard.set(true, forKey: SampleDataProvider.sampleDataKey)
+    }
+    
+    /// 清除示例数据
+    func clearSampleData() {
+        let sampleJobIds = SampleDataProvider.getSampleJobIds(from: jobs)
+        
+        // 清除示例面试
+        interviews.removeAll { interview in
+            sampleJobIds.contains(interview.jobId)
+        }
+        saveInterviews()
+        
+        // 清除示例职位
+        jobs.removeAll { job in
+            sampleJobIds.contains(job.id)
+        }
+        saveJobs()
+        
+        // 清除标记
+        UserDefaults.standard.set(false, forKey: SampleDataProvider.sampleDataKey)
+    }
+    
+    /// 检查是否有示例数据
+    func hasSampleData() -> Bool {
+        return SampleDataProvider.hasSampleData(in: jobs)
+    }
+    
+    /// 检查是否是首次启动（没有任何数据且未完成引导）
+    var isFirstLaunch: Bool {
+        return jobs.isEmpty && !UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+    }
 } 
