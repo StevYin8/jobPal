@@ -11,13 +11,13 @@ import SwiftUI
 // MARK: - AI Persona Types
 
 enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
-    case iceQueen = "ice_queen"
-    case sweetGirl = "sweet_girl"
     case eunuchMode = "eunuch_mode"
-    case bestieBigSis = "bestie_big_sis"
-    case ceoAlpha = "ceo_alpha"
     case youngerPuppy = "younger_puppy"
     case royalServant = "royal_servant"
+    case iceQueen = "ice_queen"
+    case sweetGirl = "sweet_girl"
+    case bestieBigSis = "bestie_big_sis"
+    case ceoAlpha = "ceo_alpha"
     case consultantPro = "consultant_pro"
     
     var id: String { rawValue }

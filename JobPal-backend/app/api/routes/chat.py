@@ -320,14 +320,15 @@ async def stream_with_rate_limit(
                         output_tokens=total_output_tokens
                     )
                     
-                    # Log successful call
+                    # Log successful call with persona tracking
                     rate_limiter.log_ai_call(
                         user_id=user.id,
                         task_type=f"chat_{request.scene_type}",
                         model_name=model,
                         prompt_tokens=total_input_tokens,
                         completion_tokens=total_output_tokens,
-                        status="success"
+                        status="success",
+                        persona_type=request.persona
                     )
                 
                 # Get updated usage count
