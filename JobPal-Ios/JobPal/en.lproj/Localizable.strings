@@ -509,7 +509,11 @@
 "data.sync.icloud.syncing" = "Syncing...";
 "data.sync.icloud.last.sync" = "Last synced: %@";
 "data.sync.icloud.never" = "Never synced";
-"data.sync.icloud.error" = "Sync failed, please check your network connection";
+"data.sync.icloud.error" = "Sync Failed";
+"data.sync.icloud.unavailable" = "iCloud unavailable, please check if you are signed in to iCloud";
+"data.sync.icloud.sync.now" = "Sync Now";
+"data.sync.icloud.success" = "Sync Successful";
+"data.sync.icloud.success.message" = "Uploaded %d records, downloaded %d records";
 "data.sync.manual.title" = "Manual Import/Export";
 "data.sync.manual.subtitle" = "Manually export or import data files for backup or migration to other devices";
 "data.export.title" = "Export Data";

@@ -35,6 +35,7 @@ class CloudKitSyncManager: ObservableObject {
         static let interview = "Interview"
         static let resume = "Resume"
         static let chatSession = "ChatSession"
+        static let mbtiResult = "MBTIResult"
         static let syncMetadata = "SyncMetadata"
     }
     
@@ -167,6 +168,8 @@ class CloudKitSyncManager: ObservableObject {
         jobs: [Job],
         interviews: [Interview],
         resumes: [Resume],
+        chatSessions: [ChatSession] = [],
+        mbtiResults: [MBTIResult] = [],
         completion: @escaping (Result<SyncResult, Error>) -> Void
     ) {
         guard iCloudAvailable else {
@@ -186,7 +189,7 @@ class CloudKitSyncManager: ObservableObject {
         Task {
             do {
                 // 1. 上传本地数据到 CloudKit
-                let uploadedCount = try await uploadData(jobs: jobs, interviews: interviews, resumes: resumes)
+                let uploadedCount = try await uploadData(jobs: jobs, interviews: interviews, resumes: resumes, chatSessions: chatSessions, mbtiResults: mbtiResults)
                 
                 // 2. 从 CloudKit 下载数据
                 let downloadResult = try await downloadData()
@@ -203,12 +206,16 @@ class CloudKitSyncManager: ObservableObject {
                     uploadedJobsCount: uploadedCount.jobs,
                     uploadedInterviewsCount: uploadedCount.interviews,
                     uploadedResumesCount: uploadedCount.resumes,
+                    uploadedChatSessionsCount: uploadedCount.chatSessions,
+                    uploadedMBTIResultsCount: uploadedCount.mbtiResults,
                     downloadedJobs: downloadResult.jobs,
                     downloadedInterviews: downloadResult.interviews,
-                    downloadedResumes: downloadResult.resumes
+                    downloadedResumes: downloadResult.resumes,
+                    downloadedChatSessions: downloadResult.chatSessions,
+                    downloadedMBTIResults: downloadResult.mbtiResults
                 )
                 
-                print("☁️ 同步完成: 上传 \(uploadedCount.jobs) 职位, 下载 \(downloadResult.jobs.count) 职位")
+                print("☁️ 同步完成: 上传 \(uploadedCount.jobs) 职位, \(uploadedCount.chatSessions) 聊天记录")
                 completion(.success(result))
                 
             } catch {
@@ -225,12 +232,16 @@ class CloudKitSyncManager: ObservableObject {
     private func uploadData(
         jobs: [Job],
         interviews: [Interview],
-        resumes: [Resume]
-    ) async throws -> (jobs: Int, interviews: Int, resumes: Int) {
+        resumes: [Resume],
+        chatSessions: [ChatSession] = [],
+        mbtiResults: [MBTIResult] = []
+    ) async throws -> (jobs: Int, interviews: Int, resumes: Int, chatSessions: Int, mbtiResults: Int) {
         
         var jobRecords: [CKRecord] = []
         var interviewRecords: [CKRecord] = []
         var resumeRecords: [CKRecord] = []
+        var chatSessionRecords: [CKRecord] = []
+        var mbtiResultRecords: [CKRecord] = []
         
         // 转换 Job 为 CKRecord
         for job in jobs {
@@ -250,8 +261,20 @@ class CloudKitSyncManager: ObservableObject {
             resumeRecords.append(record)
         }
         
+        // 转换 ChatSession 为 CKRecord
+        for session in chatSessions {
+            let record = try chatSessionToCKRecord(session)
+            chatSessionRecords.append(record)
+        }
+        
+        // 转换 MBTIResult 为 CKRecord
+        for result in mbtiResults {
+            let record = try mbtiResultToCKRecord(result)
+            mbtiResultRecords.append(record)
+        }
+        
         // 批量保存
-        let allRecords = jobRecords + interviewRecords + resumeRecords
+        let allRecords = jobRecords + interviewRecords + resumeRecords + chatSessionRecords + mbtiResultRecords
         
         if !allRecords.isEmpty {
             let operation = CKModifyRecordsOperation(recordsToSave: allRecords, recordIDsToDelete: nil)
@@ -262,7 +285,7 @@ class CloudKitSyncManager: ObservableObject {
                 operation.modifyRecordsResultBlock = { result in
                     switch result {
                     case .success:
-                        continuation.resume(returning: (jobRecords.count, interviewRecords.count, resumeRecords.count))
+                        continuation.resume(returning: (jobRecords.count, interviewRecords.count, resumeRecords.count, chatSessionRecords.count, mbtiResultRecords.count))
                     case .failure(let error):
                         continuation.resume(throwing: error)
                     }
@@ -271,43 +294,83 @@ class CloudKitSyncManager: ObservableObject {
             }
         }
         
-        return (0, 0, 0)
+        return (0, 0, 0, 0, 0)
     }
     
     // MARK: - 下载数据
-    private func downloadData() async throws -> (jobs: [Job], interviews: [Interview], resumes: [Resume]) {
+    private func downloadData() async throws -> (jobs: [Job], interviews: [Interview], resumes: [Resume], chatSessions: [ChatSession], mbtiResults: [MBTIResult]) {
         var downloadedJobs: [Job] = []
         var downloadedInterviews: [Interview] = []
         var downloadedResumes: [Resume] = []
+        var downloadedChatSessions: [ChatSession] = []
+        var downloadedMBTIResults: [MBTIResult] = []
         
-        // 查询 Jobs
-        let jobQuery = CKQuery(recordType: RecordType.job, predicate: NSPredicate(value: true))
-        let jobResults = try await privateDatabase.records(matching: jobQuery)
-        for (_, result) in jobResults.matchResults {
-            if let record = try? result.get(), let job = ckRecordToJob(record) {
-                downloadedJobs.append(job)
+        // 查询 Jobs（首次同步时 record type 可能不存在，捕获错误）
+        do {
+            let jobQuery = CKQuery(recordType: RecordType.job, predicate: NSPredicate(value: true))
+            let jobResults = try await privateDatabase.records(matching: jobQuery)
+            for (_, result) in jobResults.matchResults {
+                if let record = try? result.get(), let job = ckRecordToJob(record) {
+                    downloadedJobs.append(job)
+                }
             }
+        } catch {
+            print("☁️ 查询 Job 失败（可能是首次同步）: \(error.localizedDescription)")
         }
         
         // 查询 Interviews
-        let interviewQuery = CKQuery(recordType: RecordType.interview, predicate: NSPredicate(value: true))
-        let interviewResults = try await privateDatabase.records(matching: interviewQuery)
-        for (_, result) in interviewResults.matchResults {
-            if let record = try? result.get(), let interview = ckRecordToInterview(record) {
-                downloadedInterviews.append(interview)
+        do {
+            let interviewQuery = CKQuery(recordType: RecordType.interview, predicate: NSPredicate(value: true))
+            let interviewResults = try await privateDatabase.records(matching: interviewQuery)
+            for (_, result) in interviewResults.matchResults {
+                if let record = try? result.get(), let interview = ckRecordToInterview(record) {
+                    downloadedInterviews.append(interview)
+                }
             }
+        } catch {
+            print("☁️ 查询 Interview 失败（可能是首次同步）: \(error.localizedDescription)")
         }
         
         // 查询 Resumes
-        let resumeQuery = CKQuery(recordType: RecordType.resume, predicate: NSPredicate(value: true))
-        let resumeResults = try await privateDatabase.records(matching: resumeQuery)
-        for (_, result) in resumeResults.matchResults {
-            if let record = try? result.get(), let resume = ckRecordToResume(record) {
-                downloadedResumes.append(resume)
+        do {
+            let resumeQuery = CKQuery(recordType: RecordType.resume, predicate: NSPredicate(value: true))
+            let resumeResults = try await privateDatabase.records(matching: resumeQuery)
+            for (_, result) in resumeResults.matchResults {
+                if let record = try? result.get(), let resume = ckRecordToResume(record) {
+                    downloadedResumes.append(resume)
+                }
             }
+        } catch {
+            print("☁️ 查询 Resume 失败（可能是首次同步）: \(error.localizedDescription)")
         }
         
-        return (downloadedJobs, downloadedInterviews, downloadedResumes)
+        // 查询 ChatSessions
+        do {
+            let chatQuery = CKQuery(recordType: RecordType.chatSession, predicate: NSPredicate(value: true))
+            let chatResults = try await privateDatabase.records(matching: chatQuery)
+            for (_, result) in chatResults.matchResults {
+                if let record = try? result.get(), let session = ckRecordToChatSession(record) {
+                    downloadedChatSessions.append(session)
+                }
+            }
+        } catch {
+            print("☁️ 查询 ChatSession 失败（可能是首次同步）: \(error.localizedDescription)")
+        }
+        
+        // 查询 MBTIResults
+        do {
+            let mbtiQuery = CKQuery(recordType: RecordType.mbtiResult, predicate: NSPredicate(value: true))
+            let mbtiResults = try await privateDatabase.records(matching: mbtiQuery)
+            for (_, result) in mbtiResults.matchResults {
+                if let record = try? result.get(), let mbtiResult = ckRecordToMBTIResult(record) {
+                    downloadedMBTIResults.append(mbtiResult)
+                }
+            }
+        } catch {
+            print("☁️ 查询 MBTIResult 失败（可能是首次同步）: \(error.localizedDescription)")
+        }
+        
+        return (downloadedJobs, downloadedInterviews, downloadedResumes, downloadedChatSessions, downloadedMBTIResults)
     }
     
     // MARK: - 增量同步（监听变更后调用）
@@ -364,9 +427,7 @@ class CloudKitSyncManager: ObservableObject {
         operation.recordZoneFetchResultBlock = { zoneID, result in
             switch result {
             case .success(let (token, _, _)):
-                if let token = token {
-                    self.saveServerChangeToken(token)
-                }
+                self.saveServerChangeToken(token)
             case .failure(let error):
                 print("☁️ Zone 获取失败: \(error)")
             }
@@ -521,6 +582,42 @@ class CloudKitSyncManager: ObservableObject {
         return record
     }
     
+    private func chatSessionToCKRecord(_ session: ChatSession) throws -> CKRecord {
+        let recordID = CKRecord.ID(recordName: session.id.uuidString, zoneID: customZone.zoneID)
+        let record = CKRecord(recordType: RecordType.chatSession, recordID: recordID)
+        
+        record["title"] = session.title
+        record["createdAt"] = session.createdAt
+        record["updatedAt"] = session.updatedAt
+        record["personaType"] = session.personaType.rawValue
+        
+        // 将消息数组序列化为 JSON
+        if let messagesData = try? JSONEncoder().encode(session.messages),
+           let messagesJSON = String(data: messagesData, encoding: .utf8) {
+            record["messagesJSON"] = messagesJSON
+        }
+        
+        return record
+    }
+    
+    private func mbtiResultToCKRecord(_ result: MBTIResult) throws -> CKRecord {
+        let recordID = CKRecord.ID(recordName: result.id.uuidString, zoneID: customZone.zoneID)
+        let record = CKRecord(recordType: RecordType.mbtiResult, recordID: recordID)
+        
+        record["type"] = result.type
+        record["eScore"] = result.eScore
+        record["iScore"] = result.iScore
+        record["sScore"] = result.sScore
+        record["nScore"] = result.nScore
+        record["tScore"] = result.tScore
+        record["fScore"] = result.fScore
+        record["jScore"] = result.jScore
+        record["pScore"] = result.pScore
+        record["testDate"] = result.testDate
+        
+        return record
+    }
+    
     // MARK: - 数据转换：CKRecord -> Model
     
     private func ckRecordToJob(_ record: CKRecord) -> Job? {
@@ -667,6 +764,67 @@ class CloudKitSyncManager: ObservableObject {
         )
     }
     
+    private func ckRecordToChatSession(_ record: CKRecord) -> ChatSession? {
+        guard let idString = record.recordID.recordName as String?,
+              let id = UUID(uuidString: idString) else {
+            return nil
+        }
+        
+        let title = record["title"] as? String ?? ""
+        let createdAt = record["createdAt"] as? Date ?? Date()
+        let updatedAt = record["updatedAt"] as? Date ?? Date()
+        let personaTypeRaw = record["personaType"] as? String ?? "eunuch_mode"
+        let personaType = AIPersonaType(rawValue: personaTypeRaw) ?? .eunuchMode
+        
+        // 解析消息 JSON
+        var messages: [SavedChatMessage] = []
+        if let messagesJSON = record["messagesJSON"] as? String,
+           let data = messagesJSON.data(using: .utf8) {
+            messages = (try? JSONDecoder().decode([SavedChatMessage].self, from: data)) ?? []
+        }
+        
+        return ChatSession(
+            id: id,
+            title: title,
+            messages: messages,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            personaType: personaType
+        )
+    }
+    
+    private func ckRecordToMBTIResult(_ record: CKRecord) -> MBTIResult? {
+        guard let idString = record.recordID.recordName as String?,
+              let id = UUID(uuidString: idString),
+              let type = record["type"] as? String,
+              let testDate = record["testDate"] as? Date else {
+            return nil
+        }
+        
+        let eScore = record["eScore"] as? Int ?? 0
+        let iScore = record["iScore"] as? Int ?? 0
+        let sScore = record["sScore"] as? Int ?? 0
+        let nScore = record["nScore"] as? Int ?? 0
+        let tScore = record["tScore"] as? Int ?? 0
+        let fScore = record["fScore"] as? Int ?? 0
+        let jScore = record["jScore"] as? Int ?? 0
+        let pScore = record["pScore"] as? Int ?? 0
+        
+        return MBTIResult(
+            id: id,
+            type: type,
+            eScore: eScore,
+            iScore: iScore,
+            sScore: sScore,
+            nScore: nScore,
+            tScore: tScore,
+            fScore: fScore,
+            jScore: jScore,
+            pScore: pScore,
+            testDate: testDate
+        )
+    }
+    
     // MARK: - 本地存储辅助
     
     private func loadLastSyncDate() {
@@ -716,9 +874,13 @@ class CloudKitSyncManager: ObservableObject {
         let uploadedJobsCount: Int
         let uploadedInterviewsCount: Int
         let uploadedResumesCount: Int
+        var uploadedChatSessionsCount: Int = 0
+        var uploadedMBTIResultsCount: Int = 0
         let downloadedJobs: [Job]
         let downloadedInterviews: [Interview]
         let downloadedResumes: [Resume]
+        var downloadedChatSessions: [ChatSession] = []
+        var downloadedMBTIResults: [MBTIResult] = []
         var deletedRecordIDs: [String] = []
     }
 }

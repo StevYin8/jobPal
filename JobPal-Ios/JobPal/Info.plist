@@ -22,24 +22,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSApplicationCategoryType</key>
 	<string></string>
-	<key>NSCalendarsUsageDescription</key>
-	<string>我们会将您的面试/待办添加到日历，便于提醒与查看。</string>
-	<key>NSRemindersUsageDescription</key>
-	<string>我们会创建求职相关提醒，帮助您按时跟进。</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>选择职位描述截图，方便保存和查看职位信息。</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>保存职位相关图片到相册。</string>
-	<key>UIDeviceFamily</key>
-	<integer>1</integer>
-	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleDefault</string>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
-	<key>UIStatusBarHidden</key>
-	<false/>
-	<key>UILaunchStoryboardName</key>
-	<string>LaunchScreen</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>iosamap</string>
@@ -60,7 +42,34 @@
 			</dict>
 		</dict>
 	</dict>
+	<key>NSCalendarsUsageDescription</key>
+	<string>我们会将您的面试/待办添加到日历，便于提醒与查看。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>JobPal 需要访问网络来连接 AI 服务。</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>保存职位相关图片到相册。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>选择职位描述截图，方便保存和查看职位信息。</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>我们会创建求职相关提醒，帮助您按时跟进。</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.jobpal.app.sync</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UIDeviceFamily</key>
+	<integer>1</integer>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIStatusBarHidden</key>
+	<false/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleDefault</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
 </dict>
 </plist>

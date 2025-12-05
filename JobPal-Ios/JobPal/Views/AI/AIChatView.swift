@@ -79,6 +79,9 @@ struct AIChatView: View {
                let context = navigationCoordinator.pendingJDMatchContext {
                 viewModel.processJDMatchContext(context)
                 navigationCoordinator.clearPendingContext()
+            } else {
+                // 没有待处理的 JD 匹配，显示开场白
+                viewModel.onTabAppear()
             }
         }
         .onChange(of: navigationCoordinator.shouldProcessJDMatch) { shouldProcess in
@@ -89,8 +92,8 @@ struct AIChatView: View {
             }
         }
         .onDisappear {
-            // 离开页面时保存当前会话
-            viewModel.saveMessages()
+            // 离开页面时处理临时开场白并保存
+            viewModel.onTabDisappear()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             // App 进入后台时保存当前状态（继续后台输出）

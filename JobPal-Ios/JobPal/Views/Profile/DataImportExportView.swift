@@ -11,16 +11,18 @@ struct CompleteExportData: Codable {
     let interviews: [Interview]
     let resumes: [ExportableResume]
     let chatSessions: [ChatSession]
+    var mbtiResults: [MBTIResult] = []
     
-    static let currentVersion = "2.0"
+    static let currentVersion = "2.1"
     
-    init(jobs: [ExportableJob], interviews: [Interview], resumes: [ExportableResume], chatSessions: [ChatSession]) {
+    init(jobs: [ExportableJob], interviews: [Interview], resumes: [ExportableResume], chatSessions: [ChatSession], mbtiResults: [MBTIResult] = []) {
         self.version = Self.currentVersion
         self.exportDate = Date()
         self.jobs = jobs
         self.interviews = interviews
         self.resumes = resumes
         self.chatSessions = chatSessions
+        self.mbtiResults = mbtiResults
     }
 }
 
@@ -564,6 +566,7 @@ struct DataImportExportView: View {
             var importedInterviewsCount = 0
             var importedResumesCount = 0
             var importedChatSessionsCount = 0
+            var importedMBTIResultsCount = 0
             
             // 1. 导入职位（包含图片恢复）
             for exportableJob in data.jobs {
@@ -595,7 +598,10 @@ struct DataImportExportView: View {
             // 4. 导入AI聊天记录
             importedChatSessionsCount = importChatSessions(data.chatSessions)
             
-            print("📦 导入完成: \(importedJobsCount) 职位, \(importedInterviewsCount) 面试, \(importedResumesCount) 简历, \(importedChatSessionsCount) 聊天记录")
+            // 5. 导入 MBTI 测评结果
+            importedMBTIResultsCount = importMBTIResults(data.mbtiResults)
+            
+            print("📦 导入完成: \(importedJobsCount) 职位, \(importedInterviewsCount) 面试, \(importedResumesCount) 简历, \(importedChatSessionsCount) 聊天记录, \(importedMBTIResultsCount) MBTI结果")
         }
     }
     
@@ -626,6 +632,39 @@ struct DataImportExportView: View {
         return newSessions.count
     }
     
+    // 导入 MBTI 结果
+    private func importMBTIResults(_ results: [MBTIResult]) -> Int {
+        let mbtiStorageKey = "mbti_test_results"
+        var existingResults: [MBTIResult] = []
+        
+        // 加载现有 MBTI 结果
+        if let data = UserDefaults.standard.data(forKey: mbtiStorageKey),
+           let results = try? JSONDecoder().decode([MBTIResult].self, from: data) {
+            existingResults = results
+        }
+        
+        // 过滤出不重复的结果
+        let newResults = results.filter { newResult in
+            !existingResults.contains(where: { $0.id == newResult.id })
+        }
+        
+        // 合并结果
+        existingResults.append(contentsOf: newResults)
+        
+        // 按测试日期排序，最新的在前
+        existingResults.sort { $0.testDate > $1.testDate }
+        
+        // 保存
+        if let encodedData = try? JSONEncoder().encode(existingResults) {
+            UserDefaults.standard.set(encodedData, forKey: mbtiStorageKey)
+        }
+        
+        // 更新 MBTITestManager
+        MBTITestManager.shared.testResults = existingResults
+        
+        return newResults.count
+    }
+    
     // 导出数据
     private func exportData() {
         isExporting = true
@@ -652,12 +691,14 @@ struct DataImportExportView: View {
         let exportableJobs = dataManager.jobs.map { ExportableJob(from: $0) }
         let exportableResumes = dataManager.resumes.map { ExportableResume(from: $0) }
         let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
         
         let completeData = CompleteExportData(
             jobs: exportableJobs,
             interviews: dataManager.interviews,
             resumes: exportableResumes,
-            chatSessions: chatSessions
+            chatSessions: chatSessions,
+            mbtiResults: mbtiResults
         )
         
         return try encoder.encode(completeData)
@@ -671,6 +712,16 @@ struct DataImportExportView: View {
             return []
         }
         return sessions
+    }
+    
+    // 加载 MBTI 结果
+    private func loadMBTIResults() -> [MBTIResult] {
+        let mbtiStorageKey = "mbti_test_results"
+        guard let data = UserDefaults.standard.data(forKey: mbtiStorageKey),
+              let results = try? JSONDecoder().decode([MBTIResult].self, from: data) else {
+            return []
+        }
+        return results
     }
     
     // 保存到文件

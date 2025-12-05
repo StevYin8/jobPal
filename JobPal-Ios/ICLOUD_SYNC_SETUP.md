@@ -116,6 +116,29 @@
 | isDefault | Int64 |
 | file | Asset |
 
+#### ChatSession
+| 字段名 | 类型 |
+|--------|------|
+| title | String |
+| createdAt | Date/Time |
+| updatedAt | Date/Time |
+| personaType | String |
+| messagesJSON | String |
+
+#### MBTIResult
+| 字段名 | 类型 |
+|--------|------|
+| type | String |
+| eScore | Int64 |
+| iScore | Int64 |
+| sScore | Int64 |
+| nScore | Int64 |
+| tScore | Int64 |
+| fScore | Int64 |
+| jScore | Int64 |
+| pScore | Int64 |
+| testDate | Date/Time |
+
 ### 3.2 部署到生产环境
 
 1. 在 Development 环境中测试完成后

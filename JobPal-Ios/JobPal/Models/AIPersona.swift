@@ -13,9 +13,9 @@ import SwiftUI
 enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     case eunuchMode = "eunuch_mode"
     case royalServant = "royal_servant"
-    case youngerPuppy = "younger_puppy"
     case iceQueen = "ice_queen"
     case sweetGirl = "sweet_girl"
+    case youngerPuppy = "younger_puppy"
     case bestieBigSis = "bestie_big_sis"
     case ceoAlpha = "ceo_alpha"
     case consultantPro = "consultant_pro"
