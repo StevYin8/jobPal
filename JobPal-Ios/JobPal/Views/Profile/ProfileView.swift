@@ -36,6 +36,27 @@ struct ProfileView: View {
                     // 求职记录模块 - 修改为新的样式
                     jobRecordSection
                     
+                    // 求职工具区域
+                    VStack(spacing: 5) {
+                        Text("profile.tools".localized)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Color.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 8)
+                        
+                        NavigationLink(destination: MBTITestEntryView()) {
+                            SettingsRowWithSubtitle(
+                                icon: "puzzlepiece.extension",
+                                iconColor: Color(hex: "FF8C42"),
+                                title: "mbti.entry.title".localized,
+                                subtitle: "mbti.entry.subtitle".localized
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                    .padding(.vertical, 8)
+                    
                     // 设置区域
                     VStack(spacing: 5) {
                         Text(LocalizedStrings.profileSettings.localized)
@@ -202,51 +223,72 @@ struct ProfileView: View {
     
     // 用户信息部分
     private var userInfoSection: some View {
-        HStack(spacing: 16) {
-            // 用户头像
-            ZStack {
-                Circle()
-                    .fill(Color(hex: "E1F0FF"))
-                    .frame(width: 80, height: 80)
-                
-                Text(String(profileManager.displayName.prefix(1)))
-                    .font(.system(size: 36, weight: .medium))
-                    .foregroundColor(Color.secondaryAccent)
-            }
-            .overlay(
-                Circle()
-                    .stroke(Color(hex: "C7E2FF"), lineWidth: 2)
-            )
-            
-            // 用户信息
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(profileManager.displayName)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(Color.primaryText)
+        VStack(spacing: 12) {
+            HStack(spacing: 16) {
+                // 用户头像
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: "E1F0FF"))
+                        .frame(width: 80, height: 80)
                     
-                    // 版本标签
-                    UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
+                    Text(String(profileManager.displayName.prefix(1)))
+                        .font(.system(size: 36, weight: .medium))
+                        .foregroundColor(Color.secondaryAccent)
+                }
+                .overlay(
+                    Circle()
+                        .stroke(Color(hex: "C7E2FF"), lineWidth: 2)
+                )
+                
+                // 用户信息
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text(profileManager.displayName)
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        
+                        // 版本标签
+                        UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
+                    }
+                    
+                    Text(profileManager.userTitle.isEmpty ? "profile.job.title.placeholder".localized : profileManager.userTitle)
+                        .font(.system(size: 15))
+                        .foregroundColor(Color.secondaryText)
                 }
                 
-                Text(profileManager.userTitle.isEmpty ? "profile.job.title.placeholder".localized : profileManager.userTitle)
-                    .font(.system(size: 15))
-                    .foregroundColor(Color.secondaryText)
+                Spacer()
+                
+                // 编辑按钮
+                Button(action: {
+                    showingEditProfile = true
+                }) {
+                    Text(LocalizedStrings.profileEdit.localized)
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.tertiaryText)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.tertiaryBackground)
+                        .cornerRadius(16)
+                }
             }
             
-            Spacer()
-            
-            // 编辑按钮
-            Button(action: {
-                showingEditProfile = true
-            }) {
-                Text(LocalizedStrings.profileEdit.localized)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.tertiaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(Color.tertiaryBackground)
-                    .cornerRadius(16)
+            // 求职意向展示
+            if profileManager.hasJobIntentions {
+                Divider()
+                    .padding(.horizontal, 4)
+                
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("profile.job.intention.title".localized)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                    
+                    JobIntentionFlowLayout(spacing: 8) {
+                        ForEach(profileManager.validJobIntentions) { intention in
+                            JobIntentionTagView(intention: intention)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(16)
@@ -695,6 +737,7 @@ struct EditProfileView: View {
     
     @State private var tempUserName: String = ""
     @State private var tempUserTitle: String = ""
+    @State private var tempJobIntentions: [JobIntention] = []
     
     var body: some View {
         NavigationView {
@@ -704,9 +747,31 @@ struct EditProfileView: View {
                     TextField(LocalizedStrings.profileJobTitle.localized, text: $tempUserTitle)
                 }
                 
+                // 求职意向部分
+                Section(header: jobIntentionHeader) {
+                    if tempJobIntentions.isEmpty {
+                        Text("profile.job.intention.empty".localized)
+                            .foregroundColor(Color.secondaryText)
+                            .font(.system(size: 14))
+                    } else {
+                        ForEach($tempJobIntentions) { $intention in
+                            JobIntentionRowView(
+                                intention: $intention,
+                                onDelete: {
+                                    withAnimation {
+                                        tempJobIntentions.removeAll { $0.id == intention.id }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                
                 Section {
                     Button(LocalizedStrings.profileSaveButton.localized) {
-                        profileManager.updateProfile(name: tempUserName, title: tempUserTitle)
+                        // 过滤掉无效的意向
+                        let validIntentions = tempJobIntentions.filter { $0.isValid }
+                        profileManager.updateProfile(name: tempUserName, title: tempUserTitle, intentions: validIntentions)
                         presentationMode.wrappedValue.dismiss()
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -722,8 +787,58 @@ struct EditProfileView: View {
             .onAppear {
                 tempUserName = profileManager.userName
                 tempUserTitle = profileManager.userTitle
+                tempJobIntentions = profileManager.jobIntentions
             }
         }
+    }
+    
+    // 求职意向标题栏（包含添加按钮）
+    private var jobIntentionHeader: some View {
+        HStack {
+            Text("profile.job.intention.title".localized)
+            Spacer()
+            Button(action: {
+                withAnimation {
+                    tempJobIntentions.append(JobIntention.empty())
+                }
+            }) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundColor(Color.primaryAccent)
+            }
+        }
+    }
+}
+
+// 求职意向行组件
+struct JobIntentionRowView: View {
+    @Binding var intention: JobIntention
+    var onDelete: () -> Void
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                TextField("profile.job.intention.position.placeholder".localized, text: $intention.position)
+                    .font(.system(size: 16))
+                
+                Button(action: onDelete) {
+                    Image(systemName: "minus.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundColor(Color.error)
+                }
+            }
+            
+            HStack {
+                Image(systemName: "yensign.circle")
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+                
+                TextField("profile.job.intention.salary.placeholder".localized, text: $intention.expectedSalary)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -762,6 +877,84 @@ struct UserVersionTag: View {
             RoundedRectangle(cornerRadius: 6)
                 .stroke(isSubscriptionActive ? Color(hex: "FFD700").opacity(0.3) : Color.clear, lineWidth: 1)
         )
+    }
+}
+
+// 求职意向标签展示组件
+struct JobIntentionTagView: View {
+    let intention: JobIntention
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(intention.position)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(Color.primaryText)
+            
+            if !intention.expectedSalary.isEmpty {
+                Text("·")
+                    .foregroundColor(Color.tertiaryText)
+                
+                Text(intention.expectedSalary)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryAccent)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.tertiaryBackground)
+        .cornerRadius(8)
+    }
+}
+
+// JobIntentionFlowLayout 用于自动换行的标签布局（求职意向专用）
+struct JobIntentionFlowLayout: Layout {
+    var spacing: CGFloat = 8
+    
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let result = arrangeSubviews(proposal: proposal, subviews: subviews)
+        return result.size
+    }
+    
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrangeSubviews(proposal: proposal, subviews: subviews)
+        
+        for (index, subview) in subviews.enumerated() {
+            if index < result.positions.count {
+                subview.place(at: CGPoint(x: bounds.minX + result.positions[index].x,
+                                          y: bounds.minY + result.positions[index].y),
+                              proposal: .unspecified)
+            }
+        }
+    }
+    
+    private func arrangeSubviews(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, positions: [CGPoint]) {
+        let maxWidth = proposal.width ?? .infinity
+        var positions: [CGPoint] = []
+        var currentX: CGFloat = 0
+        var currentY: CGFloat = 0
+        var lineHeight: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        var totalWidth: CGFloat = 0
+        
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            
+            if currentX + size.width > maxWidth && currentX > 0 {
+                currentX = 0
+                currentY += lineHeight + spacing
+                lineHeight = 0
+            }
+            
+            positions.append(CGPoint(x: currentX, y: currentY))
+            
+            lineHeight = max(lineHeight, size.height)
+            currentX += size.width + spacing
+            totalWidth = max(totalWidth, currentX - spacing)
+        }
+        
+        totalHeight = currentY + lineHeight
+        
+        return (CGSize(width: totalWidth, height: totalHeight), positions)
     }
 }
 
