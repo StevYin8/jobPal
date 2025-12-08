@@ -147,13 +147,19 @@ struct MBTITestEntryView: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundColor(Color.primaryText)
             
-            ForEach(testManager.testResults.prefix(5)) { result in
-                Button(action: {
-                    selectedResult = result
-                }) {
+            ForEach(Array(testManager.testResults.prefix(5))) { result in
+                SwipeToDeleteRow(
+                    onTap: {
+                        selectedResult = result
+                    },
+                    onDelete: {
+                        withAnimation {
+                            testManager.deleteResult(result)
+                        }
+                    }
+                ) {
                     HistoryResultRow(result: result)
                 }
-                .buttonStyle(PlainButtonStyle())
             }
         }
         .padding(16)
@@ -242,6 +248,80 @@ struct HistoryResultRow: View {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)
+    }
+}
+
+// MARK: - Swipe to Delete Row
+struct SwipeToDeleteRow<Content: View>: View {
+    let onTap: () -> Void
+    let onDelete: () -> Void
+    @ViewBuilder let content: () -> Content
+    
+    @State private var offset: CGFloat = 0
+    @State private var showingDelete = false
+    private let deleteButtonWidth: CGFloat = 70
+    
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            // 删除按钮背景
+            HStack {
+                Spacer()
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        offset = 0
+                        showingDelete = false
+                    }
+                    onDelete()
+                }) {
+                    Text("common.delete".localized)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(.white)
+                        .frame(width: deleteButtonWidth, height: 64)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(Color.red)
+                        )
+                }
+            }
+            
+            // 主内容
+            content()
+                .offset(x: offset)
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            let translation = value.translation.width
+                            if translation < 0 {
+                                // 向左滑动
+                                offset = max(translation, -deleteButtonWidth - 10)
+                            } else if showingDelete {
+                                // 向右滑动恢复
+                                offset = min(0, -deleteButtonWidth + translation)
+                            }
+                        }
+                        .onEnded { value in
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                if value.translation.width < -deleteButtonWidth / 2 {
+                                    offset = -deleteButtonWidth - 8
+                                    showingDelete = true
+                                } else {
+                                    offset = 0
+                                    showingDelete = false
+                                }
+                            }
+                        }
+                )
+                .onTapGesture {
+                    if showingDelete {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            offset = 0
+                            showingDelete = false
+                        }
+                    } else {
+                        onTap()
+                    }
+                }
+        }
     }
 }
 

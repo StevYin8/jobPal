@@ -208,8 +208,8 @@ struct SubscriptionUpgradeView: View {
                     .cornerRadius(12)
                 }
                 
-                // 订阅计划选择（终身会员不显示此部分）
-                if currentSubscriptionType != "lifetime_pro" {
+                // 订阅计划选择（只有已激活的终身会员才隐藏此部分）
+                if !(dataManager.isSubscriptionActive && currentSubscriptionType == "lifetime_pro") {
                     VStack(spacing: 12) {
                         Text("subscription.select.plan".localized)
                             .font(.system(size: 18, weight: .semibold))
