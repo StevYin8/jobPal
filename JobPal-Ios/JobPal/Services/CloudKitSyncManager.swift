@@ -188,13 +188,196 @@ class CloudKitSyncManager: ObservableObject {
         
         Task {
             do {
-                // 1. 上传本地数据到 CloudKit
-                let uploadedCount = try await uploadData(jobs: jobs, interviews: interviews, resumes: resumes, chatSessions: chatSessions, mbtiResults: mbtiResults)
-                
-                // 2. 从 CloudKit 下载数据
+                // 1. 先从 CloudKit 下载数据
+                print("☁️ 步骤1: 从云端下载数据...")
                 let downloadResult = try await downloadData()
                 
-                // 3. 更新同步时间
+                // 2. 合并数据（以本地为准）
+                // - 相同 ID：保留本地版本
+                // - 云端有但本地没有：添加到本地
+                var mergedJobs = jobs
+                var mergedInterviews = interviews
+                var mergedResumes = resumes
+                var mergedChatSessions = chatSessions
+                var mergedMBTIResults = mbtiResults
+                
+                // 只添加云端有但本地没有的数据
+                var newJobsFromCloud: [Job] = []
+                var newInterviewsFromCloud: [Interview] = []
+                var newResumesFromCloud: [Resume] = []
+                var newChatSessionsFromCloud: [ChatSession] = []
+                var newMBTIResultsFromCloud: [MBTIResult] = []
+                
+                for cloudJob in downloadResult.jobs {
+                    if !mergedJobs.contains(where: { $0.id == cloudJob.id }) {
+                        mergedJobs.append(cloudJob)
+                        newJobsFromCloud.append(cloudJob)
+                    }
+                }
+                for cloudInterview in downloadResult.interviews {
+                    if !mergedInterviews.contains(where: { $0.id == cloudInterview.id }) {
+                        mergedInterviews.append(cloudInterview)
+                        newInterviewsFromCloud.append(cloudInterview)
+                    }
+                }
+                for cloudResume in downloadResult.resumes {
+                    if !mergedResumes.contains(where: { $0.id == cloudResume.id }) {
+                        mergedResumes.append(cloudResume)
+                        newResumesFromCloud.append(cloudResume)
+                    }
+                }
+                for cloudSession in downloadResult.chatSessions {
+                    if !mergedChatSessions.contains(where: { $0.id == cloudSession.id }) {
+                        mergedChatSessions.append(cloudSession)
+                        newChatSessionsFromCloud.append(cloudSession)
+                    }
+                }
+                for cloudMBTI in downloadResult.mbtiResults {
+                    if !mergedMBTIResults.contains(where: { $0.id == cloudMBTI.id }) {
+                        mergedMBTIResults.append(cloudMBTI)
+                        newMBTIResultsFromCloud.append(cloudMBTI)
+                    }
+                }
+                
+                print("☁️ 从云端新增: 职位 \(newJobsFromCloud.count), 面试 \(newInterviewsFromCloud.count), 简历 \(newResumesFromCloud.count)")
+                
+                // 3. 上传合并后的数据到 CloudKit（本地数据会覆盖云端同ID数据）
+                print("☁️ 步骤2: 上传本地数据到云端...")
+                let uploadedCount = try await uploadData(
+                    jobs: mergedJobs,
+                    interviews: mergedInterviews,
+                    resumes: mergedResumes,
+                    chatSessions: mergedChatSessions,
+                    mbtiResults: mergedMBTIResults
+                )
+                
+                // 4. 更新同步时间
+                let now = Date()
+                self.lastSyncDate = now
+                self.saveLastSyncDate(now)
+                
+                self.isSyncing = false
+                self.syncStatus = .success
+                
+                // 返回结果：downloadedXxx 只包含云端新增的数据
+                let result = SyncResult(
+                    uploadedJobsCount: uploadedCount.jobs,
+                    uploadedInterviewsCount: uploadedCount.interviews,
+                    uploadedResumesCount: uploadedCount.resumes,
+                    uploadedChatSessionsCount: uploadedCount.chatSessions,
+                    uploadedMBTIResultsCount: uploadedCount.mbtiResults,
+                    downloadedJobs: newJobsFromCloud,
+                    downloadedInterviews: newInterviewsFromCloud,
+                    downloadedResumes: newResumesFromCloud,
+                    downloadedChatSessions: newChatSessionsFromCloud,
+                    downloadedMBTIResults: newMBTIResultsFromCloud
+                )
+                
+                print("☁️ 同步完成: 上传 \(uploadedCount.jobs) 职位, 从云端新增 \(newJobsFromCloud.count) 职位")
+                completion(.success(result))
+                
+            } catch {
+                self.isSyncing = false
+                self.syncError = error
+                self.syncStatus = .error(error.localizedDescription)
+                print("☁️ 同步失败: \(error.localizedDescription)")
+                completion(.failure(error))
+            }
+        }
+    }
+    
+    // MARK: - 强制上传（用本地数据覆盖云端，删除云端独有的数据）
+    @MainActor
+    func forceUploadToCloud(
+        jobs: [Job],
+        interviews: [Interview],
+        resumes: [Resume],
+        chatSessions: [ChatSession] = [],
+        mbtiResults: [MBTIResult] = [],
+        completion: @escaping (Result<SyncResult, Error>) -> Void
+    ) {
+        guard iCloudAvailable else {
+            completion(.failure(SyncError.iCloudNotAvailable))
+            return
+        }
+        
+        guard !isSyncing else {
+            completion(.failure(SyncError.syncInProgress))
+            return
+        }
+        
+        isSyncing = true
+        syncStatus = .syncing
+        syncError = nil
+        
+        Task {
+            do {
+                // 1. 获取云端所有记录
+                print("☁️ 强制上传: 步骤1 - 获取云端数据...")
+                let cloudData = try await downloadData()
+                
+                // 2. 找出需要删除的云端记录（云端有但本地没有的）
+                var recordIDsToDelete: [CKRecord.ID] = []
+                
+                // 检查云端 Job
+                for cloudJob in cloudData.jobs {
+                    if !jobs.contains(where: { $0.id == cloudJob.id }) {
+                        let recordID = CKRecord.ID(recordName: cloudJob.id.uuidString, zoneID: customZone.zoneID)
+                        recordIDsToDelete.append(recordID)
+                    }
+                }
+                
+                // 检查云端 Interview
+                for cloudInterview in cloudData.interviews {
+                    if !interviews.contains(where: { $0.id == cloudInterview.id }) {
+                        let recordID = CKRecord.ID(recordName: cloudInterview.id.uuidString, zoneID: customZone.zoneID)
+                        recordIDsToDelete.append(recordID)
+                    }
+                }
+                
+                // 检查云端 Resume
+                for cloudResume in cloudData.resumes {
+                    if !resumes.contains(where: { $0.id == cloudResume.id }) {
+                        let recordID = CKRecord.ID(recordName: cloudResume.id.uuidString, zoneID: customZone.zoneID)
+                        recordIDsToDelete.append(recordID)
+                    }
+                }
+                
+                // 检查云端 ChatSession
+                for cloudSession in cloudData.chatSessions {
+                    if !chatSessions.contains(where: { $0.id == cloudSession.id }) {
+                        let recordID = CKRecord.ID(recordName: cloudSession.id.uuidString, zoneID: customZone.zoneID)
+                        recordIDsToDelete.append(recordID)
+                    }
+                }
+                
+                // 检查云端 MBTIResult
+                for cloudMBTI in cloudData.mbtiResults {
+                    if !mbtiResults.contains(where: { $0.id == cloudMBTI.id }) {
+                        let recordID = CKRecord.ID(recordName: cloudMBTI.id.uuidString, zoneID: customZone.zoneID)
+                        recordIDsToDelete.append(recordID)
+                    }
+                }
+                
+                print("☁️ 强制上传: 需要删除云端 \(recordIDsToDelete.count) 条记录")
+                
+                // 3. 删除云端独有的记录
+                if !recordIDsToDelete.isEmpty {
+                    try await deleteRecords(recordIDsToDelete)
+                    print("☁️ 强制上传: 云端垃圾数据已删除")
+                }
+                
+                // 4. 上传本地所有数据
+                print("☁️ 强制上传: 步骤2 - 上传本地数据...")
+                let uploadedCount = try await uploadData(
+                    jobs: jobs,
+                    interviews: interviews,
+                    resumes: resumes,
+                    chatSessions: chatSessions,
+                    mbtiResults: mbtiResults
+                )
+                
+                // 5. 更新同步时间
                 let now = Date()
                 self.lastSyncDate = now
                 self.saveLastSyncDate(now)
@@ -208,23 +391,44 @@ class CloudKitSyncManager: ObservableObject {
                     uploadedResumesCount: uploadedCount.resumes,
                     uploadedChatSessionsCount: uploadedCount.chatSessions,
                     uploadedMBTIResultsCount: uploadedCount.mbtiResults,
-                    downloadedJobs: downloadResult.jobs,
-                    downloadedInterviews: downloadResult.interviews,
-                    downloadedResumes: downloadResult.resumes,
-                    downloadedChatSessions: downloadResult.chatSessions,
-                    downloadedMBTIResults: downloadResult.mbtiResults
+                    downloadedJobs: [],
+                    downloadedInterviews: [],
+                    downloadedResumes: [],
+                    downloadedChatSessions: [],
+                    downloadedMBTIResults: [],
+                    deletedRecordIDs: recordIDsToDelete.map { $0.recordName }
                 )
                 
-                print("☁️ 同步完成: 上传 \(uploadedCount.jobs) 职位, \(uploadedCount.chatSessions) 聊天记录")
+                print("☁️ 强制上传完成: 上传 \(uploadedCount.jobs) 职位, 删除云端 \(recordIDsToDelete.count) 条垃圾数据")
                 completion(.success(result))
                 
             } catch {
                 self.isSyncing = false
                 self.syncError = error
                 self.syncStatus = .error(error.localizedDescription)
-                print("☁️ 同步失败: \(error.localizedDescription)")
+                print("☁️ 强制上传失败: \(error.localizedDescription)")
                 completion(.failure(error))
             }
+        }
+    }
+    
+    // MARK: - 删除云端记录
+    private func deleteRecords(_ recordIDs: [CKRecord.ID]) async throws {
+        guard !recordIDs.isEmpty else { return }
+        
+        let operation = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDs)
+        operation.qualityOfService = .userInitiated
+        
+        return try await withCheckedThrowingContinuation { continuation in
+            operation.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success:
+                    continuation.resume()
+                case .failure(let error):
+                    continuation.resume(throwing: error)
+                }
+            }
+            self.privateDatabase.add(operation)
         }
     }
     
@@ -276,6 +480,8 @@ class CloudKitSyncManager: ObservableObject {
         // 批量保存
         let allRecords = jobRecords + interviewRecords + resumeRecords + chatSessionRecords + mbtiResultRecords
         
+        print("☁️ 准备上传 - 职位: \(jobRecords.count), 面试: \(interviewRecords.count), 简历: \(resumeRecords.count), 聊天: \(chatSessionRecords.count), MBTI: \(mbtiResultRecords.count)")
+        
         if !allRecords.isEmpty {
             let operation = CKModifyRecordsOperation(recordsToSave: allRecords, recordIDsToDelete: nil)
             operation.savePolicy = .changedKeys
@@ -297,80 +503,88 @@ class CloudKitSyncManager: ObservableObject {
         return (0, 0, 0, 0, 0)
     }
     
-    // MARK: - 下载数据
+    // MARK: - 下载数据（使用 Zone Changes API，不需要索引）
     private func downloadData() async throws -> (jobs: [Job], interviews: [Interview], resumes: [Resume], chatSessions: [ChatSession], mbtiResults: [MBTIResult]) {
-        var downloadedJobs: [Job] = []
-        var downloadedInterviews: [Interview] = []
-        var downloadedResumes: [Resume] = []
-        var downloadedChatSessions: [ChatSession] = []
-        var downloadedMBTIResults: [MBTIResult] = []
         
-        // 查询 Jobs（首次同步时 record type 可能不存在，捕获错误）
-        do {
-            let jobQuery = CKQuery(recordType: RecordType.job, predicate: NSPredicate(value: true))
-            let jobResults = try await privateDatabase.records(matching: jobQuery)
-            for (_, result) in jobResults.matchResults {
-                if let record = try? result.get(), let job = ckRecordToJob(record) {
-                    downloadedJobs.append(job)
+        return try await withCheckedThrowingContinuation { continuation in
+            var downloadedJobs: [Job] = []
+            var downloadedInterviews: [Interview] = []
+            var downloadedResumes: [Resume] = []
+            var downloadedChatSessions: [ChatSession] = []
+            var downloadedMBTIResults: [MBTIResult] = []
+            
+            // 使用 CKFetchRecordZoneChangesOperation 获取所有记录（不需要索引）
+            let options = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
+            // 不传入 changeToken，获取所有记录
+            options.previousServerChangeToken = nil
+            
+            let operation = CKFetchRecordZoneChangesOperation(
+                recordZoneIDs: [customZone.zoneID],
+                configurationsByRecordZoneID: [customZone.zoneID: options]
+            )
+            
+            operation.recordWasChangedBlock = { [weak self] recordID, result in
+                guard let self = self else { return }
+                switch result {
+                case .success(let record):
+                    switch record.recordType {
+                    case RecordType.job:
+                        if let job = self.ckRecordToJob(record) {
+                            downloadedJobs.append(job)
+                        }
+                    case RecordType.interview:
+                        if let interview = self.ckRecordToInterview(record) {
+                            downloadedInterviews.append(interview)
+                        }
+                    case RecordType.resume:
+                        if let resume = self.ckRecordToResume(record) {
+                            downloadedResumes.append(resume)
+                        }
+                    case RecordType.chatSession:
+                        if let session = self.ckRecordToChatSession(record) {
+                            downloadedChatSessions.append(session)
+                        }
+                    case RecordType.mbtiResult:
+                        if let mbtiResult = self.ckRecordToMBTIResult(record) {
+                            downloadedMBTIResults.append(mbtiResult)
+                        }
+                    default:
+                        break
+                    }
+                case .failure(let error):
+                    print("☁️ 记录获取失败: \(error.localizedDescription)")
                 }
             }
-        } catch {
-            print("☁️ 查询 Job 失败（可能是首次同步）: \(error.localizedDescription)")
-        }
-        
-        // 查询 Interviews
-        do {
-            let interviewQuery = CKQuery(recordType: RecordType.interview, predicate: NSPredicate(value: true))
-            let interviewResults = try await privateDatabase.records(matching: interviewQuery)
-            for (_, result) in interviewResults.matchResults {
-                if let record = try? result.get(), let interview = ckRecordToInterview(record) {
-                    downloadedInterviews.append(interview)
+            
+            operation.recordZoneFetchResultBlock = { zoneID, result in
+                switch result {
+                case .success:
+                    print("☁️ Zone 数据获取成功")
+                case .failure(let error):
+                    print("☁️ Zone 数据获取失败: \(error.localizedDescription)")
                 }
             }
-        } catch {
-            print("☁️ 查询 Interview 失败（可能是首次同步）: \(error.localizedDescription)")
-        }
-        
-        // 查询 Resumes
-        do {
-            let resumeQuery = CKQuery(recordType: RecordType.resume, predicate: NSPredicate(value: true))
-            let resumeResults = try await privateDatabase.records(matching: resumeQuery)
-            for (_, result) in resumeResults.matchResults {
-                if let record = try? result.get(), let resume = ckRecordToResume(record) {
-                    downloadedResumes.append(resume)
+            
+            operation.fetchRecordZoneChangesResultBlock = { result in
+                switch result {
+                case .success:
+                    print("☁️ 下载完成 - 职位: \(downloadedJobs.count), 面试: \(downloadedInterviews.count), 简历: \(downloadedResumes.count), 聊天: \(downloadedChatSessions.count), MBTI: \(downloadedMBTIResults.count)")
+                    continuation.resume(returning: (downloadedJobs, downloadedInterviews, downloadedResumes, downloadedChatSessions, downloadedMBTIResults))
+                case .failure(let error):
+                    print("☁️ 下载失败: \(error.localizedDescription)")
+                    // 如果是 Zone 不存在的错误，返回空数据而不是抛出错误
+                    if let ckError = error as? CKError, ckError.code == .zoneNotFound {
+                        print("☁️ Zone 不存在，返回空数据")
+                        continuation.resume(returning: ([], [], [], [], []))
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
                 }
             }
-        } catch {
-            print("☁️ 查询 Resume 失败（可能是首次同步）: \(error.localizedDescription)")
+            
+            operation.qualityOfService = .userInitiated
+            self.privateDatabase.add(operation)
         }
-        
-        // 查询 ChatSessions
-        do {
-            let chatQuery = CKQuery(recordType: RecordType.chatSession, predicate: NSPredicate(value: true))
-            let chatResults = try await privateDatabase.records(matching: chatQuery)
-            for (_, result) in chatResults.matchResults {
-                if let record = try? result.get(), let session = ckRecordToChatSession(record) {
-                    downloadedChatSessions.append(session)
-                }
-            }
-        } catch {
-            print("☁️ 查询 ChatSession 失败（可能是首次同步）: \(error.localizedDescription)")
-        }
-        
-        // 查询 MBTIResults
-        do {
-            let mbtiQuery = CKQuery(recordType: RecordType.mbtiResult, predicate: NSPredicate(value: true))
-            let mbtiResults = try await privateDatabase.records(matching: mbtiQuery)
-            for (_, result) in mbtiResults.matchResults {
-                if let record = try? result.get(), let mbtiResult = ckRecordToMBTIResult(record) {
-                    downloadedMBTIResults.append(mbtiResult)
-                }
-            }
-        } catch {
-            print("☁️ 查询 MBTIResult 失败（可能是首次同步）: \(error.localizedDescription)")
-        }
-        
-        return (downloadedJobs, downloadedInterviews, downloadedResumes, downloadedChatSessions, downloadedMBTIResults)
     }
     
     // MARK: - 增量同步（监听变更后调用）

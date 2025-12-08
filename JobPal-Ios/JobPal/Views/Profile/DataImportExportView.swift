@@ -403,13 +403,13 @@ struct DataImportExportView: View {
                     Toggle("", isOn: Binding(
                         get: { dataManager.iCloudSyncEnabled },
                         set: { newValue in
-                            // 检查免费版限制
-                            if !dataManager.canUseDataImportExport() {
+                            // 只有在打开同步时才检查会员状态
+                            if newValue && !dataManager.canUseDataImportExport() {
                                 showingUpgradePrompt = true
                                 return
                             }
                             
-                            // 检查 iCloud 可用性
+                            // 检查 iCloud 可用性（仅在打开时）
                             if newValue && !cloudKitSyncManager.iCloudAvailable {
                                 showAlert("data.sync.icloud.error".localized, "data.sync.icloud.unavailable".localized)
                                 return
@@ -427,25 +427,47 @@ struct DataImportExportView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 
-                // 手动同步按钮
+                // 同步按钮组
                 if dataManager.iCloudSyncEnabled {
-                    Button(action: {
-                        triggerSync()
-                    }) {
-                        HStack {
-                            Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 14, weight: .medium))
-                            Text("data.sync.icloud.sync.now".localized)
-                                .font(.system(size: 14, weight: .medium))
+                    HStack(spacing: 12) {
+                        // 双向同步按钮
+                        Button(action: {
+                            triggerSync()
+                        }) {
+                            HStack {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 14, weight: .medium))
+                                Text("data.sync.icloud.sync.now".localized)
+                                    .font(.system(size: 14, weight: .medium))
+                            }
+                            .foregroundColor(Color(hex: "007AFF"))
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 16)
+                            .background(Color(hex: "007AFF").opacity(0.1))
+                            .cornerRadius(8)
                         }
-                        .foregroundColor(Color(hex: "007AFF"))
-                        .padding(.vertical, 8)
-                        .padding(.horizontal, 16)
-                        .background(Color(hex: "007AFF").opacity(0.1))
-                        .cornerRadius(8)
+                        .disabled(cloudKitSyncManager.isSyncing)
+                        .opacity(cloudKitSyncManager.isSyncing ? 0.5 : 1.0)
+                        
+                        // // 强制上传按钮（用本地覆盖云端）
+                        // Button(action: {
+                        //     triggerForceUpload()
+                        // }) {
+                        //     HStack {
+                        //         Image(systemName: "icloud.and.arrow.up")
+                        //             .font(.system(size: 14, weight: .medium))
+                        //         Text("强制上传")
+                        //             .font(.system(size: 14, weight: .medium))
+                        //     }
+                        //     .foregroundColor(Color(hex: "FF9500"))
+                        //     .padding(.vertical, 8)
+                        //     .padding(.horizontal, 16)
+                        //     .background(Color(hex: "FF9500").opacity(0.1))
+                        //     .cornerRadius(8)
+                        // }
+                        // .disabled(cloudKitSyncManager.isSyncing)
+                        // .opacity(cloudKitSyncManager.isSyncing ? 0.5 : 1.0)
                     }
-                    .disabled(cloudKitSyncManager.isSyncing)
-                    .opacity(cloudKitSyncManager.isSyncing ? 0.5 : 1.0)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
                 }
@@ -470,12 +492,42 @@ struct DataImportExportView: View {
         dataManager.performFullSync { result in
             switch result {
             case .success(let syncResult):
+                // 计算总上传和下载数量
+                let totalUploaded = syncResult.uploadedJobsCount + 
+                                   syncResult.uploadedInterviewsCount + 
+                                   syncResult.uploadedResumesCount +
+                                   syncResult.uploadedChatSessionsCount +
+                                   syncResult.uploadedMBTIResultsCount
+                let totalDownloaded = syncResult.downloadedJobs.count + 
+                                     syncResult.downloadedInterviews.count + 
+                                     syncResult.downloadedResumes.count +
+                                     syncResult.downloadedChatSessions.count +
+                                     syncResult.downloadedMBTIResults.count
                 let message = String(format: "data.sync.icloud.success.message".localized,
-                                    syncResult.uploadedJobsCount,
-                                    syncResult.downloadedJobs.count)
+                                    totalUploaded,
+                                    totalDownloaded)
                 showAlert("data.sync.icloud.success".localized, message)
             case .failure(let error):
                 showAlert("data.sync.icloud.error".localized, error.localizedDescription)
+            }
+        }
+    }
+    
+    // 强制上传（用本地覆盖云端）
+    private func triggerForceUpload() {
+        dataManager.forceUploadToCloud { result in
+            switch result {
+            case .success(let syncResult):
+                let totalUploaded = syncResult.uploadedJobsCount + 
+                                   syncResult.uploadedInterviewsCount + 
+                                   syncResult.uploadedResumesCount +
+                                   syncResult.uploadedChatSessionsCount +
+                                   syncResult.uploadedMBTIResultsCount
+                let deletedCount = syncResult.deletedRecordIDs.count
+                let message = "已上传 \(totalUploaded) 条数据，删除云端 \(deletedCount) 条垃圾数据"
+                showAlert("强制上传成功", message)
+            case .failure(let error):
+                showAlert("强制上传失败", error.localizedDescription)
             }
         }
     }

@@ -602,6 +602,9 @@ class DataManager: ObservableObject {
         let chatSessions = loadChatSessions()
         let mbtiResults = loadMBTIResults()
         
+        // 调试日志
+        print("☁️ 准备同步 - 职位: \(jobs.count), 面试: \(interviews.count), 简历: \(resumes.count), 聊天: \(chatSessions.count), MBTI: \(mbtiResults.count)")
+        
         CloudKitSyncManager.shared.performFullSync(
             jobs: jobs,
             interviews: interviews,
@@ -618,6 +621,30 @@ class DataManager: ObservableObject {
                     completion(.failure(error))
                 }
             }
+        )
+    }
+    
+    /// 强制上传（用本地数据覆盖云端，删除云端垃圾数据）
+    @MainActor
+    func forceUploadToCloud(completion: @escaping (Result<CloudKitSyncManager.SyncResult, Error>) -> Void) {
+        guard iCloudSyncEnabled else {
+            completion(.failure(CloudKitSyncManager.SyncError.iCloudNotAvailable))
+            return
+        }
+        
+        // 加载聊天记录和 MBTI 结果
+        let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
+        
+        print("☁️ 强制上传 - 职位: \(jobs.count), 面试: \(interviews.count), 简历: \(resumes.count), 聊天: \(chatSessions.count), MBTI: \(mbtiResults.count)")
+        
+        CloudKitSyncManager.shared.forceUploadToCloud(
+            jobs: jobs,
+            interviews: interviews,
+            resumes: resumes,
+            chatSessions: chatSessions,
+            mbtiResults: mbtiResults,
+            completion: completion
         )
     }
     
