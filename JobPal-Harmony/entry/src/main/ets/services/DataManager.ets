@@ -1,0 +1,422 @@
+import { preferences } from '@kit.ArkData';
+import { common } from '@kit.AbilityKit';
+import { Job, JobStatus, Interview } from '../models/Job';
+import { Resume } from '../models/Resume';
+import { AIPersonaType } from '../models/ChatMessage';
+
+// 数据管理器 - 单例模式
+export class DataManager {
+  private static instance: DataManager;
+  private context: common.UIAbilityContext | null = null;
+  private dataPreferences: preferences.Preferences | null = null;
+
+  private readonly JOBS_KEY = 'jobs';
+  private readonly RESUMES_KEY = 'resumes';
+  private readonly FIRST_LAUNCH_KEY = 'isFirstLaunch';
+  private readonly SELECTED_PERSONA_KEY = 'selectedPersona';
+  private readonly USER_NAME_KEY = 'userName';
+  private readonly IS_PRO_KEY = 'isPro';
+
+  // 数据存储
+  private _jobs: Job[] = [];
+  private _resumes: Resume[] = [];
+  private _isFirstLaunch: boolean = true;
+  private _selectedPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
+  private _userName: string = '';
+  private _isPro: boolean = false;
+
+  private constructor() {}
+
+  static getInstance(): DataManager {
+    if (!DataManager.instance) {
+      DataManager.instance = new DataManager();
+    }
+    return DataManager.instance;
+  }
+
+  // 初始化
+  async initialize(context: common.UIAbilityContext): Promise<void> {
+    this.context = context;
+    try {
+      this.dataPreferences = await preferences.getPreferences(context, 'jobpal_data');
+      await this.loadAllData();
+    } catch (error) {
+      console.error('DataManager initialize error:', JSON.stringify(error));
+    }
+  }
+
+  // 加载所有数据
+  private async loadAllData(): Promise<void> {
+    if (!this.dataPreferences) return;
+
+    try {
+      // 加载职位数据
+      const jobsJson = await this.dataPreferences.get(this.JOBS_KEY, '[]') as string;
+      const jobsArray = JSON.parse(jobsJson) as Record<string, Object>[];
+      this._jobs = jobsArray.map(j => Job.fromJSON(j));
+
+      // 加载简历数据
+      const resumesJson = await this.dataPreferences.get(this.RESUMES_KEY, '[]') as string;
+      const resumesArray = JSON.parse(resumesJson) as Record<string, Object>[];
+      this._resumes = resumesArray.map(r => Resume.fromJSON(r));
+
+      // 加载首次启动标识
+      this._isFirstLaunch = await this.dataPreferences.get(this.FIRST_LAUNCH_KEY, true) as boolean;
+
+      // 加载选中的AI人格
+      const personaValue = await this.dataPreferences.get(this.SELECTED_PERSONA_KEY, AIPersonaType.EUNUCH_MODE) as string;
+      this._selectedPersona = personaValue as AIPersonaType;
+
+      // 加载用户名
+      this._userName = await this.dataPreferences.get(this.USER_NAME_KEY, '') as string;
+
+      // 加载Pro状态
+      this._isPro = await this.dataPreferences.get(this.IS_PRO_KEY, false) as boolean;
+
+    } catch (error) {
+      console.error('Load data error:', JSON.stringify(error));
+    }
+  }
+
+  // 保存职位数据
+  private async saveJobs(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const jobsJson = JSON.stringify(this._jobs.map(j => j.toJSON()));
+      await this.dataPreferences.put(this.JOBS_KEY, jobsJson);
+      await this.dataPreferences.flush();
+    } catch (error) {
+      console.error('Save jobs error:', JSON.stringify(error));
+    }
+  }
+
+  // 保存简历数据
+  private async saveResumes(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const resumesJson = JSON.stringify(this._resumes.map(r => r.toJSON()));
+      await this.dataPreferences.put(this.RESUMES_KEY, resumesJson);
+      await this.dataPreferences.flush();
+    } catch (error) {
+      console.error('Save resumes error:', JSON.stringify(error));
+    }
+  }
+
+  // ========== 职位相关操作 ==========
+
+  // 获取所有职位（不含归档）
+  getJobs(): Job[] {
+    return this._jobs.filter(j => !j.isArchived);
+  }
+
+  // 获取所有职位（包含归档）
+  getAllJobs(): Job[] {
+    return this._jobs;
+  }
+
+  // 获取归档职位
+  getArchivedJobs(): Job[] {
+    return this._jobs.filter(j => j.isArchived);
+  }
+
+  // 根据状态获取职位
+  getJobsByStatus(status: JobStatus): Job[] {
+    return this._jobs.filter(j => j.status === status && !j.isArchived);
+  }
+
+  // 根据ID获取职位
+  getJobById(id: string): Job | undefined {
+    return this._jobs.find(j => j.id === id);
+  }
+
+  // 添加职位
+  async addJob(job: Job): Promise<void> {
+    this._jobs.unshift(job);
+    await this.saveJobs();
+  }
+
+  // 更新职位
+  async updateJob(job: Job): Promise<void> {
+    const index = this._jobs.findIndex(j => j.id === job.id);
+    if (index !== -1) {
+      this._jobs[index] = job;
+      await this.saveJobs();
+    }
+  }
+
+  // 删除职位
+  async deleteJob(id: string): Promise<void> {
+    this._jobs = this._jobs.filter(j => j.id !== id);
+    await this.saveJobs();
+  }
+
+  // 归档职位
+  async archiveJob(id: string): Promise<void> {
+    const job = this._jobs.find(j => j.id === id);
+    if (job) {
+      job.isArchived = true;
+      await this.saveJobs();
+    }
+  }
+
+  // 恢复归档职位
+  async unarchiveJob(id: string): Promise<void> {
+    const job = this._jobs.find(j => j.id === id);
+    if (job) {
+      job.isArchived = false;
+      await this.saveJobs();
+    }
+  }
+
+  // 切换收藏状态
+  async toggleFavorite(id: string): Promise<void> {
+    const job = this._jobs.find(j => j.id === id);
+    if (job) {
+      job.isFavorite = !job.isFavorite;
+      await this.saveJobs();
+    }
+  }
+
+  // 切换置顶状态
+  async togglePinned(id: string): Promise<void> {
+    const job = this._jobs.find(j => j.id === id);
+    if (job) {
+      job.isPinned = !job.isPinned;
+      await this.saveJobs();
+    }
+  }
+
+  // 更新职位状态
+  async updateJobStatus(id: string, status: JobStatus): Promise<void> {
+    const job = this._jobs.find(j => j.id === id);
+    if (job) {
+      job.status = status;
+      job.statusUpdatedAt = new Date();
+      await this.saveJobs();
+    }
+  }
+
+  // ========== 面试相关操作 ==========
+
+  // 获取所有面试
+  getAllInterviews(): Interview[] {
+    const interviews: Interview[] = [];
+    for (const job of this._jobs) {
+      interviews.push(...job.interviews);
+    }
+    return interviews.sort((a, b) => b.date.getTime() - a.date.getTime());
+  }
+
+  // 获取即将进行的面试
+  getUpcomingInterviews(): Interview[] {
+    const now = new Date();
+    return this.getAllInterviews()
+      .filter(i => i.date >= now)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
+
+  // 获取今日面试
+  getTodayInterviews(): Interview[] {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return this.getAllInterviews()
+      .filter(i => i.date >= today && i.date < tomorrow);
+  }
+
+  // 添加面试
+  async addInterview(jobId: string, interview: Interview): Promise<void> {
+    const job = this._jobs.find(j => j.id === jobId);
+    if (job) {
+      job.interviews.push(interview);
+      // 如果添加面试，更新职位状态为面试中
+      if (job.status === JobStatus.APPLIED) {
+        job.status = JobStatus.INTERVIEWING;
+        job.statusUpdatedAt = new Date();
+      }
+      await this.saveJobs();
+    }
+  }
+
+  // 更新面试
+  async updateInterview(jobId: string, interview: Interview): Promise<void> {
+    const job = this._jobs.find(j => j.id === jobId);
+    if (job) {
+      const index = job.interviews.findIndex(i => i.id === interview.id);
+      if (index !== -1) {
+        job.interviews[index] = interview;
+        await this.saveJobs();
+      }
+    }
+  }
+
+  // 删除面试
+  async deleteInterview(jobId: string, interviewId: string): Promise<void> {
+    const job = this._jobs.find(j => j.id === jobId);
+    if (job) {
+      job.interviews = job.interviews.filter(i => i.id !== interviewId);
+      await this.saveJobs();
+    }
+  }
+
+  // ========== 简历相关操作 ==========
+
+  // 获取所有简历
+  getResumes(): Resume[] {
+    return this._resumes;
+  }
+
+  // 获取默认简历
+  getDefaultResume(): Resume | undefined {
+    return this._resumes.find(r => r.isDefault);
+  }
+
+  // 添加简历
+  async addResume(resume: Resume): Promise<void> {
+    // 如果是第一个简历，设为默认
+    if (this._resumes.length === 0) {
+      resume.isDefault = true;
+    }
+    this._resumes.push(resume);
+    await this.saveResumes();
+  }
+
+  // 更新简历
+  async updateResume(resume: Resume): Promise<void> {
+    const index = this._resumes.findIndex(r => r.id === resume.id);
+    if (index !== -1) {
+      this._resumes[index] = resume;
+      await this.saveResumes();
+    }
+  }
+
+  // 删除简历
+  async deleteResume(id: string): Promise<void> {
+    this._resumes = this._resumes.filter(r => r.id !== id);
+    await this.saveResumes();
+  }
+
+  // 设置默认简历
+  async setDefaultResume(id: string): Promise<void> {
+    for (const resume of this._resumes) {
+      resume.isDefault = resume.id === id;
+    }
+    await this.saveResumes();
+  }
+
+  // ========== 用户设置相关 ==========
+
+  // 获取是否首次启动
+  get isFirstLaunch(): boolean {
+    return this._isFirstLaunch;
+  }
+
+  // 设置首次启动完成
+  async setFirstLaunchComplete(): Promise<void> {
+    this._isFirstLaunch = false;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.FIRST_LAUNCH_KEY, false);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取选中的AI人格
+  get selectedPersona(): AIPersonaType {
+    return this._selectedPersona;
+  }
+
+  // 设置AI人格
+  async setSelectedPersona(persona: AIPersonaType): Promise<void> {
+    this._selectedPersona = persona;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.SELECTED_PERSONA_KEY, persona);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取用户名
+  get userName(): string {
+    return this._userName;
+  }
+
+  // 设置用户名
+  async setUserName(name: string): Promise<void> {
+    this._userName = name;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.USER_NAME_KEY, name);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取Pro状态
+  get isPro(): boolean {
+    return this._isPro;
+  }
+
+  // 设置Pro状态
+  async setIsPro(isPro: boolean): Promise<void> {
+    this._isPro = isPro;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.IS_PRO_KEY, isPro);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // ========== 统计数据 ==========
+
+  // 获取职位统计
+  getJobStats(): JobStats {
+    const jobs = this.getJobs();
+    const stats: JobStats = {
+      total: jobs.length,
+      byStatus: new Map<JobStatus, number>(),
+      interviewCount: 0,
+      offerCount: 0,
+      interviewRate: 0,
+      offerRate: 0
+    };
+
+    for (const status of [JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER, JobStatus.REJECTED]) {
+      stats.byStatus.set(status, 0);
+    }
+
+    for (const job of jobs) {
+      const count = stats.byStatus.get(job.status) ?? 0;
+      stats.byStatus.set(job.status, count + 1);
+
+      if (job.status === JobStatus.INTERVIEWING || job.status === JobStatus.OFFER) {
+        stats.interviewCount++;
+      }
+      if (job.status === JobStatus.OFFER) {
+        stats.offerCount++;
+      }
+    }
+
+    const appliedCount = (stats.byStatus.get(JobStatus.APPLIED) ?? 0) +
+      (stats.byStatus.get(JobStatus.INTERVIEWING) ?? 0) +
+      (stats.byStatus.get(JobStatus.OFFER) ?? 0) +
+      (stats.byStatus.get(JobStatus.REJECTED) ?? 0);
+
+    if (appliedCount > 0) {
+      stats.interviewRate = (stats.interviewCount / appliedCount) * 100;
+      stats.offerRate = (stats.offerCount / appliedCount) * 100;
+    }
+
+    return stats;
+  }
+}
+
+// 职位统计接口
+export interface JobStats {
+  total: number;
+  byStatus: Map<JobStatus, number>;
+  interviewCount: number;
+  offerCount: number;
+  interviewRate: number;
+  offerRate: number;
+}
+
+// 导出单例
+export const dataManager = DataManager.getInstance();
