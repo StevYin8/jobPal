@@ -1,0 +1,192 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "JobPal - 智能求职助手"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "职派主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "职派"
+    },
+    {
+      "name": "tab_home",
+      "value": "首页"
+    },
+    {
+      "name": "tab_calendar",
+      "value": "日历"
+    },
+    {
+      "name": "tab_ai",
+      "value": "AI助手"
+    },
+    {
+      "name": "tab_analytics",
+      "value": "数据"
+    },
+    {
+      "name": "tab_profile",
+      "value": "我的"
+    },
+    {
+      "name": "status_wishlist",
+      "value": "意向"
+    },
+    {
+      "name": "status_applied",
+      "value": "已投递"
+    },
+    {
+      "name": "status_interviewing",
+      "value": "面试中"
+    },
+    {
+      "name": "status_offer",
+      "value": "已录用"
+    },
+    {
+      "name": "status_rejected",
+      "value": "已拒绝"
+    },
+    {
+      "name": "add_job",
+      "value": "添加职位"
+    },
+    {
+      "name": "company_name",
+      "value": "公司名称"
+    },
+    {
+      "name": "position",
+      "value": "职位"
+    },
+    {
+      "name": "salary",
+      "value": "薪资"
+    },
+    {
+      "name": "location",
+      "value": "地点"
+    },
+    {
+      "name": "description",
+      "value": "职位描述"
+    },
+    {
+      "name": "notes",
+      "value": "备注"
+    },
+    {
+      "name": "save",
+      "value": "保存"
+    },
+    {
+      "name": "cancel",
+      "value": "取消"
+    },
+    {
+      "name": "delete",
+      "value": "删除"
+    },
+    {
+      "name": "edit",
+      "value": "编辑"
+    },
+    {
+      "name": "confirm",
+      "value": "确认"
+    },
+    {
+      "name": "search",
+      "value": "搜索"
+    },
+    {
+      "name": "no_jobs",
+      "value": "暂无职位记录"
+    },
+    {
+      "name": "add_first_job",
+      "value": "添加你的第一个职位"
+    },
+    {
+      "name": "interviews",
+      "value": "面试"
+    },
+    {
+      "name": "add_interview",
+      "value": "添加面试"
+    },
+    {
+      "name": "interview_type_phone",
+      "value": "电话面试"
+    },
+    {
+      "name": "interview_type_video",
+      "value": "视频面试"
+    },
+    {
+      "name": "interview_type_onsite",
+      "value": "现场面试"
+    },
+    {
+      "name": "interview_type_ability",
+      "value": "能力面试"
+    },
+    {
+      "name": "interview_type_culture",
+      "value": "文化面试"
+    },
+    {
+      "name": "ai_chat_title",
+      "value": "AI 职业顾问"
+    },
+    {
+      "name": "ai_placeholder",
+      "value": "输入你的问题..."
+    },
+    {
+      "name": "resume_management",
+      "value": "简历管理"
+    },
+    {
+      "name": "subscription",
+      "value": "订阅"
+    },
+    {
+      "name": "settings",
+      "value": "设置"
+    },
+    {
+      "name": "about",
+      "value": "关于"
+    },
+    {
+      "name": "logout",
+      "value": "退出登录"
+    },
+    {
+      "name": "total_applications",
+      "value": "投递总数"
+    },
+    {
+      "name": "interview_rate",
+      "value": "面试率"
+    },
+    {
+      "name": "offer_rate",
+      "value": "录用率"
+    },
+    {
+      "name": "today_interviews",
+      "value": "今日面试"
+    },
+    {
+      "name": "upcoming_interviews",
+      "value": "即将面试"
+    }
+  ]
+}

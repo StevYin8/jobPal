@@ -1,0 +1,20 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/dashboard/DashboardPage",
+    "pages/dashboard/JobDetailPage",
+    "pages/dashboard/AddJobPage",
+    "pages/calendar/CalendarPage",
+    "pages/ai/AIChatPage",
+    "pages/ai/AIPersonaSelectionPage",
+    "pages/ai/JDParsePage",
+    "pages/ai/JDMatchPage",
+    "pages/analytics/AnalyticsPage",
+    "pages/profile/ProfilePage",
+    "pages/profile/ResumeManagementPage",
+    "pages/profile/SubscriptionPage",
+    "pages/profile/SettingsPage",
+    "pages/profile/AboutPage",
+    "pages/onboarding/OnboardingPage"
+  ]
+}

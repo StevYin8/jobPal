@@ -1,0 +1,255 @@
+import { router } from '@kit.ArkUI';
+import { Job, JobStatus, JobStatusUtil, DescriptionType } from '../../models/Job';
+import { dataManager } from '../../services/DataManager';
+
+@Entry
+@Component
+struct AddJobPageEntry {
+  @State companyName: string = '';
+  @State position: string = '';
+  @State salary: string = '';
+  @State location: string = '';
+  @State description: string = '';
+  @State notes: string = '';
+  @State contactPerson: string = '';
+  @State contactEmail: string = '';
+  @State contactPhone: string = '';
+  @State jobUrl: string = '';
+  @State selectedStatus: JobStatus = JobStatus.WISHLIST;
+  @State applicationDate: Date = new Date();
+  @State showDatePicker: boolean = false;
+  @State isSaving: boolean = false;
+
+  build() {
+    Navigation() {
+      Scroll() {
+        Column() {
+          // 基本信息部分
+          this.SectionHeader('基本信息')
+
+          // 公司名称
+          this.InputField('公司名称', '请输入公司名称', this.companyName, (value: string) => {
+            this.companyName = value;
+          }, true)
+
+          // 职位名称
+          this.InputField('职位名称', '请输入职位名称', this.position, (value: string) => {
+            this.position = value;
+          }, true)
+
+          // 薪资
+          this.InputField('薪资范围', '如：15-25K', this.salary, (value: string) => {
+            this.salary = value;
+          })
+
+          // 工作地点
+          this.InputField('工作地点', '请输入工作地点', this.location, (value: string) => {
+            this.location = value;
+          })
+
+          // 职位状态
+          Column() {
+            Text('当前状态')
+              .fontSize(14)
+              .fontColor('#666666')
+              .margin({ bottom: 8 })
+
+            Row({ space: 8 }) {
+              ForEach(JobStatusUtil.getAllStatuses(), (status: JobStatus) => {
+                Text(JobStatusUtil.getDisplayName(status))
+                  .fontSize(13)
+                  .fontColor(this.selectedStatus === status ? '#FFFFFF' : '#666666')
+                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                  .backgroundColor(this.selectedStatus === status ? JobStatusUtil.getColor(status) : '#F0F0F0')
+                  .borderRadius(14)
+                  .onClick(() => {
+                    this.selectedStatus = status;
+                  })
+              })
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ bottom: 12 })
+          .alignItems(HorizontalAlign.Start)
+
+          // 职位描述部分
+          this.SectionHeader('职位描述')
+
+          Column() {
+            TextArea({ placeholder: '输入或粘贴职位描述...', text: this.description })
+              .width('100%')
+              .height(120)
+              .fontSize(14)
+              .backgroundColor(Color.Transparent)
+              .onChange((value: string) => {
+                this.description = value;
+              })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ bottom: 12 })
+
+          // 联系人信息
+          this.SectionHeader('联系人信息（选填）')
+
+          this.InputField('联系人', '请输入联系人姓名', this.contactPerson, (value: string) => {
+            this.contactPerson = value;
+          })
+
+          this.InputField('邮箱', '请输入邮箱地址', this.contactEmail, (value: string) => {
+            this.contactEmail = value;
+          })
+
+          this.InputField('电话', '请输入电话号码', this.contactPhone, (value: string) => {
+            this.contactPhone = value;
+          })
+
+          // 其他信息
+          this.SectionHeader('其他信息（选填）')
+
+          this.InputField('职位链接', '请输入职位链接', this.jobUrl, (value: string) => {
+            this.jobUrl = value;
+          })
+
+          Column() {
+            Text('备注')
+              .fontSize(14)
+              .fontColor('#666666')
+              .margin({ bottom: 8 })
+
+            TextArea({ placeholder: '添加任何备注信息...', text: this.notes })
+              .width('100%')
+              .height(80)
+              .fontSize(14)
+              .backgroundColor('#F5F5F5')
+              .borderRadius(8)
+              .onChange((value: string) => {
+                this.notes = value;
+              })
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ bottom: 24 })
+          .alignItems(HorizontalAlign.Start)
+
+          // 保存按钮
+          Button(this.isSaving ? '保存中...' : '保存')
+            .width('100%')
+            .height(50)
+            .fontSize(16)
+            .fontColor('#FFFFFF')
+            .backgroundColor(this.canSave() ? '#0088FF' : '#CCCCCC')
+            .borderRadius(25)
+            .enabled(this.canSave() && !this.isSaving)
+            .margin({ bottom: 40 })
+            .onClick(() => {
+              this.saveJob();
+            })
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12 })
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor('#F7F7F7')
+    }
+    .title('添加职位')
+    .titleMode(NavigationTitleMode.Mini)
+    .mode(NavigationMode.Stack)
+  }
+
+  @Builder
+  SectionHeader(title: string) {
+    Text(title)
+      .fontSize(13)
+      .fontColor('#999999')
+      .fontWeight(FontWeight.Medium)
+      .margin({ top: 8, bottom: 8, left: 4 })
+  }
+
+  @Builder
+  InputField(label: string, placeholder: string, value: string, onChange: (value: string) => void, required: boolean = false) {
+    Column() {
+      Row() {
+        Text(label)
+          .fontSize(14)
+          .fontColor('#666666')
+
+        if (required) {
+          Text(' *')
+            .fontSize(14)
+            .fontColor('#FF3B30')
+        }
+      }
+      .margin({ bottom: 8 })
+
+      TextInput({ placeholder: placeholder, text: value })
+        .width('100%')
+        .height(44)
+        .fontSize(15)
+        .backgroundColor('#F5F5F5')
+        .borderRadius(8)
+        .padding({ left: 12, right: 12 })
+        .onChange(onChange)
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  canSave(): boolean {
+    return this.companyName.trim().length > 0 && this.position.trim().length > 0;
+  }
+
+  async saveJob(): Promise<void> {
+    if (!this.canSave()) return;
+
+    this.isSaving = true;
+
+    try {
+      const job = new Job(
+        this.companyName.trim(),
+        this.position.trim(),
+        this.salary.trim(),
+        undefined,
+        this.selectedStatus,
+        [],
+        this.selectedStatus !== JobStatus.WISHLIST ? this.applicationDate : undefined,
+        this.location.trim() || undefined,
+        this.description.trim() || undefined,
+        this.notes.trim() || undefined,
+        this.contactPerson.trim() || undefined,
+        this.contactEmail.trim() || undefined,
+        this.contactPhone.trim() || undefined,
+        false,
+        false,
+        undefined,
+        false,
+        this.jobUrl.trim() || undefined,
+        DescriptionType.TEXT,
+        undefined,
+        undefined,
+        new Date()
+      );
+
+      await dataManager.addJob(job);
+
+      router.back();
+    } catch (error) {
+      console.error('Save job error:', JSON.stringify(error));
+    } finally {
+      this.isSaving = false;
+    }
+  }
+}
