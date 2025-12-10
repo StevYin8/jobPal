@@ -46,7 +46,7 @@ class AILog(Base):
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False)
     task_type = Column(String(64), nullable=False)  # 'resume_optimize', 'jd_match', 'jd_parse', 'interview_parse'
     persona_type = Column(String(32), nullable=True)  # 'ice_queen', 'sweet_girl', 'consultant_pro', etc.
-    model_name = Column(String(64), nullable=False)  # e.g., 'qwen3-max'
+    model_name = Column(String(64), nullable=False)  # e.g., 'qwen-flash'
     prompt_tokens = Column(Integer, nullable=False, default=0)
     completion_tokens = Column(Integer, nullable=False, default=0)
     total_tokens = Column(Integer, nullable=False, default=0)
@@ -141,7 +141,7 @@ class AIModelPricing(Base):
     __tablename__ = "ai_model_pricing"
     
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    model_code = Column(String(64), nullable=False, unique=True)  # 'qwen3-max', 'qwen-flash'
+    model_code = Column(String(64), nullable=False, unique=True)  # 'qwen-flash', 'qwen-flash'
     model_name = Column(String(128), nullable=True)  # 显示名称，如 '通义千问3-Max'
     provider = Column(String(32), nullable=False, default="dashscope")  # 供应商
     
