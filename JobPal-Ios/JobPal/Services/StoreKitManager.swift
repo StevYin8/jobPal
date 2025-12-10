@@ -1,6 +1,10 @@
 import Foundation
 import StoreKit
 import Combine
+import os.log
+
+// 创建专用的日志记录器，用于在 Release 版本中也能查看日志
+private let storeKitLog = OSLog(subsystem: Bundle.main.bundleIdentifier ?? "com.stev.dev.JobPal", category: "StoreKit")
 
 @MainActor
 class StoreKitManager: NSObject, ObservableObject {
@@ -34,6 +38,14 @@ class StoreKitManager: NSObject, ObservableObject {
     override init() {
         super.init()
         
+        os_log("StoreKitManager 初始化", log: storeKitLog, type: .info)
+        os_log("配置的产品IDs: 终身=%{public}@, 月度=%{public}@, 季度=%{public}@, 年度=%{public}@", 
+               log: storeKitLog, type: .info,
+               StoreKitManager.lifetimeProProductID,
+               StoreKitManager.monthlyProProductID,
+               StoreKitManager.quarterlyProProductID,
+               StoreKitManager.yearlyProProductID)
+        
         // 启动交易监听器
         updateListenerTask = listenForTransactions()
         
@@ -53,17 +65,29 @@ class StoreKitManager: NSObject, ObservableObject {
         isLoading = true
         errorMessage = nil
         
+        os_log("开始加载产品, 请求数量: %d", log: storeKitLog, type: .info, productIDs.count)
+        os_log("请求的产品IDs: %{public}@", log: storeKitLog, type: .info, productIDs.map { $0 }.joined(separator: ", "))
+        
         do {
             let products = try await Product.products(for: productIDs)
+            
+            // 检查缺失的产品
+            let loadedIDs = Set(products.map { $0.id })
+            let missingIDs = productIDs.subtracting(loadedIDs)
             
             await MainActor.run {
                 self.products = products.sorted { $0.displayPrice < $1.displayPrice }
                 self.isLoading = false
             }
             
-            print("成功加载 \(products.count) 个产品")
+            os_log("成功加载 %d/%d 个产品", log: storeKitLog, type: .info, products.count, productIDs.count)
             for product in products {
-                print("产品: \(product.displayName) - \(product.displayPrice)")
+                os_log("产品: %{public}@ - %{public}@ - %{public}@", log: storeKitLog, type: .info, 
+                       product.id, product.displayName, product.displayPrice)
+            }
+            
+            if !missingIDs.isEmpty {
+                os_log("未找到的产品: %{public}@", log: storeKitLog, type: .error, missingIDs.map { $0 }.joined(separator: ", "))
             }
             
         } catch {
@@ -71,7 +95,8 @@ class StoreKitManager: NSObject, ObservableObject {
                 self.errorMessage = "加载产品失败: \(error.localizedDescription)"
                 self.isLoading = false
             }
-            print("加载产品失败: \(error)")
+            os_log("加载产品失败: %{public}@", log: storeKitLog, type: .error, error.localizedDescription)
+            os_log("错误类型: %{public}@", log: storeKitLog, type: .error, String(describing: type(of: error)))
         }
     }
     
@@ -565,34 +590,70 @@ class StoreKitManager: NSObject, ObservableObject {
     
     /// 切换到月度Pro版
     func switchToMonthlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到月度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
         guard let product = monthlyProProduct else {
+            print("❌ [StoreKit] 月度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
             await MainActor.run {
                 self.errorMessage = "月度产品未找到"
             }
             return false
         }
+        print("✅ [StoreKit] 找到月度产品: \(product.id)")
         return await switchSubscription(to: product)
     }
     
     /// 切换到季度Pro版
     func switchToQuarterlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到季度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
         guard let product = quarterlyProProduct else {
+            print("❌ [StoreKit] 季度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
             await MainActor.run {
                 self.errorMessage = "季度产品未找到"
             }
             return false
         }
+        print("✅ [StoreKit] 找到季度产品: \(product.id)")
         return await switchSubscription(to: product)
     }
     
     /// 切换到年度Pro版
     func switchToYearlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到年度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
         guard let product = yearlyProProduct else {
+            print("❌ [StoreKit] 年度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
             await MainActor.run {
                 self.errorMessage = "年度产品未找到"
             }
             return false
         }
+        print("✅ [StoreKit] 找到年度产品: \(product.id)")
         return await switchSubscription(to: product)
     }
     
