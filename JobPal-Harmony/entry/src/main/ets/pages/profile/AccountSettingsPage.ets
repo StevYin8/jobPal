@@ -281,8 +281,9 @@ struct AccountSettingsPageEntry {
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
     .bindSheet($$this.showLoginSheet, this.LoginSheet(), {
-      height: SheetSize.MEDIUM,
-      showClose: true
+      height: SheetSize.FIT_CONTENT,
+      showClose: true,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_SCROLL
     })
   }
 
@@ -404,107 +405,112 @@ struct AccountSettingsPageEntry {
 
   @Builder
   LoginSheet() {
-    Column() {
-      Text('手机号登录')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
-        .margin({ top: 24, bottom: 32 })
-
-      // 手机号输入
+    Scroll() {
       Column() {
-        Text('手机号')
-          .fontSize(14)
-          .fontColor('#666666')
-          .margin({ bottom: 8 })
+        Text('手机号登录')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#000000')
+          .margin({ top: 24, bottom: 32 })
 
-        TextInput({ placeholder: '请输入手机号', text: this.inputPhone })
-          .width('100%')
-          .height(50)
-          .fontSize(16)
-          .backgroundColor('#F5F5F5')
-          .borderRadius(8)
-          .padding({ left: 16, right: 16 })
-          .type(InputType.PhoneNumber)
-          .maxLength(11)
-          .onChange((value: string) => {
-            this.inputPhone = value;
-            this.errorMessage = '';
-          })
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+        // 手机号输入
+        Column() {
+          Text('手机号')
+            .fontSize(14)
+            .fontColor('#666666')
+            .margin({ bottom: 8 })
 
-      // 验证码输入
-      Column() {
-        Text('验证码')
-          .fontSize(14)
-          .fontColor('#666666')
-          .margin({ bottom: 8 })
-
-        Row() {
-          TextInput({ placeholder: '请输入验证码', text: this.inputCode })
-            .layoutWeight(1)
+          TextInput({ placeholder: '请输入手机号', text: this.inputPhone })
+            .width('100%')
             .height(50)
             .fontSize(16)
             .backgroundColor('#F5F5F5')
             .borderRadius(8)
             .padding({ left: 16, right: 16 })
-            .type(InputType.Number)
-            .maxLength(6)
+            .type(InputType.PhoneNumber)
+            .maxLength(11)
             .onChange((value: string) => {
-              this.inputCode = value;
+              this.inputPhone = value;
               this.errorMessage = '';
-            })
-
-          Button(this.countdown > 0 ? `${this.countdown}s` : (this.isSendingCode ? '发送中...' : '获取验证码'))
-            .height(50)
-            .fontSize(14)
-            .fontColor(this.countdown > 0 || this.isSendingCode ? '#999999' : '#0088FF')
-            .backgroundColor('#F5F5F5')
-            .borderRadius(8)
-            .margin({ left: 12 })
-            .enabled(this.countdown <= 0 && !this.isSendingCode && this.inputPhone.length === 11)
-            .onClick(() => {
-              this.sendVerificationCode();
             })
         }
         .width('100%')
+        .alignItems(HorizontalAlign.Start)
+
+        // 验证码输入
+        Column() {
+          Text('验证码')
+            .fontSize(14)
+            .fontColor('#666666')
+            .margin({ bottom: 8 })
+
+          Row() {
+            TextInput({ placeholder: '请输入验证码', text: this.inputCode })
+              .layoutWeight(1)
+              .height(50)
+              .fontSize(16)
+              .backgroundColor('#F5F5F5')
+              .borderRadius(8)
+              .padding({ left: 16, right: 16 })
+              .type(InputType.Number)
+              .maxLength(6)
+              .onChange((value: string) => {
+                this.inputCode = value;
+                this.errorMessage = '';
+              })
+
+            Button(this.countdown > 0 ? `${this.countdown}s` : (this.isSendingCode ? '发送中...' : '获取验证码'))
+              .height(50)
+              .fontSize(14)
+              .fontColor(this.countdown > 0 || this.isSendingCode ? '#999999' : '#0088FF')
+              .backgroundColor('#F5F5F5')
+              .borderRadius(8)
+              .margin({ left: 12 })
+              .enabled(this.countdown <= 0 && !this.isSendingCode && this.inputPhone.length === 11)
+              .onClick(() => {
+                this.sendVerificationCode();
+              })
+          }
+          .width('100%')
+        }
+        .width('100%')
+        .margin({ top: 20 })
+        .alignItems(HorizontalAlign.Start)
+
+        // 错误提示
+        if (this.errorMessage) {
+          Text(this.errorMessage)
+            .fontSize(14)
+            .fontColor('#FF3B30')
+            .margin({ top: 12 })
+        }
+
+        // 登录按钮
+        Button(this.isLoggingIn ? '登录中...' : '登录')
+          .width('100%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#0088FF')
+          .borderRadius(25)
+          .margin({ top: 32 })
+          .enabled(!this.isLoggingIn && this.inputPhone.length === 11 && this.inputCode.length === 6)
+          .onClick(() => {
+            this.login();
+          })
+
+        // 协议说明
+        Text('登录即表示同意《用户协议》和《隐私政策》')
+          .fontSize(12)
+          .fontColor('#999999')
+          .margin({ top: 16, bottom: 40 })
       }
       .width('100%')
-      .margin({ top: 20 })
-      .alignItems(HorizontalAlign.Start)
-
-      // 错误提示
-      if (this.errorMessage) {
-        Text(this.errorMessage)
-          .fontSize(14)
-          .fontColor('#FF3B30')
-          .margin({ top: 12 })
-      }
-
-      // 登录按钮
-      Button(this.isLoggingIn ? '登录中...' : '登录')
-        .width('100%')
-        .height(50)
-        .fontSize(16)
-        .fontColor('#FFFFFF')
-        .backgroundColor('#0088FF')
-        .borderRadius(25)
-        .margin({ top: 32 })
-        .enabled(!this.isLoggingIn && this.inputPhone.length === 11 && this.inputCode.length === 6)
-        .onClick(() => {
-          this.login();
-        })
-
-      // 协议说明
-      Text('登录即表示同意《用户协议》和《隐私政策》')
-        .fontSize(12)
-        .fontColor('#999999')
-        .margin({ top: 16 })
+      .padding({ left: 24, right: 24 })
     }
     .width('100%')
-    .padding({ left: 24, right: 24 })
+    .scrollable(ScrollDirection.Vertical)
+    .edgeEffect(EdgeEffect.Spring)
   }
 }
 
