@@ -65,7 +65,7 @@ export class AIService {
       }
     } catch (error) {
       console.error('AI Service error:', JSON.stringify(error));
-      throw error;
+      throw new Error(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -127,7 +127,7 @@ export class AIService {
       }
     } catch (error) {
       console.error('Parse JD error:', JSON.stringify(error));
-      throw error;
+      throw new Error(error instanceof Error ? error.message : String(error));
     }
   }
 
@@ -155,13 +155,19 @@ export class AIService {
 
       if (response.responseCode === 200) {
         const result = response.result as Record<string, Object>;
-        return result as MatchResult;
+        return {
+          matchScore: (result.match_score ?? result.matchScore ?? 0) as number,
+          strengths: (result.strengths ?? []) as string[],
+          weaknesses: (result.weaknesses ?? []) as string[],
+          suggestions: (result.suggestions ?? []) as string[],
+          analysis: (result.analysis ?? '') as string
+        };
       } else {
         throw new Error(`匹配分析失败: ${response.responseCode}`);
       }
     } catch (error) {
       console.error('Match JD error:', JSON.stringify(error));
-      throw error;
+      throw new Error(error instanceof Error ? error.message : String(error));
     }
   }
 

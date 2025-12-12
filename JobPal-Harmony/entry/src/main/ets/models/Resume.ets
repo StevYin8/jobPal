@@ -1,3 +1,14 @@
+// ResumeJSON 接口定义
+export interface ResumeJSON {
+  id: string;
+  name: string;
+  lastUpdated: number;
+  fileType: string;
+  fileSize: string;
+  filePath?: string;
+  isDefault: boolean;
+}
+
 // 简历模型
 @Observed
 export class Resume {
@@ -44,7 +55,7 @@ export class Resume {
   }
 
   // 转换为JSON对象
-  toJSON(): object {
+  toJSON(): ResumeJSON {
     return {
       id: this.id,
       name: this.name,

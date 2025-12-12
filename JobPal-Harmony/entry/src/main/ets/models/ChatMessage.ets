@@ -29,22 +29,22 @@ export class ChatSceneTypeUtil {
     }
   }
 
-  static getIcon(type: ChatSceneType): Resource {
+  static getIconText(type: ChatSceneType): string {
     switch (type) {
       case ChatSceneType.GENERAL:
-        return $r('sys.symbol.bubble_2');
+        return '💬';
       case ChatSceneType.ADD_JOB:
-        return $r('sys.symbol.plus_rectangle_on_folder');
+        return '💼';
       case ChatSceneType.ADD_INTERVIEW:
-        return $r('sys.symbol.calendar_badge_plus');
+        return '📅';
       case ChatSceneType.JOB_ANALYSIS:
-        return $r('sys.symbol.magnifyingglass_circle');
+        return '🔍';
       case ChatSceneType.INTERVIEW_PREP:
-        return $r('sys.symbol.person_2_wave_2');
+        return '👥';
       case ChatSceneType.INTERVIEW_SUMMARY:
-        return $r('sys.symbol.list_clipboard');
+        return '📋';
       default:
-        return $r('sys.symbol.bubble_2');
+        return '💬';
     }
   }
 }

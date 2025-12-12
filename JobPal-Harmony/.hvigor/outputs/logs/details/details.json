@@ -1,0 +1,73 @@
+{
+  "HVIGOR_OHOS_PLUGIN": {
+    "MODULES": [
+      {
+        "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
+        "API_TYPE": "stageMode",
+        "INCREMENTAL_TASKS": {
+          "COMPILE_ARKTS": true
+        }
+      }
+    ],
+    "NATIVE_COMPILER": "Default",
+    "BUILD_MODE": "release",
+    "USE_NORMALIZED_OHMURL": true
+  },
+  "HVIGOR": {
+    "IS_INCREMENTAL": true,
+    "IS_DAEMON": true,
+    "IS_PARALLEL": true,
+    "IS_HVIGORFILE_TYPE_CHECK": false,
+    "TASK_TIME": {
+      "APP": {
+        "PreBuildApp": 224416,
+        "DuplicateDependencyCheck": 112500,
+        "PackageApp": 384531250,
+        "SignApp": 587917,
+        "assembleApp": 103167
+      },
+      "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
+        "CreateModuleInfo": 205166,
+        "ConfigureCmake": 105459,
+        "PreCheckSyscap": 208125,
+        "ProcessIntegratedHsp": 729666,
+        "BuildNativeWithCmake": 215791,
+        "SyscapTransform": 1218542,
+        "ProcessStartupConfig": 700959,
+        "BuildNativeWithNinja": 461250,
+        "BuildJS": 1106917,
+        "CompileArkTS": 2253555583,
+        "ProcessCompiledResources": 254334,
+        "PackageHap": 31410667,
+        "PackingCheck": 3082417,
+        "SignHap": 449708,
+        "CollectDebugSymbol": 1969583,
+        "assembleHap": 100500
+      }
+    },
+    "APIS": [
+      "getHvigorConfig",
+      "getRootNodeDescriptor",
+      "getChildNode",
+      "getNodeByName",
+      "getAllNodes",
+      "getRootNode",
+      "getNodeName",
+      "getNodePath",
+      "subNodes",
+      "getExtraOption",
+      "getExtParam",
+      "getExtParams",
+      "getProperty",
+      "getProperties",
+      "getProductName",
+      "nodesEvaluated",
+      "getParameter",
+      "getCommandEntryTask",
+      "getStartParams"
+    ],
+    "CONFIG_PROPERTIES": {},
+    "TOTAL_TIME": 2881410958,
+    "BUILD_ID": "202512111540288370"
+  }
+}

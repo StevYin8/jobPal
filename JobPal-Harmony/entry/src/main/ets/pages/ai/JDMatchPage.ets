@@ -3,6 +3,11 @@ import { aiService, MatchResult } from '../../services/AIService';
 import { Resume } from '../../models/Resume';
 import { dataManager } from '../../services/DataManager';
 
+interface RouterParams {
+  jobId?: string;
+  jobDescription?: string;
+}
+
 @Entry
 @Component
 struct JDMatchPageEntry {
@@ -14,6 +19,12 @@ struct JDMatchPageEntry {
   @State resumes: Resume[] = [];
 
   aboutToAppear(): void {
+    // 获取路由参数
+    const params = router.getParams() as RouterParams;
+    if (params && params.jobDescription) {
+      this.jdText = params.jobDescription;
+    }
+    
     this.resumes = dataManager.getResumes();
     this.selectedResume = dataManager.getDefaultResume() ?? null;
   }
@@ -84,10 +95,8 @@ struct JDMatchPageEntry {
                 .layoutWeight(1)
 
                 if (this.selectedResume?.id === resume.id) {
-                  Image($r('sys.symbol.checkmark_circle_fill'))
-                    .width(22)
-                    .height(22)
-                    .fillColor('#0088FF')
+                  Text('✅')
+                    .fontSize(14)
                 } else {
                   Circle()
                     .width(22)
@@ -213,10 +222,8 @@ struct JDMatchPageEntry {
 
               ForEach(this.matchResult.strengths, (strength: string) => {
                 Row() {
-                  Image($r('sys.symbol.checkmark_circle_fill'))
-                    .width(16)
-                    .height(16)
-                    .fillColor('#34C759')
+                  Text('✅')
+                    .fontSize(14)
                     .margin({ right: 8 })
 
                   Text(strength)
@@ -251,10 +258,8 @@ struct JDMatchPageEntry {
 
               ForEach(this.matchResult.weaknesses, (weakness: string) => {
                 Row() {
-                  Image($r('sys.symbol.exclamationmark_triangle_fill'))
-                    .width(16)
-                    .height(16)
-                    .fillColor('#FF9500')
+                  Text('⚠️')
+                    .fontSize(14)
                     .margin({ right: 8 })
 
                   Text(weakness)

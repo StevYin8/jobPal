@@ -1,8 +1,7 @@
 {
-  "modelVersion": "5.0.0",
+  "modelVersion": "6.0.1",
   "dependencies": {
-    "@ohos/hvigor": "5.8.0",
-    "@ohos/hvigor-ohos-plugin": "5.8.0"
+    "@ohos/hvigor": "6.21.1",
   },
   "execution": {
     "daemon": true,
@@ -14,6 +13,6 @@
     "level": "info"
   },
   "debugging": {
-    "stacktrace": false
+    "stacktrace": true
   }
 }

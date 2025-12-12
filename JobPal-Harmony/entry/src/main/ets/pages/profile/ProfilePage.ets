@@ -5,11 +5,18 @@ import { dataManager } from '../../services/DataManager';
 @Component
 struct ProfilePageEntry {
   @State userName: string = '';
+  @State userTitle: string = '';
   @State isPro: boolean = false;
   @State jobCount: number = 0;
   @State resumeCount: number = 0;
+  @State interviewCount: number = 0;
+  @State archivedCount: number = 0;
+  @State offerCount: number = 0;
+  @State rejectedCount: number = 0;
   @State showNameEditor: boolean = false;
+  @State showProfileEditor: boolean = false;
   @State editingName: string = '';
+  @State editingTitle: string = '';
 
   aboutToAppear(): void {
     this.loadData();
@@ -21,9 +28,17 @@ struct ProfilePageEntry {
 
   loadData(): void {
     this.userName = dataManager.userName || '求职者';
+    this.userTitle = dataManager.userTitle || '';
     this.isPro = dataManager.isPro;
-    this.jobCount = dataManager.getJobs().length;
+    const jobs = dataManager.getJobs();
+    this.jobCount = jobs.length;
     this.resumeCount = dataManager.getResumes().length;
+    this.interviewCount = dataManager.getAllInterviews().length;
+    // 统计归档职位
+    const archivedJobs = jobs.filter(j => j.isArchived || j.status === 'offer' || j.status === 'rejected');
+    this.archivedCount = archivedJobs.length;
+    this.offerCount = jobs.filter(j => j.status === 'offer').length;
+    this.rejectedCount = jobs.filter(j => j.status === 'rejected').length;
   }
 
   build() {
@@ -33,30 +48,33 @@ struct ProfilePageEntry {
           // 用户信息卡片
           this.UserInfoCard()
 
+          // 求职记录统计
+          this.JobArchiveSection()
+
           // 统计信息
           this.StatsRow()
 
           // 功能菜单
-          this.MenuSection('求职管理', [
-            { title: '简历管理', icon: $r('sys.symbol.doc_text_fill'), page: 'pages/profile/ResumeManagementPage' },
-            { title: '归档职位', icon: $r('sys.symbol.archivebox_fill'), page: '' },
-            { title: '数据导入/导出', icon: $r('sys.symbol.arrow_left_arrow_right'), page: '' }
+          this.MenuSectionText('求职管理', [
+            { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
+            { title: '归档职位', iconText: '📦', page: 'pages/profile/JobArchivePage' },
+            { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' }
           ])
 
-          this.MenuSection('会员服务', [
-            { title: '订阅会员', icon: $r('sys.symbol.crown_fill'), page: 'pages/profile/SubscriptionPage', highlight: true },
-            { title: 'AI 使用情况', icon: $r('sys.symbol.chart_bar_fill'), page: '' }
+          this.MenuSectionText('会员服务', [
+            { title: '订阅会员', iconText: '👑', page: 'pages/profile/SubscriptionPage', highlight: true },
+            { title: 'AI 使用情况', iconText: '🤖', page: 'pages/profile/AIUsagePage' }
           ])
 
-          this.MenuSection('设置', [
-            { title: '外观设置', icon: $r('sys.symbol.paintbrush_fill'), page: 'pages/profile/SettingsPage' },
-            { title: '通知设置', icon: $r('sys.symbol.bell_fill'), page: '' },
-            { title: '隐私设置', icon: $r('sys.symbol.lock_fill'), page: '' }
+          this.MenuSectionText('设置', [
+            { title: '外观设置', iconText: '🎨', page: 'pages/profile/SettingsPage' },
+            { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' }
           ])
 
-          this.MenuSection('支持', [
-            { title: '帮助与反馈', icon: $r('sys.symbol.questionmark_circle_fill'), page: '' },
-            { title: '关于', icon: $r('sys.symbol.info_circle_fill'), page: 'pages/profile/AboutPage' }
+          this.MenuSectionText('服务条款', [
+            { title: '隐私政策', iconText: '🔒', page: '' },
+            { title: '用户协议', iconText: '📃', page: '' },
+            { title: '关于我们', iconText: 'ℹ️', page: 'pages/profile/AboutPage' }
           ])
 
           // 版本信息
@@ -106,22 +124,28 @@ struct ProfilePageEntry {
               .fontWeight(FontWeight.Bold)
               .fontColor('#000000')
 
-            Image($r('sys.symbol.pencil'))
-              .width(16)
-              .height(16)
-              .fillColor('#999999')
+            Text('✏️')
+              .fontSize(14)
               .onClick(() => {
                 this.editingName = this.userName;
+                this.editingTitle = this.userTitle;
                 this.showNameEditor = true;
               })
           }
 
+          // 职位头衔
+          if (this.userTitle) {
+            Text(this.userTitle)
+              .fontSize(14)
+              .fontColor('#666666')
+              .margin({ top: 4 })
+          }
+
+          // 会员标签
           if (this.isPro) {
             Row({ space: 4 }) {
-              Image($r('sys.symbol.crown_fill'))
-                .width(14)
-                .height(14)
-                .fillColor('#FFD700')
+              Text('⭐')
+                .fontSize(12)
               Text('Pro 会员')
                 .fontSize(13)
                 .fontColor('#FFD700')
@@ -162,6 +186,70 @@ struct ProfilePageEntry {
     .backgroundColor('#FFFFFF')
     .borderRadius(16)
     .margin({ bottom: 16 })
+  }
+
+  // 求职记录统计区域
+  @Builder
+  JobArchiveSection() {
+    Column() {
+      Row() {
+        Text('求职记录')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#000000')
+
+        Blank()
+
+        Text('查看全部')
+          .fontSize(14)
+          .fontColor('#007AFF')
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/profile/JobArchivePage' });
+          })
+      }
+      .width('100%')
+      .margin({ bottom: 12 })
+
+      Row() {
+        this.ArchiveStatItem(this.archivedCount.toString(), '归档总数')
+
+        Divider()
+          .vertical(true)
+          .height(30)
+          .color('#E5E5E5')
+
+        this.ArchiveStatItem(this.offerCount.toString(), '已录用')
+
+        Divider()
+          .vertical(true)
+          .height(30)
+          .color('#E5E5E5')
+
+        this.ArchiveStatItem(this.rejectedCount.toString(), '已中止')
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.SpaceAround)
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(16)
+    .margin({ bottom: 16 })
+  }
+
+  @Builder
+  ArchiveStatItem(value: string, label: string) {
+    Column() {
+      Text(value)
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+
+      Text(label)
+        .fontSize(12)
+        .fontColor('#666666')
+        .margin({ top: 4 })
+    }
   }
 
   @Builder
@@ -207,7 +295,7 @@ struct ProfilePageEntry {
   }
 
   @Builder
-  MenuSection(title: string, items: MenuItem[]) {
+  MenuSectionText(title: string, items: MenuItemText[]) {
     Column() {
       Text(title)
         .fontSize(13)
@@ -215,12 +303,10 @@ struct ProfilePageEntry {
         .margin({ bottom: 8, left: 4 })
 
       Column() {
-        ForEach(items, (item: MenuItem, index: number) => {
+        ForEach(items, (item: MenuItemText, index: number) => {
           Row() {
-            Image(item.icon)
-              .width(22)
-              .height(22)
-              .fillColor(item.highlight ? '#FFD700' : '#666666')
+            Text(item.iconText)
+              .fontSize(18)
               .margin({ right: 12 })
 
             Text(item.title)
@@ -228,10 +314,9 @@ struct ProfilePageEntry {
               .fontColor('#000000')
               .layoutWeight(1)
 
-            Image($r('sys.symbol.chevron_right'))
-              .width(16)
-              .height(16)
-              .fillColor('#CCCCCC')
+            Text('>')
+              .fontSize(16)
+              .fontColor('#CCCCCC')
           }
           .width('100%')
           .height(52)
@@ -261,23 +346,56 @@ struct ProfilePageEntry {
   @Builder
   NameEditorSheet() {
     Column() {
-      Text('修改名称')
+      Text('编辑个人信息')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
         .fontColor('#000000')
         .margin({ top: 20, bottom: 20 })
 
-      TextInput({ placeholder: '请输入名称', text: this.editingName })
-        .width('100%')
-        .height(44)
-        .fontSize(16)
-        .backgroundColor('#F5F5F5')
-        .borderRadius(8)
-        .padding({ left: 12, right: 12 })
-        .margin({ left: 20, right: 20 })
-        .onChange((value: string) => {
-          this.editingName = value;
-        })
+      // 名称输入
+      Column() {
+        Text('名称')
+          .fontSize(14)
+          .fontColor('#666666')
+          .margin({ bottom: 8 })
+
+        TextInput({ placeholder: '请输入名称', text: this.editingName })
+          .width('100%')
+          .height(44)
+          .fontSize(16)
+          .backgroundColor('#F5F5F5')
+          .borderRadius(8)
+          .padding({ left: 12, right: 12 })
+          .onChange((value: string) => {
+            this.editingName = value;
+          })
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20 })
+      .alignItems(HorizontalAlign.Start)
+
+      // 职位头衔输入
+      Column() {
+        Text('职位头衔')
+          .fontSize(14)
+          .fontColor('#666666')
+          .margin({ bottom: 8 })
+
+        TextInput({ placeholder: '如：产品经理、前端工程师', text: this.editingTitle })
+          .width('100%')
+          .height(44)
+          .fontSize(16)
+          .backgroundColor('#F5F5F5')
+          .borderRadius(8)
+          .padding({ left: 12, right: 12 })
+          .onChange((value: string) => {
+            this.editingTitle = value;
+          })
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20 })
+      .margin({ top: 16 })
+      .alignItems(HorizontalAlign.Start)
 
       Row({ space: 12 }) {
         Button('取消')
@@ -299,28 +417,30 @@ struct ProfilePageEntry {
           .backgroundColor('#0088FF')
           .borderRadius(22)
           .onClick(() => {
-            this.saveName();
+            this.saveProfile();
           })
       }
       .width('100%')
       .padding({ left: 20, right: 20 })
-      .margin({ top: 20 })
+      .margin({ top: 24 })
     }
     .width('100%')
   }
 
-  async saveName(): Promise<void> {
+  async saveProfile(): Promise<void> {
     if (this.editingName.trim().length > 0) {
       await dataManager.setUserName(this.editingName.trim());
       this.userName = this.editingName.trim();
     }
+    await dataManager.setUserTitle(this.editingTitle.trim());
+    this.userTitle = this.editingTitle.trim();
     this.showNameEditor = false;
   }
 }
 
-interface MenuItem {
+interface MenuItemText {
   title: string;
-  icon: Resource;
+  iconText: string;
   page: string;
   highlight?: boolean;
 }

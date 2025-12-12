@@ -12,11 +12,22 @@ struct JobDetailPageEntry {
   @State job: Job | null = null;
   @State showStatusPicker: boolean = false;
   @State showDeleteDialog: boolean = false;
+  @State showMapSheet: boolean = false;
+
+  @State jobId: string = '';
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
     if (params && params.jobId) {
+      this.jobId = params.jobId;
       this.job = dataManager.getJobById(params.jobId) ?? null;
+    }
+  }
+
+  onPageShow(): void {
+    // 刷新数据，确保编辑后返回能看到更新
+    if (this.jobId) {
+      this.job = dataManager.getJobById(this.jobId) ?? null;
     }
   }
 
@@ -43,10 +54,8 @@ struct JobDetailPageEntry {
                 .layoutWeight(1)
 
                 Column() {
-                  Image(this.job.isFavorite ? $r('sys.symbol.heart_fill') : $r('sys.symbol.heart'))
-                    .width(24)
-                    .height(24)
-                    .fillColor(this.job.isFavorite ? '#FF3B30' : '#CCCCCC')
+                  Text(this.job.isFavorite ? '❤️' : '🩶')
+                  .fontSize(18)
                     .onClick(() => {
                       if (this.job) {
                         dataManager.toggleFavorite(this.job.id);
@@ -75,13 +84,29 @@ struct JobDetailPageEntry {
               // 基本信息
               Column({ space: 12 }) {
                 if (this.job.salary) {
-                  this.InfoRow($r('sys.symbol.yuan_sign_circle'), '薪资', this.job.salary)
+                  this.InfoRowText('💰', '薪资', this.job.salary)
                 }
                 if (this.job.location) {
-                  this.InfoRow($r('sys.symbol.location'), '地点', this.job.location)
+                  Row({ space: 12 }) {
+                    Text('📍')
+                      .fontSize(16)
+                    Text('地点')
+                      .fontSize(14)
+                      .fontColor('#666666')
+                      .width(60)
+                    Text(this.job.location)
+                      .fontSize(14)
+                      .fontColor('#0088FF')
+                      .layoutWeight(1)
+                      .decoration({ type: TextDecorationType.Underline })
+                      .onClick(() => {
+                        this.showMapSheet = true;
+                      })
+                  }
+                  .width('100%')
                 }
                 if (this.job.applicationDate) {
-                  this.InfoRow($r('sys.symbol.calendar'), '投递日期', this.formatDate(this.job.applicationDate))
+                  this.InfoRowText('📅', '投递日期', this.formatDate(this.job.applicationDate))
                 }
               }
               .width('100%')
@@ -105,10 +130,9 @@ struct JobDetailPageEntry {
 
                 Button() {
                   Row({ space: 4 }) {
-                    Image($r('sys.symbol.plus'))
-                      .width(14)
-                      .height(14)
-                      .fillColor('#0088FF')
+                    Text('+')
+                      .fontSize(14)
+                      .fontColor('#0088FF')
                     Text('添加')
                       .fontSize(14)
                       .fontColor('#0088FF')
@@ -116,7 +140,16 @@ struct JobDetailPageEntry {
                 }
                 .backgroundColor(Color.Transparent)
                 .onClick(() => {
-                  // TODO: 添加面试
+                  if (this.job) {
+                    router.pushUrl({
+                      url: 'pages/dashboard/AddInterviewPage',
+                      params: {
+                        jobId: this.job.id,
+                        companyName: this.job.companyName,
+                        position: this.job.position
+                      }
+                    });
+                  }
                 })
               }
               .width('100%')
@@ -176,13 +209,13 @@ struct JobDetailPageEntry {
 
                 Column({ space: 8 }) {
                   if (this.job.contactPerson) {
-                    this.InfoRow($r('sys.symbol.person'), '姓名', this.job.contactPerson)
+                    this.InfoRowText('👤', '姓名', this.job.contactPerson)
                   }
                   if (this.job.contactEmail) {
-                    this.InfoRow($r('sys.symbol.envelope'), '邮箱', this.job.contactEmail)
+                    this.InfoRowText('✉️', '邮箱', this.job.contactEmail)
                   }
                   if (this.job.contactPhone) {
-                    this.InfoRow($r('sys.symbol.phone'), '电话', this.job.contactPhone)
+                    this.InfoRowText('📞', '电话', this.job.contactPhone)
                   }
                 }
               }
@@ -216,6 +249,69 @@ struct JobDetailPageEntry {
               .alignItems(HorizontalAlign.Start)
             }
 
+            // AI功能入口
+            if (this.job.description) {
+              Column() {
+                Text('AI 功能')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+                  .margin({ bottom: 12 })
+
+                Row({ space: 12 }) {
+                  Button() {
+                    Row({ space: 6 }) {
+                      Text('✨')
+                        .fontSize(16)
+                      Text('JD匹配分析')
+                        .fontSize(14)
+                        .fontColor('#FFFFFF')
+                    }
+                  }
+                  .layoutWeight(1)
+                  .height(44)
+                  .backgroundColor('#007AFF')
+                  .borderRadius(22)
+                  .onClick(() => {
+                    if (this.job) {
+                      router.pushUrl({
+                        url: 'pages/ai/JDMatchPage',
+                        params: {
+                          jobId: this.job.id,
+                          jobDescription: this.job.description
+                        }
+                      });
+                    }
+                  })
+
+                  Button() {
+                    Row({ space: 6 }) {
+                      Text('🤖')
+                        .fontSize(16)
+                      Text('AI对话')
+                        .fontSize(14)
+                        .fontColor('#007AFF')
+                    }
+                  }
+                  .layoutWeight(1)
+                  .height(44)
+                  .backgroundColor('#F0F8FF')
+                  .borderRadius(22)
+                  .onClick(() => {
+                    router.pushUrl({
+                      url: 'pages/ai/AIChatPage'
+                    });
+                  })
+                }
+              }
+              .width('100%')
+              .padding(20)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(16)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
+
             // 操作按钮
             Row({ space: 12 }) {
               Button('编辑')
@@ -226,7 +322,15 @@ struct JobDetailPageEntry {
                 .backgroundColor('#F0F8FF')
                 .borderRadius(25)
                 .onClick(() => {
-                  // TODO: 编辑职位
+                  if (this.job) {
+                    router.pushUrl({
+                      url: 'pages/dashboard/AddJobPage',
+                      params: {
+                        jobId: this.job.id,
+                        isEdit: true
+                      }
+                    });
+                  }
                 })
 
               Button('删除')
@@ -272,15 +376,17 @@ struct JobDetailPageEntry {
       height: 200,
       showClose: true
     })
+    .bindSheet($$this.showMapSheet, this.MapSelectionSheet(), {
+      height: 280,
+      showClose: true
+    })
   }
 
   @Builder
-  InfoRow(icon: Resource, label: string, value: string) {
+  InfoRowText(iconText: string, label: string, value: string) {
     Row({ space: 12 }) {
-      Image(icon)
-        .width(18)
-        .height(18)
-        .fillColor('#999999')
+      Text(iconText)
+        .fontSize(16)
 
       Text(label)
         .fontSize(14)
@@ -362,10 +468,9 @@ struct JobDetailPageEntry {
             .layoutWeight(1)
 
           if (this.job?.status === status) {
-            Image($r('sys.symbol.checkmark'))
-              .width(18)
-              .height(18)
-              .fillColor('#0088FF')
+            Text('✓')
+              .fontSize(18)
+              .fontColor('#0088FF')
           }
         }
         .width('100%')
@@ -422,6 +527,73 @@ struct JobDetailPageEntry {
       .padding({ left: 20, right: 20 })
     }
     .width('100%')
+  }
+
+  @Builder
+  MapSelectionSheet() {
+    Column() {
+      Text('选择地图')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      Column({ space: 12 }) {
+        Button('高德地图')
+          .width('90%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#007AFF')
+          .borderRadius(25)
+          .onClick(() => {
+            this.openAmap();
+            this.showMapSheet = false;
+          })
+
+        Button('百度地图')
+          .width('90%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#3385FF')
+          .borderRadius(25)
+          .onClick(() => {
+            this.openBaiduMap();
+            this.showMapSheet = false;
+          })
+
+        Button('取消')
+          .width('90%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor('#F0F0F0')
+          .borderRadius(25)
+          .onClick(() => {
+            this.showMapSheet = false;
+          })
+      }
+    }
+    .width('100%')
+  }
+
+  openAmap(): void {
+    if (this.job?.location) {
+      const address = encodeURIComponent(this.job.location);
+      // 鸿蒙系统打开高德地图网页版
+      // TODO: 使用 want 打开高德地图App
+      console.info(`Opening Amap with address: ${address}`);
+    }
+  }
+
+  openBaiduMap(): void {
+    if (this.job?.location) {
+      const address = encodeURIComponent(this.job.location);
+      // 鸿蒙系统打开百度地图网页版
+      // TODO: 使用 want 打开百度地图App
+      console.info(`Opening Baidu Map with address: ${address}`);
+    }
   }
 
   formatDate(date: Date): string {

@@ -1,6 +1,14 @@
 import { common } from '@kit.AbilityKit';
+import { router } from '@kit.ArkUI';
 import { dataManager } from '../services/DataManager';
 import { themeManager } from '../services/ThemeManager';
+
+// 聊天消息数据接口
+interface ChatMessageData {
+  role: string;
+  content: string;
+  timestamp: number;
+}
 
 @Entry
 @Component
@@ -8,6 +16,7 @@ struct Index {
   @State currentIndex: number = 0;
   @State isInitialized: boolean = false;
   @State showOnboarding: boolean = false;
+  @State refreshTrigger: number = 0;
 
   private tabsController: TabsController = new TabsController();
 
@@ -34,18 +43,17 @@ struct Index {
   }
 
   @Builder
-  TabBuilder(title: string, targetIndex: number, selectedIcon: Resource, normalIcon: Resource) {
+  TabBuilder(title: string, targetIndex: number, iconText: string) {
     Column() {
-      Image(this.currentIndex === targetIndex ? selectedIcon : normalIcon)
-        .width(24)
-        .height(24)
-        .fillColor(this.currentIndex === targetIndex ? '#0088FF' : '#999999')
+      Text(iconText)
+        .fontSize(22)
+        .fontColor(this.currentIndex === targetIndex ? '#0088FF' : '#999999')
 
       Text(title)
         .fontSize(10)
         .fontWeight(this.currentIndex === targetIndex ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.currentIndex === targetIndex ? '#0088FF' : '#999999')
-        .margin({ top: 4 })
+        .margin({ top: 2 })
     }
     .width('100%')
     .height('100%')
@@ -79,34 +87,38 @@ struct Index {
         // 主界面
         Tabs({ barPosition: BarPosition.End, controller: this.tabsController }) {
           TabContent() {
-            DashboardContent()
+            DashboardContent({ refreshTrigger: $refreshTrigger })
           }
-          .tabBar(this.TabBuilder('首页', 0, $r('sys.symbol.house_fill'), $r('sys.symbol.house')))
+          .tabBar(this.TabBuilder('首页', 0, '🏠'))
 
           TabContent() {
             CalendarContent()
           }
-          .tabBar(this.TabBuilder('日历', 1, $r('sys.symbol.calendar'), $r('sys.symbol.calendar')))
+          .tabBar(this.TabBuilder('日历', 1, '📅'))
 
           TabContent() {
             AIChatContent()
           }
-          .tabBar(this.TabBuilder('AI助手', 2, $r('sys.symbol.sparkles'), $r('sys.symbol.sparkles')))
+          .tabBar(this.TabBuilder('AI助手', 2, '✨'))
 
           TabContent() {
             AnalyticsContent()
           }
-          .tabBar(this.TabBuilder('数据', 3, $r('sys.symbol.chart_pie_fill'), $r('sys.symbol.chart_pie')))
+          .tabBar(this.TabBuilder('数据', 3, '📊'))
 
           TabContent() {
             ProfileContent()
           }
-          .tabBar(this.TabBuilder('我的', 4, $r('sys.symbol.person_fill'), $r('sys.symbol.person')))
+          .tabBar(this.TabBuilder('我的', 4, '👤'))
         }
         .barHeight(56)
         .barMode(BarMode.Fixed)
         .onChange((index: number) => {
           this.currentIndex = index;
+          // 切换到首页时触发刷新
+          if (index === 0) {
+            this.refreshTrigger++;
+          }
         })
       }
 
@@ -123,9 +135,11 @@ struct Index {
 // Dashboard 内容组件
 @Component
 struct DashboardContent {
+  @Link refreshTrigger: number;
+
   build() {
     NavDestination() {
-      DashboardPage()
+      DashboardPage({ refreshTrigger: this.refreshTrigger })
     }
     .hideTitleBar(true)
   }
@@ -178,6 +192,7 @@ struct ProfileContent {
 // Dashboard 页面
 @Component
 struct DashboardPage {
+  @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State jobs: Object[] = [];
   @State selectedStatus: string = 'all';
   @State searchText: string = '';
@@ -186,8 +201,41 @@ struct DashboardPage {
     this.loadJobs();
   }
 
+  onRefreshChange(): void {
+    this.loadJobs();
+  }
+
   loadJobs(): void {
-    this.jobs = dataManager.getJobs();
+    let jobs = dataManager.getJobs();
+
+    // 搜索过滤
+    if (this.searchText.trim().length > 0) {
+      const keyword = this.searchText.toLowerCase();
+      jobs = jobs.filter((job: Object) => {
+        const j = job as Record<string, string>;
+        return (j.companyName || '').toLowerCase().includes(keyword) ||
+          (j.position || '').toLowerCase().includes(keyword);
+      });
+    }
+
+    // 状态过滤
+    if (this.selectedStatus !== 'all') {
+      jobs = jobs.filter((job: Object) => {
+        const j = job as Record<string, string>;
+        return j.status === this.selectedStatus;
+      });
+    }
+
+    // 排序：置顶优先，然后按创建时间
+    jobs.sort((a: Object, b: Object) => {
+      const ja = a as Record<string, Object>;
+      const jb = b as Record<string, Object>;
+      if (ja.isPinned && !jb.isPinned) return -1;
+      if (!ja.isPinned && jb.isPinned) return 1;
+      return (jb.createdAt as Date).getTime() - (ja.createdAt as Date).getTime();
+    });
+
+    this.jobs = jobs;
   }
 
   build() {
@@ -202,17 +250,17 @@ struct DashboardPage {
         Blank()
 
         Button() {
-          Image($r('sys.symbol.plus'))
-            .width(20)
-            .height(20)
-            .fillColor('#0088FF')
+          Text('+')
+            .fontSize(24)
+            .fontColor('#0088FF')
+            .fontWeight(FontWeight.Medium)
         }
         .width(40)
         .height(40)
         .backgroundColor('#F0F0F0')
         .borderRadius(20)
         .onClick(() => {
-          // TODO: 跳转到添加职位页面
+          router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
         })
       }
       .width('100%')
@@ -220,10 +268,8 @@ struct DashboardPage {
 
       // 搜索栏
       Row() {
-        Image($r('sys.symbol.magnifyingglass'))
-          .width(16)
-          .height(16)
-          .fillColor('#999999')
+        Text('🔍')
+          .fontSize(14)
           .margin({ left: 12 })
 
         TextInput({ placeholder: '搜索公司或职位', text: this.searchText })
@@ -234,6 +280,7 @@ struct DashboardPage {
           .placeholderColor('#999999')
           .onChange((value: string) => {
             this.searchText = value;
+            this.loadJobs();
           })
       }
       .width('100%')
@@ -259,10 +306,8 @@ struct DashboardPage {
       if (this.jobs.length === 0) {
         // 空状态
         Column() {
-          Image($r('sys.symbol.briefcase'))
-            .width(80)
-            .height(80)
-            .fillColor('#CCCCCC')
+          Text('💼')
+            .fontSize(60)
 
           Text('暂无职位记录')
             .fontSize(16)
@@ -282,6 +327,13 @@ struct DashboardPage {
           ForEach(this.jobs, (job: Object) => {
             ListItem() {
               JobCard({ job: job as Record<string, Object> })
+                .onClick(() => {
+                  const j = job as Record<string, string>;
+                  router.pushUrl({
+                    url: 'pages/dashboard/JobDetailPage',
+                    params: { jobId: j.id }
+                  });
+                })
             }
           })
         }
@@ -366,10 +418,8 @@ struct JobCard {
       Row({ space: 16 }) {
         if (this.job.salary) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.yuan_sign_circle'))
-              .width(14)
-              .height(14)
-              .fillColor('#999999')
+            Text('💰')
+              .fontSize(12)
             Text(this.job.salary as string)
               .fontSize(13)
               .fontColor('#999999')
@@ -378,10 +428,8 @@ struct JobCard {
 
         if (this.job.location) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.location'))
-              .width(14)
-              .height(14)
-              .fillColor('#999999')
+            Text('📍')
+              .fontSize(12)
             Text(this.job.location as string)
               .fontSize(13)
               .fontColor('#999999')
@@ -586,10 +634,8 @@ struct AIChatPage {
         Blank()
 
         Button() {
-          Image($r('sys.symbol.person_crop_circle'))
-            .width(20)
-            .height(20)
-            .fillColor('#0088FF')
+          Text('👤')
+            .fontSize(18)
         }
         .width(36)
         .height(36)
@@ -664,10 +710,10 @@ struct AIChatPage {
               .height(20)
               .color('#FFFFFF')
           } else {
-            Image($r('sys.symbol.arrow_up'))
-              .width(18)
-              .height(18)
-              .fillColor('#FFFFFF')
+            Text('↑')
+              .fontSize(18)
+              .fontColor('#FFFFFF')
+              .fontWeight(FontWeight.Bold)
           }
         }
         .width(40)
@@ -691,7 +737,7 @@ struct AIChatPage {
   async sendMessage(): Promise<void> {
     if (this.inputText.trim().length === 0) return;
 
-    const userMessage = {
+    const userMessage: ChatMessageData = {
       role: 'user',
       content: this.inputText,
       timestamp: Date.now()
@@ -702,7 +748,7 @@ struct AIChatPage {
 
     // 模拟AI回复（实际应调用AI服务）
     setTimeout(() => {
-      const assistantMessage = {
+      const assistantMessage: ChatMessageData = {
         role: 'assistant',
         content: '感谢您的提问！我正在分析您的问题，请稍候...\n\n这是一个示例回复。在实际使用中，这里会显示AI的真实回答。',
         timestamp: Date.now()
@@ -730,7 +776,7 @@ struct ChatBubble {
           .fontColor(this.message.role === 'user' ? '#FFFFFF' : '#000000')
           .lineHeight(22)
       }
-      .maxWidth('80%')
+      .constraintSize({ maxWidth: '80%' })
       .padding(12)
       .backgroundColor(this.message.role === 'user' ? '#0088FF' : '#FFFFFF')
       .borderRadius(16)
@@ -751,13 +797,11 @@ struct AnalyticsPage {
 
   aboutToAppear(): void {
     const statsData = dataManager.getJobStats();
-    this.stats = {
-      total: statsData.total,
-      interviewCount: statsData.interviewCount,
-      offerCount: statsData.offerCount,
-      interviewRate: statsData.interviewRate,
-      offerRate: statsData.offerRate
-    };
+    this.stats.total = statsData.total;
+    this.stats.interviewCount = statsData.interviewCount;
+    this.stats.offerCount = statsData.offerCount;
+    this.stats.interviewRate = statsData.interviewRate;
+    this.stats.offerRate = statsData.offerRate;
   }
 
   build() {
@@ -873,10 +917,8 @@ struct ProfilePage {
     Column() {
       // 用户头像和信息
       Column() {
-        Image($r('sys.symbol.person_crop_circle_fill'))
-          .width(80)
-          .height(80)
-          .fillColor('#0088FF')
+        Text('👤')
+          .fontSize(60)
 
         Text(this.userName)
           .fontSize(20)
@@ -886,10 +928,8 @@ struct ProfilePage {
 
         if (this.isPro) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.crown_fill'))
-              .width(14)
-              .height(14)
-              .fillColor('#FFD700')
+            Text('⭐')
+              .fontSize(12)
             Text('Pro 会员')
               .fontSize(12)
               .fontColor('#FFD700')
@@ -907,27 +947,27 @@ struct ProfilePage {
       // 菜单列表
       List() {
         ListItem() {
-          this.MenuItem('简历管理', $r('sys.symbol.doc_text'))
+          this.MenuItemText('简历管理', '📄')
         }
 
         ListItem() {
-          this.MenuItem('订阅', $r('sys.symbol.crown'))
+          this.MenuItemText('订阅', '👑')
         }
 
         ListItem() {
-          this.MenuItem('数据导入/导出', $r('sys.symbol.arrow_left_arrow_right'))
+          this.MenuItemText('数据导入/导出', '🔄')
         }
 
         ListItem() {
-          this.MenuItem('设置', $r('sys.symbol.gearshape'))
+          this.MenuItemText('设置', '⚙️')
         }
 
         ListItem() {
-          this.MenuItem('帮助与反馈', $r('sys.symbol.questionmark_circle'))
+          this.MenuItemText('帮助与反馈', '❓')
         }
 
         ListItem() {
-          this.MenuItem('关于', $r('sys.symbol.info_circle'))
+          this.MenuItemText('关于', 'ℹ️')
         }
       }
       .width('100%')
@@ -947,12 +987,10 @@ struct ProfilePage {
   }
 
   @Builder
-  MenuItem(title: string, icon: Resource) {
+  MenuItemText(title: string, iconText: string) {
     Row() {
-      Image(icon)
-        .width(22)
-        .height(22)
-        .fillColor('#666666')
+      Text(iconText)
+        .fontSize(18)
         .margin({ right: 12 })
 
       Text(title)
@@ -960,10 +998,9 @@ struct ProfilePage {
         .fontColor('#000000')
         .layoutWeight(1)
 
-      Image($r('sys.symbol.chevron_right'))
-        .width(16)
-        .height(16)
-        .fillColor('#CCCCCC')
+      Text('>')
+        .fontSize(16)
+        .fontColor('#CCCCCC')
     }
     .width('100%')
     .height(50)

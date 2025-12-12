@@ -170,7 +170,7 @@ export class Job {
   }
 
   // 转换为JSON对象用于存储
-  toJSON(): object {
+  toJSON(): JobJSON {
     return {
       id: this.id,
       companyName: this.companyName,
@@ -406,7 +406,7 @@ export class Interview {
   }
 
   // 转换为JSON对象
-  toJSON(): object {
+  toJSON(): InterviewJSON {
     return {
       id: this.id,
       jobId: this.jobId,
@@ -446,4 +446,49 @@ export class Interview {
       json.isAddedToCalendar as boolean ?? false
     );
   }
+}
+
+// JobJSON 接口定义
+export interface JobJSON {
+  id: string;
+  companyName: string;
+  position: string;
+  status: JobStatus;
+  interviews: InterviewJSON[];
+  applicationDate?: number;
+  salary: string;
+  location?: string;
+  description?: string;
+  notes?: string;
+  contactPerson?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  isFavorite: boolean;
+  isPinned: boolean;
+  selectedResumeId?: string;
+  isArchived: boolean;
+  jobUrl?: string;
+  descriptionType: DescriptionType;
+  descriptionImagePaths?: string[];
+  statusUpdatedAt?: number;
+  createdAt: number;
+}
+
+// InterviewJSON 接口定义
+export interface InterviewJSON {
+  id: string;
+  jobId: string;
+  type: InterviewType;
+  jobTitle: string;
+  companyName: string;
+  customTypeName: string;
+  date: number;
+  startTime: string;
+  endTime: string;
+  location: string;
+  notes: string;
+  status: InterviewStatus;
+  result: InterviewResult;
+  feedback?: string;
+  isAddedToCalendar: boolean;
 }

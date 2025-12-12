@@ -99,10 +99,8 @@ struct SubscriptionPageEntry {
     Column() {
       // Pro 图标
       Row({ space: 8 }) {
-        Image($r('sys.symbol.crown_fill'))
-          .width(32)
-          .height(32)
-          .fillColor('#FFD700')
+        Text('⭐')
+          .fontSize(40)
 
         Text('Pro')
           .fontSize(28)
@@ -173,10 +171,8 @@ struct SubscriptionPageEntry {
 
           // 选中标识
           if (this.selectedPlan === plan.id) {
-            Image($r('sys.symbol.checkmark_circle_fill'))
-              .width(24)
-              .height(24)
-              .fillColor('#0088FF')
+            Text('✅')
+              .fontSize(14)
           } else {
             Circle()
               .width(24)
@@ -240,10 +236,9 @@ struct SubscriptionPageEntry {
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
 
-          Image($r('sys.symbol.checkmark'))
-            .width(18)
-            .height(18)
-            .fillColor('#34C759')
+          Text('✓')
+            .fontSize(16)
+            .fontColor('#34C759')
         }
         .width('100%')
         .padding({ top: 12, bottom: 12 })
