@@ -44,7 +44,7 @@ struct MBTITestEntryPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
     }
-    .title('MBTI 性格测评')
+    .title('16型人格测评')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
   }
@@ -65,13 +65,13 @@ struct MBTITestEntryPageEntry {
         })
       }
 
-      Text('发现你的职业性格')
+      Text('16型人格职业测试')
         .fontSize(26)
         .fontWeight(FontWeight.Bold)
         .fontColor('#333333')
         .margin({ top: 12 })
 
-      Text('通过20道题目，了解适合你的职业方向')
+      Text('探索自我，解锁职业潜力')
         .fontSize(15)
         .fontColor('#666666')
         .margin({ top: 8 })
@@ -89,7 +89,7 @@ struct MBTITestEntryPageEntry {
   @Builder
   BenefitsSection() {
     Column() {
-      Text('测评将帮助你')
+      Text('核心权益')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')
@@ -97,9 +97,9 @@ struct MBTITestEntryPageEntry {
         .margin({ bottom: 12 })
 
       Row({ space: 16 }) {
-        this.BenefitItem('📊', '性格报告')
-        this.BenefitItem('🎯', '职业匹配')
-        this.BenefitItem('📈', '优势分析')
+        this.BenefitItem('📊', '专业测评报告')
+        this.BenefitItem('🎯', '职业规划建议')
+        this.BenefitItem('📈', '多维度解析')
       }
       .width('100%')
     }
@@ -153,14 +153,14 @@ struct MBTITestEntryPageEntry {
         Row({ space: 4 }) {
           Text('🕐')
             .fontSize(13)
-          Text('约5分钟')
+          Text('约8分钟')
             .fontSize(13)
             .fontColor('#999999')
         }
         Row({ space: 4 }) {
-          Text('📝')
+          Text('≡')
             .fontSize(13)
-          Text('20道题')
+          Text('48道题')
             .fontSize(13)
             .fontColor('#999999')
         }
@@ -174,7 +174,7 @@ struct MBTITestEntryPageEntry {
   @Builder
   HistorySection() {
     Column() {
-      Text('历史测评')
+      Text('测评记录')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')

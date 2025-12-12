@@ -46,11 +46,11 @@ struct SubscriptionPageEntry {
           // Pro 功能介绍
           this.FeatureHeader()
 
+          // 功能对比表 - iOS风格
+          this.ComparisonTable()
+
           // 订阅计划
           this.PlanSelector()
-
-          // 功能列表
-          this.FeatureList()
 
           // 支付方式选择
           if (!this.isPro) {
@@ -108,7 +108,7 @@ struct SubscriptionPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
     }
-    .title('订阅会员')
+    .title('升级订阅')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
     .bindSheet($$this.showPaymentWebView, this.PaymentWebViewSheet(), {
@@ -124,32 +124,100 @@ struct SubscriptionPageEntry {
   @Builder
   FeatureHeader() {
     Column() {
-      // Pro 图标
-      Row({ space: 8 }) {
-        Text('⭐')
-          .fontSize(40)
+      // 皇冠图标
+      Text('👑')
+        .fontSize(50)
+        .margin({ bottom: 12 })
 
-        Text('Pro')
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#FFD700')
-      }
-      .margin({ bottom: 12 })
-
-      Text('解锁全部高级功能')
-        .fontSize(18)
+      Text('升级至 JobPal Pro')
+        .fontSize(22)
+        .fontWeight(FontWeight.Bold)
         .fontColor('#000000')
 
-      Text('让求职更高效，面试更自信')
-        .fontSize(14)
+      Text('解锁全部功能，提升求职效率')
+        .fontSize(15)
         .fontColor('#666666')
-        .margin({ top: 4 })
+        .margin({ top: 8 })
     }
     .width('100%')
     .padding(24)
     .backgroundColor('#FFFFFF')
     .borderRadius(16)
     .margin({ bottom: 16 })
+  }
+
+  @Builder
+  ComparisonTable() {
+    Column() {
+      Text('对比')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ bottom: 16 })
+
+      // 表头
+      Row() {
+        Text('功能对比')
+          .fontSize(14)
+          .fontColor('#666666')
+          .layoutWeight(1)
+
+        Text('免费版')
+          .fontSize(14)
+          .fontColor('#666666')
+          .width(70)
+          .textAlign(TextAlign.Center)
+
+        Text('Pro版')
+          .fontSize(14)
+          .fontColor('#007AFF')
+          .fontWeight(FontWeight.Medium)
+          .width(70)
+          .textAlign(TextAlign.Center)
+      }
+      .width('100%')
+      .padding({ bottom: 12 })
+      .border({ width: { bottom: 1 }, color: '#E5E5EA' })
+
+      // 对比行
+      ForEach([
+        { feature: '求职记录数量', free: '最多3个', pro: '无限制' },
+        { feature: '面试记录', free: '每职位2个', pro: '无限制' },
+        { feature: '简历管理', free: '1个简历', pro: '无限制' },
+        { feature: '数据同步', free: '不支持', pro: '支持' },
+        { feature: 'AI求职助手 ✨', free: '每月85次', pro: '无限制' },
+        { feature: 'AI智能解析 ✨', free: '不支持', pro: '无限制' }
+      ], (item: ComparisonItem) => {
+        Row() {
+          Text(item.feature)
+            .fontSize(15)
+            .fontColor('#000000')
+            .layoutWeight(1)
+
+          Text(item.free)
+            .fontSize(13)
+            .fontColor('#8E8E93')
+            .width(70)
+            .textAlign(TextAlign.Center)
+
+          Text(item.pro)
+            .fontSize(13)
+            .fontColor('#007AFF')
+            .fontWeight(FontWeight.Medium)
+            .width(70)
+            .textAlign(TextAlign.Center)
+        }
+        .width('100%')
+        .padding({ top: 14, bottom: 14 })
+        .border({ width: { bottom: 1 }, color: '#F0F0F0' })
+      })
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(16)
+    .margin({ bottom: 16 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -348,54 +416,12 @@ struct SubscriptionPageEntry {
   }
 
   @Builder
-  FeatureList() {
-    Column() {
-      Text('Pro 会员专享')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
-        .margin({ bottom: 16 })
-
-      ForEach([
-        { icon: '🤖', title: '无限AI对话', desc: '不限次数与AI顾问交流' },
-        { icon: '📊', title: '高级职位分析', desc: '深度分析职位匹配度' },
-        { icon: '📝', title: 'JD智能解析', desc: '一键提取职位关键信息' },
-        { icon: '📄', title: '简历匹配分析', desc: '精准匹配简历与职位' },
-        { icon: '☁️', title: '云端数据同步', desc: '数据安全，多设备同步' },
-        { icon: '💬', title: '优先客服支持', desc: '专属客服快速响应' }
-      ], (feature: FeatureItem) => {
-        Row() {
-          Text(feature.icon)
-            .fontSize(24)
-            .margin({ right: 12 })
-
-          Column() {
-            Text(feature.title)
-              .fontSize(15)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
-
-            Text(feature.desc)
-              .fontSize(13)
-              .fontColor('#666666')
-              .margin({ top: 2 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-
-          Text('✓')
-            .fontSize(16)
-            .fontColor('#34C759')
-        }
-        .width('100%')
-        .padding({ top: 12, bottom: 12 })
-      })
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor('#FFFFFF')
-    .borderRadius(16)
-    .alignItems(HorizontalAlign.Start)
+  PlanHeader() {
+    Text('选择订阅计划')
+      .fontSize(17)
+      .fontWeight(FontWeight.Medium)
+      .fontColor('#000000')
+      .margin({ bottom: 16 })
   }
 
   async subscribe(): Promise<void> {
@@ -487,4 +513,10 @@ interface FeatureItem {
   icon: string;
   title: string;
   desc: string;
+}
+
+interface ComparisonItem {
+  feature: string;
+  free: string;
+  pro: string;
 }
