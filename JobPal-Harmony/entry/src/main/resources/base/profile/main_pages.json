@@ -11,6 +11,8 @@
     "pages/ai/AIPersonaSelectionPage",
     "pages/ai/JDParsePage",
     "pages/ai/JDMatchPage",
+    "pages/ai/AIParseForAddJobPage",
+    "pages/ai/AIParseForAddInterviewPage",
     "pages/analytics/AnalyticsPage",
     "pages/profile/ProfilePage",
     "pages/profile/ResumeManagementPage",
@@ -21,6 +23,12 @@
     "pages/profile/LanguageSettingsPage",
     "pages/profile/DataExportPage",
     "pages/profile/AIUsagePage",
+    "pages/profile/PrivacySettingsPage",
+    "pages/profile/HelpFeedbackPage",
+    "pages/profile/SavedJobsPage",
+    "pages/mbti/MBTITestEntryPage",
+    "pages/mbti/MBTITestPage",
+    "pages/mbti/MBTIResultPage",
     "pages/onboarding/OnboardingPage"
   ]
 }

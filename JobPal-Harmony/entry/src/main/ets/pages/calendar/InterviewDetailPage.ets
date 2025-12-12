@@ -15,6 +15,8 @@ struct InterviewDetailPageEntry {
   @State showStatusSheet: boolean = false;
   @State showResultSheet: boolean = false;
   @State showDeleteDialog: boolean = false;
+  @State showFeedbackSheet: boolean = false;
+  @State feedbackText: string = '';
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -157,15 +159,66 @@ struct InterviewDetailPageEntry {
               .alignItems(HorizontalAlign.Start)
             }
 
+            // 面试反馈
+            Column() {
+              Row() {
+                Text('面试反馈')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+
+                Blank()
+
+                Text('编辑')
+                  .fontSize(14)
+                  .fontColor('#007AFF')
+                  .onClick(() => {
+                    this.feedbackText = this.interview?.feedback || '';
+                    this.showFeedbackSheet = true;
+                  })
+              }
+              .width('100%')
+              .margin({ bottom: 12 })
+
+              if (this.interview.feedback) {
+                Text(this.interview.feedback)
+                  .fontSize(14)
+                  .fontColor('#333333')
+                  .lineHeight(22)
+              } else {
+                Text('暂无反馈，点击编辑添加')
+                  .fontSize(14)
+                  .fontColor('#999999')
+              }
+            }
+            .width('100%')
+            .padding(20)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(16)
+            .margin({ bottom: 16 })
+            .alignItems(HorizontalAlign.Start)
+
             // 操作按钮
             Column({ space: 12 }) {
-              // 更新状态按钮
-              Button('更新状态')
+              // 编辑面试按钮
+              Button('编辑面试')
                 .width('100%')
                 .height(50)
                 .fontSize(16)
                 .fontColor('#FFFFFF')
                 .backgroundColor('#007AFF')
+                .borderRadius(25)
+                .onClick(() => {
+                  this.editInterview();
+                })
+
+              // 更新状态按钮
+              Button('更新状态')
+                .width('100%')
+                .height(50)
+                .fontSize(16)
+                .fontColor('#007AFF')
+                .backgroundColor('#F0F8FF')
                 .borderRadius(25)
                 .onClick(() => {
                   this.showStatusSheet = true;
@@ -176,8 +229,8 @@ struct InterviewDetailPageEntry {
                 .width('100%')
                 .height(50)
                 .fontSize(16)
-                .fontColor('#007AFF')
-                .backgroundColor('#F0F8FF')
+                .fontColor('#FF9500')
+                .backgroundColor('#FFF8F0')
                 .borderRadius(25)
                 .onClick(() => {
                   this.showResultSheet = true;
@@ -231,6 +284,81 @@ struct InterviewDetailPageEntry {
       height: 200,
       showClose: true
     })
+    .bindSheet($$this.showFeedbackSheet, this.FeedbackSheet(), {
+      height: 350,
+      showClose: true
+    })
+  }
+
+  editInterview(): void {
+    if (this.interview) {
+      router.pushUrl({
+        url: 'pages/dashboard/AddInterviewPage',
+        params: {
+          jobId: this.jobId,
+          companyName: this.interview.companyName,
+          position: this.interview.jobTitle,
+          interviewId: this.interview.id,
+          isEdit: true
+        }
+      });
+    }
+  }
+
+  @Builder
+  FeedbackSheet() {
+    Column() {
+      Text('编辑面试反馈')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      TextArea({ placeholder: '输入面试反馈...', text: this.feedbackText })
+        .width('90%')
+        .height(120)
+        .fontSize(14)
+        .backgroundColor('#F5F5F5')
+        .borderRadius(8)
+        .onChange((value: string) => {
+          this.feedbackText = value;
+        })
+
+      Row({ space: 16 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor('#F0F0F0')
+          .borderRadius(22)
+          .onClick(() => {
+            this.showFeedbackSheet = false;
+          })
+
+        Button('保存')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#007AFF')
+          .borderRadius(22)
+          .onClick(() => {
+            this.saveFeedback();
+          })
+      }
+      .width('90%')
+      .margin({ top: 20 })
+    }
+    .width('100%')
+  }
+
+  async saveFeedback(): Promise<void> {
+    if (this.interview) {
+      this.interview.feedback = this.feedbackText;
+      await dataManager.updateInterview(this.jobId, this.interview);
+      this.showFeedbackSheet = false;
+    }
   }
 
   @Builder

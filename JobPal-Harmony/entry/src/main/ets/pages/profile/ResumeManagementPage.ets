@@ -44,6 +44,53 @@ struct ResumeManagementPageEntry {
           .padding({ left: 16, right: 16, top: 12, bottom: 16 })
         }
 
+        // 使用贴士
+        Column() {
+          Text('使用贴士')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#000000')
+            .margin({ bottom: 12 })
+
+          Row({ space: 12 }) {
+            Text('💡')
+              .fontSize(16)
+            Text('上传PDF格式的简历，方便AI进行职位匹配分析')
+              .fontSize(13)
+              .fontColor('#666666')
+              .layoutWeight(1)
+          }
+          .width('100%')
+
+          Row({ space: 12 }) {
+            Text('💡')
+              .fontSize(16)
+            Text('设置默认简历，快速用于投递和匹配')
+              .fontSize(13)
+              .fontColor('#666666')
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .margin({ top: 8 })
+
+          Row({ space: 12 }) {
+            Text('💡')
+              .fontSize(16)
+            Text('左滑简历卡片可快速设为默认或删除')
+              .fontSize(13)
+              .fontColor('#666666')
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .margin({ top: 8 })
+        }
+        .width('100%')
+        .padding(16)
+        .margin({ left: 16, right: 16, bottom: 16 })
+        .backgroundColor('#FFFBF0')
+        .borderRadius(12)
+        .alignItems(HorizontalAlign.Start)
+
         // 上传按钮
         Button() {
           Row({ space: 8 }) {

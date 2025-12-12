@@ -218,6 +218,88 @@ export class AIService {
     return 'harmony_user_' + Date.now().toString();
   }
 
+  // 从URL解析职位信息
+  async parseJobFromURL(url: string): Promise<ParsedJobInfo> {
+    const userId = await this.getUserId();
+
+    try {
+      const response = await this.httpRequest.request(
+        `${API_BASE_URL}/ai/jd/parse-url`,
+        {
+          method: http.RequestMethod.POST,
+          header: {
+            'Content-Type': 'application/json'
+          },
+          extraData: JSON.stringify({
+            user_id: userId,
+            is_pro: dataManager.isPro,
+            url: url
+          }),
+          expectDataType: http.HttpDataType.OBJECT
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = response.result as Record<string, Object>;
+        return {
+          companyName: result.company_name as string ?? result.companyName as string,
+          position: result.job_title as string ?? result.position as string,
+          salary: result.salary_range as string ?? result.salary as string,
+          location: result.location as string,
+          description: result.raw_text_cleaned as string ?? result.description as string,
+          sourceUrl: url
+        };
+      } else {
+        throw new Error(`URL解析失败: ${response.responseCode}`);
+      }
+    } catch (error) {
+      console.error('Parse URL error:', JSON.stringify(error));
+      throw new Error(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  // 解析面试信息
+  async parseInterviewInfo(text: string): Promise<ParsedInterviewInfo> {
+    const userId = await this.getUserId();
+
+    try {
+      const response = await this.httpRequest.request(
+        `${API_BASE_URL}/ai/interview/parse`,
+        {
+          method: http.RequestMethod.POST,
+          header: {
+            'Content-Type': 'application/json'
+          },
+          extraData: JSON.stringify({
+            user_id: userId,
+            is_pro: dataManager.isPro,
+            text: text
+          }),
+          expectDataType: http.HttpDataType.OBJECT
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = response.result as Record<string, Object>;
+        return {
+          date: result.date as string,
+          startTime: result.start_time as string ?? result.startTime as string,
+          endTime: result.end_time as string ?? result.endTime as string,
+          interviewType: result.interview_type as string ?? result.interviewType as string,
+          interviewForm: result.interview_form as string ?? result.interviewForm as string,
+          location: result.location as string,
+          onlineUrl: result.online_url as string ?? result.onlineUrl as string,
+          notes: result.notes as string
+        };
+      } else {
+        throw new Error(`面试解析失败: ${response.responseCode}`);
+      }
+    } catch (error) {
+      console.error('Parse interview error:', JSON.stringify(error));
+      throw new Error(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   // 销毁资源
   destroy(): void {
     this.httpRequest.destroy();
@@ -233,6 +315,19 @@ export interface ParsedJobInfo {
   description?: string;
   requirements?: string[];
   benefits?: string[];
+  sourceUrl?: string;
+}
+
+// 解析后的面试信息
+export interface ParsedInterviewInfo {
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  interviewType?: string;
+  interviewForm?: string;
+  location?: string;
+  onlineUrl?: string;
+  notes?: string;
 }
 
 // 匹配结果
