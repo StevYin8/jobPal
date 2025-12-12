@@ -27,21 +27,24 @@ export type MBTIType = 'INTJ' | 'INTP' | 'ENTJ' | 'ENTP' |
                        'ISTJ' | 'ISFJ' | 'ESTJ' | 'ESFJ' |
                        'ISTP' | 'ISFP' | 'ESTP' | 'ESFP';
 
+// MBTI 分数接口
+export interface MBTIScores {
+  E: number;
+  I: number;
+  S: number;
+  N: number;
+  T: number;
+  F: number;
+  J: number;
+  P: number;
+}
+
 // MBTI 测试结果
 export interface MBTIResult {
   id: string;
   type: MBTIType;
   testDate: Date;
-  scores: {
-    E: number;
-    I: number;
-    S: number;
-    N: number;
-    T: number;
-    F: number;
-    J: number;
-    P: number;
-  };
+  scores: MBTIScores;
 }
 
 // MBTI 类型信息
@@ -236,7 +239,7 @@ export const MBTIQuestions: MBTIQuestion[] = [
 
 // 计算MBTI结果
 export function calculateMBTIResult(answers: MBTIAnswer[]): MBTIResult {
-  const scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  const scores: MBTIScores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
 
   for (const answer of answers) {
     const question = MBTIQuestions.find(q => q.id === answer.questionId);

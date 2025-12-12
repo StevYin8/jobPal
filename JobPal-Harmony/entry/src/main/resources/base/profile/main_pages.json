@@ -26,6 +26,8 @@
     "pages/profile/PrivacySettingsPage",
     "pages/profile/HelpFeedbackPage",
     "pages/profile/SavedJobsPage",
+    "pages/profile/NotificationSettingsPage",
+    "pages/profile/AccountSettingsPage",
     "pages/mbti/MBTITestEntryPage",
     "pages/mbti/MBTITestPage",
     "pages/mbti/MBTIResultPage",

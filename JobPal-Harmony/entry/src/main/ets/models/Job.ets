@@ -239,7 +239,10 @@ export enum InterviewType {
   VIDEO = 'video',
   ONSITE = 'onsite',
   ABILITY = 'ability',
-  CULTURE = 'culture'
+  CULTURE = 'culture',
+  TECHNICAL = 'technical',
+  HR = 'hr',
+  GROUP = 'group'
 }
 
 // 面试状态枚举

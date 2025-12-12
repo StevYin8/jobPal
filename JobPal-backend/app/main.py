@@ -15,7 +15,7 @@ from loguru import logger
 
 from app.config import get_settings
 from app.database import engine, Base
-from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router
+from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router
 from app.middleware import RequestIDMiddleware
 from app.utils.request_context import request_id_filter
 
@@ -119,6 +119,10 @@ app.include_router(interview_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
 app.include_router(stream_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(ocr_router, prefix="/api")
+app.include_router(sync_router, prefix="/api")
+app.include_router(payment_router, prefix="/api")
 
 
 @app.get("/")

@@ -24,7 +24,7 @@ interface RouterParams {
 struct AIParseForAddInterviewPageEntry {
   @State jobId: string = '';
   @State companyName: string = '';
-  @State position: string = '';
+  @State jobPosition: string = '';
   @State inputText: string = '';
   @State isProcessing: boolean = false;
   @State errorMessage: string = '';
@@ -35,7 +35,7 @@ struct AIParseForAddInterviewPageEntry {
     if (params) {
       this.jobId = params.jobId || '';
       this.companyName = params.companyName || '';
-      this.position = params.position || '';
+      this.jobPosition = params.position || '';
     }
   }
 
@@ -48,7 +48,7 @@ struct AIParseForAddInterviewPageEntry {
     Navigation() {
       Column() {
         // 职位信息提示
-        if (this.companyName || this.position) {
+        if (this.companyName || this.jobPosition) {
           Row() {
             Column() {
               Text('📋')
@@ -65,7 +65,7 @@ struct AIParseForAddInterviewPageEntry {
                 .fontSize(15)
                 .fontWeight(FontWeight.Medium)
                 .fontColor('#000000')
-              Text(this.position)
+              Text(this.jobPosition)
                 .fontSize(13)
                 .fontColor('#666666')
                 .margin({ top: 2 })
@@ -245,7 +245,7 @@ struct AIParseForAddInterviewPageEntry {
         params: {
           jobId: this.jobId,
           companyName: this.companyName,
-          position: this.position,
+          position: this.jobPosition,
           parsedData: resultParams
         }
       });

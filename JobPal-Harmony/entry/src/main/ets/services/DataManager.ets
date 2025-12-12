@@ -20,11 +20,13 @@ export class DataManager {
   private readonly IS_PRO_KEY = 'isPro';
   private readonly MBTI_RESULTS_KEY = 'mbtiResults';
   private readonly SAVED_JOBS_KEY = 'savedJobs';
+  private readonly ANONYMOUS_ID_KEY = 'anonymousId';
 
   // 数据存储
   private _jobs: Job[] = [];
   private _resumes: Resume[] = [];
   private _isFirstLaunch: boolean = true;
+  private _anonymousId: string = '';
   private _selectedPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
   private _userName: string = '';
   private _userTitle: string = '';
@@ -83,9 +85,32 @@ export class DataManager {
       // 加载Pro状态
       this._isPro = await this.dataPreferences.get(this.IS_PRO_KEY, false) as boolean;
 
+      // 加载或生成匿名ID
+      let savedAnonymousId = await this.dataPreferences.get(this.ANONYMOUS_ID_KEY, '') as string;
+      if (!savedAnonymousId) {
+        savedAnonymousId = this.generateUUID();
+        await this.dataPreferences.put(this.ANONYMOUS_ID_KEY, savedAnonymousId);
+        await this.dataPreferences.flush();
+      }
+      this._anonymousId = savedAnonymousId;
+
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
     }
+  }
+
+  // 生成UUID
+  private generateUUID(): string {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  // 获取匿名ID
+  get anonymousId(): string {
+    return this._anonymousId;
   }
 
   // 保存职位数据
@@ -490,7 +515,7 @@ export class DataManager {
 
   // 导出所有数据
   async exportAllData(): Promise<string> {
-    const exportData = {
+    const exportData: ExportData = {
       version: '1.0',
       exportDate: new Date().toISOString(),
       jobs: this._jobs.map(j => j.toJSON()),
@@ -500,7 +525,7 @@ export class DataManager {
         userName: this._userName,
         userTitle: this._userTitle,
         selectedPersona: this._selectedPersona
-      }
+      } as ExportSettings
     };
     return JSON.stringify(exportData, null, 2);
   }
@@ -562,6 +587,21 @@ export interface JobStats {
   offerCount: number;
   interviewRate: number;
   offerRate: number;
+}
+
+interface ExportSettings {
+  userName: string;
+  userTitle: string;
+  selectedPersona: AIPersonaType;
+}
+
+interface ExportData {
+  version: string;
+  exportDate: string;
+  jobs: Object[];
+  resumes: Object[];
+  mbtiResults: MBTIResult[];
+  settings: ExportSettings;
 }
 
 // 导出单例
