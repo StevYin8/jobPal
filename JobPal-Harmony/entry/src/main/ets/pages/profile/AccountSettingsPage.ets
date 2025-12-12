@@ -133,7 +133,9 @@ struct AccountSettingsPageEntry {
           extraData: JSON.stringify({
             phone: this.inputPhone,
             code: this.inputCode,
-            anonymous_id: dataManager.anonymousId
+            anonymous_id: dataManager.anonymousId,
+            platform: 'harmony',
+            app_version: '1.0.0'
           })
         }
       );
