@@ -10,32 +10,32 @@
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "debug"
+    "BUILD_MODE": "debug",
+    "USE_NORMALIZED_OHMURL": true
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
-    "IS_DAEMON": false,
+    "IS_DAEMON": true,
     "IS_PARALLEL": true,
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 416417,
-        "ConfigureCmake": 264125,
-        "PreCheckSyscap": 158208,
-        "ProcessIntegratedHsp": 349125,
-        "BuildNativeWithCmake": 109875,
-        "SyscapTransform": 19612958,
-        "ProcessStartupConfig": 779167,
-        "BuildNativeWithNinja": 373666,
-        "GenerateLoaderJson": 7949542,
-        "BuildJS": 2927041,
-        "CompileArkTS": 5000478292,
-        "ProcessCompiledResources": 610333,
-        "PackageHap": 35905833,
-        "PackingCheck": 4911375,
-        "SignHap": 1724626875,
-        "CollectDebugSymbol": 708625,
-        "assembleHap": 121250
+        "CreateModuleInfo": 218875,
+        "ConfigureCmake": 700333,
+        "PreCheckSyscap": 101958,
+        "ProcessIntegratedHsp": 200625,
+        "BuildNativeWithCmake": 81375,
+        "SyscapTransform": 1161083,
+        "ProcessStartupConfig": 1024416,
+        "BuildNativeWithNinja": 428500,
+        "BuildJS": 1870500,
+        "CompileArkTS": 1889228250,
+        "ProcessCompiledResources": 300583,
+        "PackageHap": 82018791,
+        "PackingCheck": 3222750,
+        "SignHap": 160903834,
+        "CollectDebugSymbol": 376083,
+        "assembleHap": 101042
       }
     },
     "APIS": [
@@ -46,8 +46,6 @@
       "getAllNodes",
       "getRootNode",
       "getNodeName",
-      "getStartParams",
-      "buildFinished",
       "getNodePath",
       "subNodes",
       "getExtraOption",
@@ -58,10 +56,11 @@
       "getProductName",
       "nodesEvaluated",
       "getParameter",
-      "getCommandEntryTask"
+      "getCommandEntryTask",
+      "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "BUILD_ID": "202512121358443990",
-    "TOTAL_TIME": 8490527541
+    "TOTAL_TIME": 2523865583,
+    "BUILD_ID": "202512121415344860"
   }
 }

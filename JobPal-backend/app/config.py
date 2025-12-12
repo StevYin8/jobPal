@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 8000
     
+    # JWT Secret
+    secret_key: str = "your-secret-key-change-in-production"
+    
     # OpenObserve (optional)
     openobserve_url: str = ""
     openobserve_org: str = "default"

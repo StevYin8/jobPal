@@ -74,36 +74,59 @@ struct AccountSettingsPageEntry {
     }, 1000);
   }
 
+  // 校验手机号格式
+  isValidPhone(phone: string): boolean {
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    return phoneRegex.test(phone);
+  }
+
   async sendVerificationCode(): Promise<void> {
-    if (!this.inputPhone || this.inputPhone.length !== 11) {
-      this.errorMessage = '请输入正确的手机号';
+    if (!this.inputPhone || !this.isValidPhone(this.inputPhone)) {
+      this.errorMessage = '请输入正确的11位手机号';
       return;
     }
 
     this.isSendingCode = true;
     this.errorMessage = '';
 
+    const url = `${this.API_BASE}/auth/send-code`;
+    const body = JSON.stringify({ phone: this.inputPhone });
+    console.info(`[SMS] 开始发送验证码请求 | url=${url} | phone=${this.inputPhone.substring(0, 3)}****`);
+
     try {
       const httpRequest = http.createHttp();
+      console.info(`[SMS] HTTP请求创建成功，开始请求...`);
+      
       const response = await httpRequest.request(
-        `${this.API_BASE}/auth/send-code`,
+        url,
         {
           method: http.RequestMethod.POST,
           header: { 'Content-Type': 'application/json' },
-          extraData: JSON.stringify({ phone: this.inputPhone })
+          extraData: body,
+          connectTimeout: 30000,
+          readTimeout: 30000
         }
       );
 
+      console.info(`[SMS] 收到响应 | code=${response.responseCode} | result=${JSON.stringify(response.result).substring(0, 200)}`);
+
       if (response.responseCode === 200) {
+        console.info(`[SMS] 发送成功`);
         this.startCountdown();
       } else if (response.responseCode === 429) {
+        console.warn(`[SMS] 频率限制`);
         this.errorMessage = '请求过于频繁，请稍后再试';
+      } else if (response.responseCode === 404) {
+        console.error(`[SMS] 404 接口不存在`);
+        this.errorMessage = '服务暂不可用';
       } else {
-        this.errorMessage = '发送验证码失败';
+        console.error(`[SMS] 发送失败 | code=${response.responseCode}`);
+        this.errorMessage = '发送验证码失败，请稍后重试';
       }
       httpRequest.destroy();
     } catch (error) {
-      console.error('Send code error:', JSON.stringify(error));
+      const errorStr = JSON.stringify(error);
+      console.error(`[SMS] 网络错误 | error=${errorStr}`);
       this.errorMessage = '网络错误，请检查网络连接';
     } finally {
       this.isSendingCode = false;
@@ -111,8 +134,8 @@ struct AccountSettingsPageEntry {
   }
 
   async login(): Promise<void> {
-    if (!this.inputPhone || this.inputPhone.length !== 11) {
-      this.errorMessage = '请输入正确的手机号';
+    if (!this.inputPhone || !this.isValidPhone(this.inputPhone)) {
+      this.errorMessage = '请输入正确的11位手机号';
       return;
     }
     if (!this.inputCode || this.inputCode.length !== 6) {
@@ -123,24 +146,35 @@ struct AccountSettingsPageEntry {
     this.isLoggingIn = true;
     this.errorMessage = '';
 
+    const url = `${this.API_BASE}/auth/login`;
+    const body = JSON.stringify({
+      phone: this.inputPhone,
+      code: this.inputCode,
+      anonymous_id: dataManager.anonymousId,
+      platform: 'harmony',
+      app_version: '1.0.0'
+    });
+    console.info(`[LOGIN] 开始登录请求 | url=${url} | phone=${this.inputPhone.substring(0, 3)}****`);
+
     try {
       const httpRequest = http.createHttp();
+      console.info(`[LOGIN] HTTP请求创建成功，开始请求...`);
+      
       const response = await httpRequest.request(
-        `${this.API_BASE}/auth/login`,
+        url,
         {
           method: http.RequestMethod.POST,
           header: { 'Content-Type': 'application/json' },
-          extraData: JSON.stringify({
-            phone: this.inputPhone,
-            code: this.inputCode,
-            anonymous_id: dataManager.anonymousId,
-            platform: 'harmony',
-            app_version: '1.0.0'
-          })
+          extraData: body,
+          connectTimeout: 30000,
+          readTimeout: 30000
         }
       );
 
+      console.info(`[LOGIN] 收到响应 | code=${response.responseCode} | result=${JSON.stringify(response.result).substring(0, 200)}`);
+
       if (response.responseCode === 200) {
+        console.info(`[LOGIN] 登录成功`);
         const result = JSON.parse(response.result as string) as LoginResult;
         this.isLoggedIn = true;
         this.phone = result.phone;
@@ -156,13 +190,22 @@ struct AccountSettingsPageEntry {
         this.showLoginSheet = false;
         this.inputPhone = '';
         this.inputCode = '';
+      } else if (response.responseCode === 404) {
+        console.error(`[LOGIN] 404 接口不存在`);
+        this.errorMessage = '服务暂不可用';
       } else {
-        const errorResult = JSON.parse(response.result as string) as ErrorResult;
-        this.errorMessage = errorResult.detail || '登录失败';
+        console.error(`[LOGIN] 登录失败 | code=${response.responseCode}`);
+        try {
+          const errorResult = JSON.parse(response.result as string) as ErrorResult;
+          this.errorMessage = errorResult.detail || '登录失败，请稍后重试';
+        } catch (e) {
+          this.errorMessage = '登录失败，请稍后重试';
+        }
       }
       httpRequest.destroy();
     } catch (error) {
-      console.error('Login error:', JSON.stringify(error));
+      const errorStr = JSON.stringify(error);
+      console.error(`[LOGIN] 网络错误 | error=${errorStr}`);
       this.errorMessage = '网络错误，请检查网络连接';
     } finally {
       this.isLoggingIn = false;
