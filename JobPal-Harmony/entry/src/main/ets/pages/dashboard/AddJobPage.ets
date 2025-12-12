@@ -5,6 +5,16 @@ import { dataManager } from '../../services/DataManager';
 interface RouterParams {
   jobId?: string;
   isEdit?: boolean;
+  parsedData?: ParsedDataParams;
+}
+
+interface ParsedDataParams {
+  companyName?: string;
+  position?: string;
+  salary?: string;
+  location?: string;
+  description?: string;
+  jobUrl?: string;
 }
 
 @Entry
@@ -25,15 +35,39 @@ struct AddJobPageEntry {
   @State selectedStatus: JobStatus = JobStatus.WISHLIST;
   @State applicationDate: Date = new Date();
   @State showDatePicker: boolean = false;
+  @State showApplicationDatePicker: boolean = false;
   @State isSaving: boolean = false;
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
-    if (params && params.isEdit && params.jobId) {
-      this.isEditMode = true;
-      this.editJobId = params.jobId;
-      this.loadJobData(params.jobId);
+    if (params) {
+      if (params.isEdit && params.jobId) {
+        this.isEditMode = true;
+        this.editJobId = params.jobId;
+        this.loadJobData(params.jobId);
+      }
+      // 处理AI解析返回的数据
+      if (params.parsedData) {
+        this.fillParsedData(params.parsedData);
+      }
     }
+  }
+
+  onPageShow(): void {
+    // 检查是否有解析数据传入
+    const params = router.getParams() as RouterParams;
+    if (params?.parsedData) {
+      this.fillParsedData(params.parsedData);
+    }
+  }
+
+  fillParsedData(data: ParsedDataParams): void {
+    if (data.companyName) this.companyName = data.companyName;
+    if (data.position) this.jobPosition = data.position;
+    if (data.salary) this.salary = data.salary;
+    if (data.location) this.location = data.location;
+    if (data.description) this.description = data.description;
+    if (data.jobUrl) this.jobUrl = data.jobUrl;
   }
 
   loadJobData(jobId: string): void {
@@ -58,6 +92,48 @@ struct AddJobPageEntry {
     Navigation() {
       Scroll() {
         Column() {
+          // AI 智能解析入口（仅新增模式显示）
+          if (!this.isEditMode) {
+            Row() {
+              Column() {
+                Text('✨')
+                  .fontSize(24)
+              }
+              .width(50)
+              .height(50)
+              .backgroundColor('#007AFF20')
+              .borderRadius(25)
+              .justifyContent(FlexAlign.Center)
+
+              Column() {
+                Text('AI 智能解析')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+
+                Text('粘贴职位描述或链接，自动填充表单')
+                  .fontSize(13)
+                  .fontColor('#666666')
+                  .margin({ top: 4 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .margin({ left: 16 })
+              .layoutWeight(1)
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#CCCCCC')
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 16 })
+            .onClick(() => {
+              router.pushUrl({ url: 'pages/ai/AIParseForAddJobPage' });
+            })
+          }
+
           // 基本信息部分
           this.SectionHeader('基本信息')
 
@@ -102,6 +178,31 @@ struct AddJobPageEntry {
               })
             }
             .width('100%')
+
+            // 申请日期（仅非愿望清单状态显示）
+            if (this.selectedStatus !== JobStatus.WISHLIST) {
+              Row() {
+                Text('申请日期')
+                  .fontSize(14)
+                  .fontColor('#666666')
+                  .width(80)
+
+                Text(this.formatApplicationDate(this.applicationDate))
+                  .fontSize(15)
+                  .fontColor('#000000')
+                  .layoutWeight(1)
+
+                Text('>')
+                  .fontSize(14)
+                  .fontColor('#CCCCCC')
+              }
+              .width('100%')
+              .height(44)
+              .margin({ top: 12 })
+              .onClick(() => {
+                this.showApplicationDatePicker = true;
+              })
+            }
           }
           .width('100%')
           .padding(16)
@@ -198,6 +299,46 @@ struct AddJobPageEntry {
     .title(this.isEditMode ? '编辑职位' : '添加职位')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
+    .bindSheet($$this.showApplicationDatePicker, this.ApplicationDatePickerSheet(), {
+      height: 300,
+      showClose: true
+    })
+  }
+
+  @Builder
+  ApplicationDatePickerSheet() {
+    Column() {
+      Text('选择申请日期')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      DatePicker({
+        start: new Date(2020, 0, 1),
+        end: new Date(),
+        selected: this.applicationDate
+      })
+        .onChange((value: DatePickerResult) => {
+          this.applicationDate = new Date(value.year ?? 2025, value.month ?? 0, value.day ?? 1);
+        })
+
+      Button('确定')
+        .width('90%')
+        .height(44)
+        .margin({ top: 20 })
+        .onClick(() => {
+          this.showApplicationDatePicker = false;
+        })
+    }
+    .width('100%')
+  }
+
+  formatApplicationDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   @Builder

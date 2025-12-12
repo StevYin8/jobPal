@@ -6,6 +6,25 @@ interface RouterParams {
   jobId: string;
   companyName: string;
   position: string;
+  interviewId?: string;
+  isEdit?: boolean;
+  parsedData?: ParsedInterviewData;
+}
+
+interface ParsedInterviewData {
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  interviewType?: string;
+  interviewForm?: string;
+  location?: string;
+  onlineUrl?: string;
+  notes?: string;
+}
+
+enum InterviewForm {
+  ONLINE = 'online',
+  OFFLINE = 'offline'
 }
 
 @Entry
@@ -25,6 +44,14 @@ struct AddInterviewPageEntry {
   @State showTimePicker: boolean = false;
   @State isStartTime: boolean = true;
   @State isSaving: boolean = false;
+  @State isEditMode: boolean = false;
+  @State editInterviewId: string = '';
+  @State interviewForm: InterviewForm = InterviewForm.ONLINE;
+  @State onlineUrl: string = '';
+  @State offlineAddress: string = '';
+  @State showCustomTypeDialog: boolean = false;
+  @State newCustomType: string = '';
+  @State customTypes: string[] = [];
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -32,6 +59,85 @@ struct AddInterviewPageEntry {
       this.jobId = params.jobId || '';
       this.companyName = params.companyName || '';
       this.jobPosition = params.position || '';
+
+      // 编辑模式
+      if (params.isEdit && params.interviewId) {
+        this.isEditMode = true;
+        this.editInterviewId = params.interviewId;
+        this.loadInterviewData(params.interviewId);
+      }
+
+      // 处理AI解析返回的数据
+      if (params.parsedData) {
+        this.fillParsedData(params.parsedData);
+      }
+    }
+  }
+
+  onPageShow(): void {
+    const params = router.getParams() as RouterParams;
+    if (params?.parsedData) {
+      this.fillParsedData(params.parsedData);
+    }
+  }
+
+  fillParsedData(data: ParsedInterviewData): void {
+    // 解析日期
+    if (data.date) {
+      const parsed = new Date(data.date);
+      if (!isNaN(parsed.getTime())) {
+        this.interviewDate = parsed;
+      }
+    }
+    // 解析时间
+    if (data.startTime) this.startTime = data.startTime;
+    if (data.endTime) this.endTime = data.endTime;
+    // 解析面试类型
+    if (data.interviewType) {
+      const typeMap: Record<string, InterviewType> = {
+        '电话': InterviewType.PHONE,
+        '视频': InterviewType.VIDEO,
+        '现场': InterviewType.ONSITE,
+        '技术': InterviewType.TECHNICAL,
+        'HR': InterviewType.HR,
+        '群面': InterviewType.GROUP
+      };
+      const matchedType = typeMap[data.interviewType];
+      if (matchedType) {
+        this.selectedType = matchedType;
+      }
+    }
+    // 解析面试形式
+    if (data.interviewForm === 'online' || data.onlineUrl) {
+      this.interviewForm = InterviewForm.ONLINE;
+      if (data.onlineUrl) this.onlineUrl = data.onlineUrl;
+    } else if (data.interviewForm === 'offline' || data.location) {
+      this.interviewForm = InterviewForm.OFFLINE;
+      if (data.location) this.offlineAddress = data.location;
+    }
+    // 解析备注
+    if (data.notes) this.notes = data.notes;
+  }
+
+  loadInterviewData(interviewId: string): void {
+    const interview = dataManager.getInterviewById(interviewId);
+    if (interview) {
+      this.interviewDate = interview.date;
+      this.startTime = interview.startTime;
+      this.endTime = interview.endTime;
+      this.selectedType = interview.type;
+      this.customTypeName = interview.customTypeName || '';
+      this.notes = interview.notes || '';
+
+      // 判断线上/线下
+      const loc = interview.location?.toLowerCase() || '';
+      if (loc.includes('http') || loc.includes('zoom') || loc.includes('线上')) {
+        this.interviewForm = InterviewForm.ONLINE;
+        this.onlineUrl = interview.location || '';
+      } else {
+        this.interviewForm = InterviewForm.OFFLINE;
+        this.offlineAddress = interview.location || '';
+      }
     }
   }
 
@@ -39,6 +145,55 @@ struct AddInterviewPageEntry {
     Navigation() {
       Scroll() {
         Column() {
+          // AI 智能解析入口（仅新增模式显示）
+          if (!this.isEditMode) {
+            Row() {
+              Column() {
+                Text('✨')
+                  .fontSize(24)
+              }
+              .width(50)
+              .height(50)
+              .backgroundColor('#007AFF20')
+              .borderRadius(25)
+              .justifyContent(FlexAlign.Center)
+
+              Column() {
+                Text('AI 智能解析')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+
+                Text('粘贴面试通知，自动填充信息')
+                  .fontSize(13)
+                  .fontColor('#666666')
+                  .margin({ top: 4 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .margin({ left: 16 })
+              .layoutWeight(1)
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#CCCCCC')
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 16 })
+            .onClick(() => {
+              router.pushUrl({
+                url: 'pages/ai/AIParseForAddInterviewPage',
+                params: {
+                  jobId: this.jobId,
+                  companyName: this.companyName,
+                  position: this.jobPosition
+                }
+              });
+            })
+          }
+
           // 职位信息提示
           Row() {
             Column() {
@@ -167,25 +322,54 @@ struct AddInterviewPageEntry {
           .borderRadius(12)
           .margin({ bottom: 12 })
 
-          // 面试地点
-          this.SectionHeader('面试地点')
+          // 面试形式
+          this.SectionHeader('面试形式')
           Column() {
-            TextInput({ placeholder: '输入地点或视频会议链接', text: this.location })
-              .width('100%')
-              .height(44)
-              .fontSize(15)
-              .backgroundColor('#F5F5F5')
-              .borderRadius(8)
-              .padding({ left: 12, right: 12 })
-              .onChange((value: string) => {
-                this.location = value;
-              })
+            Row({ space: 16 }) {
+              this.FormTypeButton('线上', InterviewForm.ONLINE)
+              this.FormTypeButton('线下', InterviewForm.OFFLINE)
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            if (this.interviewForm === InterviewForm.ONLINE) {
+              Row({ space: 12 }) {
+                Text('🔗')
+                  .fontSize(16)
+                TextInput({ placeholder: '输入视频会议链接', text: this.onlineUrl })
+                  .layoutWeight(1)
+                  .height(44)
+                  .fontSize(15)
+                  .backgroundColor('#F5F5F5')
+                  .borderRadius(8)
+                  .padding({ left: 12, right: 12 })
+                  .onChange((value: string) => {
+                    this.onlineUrl = value;
+                  })
+              }
+            } else {
+              Row({ space: 12 }) {
+                Text('📍')
+                  .fontSize(16)
+                TextInput({ placeholder: '输入面试地址', text: this.offlineAddress })
+                  .layoutWeight(1)
+                  .height(44)
+                  .fontSize(15)
+                  .backgroundColor('#F5F5F5')
+                  .borderRadius(8)
+                  .padding({ left: 12, right: 12 })
+                  .onChange((value: string) => {
+                    this.offlineAddress = value;
+                  })
+              }
+            }
           }
           .width('100%')
           .padding(16)
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
           .margin({ bottom: 12 })
+          .alignItems(HorizontalAlign.Start)
 
           // 备注
           this.SectionHeader('备注（选填）')
@@ -207,7 +391,7 @@ struct AddInterviewPageEntry {
           .margin({ bottom: 24 })
 
           // 保存按钮
-          Button(this.isSaving ? '保存中...' : '保存面试')
+          Button(this.isSaving ? '保存中...' : (this.isEditMode ? '更新面试' : '保存面试'))
             .width('100%')
             .height(50)
             .fontSize(16)
@@ -227,7 +411,7 @@ struct AddInterviewPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
     }
-    .title('添加面试')
+    .title(this.isEditMode ? '编辑面试' : '添加面试')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
     .bindSheet($$this.showDatePicker, this.DatePickerSheet(), {
@@ -327,25 +511,65 @@ struct AddInterviewPageEntry {
     return `${year}-${month}-${day} ${weekDay}`;
   }
 
+  @Builder
+  FormTypeButton(title: string, form: InterviewForm) {
+    Text(title)
+      .fontSize(14)
+      .fontColor(this.interviewForm === form ? '#FFFFFF' : '#666666')
+      .padding({ left: 24, right: 24, top: 10, bottom: 10 })
+      .backgroundColor(this.interviewForm === form ? '#007AFF' : '#F0F0F0')
+      .borderRadius(20)
+      .onClick(() => {
+        this.interviewForm = form;
+      })
+  }
+
+  getLocation(): string {
+    if (this.interviewForm === InterviewForm.ONLINE) {
+      return this.onlineUrl;
+    } else {
+      return this.offlineAddress;
+    }
+  }
+
   async saveInterview(): Promise<void> {
     this.isSaving = true;
 
     try {
-      const interview = new Interview(
-        this.jobId,
-        this.companyName,
-        this.jobPosition,
-        this.interviewDate,
-        this.startTime,
-        this.endTime,
-        this.location,
-        this.selectedType,
-        InterviewStatus.SCHEDULED,
-        undefined,
-        this.notes
-      );
+      const location = this.getLocation();
 
-      await dataManager.addInterview(this.jobId, interview);
+      if (this.isEditMode) {
+        // 编辑模式
+        const existingInterview = dataManager.getInterviewById(this.editInterviewId);
+        if (existingInterview) {
+          existingInterview.date = this.interviewDate;
+          existingInterview.startTime = this.startTime;
+          existingInterview.endTime = this.endTime;
+          existingInterview.location = location;
+          existingInterview.type = this.selectedType;
+          existingInterview.customTypeName = this.customTypeName;
+          existingInterview.notes = this.notes;
+          await dataManager.updateInterview(this.jobId, existingInterview);
+        }
+      } else {
+        // 新增模式
+        const interview = new Interview(
+          this.jobId,
+          this.companyName,
+          this.jobPosition,
+          this.interviewDate,
+          this.startTime,
+          this.endTime,
+          location,
+          this.selectedType,
+          InterviewStatus.SCHEDULED,
+          this.customTypeName,
+          this.notes
+        );
+
+        await dataManager.addInterview(this.jobId, interview);
+      }
+
       router.back();
     } catch (error) {
       console.error('Save interview error:', JSON.stringify(error));

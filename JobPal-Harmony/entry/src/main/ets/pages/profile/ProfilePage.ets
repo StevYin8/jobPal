@@ -54,6 +54,12 @@ struct ProfilePageEntry {
           // 统计信息
           this.StatsRow()
 
+          // 求职工具
+          this.MenuSectionText('求职工具', [
+            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', highlight: true },
+            { title: '收藏职位', iconText: '⭐', page: 'pages/profile/SavedJobsPage' }
+          ])
+
           // 功能菜单
           this.MenuSectionText('求职管理', [
             { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
@@ -68,10 +74,12 @@ struct ProfilePageEntry {
 
           this.MenuSectionText('设置', [
             { title: '外观设置', iconText: '🎨', page: 'pages/profile/SettingsPage' },
-            { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' }
+            { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
+            { title: '隐私设置', iconText: '🔐', page: 'pages/profile/PrivacySettingsPage' }
           ])
 
-          this.MenuSectionText('服务条款', [
+          this.MenuSectionText('帮助与支持', [
+            { title: '帮助与反馈', iconText: '💬', page: 'pages/profile/HelpFeedbackPage' },
             { title: '隐私政策', iconText: '🔒', page: '' },
             { title: '用户协议', iconText: '📃', page: '' },
             { title: '关于我们', iconText: 'ℹ️', page: 'pages/profile/AboutPage' }

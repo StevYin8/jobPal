@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 import { Job, JobStatus, Interview } from '../models/Job';
 import { Resume } from '../models/Resume';
 import { AIPersonaType } from '../models/ChatMessage';
+import { MBTIResult } from '../models/MBTIModel';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -17,6 +18,8 @@ export class DataManager {
   private readonly USER_NAME_KEY = 'userName';
   private readonly USER_TITLE_KEY = 'userTitle';
   private readonly IS_PRO_KEY = 'isPro';
+  private readonly MBTI_RESULTS_KEY = 'mbtiResults';
+  private readonly SAVED_JOBS_KEY = 'savedJobs';
 
   // 数据存储
   private _jobs: Job[] = [];
@@ -26,6 +29,8 @@ export class DataManager {
   private _userName: string = '';
   private _userTitle: string = '';
   private _isPro: boolean = false;
+  private _mbtiResults: MBTIResult[] = [];
+  private _savedJobIds: string[] = [];
 
   private constructor() {}
 
@@ -435,6 +440,117 @@ export class DataManager {
     }
 
     return stats;
+  }
+
+  // ========== MBTI 相关操作 ==========
+
+  // 获取所有 MBTI 测试结果
+  getMBTIResults(): MBTIResult[] {
+    return this._mbtiResults;
+  }
+
+  // 保存 MBTI 测试结果
+  async saveMBTIResult(result: MBTIResult): Promise<void> {
+    this._mbtiResults.unshift(result);
+    await this.saveMBTIResults();
+  }
+
+  // 删除 MBTI 测试结果
+  async deleteMBTIResult(id: string): Promise<void> {
+    this._mbtiResults = this._mbtiResults.filter(r => r.id !== id);
+    await this.saveMBTIResults();
+  }
+
+  // 保存 MBTI 结果到存储
+  private async saveMBTIResults(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const resultsJson = JSON.stringify(this._mbtiResults);
+      await this.dataPreferences.put(this.MBTI_RESULTS_KEY, resultsJson);
+      await this.dataPreferences.flush();
+    } catch (error) {
+      console.error('Save MBTI results error:', JSON.stringify(error));
+    }
+  }
+
+  // ========== 收藏职位相关操作 ==========
+
+  // 获取收藏的职位
+  getSavedJobs(): Job[] {
+    return this._jobs.filter(j => j.isFavorite);
+  }
+
+  // 检查职位是否已收藏
+  isJobSaved(jobId: string): boolean {
+    const job = this._jobs.find(j => j.id === jobId);
+    return job?.isFavorite ?? false;
+  }
+
+  // ========== 数据导入导出 ==========
+
+  // 导出所有数据
+  async exportAllData(): Promise<string> {
+    const exportData = {
+      version: '1.0',
+      exportDate: new Date().toISOString(),
+      jobs: this._jobs.map(j => j.toJSON()),
+      resumes: this._resumes.map(r => r.toJSON()),
+      mbtiResults: this._mbtiResults,
+      settings: {
+        userName: this._userName,
+        userTitle: this._userTitle,
+        selectedPersona: this._selectedPersona
+      }
+    };
+    return JSON.stringify(exportData, null, 2);
+  }
+
+  // 导入数据
+  async importData(jsonString: string): Promise<boolean> {
+    try {
+      const importData = JSON.parse(jsonString) as Record<string, Object>;
+
+      // 导入职位
+      if (importData.jobs && Array.isArray(importData.jobs)) {
+        const jobs = (importData.jobs as Record<string, Object>[]).map(j => Job.fromJSON(j));
+        for (const job of jobs) {
+          const exists = this._jobs.find(j => j.id === job.id);
+          if (!exists) {
+            this._jobs.push(job);
+          }
+        }
+        await this.saveJobs();
+      }
+
+      // 导入简历
+      if (importData.resumes && Array.isArray(importData.resumes)) {
+        const resumes = (importData.resumes as Record<string, Object>[]).map(r => Resume.fromJSON(r));
+        for (const resume of resumes) {
+          const exists = this._resumes.find(r => r.id === resume.id);
+          if (!exists) {
+            this._resumes.push(resume);
+          }
+        }
+        await this.saveResumes();
+      }
+
+      // 导入 MBTI 结果
+      if (importData.mbtiResults && Array.isArray(importData.mbtiResults)) {
+        const results = importData.mbtiResults as MBTIResult[];
+        for (const result of results) {
+          const exists = this._mbtiResults.find(r => r.id === result.id);
+          if (!exists) {
+            this._mbtiResults.push(result);
+          }
+        }
+        await this.saveMBTIResults();
+      }
+
+      return true;
+    } catch (error) {
+      console.error('Import data error:', JSON.stringify(error));
+      return false;
+    }
   }
 }
 
