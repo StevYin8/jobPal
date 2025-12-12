@@ -152,10 +152,9 @@ struct AboutPageEntry {
         .fontColor('#000000')
         .layoutWeight(1)
 
-      Image($r('sys.symbol.chevron_right'))
-        .width(16)
-        .height(16)
-        .fillColor('#CCCCCC')
+      Text('>')
+        .fontSize(16)
+        .fontColor('#CCCCCC')
     }
     .width('100%')
     .height(50)

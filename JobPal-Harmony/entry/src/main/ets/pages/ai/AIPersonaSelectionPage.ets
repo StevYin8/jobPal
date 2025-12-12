@@ -71,10 +71,9 @@ struct AIPersonaSelectionPageEntry {
 
       // 选中标识
       if (this.selectedPersona === persona) {
-        Image($r('sys.symbol.checkmark_circle_fill'))
-          .width(28)
-          .height(28)
-          .fillColor('#0088FF')
+        Text('✓')
+          .fontSize(20)
+          .fontColor('#0088FF')
       } else {
         Circle()
           .width(28)

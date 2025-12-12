@@ -15,6 +15,7 @@ export class DataManager {
   private readonly FIRST_LAUNCH_KEY = 'isFirstLaunch';
   private readonly SELECTED_PERSONA_KEY = 'selectedPersona';
   private readonly USER_NAME_KEY = 'userName';
+  private readonly USER_TITLE_KEY = 'userTitle';
   private readonly IS_PRO_KEY = 'isPro';
 
   // 数据存储
@@ -23,6 +24,7 @@ export class DataManager {
   private _isFirstLaunch: boolean = true;
   private _selectedPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
   private _userName: string = '';
+  private _userTitle: string = '';
   private _isPro: boolean = false;
 
   private constructor() {}
@@ -69,6 +71,9 @@ export class DataManager {
 
       // 加载用户名
       this._userName = await this.dataPreferences.get(this.USER_NAME_KEY, '') as string;
+
+      // 加载用户头衔
+      this._userTitle = await this.dataPreferences.get(this.USER_TITLE_KEY, '') as string;
 
       // 加载Pro状态
       this._isPro = await this.dataPreferences.get(this.IS_PRO_KEY, false) as boolean;
@@ -226,6 +231,17 @@ export class DataManager {
       .filter(i => i.date >= today && i.date < tomorrow);
   }
 
+  // 根据ID获取面试
+  getInterviewById(id: string): Interview | undefined {
+    for (const job of this._jobs) {
+      const interview = job.interviews.find(i => i.id === id);
+      if (interview) {
+        return interview;
+      }
+    }
+    return undefined;
+  }
+
   // 添加面试
   async addInterview(jobId: string, interview: Interview): Promise<void> {
     const job = this._jobs.find(j => j.id === jobId);
@@ -346,6 +362,20 @@ export class DataManager {
     this._userName = name;
     if (this.dataPreferences) {
       await this.dataPreferences.put(this.USER_NAME_KEY, name);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取用户头衔
+  get userTitle(): string {
+    return this._userTitle;
+  }
+
+  // 设置用户头衔
+  async setUserTitle(title: string): Promise<void> {
+    this._userTitle = title;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.USER_TITLE_KEY, title);
       await this.dataPreferences.flush();
     }
   }

@@ -18,11 +18,11 @@ struct SettingsPageEntry {
           this.SectionHeader('外观')
 
           Column() {
-            this.ThemeOption('跟随系统', ThemeMode.SYSTEM, $r('sys.symbol.circle_lefthalf_filled'))
+            this.ThemeOptionText('跟随系统', ThemeMode.SYSTEM, '⚙️')
             Divider().color('#F0F0F0').margin({ left: 50 })
-            this.ThemeOption('浅色模式', ThemeMode.LIGHT, $r('sys.symbol.sun_max'))
+            this.ThemeOptionText('浅色模式', ThemeMode.LIGHT, '☀️')
             Divider().color('#F0F0F0').margin({ left: 50 })
-            this.ThemeOption('深色模式', ThemeMode.DARK, $r('sys.symbol.moon'))
+            this.ThemeOptionText('深色模式', ThemeMode.DARK, '🌙')
           }
           .width('100%')
           .backgroundColor('#FFFFFF')
@@ -34,10 +34,8 @@ struct SettingsPageEntry {
 
           Column() {
             Row() {
-              Image($r('sys.symbol.globe'))
-                .width(22)
-                .height(22)
-                .fillColor('#666666')
+              Text('🌐')
+                .fontSize(18)
                 .margin({ right: 12 })
 
               Text('应用语言')
@@ -50,10 +48,9 @@ struct SettingsPageEntry {
                 .fontColor('#999999')
                 .margin({ right: 8 })
 
-              Image($r('sys.symbol.chevron_right'))
-                .width(16)
-                .height(16)
-                .fillColor('#CCCCCC')
+              Text('>')
+                .fontSize(16)
+                .fontColor('#CCCCCC')
             }
             .width('100%')
             .height(52)
@@ -81,11 +78,11 @@ struct SettingsPageEntry {
           this.SectionHeader('数据')
 
           Column() {
-            this.MenuItem('清除缓存', $r('sys.symbol.trash'), () => {
+            this.MenuItemText('清除缓存', '🗑️', () => {
               this.clearCache();
             })
             Divider().color('#F0F0F0').margin({ left: 50 })
-            this.MenuItem('重置应用', $r('sys.symbol.arrow_counterclockwise'), () => {
+            this.MenuItemText('重置应用', '🔄', () => {
               this.resetApp();
             }, true)
           }
@@ -114,12 +111,10 @@ struct SettingsPageEntry {
   }
 
   @Builder
-  ThemeOption(title: string, mode: ThemeMode, icon: Resource) {
+  ThemeOptionText(title: string, mode: ThemeMode, iconText: string) {
     Row() {
-      Image(icon)
-        .width(22)
-        .height(22)
-        .fillColor('#666666')
+      Text(iconText)
+        .fontSize(18)
         .margin({ right: 12 })
 
       Text(title)
@@ -128,10 +123,9 @@ struct SettingsPageEntry {
         .layoutWeight(1)
 
       if (this.currentTheme === mode) {
-        Image($r('sys.symbol.checkmark'))
-          .width(18)
-          .height(18)
-          .fillColor('#0088FF')
+        Text('✓')
+          .fontSize(18)
+          .fontColor('#0088FF')
       }
     }
     .width('100%')
@@ -144,8 +138,6 @@ struct SettingsPageEntry {
 
   @Builder
   ToggleOption(title: string, subtitle: string, initialValue: boolean) {
-    @State isEnabled: boolean = initialValue;
-
     Row() {
       Column() {
         Text(title)
@@ -171,12 +163,10 @@ struct SettingsPageEntry {
   }
 
   @Builder
-  MenuItem(title: string, icon: Resource, onClick: () => void, isDanger: boolean = false) {
+  MenuItemText(title: string, iconText: string, onClick: () => void, isDanger: boolean = false) {
     Row() {
-      Image(icon)
-        .width(22)
-        .height(22)
-        .fillColor(isDanger ? '#FF3B30' : '#666666')
+      Text(iconText)
+        .fontSize(18)
         .margin({ right: 12 })
 
       Text(title)
@@ -184,10 +174,9 @@ struct SettingsPageEntry {
         .fontColor(isDanger ? '#FF3B30' : '#000000')
         .layoutWeight(1)
 
-      Image($r('sys.symbol.chevron_right'))
-        .width(16)
-        .height(16)
-        .fillColor('#CCCCCC')
+      Text('>')
+        .fontSize(16)
+        .fontColor('#CCCCCC')
     }
     .width('100%')
     .height(52)

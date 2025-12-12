@@ -47,10 +47,9 @@ struct ResumeManagementPageEntry {
         // 上传按钮
         Button() {
           Row({ space: 8 }) {
-            Image($r('sys.symbol.plus'))
-              .width(18)
-              .height(18)
-              .fillColor('#FFFFFF')
+            Text('+')
+              .fontSize(18)
+              .fontColor('#FFFFFF')
             Text('上传简历')
               .fontSize(16)
               .fontColor('#FFFFFF')
@@ -77,10 +76,8 @@ struct ResumeManagementPageEntry {
   @Builder
   EmptyState() {
     Column() {
-      Image($r('sys.symbol.doc_text'))
-        .width(80)
-        .height(80)
-        .fillColor('#CCCCCC')
+      Text('📄')
+        .fontSize(60)
 
       Text('暂无简历')
         .fontSize(18)
@@ -152,10 +149,9 @@ struct ResumeManagementPageEntry {
       .layoutWeight(1)
 
       // 更多操作
-      Image($r('sys.symbol.ellipsis'))
-        .width(20)
-        .height(20)
-        .fillColor('#999999')
+      Text('⋯')
+        .fontSize(20)
+        .fontColor('#999999')
         .onClick(() => {
           this.selectedResume = resume;
           this.showActionSheet = true;
@@ -183,10 +179,8 @@ struct ResumeManagementPageEntry {
       // 设为默认
       if (!resume.isDefault) {
         Column() {
-          Image($r('sys.symbol.star_fill'))
-            .width(20)
-            .height(20)
-            .fillColor('#FFFFFF')
+          Text('⭐')
+            .fontSize(16)
           Text('默认')
             .fontSize(10)
             .fontColor('#FFFFFF')
@@ -204,10 +198,8 @@ struct ResumeManagementPageEntry {
 
       // 删除
       Column() {
-        Image($r('sys.symbol.trash'))
-          .width(20)
-          .height(20)
-          .fillColor('#FFFFFF')
+        Text('🗑️')
+          .fontSize(16)
         Text('删除')
           .fontSize(10)
           .fontColor('#FFFFFF')
@@ -237,20 +229,20 @@ struct ResumeManagementPageEntry {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
 
       // 预览
-      this.ActionButton('预览', $r('sys.symbol.eye'), () => {
+      this.ActionButtonText('预览', '👁️', () => {
         // TODO: 预览简历
         this.showActionSheet = false;
       })
 
       // 重命名
-      this.ActionButton('重命名', $r('sys.symbol.pencil'), () => {
+      this.ActionButtonText('重命名', '✏️', () => {
         // TODO: 重命名
         this.showActionSheet = false;
       })
 
       // 设为默认
       if (this.selectedResume && !this.selectedResume.isDefault) {
-        this.ActionButton('设为默认', $r('sys.symbol.star'), () => {
+        this.ActionButtonText('设为默认', '⭐', () => {
           if (this.selectedResume) {
             dataManager.setDefaultResume(this.selectedResume.id);
             this.loadResumes();
@@ -260,7 +252,7 @@ struct ResumeManagementPageEntry {
       }
 
       // 删除
-      this.ActionButton('删除', $r('sys.symbol.trash'), () => {
+      this.ActionButtonText('删除', '🗑️', () => {
         if (this.selectedResume) {
           dataManager.deleteResume(this.selectedResume.id);
           this.loadResumes();
@@ -273,12 +265,10 @@ struct ResumeManagementPageEntry {
   }
 
   @Builder
-  ActionButton(title: string, icon: Resource, onClick: () => void, isDanger: boolean = false) {
+  ActionButtonText(title: string, iconText: string, onClick: () => void, isDanger: boolean = false) {
     Row() {
-      Image(icon)
-        .width(20)
-        .height(20)
-        .fillColor(isDanger ? '#FF3B30' : '#666666')
+      Text(iconText)
+        .fontSize(18)
         .margin({ right: 12 })
 
       Text(title)

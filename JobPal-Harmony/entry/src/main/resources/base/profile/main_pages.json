@@ -4,7 +4,9 @@
     "pages/dashboard/DashboardPage",
     "pages/dashboard/JobDetailPage",
     "pages/dashboard/AddJobPage",
+    "pages/dashboard/AddInterviewPage",
     "pages/calendar/CalendarPage",
+    "pages/calendar/InterviewDetailPage",
     "pages/ai/AIChatPage",
     "pages/ai/AIPersonaSelectionPage",
     "pages/ai/JDParsePage",
@@ -15,6 +17,10 @@
     "pages/profile/SubscriptionPage",
     "pages/profile/SettingsPage",
     "pages/profile/AboutPage",
+    "pages/profile/JobArchivePage",
+    "pages/profile/LanguageSettingsPage",
+    "pages/profile/DataExportPage",
+    "pages/profile/AIUsagePage",
     "pages/onboarding/OnboardingPage"
   ]
 }

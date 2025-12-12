@@ -17,6 +17,11 @@ struct CalendarPageEntry {
     this.buildCalendarDays();
   }
 
+  onPageShow(): void {
+    this.loadInterviews();
+    this.buildCalendarDays();
+  }
+
   loadInterviews(): void {
     this.interviews = dataManager.getAllInterviews();
     this.todayInterviews = dataManager.getTodayInterviews();
@@ -106,10 +111,9 @@ struct CalendarPageEntry {
         // 月份切换
         Row() {
           Button() {
-            Image($r('sys.symbol.chevron_left'))
-              .width(20)
-              .height(20)
-              .fillColor('#000000')
+            Text('<')
+              .fontSize(18)
+              .fontColor('#0088FF')
           }
           .width(40)
           .height(40)
@@ -127,10 +131,9 @@ struct CalendarPageEntry {
             .textAlign(TextAlign.Center)
 
           Button() {
-            Image($r('sys.symbol.chevron_right'))
-              .width(20)
-              .height(20)
-              .fillColor('#000000')
+            Text('>')
+              .fontSize(18)
+              .fontColor('#0088FF')
           }
           .width(40)
           .height(40)
@@ -242,7 +245,17 @@ struct CalendarPageEntry {
     }
     .title('日历')
     .titleMode(NavigationTitleMode.Full)
+    .menus([
+      {
+        value: '',
+        icon: '',
+        action: () => {
+          router.pushUrl({ url: 'pages/dashboard/AddInterviewPage' });
+        }
+      }
+    ])
   }
+
 
   @Builder
   DayCell(calendarDay: CalendarDay) {
@@ -350,6 +363,15 @@ struct CalendarPageEntry {
     .padding(12)
     .backgroundColor('#FFFFFF')
     .borderRadius(10)
+    .onClick(() => {
+      router.pushUrl({
+        url: 'pages/calendar/InterviewDetailPage',
+        params: {
+          interviewId: interview.id,
+          jobId: interview.jobId
+        }
+      });
+    })
   }
 }
 

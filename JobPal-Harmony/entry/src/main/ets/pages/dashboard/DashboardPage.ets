@@ -47,10 +47,8 @@ struct DashboardPageEntry {
       Column() {
         // 搜索栏
         Row() {
-          Image($r('sys.symbol.magnifyingglass'))
-            .width(16)
-            .height(16)
-            .fillColor('#999999')
+          Text('🔍')
+            .fontSize(14)
             .margin({ left: 12 })
 
           TextInput({ placeholder: '搜索公司或职位', text: this.searchText })
@@ -65,10 +63,9 @@ struct DashboardPageEntry {
             })
 
           if (this.searchText.length > 0) {
-            Image($r('sys.symbol.xmark_circle_fill'))
-              .width(16)
-              .height(16)
-              .fillColor('#CCCCCC')
+            Text('✕')
+              .fontSize(14)
+              .fontColor('#CCCCCC')
               .margin({ right: 12 })
               .onClick(() => {
                 this.searchText = '';
@@ -137,8 +134,7 @@ struct DashboardPageEntry {
     .titleMode(NavigationTitleMode.Full)
     .menus([
       {
-        value: '',
-        icon: $r('sys.symbol.plus'),
+        value: '+',
         action: () => {
           router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
         }
@@ -163,10 +159,8 @@ struct DashboardPageEntry {
   @Builder
   EmptyState() {
     Column() {
-      Image($r('sys.symbol.briefcase'))
-        .width(80)
-        .height(80)
-        .fillColor('#CCCCCC')
+      Text('💼')
+        .fontSize(60)
 
       Text('暂无职位记录')
         .fontSize(16)
@@ -200,10 +194,8 @@ struct DashboardPageEntry {
     Row({ space: 1 }) {
       // 置顶/取消置顶
       Column() {
-        Image($r('sys.symbol.pin'))
-          .width(20)
-          .height(20)
-          .fillColor('#FFFFFF')
+        Text('📌')
+          .fontSize(16)
         Text(job.isPinned ? '取消置顶' : '置顶')
           .fontSize(10)
           .fontColor('#FFFFFF')
@@ -220,10 +212,8 @@ struct DashboardPageEntry {
 
       // 归档
       Column() {
-        Image($r('sys.symbol.archivebox'))
-          .width(20)
-          .height(20)
-          .fillColor('#FFFFFF')
+        Text('📦')
+          .fontSize(16)
         Text('归档')
           .fontSize(10)
           .fontColor('#FFFFFF')
@@ -240,10 +230,8 @@ struct DashboardPageEntry {
 
       // 删除
       Column() {
-        Image($r('sys.symbol.trash'))
-          .width(20)
-          .height(20)
-          .fillColor('#FFFFFF')
+        Text('🗑️')
+          .fontSize(16)
         Text('删除')
           .fontSize(10)
           .fontColor('#FFFFFF')
@@ -274,10 +262,8 @@ struct JobCardComponent {
         Column() {
           Row({ space: 8 }) {
             if (this.job.isPinned) {
-              Image($r('sys.symbol.pin_fill'))
-                .width(12)
-                .height(12)
-                .fillColor('#FF9500')
+              Text('📌')
+                .fontSize(10)
             }
             Text(this.job.companyName)
               .fontSize(16)
@@ -307,10 +293,8 @@ struct JobCardComponent {
             .borderRadius(12)
 
           if (this.job.isFavorite) {
-            Image($r('sys.symbol.heart_fill'))
-              .width(16)
-              .height(16)
-              .fillColor('#FF3B30')
+            Text('❤️')
+              .fontSize(14)
               .margin({ top: 8 })
           }
         }
@@ -322,10 +306,8 @@ struct JobCardComponent {
       Row({ space: 16 }) {
         if (this.job.salary) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.yuan_sign_circle'))
-              .width(14)
-              .height(14)
-              .fillColor('#999999')
+            Text('💰')
+              .fontSize(12)
             Text(this.job.salary)
               .fontSize(13)
               .fontColor('#999999')
@@ -334,10 +316,8 @@ struct JobCardComponent {
 
         if (this.job.location) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.location'))
-              .width(14)
-              .height(14)
-              .fillColor('#999999')
+            Text('📍')
+              .fontSize(12)
             Text(this.job.location)
               .fontSize(13)
               .fontColor('#999999')
@@ -346,10 +326,8 @@ struct JobCardComponent {
 
         if (this.job.interviews.length > 0) {
           Row({ space: 4 }) {
-            Image($r('sys.symbol.calendar'))
-              .width(14)
-              .height(14)
-              .fillColor('#999999')
+            Text('📅')
+              .fontSize(12)
             Text(`${this.job.interviews.length}场面试`)
               .fontSize(13)
               .fontColor('#999999')

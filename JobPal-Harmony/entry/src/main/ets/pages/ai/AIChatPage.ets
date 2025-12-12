@@ -55,14 +55,14 @@ struct AIChatPageEntry {
     .menus([
       {
         value: '',
-        icon: $r('sys.symbol.person_crop_circle'),
+        icon: '',
         action: () => {
           this.showPersonaSelector = true;
         }
       },
       {
         value: '',
-        icon: $r('sys.symbol.trash'),
+        icon: '',
         action: () => {
           this.clearChat();
         }
@@ -88,7 +88,7 @@ struct AIChatPageEntry {
               .fontColor('#FFFFFF')
               .lineHeight(22)
           }
-          .maxWidth('80%')
+          .constraintSize({ maxWidth: '80%' })
           .padding(12)
           .backgroundColor('#0088FF')
           .borderRadius({
@@ -133,7 +133,7 @@ struct AIChatPageEntry {
                 .lineHeight(22)
             }
           }
-          .maxWidth('75%')
+          .constraintSize({ maxWidth: '75%' })
           .padding(12)
           .backgroundColor('#FFFFFF')
           .borderRadius({
@@ -201,10 +201,9 @@ struct AIChatPageEntry {
     Row({ space: 12 }) {
       // 更多功能按钮
       Button() {
-        Image($r('sys.symbol.plus'))
-          .width(18)
-          .height(18)
-          .fillColor('#666666')
+        Text('+')
+          .fontSize(18)
+          .fontColor('#666666')
       }
       .width(40)
       .height(40)
@@ -237,10 +236,9 @@ struct AIChatPageEntry {
             .height(20)
             .color('#FFFFFF')
         } else {
-          Image($r('sys.symbol.arrow_up'))
-            .width(18)
-            .height(18)
-            .fillColor('#FFFFFF')
+          Text('↑')
+            .fontSize(18)
+            .fontColor('#FFFFFF')
         }
       }
       .width(40)
@@ -299,10 +297,9 @@ struct AIChatPageEntry {
 
               // 选中标识
               if (this.currentPersona === persona) {
-                Image($r('sys.symbol.checkmark_circle_fill'))
-                  .width(24)
-                  .height(24)
-                  .fillColor('#0088FF')
+                Text('✓')
+                  .fontSize(20)
+                  .fontColor('#0088FF')
               }
             }
             .width('100%')
@@ -347,10 +344,12 @@ struct AIChatPageEntry {
       const history: ChatHistoryItem[] = this.messages
         .filter(m => m.status !== ChatMessageStatus.STREAMING)
         .slice(-10)
-        .map(m => ({
-          role: m.role,
-          content: m.content
-        }));
+        .map((m: ChatMessage): ChatHistoryItem => {
+          return {
+            role: m.role,
+            content: m.content
+          };
+        });
 
       // 调用AI服务
       let responseContent = '';

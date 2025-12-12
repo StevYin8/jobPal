@@ -2,11 +2,18 @@ import { router } from '@kit.ArkUI';
 import { Job, JobStatus, JobStatusUtil, DescriptionType } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
+interface RouterParams {
+  jobId?: string;
+  isEdit?: boolean;
+}
+
 @Entry
 @Component
 struct AddJobPageEntry {
+  @State isEditMode: boolean = false;
+  @State editJobId: string = '';
   @State companyName: string = '';
-  @State position: string = '';
+  @State jobPosition: string = '';
   @State salary: string = '';
   @State location: string = '';
   @State description: string = '';
@@ -19,6 +26,33 @@ struct AddJobPageEntry {
   @State applicationDate: Date = new Date();
   @State showDatePicker: boolean = false;
   @State isSaving: boolean = false;
+
+  aboutToAppear(): void {
+    const params = router.getParams() as RouterParams;
+    if (params && params.isEdit && params.jobId) {
+      this.isEditMode = true;
+      this.editJobId = params.jobId;
+      this.loadJobData(params.jobId);
+    }
+  }
+
+  loadJobData(jobId: string): void {
+    const job = dataManager.getJobById(jobId);
+    if (job) {
+      this.companyName = job.companyName;
+      this.jobPosition = job.position;
+      this.salary = job.salary || '';
+      this.location = job.location || '';
+      this.description = job.description || '';
+      this.notes = job.notes || '';
+      this.contactPerson = job.contactPerson || '';
+      this.contactEmail = job.contactEmail || '';
+      this.contactPhone = job.contactPhone || '';
+      this.jobUrl = job.jobUrl || '';
+      this.selectedStatus = job.status;
+      this.applicationDate = job.applicationDate || new Date();
+    }
+  }
 
   build() {
     Navigation() {
@@ -33,8 +67,8 @@ struct AddJobPageEntry {
           }, true)
 
           // 职位名称
-          this.InputField('职位名称', '请输入职位名称', this.position, (value: string) => {
-            this.position = value;
+          this.InputField('职位名称', '请输入职位名称', this.jobPosition, (value: string) => {
+            this.jobPosition = value;
           }, true)
 
           // 薪资
@@ -161,7 +195,7 @@ struct AddJobPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
     }
-    .title('添加职位')
+    .title(this.isEditMode ? '编辑职位' : '添加职位')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
   }
@@ -209,7 +243,7 @@ struct AddJobPageEntry {
   }
 
   canSave(): boolean {
-    return this.companyName.trim().length > 0 && this.position.trim().length > 0;
+    return this.companyName.trim().length > 0 && this.jobPosition.trim().length > 0;
   }
 
   async saveJob(): Promise<void> {
@@ -218,32 +252,54 @@ struct AddJobPageEntry {
     this.isSaving = true;
 
     try {
-      const job = new Job(
-        this.companyName.trim(),
-        this.position.trim(),
-        this.salary.trim(),
-        undefined,
-        this.selectedStatus,
-        [],
-        this.selectedStatus !== JobStatus.WISHLIST ? this.applicationDate : undefined,
-        this.location.trim() || undefined,
-        this.description.trim() || undefined,
-        this.notes.trim() || undefined,
-        this.contactPerson.trim() || undefined,
-        this.contactEmail.trim() || undefined,
-        this.contactPhone.trim() || undefined,
-        false,
-        false,
-        undefined,
-        false,
-        this.jobUrl.trim() || undefined,
-        DescriptionType.TEXT,
-        undefined,
-        undefined,
-        new Date()
-      );
-
-      await dataManager.addJob(job);
+      if (this.isEditMode) {
+        // 编辑模式：更新现有职位
+        const existingJob = dataManager.getJobById(this.editJobId);
+        if (existingJob) {
+          existingJob.companyName = this.companyName.trim();
+          existingJob.position = this.jobPosition.trim();
+          existingJob.salary = this.salary.trim();
+          existingJob.location = this.location.trim();
+          existingJob.description = this.description.trim();
+          existingJob.notes = this.notes.trim();
+          existingJob.contactPerson = this.contactPerson.trim();
+          existingJob.contactEmail = this.contactEmail.trim();
+          existingJob.contactPhone = this.contactPhone.trim();
+          existingJob.jobUrl = this.jobUrl.trim();
+          existingJob.status = this.selectedStatus;
+          if (this.selectedStatus !== JobStatus.WISHLIST) {
+            existingJob.applicationDate = this.applicationDate;
+          }
+          await dataManager.updateJob(existingJob);
+        }
+      } else {
+        // 新增模式
+        const job = new Job(
+          this.companyName.trim(),
+          this.jobPosition.trim(),
+          this.salary.trim(),
+          undefined,
+          this.selectedStatus,
+          [],
+          this.selectedStatus !== JobStatus.WISHLIST ? this.applicationDate : undefined,
+          this.location.trim() || undefined,
+          this.description.trim() || undefined,
+          this.notes.trim() || undefined,
+          this.contactPerson.trim() || undefined,
+          this.contactEmail.trim() || undefined,
+          this.contactPhone.trim() || undefined,
+          false,
+          false,
+          undefined,
+          false,
+          this.jobUrl.trim() || undefined,
+          DescriptionType.TEXT,
+          undefined,
+          undefined,
+          new Date()
+        );
+        await dataManager.addJob(job);
+      }
 
       router.back();
     } catch (error) {
