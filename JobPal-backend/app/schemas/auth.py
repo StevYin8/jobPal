@@ -23,6 +23,8 @@ class VerifySmsCodeRequest(BaseModel):
     phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
     code: str = Field(..., min_length=6, max_length=6, description="验证码")
     anonymous_id: Optional[str] = Field(None, description="设备匿名ID，用于关联已有数据")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
 
 
 class LoginResponse(BaseModel):

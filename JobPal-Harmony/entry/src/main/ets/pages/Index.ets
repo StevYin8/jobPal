@@ -115,10 +115,8 @@ struct Index {
         .barMode(BarMode.Fixed)
         .onChange((index: number) => {
           this.currentIndex = index;
-          // 切换到首页时触发刷新
-          if (index === 0) {
-            this.refreshTrigger++;
-          }
+          // 切换Tab时触发刷新
+          this.refreshTrigger++;
         })
       }
 
@@ -947,27 +945,31 @@ struct ProfilePage {
       // 菜单列表
       List() {
         ListItem() {
-          this.MenuItemText('简历管理', '📄')
+          this.MenuItemRow('简历管理', '📄', 'pages/profile/ResumeManagementPage')
         }
 
         ListItem() {
-          this.MenuItemText('订阅', '👑')
+          this.MenuItemRow('账号设置', '👤', 'pages/profile/AccountSettingsPage')
         }
 
         ListItem() {
-          this.MenuItemText('数据导入/导出', '🔄')
+          this.MenuItemRow('订阅', '👑', 'pages/profile/SubscriptionPage')
         }
 
         ListItem() {
-          this.MenuItemText('设置', '⚙️')
+          this.MenuItemRow('数据导入/导出', '🔄', 'pages/profile/DataExportPage')
         }
 
         ListItem() {
-          this.MenuItemText('帮助与反馈', '❓')
+          this.MenuItemRow('设置', '⚙️', 'pages/profile/SettingsPage')
         }
 
         ListItem() {
-          this.MenuItemText('关于', 'ℹ️')
+          this.MenuItemRow('帮助与反馈', '❓', 'pages/profile/HelpFeedbackPage')
+        }
+
+        ListItem() {
+          this.MenuItemRow('关于', 'ℹ️', 'pages/profile/AboutPage')
         }
       }
       .width('100%')
@@ -987,7 +989,7 @@ struct ProfilePage {
   }
 
   @Builder
-  MenuItemText(title: string, iconText: string) {
+  MenuItemRow(title: string, iconText: string, page: string) {
     Row() {
       Text(iconText)
         .fontSize(18)
@@ -1006,6 +1008,11 @@ struct ProfilePage {
     .height(50)
     .padding({ left: 16, right: 16 })
     .backgroundColor('#FFFFFF')
+    .onClick(() => {
+      if (page && page.length > 0) {
+        router.pushUrl({ url: page });
+      }
+    })
   }
 }
 

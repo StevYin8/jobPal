@@ -165,8 +165,20 @@ struct ProfilePageEntry {
             .borderRadius(12)
             .margin({ top: 8 })
           } else {
-            Text('免费用户')
+            // 登录/注册按钮
+            Text('点击登录/注册')
               .fontSize(13)
+              .fontColor('#007AFF')
+              .margin({ top: 8 })
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+              })
+          }
+
+          // 免费用户标签
+          if (!this.isPro) {
+            Text('免费用户')
+              .fontSize(12)
               .fontColor('#999999')
               .margin({ top: 8 })
           }
@@ -331,8 +343,10 @@ struct ProfilePageEntry {
           .width('100%')
           .height(52)
           .padding({ left: 16, right: 16 })
+          .backgroundColor('#FFFFFF')
+          .hitTestBehavior(HitTestMode.Block)
           .onClick(() => {
-            if (item.page) {
+            if (item.page && item.page.length > 0) {
               router.pushUrl({ url: item.page });
             }
           })

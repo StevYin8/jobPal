@@ -1,6 +1,20 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001ABC330D1092BD044F87A9E7478D11A256E189E154DE0F411A3CCDD95C7A118D56CDF2DF3C4411",
+          "profile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p12",
+          "storePassword": "0000001AC05E15B442FB8C0D20C71DB427609027A3282378247EE194E412A6E2597D04A83D0300545DFD"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
