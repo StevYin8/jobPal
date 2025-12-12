@@ -34,10 +34,10 @@ class Settings(BaseSettings):
     secret_key: str = "your-secret-key-change-in-production"
     
     # 阿里云SMS配置
-    aliyun_access_key_id: str = ""
-    aliyun_access_key_secret: str = ""
+    aliyun_access_key_id: str = "LTAI5t7vPUjEaFEp8jH7Xcko"
+    aliyun_access_key_secret: str = "jPDCKWXdH3OchgajkZN4uCcxgbBVpR"
     aliyun_sms_sign_name: str = "速通互联验证码"
-    aliyun_sms_template_code: str = "SMS_328451305"
+    aliyun_sms_template_code: str = "100001"
     
     # OpenObserve (optional)
     openobserve_url: str = ""
