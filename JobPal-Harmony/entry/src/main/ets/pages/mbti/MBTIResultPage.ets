@@ -58,37 +58,38 @@ struct MBTIResultPageEntry {
   @Builder
   TypeCard() {
     Column() {
-      // 类型标识
+      // 类型标识 - iOS风格绿色渐变卡片
       Column() {
         Text(this.result!.type)
-          .fontSize(48)
+          .fontSize(42)
           .fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-      }
-      .width(120)
-      .height(120)
-      .backgroundColor(this.typeInfo!.color)
-      .borderRadius(60)
-      .justifyContent(FlexAlign.Center)
-      .shadow({ radius: 20, color: this.typeInfo!.color + '40', offsetX: 0, offsetY: 10 })
+          .margin({ bottom: 8 })
 
-      // 类型名称
-      Text(this.typeInfo!.name)
-        .fontSize(28)
-        .fontWeight(FontWeight.Bold)
-        .fontColor('#333333')
-        .margin({ top: 20 })
+        Text(this.typeInfo!.name)
+          .fontSize(20)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#FFFFFF')
+          .opacity(0.9)
+      }
+      .width('100%')
+      .padding({ top: 32, bottom: 32 })
+      .linearGradient({
+        direction: GradientDirection.RightBottom,
+        colors: [['#34C759', 0], ['#30B350', 0.5], ['#28A745', 1]]
+      })
+      .borderRadius(16)
 
       // 简短描述
       Text(this.typeInfo!.description)
         .fontSize(15)
         .fontColor('#666666')
         .textAlign(TextAlign.Center)
-        .margin({ top: 12 })
-        .padding({ left: 20, right: 20 })
+        .margin({ top: 16 })
+        .padding({ left: 16, right: 16 })
     }
     .width('100%')
-    .padding({ top: 40, bottom: 40 })
+    .padding({ top: 20, bottom: 20, left: 16, right: 16 })
     .backgroundColor('#FFFFFF')
     .borderRadius(20)
     .margin({ bottom: 16 })
@@ -97,7 +98,7 @@ struct MBTIResultPageEntry {
   @Builder
   DimensionAnalysis() {
     Column() {
-      Text('维度分析')
+      Text('人格维度')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')
@@ -179,7 +180,7 @@ struct MBTIResultPageEntry {
   @Builder
   TypeDescription() {
     Column() {
-      Text('性格特点')
+      Text('性格特征')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
         .fontColor('#333333')
@@ -302,6 +303,17 @@ struct MBTIResultPageEntry {
   @Builder
   ActionButtons() {
     Column({ space: 12 }) {
+      Button('分享结果')
+        .width('100%')
+        .height(50)
+        .fontSize(16)
+        .fontColor('#FFFFFF')
+        .linearGradient({
+          direction: GradientDirection.Right,
+          colors: [['#34C759', 0], ['#28A745', 1]]
+        })
+        .borderRadius(25)
+
       Button('重新测评')
         .width('100%')
         .height(50)
@@ -311,17 +323,6 @@ struct MBTIResultPageEntry {
         .borderRadius(25)
         .onClick(() => {
           router.replaceUrl({ url: 'pages/mbti/MBTITestPage' });
-        })
-
-      Button('返回首页')
-        .width('100%')
-        .height(50)
-        .fontSize(16)
-        .fontColor('#666666')
-        .backgroundColor('#F5F5F5')
-        .borderRadius(25)
-        .onClick(() => {
-          router.back({ url: 'pages/mbti/MBTITestEntryPage' });
         })
     }
     .width('100%')

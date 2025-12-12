@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     aliyun_access_key_id: str = "LTAI5t7vPUjEaFEp8jH7Xcko"
     aliyun_access_key_secret: str = "jPDCKWXdH3OchgajkZN4uCcxgbBVpR"
     aliyun_sms_sign_name: str = "速通互联验证码"
-    aliyun_sms_template_code: str = "100001"
+    aliyun_sms_template_code: str = "SMS_328451305"
     
     # OpenObserve (optional)
     openobserve_url: str = ""

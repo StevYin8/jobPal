@@ -7,52 +7,44 @@ struct AboutPageEntry {
     Navigation() {
       Scroll() {
         Column() {
-          // 应用图标和名称
+          // 应用图标和名称 - iOS风格
           Column() {
-            // 应用图标
+            // 公文包图标
             Column() {
-              Text('职')
-                .fontSize(40)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#FFFFFF')
+              Text('💼')
+                .fontSize(50)
             }
             .width(100)
             .height(100)
-            .backgroundColor('#0088FF')
+            .backgroundColor('#E1F0FF')
             .borderRadius(24)
             .justifyContent(FlexAlign.Center)
 
-            Text('职派')
-              .fontSize(24)
+            Text('JobPal')
+              .fontSize(28)
               .fontWeight(FontWeight.Bold)
               .fontColor('#000000')
               .margin({ top: 16 })
 
-            Text('JobPal')
+            Text('版本 1.3.3 (3)')
               .fontSize(14)
-              .fontColor('#999999')
-              .margin({ top: 4 })
-
-            Text('版本 1.0.0')
-              .fontSize(13)
-              .fontColor('#999999')
+              .fontColor('#8E8E93')
               .margin({ top: 8 })
           }
           .width('100%')
           .padding({ top: 40, bottom: 40 })
 
-          // 应用介绍
+          // 应用介绍 - iOS风格
           Column() {
-            Text('关于职派')
+            Text('JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。')
               .fontSize(16)
-              .fontWeight(FontWeight.Medium)
               .fontColor('#000000')
-              .margin({ bottom: 12 })
+              .lineHeight(26)
 
-            Text('职派是一款智能求职助手应用，帮助你高效管理求职过程，追踪职位投递状态，记录面试安排，并通过AI助手获取专业的求职建议。')
-              .fontSize(14)
-              .fontColor('#666666')
-              .lineHeight(22)
+            Text('\n我们的使命是简化求职过程，让每一位求职者都能找到理想的工作机会。')
+              .fontSize(16)
+              .fontColor('#000000')
+              .lineHeight(26)
           }
           .width('100%')
           .padding(16)
@@ -61,19 +53,17 @@ struct AboutPageEntry {
           .margin({ bottom: 16 })
           .alignItems(HorizontalAlign.Start)
 
-          // 功能特点
+          // 功能亮点 - iOS风格
           Column() {
-            Text('功能特点')
-              .fontSize(16)
+            Text('功能亮点')
+              .fontSize(17)
               .fontWeight(FontWeight.Medium)
               .fontColor('#000000')
-              .margin({ bottom: 12 })
+              .margin({ bottom: 16 })
 
-            this.FeatureItem('📋', '职位管理', '轻松记录和追踪每个职位的投递进度')
-            this.FeatureItem('📅', '面试日历', '直观管理所有面试安排，不错过任何机会')
-            this.FeatureItem('🤖', 'AI助手', '8种个性化AI人格，提供专业求职建议')
-            this.FeatureItem('📊', '数据分析', '可视化展示求职数据，洞察求职趋势')
-            this.FeatureItem('📄', '简历管理', '便捷管理多份简历，智能匹配职位')
+            this.FeatureItem('💼', '职位跟踪', '轻松管理申请过的所有职位')
+            this.FeatureItem('📅', '面试管理', '记录面试安排并设置提醒')
+            this.FeatureItem('✨', 'AI 智能助手', 'JD解析、简历匹配、面试辅导')
           }
           .width('100%')
           .padding(16)
@@ -114,7 +104,7 @@ struct AboutPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
     }
-    .title('关于')
+    .title('关于我们')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
   }
@@ -122,26 +112,34 @@ struct AboutPageEntry {
   @Builder
   FeatureItem(emoji: string, title: string, desc: string) {
     Row() {
-      Text(emoji)
-        .fontSize(24)
-        .margin({ right: 12 })
+      // 图标背景
+      Column() {
+        Text(emoji)
+          .fontSize(20)
+      }
+      .width(40)
+      .height(40)
+      .backgroundColor('#E1F0FF')
+      .borderRadius(10)
+      .justifyContent(FlexAlign.Center)
+      .margin({ right: 12 })
 
       Column() {
         Text(title)
-          .fontSize(15)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor('#000000')
 
         Text(desc)
-          .fontSize(13)
-          .fontColor('#666666')
-          .margin({ top: 2 })
+          .fontSize(14)
+          .fontColor('#8E8E93')
+          .margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
     }
     .width('100%')
-    .padding({ top: 8, bottom: 8 })
+    .padding({ top: 10, bottom: 10 })
   }
 
   @Builder

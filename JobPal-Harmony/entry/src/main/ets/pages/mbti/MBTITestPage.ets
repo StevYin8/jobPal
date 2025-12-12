@@ -10,15 +10,15 @@ struct MBTITestPageEntry {
   @State selectedOption: string = '';
   @State showExitDialog: boolean = false;
 
-  get currentQuestion(): MBTIQuestion {
+  private getCurrentQuestion(): MBTIQuestion {
     return MBTIQuestions[this.currentIndex];
   }
 
-  get progress(): number {
+  private getProgress(): number {
     return (this.currentIndex + 1) / MBTIQuestions.length;
   }
 
-  get isLastQuestion(): boolean {
+  private isLastQuestion(): boolean {
     return this.currentIndex === MBTIQuestions.length - 1;
   }
 
@@ -40,7 +40,7 @@ struct MBTITestPageEntry {
 
           Row() {
             Row()
-              .width(`${this.progress * 100}%`)
+              .width(`${this.getProgress() * 100}%`)
               .height(6)
               .backgroundColor('#007AFF')
               .borderRadius(3)
@@ -57,7 +57,7 @@ struct MBTITestPageEntry {
         Scroll() {
           Column() {
             // 问题文本
-            Text(this.currentQuestion.question)
+            Text(MBTIQuestions[this.currentIndex].question)
               .fontSize(22)
               .fontWeight(FontWeight.Medium)
               .fontColor('#333333')
@@ -65,10 +65,10 @@ struct MBTITestPageEntry {
               .width('100%')
               .margin({ top: 40, bottom: 40 })
 
-            // 选项
+            // 选项 - 等宽按钮
             Column({ space: 16 }) {
-              this.OptionButton('A', this.currentQuestion.optionA)
-              this.OptionButton('B', this.currentQuestion.optionB)
+              this.OptionButton('A', MBTIQuestions[this.currentIndex].optionA, true)
+              this.OptionButton('B', MBTIQuestions[this.currentIndex].optionB, false)
             }
             .width('100%')
           }
@@ -94,7 +94,7 @@ struct MBTITestPageEntry {
             })
 
           // 下一题/完成按钮
-          Button(this.isLastQuestion ? '完成测评' : '下一题')
+          Button(this.isLastQuestion() ? '完成测评' : '下一题')
             .layoutWeight(1)
             .height(50)
             .fontSize(16)
@@ -123,7 +123,7 @@ struct MBTITestPageEntry {
   }
 
   @Builder
-  OptionButton(option: string, text: string) {
+  OptionButton(option: string, text: string, isFirst: boolean) {
     Row() {
       // 选项标识
       Column() {
@@ -145,14 +145,22 @@ struct MBTITestPageEntry {
         .fontWeight(this.selectedOption === option ? FontWeight.Medium : FontWeight.Normal)
         .margin({ left: 16 })
         .layoutWeight(1)
+        .maxLines(3)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .width('100%')
-    .padding(16)
+    .height(72)
+    .padding({ left: 16, right: 16 })
     .backgroundColor(this.selectedOption === option ? '#007AFF10' : '#FFFFFF')
     .border({ width: 2, color: this.selectedOption === option ? '#007AFF' : '#E5E5E5' })
     .borderRadius(16)
+    .alignItems(VerticalAlign.Center)
     .onClick(() => {
       this.selectedOption = option;
+      // 选择后自动跳转下一题
+      setTimeout(() => {
+        this.goToNext();
+      }, 300);
     })
   }
 
@@ -200,7 +208,8 @@ struct MBTITestPageEntry {
     if (this.currentIndex > 0) {
       this.currentIndex--;
       // 恢复之前的选择
-      const prevAnswer = this.answers.find(a => a.questionId === this.currentQuestion.id);
+      const currentQ = this.getCurrentQuestion();
+      const prevAnswer = this.answers.find(a => a.questionId === currentQ.id);
       this.selectedOption = prevAnswer?.selectedOption || '';
     }
   }
@@ -209,9 +218,10 @@ struct MBTITestPageEntry {
     if (!this.selectedOption) return;
 
     // 保存当前答案
-    const existingIndex = this.answers.findIndex(a => a.questionId === this.currentQuestion.id);
+    const currentQ = this.getCurrentQuestion();
+    const existingIndex = this.answers.findIndex(a => a.questionId === currentQ.id);
     const answer: MBTIAnswer = {
-      questionId: this.currentQuestion.id,
+      questionId: currentQ.id,
       selectedOption: this.selectedOption
     };
 
@@ -221,7 +231,7 @@ struct MBTITestPageEntry {
       this.answers.push(answer);
     }
 
-    if (this.isLastQuestion) {
+    if (this.isLastQuestion()) {
       // 完成测评，计算结果
       this.completeTest();
     } else {

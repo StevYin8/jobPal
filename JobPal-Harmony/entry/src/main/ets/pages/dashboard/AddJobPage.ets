@@ -92,7 +92,7 @@ struct AddJobPageEntry {
     Navigation() {
       Scroll() {
         Column() {
-          // AI 智能解析入口（仅新增模式显示）
+          // AI 智能解析入口（仅新增模式显示）- iOS风格
           if (!this.isEditMode) {
             Row() {
               Column() {
@@ -101,28 +101,29 @@ struct AddJobPageEntry {
               }
               .width(50)
               .height(50)
-              .backgroundColor('#007AFF20')
-              .borderRadius(25)
+              .backgroundColor('#E1F0FF')
+              .borderRadius(12)
               .justifyContent(FlexAlign.Center)
 
               Column() {
                 Text('AI 智能解析')
-                  .fontSize(16)
+                  .fontSize(17)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
                 Text('粘贴职位描述或链接，自动填充表单')
-                  .fontSize(13)
-                  .fontColor('#666666')
+                  .fontSize(14)
+                  .fontColor('#8E8E93')
                   .margin({ top: 4 })
               }
               .alignItems(HorizontalAlign.Start)
               .margin({ left: 16 })
               .layoutWeight(1)
 
-              Text('>')
-                .fontSize(18)
-                .fontColor('#CCCCCC')
+              Image($r('sys.symbol.chevron_right'))
+                .width(14)
+                .height(14)
+                .fillColor('#C7C7CC')
             }
             .width('100%')
             .padding(16)
@@ -157,27 +158,58 @@ struct AddJobPageEntry {
             this.location = value;
           })
 
-          // 职位状态
+          // 职位状态 - iOS风格滑块
           Column() {
-            Text('当前状态')
+            Text('职位状态')
               .fontSize(14)
-              .fontColor('#666666')
-              .margin({ bottom: 8 })
+              .fontColor('#8E8E93')
+              .margin({ bottom: 16 })
 
-            Row({ space: 8 }) {
-              ForEach(JobStatusUtil.getAllStatuses(), (status: JobStatus) => {
-                Text(JobStatusUtil.getDisplayName(status))
-                  .fontSize(13)
-                  .fontColor(this.selectedStatus === status ? '#FFFFFF' : '#666666')
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor(this.selectedStatus === status ? JobStatusUtil.getColor(status) : '#F0F0F0')
-                  .borderRadius(14)
+            // 滑块式状态选择器
+            Row() {
+              ForEach([JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER], (status: JobStatus, index: number) => {
+                Row() {
+                  // 圆点 - 第一个圆点为橙色
+                  Column() {
+                    Circle()
+                      .width(this.selectedStatus === status ? 14 : 10)
+                      .height(this.selectedStatus === status ? 14 : 10)
+                      .fill(this.getStatusIndex(this.selectedStatus) >= index ? (index === 0 ? '#FF9500' : '#007AFF') : '#D1D1D6')
+                  }
+                  .width(24)
+                  .height(24)
+                  .justifyContent(FlexAlign.Center)
                   .onClick(() => {
                     this.selectedStatus = status;
                   })
+
+                  // 连接线
+                  if (index < 3) {
+                    Row()
+                      .layoutWeight(1)
+                      .height(2)
+                      .backgroundColor(this.getStatusIndex(this.selectedStatus) > index ? '#007AFF' : '#D1D1D6')
+                  }
+                }
+                .layoutWeight(index < 3 ? 1 : 0)
               })
             }
             .width('100%')
+            .padding({ left: 8, right: 8 })
+
+            // 状态文字
+            Row() {
+              ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
+                Text(label)
+                  .fontSize(12)
+                  .fontColor('#8E8E93')
+                  .layoutWeight(1)
+                  .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
+              })
+            }
+            .width('100%')
+            .margin({ top: 8 })
+            .padding({ left: 4, right: 4 })
 
             // 申请日期（仅非愿望清单状态显示）
             if (this.selectedStatus !== JobStatus.WISHLIST) {
@@ -275,14 +307,15 @@ struct AddJobPageEntry {
           .margin({ bottom: 24 })
           .alignItems(HorizontalAlign.Start)
 
-          // 保存按钮
+          // 保存按钮 - iOS风格
           Button(this.isSaving ? '保存中...' : '保存')
             .width('100%')
             .height(50)
-            .fontSize(16)
+            .fontSize(17)
+            .fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(this.canSave() ? '#0088FF' : '#CCCCCC')
-            .borderRadius(25)
+            .backgroundColor(this.canSave() ? '#007AFF' : '#C7C7CC')
+            .borderRadius(12)
             .enabled(this.canSave() && !this.isSaving)
             .margin({ bottom: 40 })
             .onClick(() => {
@@ -294,7 +327,7 @@ struct AddJobPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor('#F2F2F7')
     }
     .title(this.isEditMode ? '编辑职位' : '添加职位')
     .titleMode(NavigationTitleMode.Mini)
@@ -345,9 +378,9 @@ struct AddJobPageEntry {
   SectionHeader(title: string) {
     Text(title)
       .fontSize(13)
-      .fontColor('#999999')
+      .fontColor('#8E8E93')
       .fontWeight(FontWeight.Medium)
-      .margin({ top: 8, bottom: 8, left: 4 })
+      .margin({ top: 16, bottom: 8, left: 16 })
   }
 
   @Builder
@@ -356,7 +389,7 @@ struct AddJobPageEntry {
       Row() {
         Text(label)
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor('#8E8E93')
 
         if (required) {
           Text(' *')
@@ -369,18 +402,25 @@ struct AddJobPageEntry {
       TextInput({ placeholder: placeholder, text: value })
         .width('100%')
         .height(44)
-        .fontSize(15)
-        .backgroundColor('#F5F5F5')
-        .borderRadius(8)
+        .fontSize(17)
+        .backgroundColor('#F2F2F7')
+        .borderRadius(10)
         .padding({ left: 12, right: 12 })
+        .caretColor('#007AFF')
+        .placeholderColor('#C7C7CC')
         .onChange(onChange)
     }
     .width('100%')
     .padding(16)
     .backgroundColor('#FFFFFF')
     .borderRadius(12)
-    .margin({ bottom: 12 })
+    .margin({ bottom: 1 })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  getStatusIndex(status: JobStatus): number {
+    const statusOrder = [JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER];
+    return statusOrder.indexOf(status);
   }
 
   canSave(): boolean {

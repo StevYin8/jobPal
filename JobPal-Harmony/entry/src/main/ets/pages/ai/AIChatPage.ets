@@ -48,7 +48,7 @@ struct AIChatPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor('#F2F2F7')
     }
     .title('AI 职业顾问')
     .titleMode(NavigationTitleMode.Mini)
@@ -90,7 +90,7 @@ struct AIChatPageEntry {
           }
           .constraintSize({ maxWidth: '80%' })
           .padding(12)
-          .backgroundColor('#0088FF')
+          .backgroundColor('#007AFF')
           .borderRadius({
             topLeft: 16,
             topRight: 16,
@@ -124,7 +124,7 @@ struct AIChatPageEntry {
                   .color('#999999')
                 Text('正在思考...')
                   .fontSize(14)
-                  .fontColor('#999999')
+                  .fontColor('#8E8E93')
               }
             } else {
               Text(message.content)
@@ -165,7 +165,7 @@ struct AIChatPageEntry {
     Column() {
       Text('你可以问我：')
         .fontSize(13)
-        .fontColor('#999999')
+        .fontColor('#8E8E93')
         .margin({ bottom: 12 })
 
       Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
@@ -179,9 +179,9 @@ struct AIChatPageEntry {
         ], (text: string) => {
           Text(text)
             .fontSize(13)
-            .fontColor('#0088FF')
+            .fontColor('#007AFF')
             .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-            .backgroundColor('#F0F8FF')
+            .backgroundColor('#E1F0FF')
             .borderRadius(16)
             .margin({ right: 8, bottom: 8 })
             .onClick(() => {
@@ -198,61 +198,69 @@ struct AIChatPageEntry {
 
   @Builder
   InputArea() {
-    Row({ space: 12 }) {
-      // 更多功能按钮
+    Row({ space: 8 }) {
+      // 更多功能按钮 - iOS风格
       Button() {
         Text('+')
-          .fontSize(18)
-          .fontColor('#666666')
+          .fontSize(20)
+          .fontColor('#007AFF')
       }
-      .width(40)
-      .height(40)
-      .backgroundColor('#F0F0F0')
-      .borderRadius(20)
+      .width(36)
+      .height(36)
+      .backgroundColor(Color.Transparent)
       .onClick(() => {
         // TODO: 显示更多功能
       })
 
-      // 输入框
-      TextInput({ placeholder: '输入你的问题...', text: this.inputText })
-        .layoutWeight(1)
-        .height(40)
-        .backgroundColor('#F5F5F5')
-        .borderRadius(20)
-        .padding({ left: 16, right: 16 })
-        .fontSize(14)
-        .onChange((value: string) => {
-          this.inputText = value;
-        })
-        .onSubmit(() => {
-          this.sendMessage();
-        })
+      // 输入框 - iOS风格
+      Row() {
+        TextInput({ placeholder: '输入你的问题...', text: this.inputText })
+          .layoutWeight(1)
+          .height(36)
+          .backgroundColor(Color.Transparent)
+          .fontSize(17)
+          .placeholderColor('#8E8E93')
+          .caretColor('#007AFF')
+          .onChange((value: string) => {
+            this.inputText = value;
+          })
+          .onSubmit(() => {
+            this.sendMessage();
+          })
+      }
+      .layoutWeight(1)
+      .height(36)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(18)
+      .padding({ left: 12, right: 12 })
+      .border({ width: 1, color: '#E5E5EA' })
 
-      // 发送按钮
+      // 发送按钮 - iOS风格
       Button() {
         if (this.isLoading) {
           LoadingProgress()
-            .width(20)
-            .height(20)
+            .width(18)
+            .height(18)
             .color('#FFFFFF')
         } else {
           Text('↑')
-            .fontSize(18)
+            .fontSize(16)
             .fontColor('#FFFFFF')
         }
       }
-      .width(40)
-      .height(40)
-      .backgroundColor(this.inputText.trim().length > 0 ? '#0088FF' : '#CCCCCC')
-      .borderRadius(20)
+      .width(36)
+      .height(36)
+      .backgroundColor(this.inputText.trim().length > 0 ? '#007AFF' : '#C7C7CC')
+      .borderRadius(18)
       .enabled(this.inputText.trim().length > 0 && !this.isLoading)
       .onClick(() => {
         this.sendMessage();
       })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-    .backgroundColor('#FFFFFF')
+    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+    .backgroundColor('#F2F2F7')
+    .border({ width: { top: 0.5 }, color: '#C6C6C8' })
   }
 
   @Builder
@@ -299,16 +307,16 @@ struct AIChatPageEntry {
               if (this.currentPersona === persona) {
                 Text('✓')
                   .fontSize(20)
-                  .fontColor('#0088FF')
+                  .fontColor('#007AFF')
               }
             }
             .width('100%')
             .padding(12)
-            .backgroundColor(this.currentPersona === persona ? '#F0F8FF' : '#FFFFFF')
+            .backgroundColor(this.currentPersona === persona ? '#E1F0FF' : '#FFFFFF')
             .borderRadius(12)
             .border({
               width: this.currentPersona === persona ? 2 : 0,
-              color: '#0088FF'
+              color: '#007AFF'
             })
             .onClick(() => {
               this.selectPersona(persona);
