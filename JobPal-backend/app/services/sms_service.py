@@ -130,12 +130,12 @@ class SmsService:
             "PhoneNumber": phone,
             "SignName": sign_name,
             "TemplateCode": template_code,
-            "TemplateParam": json.dumps({"code": "##code##"}),  # 使用占位符让阿里云生成验证码
-            "CodeType": 1,  # 1=纯数字
-            "CodeLength": self.CODE_LENGTH,
-            "ValidTime": self.CODE_EXPIRE_MINUTES * 60,  # 秒
-            "Interval": self.RATE_LIMIT_SECONDS,  # 发送间隔
-            "ReturnVerifyCode": True,  # 返回验证码
+            "TemplateParam": json.dumps({"code": "##code##"}, separators=(',', ':')),  # 紧凑格式JSON
+            "CodeType": "1",  # 1=纯数字
+            "CodeLength": str(self.CODE_LENGTH),
+            "ValidTime": str(self.CODE_EXPIRE_MINUTES * 60),  # 秒
+            "Interval": str(self.RATE_LIMIT_SECONDS),  # 发送间隔
+            "ReturnVerifyCode": "true",  # 返回验证码
             "SignatureMethod": "HMAC-SHA1",
             "SignatureNonce": nonce,
             "SignatureVersion": "1.0",
