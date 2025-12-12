@@ -1,5 +1,5 @@
 import { router } from '@kit.ArkUI';
-import { Interview, InterviewStatus, InterviewStatusUtil, InterviewResult, InterviewResultUtil, InterviewTypeUtil } from '../../models/Job';
+import { Interview, InterviewStatus, InterviewStatusUtil, InterviewResult, InterviewResultUtil, InterviewTypeUtil, InterviewType } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 interface RouterParams {
@@ -33,230 +33,185 @@ struct InterviewDetailPageEntry {
       if (this.interview) {
         Scroll() {
           Column() {
-            // 面试信息卡片
+            // 公司和职位信息卡片
             Column() {
               Row() {
                 Column() {
                   Text(this.interview.companyName)
-                    .fontSize(22)
+                    .fontSize(20)
                     .fontWeight(FontWeight.Bold)
                     .fontColor('#000000')
 
                   Text(this.interview.jobTitle)
-                    .fontSize(15)
+                    .fontSize(14)
                     .fontColor('#666666')
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
 
+                // 面试类型标签
+                Row({ space: 4 }) {
+                  Text(this.getInterviewTypeIcon(this.interview.type))
+                    .fontSize(12)
+                    .fontColor('#FFFFFF')
+                  Text(this.interview.getTypeDisplayName())
+                    .fontSize(13)
+                    .fontColor('#FFFFFF')
+                }
+                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                .backgroundColor('#9333EA')
+                .borderRadius(6)
+              }
+              .width('100%')
+
+              // 状态标签
+              Row({ space: 4 }) {
+                Text('📅')
+                  .fontSize(12)
                 Text(InterviewStatusUtil.getDisplayName(this.interview.status))
                   .fontSize(13)
-                  .fontColor('#FFFFFF')
-                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor(this.getStatusColor(this.interview.status))
-                  .borderRadius(14)
-                  .onClick(() => {
-                    this.showStatusSheet = true;
-                  })
+                  .fontColor(this.getStatusColor(this.interview.status))
               }
-              .width('100%')
-
-              // 面试类型
-              Row({ space: 12 }) {
-                Text('🎯')
-                  .fontSize(16)
-                Text('类型')
-                  .fontSize(14)
-                  .fontColor('#666666')
-                  .width(60)
-                Text(this.interview.getTypeDisplayName())
-                  .fontSize(14)
-                  .fontColor('#000000')
-                  .layoutWeight(1)
-              }
-              .width('100%')
-              .margin({ top: 20 })
-
-              // 面试时间
-              Row({ space: 12 }) {
-                Text('📅')
-                  .fontSize(16)
-                Text('时间')
-                  .fontSize(14)
-                  .fontColor('#666666')
-                  .width(60)
-                Text(`${this.formatDate(this.interview.date)} ${this.interview.startTime} - ${this.interview.endTime}`)
-                  .fontSize(14)
-                  .fontColor('#000000')
-                  .layoutWeight(1)
-              }
-              .width('100%')
+              .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+              .borderWidth(1)
+              .borderColor(this.getStatusColor(this.interview.status))
+              .borderRadius(6)
               .margin({ top: 12 })
-
-              // 面试地点
-              if (this.interview.location) {
-                Row({ space: 12 }) {
-                  Text('📍')
-                    .fontSize(16)
-                  Text('地点')
-                    .fontSize(14)
-                    .fontColor('#666666')
-                    .width(60)
-                  Text(this.interview.location)
-                    .fontSize(14)
-                    .fontColor('#0088FF')
-                    .layoutWeight(1)
-                }
-                .width('100%')
-                .margin({ top: 12 })
-              }
-
-              // 面试结果
-              Row({ space: 12 }) {
-                Text('📊')
-                  .fontSize(16)
-                Text('结果')
-                  .fontSize(14)
-                  .fontColor('#666666')
-                  .width(60)
-                Text(InterviewResultUtil.getDisplayName(this.interview.result))
-                  .fontSize(14)
-                  .fontColor(this.getResultColor(this.interview.result))
-                  .layoutWeight(1)
-                  .onClick(() => {
-                    this.showResultSheet = true;
-                  })
-              }
-              .width('100%')
-              .margin({ top: 12 })
+              .onClick(() => {
+                this.showStatusSheet = true;
+              })
             }
             .width('100%')
-            .padding(20)
+            .padding(16)
             .backgroundColor('#FFFFFF')
-            .borderRadius(16)
+            .borderRadius(12)
             .margin({ bottom: 16 })
+            .alignItems(HorizontalAlign.Start)
 
-            // 备注
-            if (this.interview.notes) {
-              Column() {
-                Text('备注')
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
-
-                Text(this.interview.notes)
-                  .fontSize(14)
-                  .fontColor('#333333')
-                  .lineHeight(22)
-              }
-              .width('100%')
-              .padding(20)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(16)
-              .margin({ bottom: 16 })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            // 面试反馈
+            // 面试时间卡片
             Column() {
               Row() {
-                Text('面试反馈')
-                  .fontSize(18)
+                Text('面试时间')
+                  .fontSize(17)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
                 Blank()
 
-                Text('编辑')
-                  .fontSize(14)
-                  .fontColor('#007AFF')
-                  .onClick(() => {
-                    this.feedbackText = this.interview?.feedback || '';
-                    this.showFeedbackSheet = true;
-                  })
+                Row({ space: 4 }) {
+                  Text('📅')
+                    .fontSize(14)
+                  Text('添加到日历')
+                    .fontSize(14)
+                    .fontColor('#007AFF')
+                }
               }
               .width('100%')
-              .margin({ bottom: 12 })
+              .margin({ bottom: 16 })
 
-              if (this.interview.feedback) {
-                Text(this.interview.feedback)
-                  .fontSize(14)
-                  .fontColor('#333333')
-                  .lineHeight(22)
-              } else {
-                Text('暂无反馈，点击编辑添加')
-                  .fontSize(14)
-                  .fontColor('#999999')
+              // 日期和时间分两列
+              Row() {
+                Column() {
+                  Text('日期')
+                    .fontSize(13)
+                    .fontColor('#999999')
+                    .margin({ bottom: 8 })
+                  Text(this.formatDateChinese(this.interview.date))
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Column() {
+                  Text('时间')
+                    .fontSize(13)
+                    .fontColor('#999999')
+                    .margin({ bottom: 8 })
+                  Text(`${this.interview.startTime} - ${this.interview.endTime}`)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+                }
+                .alignItems(HorizontalAlign.End)
               }
+              .width('100%')
+
+              Divider()
+                .color('#F0F0F0')
+                .margin({ top: 16, bottom: 16 })
+
+              // 地点
+              Column() {
+                Text('地点')
+                  .fontSize(13)
+                  .fontColor('#999999')
+                  .margin({ bottom: 8 })
+                Text(this.interview.location ? this.interview.location : '暂无地点')
+                  .fontSize(15)
+                  .fontColor(this.interview.location ? '#000000' : '#999999')
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
             }
             .width('100%')
-            .padding(20)
+            .padding(16)
             .backgroundColor('#FFFFFF')
-            .borderRadius(16)
+            .borderRadius(12)
+            .margin({ bottom: 16 })
+
+            // 面试准备卡片
+            Column() {
+              Text('面试准备')
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+                .margin({ bottom: 12 })
+
+              Text(this.interview.notes ? this.interview.notes : '无准备事项')
+                .fontSize(15)
+                .fontColor(this.interview.notes ? '#333333' : '#999999')
+                .lineHeight(22)
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
 
-            // 操作按钮
-            Column({ space: 12 }) {
-              // 编辑面试按钮
-              Button('编辑面试')
-                .width('100%')
-                .height(50)
-                .fontSize(16)
-                .fontColor('#FFFFFF')
-                .backgroundColor('#007AFF')
-                .borderRadius(25)
-                .onClick(() => {
-                  this.editInterview();
-                })
+            // 面试反馈卡片
+            Column() {
+              Text('面试反馈')
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+                .margin({ bottom: 12 })
 
-              // 更新状态按钮
-              Button('更新状态')
-                .width('100%')
-                .height(50)
-                .fontSize(16)
-                .fontColor('#007AFF')
-                .backgroundColor('#F0F8FF')
-                .borderRadius(25)
-                .onClick(() => {
-                  this.showStatusSheet = true;
-                })
-
-              // 设置结果按钮
-              Button('设置面试结果')
-                .width('100%')
-                .height(50)
-                .fontSize(16)
-                .fontColor('#FF9500')
-                .backgroundColor('#FFF8F0')
-                .borderRadius(25)
-                .onClick(() => {
-                  this.showResultSheet = true;
-                })
-
-              // 删除按钮
-              Button('删除面试')
-                .width('100%')
-                .height(50)
-                .fontSize(16)
-                .fontColor('#FF3B30')
-                .backgroundColor('#FFF0F0')
-                .borderRadius(25)
-                .onClick(() => {
-                  this.showDeleteDialog = true;
-                })
+              Text(this.interview.feedback ? this.interview.feedback : '暂无反馈，面试完成后可添加反馈。')
+                .fontSize(15)
+                .fontColor(this.interview.feedback ? '#333333' : '#999999')
+                .lineHeight(22)
             }
             .width('100%')
-            .margin({ top: 8, bottom: 40 })
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 40 })
+            .alignItems(HorizontalAlign.Start)
+            .onClick(() => {
+              this.feedbackText = this.interview?.feedback || '';
+              this.showFeedbackSheet = true;
+            })
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 12 })
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F7F7F7')
+        .backgroundColor('#F5F5F5')
       } else {
         Column() {
           Text('面试记录不存在')
@@ -266,12 +221,20 @@ struct InterviewDetailPageEntry {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F7F7F7')
+        .backgroundColor('#F5F5F5')
       }
     }
     .title('面试详情')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
+    .menus([
+      {
+        value: '编辑',
+        action: () => {
+          this.editInterview();
+        }
+      }
+    ])
     .bindSheet($$this.showStatusSheet, this.StatusSheet(), {
       height: 320,
       showClose: true
@@ -288,6 +251,23 @@ struct InterviewDetailPageEntry {
       height: 350,
       showClose: true
     })
+  }
+
+  getInterviewTypeIcon(type: InterviewType): string {
+    switch (type) {
+      case InterviewType.VIDEO:
+        return '🎥';
+      case InterviewType.PHONE:
+        return '📞';
+      case InterviewType.ONSITE:
+        return '🏢';
+      default:
+        return '💼';
+    }
+  }
+
+  formatDateChinese(date: Date): string {
+    return `${date.getFullYear()}年${(date.getMonth() + 1)}月${date.getDate()}日`;
   }
 
   editInterview(): void {

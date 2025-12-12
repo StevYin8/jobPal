@@ -36,323 +36,186 @@ struct JobDetailPageEntry {
       if (this.job) {
         Scroll() {
           Column() {
-            // 公司和职位信息卡片
-            Column() {
-              Row() {
-                Column() {
-                  Text(this.job.companyName)
-                    .fontSize(24)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor('#000000')
-
-                  Text(this.job.position)
-                    .fontSize(16)
-                    .fontColor('#666666')
-                    .margin({ top: 4 })
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                Column() {
-                  Text(this.job.isFavorite ? '❤️' : '🩶')
-                  .fontSize(18)
-                    .onClick(() => {
-                      if (this.job) {
-                        dataManager.toggleFavorite(this.job.id);
-                        this.job.isFavorite = !this.job.isFavorite;
-                      }
-                    })
-                }
-              }
-              .width('100%')
-
-              // 状态标签
-              Row() {
-                Text(JobStatusUtil.getDisplayName(this.job.status))
-                  .fontSize(14)
-                  .fontColor('#FFFFFF')
-                  .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                  .backgroundColor(JobStatusUtil.getColor(this.job.status))
-                  .borderRadius(16)
-                  .onClick(() => {
-                    this.showStatusPicker = true;
-                  })
-              }
-              .width('100%')
-              .margin({ top: 16 })
-
-              // 基本信息
-              Column({ space: 12 }) {
-                if (this.job.salary) {
-                  this.InfoRowText('💰', '薪资', this.job.salary)
-                }
-                if (this.job.location) {
-                  Row({ space: 12 }) {
-                    Text('📍')
-                      .fontSize(16)
-                    Text('地点')
-                      .fontSize(14)
-                      .fontColor('#666666')
-                      .width(60)
-                    Text(this.job.location)
-                      .fontSize(14)
-                      .fontColor('#0088FF')
-                      .layoutWeight(1)
-                      .decoration({ type: TextDecorationType.Underline })
-                      .onClick(() => {
-                        this.showMapSheet = true;
-                      })
-                  }
-                  .width('100%')
-                }
-                if (this.job.applicationDate) {
-                  this.InfoRowText('📅', '投递日期', this.formatDate(this.job.applicationDate))
-                }
-              }
-              .width('100%')
-              .margin({ top: 20 })
+            // 状态提示横幅
+            Row() {
+              Text('⊘')
+                .fontSize(16)
+                .fontColor('#FFFFFF')
+                .margin({ right: 8 })
+              Text(this.getStatusBannerText(this.job.status))
+                .fontSize(14)
+                .fontColor('#FFFFFF')
             }
             .width('100%')
-            .padding(20)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(16)
-            .margin({ bottom: 16 })
+            .padding({ left: 20, right: 20, top: 14, bottom: 14 })
+            .linearGradient({
+              angle: 90,
+              colors: [['#A855F7', 0], ['#6366F1', 1]]
+            })
+            .borderRadius(24)
+            .margin({ bottom: 20 })
+            .justifyContent(FlexAlign.Center)
+            .onClick(() => {
+              this.showStatusPicker = true;
+            })
 
-            // 面试记录
+            // 简历卡片
             Column() {
               Row() {
-                Text('面试记录')
-                  .fontSize(18)
+                Text('简历')
+                  .fontSize(17)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
                 Blank()
 
-                Button() {
-                  Row({ space: 4 }) {
-                    Text('+')
-                      .fontSize(14)
-                      .fontColor('#0088FF')
-                    Text('添加')
-                      .fontSize(14)
-                      .fontColor('#0088FF')
-                  }
-                }
-                .backgroundColor(Color.Transparent)
-                .onClick(() => {
-                  if (this.job) {
-                    router.pushUrl({
-                      url: 'pages/dashboard/AddInterviewPage',
-                      params: {
-                        jobId: this.job.id,
-                        companyName: this.job.companyName,
-                        position: this.job.position
-                      }
-                    });
-                  }
-                })
+                Text('更换')
+                  .fontSize(15)
+                  .fontColor('#007AFF')
               }
               .width('100%')
-              .margin({ bottom: 12 })
+              .margin({ bottom: 16 })
 
-              if (this.job.interviews.length === 0) {
+              Row() {
+                // 简历头像
                 Column() {
-                  Text('暂无面试记录')
-                    .fontSize(14)
-                    .fontColor('#999999')
+                  Text('📄')
+                    .fontSize(32)
                 }
-                .width('100%')
-                .height(80)
+                .width(56)
+                .height(56)
+                .backgroundColor('#F5F5F5')
+                .borderRadius(8)
                 .justifyContent(FlexAlign.Center)
-              } else {
-                ForEach(this.job.interviews, (interview: Interview) => {
-                  this.InterviewCard(interview)
-                }, (interview: Interview) => interview.id)
+                .margin({ right: 12 })
+
+                Column() {
+                  Text('StevYin')
+                    .fontSize(16)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+                  Text(`最后更新：${this.formatDateChinese(new Date())}`)
+                    .fontSize(13)
+                    .fontColor('#999999')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Text('预览')
+                  .fontSize(15)
+                  .fontColor('#007AFF')
               }
+              .width('100%')
             }
             .width('100%')
-            .padding(20)
+            .padding(16)
             .backgroundColor('#FFFFFF')
-            .borderRadius(16)
+            .borderRadius(12)
             .margin({ bottom: 16 })
 
             // 职位描述
-            if (this.job.description) {
-              Column() {
-                Text('职位描述')
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
+            Column() {
+              Text('职位描述')
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+                .margin({ bottom: 16 })
 
+              if (this.job.description) {
                 Text(this.job.description)
-                  .fontSize(14)
+                  .fontSize(15)
                   .fontColor('#333333')
-                  .lineHeight(22)
+                  .lineHeight(24)
+              } else {
+                Text('暂无职位描述')
+                  .fontSize(15)
+                  .fontColor('#999999')
               }
-              .width('100%')
-              .padding(20)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(16)
-              .margin({ bottom: 16 })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            // 联系人信息
-            if (this.job.contactPerson || this.job.contactEmail || this.job.contactPhone) {
-              Column() {
-                Text('联系人')
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
-
-                Column({ space: 8 }) {
-                  if (this.job.contactPerson) {
-                    this.InfoRowText('👤', '姓名', this.job.contactPerson)
-                  }
-                  if (this.job.contactEmail) {
-                    this.InfoRowText('✉️', '邮箱', this.job.contactEmail)
-                  }
-                  if (this.job.contactPhone) {
-                    this.InfoRowText('📞', '电话', this.job.contactPhone)
-                  }
-                }
-              }
-              .width('100%')
-              .padding(20)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(16)
-              .margin({ bottom: 16 })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            // 备注
-            if (this.job.notes) {
-              Column() {
-                Text('备注')
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
-
-                Text(this.job.notes)
-                  .fontSize(14)
-                  .fontColor('#333333')
-                  .lineHeight(22)
-              }
-              .width('100%')
-              .padding(20)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(16)
-              .margin({ bottom: 16 })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            // AI功能入口
-            if (this.job.description) {
-              Column() {
-                Text('AI 功能')
-                  .fontSize(18)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
-
-                Row({ space: 12 }) {
-                  Button() {
-                    Row({ space: 6 }) {
-                      Text('✨')
-                        .fontSize(16)
-                      Text('JD匹配分析')
-                        .fontSize(14)
-                        .fontColor('#FFFFFF')
-                    }
-                  }
-                  .layoutWeight(1)
-                  .height(44)
-                  .backgroundColor('#007AFF')
-                  .borderRadius(22)
-                  .onClick(() => {
-                    if (this.job) {
-                      router.pushUrl({
-                        url: 'pages/ai/JDMatchPage',
-                        params: {
-                          jobId: this.job.id,
-                          jobDescription: this.job.description
-                        }
-                      });
-                    }
-                  })
-
-                  Button() {
-                    Row({ space: 6 }) {
-                      Text('🤖')
-                        .fontSize(16)
-                      Text('AI对话')
-                        .fontSize(14)
-                        .fontColor('#007AFF')
-                    }
-                  }
-                  .layoutWeight(1)
-                  .height(44)
-                  .backgroundColor('#F0F8FF')
-                  .borderRadius(22)
-                  .onClick(() => {
-                    router.pushUrl({
-                      url: 'pages/ai/AIChatPage'
-                    });
-                  })
-                }
-              }
-              .width('100%')
-              .padding(20)
-              .backgroundColor('#FFFFFF')
-              .borderRadius(16)
-              .margin({ bottom: 16 })
-              .alignItems(HorizontalAlign.Start)
-            }
-
-            // 操作按钮
-            Row({ space: 12 }) {
-              Button('编辑')
-                .layoutWeight(1)
-                .height(50)
-                .fontSize(16)
-                .fontColor('#0088FF')
-                .backgroundColor('#F0F8FF')
-                .borderRadius(25)
-                .onClick(() => {
-                  if (this.job) {
-                    router.pushUrl({
-                      url: 'pages/dashboard/AddJobPage',
-                      params: {
-                        jobId: this.job.id,
-                        isEdit: true
-                      }
-                    });
-                  }
-                })
-
-              Button('删除')
-                .layoutWeight(1)
-                .height(50)
-                .fontSize(16)
-                .fontColor('#FF3B30')
-                .backgroundColor('#FFF0F0')
-                .borderRadius(25)
-                .onClick(() => {
-                  this.showDeleteDialog = true;
-                })
             }
             .width('100%')
-            .margin({ top: 8, bottom: 40 })
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 16 })
+            .alignItems(HorizontalAlign.Start)
+
+            // 职位链接
+            Column() {
+              Text('职位链接')
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+                .margin({ bottom: 12 })
+
+              if (this.job.jobUrl) {
+                Row() {
+                  Row() {
+                    Text('🔗')
+                      .fontSize(16)
+                  }
+                  .width(32)
+                  .height(32)
+                  .backgroundColor('#E8F4FD')
+                  .borderRadius(8)
+                  .justifyContent(FlexAlign.Center)
+                  .margin({ right: 12 })
+
+                  Text(this.job.jobUrl)
+                    .fontSize(14)
+                    .fontColor('#007AFF')
+                    .layoutWeight(1)
+                    .maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                  Text('↗')
+                    .fontSize(16)
+                    .fontColor('#007AFF')
+                    .margin({ left: 8 })
+                }
+                .width('100%')
+                .padding(12)
+                .backgroundColor('#F8FAFC')
+                .borderRadius(10)
+              } else {
+                Text('暂无链接')
+                  .fontSize(15)
+                  .fontColor('#999999')
+              }
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 16 })
+            .alignItems(HorizontalAlign.Start)
+
+            // 备注
+            Column() {
+              Text('备注')
+                .fontSize(17)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+                .margin({ bottom: 12 })
+
+              Text(this.job.notes ? this.job.notes : '无备注')
+                .fontSize(15)
+                .fontColor(this.job.notes ? '#333333' : '#999999')
+                .lineHeight(22)
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 40 })
+            .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 12 })
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F7F7F7')
+        .backgroundColor('#F5F5F5')
       } else {
         Column() {
           Text('职位不存在')
@@ -362,12 +225,28 @@ struct JobDetailPageEntry {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F7F7F7')
+        .backgroundColor('#F5F5F5')
       }
     }
     .title('职位详情')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
+    .menus([
+      {
+        value: '编辑',
+        action: () => {
+          if (this.job) {
+            router.pushUrl({
+              url: 'pages/dashboard/AddJobPage',
+              params: {
+                jobId: this.job.id,
+                isEdit: true
+              }
+            });
+          }
+        }
+      }
+    ])
     .bindSheet($$this.showStatusPicker, this.StatusPickerSheet(), {
       height: 300,
       showClose: true
@@ -380,6 +259,25 @@ struct JobDetailPageEntry {
       height: 280,
       showClose: true
     })
+  }
+
+  getStatusBannerText(status: JobStatus): string {
+    switch (status) {
+      case JobStatus.APPLIED:
+        return '已投递 · 等待回复';
+      case JobStatus.INTERVIEWING:
+        return '标记面试结果为已完成 · 等结果';
+      case JobStatus.OFFER:
+        return '已收到Offer · 待确认';
+      case JobStatus.REJECTED:
+        return '已被拒绝';
+      default:
+        return '点击更新状态';
+    }
+  }
+
+  formatDateChinese(date: Date): string {
+    return `${date.getFullYear()}年${(date.getMonth() + 1).toString().padStart(2, '0')}月${date.getDate().toString().padStart(2, '0')}日`;
   }
 
   @Builder
