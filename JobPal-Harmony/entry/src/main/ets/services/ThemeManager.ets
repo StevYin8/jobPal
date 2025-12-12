@@ -1,5 +1,6 @@
 import { preferences } from '@kit.ArkData';
-import { common } from '@kit.AbilityKit';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 
 // 主题模式枚举
 export enum ThemeMode {
@@ -18,6 +19,7 @@ export class ThemeManager {
 
   private _themeMode: ThemeMode = ThemeMode.SYSTEM;
   private _isDarkMode: boolean = false;
+  private _listeners: Array<(isDark: boolean) => void> = [];
 
   private constructor() {}
 
@@ -53,6 +55,7 @@ export class ThemeManager {
 
   // 更新暗黑模式状态
   private updateDarkMode(): void {
+    const previousDarkMode = this._isDarkMode;
     switch (this._themeMode) {
       case ThemeMode.LIGHT:
         this._isDarkMode = false;
@@ -61,10 +64,59 @@ export class ThemeManager {
         this._isDarkMode = true;
         break;
       case ThemeMode.SYSTEM:
-        // TODO: 获取系统主题设置
-        this._isDarkMode = false;
+        // 获取系统主题设置
+        this._isDarkMode = this.getSystemDarkMode();
         break;
     }
+    // 通知监听器
+    if (previousDarkMode !== this._isDarkMode) {
+      this.notifyListeners();
+    }
+  }
+
+  // 获取系统深色模式状态
+  private getSystemDarkMode(): boolean {
+    if (this.context) {
+      try {
+        const config = this.context.config;
+        return config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+      } catch (error) {
+        console.error('Get system dark mode error:', JSON.stringify(error));
+      }
+    }
+    return false;
+  }
+
+  // 应用主题到窗口
+  async applyThemeToWindow(): Promise<void> {
+    if (!this.context) return;
+    try {
+      // 主题切换通过状态管理实现，窗口级别的主题设置在部分API版本不支持
+      // 这里只更新内部状态，UI层通过监听器响应变化
+      this.notifyListeners();
+    } catch (error) {
+      console.error('Apply theme to window error:', JSON.stringify(error));
+    }
+  }
+
+  // 添加主题变化监听器
+  addListener(callback: (isDark: boolean) => void): void {
+    this._listeners.push(callback);
+  }
+
+  // 移除监听器
+  removeListener(callback: (isDark: boolean) => void): void {
+    const index = this._listeners.indexOf(callback);
+    if (index > -1) {
+      this._listeners.splice(index, 1);
+    }
+  }
+
+  // 通知所有监听器
+  private notifyListeners(): void {
+    this._listeners.forEach(listener => {
+      listener(this._isDarkMode);
+    });
   }
 
   // 获取当前主题模式
@@ -81,6 +133,7 @@ export class ThemeManager {
   async setThemeMode(mode: ThemeMode): Promise<void> {
     this._themeMode = mode;
     this.updateDarkMode();
+    await this.applyThemeToWindow();
 
     if (this.themePreferences) {
       await this.themePreferences.put(this.THEME_MODE_KEY, mode);

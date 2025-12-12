@@ -137,8 +137,7 @@ struct SavedJobsPageEntry {
       .width(40)
       .height(40)
       .justifyContent(FlexAlign.Center)
-      .onClick((event) => {
-        event.stopPropagation();
+      .onClick(() => {
         this.toggleFavorite(job.id);
       })
     }

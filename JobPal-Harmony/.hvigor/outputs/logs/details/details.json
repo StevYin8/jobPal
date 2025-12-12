@@ -3,14 +3,12 @@
     "MODULES": [
       {
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
-        "API_TYPE": "stageMode",
-        "INCREMENTAL_TASKS": {
-          "COMPILE_ARKTS": true
-        }
+        "API_TYPE": "stageMode"
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "release"
+    "BUILD_MODE": "release",
+    "USE_NORMALIZED_OHMURL": true
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
@@ -18,30 +16,28 @@
     "IS_PARALLEL": true,
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
-      "APP": {
-        "PreBuildApp": 420542,
-        "DuplicateDependencyCheck": 175417,
-        "PackageApp": 265583000,
-        "SignApp": 955667,
-        "assembleApp": 147375
-      },
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 1715208,
-        "ConfigureCmake": 220792,
-        "PreCheckSyscap": 181083,
-        "ProcessIntegratedHsp": 655459,
-        "BuildNativeWithCmake": 219917,
-        "SyscapTransform": 20305875,
-        "ProcessStartupConfig": 1328458,
-        "BuildNativeWithNinja": 387625,
-        "BuildJS": 723167,
-        "CompileArkTS": 7314327000,
-        "ProcessCompiledResources": 485166,
-        "PackageHap": 305563500,
-        "PackingCheck": 3862875,
-        "SignHap": 981250,
-        "CollectDebugSymbol": 2280250,
-        "assembleHap": 120584
+        "init": 209500,
+        "CreateModuleInfo": 145334,
+        "ConfigureCmake": 107208,
+        "PreCheckSyscap": 99333,
+        "ProcessIntegratedHsp": 291042,
+        "BuildNativeWithCmake": 113875,
+        "SyscapTransform": 536833,
+        "ProcessStartupConfig": 648125,
+        "BuildNativeWithNinja": 202958,
+        "BuildJS": 470583,
+        "ProcessCompiledResources": 167291,
+        "PackingCheck": 1441292,
+        "SignHap": 340417,
+        "assembleHap": 110834
+      },
+      "APP": {
+        "init": 123125,
+        "PreBuildApp": 133292,
+        "DuplicateDependencyCheck": 91125,
+        "SignApp": 458833,
+        "assembleApp": 74042
       }
     },
     "APIS": [
@@ -62,11 +58,10 @@
       "getProductName",
       "nodesEvaluated",
       "getParameter",
-      "getCommandEntryTask",
-      "getStartParams"
+      "getCommandEntryTask"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 8133441875,
-    "BUILD_ID": "202512121025357280"
+    "TOTAL_TIME": 160834167,
+    "BUILD_ID": "202512121336552740"
   }
 }

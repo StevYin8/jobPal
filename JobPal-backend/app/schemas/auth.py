@@ -1,0 +1,63 @@
+"""
+Authentication schemas.
+"""
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
+
+
+class SendSmsCodeRequest(BaseModel):
+    """Request to send SMS verification code."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+
+
+class SendSmsCodeResponse(BaseModel):
+    """Response after sending SMS code."""
+    success: bool
+    message: str
+    expires_in: int = Field(default=300, description="验证码有效期（秒）")
+
+
+class VerifySmsCodeRequest(BaseModel):
+    """Request to verify SMS code and login."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")
+    anonymous_id: Optional[str] = Field(None, description="设备匿名ID，用于关联已有数据")
+
+
+class LoginResponse(BaseModel):
+    """Response after successful login."""
+    success: bool
+    message: str
+    user_id: int
+    anonymous_id: str
+    phone: str
+    nickname: Optional[str] = None
+    is_pro: bool = False
+    token: str = Field(..., description="JWT access token")
+
+
+class UserProfileResponse(BaseModel):
+    """User profile response."""
+    user_id: int
+    anonymous_id: str
+    phone: Optional[str] = None
+    phone_verified: bool = False
+    nickname: Optional[str] = None
+    avatar_url: Optional[str] = None
+    is_pro: bool = False
+    pro_type: Optional[str] = None
+    pro_expire_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class UpdateProfileRequest(BaseModel):
+    """Request to update user profile."""
+    nickname: Optional[str] = Field(None, max_length=64, description="昵称")
+    avatar_url: Optional[str] = Field(None, max_length=512, description="头像URL")
+
+
+class BindPhoneRequest(BaseModel):
+    """Request to bind phone number."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")

@@ -73,7 +73,9 @@ struct ProfilePageEntry {
           ])
 
           this.MenuSectionText('设置', [
+            { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
             { title: '外观设置', iconText: '🎨', page: 'pages/profile/SettingsPage' },
+            { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
             { title: '隐私设置', iconText: '🔐', page: 'pages/profile/PrivacySettingsPage' }
           ])
