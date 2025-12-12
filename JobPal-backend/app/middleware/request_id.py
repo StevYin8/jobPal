@@ -1,8 +1,12 @@
 """
 Request ID Middleware
 
-为每个请求生成唯一的 request_id，并注入到上下文和响应头中。
-支持从请求头 X-Request-ID 读取（用于分布式追踪）。
+为每个请求生成唯一的 request_id 和 trace_id，并注入到上下文和响应头中。
+
+支持的请求头：
+- X-Request-ID: 短请求ID（用于日志显示）
+- X-Trace-ID: 分布式追踪ID（用于跨服务追踪）
+- X-Device-ID: 设备标识
 """
 import time
 import uuid
@@ -11,10 +15,18 @@ from starlette.requests import Request
 from starlette.responses import Response
 from loguru import logger
 
-from app.utils.request_context import set_request_id, clear_request_id, get_request_id
+from app.utils.request_context import (
+    init_context, 
+    clear_context, 
+    get_request_id, 
+    get_trace_id,
+    get_context
+)
 
 # 请求头名称
 REQUEST_ID_HEADER = "X-Request-ID"
+TRACE_ID_HEADER = "X-Trace-ID"
+DEVICE_ID_HEADER = "X-Device-ID"
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -22,59 +34,68 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     Request ID 中间件
     
     功能：
-    - 从请求头读取或自动生成 request_id
-    - 将 request_id 注入到上下文变量中
-    - 将 request_id 添加到响应头
-    - 记录请求开始和结束日志
+    - 从请求头读取或自动生成 request_id 和 trace_id
+    - 将请求上下文注入到 contextvars
+    - 将追踪ID添加到响应头
+    - 记录请求开始、完成和错误日志
     """
     
     async def dispatch(self, request: Request, call_next) -> Response:
-        # 优先使用客户端传递的 request_id（用于分布式追踪）
+        # 从请求头读取追踪信息
         request_id = request.headers.get(REQUEST_ID_HEADER)
+        trace_id = request.headers.get(TRACE_ID_HEADER)
+        device_id = request.headers.get(DEVICE_ID_HEADER)
+        
+        # 自动生成缺失的ID
         if not request_id:
-            request_id = str(uuid.uuid4())[:8]  # 生成短 UUID
+            request_id = str(uuid.uuid4())[:8]
+        if not trace_id:
+            trace_id = str(uuid.uuid4())
         
-        # 设置到上下文
-        set_request_id(request_id)
-        
-        # 记录请求开始
-        start_time = time.time()
         method = request.method
         path = request.url.path
         
-        logger.info(f"Request started: {method} {path}")
+        # 初始化请求上下文
+        init_context(
+            request_id=request_id,
+            trace_id=trace_id,
+            device_id=device_id,
+            endpoint=path,
+            method=method,
+        )
+        
+        start_time = time.time()
+        
+        # 记录请求开始（包含更多上下文）
+        logger.info(
+            f">>> {method} {path}",
+            trace_id=trace_id,
+            device_id=device_id,
+        )
         
         try:
-            # 处理请求
             response = await call_next(request)
             
-            # 计算耗时
             duration_ms = (time.time() - start_time) * 1000
             
             # 记录请求完成
             logger.info(
-                f"Request completed: {method} {path} | "
-                f"status={response.status_code} | "
-                f"duration={duration_ms:.2f}ms"
+                f"<<< {method} {path} | status={response.status_code} | {duration_ms:.1f}ms"
             )
             
-            # 添加 request_id 到响应头
+            # 添加追踪ID到响应头
             response.headers[REQUEST_ID_HEADER] = request_id
+            response.headers[TRACE_ID_HEADER] = trace_id
             
             return response
             
         except Exception as e:
-            # 计算耗时
             duration_ms = (time.time() - start_time) * 1000
             
-            # 记录请求错误
             logger.error(
-                f"Request failed: {method} {path} | "
-                f"error={str(e)} | "
-                f"duration={duration_ms:.2f}ms"
+                f"!!! {method} {path} | error={type(e).__name__}: {str(e)[:100]} | {duration_ms:.1f}ms"
             )
             raise
             
         finally:
-            # 清理上下文
-            clear_request_id()
+            clear_context()

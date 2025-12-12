@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     # JWT Secret
     secret_key: str = ""
     
+    # 阿里云SMS配置
+    aliyun_access_key_id: str = ""
+    aliyun_access_key_secret: str = ""
+    aliyun_sms_sign_name: str = "速通互联验证码"
+    aliyun_sms_template_code: str = "100001"
+    
     # OpenObserve (optional)
     openobserve_url: str = ""
     openobserve_org: str = "default"

@@ -110,10 +110,10 @@ class SmsService:
         - ALIYUN_SMS_SIGN_NAME: 签名名称（使用官方赠送签名，如"阿里云短信测试"）
         - ALIYUN_SMS_TEMPLATE_CODE: 模板CODE（使用官方赠送模板，如"SMS_154950909"）
         """
-        access_key_id = os.environ.get("ALIYUN_ACCESS_KEY_ID")
-        access_key_secret = os.environ.get("ALIYUN_ACCESS_KEY_SECRET")
-        sign_name = os.environ.get("ALIYUN_SMS_SIGN_NAME", "阿里云短信测试")
-        template_code = os.environ.get("ALIYUN_SMS_TEMPLATE_CODE", "SMS_154950909")
+        access_key_id = settings.aliyun_access_key_id
+        access_key_secret = settings.aliyun_access_key_secret
+        sign_name = settings.aliyun_sms_sign_name
+        template_code = settings.aliyun_sms_template_code
         
         if not access_key_id or not access_key_secret:
             logger.error("阿里云AccessKey未配置")

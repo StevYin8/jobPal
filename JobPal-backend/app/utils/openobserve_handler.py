@@ -92,6 +92,7 @@ class OpenObserveHandler:
     def write(self, message):
         """Handle a log message from loguru."""
         record = message.record
+        extra = record["extra"]
         
         log_entry = {
             "_timestamp": int(datetime.now().timestamp() * 1000000),  # microseconds
@@ -103,12 +104,18 @@ class OpenObserveHandler:
             "file": record["file"].name if record["file"] else "",
             "process": record["process"].name if record["process"] else "",
             "thread": record["thread"].name if record["thread"] else "",
-            "request_id": record["extra"].get("request_id", "-"),
+            # 追踪字段
+            "request_id": extra.get("request_id", "-"),
+            "trace_id": extra.get("trace_id", "-"),
+            "user_id": extra.get("user_id", "-"),
+            "endpoint": extra.get("endpoint", "-"),
+            "device_id": extra.get("device_id", "-"),
         }
         
         # Add exception info if present
         if record["exception"]:
             log_entry["exception"] = str(record["exception"])
+            log_entry["exception_type"] = record["exception"].type.__name__ if record["exception"].type else ""
         
         self._queue.put(log_entry)
     
