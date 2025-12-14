@@ -1,5 +1,5 @@
 import { router } from '@kit.ArkUI';
-import { Interview, InterviewStatus, InterviewStatusUtil, InterviewResult, InterviewResultUtil, InterviewTypeUtil, InterviewType } from '../../models/Job';
+import { Interview, InterviewStatus, InterviewStatusUtil, InterviewResult, InterviewResultUtil, InterviewTypeUtil, InterviewType, JobStatus } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 interface RouterParams {
@@ -17,6 +17,8 @@ struct InterviewDetailPageEntry {
   @State showDeleteDialog: boolean = false;
   @State showFeedbackSheet: boolean = false;
   @State feedbackText: string = '';
+  @State showResultConfirmDialog: boolean = false;
+  @State pendingResult: InterviewResult = InterviewResult.NONE;
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -199,12 +201,115 @@ struct InterviewDetailPageEntry {
             .padding(16)
             .backgroundColor('#FFFFFF')
             .borderRadius(12)
-            .margin({ bottom: 40 })
+            .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
             .onClick(() => {
               this.feedbackText = this.interview?.feedback || '';
               this.showFeedbackSheet = true;
             })
+
+            // 面试结果操作按钮 - 仅在面试已完成但无结果时显示
+            if (this.interview.status === InterviewStatus.COMPLETED && this.interview.result === InterviewResult.NONE) {
+              Column() {
+                Text('设置面试结果')
+                  .fontSize(13)
+                  .fontColor('#999999')
+                  .margin({ bottom: 12 })
+
+                Row({ space: 12 }) {
+                  // 通过按钮
+                  Button('✓ 通过')
+                    .layoutWeight(1)
+                    .height(44)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .backgroundColor('#34C759')
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.pendingResult = InterviewResult.SUCCESS;
+                      this.showResultConfirmDialog = true;
+                    })
+
+                  // 未通过按钮
+                  Button('✗ 未通过')
+                    .layoutWeight(1)
+                    .height(44)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .backgroundColor('#FF3B30')
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.pendingResult = InterviewResult.FAILURE;
+                      this.showResultConfirmDialog = true;
+                    })
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            // 已有结果时显示结果卡片，可点击撤回
+            if (this.interview.result !== InterviewResult.NONE) {
+              Column() {
+                Row() {
+                  Text('面试结果')
+                    .fontSize(17)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+
+                  Blank()
+
+                  Text('撤回')
+                    .fontSize(14)
+                    .fontColor('#007AFF')
+                    .onClick(() => {
+                      this.withdrawResult();
+                    })
+                }
+                .width('100%')
+                .margin({ bottom: 12 })
+
+                Row({ space: 8 }) {
+                  Text(this.interview.result === InterviewResult.SUCCESS ? '✓' : '✗')
+                    .fontSize(16)
+                    .fontColor(this.interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+
+                  Text(InterviewResultUtil.getDisplayName(this.interview.result))
+                    .fontSize(16)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+                }
+                .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+                .backgroundColor(this.interview.result === InterviewResult.SUCCESS ? 'rgba(52, 199, 89, 0.1)' : 'rgba(255, 59, 48, 0.1)')
+                .borderRadius(8)
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            // 删除面试按钮
+            Button('删除面试')
+              .width('100%')
+              .height(50)
+              .fontSize(16)
+              .fontColor('#FF3B30')
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 40 })
+              .onClick(() => {
+                this.showDeleteDialog = true;
+              })
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 12 })
@@ -249,6 +354,10 @@ struct InterviewDetailPageEntry {
     })
     .bindSheet($$this.showFeedbackSheet, this.FeedbackSheet(), {
       height: 350,
+      showClose: true
+    })
+    .bindSheet($$this.showResultConfirmDialog, this.ResultConfirmSheet(), {
+      height: 220,
       showClose: true
     })
   }
@@ -509,5 +618,84 @@ struct InterviewDetailPageEntry {
     const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const weekDay = weekDays[date.getDay()];
     return `${year}-${month}-${day} ${weekDay}`;
+  }
+
+  @Builder
+  ResultConfirmSheet() {
+    Column() {
+      Text('确认面试结果')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 16 })
+
+      Text(`确定将面试结果设置为「${this.pendingResult === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`)
+        .fontSize(15)
+        .fontColor('#666666')
+        .margin({ bottom: 24 })
+
+      Row({ space: 16 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor('#F0F0F0')
+          .borderRadius(22)
+          .onClick(() => {
+            this.showResultConfirmDialog = false;
+          })
+
+        Button('确定')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor(this.pendingResult === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+          .borderRadius(22)
+          .onClick(() => {
+            this.setInterviewResult(this.pendingResult);
+            this.showResultConfirmDialog = false;
+          })
+      }
+      .width('90%')
+    }
+    .width('100%')
+  }
+
+  async setInterviewResult(result: InterviewResult): Promise<void> {
+    if (this.interview) {
+      this.interview.result = result;
+      this.interview.status = InterviewStatus.COMPLETED;
+      await dataManager.updateInterview(this.jobId, this.interview);
+
+      // 如果面试失败，自动更新职位状态为rejected
+      if (result === InterviewResult.FAILURE) {
+        const job = dataManager.getJobById(this.jobId);
+        if (job) {
+          job.status = JobStatus.REJECTED;
+          job.statusUpdatedAt = new Date();
+          await dataManager.updateJob(job);
+        }
+      }
+    }
+  }
+
+  async withdrawResult(): Promise<void> {
+    if (this.interview) {
+      const previousResult = this.interview.result;
+      this.interview.result = InterviewResult.NONE;
+      await dataManager.updateInterview(this.jobId, this.interview);
+
+      // 如果之前是失败状态，恢复职位状态为面试中
+      if (previousResult === InterviewResult.FAILURE) {
+        const job = dataManager.getJobById(this.jobId);
+        if (job && job.status === JobStatus.REJECTED) {
+          job.status = JobStatus.INTERVIEWING;
+          job.statusUpdatedAt = new Date();
+          await dataManager.updateJob(job);
+        }
+      }
+    }
   }
 }

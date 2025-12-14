@@ -1,5 +1,5 @@
 import { router } from '@kit.ArkUI';
-import { Job, JobStatus, JobStatusUtil, Interview, InterviewTypeUtil, InterviewStatusUtil } from '../../models/Job';
+import { Job, JobStatus, JobStatusUtil, Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewStatus, InterviewResult, InterviewResultUtil } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 interface RouterParams {
@@ -13,6 +13,8 @@ struct JobDetailPageEntry {
   @State showStatusPicker: boolean = false;
   @State showDeleteDialog: boolean = false;
   @State showMapSheet: boolean = false;
+  @State showResultConfirmDialog: boolean = false;
+  @State pendingResult: InterviewResult = InterviewResult.NONE;
 
   @State jobId: string = '';
 
@@ -66,16 +68,28 @@ struct JobDetailPageEntry {
               .margin({ left: 16 })
               .layoutWeight(1)
 
-              // AI分析按钮
+              // AI分析按钮 - 简历匹配分析
               Column() {
                 Text('✨')
                   .fontSize(20)
               }
               .width(44)
               .height(44)
-              .backgroundColor('#FF69B4')
+              .linearGradient({
+                direction: GradientDirection.RightBottom,
+                colors: [['#A78BFA', 0], ['#EC4899', 1]]
+              })
               .borderRadius(12)
               .justifyContent(FlexAlign.Center)
+              .onClick(() => {
+                router.pushUrl({
+                  url: 'pages/ai/JDMatchPage',
+                  params: {
+                    jobId: this.job?.id,
+                    jobDescription: this.job?.jobDescription || ''
+                  }
+                });
+              })
             }
             .width('100%')
             .padding(16)
@@ -176,7 +190,11 @@ struct JobDetailPageEntry {
                   .onClick(() => {
                     router.pushUrl({
                       url: 'pages/dashboard/AddInterviewPage',
-                      params: { jobId: this.job?.id }
+                      params: {
+                        jobId: this.job?.id,
+                        companyName: this.job?.companyName,
+                        position: this.job?.position
+                      }
                     });
                   })
               }
@@ -209,6 +227,69 @@ struct JobDetailPageEntry {
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
+
+            // 标记面试完成按钮 - 仅在有未完成面试时显示
+            if (this.hasScheduledInterviews()) {
+              Button('✓ 标记面试已完成')
+                .width('100%')
+                .height(48)
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#A78BFA')
+                .borderRadius(10)
+                .margin({ bottom: 16 })
+                .onClick(() => {
+                  this.markLatestInterviewAsCompleted();
+                })
+            }
+
+            // 面试结果按钮 - 仅在有等待结果的面试时显示
+            if (this.hasCompletedInterviewsAwaitingResult()) {
+              Column() {
+                Text('设置面试结果')
+                  .fontSize(13)
+                  .fontColor('#999999')
+                  .margin({ bottom: 12 })
+
+                Row({ space: 12 }) {
+                  // 通过按钮
+                  Button('✓ 通过')
+                    .layoutWeight(1)
+                    .height(44)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .backgroundColor('#34C759')
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.pendingResult = InterviewResult.SUCCESS;
+                      this.showResultConfirmDialog = true;
+                    })
+
+                  // 未通过按钮
+                  Button('✗ 未通过')
+                    .layoutWeight(1)
+                    .height(44)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                    .backgroundColor('#FF3B30')
+                    .borderRadius(10)
+                    .onClick(() => {
+                      this.pendingResult = InterviewResult.FAILURE;
+                      this.showResultConfirmDialog = true;
+                    })
+                }
+                .width('100%')
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
 
             // 简历卡片 - iOS风格
             Column() {
@@ -428,6 +509,10 @@ struct JobDetailPageEntry {
       height: 280,
       showClose: true
     })
+    .bindSheet($$this.showResultConfirmDialog, this.ResultConfirmSheet(), {
+      height: 220,
+      showClose: true
+    })
   }
 
   getStatusBannerText(status: JobStatus): string {
@@ -496,6 +581,26 @@ struct JobDetailPageEntry {
     }
   }
 
+  getInterviewStatusColor(status: InterviewStatus): string {
+    switch (status) {
+      case InterviewStatus.SCHEDULED: return '#007AFF';
+      case InterviewStatus.COMPLETED: return '#34C759';
+      case InterviewStatus.CANCELED: return '#FF3B30';
+      case InterviewStatus.RESCHEDULED: return '#FF9500';
+      default: return '#8E8E93';
+    }
+  }
+
+  getInterviewStatusBgColor(status: InterviewStatus): string {
+    switch (status) {
+      case InterviewStatus.SCHEDULED: return 'rgba(0, 122, 255, 0.1)';
+      case InterviewStatus.COMPLETED: return 'rgba(52, 199, 89, 0.1)';
+      case InterviewStatus.CANCELED: return 'rgba(255, 59, 48, 0.1)';
+      case InterviewStatus.RESCHEDULED: return 'rgba(255, 149, 0, 0.1)';
+      default: return 'rgba(142, 142, 147, 0.1)';
+    }
+  }
+
   @Builder
   InfoRowText(iconText: string, label: string, value: string) {
     Row({ space: 12 }) {
@@ -540,23 +645,49 @@ struct JobDetailPageEntry {
             .fontSize(12)
             .fontColor('#999999')
             .margin({ top: 4 })
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text(InterviewStatusUtil.getDisplayName(interview.status))
-        .fontSize(12)
-        .fontColor('#666666')
+      // 优先显示面试结果，否则显示面试状态
+      if (interview.result !== InterviewResult.NONE) {
+        Row({ space: 4 }) {
+          Text(interview.result === InterviewResult.SUCCESS ? '✓' : '✗')
+            .fontSize(12)
+            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+          Text(InterviewResultUtil.getDisplayName(interview.result))
+            .fontSize(12)
+            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+        }
         .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .backgroundColor('#F0F0F0')
+        .backgroundColor(interview.result === InterviewResult.SUCCESS ? 'rgba(52, 199, 89, 0.1)' : 'rgba(255, 59, 48, 0.1)')
         .borderRadius(10)
+      } else {
+        Text(InterviewStatusUtil.getDisplayName(interview.status))
+          .fontSize(12)
+          .fontColor(this.getInterviewStatusColor(interview.status))
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+          .backgroundColor(this.getInterviewStatusBgColor(interview.status))
+          .borderRadius(10)
+      }
     }
     .width('100%')
     .padding(12)
     .backgroundColor('#F8F8F8')
     .borderRadius(10)
     .margin({ bottom: 8 })
+    .onClick(() => {
+      router.pushUrl({
+        url: 'pages/calendar/InterviewDetailPage',
+        params: {
+          interviewId: interview.id,
+          jobId: this.jobId
+        }
+      });
+    })
   }
 
   @Builder
@@ -712,5 +843,108 @@ struct JobDetailPageEntry {
 
   formatDate(date: Date): string {
     return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
+  }
+
+  // 检查是否有未完成的面试（已安排或已改期）
+  hasScheduledInterviews(): boolean {
+    if (!this.job) return false;
+    return this.job.interviews.some(i =>
+      i.status === InterviewStatus.SCHEDULED || i.status === InterviewStatus.RESCHEDULED
+    );
+  }
+
+  // 检查是否有等结果状态的面试（已完成但没有结果）
+  hasCompletedInterviewsAwaitingResult(): boolean {
+    if (!this.job) return false;
+    return this.job.interviews.some(i =>
+      i.status === InterviewStatus.COMPLETED && i.result === InterviewResult.NONE
+    );
+  }
+
+  // 标记最新的未完成面试为已完成
+  async markLatestInterviewAsCompleted(): Promise<void> {
+    if (!this.job) return;
+
+    // 找到最新的未完成面试
+    const scheduledInterviews = this.job.interviews
+      .filter(i => i.status === InterviewStatus.SCHEDULED || i.status === InterviewStatus.RESCHEDULED)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+
+    if (scheduledInterviews.length > 0) {
+      const latestInterview = scheduledInterviews[0];
+      latestInterview.status = InterviewStatus.COMPLETED;
+      await dataManager.updateInterview(this.job.id, latestInterview);
+      // 刷新数据
+      this.job = dataManager.getJobById(this.jobId) ?? null;
+    }
+  }
+
+  // 设置面试结果
+  async setInterviewResult(result: InterviewResult): Promise<void> {
+    if (!this.job) return;
+
+    // 找到最新的等结果面试
+    const completedInterviews = this.job.interviews
+      .filter(i => i.status === InterviewStatus.COMPLETED && i.result === InterviewResult.NONE)
+      .sort((a, b) => b.date.getTime() - a.date.getTime());
+
+    if (completedInterviews.length > 0) {
+      const latestInterview = completedInterviews[0];
+      latestInterview.result = result;
+      await dataManager.updateInterview(this.job.id, latestInterview);
+
+      // 如果面试失败，自动更新职位状态为rejected
+      if (result === InterviewResult.FAILURE) {
+        this.job.status = JobStatus.REJECTED;
+        this.job.statusUpdatedAt = new Date();
+        await dataManager.updateJob(this.job);
+      }
+
+      // 刷新数据
+      this.job = dataManager.getJobById(this.jobId) ?? null;
+    }
+  }
+
+  @Builder
+  ResultConfirmSheet() {
+    Column() {
+      Text('确认面试结果')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 16 })
+
+      Text(`确定将面试结果设置为「${this.pendingResult === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`)
+        .fontSize(15)
+        .fontColor('#666666')
+        .margin({ bottom: 24 })
+
+      Row({ space: 16 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor('#F0F0F0')
+          .borderRadius(22)
+          .onClick(() => {
+            this.showResultConfirmDialog = false;
+          })
+
+        Button('确定')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor(this.pendingResult === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+          .borderRadius(22)
+          .onClick(() => {
+            this.setInterviewResult(this.pendingResult);
+            this.showResultConfirmDialog = false;
+          })
+      }
+      .width('90%')
+    }
+    .width('100%')
   }
 }

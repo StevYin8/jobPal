@@ -1,5 +1,5 @@
 import { router } from '@kit.ArkUI';
-import { Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewResultUtil } from '../../models/Job';
+import { Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewResultUtil, InterviewStatus, InterviewResult, Job } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
@@ -11,6 +11,8 @@ struct CalendarPageEntry {
   @State todayInterviews: Interview[] = [];
   @State upcomingInterviews: Interview[] = [];
   @State calendarDays: CalendarDay[] = [];
+  @State showJobPicker: boolean = false;
+  @State jobs: Job[] = [];
 
   aboutToAppear(): void {
     this.loadInterviews();
@@ -26,6 +28,7 @@ struct CalendarPageEntry {
     this.interviews = dataManager.getAllInterviews();
     this.todayInterviews = dataManager.getTodayInterviews();
     this.upcomingInterviews = dataManager.getUpcomingInterviews();
+    this.jobs = dataManager.getJobs().filter(j => !j.isArchived);
   }
 
   buildCalendarDays(): void {
@@ -242,18 +245,139 @@ struct CalendarPageEntry {
       .width('100%')
       .height('100%')
       .backgroundColor('#F7F7F7')
+
+      // 浮动添加按钮
+      Button() {
+        Text('+')
+          .fontSize(28)
+          .fontColor('#FFFFFF')
+          .fontWeight(FontWeight.Medium)
+      }
+      .width(56)
+      .height(56)
+      .backgroundColor('#0088FF')
+      .borderRadius(28)
+      .shadow({
+        radius: 8,
+        color: 'rgba(0, 136, 255, 0.3)',
+        offsetX: 0,
+        offsetY: 4
+      })
+      .position({ x: '100%', y: '100%' })
+      .translate({ x: -76, y: -140 })
+      .onClick(() => {
+        this.showJobPicker = true;
+      })
     }
     .title('日历')
     .titleMode(NavigationTitleMode.Full)
-    .menus([
-      {
-        value: '',
-        icon: '',
-        action: () => {
-          router.pushUrl({ url: 'pages/dashboard/AddInterviewPage' });
+    .bindSheet($$this.showJobPicker, this.JobPickerSheet(), {
+      height: SheetSize.MEDIUM,
+      showClose: true,
+      title: { title: '选择职位添加面试' }
+    })
+  }
+
+  @Builder
+  JobPickerSheet() {
+    Column() {
+      if (this.jobs.length === 0) {
+        Column() {
+          Text('📋')
+            .fontSize(48)
+            .margin({ bottom: 16 })
+
+          Text('暂无职位')
+            .fontSize(18)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#000000')
+            .margin({ bottom: 8 })
+
+          Text('请先在首页添加职位，再来添加面试')
+            .fontSize(14)
+            .fontColor('#999999')
+            .textAlign(TextAlign.Center)
+
+          Button('去添加职位')
+            .width(160)
+            .height(44)
+            .fontSize(16)
+            .fontColor('#FFFFFF')
+            .backgroundColor('#0088FF')
+            .borderRadius(22)
+            .margin({ top: 24 })
+            .onClick(() => {
+              this.showJobPicker = false;
+              router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
+            })
         }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .padding(40)
+      } else {
+        List({ space: 8 }) {
+          ForEach(this.jobs, (job: Job) => {
+            ListItem() {
+              this.JobPickerItem(job)
+            }
+          }, (job: Job) => job.id)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16, top: 12, bottom: 20 })
       }
-    ])
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  JobPickerItem(job: Job) {
+    Row() {
+      // 公司首字母头像
+      Column() {
+        Text(job.companyName.charAt(0).toUpperCase())
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#FFFFFF')
+      }
+      .width(44)
+      .height(44)
+      .backgroundColor('#0088FF')
+      .borderRadius(22)
+      .justifyContent(FlexAlign.Center)
+      .margin({ right: 12 })
+
+      // 职位信息
+      Column() {
+        Text(job.companyName)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#000000')
+
+        Text(job.position)
+          .fontSize(14)
+          .fontColor('#666666')
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Text('>')
+        .fontSize(16)
+        .fontColor('#CCCCCC')
+    }
+    .width('100%')
+    .padding(12)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12)
+    .onClick(() => {
+      this.showJobPicker = false;
+      router.pushUrl({
+        url: 'pages/dashboard/AddInterviewPage',
+        params: { jobId: job.id }
+      });
+    })
   }
 
 
@@ -352,12 +476,27 @@ struct CalendarPageEntry {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text(InterviewStatusUtil.getDisplayName(interview.status))
-        .fontSize(11)
-        .fontColor('#666666')
+      // 优先显示面试结果，否则显示面试状态
+      if (interview.result !== InterviewResult.NONE) {
+        Row({ space: 4 }) {
+          Text(interview.result === InterviewResult.SUCCESS ? '✓' : '✗')
+            .fontSize(11)
+            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+          Text(InterviewResultUtil.getDisplayName(interview.result))
+            .fontSize(11)
+            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
+        }
         .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .backgroundColor('#F0F0F0')
+        .backgroundColor(interview.result === InterviewResult.SUCCESS ? 'rgba(52, 199, 89, 0.1)' : 'rgba(255, 59, 48, 0.1)')
         .borderRadius(10)
+      } else {
+        Text(InterviewStatusUtil.getDisplayName(interview.status))
+          .fontSize(11)
+          .fontColor(this.getInterviewStatusColor(interview.status))
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+          .backgroundColor(this.getInterviewStatusBgColor(interview.status))
+          .borderRadius(10)
+      }
     }
     .width('100%')
     .padding(12)
@@ -372,6 +511,26 @@ struct CalendarPageEntry {
         }
       });
     })
+  }
+
+  getInterviewStatusColor(status: InterviewStatus): string {
+    switch (status) {
+      case InterviewStatus.SCHEDULED: return '#007AFF';
+      case InterviewStatus.COMPLETED: return '#34C759';
+      case InterviewStatus.CANCELED: return '#FF3B30';
+      case InterviewStatus.RESCHEDULED: return '#FF9500';
+      default: return '#8E8E93';
+    }
+  }
+
+  getInterviewStatusBgColor(status: InterviewStatus): string {
+    switch (status) {
+      case InterviewStatus.SCHEDULED: return 'rgba(0, 122, 255, 0.1)';
+      case InterviewStatus.COMPLETED: return 'rgba(52, 199, 89, 0.1)';
+      case InterviewStatus.CANCELED: return 'rgba(255, 59, 48, 0.1)';
+      case InterviewStatus.RESCHEDULED: return 'rgba(255, 149, 0, 0.1)';
+      default: return 'rgba(142, 142, 147, 0.1)';
+    }
   }
 }
 
