@@ -1,5 +1,5 @@
 import { http } from '@kit.NetworkKit';
-import { ChatRequest, ChatHistoryItem, AIUsageInfo, AIPersonaType, AIPersonaTypeUtil } from '../models/ChatMessage';
+import { ChatHistoryItem, AIUsageInfo, AIPersonaType, AIPersonaTypeUtil } from '../models/ChatMessage';
 import { dataManager } from './DataManager';
 
 // API配置 - 与iOS版本保持一致
@@ -29,16 +29,19 @@ export class AIService {
     onStream?: (chunk: string) => void
   ): Promise<string> {
     const persona = dataManager.selectedPersona;
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
-    const request: ChatRequest = {
-      userId: userId,
-      isPro: dataManager.isPro,
-      sceneType: sceneType,
+    // 构建请求体，使用 snake_case 与后端匹配
+    const requestBody: Record<string, Object> = {
+      user_id: userId,
+      is_pro: dataManager.isPro,
+      scene_type: sceneType,
       message: message,
-      history: history,
+      history: history.map((h: ChatHistoryItem): Record<string, string> => {
+        return { role: h.role, content: h.content };
+      }),
       persona: persona,
-      personaPrompt: AIPersonaTypeUtil.getSystemPrompt(persona)
+      persona_prompt: AIPersonaTypeUtil.getSystemPrompt(persona)
     };
 
     try {
@@ -49,9 +52,10 @@ export class AIService {
           method: http.RequestMethod.POST,
           header: {
             'Content-Type': 'application/json',
-            'Accept': 'text/event-stream'
+            'Accept': 'text/event-stream',
+            'X-User-Id': userId
           },
-          extraData: JSON.stringify(request),
+          extraData: JSON.stringify(requestBody),
           expectDataType: http.HttpDataType.STRING
         }
       );
@@ -75,13 +79,25 @@ export class AIService {
     const lines = data.split('\n');
 
     for (const line of lines) {
+      // 处理 SSE 格式: "data: {...}" 或 "data: [DONE]"
       if (line.startsWith('data: ')) {
-        const jsonStr = line.substring(6);
-        if (jsonStr === '[DONE]') {
-          break;
+        const jsonStr = line.substring(6).trim();
+        if (jsonStr === '[DONE]' || jsonStr === '') {
+          continue;
         }
         try {
           const parsed = JSON.parse(jsonStr) as Record<string, Object>;
+          // 检查是否有错误
+          if (parsed.error) {
+            const errorObj = parsed.error as Record<string, string>;
+            console.error('AI response error:', errorObj.message || JSON.stringify(errorObj));
+            continue;
+          }
+          // 检查是否完成
+          if (parsed.done === true) {
+            break;
+          }
+          // 提取内容
           const content = parsed.content as string;
           if (content) {
             fullContent += content;
@@ -100,7 +116,7 @@ export class AIService {
 
   // 解析职位描述
   async parseJobDescription(jdText: string): Promise<ParsedJobInfo> {
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
     try {
       const response = await this.httpRequest.request(
@@ -133,7 +149,7 @@ export class AIService {
 
   // 职位匹配分析
   async matchJobWithResume(jdText: string, resumeText: string): Promise<MatchResult> {
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
     try {
       const response = await this.httpRequest.request(
@@ -173,7 +189,7 @@ export class AIService {
 
   // 获取AI使用情况
   async getUsageInfo(): Promise<AIUsageInfo> {
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
     try {
       const response = await this.httpRequest.request(
@@ -211,16 +227,20 @@ export class AIService {
     }
   }
 
-  // 获取用户ID（使用设备ID作为匿名用户标识）
-  private async getUserId(): Promise<string> {
-    // 在实际应用中，这里应该获取真实的用户ID
-    // 暂时使用一个固定的测试ID
-    return 'harmony_user_' + Date.now().toString();
+  // 获取用户ID（使用持久化的匿名ID）
+  private getUserId(): string {
+    // 使用 DataManager 中持久化的匿名ID
+    const anonymousId = dataManager.anonymousId;
+    if (anonymousId && anonymousId.length > 0) {
+      return anonymousId;
+    }
+    // 如果还没有初始化，返回临时ID（不应该发生）
+    return 'harmony_temp_' + Date.now().toString();
   }
 
   // 从URL解析职位信息
   async parseJobFromURL(url: string): Promise<ParsedJobInfo> {
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
     try {
       const response = await this.httpRequest.request(
@@ -260,7 +280,7 @@ export class AIService {
 
   // 解析面试信息
   async parseInterviewInfo(text: string): Promise<ParsedInterviewInfo> {
-    const userId = await this.getUserId();
+    const userId = this.getUserId();
 
     try {
       const response = await this.httpRequest.request(

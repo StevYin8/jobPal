@@ -562,7 +562,6 @@ struct AddInterviewPageEntry {
           this.endTime,
           location,
           this.selectedType,
-          InterviewStatus.SCHEDULED,
           this.customTypeName,
           this.notes
         );
