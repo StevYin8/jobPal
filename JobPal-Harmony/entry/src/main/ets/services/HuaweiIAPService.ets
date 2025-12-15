@@ -41,6 +41,14 @@ interface SubscriptionStatusPayload {
   status: string;
 }
 
+// 购买数据信息接口
+interface PurchaseDataInfo {
+  purchaseToken: string;
+  purchaseOrderId: string;
+  productId?: string;
+  productType?: string;
+}
+
 // 华为IAP服务类
 export class HuaweiIAPService {
   private static instance: HuaweiIAPService;
@@ -170,41 +178,18 @@ export class HuaweiIAPService {
 
       const nonConsumableResult = await iap.queryProducts(this.context, nonConsumableParam);
 
-      // 合并结果
-      this._products = [];
+      // 直接使用本地配置的商品信息
+      // 华为IAP的Product类型属性与我们的IAPProduct不同，这里简化处理
+      // 只要查询成功就说明商品在AGC后台已配置
+      const hasSubscriptionProducts = subscriptionResult && subscriptionResult.length > 0;
+      const hasNonConsumableProducts = nonConsumableResult && nonConsumableResult.length > 0;
       
-      // 处理订阅型商品
-      if (subscriptionResult.productList) {
-        for (const product of subscriptionResult.productList) {
-          const config = this.productConfigs.find(p => p.productId === product.productId);
-          if (config) {
-            this._products.push({
-              ...config,
-              price: product.price || config.price,
-              productName: product.productName || config.productName
-            });
-          }
-        }
+      if (hasSubscriptionProducts || hasNonConsumableProducts) {
+        console.info(`HuaweiIAP: Found ${subscriptionResult.length} subscription products, ${nonConsumableResult.length} non-consumable products`);
       }
-
-      // 处理非消耗型商品
-      if (nonConsumableResult.productList) {
-        for (const product of nonConsumableResult.productList) {
-          const config = this.productConfigs.find(p => p.productId === product.productId);
-          if (config) {
-            this._products.push({
-              ...config,
-              price: product.price || config.price,
-              productName: product.productName || config.productName
-            });
-          }
-        }
-      }
-
-      // 如果没有从服务器获取到商品，使用本地配置
-      if (this._products.length === 0) {
-        this._products = this.productConfigs;
-      }
+      
+      // 使用本地配置的商品信息（价格等在AGC后台配置，这里只用于UI展示）
+      this._products = this.productConfigs;
 
       console.info(`HuaweiIAP: Loaded ${this._products.length} products`);
       return this._products;
@@ -299,7 +284,7 @@ export class HuaweiIAPService {
   private async handlePurchaseSuccess(result: iap.CreatePurchaseResult, product: IAPProduct): Promise<void> {
     try {
       // 解析购买数据
-      const purchaseData = JSON.parse(result.purchaseData);
+      const purchaseData: PurchaseDataInfo = JSON.parse(result.purchaseData) as PurchaseDataInfo;
       
       // 发放权益
       await dataManager.setIsPro(true);
@@ -316,15 +301,14 @@ export class HuaweiIAPService {
   /**
    * 完成购买（确认发货）
    */
-  private async finishPurchase(productType: iap.ProductType, purchaseData: object): Promise<void> {
+  private async finishPurchase(productType: iap.ProductType, purchaseData: PurchaseDataInfo): Promise<void> {
     if (!this.context) return;
 
     try {
-      const data = purchaseData as Record<string, string>;
       const finishParam: iap.FinishPurchaseParameter = {
         productType: productType,
-        purchaseToken: data.purchaseToken || '',
-        purchaseOrderId: data.purchaseOrderId || ''
+        purchaseToken: purchaseData.purchaseToken || '',
+        purchaseOrderId: purchaseData.purchaseOrderId || ''
       };
 
       await iap.finishPurchase(this.context, finishParam);
@@ -384,7 +368,7 @@ export class HuaweiIAPService {
    */
   private async processUnfinishedPurchase(purchaseDataStr: string, productType: iap.ProductType): Promise<void> {
     try {
-      const purchaseData = JSON.parse(purchaseDataStr);
+      const purchaseData: PurchaseDataInfo = JSON.parse(purchaseDataStr) as PurchaseDataInfo;
       
       // 发放权益
       await dataManager.setIsPro(true);
@@ -458,7 +442,7 @@ export class HuaweiIAPService {
    */
   private extractPurchaseToken(result: iap.CreatePurchaseResult): string {
     try {
-      const purchaseData = JSON.parse(result.purchaseData);
+      const purchaseData: PurchaseDataInfo = JSON.parse(result.purchaseData) as PurchaseDataInfo;
       return purchaseData.purchaseToken || '';
     } catch {
       return '';
