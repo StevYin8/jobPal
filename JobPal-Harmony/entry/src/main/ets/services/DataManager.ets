@@ -2,7 +2,7 @@ import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { Job, JobStatus, Interview } from '../models/Job';
 import { Resume } from '../models/Resume';
-import { AIPersonaType } from '../models/ChatMessage';
+import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult } from '../models/MBTIModel';
 
 // 数据管理器 - 单例模式
@@ -21,6 +21,9 @@ export class DataManager {
   private readonly MBTI_RESULTS_KEY = 'mbtiResults';
   private readonly SAVED_JOBS_KEY = 'savedJobs';
   private readonly ANONYMOUS_ID_KEY = 'anonymousId';
+  private readonly AI_USAGE_COUNT_KEY = 'aiUsageCount';
+  private readonly AI_USAGE_RESET_DATE_KEY = 'aiUsageResetDate';
+  private readonly CHAT_SESSIONS_KEY = 'chatSessions';
 
   // 数据存储
   private _jobs: Job[] = [];
@@ -33,6 +36,9 @@ export class DataManager {
   private _isPro: boolean = false;
   private _mbtiResults: MBTIResult[] = [];
   private _savedJobIds: string[] = [];
+  private _aiUsageCount: number = 0;
+  private _aiUsageResetDate: string = '';
+  private _chatSessions: ChatSession[] = [];
 
   private constructor() {}
 
@@ -93,6 +99,15 @@ export class DataManager {
         await this.dataPreferences.flush();
       }
       this._anonymousId = savedAnonymousId;
+
+      // 加载AI使用统计
+      this._aiUsageCount = await this.dataPreferences.get(this.AI_USAGE_COUNT_KEY, 0) as number;
+      this._aiUsageResetDate = await this.dataPreferences.get(this.AI_USAGE_RESET_DATE_KEY, '') as string;
+      // 检查是否需要重置（每天重置）
+      await this.checkAndResetAIUsage();
+
+      // 加载聊天会话
+      await this.loadChatSessions();
 
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
@@ -498,6 +513,53 @@ export class DataManager {
     }
   }
 
+  // ========== AI使用统计相关 ==========
+
+  // 获取AI使用次数
+  getAIUsageCount(): number {
+    return this._aiUsageCount;
+  }
+
+  // 获取AI使用限制（免费用户每天10次）
+  getAIUsageLimit(): number {
+    return this._isPro ? 999 : 10;
+  }
+
+  // 获取剩余AI使用次数
+  getRemainingAICalls(): number {
+    if (this._isPro) return 999;
+    return Math.max(0, this.getAIUsageLimit() - this._aiUsageCount);
+  }
+
+  // 是否达到AI使用限制
+  hasReachedAILimit(): boolean {
+    if (this._isPro) return false;
+    return this._aiUsageCount >= this.getAIUsageLimit();
+  }
+
+  // 增加AI使用次数
+  async incrementAIUsage(): Promise<void> {
+    this._aiUsageCount++;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.AI_USAGE_COUNT_KEY, this._aiUsageCount);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 检查并重置AI使用次数（每天重置）
+  private async checkAndResetAIUsage(): Promise<void> {
+    const today = new Date().toISOString().split('T')[0];
+    if (this._aiUsageResetDate !== today) {
+      this._aiUsageCount = 0;
+      this._aiUsageResetDate = today;
+      if (this.dataPreferences) {
+        await this.dataPreferences.put(this.AI_USAGE_COUNT_KEY, 0);
+        await this.dataPreferences.put(this.AI_USAGE_RESET_DATE_KEY, today);
+        await this.dataPreferences.flush();
+      }
+    }
+  }
+
   // ========== 收藏职位相关操作 ==========
 
   // 获取收藏的职位
@@ -577,6 +639,138 @@ export class DataManager {
       return false;
     }
   }
+
+  // ========== 聊天会话相关操作 ==========
+
+  // 获取所有聊天会话
+  getChatSessions(): ChatSession[] {
+    return this._chatSessions.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  // 保存聊天会话
+  async saveChatSession(session: ChatSession): Promise<void> {
+    const index = this._chatSessions.findIndex(s => s.id === session.id);
+    if (index !== -1) {
+      this._chatSessions[index] = session;
+    } else {
+      this._chatSessions.unshift(session);
+    }
+    await this.saveChatSessions();
+  }
+
+  // 删除聊天会话
+  async deleteChatSession(sessionId: string): Promise<void> {
+    this._chatSessions = this._chatSessions.filter(s => s.id !== sessionId);
+    await this.saveChatSessions();
+  }
+
+  // 保存聊天会话到存储
+  private async saveChatSessions(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const sessionsData: SessionData[] = this._chatSessions.map((s: ChatSession): SessionData => {
+        const msgData: MessageData[] = s.messages.map((m: ChatMessage): MessageData => {
+          return {
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            timestamp: m.timestamp.getTime(),
+            status: m.status
+          };
+        });
+        return {
+          id: s.id,
+          title: s.title,
+          messages: msgData,
+          persona: s.persona,
+          createdAt: s.createdAt.getTime(),
+          updatedAt: s.updatedAt.getTime()
+        };
+      });
+      await this.dataPreferences.put(this.CHAT_SESSIONS_KEY, JSON.stringify(sessionsData));
+      await this.dataPreferences.flush();
+    } catch (error) {
+      console.error('Save chat sessions error:', JSON.stringify(error));
+    }
+  }
+
+  // 加载聊天会话
+  private async loadChatSessions(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const sessionsJson = await this.dataPreferences.get(this.CHAT_SESSIONS_KEY, '[]') as string;
+      const sessionsData = JSON.parse(sessionsJson) as SessionData[];
+      this._chatSessions = sessionsData.map((s: SessionData): ChatSession => {
+        const messages: ChatMessage[] = s.messages.map((m: MessageData): ChatMessage => {
+          return new ChatMessage(
+            m.role as ChatMessageRole,
+            m.content,
+            m.id,
+            new Date(m.timestamp),
+            m.status as ChatMessageStatus
+          );
+        });
+        const session: ChatSession = {
+          id: s.id,
+          title: s.title,
+          messages: messages,
+          persona: s.persona as AIPersonaType,
+          createdAt: new Date(s.createdAt),
+          updatedAt: new Date(s.updatedAt)
+        };
+        return session;
+      });
+    } catch (error) {
+      console.error('Load chat sessions error:', JSON.stringify(error));
+      this._chatSessions = [];
+    }
+  }
+}
+
+// 会话数据接口（用于序列化）
+interface SessionData {
+  id: string;
+  title: string;
+  messages: MessageData[];
+  persona: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+interface MessageData {
+  id: string;
+  role: string;
+  content: string;
+  timestamp: number;
+  status: string;
+}
+
+// 用于saveChatSessions的序列化接口
+interface SessionSaveData {
+  id: string;
+  title: string;
+  messages: MessageSaveData[];
+  persona: AIPersonaType;
+  createdAt: number;
+  updatedAt: number;
+}
+
+interface MessageSaveData {
+  id: string;
+  role: ChatMessageRole;
+  content: string;
+  timestamp: number;
+  status: ChatMessageStatus;
+}
+
+// 用于loadChatSessions的返回接口
+interface ChatSessionData {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  persona: AIPersonaType;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 // 职位统计接口

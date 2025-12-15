@@ -3,8 +3,10 @@ Chat API endpoints for AI job assistant with streaming support.
 """
 import json
 import re
-from typing import Generator
+import uuid
+from typing import Generator, Optional
 from fastapi import APIRouter, Depends, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -134,7 +136,7 @@ def get_system_prompt_with_persona(persona_prompt: str = None) -> str:
 
 def create_sse_message(data: dict, event: str = "message") -> str:
     """Create SSE formatted message."""
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    return f"event: {event}\ndata: {json.dumps(jsonable_encoder(data), ensure_ascii=False)}\n\n"
 
 
 def extract_job_urls(text: str) -> list:
@@ -210,14 +212,43 @@ async def build_chat_messages_async(request: ChatRequest) -> list:
     return messages
 
 
+def _truncate_text(text: Optional[str], limit: int = 2000) -> Optional[str]:
+    if text is None:
+        return None
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"... [truncated, len={len(text)}]"
+
+
+def _messages_for_log(messages: list, content_limit: int = 2000) -> list:
+    result = []
+    for m in messages or []:
+        content = m.get("content") if isinstance(m, dict) else None
+        result.append({
+            "role": m.get("role") if isinstance(m, dict) else None,
+            "content_len": len(content) if isinstance(content, str) else None,
+            "content": _truncate_text(content, content_limit) if isinstance(content, str) else None,
+        })
+    return result
+
+
 def stream_chat_response(
     messages: list,
     model: str,
     timeout: int = 120,
-    max_tokens: int = 4096
+    max_tokens: int = 4096,
+    request_id: Optional[str] = None
 ) -> Generator[dict, None, None]:
     """Stream chat response from AI model."""
     try:
+        log = logger.bind(request_id=request_id) if request_id else logger
+        log.info(
+            "AI chat Generation.call start | model={} timeout={} max_tokens={} messages_count={}",
+            model,
+            timeout,
+            max_tokens,
+            len(messages) if messages else 0,
+        )
         responses = Generation.call(
             model=model,
             messages=messages,
@@ -233,6 +264,13 @@ def stream_chat_response(
             if response.status_code == 200:
                 content = response.output.choices[0].message.content
                 finish_reason = response.output.choices[0].finish_reason
+
+                log.debug(
+                    "AI stream chunk | status=200 finish_reason={} content_len={} content_preview={}",
+                    finish_reason,
+                    len(content) if isinstance(content, str) else None,
+                    _truncate_text(content, 300) if isinstance(content, str) else None,
+                )
                 
                 yield {
                     "content": content,
@@ -243,6 +281,12 @@ def stream_chat_response(
                     } if finish_reason == "stop" else None
                 }
             else:
+                log.warning(
+                    "AI stream error chunk | status_code={} code={} message={}",
+                    getattr(response, "status_code", None),
+                    getattr(response, "code", None),
+                    getattr(response, "message", None),
+                )
                 yield {
                     "content": "",
                     "done": True,
@@ -254,7 +298,8 @@ def stream_chat_response(
                 break
                 
     except Exception as e:
-        logger.error(f"Chat streaming error: {str(e)}")
+        log = logger.bind(request_id=request_id) if request_id else logger
+        log.exception("Chat streaming error")
         yield {
             "content": "",
             "done": True,
@@ -269,9 +314,11 @@ async def stream_with_rate_limit(
     user: User,
     db: Session,
     request: ChatRequest,
-    messages: list
+    messages: list,
+    request_id: Optional[str] = None
 ):
     """Wrapper to handle rate limiting and usage tracking for chat streaming."""
+    log = logger.bind(request_id=request_id, user_id=user.id)
     rate_limiter = RateLimiter(db)
     model = settings.ai_model_name
     
@@ -291,16 +338,20 @@ async def stream_with_rate_limit(
     total_input_tokens = 0
     total_output_tokens = 0
     done_sent = False  # 确保只发送一次 done 事件
+    full_content_parts = []
     
     try:
-        for chunk in stream_chat_response(messages, model):
+        for chunk in stream_chat_response(messages, model, request_id=request_id):
             if chunk.get("error"):
+                log.error("AI stream returned error | error={}", chunk.get("error"))
                 yield create_sse_message(chunk, "error")
                 done_sent = True  # 错误也算结束
                 break
             
             # 直接发送原始内容（AI 已被告知使用纯文本格式，无需转换）
             if chunk.get("content"):
+                if isinstance(chunk.get("content"), str):
+                    full_content_parts.append(chunk["content"])
                 yield create_sse_message({
                     "content": chunk["content"],
                     "done": False
@@ -343,6 +394,15 @@ async def stream_with_rate_limit(
                     calls_remaining = settings.ai_monthly_call_limit_free
                 
                 # Send done event with usage info
+                full_content = "".join(full_content_parts)
+                log.info(
+                    "AI chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
+                    model,
+                    total_input_tokens,
+                    total_output_tokens,
+                    len(full_content),
+                    _truncate_text(full_content, 800),
+                )
                 yield create_sse_message({
                     "done": True,
                     "usage_count": calls_remaining,  # 返回剩余次数，不是已使用次数
@@ -377,7 +437,7 @@ async def stream_with_rate_limit(
             }, "done")
                 
     except Exception as e:
-        logger.exception(f"Chat streaming error: {str(e)}")
+        log.exception("Chat streaming error")
         yield create_sse_message({
             "error": {
                 "code": "INTERNAL_ERROR",
@@ -400,6 +460,16 @@ async def stream_chat(
     - done: {"done": true, "usage_count": N}
     - error: {"error": {"code": "...", "message": "..."}}
     """
+    request_id = uuid.uuid4().hex[:12]
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    log.info(
+        "AI chat request | device_user_id={} scene_type={} persona={} is_pro={} model={}",
+        request.user_id,
+        request.scene_type,
+        request.persona,
+        request.is_pro,
+        settings.ai_model_name,
+    )
     # Update user's Pro status if provided
     if request.is_pro != user.is_pro:
         user.is_pro = request.is_pro
@@ -407,9 +477,13 @@ async def stream_chat(
     
     # Build messages for the model (with URL content fetching)
     messages = await build_chat_messages_async(request)
+    log.debug(
+        "AI chat messages built | messages={}",
+        _messages_for_log(messages, content_limit=2000),
+    )
     
     return StreamingResponse(
-        stream_with_rate_limit(user, db, request, messages),
+        stream_with_rate_limit(user, db, request, messages, request_id=request_id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

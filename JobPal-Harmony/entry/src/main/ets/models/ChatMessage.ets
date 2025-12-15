@@ -334,3 +334,13 @@ export interface AIUsageInfo {
   callsRemaining: number;
   isPro: boolean;
 }
+
+// 聊天会话
+export interface ChatSession {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  persona: AIPersonaType;
+  createdAt: Date;
+  updatedAt: Date;
+}

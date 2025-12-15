@@ -86,7 +86,7 @@ struct JobDetailPageEntry {
                   url: 'pages/ai/JDMatchPage',
                   params: {
                     jobId: this.job?.id,
-                    jobDescription: this.job?.jobDescription || ''
+                    jobDescription: this.job?.description || ''
                   }
                 });
               })
@@ -173,6 +173,74 @@ struct JobDetailPageEntry {
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
+
+            // 薪资范围 - iOS风格（仅在有薪资时显示）
+            if (this.job.salary && this.job.salary.length > 0) {
+              Column() {
+                Text('薪资范围')
+                  .fontSize(17)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+                  .margin({ bottom: 12 })
+
+                Text(this.job.salary)
+                  .fontSize(24)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#007AFF')
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
+
+            // 工作地点 - iOS风格（仅在有地点时显示）
+            if (this.job.location && this.job.location.length > 0) {
+              Column() {
+                Row() {
+                  Text('工作地点')
+                    .fontSize(17)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+
+                  Blank()
+
+                  // 导航按钮 - 仅在线下地址时显示
+                  if (this.isOfflineLocation()) {
+                    Row({ space: 4 }) {
+                      Text('📍')
+                        .fontSize(12)
+                      Text('导航')
+                        .fontSize(14)
+                        .fontColor('#007AFF')
+                    }
+                    .onClick(() => {
+                      this.showMapSheet = true;
+                    })
+                  }
+                }
+                .width('100%')
+                .margin({ bottom: 12 })
+
+                Row({ space: 12 }) {
+                  Text('📍')
+                    .fontSize(16)
+
+                  Text(this.job.location)
+                    .fontSize(16)
+                    .fontColor('#000000')
+                    .layoutWeight(1)
+                }
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+              .alignItems(HorizontalAlign.Start)
+            }
 
             // 面试记录 - iOS风格
             Column() {
@@ -843,6 +911,18 @@ struct JobDetailPageEntry {
 
   formatDate(date: Date): string {
     return `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
+  }
+
+  // 判断是否为线下地址（非URL）
+  isOfflineLocation(): boolean {
+    if (!this.job?.location || this.job.location.length === 0) return false;
+    const loc = this.job.location.toLowerCase();
+    return !loc.includes('http') &&
+           !loc.includes('zoom') &&
+           !loc.includes('线上') &&
+           !loc.includes('online') &&
+           !loc.includes('teams') &&
+           !loc.includes('腾讯会议');
   }
 
   // 检查是否有未完成的面试（已安排或已改期）
