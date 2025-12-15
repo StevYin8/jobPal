@@ -111,15 +111,16 @@ struct CalendarPageEntry {
   build() {
     Navigation() {
       Column() {
-        // 月份切换
+        // 月份切换 - iOS风格
         Row() {
           Button() {
-            Text('<')
-              .fontSize(18)
-              .fontColor('#0088FF')
+            Image($r('sys.symbol.chevron_left'))
+              .width(20)
+              .height(20)
+              .fillColor('#007AFF')
           }
-          .width(40)
-          .height(40)
+          .width(44)
+          .height(44)
           .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() - 1, 1);
@@ -127,19 +128,20 @@ struct CalendarPageEntry {
           })
 
           Text(`${this.currentDate.getFullYear()}年${this.currentDate.getMonth() + 1}月`)
-            .fontSize(18)
+            .fontSize(20)
             .fontWeight(FontWeight.Medium)
             .fontColor('#000000')
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
 
           Button() {
-            Text('>')
-              .fontSize(18)
-              .fontColor('#0088FF')
+            Image($r('sys.symbol.chevron_right'))
+              .width(20)
+              .height(20)
+              .fillColor('#007AFF')
           }
-          .width(40)
-          .height(40)
+          .width(44)
+          .height(44)
           .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 1);
@@ -147,17 +149,18 @@ struct CalendarPageEntry {
           })
         }
         .width('100%')
-        .padding({ left: 8, right: 8 })
+        .padding({ left: 8, right: 8, top: 8 })
 
-        // 日历
+        // 日历 - iOS风格
         Column() {
-          // 星期标题
+          // 星期标题 - iOS风格（统一颜色）
           Grid() {
-            ForEach(['日', '一', '二', '三', '四', '五', '六'], (day: string, index: number) => {
+            ForEach(['日', '一', '二', '三', '四', '五', '六'], (day: string) => {
               GridItem() {
                 Text(day)
                   .fontSize(13)
-                  .fontColor(index === 0 || index === 6 ? '#FF3B30' : '#999999')
+                  .fontColor('#8E8E93')
+                  .fontWeight(FontWeight.Medium)
                   .textAlign(TextAlign.Center)
               }
             })
@@ -246,7 +249,7 @@ struct CalendarPageEntry {
       .height('100%')
       .backgroundColor('#F7F7F7')
 
-      // 浮动添加按钮
+      // 浮动添加按钮 - iOS风格
       Button() {
         Text('+')
           .fontSize(28)
@@ -255,11 +258,11 @@ struct CalendarPageEntry {
       }
       .width(56)
       .height(56)
-      .backgroundColor('#0088FF')
+      .backgroundColor('#007AFF')
       .borderRadius(28)
       .shadow({
         radius: 8,
-        color: 'rgba(0, 136, 255, 0.3)',
+        color: 'rgba(0, 122, 255, 0.4)',
         offsetX: 0,
         offsetY: 4
       })

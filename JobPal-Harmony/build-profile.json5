@@ -7,11 +7,11 @@
         "material": {
           "certpath": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.cer",
           "keyAlias": "debugKey",
-          "keyPassword": "0000001AB3C66F7D2DBB0E59392EB21D11676015048D2BDB32EBE2A6DA05DF5991EFDB11CBA07C236A05",
+          "keyPassword": "0000001A6698F5E8303CC2242975E98E4D37A5CD7BC11BDE7A6BD78E18FE53D438AB70C443FC7CF571C3",
           "profile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p7b",
           "signAlg": "SHA256withECDSA",
           "storeFile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p12",
-          "storePassword": "0000001A9B3A1615B8850948A0DEEF3C471A9DBB658E5B0E39DF397D049784B17A757592C281076A084D"
+          "storePassword": "0000001A297F3BEE09FFB8BE9F9B48C5DF208DD0C905DDA3A461C714B7286D3BAE26598FBEDF9D959734"
         }
       }
     ],

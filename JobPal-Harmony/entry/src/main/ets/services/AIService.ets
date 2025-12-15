@@ -32,14 +32,16 @@ export class AIService {
     const userId = this.getUserId();
 
     // 构建请求体，使用 snake_case 与后端匹配
-    const requestBody: Record<string, Object> = {
+    const historyData: HistoryItem[] = history.map((h: ChatHistoryItem): HistoryItem => {
+      const item: HistoryItem = { role: h.role, content: h.content };
+      return item;
+    });
+    const requestBody: ChatRequestBody = {
       user_id: userId,
       is_pro: dataManager.isPro,
       scene_type: sceneType,
       message: message,
-      history: history.map((h: ChatHistoryItem): Record<string, string> => {
-        return { role: h.role, content: h.content };
-      }),
+      history: historyData,
       persona: persona,
       persona_prompt: AIPersonaTypeUtil.getSystemPrompt(persona)
     };
@@ -357,6 +359,22 @@ export interface MatchResult {
   weaknesses: string[];
   suggestions: string[];
   analysis: string;
+}
+
+// 请求体接口
+interface HistoryItem {
+  role: string;
+  content: string;
+}
+
+interface ChatRequestBody {
+  user_id: string;
+  is_pro: boolean;
+  scene_type: string;
+  message: string;
+  history: HistoryItem[];
+  persona: AIPersonaType;
+  persona_prompt: string;
 }
 
 // 导出单例

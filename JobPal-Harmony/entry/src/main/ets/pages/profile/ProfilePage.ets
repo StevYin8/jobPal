@@ -1,5 +1,6 @@
 import { router } from '@kit.ArkUI';
 import { dataManager } from '../../services/DataManager';
+import { common } from '@kit.AbilityKit';
 
 @Entry
 @Component
@@ -17,6 +18,8 @@ struct ProfilePageEntry {
   @State showProfileEditor: boolean = false;
   @State editingName: string = '';
   @State editingTitle: string = '';
+  @State aiUsageCount: number = 0;
+  @State aiUsageLimit: number = 10;
 
   aboutToAppear(): void {
     this.loadData();
@@ -39,6 +42,9 @@ struct ProfilePageEntry {
     this.archivedCount = archivedJobs.length;
     this.offerCount = jobs.filter(j => j.status === 'offer').length;
     this.rejectedCount = jobs.filter(j => j.status === 'rejected').length;
+    // AI使用情况
+    this.aiUsageCount = dataManager.getAIUsageCount();
+    this.aiUsageLimit = dataManager.getAIUsageLimit();
   }
 
   build() {
@@ -54,36 +60,33 @@ struct ProfilePageEntry {
           // 统计信息
           this.StatsRow()
 
-          // 求职工具
+          // 求职工具 - 与iOS保持一致
           this.MenuSectionText('求职工具', [
-            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', highlight: true },
-            { title: '收藏职位', iconText: '⭐', page: 'pages/profile/SavedJobsPage' }
+            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' },
+            { title: '收藏职位', iconText: '⭐', page: 'pages/profile/SavedJobsPage', subtitle: '查看收藏的职位' }
           ])
 
-          // 功能菜单
-          this.MenuSectionText('求职管理', [
-            { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
-            { title: '归档职位', iconText: '📦', page: 'pages/profile/JobArchivePage' },
-            { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' }
-          ])
-
-          this.MenuSectionText('会员服务', [
-            { title: '订阅会员', iconText: '👑', page: 'pages/profile/SubscriptionPage', highlight: true },
-            { title: 'AI 使用情况', iconText: '🤖', page: 'pages/profile/AIUsagePage' }
-          ])
-
+          // 设置 - 与iOS保持一致的分组
           this.MenuSectionText('设置', [
-            { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
-            { title: '外观设置', iconText: '🎨', page: 'pages/profile/SettingsPage' },
-            { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
+            { title: '账户设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
+            { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
+            { title: 'AI 使用量', iconText: '✨', page: 'pages/profile/AIUsagePage' },
+            { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
-            { title: '隐私设置', iconText: '🔐', page: 'pages/profile/PrivacySettingsPage' }
+            { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
+            { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
+            { title: '帮助与反馈', iconText: '❓', page: 'pages/profile/HelpFeedbackPage' }
           ])
 
-          this.MenuSectionText('帮助与支持', [
-            { title: '帮助与反馈', iconText: '💬', page: 'pages/profile/HelpFeedbackPage' },
-            { title: '隐私政策', iconText: '🔒', page: '' },
-            { title: '用户协议', iconText: '📃', page: '' },
+          // 订阅管理 - 与iOS保持一致
+          this.MenuSectionText('订阅管理', [
+            { title: '升级订阅', iconText: '👑', page: 'pages/profile/SubscriptionPage', highlight: true }
+          ])
+
+          // 服务条款 - 与iOS保持一致
+          this.MenuSectionText('服务条款', [
+            { title: '隐私政策', iconText: '🔒', page: '', url: 'https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy' },
+            { title: '用户协议', iconText: '📃', page: '', url: 'https://v0-stev-yin-portfolio.vercel.app/jobpal/terms' },
             { title: '关于我们', iconText: 'ℹ️', page: 'pages/profile/AboutPage' }
           ])
 
@@ -112,102 +115,118 @@ struct ProfilePageEntry {
   UserInfoCard() {
     Column() {
       Row() {
-        // 头像
-        Column() {
-          Text(this.userName.charAt(0).toUpperCase())
-            .fontSize(32)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
+        // 头像 - iOS风格
+        Stack() {
+          Column() {
+            Text(this.userName.charAt(0).toUpperCase())
+              .fontSize(36)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#007AFF')
+          }
+          .width(80)
+          .height(80)
+          .backgroundColor('#E1F0FF')
+          .borderRadius(40)
+          .justifyContent(FlexAlign.Center)
+          .border({ width: 2, color: '#C7E2FF' })
         }
-        .width(70)
-        .height(70)
-        .backgroundColor('#0088FF')
-        .borderRadius(35)
-        .justifyContent(FlexAlign.Center)
         .margin({ right: 16 })
 
         // 用户信息
         Column() {
           Row({ space: 8 }) {
             Text(this.userName)
-              .fontSize(22)
-              .fontWeight(FontWeight.Bold)
+              .fontSize(20)
+              .fontWeight(FontWeight.Medium)
               .fontColor('#000000')
 
-            Text('✏️')
-              .fontSize(14)
-              .onClick(() => {
-                this.editingName = this.userName;
-                this.editingTitle = this.userTitle;
-                this.showNameEditor = true;
-              })
+            // 版本标签 - iOS风格
+            this.UserVersionTag()
           }
 
           // 职位头衔
-          if (this.userTitle) {
-            Text(this.userTitle)
-              .fontSize(14)
-              .fontColor('#666666')
-              .margin({ top: 4 })
-          }
-
-          // 会员标签
-          if (this.isPro) {
-            Row({ space: 4 }) {
-              Text('⭐')
-                .fontSize(12)
-              Text('Pro 会员')
-                .fontSize(13)
-                .fontColor('#FFD700')
-            }
-            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-            .backgroundColor('#FFF8DC')
-            .borderRadius(12)
-            .margin({ top: 8 })
-          } else {
-            // 登录/注册按钮
-            Text('点击登录/注册')
-              .fontSize(13)
-              .fontColor('#007AFF')
-              .margin({ top: 8 })
-              .onClick(() => {
-                router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
-              })
-          }
-
-          // 免费用户标签
-          if (!this.isPro) {
-            Text('免费用户')
-              .fontSize(12)
-              .fontColor('#999999')
-              .margin({ top: 8 })
-          }
+          Text(this.userTitle || '点击编辑添加职位头衔')
+            .fontSize(15)
+            .fontColor(this.userTitle ? '#666666' : '#8E8E93')
+            .margin({ top: 6 })
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
+
+        // 编辑按钮 - iOS风格
+        Button('编辑')
+          .height(28)
+          .fontSize(14)
+          .fontColor('#8E8E93')
+          .backgroundColor('#F5F5F5')
+          .borderRadius(14)
+          .padding({ left: 12, right: 12 })
+          .onClick(() => {
+            this.editingName = this.userName;
+            this.editingTitle = this.userTitle;
+            this.showNameEditor = true;
+          })
       }
       .width('100%')
 
-      // 升级按钮（非Pro用户显示）
+      // 升级按钮（非Pro用户显示）- iOS风格渐变
       if (!this.isPro) {
-        Button('升级 Pro 解锁全部功能')
-          .width('100%')
-          .height(44)
-          .fontSize(15)
-          .fontColor('#FFFFFF')
-          .backgroundColor('#FFD700')
-          .borderRadius(22)
-          .margin({ top: 16 })
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-          })
+        Button() {
+          Row({ space: 8 }) {
+            Text('👑')
+              .fontSize(16)
+            Text('升级 Pro 解锁全部功能')
+              .fontSize(15)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#FFFFFF')
+          }
+        }
+        .width('100%')
+        .height(44)
+        .backgroundColor('#FFD700')
+        .borderRadius(22)
+        .margin({ top: 16 })
+        .shadow({
+          radius: 8,
+          color: 'rgba(255, 215, 0, 0.4)',
+          offsetX: 0,
+          offsetY: 4
+        })
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+        })
       }
     }
     .width('100%')
-    .padding(20)
+    .padding(16)
     .backgroundColor('#FFFFFF')
-    .borderRadius(16)
+    .borderRadius(12)
     .margin({ bottom: 16 })
+  }
+
+  // 用户版本标签 - iOS风格
+  @Builder
+  UserVersionTag() {
+    if (this.isPro) {
+      Row({ space: 4 }) {
+        Text('⭐')
+          .fontSize(10)
+        Text('Pro')
+          .fontSize(12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#FFD700')
+      }
+      .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+      .backgroundColor('#FFF8DC')
+      .borderRadius(10)
+    } else {
+      Text('免费版')
+        .fontSize(12)
+        .fontColor('#8E8E93')
+        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+        .backgroundColor('#F5F5F5')
+        .borderRadius(10)
+    }
   }
 
   // 求职记录统计区域
@@ -327,26 +346,48 @@ struct ProfilePageEntry {
       Column() {
         ForEach(items, (item: MenuItemText, index: number) => {
           Row() {
-            Text(item.iconText)
-              .fontSize(18)
-              .margin({ right: 12 })
+            // 图标容器 - iOS风格圆角背景
+            Column() {
+              Text(item.iconText)
+                .fontSize(16)
+            }
+            .width(32)
+            .height(32)
+            .backgroundColor(this.getIconBgColor(item.iconText))
+            .borderRadius(8)
+            .justifyContent(FlexAlign.Center)
+            .margin({ right: 12 })
 
-            Text(item.title)
-              .fontSize(16)
-              .fontColor('#000000')
-              .layoutWeight(1)
+            Column() {
+              Text(item.title)
+                .fontSize(16)
+                .fontColor('#000000')
 
-            Text('>')
-              .fontSize(16)
-              .fontColor('#CCCCCC')
+              if (item.subtitle) {
+                Text(item.subtitle)
+                  .fontSize(13)
+                  .fontColor('#8E8E93')
+                  .margin({ top: 2 })
+              }
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            Image($r('sys.symbol.chevron_right'))
+              .width(14)
+              .height(14)
+              .fillColor('#C7C7CC')
           }
           .width('100%')
-          .height(52)
+          .height(item.subtitle ? 60 : 52)
           .padding({ left: 16, right: 16 })
           .backgroundColor('#FFFFFF')
           .hitTestBehavior(HitTestMode.Block)
           .onClick(() => {
-            if (item.page && item.page.length > 0) {
+            if (item.url && item.url.length > 0) {
+              // 打开外部链接
+              this.openUrl(item.url);
+            } else if (item.page && item.page.length > 0) {
               router.pushUrl({ url: item.page });
             }
           })
@@ -354,7 +395,7 @@ struct ProfilePageEntry {
           if (index < items.length - 1) {
             Divider()
               .color('#F0F0F0')
-              .margin({ left: 50 })
+              .margin({ left: 60 })
           }
         })
       }
@@ -365,6 +406,37 @@ struct ProfilePageEntry {
     .width('100%')
     .margin({ bottom: 16 })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  // 根据图标获取背景色 - iOS风格
+  getIconBgColor(iconText: string): string {
+    switch (iconText) {
+      case '🧩': return '#FFF0E6'; // MBTI - 橙色系
+      case '⭐': return '#FFF8DC'; // 收藏 - 金色系
+      case '👤': return '#E1F0FF'; // 账户 - 蓝色系
+      case '📄': return '#E1F0FF'; // 简历 - 蓝色系
+      case '✨': return '#F0E6FF'; // AI使用量 - 紫色系
+      case '🔄': return '#FFE8E0'; // 数据 - 橙红色系
+      case '🌐': return '#E0F7FF'; // 语言 - 浅蓝色
+      case '🎨': return '#F0E6FF'; // 外观 - 紫色系
+      case '🔔': return '#FFF3E0'; // 通知 - 橙色系
+      case '❓': return '#E1F0FF'; // 帮助 - 蓝色系
+      case '👑': return '#FFF8DC'; // 订阅 - 金色系
+      case '🔒': return '#E8F5E9'; // 隐私 - 绿色系
+      case '📃': return '#FFF3E0'; // 协议 - 橙色系
+      case 'ℹ️': return '#F5F5F5'; // 关于 - 灰色系
+      default: return '#F5F5F5';
+    }
+  }
+
+  // 打开外部URL
+  openUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url);
+    } catch (error) {
+      console.error('Open URL error:', JSON.stringify(error));
+    }
   }
 
   @Builder
@@ -467,4 +539,6 @@ interface MenuItemText {
   iconText: string;
   page: string;
   highlight?: boolean;
+  subtitle?: string;
+  url?: string;
 }

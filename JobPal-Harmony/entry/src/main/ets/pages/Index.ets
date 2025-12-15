@@ -1977,7 +1977,7 @@ struct ProfilePage {
           .borderRadius(12)
           .margin({ top: 12 })
 
-          // 求职工具区域 - iOS风格
+          // 求职工具区域 - iOS风格（与iOS版本一致）
           Column() {
             Text('求职工具')
               .fontSize(13)
@@ -1987,7 +1987,9 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              this.SettingsRow('MBTI职业测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage')
+              this.SettingsRowWithSubtitle('MBTI 性格测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage', '发现适合你的职业方向')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRowWithSubtitle('收藏职位', '⭐', '#FFD700', 'pages/profile/SavedJobsPage', '查看收藏的职位')
             }
             .backgroundColor('#FFFFFF')
             .borderRadius(12)
@@ -1996,7 +1998,7 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-          // 设置区域 - iOS风格
+          // 设置区域 - iOS风格（与iOS版本一致）
           Column() {
             Text('设置')
               .fontSize(13)
@@ -2006,13 +2008,21 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
+              this.SettingsRow('账户设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('AI 使用量', '✨', '#9B59B6', 'pages/profile/AIUsagePage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('语言设置', '🌐', '#5AC8FA', 'pages/profile/LanguageSettingsPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('外观设置', '🎨', '#9B59B6', 'pages/profile/AppearanceSettingsPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('通知设置', '🔔', '#FF9500', 'pages/profile/NotificationSettingsPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('帮助与反馈', '❓', '#007AFF', 'pages/profile/HelpFeedbackPage')
             }
             .backgroundColor('#FFFFFF')
             .borderRadius(12)
@@ -2021,7 +2031,7 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-          // 订阅管理 - iOS风格
+          // 订阅管理 - iOS风格（与iOS版本一致）
           Column() {
             Text('订阅管理')
               .fontSize(13)
@@ -2040,7 +2050,7 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-          // 服务条款 - iOS风格
+          // 服务条款 - iOS风格（与iOS版本一致）
           Column() {
             Text('服务条款')
               .fontSize(13)
@@ -2109,12 +2119,56 @@ struct ProfilePage {
         .margin({ left: 12 })
         .layoutWeight(1)
 
-      Text('>')
-        .fontSize(14)
-        .fontColor('#C7C7CC')
+      Image($r('sys.symbol.chevron_right'))
+        .width(14)
+        .height(14)
+        .fillColor('#C7C7CC')
     }
     .width('100%')
     .height(50)
+    .padding({ left: 16, right: 16 })
+    .onClick(() => {
+      if (page && page.length > 0) {
+        router.pushUrl({ url: page });
+      }
+    })
+  }
+
+  @Builder
+  SettingsRowWithSubtitle(title: string, iconEmoji: string, iconColor: string, page: string, subtitle: string) {
+    Row() {
+      // 图标背景
+      Column() {
+        Text(iconEmoji)
+          .fontSize(16)
+      }
+      .width(32)
+      .height(32)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(this.hexToRgba(iconColor, 0.15))
+      .borderRadius(8)
+
+      Column() {
+        Text(title)
+          .fontSize(16)
+          .fontColor('#000000')
+
+        Text(subtitle)
+          .fontSize(13)
+          .fontColor('#8E8E93')
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .margin({ left: 12 })
+      .layoutWeight(1)
+
+      Image($r('sys.symbol.chevron_right'))
+        .width(14)
+        .height(14)
+        .fillColor('#C7C7CC')
+    }
+    .width('100%')
+    .height(60)
     .padding({ left: 16, right: 16 })
     .onClick(() => {
       if (page && page.length > 0) {
