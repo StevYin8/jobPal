@@ -1,42 +1,79 @@
-import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { dataManager } from '../../services/DataManager';
-import { paymentService, PaymentMethod, PaymentOrder } from '../../services/PaymentService';
+import { huaweiIAPService, SubscriptionProductType } from '../../services/HuaweiIAPService';
 
 @Entry
 @Component
 struct SubscriptionPageEntry {
   @State isPro: boolean = false;
-  @State selectedPlan: string = 'yearly';
+  @State selectedPlan: string = 'jobpal_yearly';
   @State isLoading: boolean = false;
-  @State selectedPaymentMethod: PaymentMethod = PaymentMethod.ALIPAY;
-  @State showPaymentSheet: boolean = false;
-  @State showPaymentWebView: boolean = false;
-  @State paymentUrl: string = '';
   @State paymentError: string = '';
+  @State isIAPReady: boolean = false;
 
   private plans: SubscriptionPlan[] = [
     {
-      id: 'yearly',
-      name: '年度会员',
-      price: '¥98',
-      originalPrice: '¥198',
-      period: '/年',
-      discount: '5折',
-      features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步', '优先客服支持']
-    },
-    {
-      id: 'monthly',
+      id: SubscriptionProductType.MONTHLY,
       name: '月度会员',
       price: '¥18',
       originalPrice: '',
       period: '/月',
       discount: '',
       features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析']
+    },
+    {
+      id: SubscriptionProductType.QUARTERLY,
+      name: '季度会员',
+      price: '¥38',
+      originalPrice: '¥54',
+      period: '/季',
+      discount: '7折',
+      features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步']
+    },
+    {
+      id: SubscriptionProductType.YEARLY,
+      name: '年度会员',
+      price: '¥128',
+      originalPrice: '¥216',
+      period: '/年',
+      discount: '6折',
+      features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步', '优先客服支持']
+    },
+    {
+      id: SubscriptionProductType.LIFETIME,
+      name: '终身会员',
+      price: '¥298',
+      originalPrice: '',
+      period: '',
+      discount: '买断',
+      features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步', '优先客服支持', '永久有效']
     }
   ];
 
   aboutToAppear(): void {
     this.isPro = dataManager.isPro;
+    this.initializeIAP();
+  }
+
+  async initializeIAP(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      this.isIAPReady = await huaweiIAPService.initialize(context);
+      
+      if (this.isIAPReady) {
+        // 查询商品信息
+        await huaweiIAPService.queryProducts();
+        // 检查未完成的购买
+        await huaweiIAPService.checkUnfinishedPurchases();
+        // 检查当前订阅状态
+        const hasSubscription = await huaweiIAPService.queryCurrentSubscriptions();
+        if (hasSubscription) {
+          this.isPro = true;
+        }
+      }
+    } catch (error) {
+      console.error('Initialize IAP error:', JSON.stringify(error));
+    }
   }
 
   build() {
@@ -52,9 +89,29 @@ struct SubscriptionPageEntry {
           // 订阅计划
           this.PlanSelector()
 
-          // 支付方式选择
+          // 华为支付提示（移除了支付宝/微信选择）
           if (!this.isPro) {
-            this.PaymentMethodSelector()
+            Column() {
+              Row({ space: 8 }) {
+                Text('🛡️')
+                  .fontSize(20)
+                Text('华为安全支付')
+                  .fontSize(15)
+                  .fontColor('#000000')
+                  .fontWeight(FontWeight.Medium)
+              }
+              
+              Text('通过华为应用内支付完成订阅')
+                .fontSize(13)
+                .fontColor('#666666')
+                .margin({ top: 8 })
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(16)
+            .margin({ top: 16 })
+            .alignItems(HorizontalAlign.Start)
           }
 
           // 订阅按钮
@@ -65,7 +122,7 @@ struct SubscriptionPageEntry {
             .fontColor('#000000')
             .backgroundColor('#FFD700')
             .borderRadius(25)
-            .enabled(!this.isPro && !this.isLoading)
+            .enabled(!this.isPro && !this.isLoading && this.isIAPReady)
             .margin({ top: 24 })
             .onClick(() => {
               this.subscribe();
@@ -77,6 +134,14 @@ struct SubscriptionPageEntry {
               .fontSize(14)
               .fontColor('#FF3B30')
               .margin({ top: 12 })
+          }
+
+          // IAP环境不可用提示
+          if (!this.isIAPReady && !this.isPro) {
+            Text('支付服务暂不可用，请稍后重试')
+              .fontSize(13)
+              .fontColor('#FF9500')
+              .margin({ top: 8 })
           }
 
           // 恢复购买
@@ -111,14 +176,6 @@ struct SubscriptionPageEntry {
     .title('升级订阅')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
-    .bindSheet($$this.showPaymentWebView, this.PaymentWebViewSheet(), {
-      height: SheetSize.LARGE,
-      showClose: true,
-      onDisappear: () => {
-        // 用户关闭支付页面，停止轮询
-        paymentService.stopPolling();
-      }
-    })
   }
 
   @Builder
@@ -295,191 +352,23 @@ struct SubscriptionPageEntry {
     .margin({ bottom: 16 })
   }
 
-  @Builder
-  PaymentMethodSelector() {
-    Column() {
-      Text('选择支付方式')
-        .fontSize(14)
-        .fontColor('#666666')
-        .margin({ bottom: 12 })
-
-      Row({ space: 12 }) {
-        // 支付宝
-        Row() {
-          Text('💳')
-            .fontSize(20)
-            .margin({ right: 8 })
-
-          Text('支付宝')
-            .fontSize(15)
-            .fontColor('#000000')
-        }
-        .layoutWeight(1)
-        .height(48)
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(this.selectedPaymentMethod === PaymentMethod.ALIPAY ? '#E6F3FF' : '#F5F5F5')
-        .borderRadius(8)
-        .border({
-          width: this.selectedPaymentMethod === PaymentMethod.ALIPAY ? 2 : 0,
-          color: '#0088FF'
-        })
-        .onClick(() => {
-          this.selectedPaymentMethod = PaymentMethod.ALIPAY;
-        })
-
-        // 微信支付
-        Row() {
-          Text('💲')
-            .fontSize(20)
-            .margin({ right: 8 })
-
-          Text('微信支付')
-            .fontSize(15)
-            .fontColor('#000000')
-        }
-        .layoutWeight(1)
-        .height(48)
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor(this.selectedPaymentMethod === PaymentMethod.WECHAT ? '#E8F5E9' : '#F5F5F5')
-        .borderRadius(8)
-        .border({
-          width: this.selectedPaymentMethod === PaymentMethod.WECHAT ? 2 : 0,
-          color: '#07C160'
-        })
-        .onClick(() => {
-          this.selectedPaymentMethod = PaymentMethod.WECHAT;
-        })
-      }
-      .width('100%')
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor('#FFFFFF')
-    .borderRadius(16)
-    .margin({ top: 16 })
-    .alignItems(HorizontalAlign.Start)
-  }
-
-  @Builder
-  PaymentWebViewSheet() {
-    Column() {
-      Text('正在跳转支付页面...')
-        .fontSize(16)
-        .fontColor('#666666')
-        .margin({ top: 40 })
-
-      Text('支付完成后请返回此页面')
-        .fontSize(14)
-        .fontColor('#999999')
-        .margin({ top: 12 })
-
-      // 这里可以使用Web组件加载paymentUrl
-      // Web({ src: this.paymentUrl, controller: new webview.WebviewController() })
-      //   .width('100%')
-      //   .layoutWeight(1)
-
-      Text(this.paymentUrl)
-        .fontSize(12)
-        .fontColor('#CCCCCC')
-        .margin({ top: 20 })
-        .maxLines(2)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      Button('我已完成支付')
-        .width('100%')
-        .height(50)
-        .fontSize(16)
-        .fontColor('#FFFFFF')
-        .backgroundColor('#0088FF')
-        .borderRadius(25)
-        .margin({ top: 40 })
-        .onClick(() => {
-          // 手动检查支付状态
-          this.checkPaymentStatus();
-        })
-
-      Button('取消支付')
-        .width('100%')
-        .height(50)
-        .fontSize(16)
-        .fontColor('#666666')
-        .backgroundColor('#F5F5F5')
-        .borderRadius(25)
-        .margin({ top: 12, bottom: 40 })
-        .onClick(() => {
-          this.showPaymentWebView = false;
-          paymentService.stopPolling();
-        })
-    }
-    .width('100%')
-    .padding({ left: 24, right: 24 })
-  }
-
-  @Builder
-  PlanHeader() {
-    Text('选择订阅计划')
-      .fontSize(17)
-      .fontWeight(FontWeight.Medium)
-      .fontColor('#000000')
-      .margin({ bottom: 16 })
-  }
-
   async subscribe(): Promise<void> {
     this.isLoading = true;
     this.paymentError = '';
 
     try {
-      // 创建支付订单
-      const order = await paymentService.createOrder(this.selectedPlan, this.selectedPaymentMethod);
+      // 使用华为IAP发起购买
+      const result = await huaweiIAPService.purchase(this.selectedPlan);
 
-      if (order) {
-        this.paymentUrl = order.paymentUrl;
-        this.showPaymentWebView = true;
-
-        // 开始轮询订单状态
-        paymentService.startPollingOrderStatus(
-          order.orderNo,
-          () => {
-            // 支付成功
-            this.showPaymentWebView = false;
-            this.isPro = true;
-            this.isLoading = false;
-          },
-          () => {
-            // 支付失败或超时
-            this.showPaymentWebView = false;
-            this.paymentError = '支付未完成，请重试';
-            this.isLoading = false;
-          }
-        );
+      if (result.success) {
+        this.isPro = true;
+        this.paymentError = '';
       } else {
-        this.paymentError = '创建订单失败，请重试';
-        this.isLoading = false;
+        this.paymentError = result.errorMessage || '购买失败，请重试';
       }
     } catch (error) {
       console.error('Subscribe error:', JSON.stringify(error));
-      this.paymentError = '网络错误，请检查网络连接';
-      this.isLoading = false;
-    }
-  }
-
-  async checkPaymentStatus(): Promise<void> {
-    const order = paymentService.currentOrder;
-    if (!order) return;
-
-    this.isLoading = true;
-
-    try {
-      const status = await paymentService.queryOrderStatus(order.orderNo);
-      if (status === 'paid') {
-        await dataManager.setIsPro(true);
-        this.isPro = true;
-        this.showPaymentWebView = false;
-      } else {
-        this.paymentError = '支付未完成，请完成支付后再试';
-      }
-    } catch (error) {
-      this.paymentError = '查询支付状态失败';
+      this.paymentError = '支付失败，请重试';
     } finally {
       this.isLoading = false;
     }
@@ -487,12 +376,19 @@ struct SubscriptionPageEntry {
 
   async restorePurchase(): Promise<void> {
     this.isLoading = true;
+    this.paymentError = '';
 
     try {
-      // TODO: 实现恢复购买
-      await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+      const restored = await huaweiIAPService.restorePurchases();
+      if (restored) {
+        this.isPro = true;
+        this.paymentError = '';
+      } else {
+        this.paymentError = '未找到可恢复的购买记录';
+      }
     } catch (error) {
       console.error('Restore purchase error:', JSON.stringify(error));
+      this.paymentError = '恢复购买失败';
     } finally {
       this.isLoading = false;
     }

@@ -552,10 +552,13 @@ struct InterviewDetailPageEntry {
           .fontColor('#FFFFFF')
           .backgroundColor('#FF3B30')
           .borderRadius(22)
-          .onClick(() => {
+          .onClick(async () => {
             if (this.interview) {
-              dataManager.deleteInterview(this.jobId, this.interview.id);
-              router.back();
+              const jobId = this.interview.jobId || this.jobId;
+              if (jobId) {
+                await dataManager.deleteInterview(jobId, this.interview.id);
+                router.back();
+              }
             }
           })
       }

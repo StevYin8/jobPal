@@ -41,6 +41,13 @@ struct Index {
     this.initializeApp();
   }
 
+  onPageShow(): void {
+    // 从其他页面返回时刷新数据（如添加职位/面试后）
+    if (this.isInitialized) {
+      this.refreshTrigger++;
+    }
+  }
+
   async initializeApp(): Promise<void> {
     try {
       const context = getContext(this) as common.UIAbilityContext;
