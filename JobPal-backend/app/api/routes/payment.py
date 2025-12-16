@@ -77,7 +77,8 @@ class CreateOrderRequest(BaseModel):
     """Create payment order request."""
     product_id: str = Field(..., description="Product ID: monthly, quarterly, yearly, lifetime")
     payment_method: str = Field(..., description="Payment method: wechat, alipay")
-    anonymous_id: str = Field(..., description="User anonymous ID")
+    provider_user_id: str = Field(..., description="User provider ID")
+    provider: str = Field(default="anonymous", description="Login provider")
 
 
 class CreateOrderResponse(BaseModel):
@@ -145,12 +146,16 @@ async def create_order(
         raise HTTPException(status_code=400, detail="无效的支付方式")
     
     # Get or create user
-    user = db.query(User).filter(User.anonymous_id == request.anonymous_id).first()
+    user = db.query(User).filter(
+        User.provider == request.provider,
+        User.provider_user_id == request.provider_user_id
+    ).first()
     if not user:
-        # Create anonymous user
+        # Create user
         user = User(
-            anonymous_id=request.anonymous_id,
-            platform="harmony",
+            provider=request.provider,
+            provider_user_id=request.provider_user_id,
+            device_platform="harmony",
             last_seen_at=datetime.utcnow(),
             last_ip=req.client.host if req.client else None
         )

@@ -22,7 +22,6 @@ class VerifySmsCodeRequest(BaseModel):
     """Request to verify SMS code and login."""
     phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
     code: str = Field(..., min_length=6, max_length=6, description="验证码")
-    anonymous_id: Optional[str] = Field(None, description="设备匿名ID，用于关联已有数据")
     platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
 
@@ -70,6 +69,5 @@ class HuaweiLoginRequest(BaseModel):
     authorization_code: Optional[str] = Field(None, description="华为授权码")
     open_id: str = Field(..., description="华为OpenID")
     union_id: Optional[str] = Field(None, description="华为UnionID")
-    anonymous_id: Optional[str] = Field(None, description="设备匿名ID，用于关联已有数据")
     platform: Optional[str] = Field(None, description="登录平台: harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
