@@ -60,11 +60,11 @@ def get_user_from_token(authorization: str, db: Session) -> User:
     
     try:
         payload = jwt.decode(token, settings.secret_key or "your-secret-key", algorithms=["HS256"])
-        anonymous_id = payload.get("anonymous_id")
-        if not anonymous_id:
+        user_id = payload.get("user_id")
+        if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token")
         
-        user = db.query(User).filter(User.anonymous_id == anonymous_id).first()
+        user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
         

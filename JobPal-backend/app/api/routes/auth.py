@@ -126,45 +126,30 @@ async def login_with_phone(
         # Existing user - update last seen and platform info
         user.last_seen_at = datetime.utcnow()
         user.last_ip = client_ip
-        user.platform = platform
+        user.device_platform = platform
         user.app_version = app_version
         db.commit()
         logger.info(f"[LOGIN] 老用户登录 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
     else:
-        # New user - check if we should link to anonymous_id
-        if request.anonymous_id:
-            user = db.query(User).filter(User.anonymous_id == request.anonymous_id).first()
-            if user:
-                # Link phone to existing anonymous user
-                user.phone = request.phone
-                user.phone_verified = True
-                user.last_seen_at = datetime.utcnow()
-                user.last_ip = client_ip
-                user.platform = platform
-                user.app_version = app_version
-                db.commit()
-                logger.info(f"[LOGIN] 匿名用户绑定手机号 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
-        
-        if not user:
-            # Create new user
-            is_new_user = True
-            new_anonymous_id = request.anonymous_id or str(uuid.uuid4())
-            user = User(
-                anonymous_id=new_anonymous_id,
-                phone=request.phone,
-                phone_verified=True,
-                platform=platform,
-                app_version=app_version,
-                last_seen_at=datetime.utcnow(),
-                last_ip=client_ip
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            logger.info(f"[LOGIN] 新用户注册 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
+        # New user - create with phone as provider
+        is_new_user = True
+        user = User(
+            provider='phone',
+            provider_user_id=request.phone,
+            phone=request.phone,
+            phone_verified=True,
+            device_platform=platform,
+            app_version=app_version,
+            last_seen_at=datetime.utcnow(),
+            last_ip=client_ip
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        logger.info(f"[LOGIN] 新用户注册 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
     
     # Create access token
-    token = create_access_token(user.id, user.anonymous_id)
+    token = create_access_token(user.id, user.provider_user_id)
     
     logger.info(f"[LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
     
@@ -172,7 +157,7 @@ async def login_with_phone(
         success=True,
         message="登录成功",
         user_id=user.id,
-        anonymous_id=user.anonymous_id,
+        anonymous_id=user.provider_user_id,
         phone=user.phone,
         nickname=user.nickname,
         is_pro=user.is_pro,
@@ -182,17 +167,21 @@ async def login_with_phone(
 
 @router.get("/profile", response_model=UserProfileResponse)
 async def get_profile(
-    anonymous_id: str,
+    provider_user_id: str,
+    provider: str = "anonymous",
     db: Session = Depends(get_db)
 ):
-    """Get user profile by anonymous_id."""
-    user = db.query(User).filter(User.anonymous_id == anonymous_id).first()
+    """Get user profile by provider and provider_user_id."""
+    user = db.query(User).filter(
+        User.provider == provider,
+        User.provider_user_id == provider_user_id
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
     
     return UserProfileResponse(
         user_id=user.id,
-        anonymous_id=user.anonymous_id,
+        anonymous_id=user.provider_user_id,
         phone=user.phone,
         phone_verified=user.phone_verified,
         nickname=user.nickname,
@@ -206,12 +195,16 @@ async def get_profile(
 
 @router.put("/profile", response_model=UserProfileResponse)
 async def update_profile(
-    anonymous_id: str,
+    provider_user_id: str,
     request: UpdateProfileRequest,
+    provider: str = "anonymous",
     db: Session = Depends(get_db)
 ):
     """Update user profile."""
-    user = db.query(User).filter(User.anonymous_id == anonymous_id).first()
+    user = db.query(User).filter(
+        User.provider == provider,
+        User.provider_user_id == provider_user_id
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
     
@@ -226,7 +219,7 @@ async def update_profile(
     
     return UserProfileResponse(
         user_id=user.id,
-        anonymous_id=user.anonymous_id,
+        anonymous_id=user.provider_user_id,
         phone=user.phone,
         phone_verified=user.phone_verified,
         nickname=user.nickname,
@@ -240,11 +233,12 @@ async def update_profile(
 
 @router.post("/bind-phone")
 async def bind_phone(
-    anonymous_id: str,
+    provider_user_id: str,
     request: BindPhoneRequest,
+    provider: str = "anonymous",
     db: Session = Depends(get_db)
 ):
-    """Bind phone number to existing anonymous user."""
+    """Bind phone number to existing user."""
     sms_service = SmsService(db)
     
     # Verify code
@@ -258,7 +252,10 @@ async def bind_phone(
         raise HTTPException(status_code=400, detail="该手机号已被其他账号绑定")
     
     # Update user
-    user = db.query(User).filter(User.anonymous_id == anonymous_id).first()
+    user = db.query(User).filter(
+        User.provider == provider,
+        User.provider_user_id == provider_user_id
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
     
