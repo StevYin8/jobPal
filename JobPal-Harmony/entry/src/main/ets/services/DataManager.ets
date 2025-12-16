@@ -1,5 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { http } from '@kit.NetworkKit';
 import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewResult } from '../models/Job';
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
@@ -24,6 +25,9 @@ export class DataManager {
   private readonly AI_USAGE_COUNT_KEY = 'aiUsageCount';
   private readonly AI_USAGE_RESET_DATE_KEY = 'aiUsageResetDate';
   private readonly CHAT_SESSIONS_KEY = 'chatSessions';
+  private readonly USER_EMAIL_KEY = 'userEmail';
+  private readonly USER_PHONE_KEY = 'userPhone';
+  private readonly API_BASE_URL = 'http://120.55.96.42:8000/api';
 
   // 数据存储
   private _jobs: Job[] = [];
@@ -33,6 +37,8 @@ export class DataManager {
   private _selectedPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
   private _userName: string = '';
   private _userTitle: string = '';
+  private _userEmail: string = '';
+  private _userPhone: string = '';
   private _isPro: boolean = false;
   private _mbtiResults: MBTIResult[] = [];
   private _savedJobIds: string[] = [];
@@ -87,6 +93,12 @@ export class DataManager {
 
       // 加载用户头衔
       this._userTitle = await this.dataPreferences.get(this.USER_TITLE_KEY, '') as string;
+
+      // 加载用户邮箱
+      this._userEmail = await this.dataPreferences.get(this.USER_EMAIL_KEY, '') as string;
+
+      // 加载用户手机号
+      this._userPhone = await this.dataPreferences.get(this.USER_PHONE_KEY, '') as string;
 
       // 加载Pro状态
       this._isPro = await this.dataPreferences.get(this.IS_PRO_KEY, false) as boolean;
@@ -422,6 +434,111 @@ export class DataManager {
     if (this.dataPreferences) {
       await this.dataPreferences.put(this.USER_TITLE_KEY, title);
       await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取用户邮箱
+  get userEmail(): string {
+    return this._userEmail;
+  }
+
+  // 设置用户邮箱
+  async setUserEmail(email: string): Promise<void> {
+    this._userEmail = email;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.USER_EMAIL_KEY, email);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取用户手机号
+  get userPhone(): string {
+    return this._userPhone;
+  }
+
+  // 设置用户手机号
+  async setUserPhone(phone: string): Promise<void> {
+    this._userPhone = phone;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.USER_PHONE_KEY, phone);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 同步用户资料到后端
+  async syncUserProfile(): Promise<boolean> {
+    try {
+      const httpRequest = http.createHttp();
+      const body = JSON.stringify({
+        nickname: this._userName,
+        job_intention: this._userTitle,
+        email: this._userEmail
+      });
+
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/auth/profile?provider_user_id=${this._anonymousId}&provider=anonymous`,
+        {
+          method: http.RequestMethod.PUT,
+          header: { 'Content-Type': 'application/json' },
+          extraData: body,
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      httpRequest.destroy();
+      return response.responseCode === 200;
+    } catch (error) {
+      console.error('Sync user profile error:', JSON.stringify(error));
+      return false;
+    }
+  }
+
+  // 从后端加载用户资料
+  async loadUserProfileFromServer(): Promise<boolean> {
+    try {
+      const httpRequest = http.createHttp();
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/auth/profile?provider_user_id=${this._anonymousId}&provider=anonymous`,
+        {
+          method: http.RequestMethod.GET,
+          header: { 'Content-Type': 'application/json' },
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = JSON.parse(response.result as string) as UserProfileResponse;
+        if (result.nickname) {
+          this._userName = result.nickname;
+          await this.dataPreferences?.put(this.USER_NAME_KEY, result.nickname);
+        }
+        if (result.job_intention) {
+          this._userTitle = result.job_intention;
+          await this.dataPreferences?.put(this.USER_TITLE_KEY, result.job_intention);
+        }
+        if (result.email) {
+          this._userEmail = result.email;
+          await this.dataPreferences?.put(this.USER_EMAIL_KEY, result.email);
+        }
+        if (result.phone) {
+          this._userPhone = result.phone;
+          await this.dataPreferences?.put(this.USER_PHONE_KEY, result.phone);
+        }
+        if (result.is_pro !== undefined) {
+          this._isPro = result.is_pro;
+          await this.dataPreferences?.put(this.IS_PRO_KEY, result.is_pro);
+        }
+        await this.dataPreferences?.flush();
+        httpRequest.destroy();
+        return true;
+      }
+      httpRequest.destroy();
+      return false;
+    } catch (error) {
+      console.error('Load user profile from server error:', JSON.stringify(error));
+      return false;
     }
   }
 
@@ -995,6 +1112,21 @@ interface ExportData {
   resumes: Object[];
   mbtiResults: MBTIResult[];
   settings: ExportSettings;
+}
+
+interface UserProfileResponse {
+  user_id: number;
+  anonymous_id: string;
+  phone?: string;
+  phone_verified: boolean;
+  nickname?: string;
+  avatar_url?: string;
+  email?: string;
+  job_intention?: string;
+  is_pro: boolean;
+  pro_type?: string;
+  pro_expire_at?: string;
+  created_at: string;
 }
 
 // 导出单例

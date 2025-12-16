@@ -186,6 +186,8 @@ async def get_profile(
         phone_verified=user.phone_verified,
         nickname=user.nickname,
         avatar_url=user.avatar_url,
+        email=user.email,
+        job_intention=user.job_intention,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,
@@ -212,6 +214,10 @@ async def update_profile(
         user.nickname = request.nickname
     if request.avatar_url is not None:
         user.avatar_url = request.avatar_url
+    if request.email is not None:
+        user.email = request.email
+    if request.job_intention is not None:
+        user.job_intention = request.job_intention
     
     user.updated_at = datetime.utcnow()
     db.commit()
@@ -224,6 +230,8 @@ async def update_profile(
         phone_verified=user.phone_verified,
         nickname=user.nickname,
         avatar_url=user.avatar_url,
+        email=user.email,
+        job_intention=user.job_intention,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,

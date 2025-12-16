@@ -67,15 +67,12 @@ struct ProfilePageEntry {
 
           // 求职工具 - 与iOS保持一致
           this.MenuSectionText('求职工具', [
-            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' },
-            { title: '收藏职位', iconText: '⭐', page: 'pages/profile/SavedJobsPage', subtitle: '查看收藏的职位' }
+            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' }
           ])
 
           // 设置 - 与iOS保持一致的分组
           this.MenuSectionText('设置', [
-            { title: '账户设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
             { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
-            { title: 'AI 使用量', iconText: '✨', page: 'pages/profile/AIUsagePage' },
             { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
             { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
