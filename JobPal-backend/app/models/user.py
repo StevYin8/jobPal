@@ -36,6 +36,8 @@ class User(Base):
     # User profile
     nickname = Column(String(64), nullable=True)
     avatar_url = Column(String(512), nullable=True)
+    email = Column(String(128), nullable=True)
+    job_intention = Column(String(128), nullable=True)
 
     # Subscription info
     is_pro = Column(Boolean, default=False)

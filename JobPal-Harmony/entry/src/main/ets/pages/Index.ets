@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
+import { preferences } from '@kit.ArkData';
 import { dataManager } from '../services/DataManager';
 import { themeManager } from '../services/ThemeManager';
 import { aiService } from '../services/AIService';
@@ -2317,13 +2318,28 @@ struct ProfilePage {
   @State userName: string = '';
   @State isPro: boolean = false;
   @State jobStats: JobStats = { total: 0, offer: 0, rejected: 0 };
+  @State isLoggedIn: boolean = false;
+  @State nickname: string = '';
 
   aboutToAppear(): void {
     this.loadData();
+    this.loadAuthState();
   }
 
   onRefreshChange(): void {
     this.loadData();
+    this.loadAuthState();
+  }
+
+  async loadAuthState(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      const authPrefs = await preferences.getPreferences(context, 'auth_settings');
+      this.isLoggedIn = await authPrefs.get('isLoggedIn', false) as boolean;
+      this.nickname = await authPrefs.get('nickname', '') as string;
+    } catch (error) {
+      console.error('Load auth state error:', JSON.stringify(error));
+    }
   }
 
   loadData(): void {
@@ -2354,58 +2370,126 @@ struct ProfilePage {
       Scroll() {
         Column() {
           // 用户信息卡片 - iOS风格
-          Row({ space: 16 }) {
-            // 用户头像
-            Column() {
-              Text(this.userName.slice(0, 1))
-                .fontSize(36)
-                .fontWeight(FontWeight.Medium)
-                .fontColor('#007AFF')
-            }
-            .width(80)
-            .height(80)
-            .justifyContent(FlexAlign.Center)
-            .backgroundColor('#E1F0FF')
-            .borderRadius(40)
-            .border({ width: 2, color: '#C7E2FF' })
+          if (this.isLoggedIn) {
+            // 已登录状态
+            Row({ space: 16 }) {
+              // 用户头像
+              Column() {
+                Text((this.nickname || this.userName).slice(0, 1))
+                  .fontSize(36)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#007AFF')
+              }
+              .width(80)
+              .height(80)
+              .justifyContent(FlexAlign.Center)
+              .backgroundColor('#E1F0FF')
+              .borderRadius(40)
+              .border({ width: 2, color: '#C7E2FF' })
 
-            // 用户信息
-            Column() {
-              Row({ space: 8 }) {
-                Text(this.userName)
+              // 用户信息
+              Column() {
+                Row({ space: 8 }) {
+                  Text(this.nickname || this.userName)
+                    .fontSize(20)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+
+                  // 版本标签
+                  if (this.isPro) {
+                    Row({ space: 4 }) {
+                      Text('⭐')
+                        .fontSize(10)
+                      Text('Pro')
+                        .fontSize(12)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#FFD700')
+                    }
+                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                    .backgroundColor('rgba(255, 215, 0, 0.15)')
+                    .borderRadius(10)
+                  } else {
+                    Text('免费版')
+                      .fontSize(12)
+                      .fontColor('#8E8E93')
+                      .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                      .backgroundColor('#F2F2F7')
+                      .borderRadius(10)
+                  }
+                }
+
+                Text('点击编辑个人资料')
+                  .fontSize(15)
+                  .fontColor('#8E8E93')
+                  .margin({ top: 4 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+
+              // 编辑按钮
+              Text('编辑')
+                .fontSize(14)
+                .fontColor('#8E8E93')
+                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                .backgroundColor('#F2F2F7')
+                .borderRadius(14)
+                .onClick(() => {
+                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+                })
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+          } else {
+            // 未登录状态 - 提示登录
+            Row({ space: 16 }) {
+              // 默认头像
+              Column() {
+                Text('求')
+                  .fontSize(36)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#007AFF')
+              }
+              .width(80)
+              .height(80)
+              .justifyContent(FlexAlign.Center)
+              .backgroundColor('#E1F0FF')
+              .borderRadius(40)
+              .border({ width: 2, color: '#C7E2FF' })
+
+              // 登录提示
+              Column() {
+                Text('求职者')
                   .fontSize(20)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
-                // 版本标签
-                Text(this.isPro ? 'Pro' : '免费版')
-                  .fontSize(12)
-                  .fontColor(this.isPro ? '#FFD700' : '#8E8E93')
-                  .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                  .backgroundColor(this.isPro ? 'rgba(255, 215, 0, 0.15)' : '#F2F2F7')
-                  .borderRadius(10)
+                Text('登录后享受更多功能')
+                  .fontSize(15)
+                  .fontColor('#8E8E93')
+                  .margin({ top: 4 })
               }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
 
-              Text('点击编辑个人资料')
-                .fontSize(15)
-                .fontColor('#8E8E93')
-                .margin({ top: 4 })
+              // 登录按钮
+              Button('登录')
+                .height(32)
+                .fontSize(14)
+                .fontColor('#FFFFFF')
+                .backgroundColor('#007AFF')
+                .borderRadius(16)
+                .padding({ left: 16, right: 16 })
+                .onClick(() => {
+                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+                })
             }
-            .alignItems(HorizontalAlign.Start)
-            .layoutWeight(1)
-
-            // 编辑按钮
-            Text('编辑')
-              .fontSize(14)
-              .fontColor('#8E8E93')
-              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-              .backgroundColor('#F2F2F7')
-              .borderRadius(14)
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
           }
-          .width('100%')
-          .padding(16)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
 
           // 求职记录统计 - iOS风格
           Column() {
@@ -2450,8 +2534,6 @@ struct ProfilePage {
 
             Column() {
               this.SettingsRowWithSubtitle('MBTI 性格测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage', '发现适合你的职业方向')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRowWithSubtitle('收藏职位', '⭐', '#FFD700', 'pages/profile/SavedJobsPage', '查看收藏的职位')
             }
             .backgroundColor('#FFFFFF')
             .borderRadius(12)
@@ -2470,11 +2552,7 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              this.SettingsRow('账户设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('AI 使用量', '✨', '#9B59B6', 'pages/profile/AIUsagePage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
