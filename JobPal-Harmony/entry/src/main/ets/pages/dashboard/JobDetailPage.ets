@@ -1,9 +1,20 @@
-import { router } from '@kit.ArkUI';
+import { router, promptAction } from '@kit.ArkUI';
+import { common, Want, bundleManager } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { Job, JobStatus, JobStatusUtil, Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewStatus, InterviewResult, InterviewResultUtil } from '../../models/Job';
+import { Resume } from '../../models/Resume';
 import { dataManager } from '../../services/DataManager';
 
 interface RouterParams {
   jobId: string;
+}
+
+// 进度节点类型
+interface ProgressNode {
+  type: 'wishlist' | 'applied' | 'interview' | 'interview_placeholder' | 'offer';
+  label: string;
+  index: number;
+  interview?: Interview;
 }
 
 @Entry
@@ -15,6 +26,9 @@ struct JobDetailPageEntry {
   @State showMapSheet: boolean = false;
   @State showResultConfirmDialog: boolean = false;
   @State pendingResult: InterviewResult = InterviewResult.NONE;
+  @State showResumePickerSheet: boolean = false;
+  @State selectedResume: Resume | null = null;
+  @State allResumes: Resume[] = [];
 
   @State jobId: string = '';
 
@@ -24,6 +38,16 @@ struct JobDetailPageEntry {
       this.jobId = params.jobId;
       this.job = dataManager.getJobById(params.jobId) ?? null;
     }
+    this.loadResumes();
+  }
+
+  loadResumes(): void {
+    this.allResumes = dataManager.getResumes();
+    // 获取默认简历或第一个简历
+    if (this.allResumes.length > 0) {
+      const defaultResume = this.allResumes.find(r => r.isDefault);
+      this.selectedResume = defaultResume ?? this.allResumes[0];
+    }
   }
 
   onPageShow(): void {
@@ -31,6 +55,7 @@ struct JobDetailPageEntry {
     if (this.jobId) {
       this.job = dataManager.getJobById(this.jobId) ?? null;
     }
+    this.loadResumes();
   }
 
   build() {
@@ -39,56 +64,76 @@ struct JobDetailPageEntry {
         Scroll() {
           Column() {
             // 公司信息卡片 - iOS风格
-            Row() {
-              // 公司首字母头像
-              Column() {
-                Text(this.job.companyName.slice(0, 1).toUpperCase())
-                  .fontSize(28)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor('#FFFFFF')
-              }
-              .width(60)
-              .height(60)
-              .backgroundColor('#34C759')
-              .borderRadius(16)
-              .justifyContent(FlexAlign.Center)
+            Column() {
+              Row() {
+                // 公司首字母头像
+                Column() {
+                  Text(this.job.companyName.slice(0, 1).toUpperCase())
+                    .fontSize(28)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor('#FFFFFF')
+                }
+                .width(60)
+                .height(60)
+                .backgroundColor('#34C759')
+                .borderRadius(16)
+                .justifyContent(FlexAlign.Center)
 
-              Column() {
-                Text(this.job.companyName)
-                  .fontSize(22)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor('#000000')
+                Column() {
+                  Text(this.job.companyName)
+                    .fontSize(22)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor('#000000')
 
-                Text(this.job.position)
-                  .fontSize(16)
-                  .fontColor('#8E8E93')
-                  .margin({ top: 4 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .margin({ left: 16 })
-              .layoutWeight(1)
+                  Text(this.job.position)
+                    .fontSize(16)
+                    .fontColor('#8E8E93')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .margin({ left: 16 })
+                .layoutWeight(1)
 
-              // AI分析按钮 - 简历匹配分析
-              Column() {
-                Text('✨')
-                  .fontSize(20)
+                // AI分析按钮 - 简历匹配分析
+                Column() {
+                  Text('✨')
+                    .fontSize(20)
+                }
+                .width(44)
+                .height(44)
+                .linearGradient({
+                  direction: GradientDirection.RightBottom,
+                  colors: [['#A78BFA', 0], ['#EC4899', 1]]
+                })
+                .borderRadius(12)
+                .justifyContent(FlexAlign.Center)
+                .onClick(() => {
+                  router.pushUrl({
+                    url: 'pages/ai/JDMatchPage',
+                    params: {
+                      jobId: this.job?.id,
+                      jobDescription: this.job?.description || ''
+                    }
+                  });
+                })
               }
-              .width(44)
-              .height(44)
-              .linearGradient({
-                direction: GradientDirection.RightBottom,
-                colors: [['#A78BFA', 0], ['#EC4899', 1]]
-              })
+              .width('100%')
+
+              // 状态标签 - 动态显示当前状态（移到卡片内部）
+              Row() {
+                Text(this.getStatusIcon(this.job.status))
+                  .fontSize(14)
+                  .fontColor(this.getStatusColor(this.job.status))
+                Text(` ${JobStatusUtil.getDisplayName(this.job.status)}`)
+                  .fontSize(14)
+                  .fontColor(this.getStatusColor(this.job.status))
+              }
+              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+              .backgroundColor(this.getStatusBgColor(this.job.status))
               .borderRadius(12)
-              .justifyContent(FlexAlign.Center)
+              .margin({ top: 12 })
               .onClick(() => {
-                router.pushUrl({
-                  url: 'pages/ai/JDMatchPage',
-                  params: {
-                    jobId: this.job?.id,
-                    jobDescription: this.job?.description || ''
-                  }
-                });
+                this.showStatusPicker = true;
               })
             }
             .width('100%')
@@ -96,25 +141,9 @@ struct JobDetailPageEntry {
             .backgroundColor('#FFFFFF')
             .borderRadius(12)
             .margin({ bottom: 16 })
+            .alignItems(HorizontalAlign.Start)
 
-            // 状态标签 - 动态显示当前状态
-            Row() {
-              Text(this.getStatusIcon(this.job.status))
-                .fontSize(14)
-                .fontColor(this.getStatusColor(this.job.status))
-              Text(` ${JobStatusUtil.getDisplayName(this.job.status)}`)
-                .fontSize(14)
-                .fontColor(this.getStatusColor(this.job.status))
-            }
-            .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-            .backgroundColor(this.getStatusBgColor(this.job.status))
-            .borderRadius(12)
-            .margin({ bottom: 16 })
-            .onClick(() => {
-              this.showStatusPicker = true;
-            })
-
-            // 申请进度 - iOS风格可交互滑块
+            // 申请进度 - 动态面试节点
             Column() {
               Text('申请进度')
                 .fontSize(17)
@@ -122,45 +151,8 @@ struct JobDetailPageEntry {
                 .fontColor('#000000')
                 .margin({ bottom: 16 })
 
-              Row() {
-                ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
-                  Row() {
-                    // 可点击的圆点
-                    Circle()
-                      .width(this.getStatusIndex(this.job!.status) >= index ? 14 : 10)
-                      .height(this.getStatusIndex(this.job!.status) >= index ? 14 : 10)
-                      .fill(this.getStatusIndex(this.job!.status) >= index ? (index === 0 ? '#FF9500' : '#007AFF') : '#D1D1D6')
-                      .onClick(() => {
-                        this.updateJobStatus(index);
-                      })
-
-                    if (index < 3) {
-                      Row()
-                        .layoutWeight(1)
-                        .height(3)
-                        .backgroundColor(this.getStatusIndex(this.job!.status) > index ? '#007AFF' : '#D1D1D6')
-                    }
-                  }
-                  .layoutWeight(index < 3 ? 1 : 0)
-                })
-              }
-              .width('100%')
-
-              Row() {
-                ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
-                  Text(label)
-                    .fontSize(12)
-                    .fontColor(this.getStatusIndex(this.job!.status) >= index ? '#007AFF' : '#8E8E93')
-                    .fontWeight(this.getStatusIndex(this.job!.status) === index ? FontWeight.Medium : FontWeight.Normal)
-                    .layoutWeight(1)
-                    .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
-                    .onClick(() => {
-                      this.updateJobStatus(index);
-                    })
-                })
-              }
-              .width('100%')
-              .margin({ top: 8 })
+              // 动态进度节点
+              this.DynamicProgressTrack()
 
               Text('点击圆点或文字可更改状态')
                 .fontSize(12)
@@ -331,8 +323,7 @@ struct JobDetailPageEntry {
                     .backgroundColor('#34C759')
                     .borderRadius(10)
                     .onClick(() => {
-                      this.pendingResult = InterviewResult.SUCCESS;
-                      this.showResultConfirmDialog = true;
+                      this.showResultConfirmAlertDialog(InterviewResult.SUCCESS);
                     })
 
                   // 未通过按钮
@@ -345,8 +336,7 @@ struct JobDetailPageEntry {
                     .backgroundColor('#FF3B30')
                     .borderRadius(10)
                     .onClick(() => {
-                      this.pendingResult = InterviewResult.FAILURE;
-                      this.showResultConfirmDialog = true;
+                      this.showResultConfirmAlertDialog(InterviewResult.FAILURE);
                     })
                 }
                 .width('100%')
@@ -372,43 +362,88 @@ struct JobDetailPageEntry {
                 Text('更换')
                   .fontSize(15)
                   .fontColor('#007AFF')
+                  .onClick(() => {
+                    this.showResumePickerSheet = true;
+                  })
               }
               .width('100%')
               .margin({ bottom: 16 })
 
-              Row() {
-                // 简历头像
-                Column() {
-                  Image($r('sys.symbol.doc_text'))
-                    .width(28)
-                    .height(28)
-                    .fillColor('#007AFF')
-                }
-                .width(56)
-                .height(56)
-                .backgroundColor('#E1F0FF')
-                .borderRadius(12)
-                .justifyContent(FlexAlign.Center)
-                .margin({ right: 12 })
+              if (this.selectedResume) {
+                Row() {
+                  // 简历头像
+                  Column() {
+                    Image($r('sys.symbol.doc_text'))
+                      .width(28)
+                      .height(28)
+                      .fillColor('#007AFF')
+                  }
+                  .width(56)
+                  .height(56)
+                  .backgroundColor('#E1F0FF')
+                  .borderRadius(12)
+                  .justifyContent(FlexAlign.Center)
+                  .margin({ right: 12 })
 
+                  Column() {
+                    Row({ space: 6 }) {
+                      Text(this.selectedResume.name)
+                        .fontSize(16)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor('#000000')
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      if (this.selectedResume.isDefault) {
+                        Text('默认')
+                          .fontSize(10)
+                          .fontColor('#007AFF')
+                          .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+                          .backgroundColor('#E1F0FF')
+                          .borderRadius(4)
+                      }
+                    }
+                    Text(`最后更新：${this.selectedResume.getFormattedDate()}`)
+                      .fontSize(13)
+                      .fontColor('#8E8E93')
+                      .margin({ top: 4 })
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+
+                  Text('预览')
+                    .fontSize(15)
+                    .fontColor('#007AFF')
+                    .onClick(() => {
+                      // TODO: 预览简历文件
+                      if (this.selectedResume?.filePath) {
+                        console.info('Preview resume: ' + this.selectedResume.filePath);
+                      }
+                    })
+                }
+                .width('100%')
+                .onClick(() => {
+                  // 点击整个简历卡片也可以预览
+                  if (this.selectedResume?.filePath) {
+                    console.info('Preview resume: ' + this.selectedResume.filePath);
+                  }
+                })
+              } else {
+                // 无简历时显示空状态
                 Column() {
-                  Text('StevYin')
-                    .fontSize(16)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
-                  Text(`最后更新：${this.formatDateChinese(new Date())}`)
-                    .fontSize(13)
+                  Text('📄')
+                    .fontSize(32)
+                  Text('暂无简历')
+                    .fontSize(14)
                     .fontColor('#8E8E93')
+                    .margin({ top: 8 })
+                  Text('请先在简历管理中上传简历')
+                    .fontSize(12)
+                    .fontColor('#C7C7CC')
                     .margin({ top: 4 })
                 }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                Text('预览')
-                  .fontSize(15)
-                  .fontColor('#007AFF')
+                .width('100%')
+                .padding({ top: 16, bottom: 16 })
               }
-              .width('100%')
             }
             .width('100%')
             .padding(16)
@@ -578,7 +613,12 @@ struct JobDetailPageEntry {
       showClose: true
     })
     .bindSheet($$this.showResultConfirmDialog, this.ResultConfirmSheet(), {
-      height: 220,
+      height: SheetSize.FIT_CONTENT,
+      showClose: true,
+      dragBar: true
+    })
+    .bindSheet($$this.showResumePickerSheet, this.ResumePickerSheet(), {
+      height: 400,
       showClose: true
     })
   }
@@ -607,12 +647,215 @@ struct JobDetailPageEntry {
     return statusOrder.indexOf(status);
   }
 
+  // 获取动态进度节点数据
+  getProgressNodes(): ProgressNode[] {
+    const nodes: ProgressNode[] = [];
+    nodes.push({ type: 'wishlist', label: '意愿', index: 0 });
+    nodes.push({ type: 'applied', label: '申请', index: 1 });
+
+    // 动态添加面试节点
+    if (this.job && this.job.interviews.length > 0) {
+      const sortedInterviews = [...this.job.interviews].sort((a, b) => a.date.getTime() - b.date.getTime());
+      sortedInterviews.forEach((interview, i) => {
+        nodes.push({
+          type: 'interview',
+          label: i === 0 ? '面试' : `${i + 1}面`,
+          index: 2 + i,
+          interview: interview
+        });
+      });
+    } else {
+      // 没有面试时显示占位节点
+      nodes.push({ type: 'interview_placeholder', label: '面试', index: 2 });
+    }
+
+    nodes.push({ type: 'offer', label: '录用', index: nodes.length });
+    return nodes;
+  }
+
+  // 获取当前进度索引
+  getCurrentProgressIndex(): number {
+    if (!this.job) return 0;
+
+    const nodes = this.getProgressNodes();
+    const status = this.job.status;
+
+    // 如果是rejected状态
+    if (status === JobStatus.REJECTED) {
+      // 找到最后一个面试节点
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        if (nodes[i].type === 'interview') {
+          return i;
+        }
+      }
+      return 1; // 申请节点
+    }
+
+    // 如果是interviewing状态，返回最后一个面试节点
+    if (status === JobStatus.INTERVIEWING) {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        if (nodes[i].type === 'interview' || nodes[i].type === 'interview_placeholder') {
+          return i;
+        }
+      }
+      return 2;
+    }
+
+    // 如果是offer状态
+    if (status === JobStatus.OFFER) {
+      return nodes.length - 1;
+    }
+
+    // 如果是applied状态
+    if (status === JobStatus.APPLIED) {
+      return 1;
+    }
+
+    return 0; // wishlist
+  }
+
+  // 动态进度条Builder
+  @Builder
+  DynamicProgressTrack() {
+    Column() {
+      // 进度节点和连线
+      Row() {
+        ForEach(this.getProgressNodes(), (node: ProgressNode, index: number) => {
+          Row() {
+            // 节点圆点
+            Column() {
+              Circle()
+                .width(this.getCurrentProgressIndex() >= index ? 14 : 10)
+                .height(this.getCurrentProgressIndex() >= index ? 14 : 10)
+                .fill(this.getNodeColor(node, index))
+            }
+            .onClick(() => {
+              this.handleNodeClick(node, index);
+            })
+
+            // 连接线（最后一个节点不需要）
+            if (index < this.getProgressNodes().length - 1) {
+              Row()
+                .layoutWeight(1)
+                .height(3)
+                .backgroundColor(this.getCurrentProgressIndex() > index ? '#4CAF50' : '#D1D1D6')
+            }
+          }
+          .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
+        }, (node: ProgressNode, index: number) => `${node.type}-${index}`)
+      }
+      .width('100%')
+
+      // 节点标签 - 颜色与节点保持一致
+      Row() {
+        ForEach(this.getProgressNodes(), (node: ProgressNode, index: number) => {
+          Text(node.label)
+            .fontSize(11)
+            .fontColor(this.getCurrentProgressIndex() >= index ? this.getNodeColor(node, index) : '#8E8E93')
+            .fontWeight(this.getCurrentProgressIndex() === index ? FontWeight.Medium : FontWeight.Normal)
+            .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
+            .textAlign(TextAlign.Start)
+            .onClick(() => {
+              this.handleNodeClick(node, index);
+            })
+        }, (node: ProgressNode, index: number) => `label-${node.type}-${index}`)
+      }
+      .width('100%')
+      .margin({ top: 8 })
+    }
+    .width('100%')
+  }
+
+  // 获取节点颜色 - 参考iOS实现
+  getNodeColor(node: ProgressNode, index: number): string {
+    const currentIndex = this.getCurrentProgressIndex();
+
+    // 未激活的节点
+    if (currentIndex < index) {
+      return '#D1D1D6';
+    }
+
+    // 面试节点特殊处理
+    if (node.type === 'interview' && node.interview) {
+      switch (node.interview.result) {
+        case InterviewResult.SUCCESS:
+          return '#4CAF50'; // 绿色 - 面试通过
+        case InterviewResult.FAILURE:
+          return '#F44336'; // 红色 - 面试失败
+        default:
+          // 没有结果时根据状态显示
+          if (node.interview.status === InterviewStatus.COMPLETED) {
+            return '#A78BFA'; // 紫色 - 已完成等待结果
+          }
+          if (node.interview.status === InterviewStatus.SCHEDULED || node.interview.status === InterviewStatus.RESCHEDULED) {
+            return '#2196F3'; // 蓝色 - 已安排
+          }
+          if (node.interview.status === InterviewStatus.CANCELED) {
+            return '#9E9E9E'; // 灰色 - 已取消
+          }
+          return '#2196F3';
+      }
+    }
+
+    // 面试占位节点
+    if (node.type === 'interview_placeholder') {
+      if (index <= currentIndex) {
+        if (this.job?.status === JobStatus.OFFER) {
+          return '#4CAF50'; // 绿色
+        }
+        return '#2196F3'; // 蓝色
+      }
+      return '#D1D1D6';
+    }
+
+    // 当前节点
+    if (index === currentIndex) {
+      if (node.type === 'applied') {
+        // 申请被直接拒绝（没有面试记录）
+        if (this.job?.status === JobStatus.REJECTED && (!this.job.interviews || this.job.interviews.length === 0)) {
+          return '#F44336'; // 红色
+        }
+        return '#2196F3'; // 蓝色
+      }
+      if (node.type === 'offer') {
+        return '#4CAF50'; // 绿色
+      }
+      return '#9E9E9E'; // 灰色 - 意愿节点
+    }
+
+    // 已通过的节点（在当前节点之前）显示绿色
+    return '#4CAF50';
+  }
+
+  // 处理节点点击
+  handleNodeClick(node: ProgressNode, index: number): void {
+    if (!this.job) return;
+
+    // 根据节点类型更新状态
+    let newStatus: JobStatus;
+    if (node.type === 'wishlist') {
+      newStatus = JobStatus.WISHLIST;
+    } else if (node.type === 'applied') {
+      newStatus = JobStatus.APPLIED;
+    } else if (node.type === 'interview' || node.type === 'interview_placeholder') {
+      newStatus = JobStatus.INTERVIEWING;
+    } else {
+      newStatus = JobStatus.OFFER;
+    }
+
+    dataManager.updateJobStatus(this.job.id, newStatus);
+    this.job = null;
+    this.job = dataManager.getJobById(this.jobId) ?? null;
+  }
+
   updateJobStatus(index: number): void {
     const statusOrder = [JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER];
     if (index >= 0 && index < statusOrder.length && this.job) {
       const newStatus = statusOrder[index];
       dataManager.updateJobStatus(this.job.id, newStatus);
-      this.job = dataManager.getJobById(this.job.id) ?? null;
+      // 强制刷新数据
+      this.job = null;
+      this.job = dataManager.getJobById(this.jobId) ?? null;
     }
   }
 
@@ -829,9 +1072,10 @@ struct JobDetailPageEntry {
           .fontColor('#FFFFFF')
           .backgroundColor('#FF3B30')
           .borderRadius(22)
-          .onClick(() => {
+          .onClick(async () => {
             if (this.job) {
-              dataManager.deleteJob(this.job.id);
+              await dataManager.deleteJob(this.job.id);
+              this.showDeleteDialog = false;
               router.back();
             }
           })
@@ -852,6 +1096,20 @@ struct JobDetailPageEntry {
         .margin({ top: 20, bottom: 20 })
 
       Column({ space: 12 }) {
+        Button('华为地图')
+          .width('90%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#C7000B')
+          .borderRadius(25)
+          .onClick(() => {
+            this.showMapSheet = false;
+            setTimeout(() => {
+              this.openPetalMap();
+            }, 300);
+          })
+
         Button('高德地图')
           .width('90%')
           .height(50)
@@ -860,8 +1118,10 @@ struct JobDetailPageEntry {
           .backgroundColor('#007AFF')
           .borderRadius(25)
           .onClick(() => {
-            this.openAmap();
             this.showMapSheet = false;
+            setTimeout(() => {
+              this.openAmap();
+            }, 300);
           })
 
         Button('百度地图')
@@ -872,8 +1132,10 @@ struct JobDetailPageEntry {
           .backgroundColor('#3385FF')
           .borderRadius(25)
           .onClick(() => {
-            this.openBaiduMap();
             this.showMapSheet = false;
+            setTimeout(() => {
+              this.openBaiduMap();
+            }, 300);
           })
 
         Button('取消')
@@ -891,22 +1153,72 @@ struct JobDetailPageEntry {
     .width('100%')
   }
 
-  openAmap(): void {
+  // 打开华为花瓣地图
+  openPetalMap(): void {
     if (this.job?.location) {
-      const address = encodeURIComponent(this.job.location);
-      // 鸿蒙系统打开高德地图网页版
-      // TODO: 使用 want 打开高德地图App
-      console.info(`Opening Amap with address: ${address}`);
+      const context = getContext(this) as common.UIAbilityContext;
+      const address = this.job.location;
+      // 使用隐式Want打开地图
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: `https://maps.huawei.com/search?q=${encodeURIComponent(address)}`,
+      };
+      context.startAbility(want).then(() => {
+        console.info('Open Petal Map success');
+      }).catch((err: BusinessError) => {
+        console.error('Failed to open Petal Map:', JSON.stringify(err));
+        this.showMapNotInstalledTip('华为地图');
+      });
     }
   }
 
+  // 打开高德地图
+  openAmap(): void {
+    if (this.job?.location) {
+      const context = getContext(this) as common.UIAbilityContext;
+      const address = this.job.location;
+      // 使用隐式Want通过网页版打开
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: `https://uri.amap.com/navigation?to=0,0,${encodeURIComponent(address)}&mode=car&callnative=1`,
+      };
+      context.startAbility(want).then(() => {
+        console.info('Open Amap success');
+      }).catch((err: BusinessError) => {
+        console.error('Failed to open Amap:', JSON.stringify(err));
+        this.showMapNotInstalledTip('高德地图');
+      });
+    }
+  }
+
+  // 打开百度地图
   openBaiduMap(): void {
     if (this.job?.location) {
-      const address = encodeURIComponent(this.job.location);
-      // 鸿蒙系统打开百度地图网页版
-      // TODO: 使用 want 打开百度地图App
-      console.info(`Opening Baidu Map with address: ${address}`);
+      const context = getContext(this) as common.UIAbilityContext;
+      const address = this.job.location;
+      // 使用隐式Want通过网页版打开
+      const want: Want = {
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: `https://api.map.baidu.com/direction?destination=${encodeURIComponent(address)}&mode=driving&output=html`,
+      };
+      context.startAbility(want).then(() => {
+        console.info('Open Baidu Map success');
+      }).catch((err: BusinessError) => {
+        console.error('Failed to open Baidu Map:', JSON.stringify(err));
+        this.showMapNotInstalledTip('百度地图');
+      });
     }
+  }
+
+  // 显示地图未安装提示
+  showMapNotInstalledTip(mapName: string): void {
+    promptAction.showToast({
+      message: `打开${mapName}失败，请检查网络或安装对应应用`,
+      duration: 2000
+    });
   }
 
   formatDate(date: Date): string {
@@ -954,9 +1266,33 @@ struct JobDetailPageEntry {
       const latestInterview = scheduledInterviews[0];
       latestInterview.status = InterviewStatus.COMPLETED;
       await dataManager.updateInterview(this.job.id, latestInterview);
-      // 刷新数据
+      // 强制刷新数据 - 先置空再重新获取，确保UI更新
+      this.job = null;
       this.job = dataManager.getJobById(this.jobId) ?? null;
     }
+  }
+
+  // 显示面试结果确认对话框
+  showResultConfirmAlertDialog(result: InterviewResult): void {
+    AlertDialog.show({
+      title: '确认面试结果',
+      message: `确定将面试结果设置为「${result === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`,
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+          // 取消操作
+        }
+      },
+      secondaryButton: {
+        value: '确定',
+        fontColor: result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30',
+        action: () => {
+          this.setInterviewResult(result);
+        }
+      }
+    });
   }
 
   // 设置面试结果
@@ -980,7 +1316,8 @@ struct JobDetailPageEntry {
         await dataManager.updateJob(this.job);
       }
 
-      // 刷新数据
+      // 强制刷新数据 - 先置空再重新获取，确保UI更新
+      this.job = null;
       this.job = dataManager.getJobById(this.jobId) ?? null;
     }
   }
@@ -1024,6 +1361,104 @@ struct JobDetailPageEntry {
           })
       }
       .width('90%')
+    }
+    .width('100%')
+  }
+
+  @Builder
+  ResumePickerSheet() {
+    Column() {
+      Text('选择简历')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      if (this.allResumes.length === 0) {
+        Column() {
+          Text('📄')
+            .fontSize(40)
+          Text('暂无简历')
+            .fontSize(16)
+            .fontColor('#8E8E93')
+            .margin({ top: 12 })
+          Text('请先在简历管理中上传简历')
+            .fontSize(13)
+            .fontColor('#C7C7CC')
+            .margin({ top: 4 })
+        }
+        .width('100%')
+        .padding({ top: 40, bottom: 40 })
+      } else {
+        List({ space: 8 }) {
+          ForEach(this.allResumes, (resume: Resume) => {
+            ListItem() {
+              Row() {
+                Column() {
+                  Image($r('sys.symbol.doc_text'))
+                    .width(24)
+                    .height(24)
+                    .fillColor('#007AFF')
+                }
+                .width(48)
+                .height(48)
+                .backgroundColor('#E1F0FF')
+                .borderRadius(10)
+                .justifyContent(FlexAlign.Center)
+                .margin({ right: 12 })
+
+                Column() {
+                  Row({ space: 6 }) {
+                    Text(resume.name)
+                      .fontSize(15)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor('#000000')
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .layoutWeight(1)
+                    if (resume.isDefault) {
+                      Text('默认')
+                        .fontSize(10)
+                        .fontColor('#007AFF')
+                        .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+                        .backgroundColor('#E1F0FF')
+                        .borderRadius(4)
+                    }
+                  }
+                  .width('100%')
+
+                  Text(resume.getFormattedDate())
+                    .fontSize(12)
+                    .fontColor('#8E8E93')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                if (this.selectedResume?.id === resume.id) {
+                  Text('✓')
+                    .fontSize(18)
+                    .fontColor('#007AFF')
+                }
+              }
+              .width('100%')
+              .padding(12)
+              .backgroundColor(this.selectedResume?.id === resume.id ? '#F0F8FF' : '#FFFFFF')
+              .borderRadius(10)
+              .border({
+                width: this.selectedResume?.id === resume.id ? 1 : 0,
+                color: '#007AFF'
+              })
+              .onClick(() => {
+                this.selectedResume = resume;
+                this.showResumePickerSheet = false;
+              })
+            }
+          }, (resume: Resume) => resume.id)
+        }
+        .width('100%')
+        .padding({ left: 16, right: 16 })
+      }
     }
     .width('100%')
   }

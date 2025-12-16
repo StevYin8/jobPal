@@ -1,10 +1,14 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct OnboardingPageEntry {
   @State currentStep: number = 0;
+  @State showAIWelcome: boolean = false;
+  @State aiGreeting: string = '';
+  @State isLoadingAI: boolean = false;
 
   private steps: OnboardingStep[] = [
     {
@@ -39,23 +43,56 @@ struct OnboardingPageEntry {
     }
   ];
 
+  private aiGreetings: string[] = [
+    '你好！我是你的AI求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
+    '欢迎来到 JobPal！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
+    'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
+  ];
+
   build() {
     Column() {
+      if (this.showAIWelcome) {
+        // AI欢迎页面 + 示例数据选择
+        this.AIWelcomeView()
+      } else {
+        // 功能介绍步骤
+        this.StepView()
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#F7F7F7')
+  }
+
+  @Builder
+  StepView() {
+    Column() {
+      // 顶部进度指示器
+      Row({ space: 8 }) {
+        ForEach(this.steps.map((_, index) => index), (index: number) => {
+          Row()
+            .layoutWeight(1)
+            .height(4)
+            .backgroundColor(index <= this.currentStep ? '#007AFF' : '#E0E0E0')
+            .borderRadius(2)
+        })
+      }
+      .width('100%')
+      .padding({ left: 24, right: 24, top: 20 })
+
       // 跳过按钮
       Row() {
         Blank()
 
-        if (this.currentStep < this.steps.length - 1) {
-          Text('跳过')
-            .fontSize(14)
-            .fontColor('#999999')
-            .onClick(() => {
-              this.finishOnboarding();
-            })
-        }
+        Text('跳过')
+          .fontSize(14)
+          .fontColor('#999999')
+          .onClick(() => {
+            this.showAIWelcomeScreen();
+          })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20 })
+      .padding({ left: 20, right: 20, top: 12 })
 
       Blank()
         .layoutWeight(1)
@@ -77,7 +114,7 @@ struct OnboardingPageEntry {
         // 副标题
         Text(this.steps[this.currentStep].subtitle)
           .fontSize(20)
-          .fontColor('#0088FF')
+          .fontColor('#007AFF')
           .margin({ top: 8 })
           .textAlign(TextAlign.Center)
 
@@ -95,31 +132,16 @@ struct OnboardingPageEntry {
       Blank()
         .layoutWeight(1)
 
-      // 进度指示器
-      Row({ space: 8 }) {
-        ForEach(this.steps.map((_, index) => index), (index: number) => {
-          Row()
-            .width(this.currentStep === index ? 24 : 8)
-            .height(8)
-            .backgroundColor(this.currentStep === index ? '#0088FF' : '#E0E0E0')
-            .borderRadius(4)
-            .animation({
-              duration: 300,
-              curve: Curve.EaseOut
-            })
-        })
-      }
-      .margin({ bottom: 40 })
-
       // 按钮
       Button(this.currentStep === this.steps.length - 1 ? '开始使用' : '继续')
-        .width('calc(100% - 80vp)')
-        .height(50)
-        .fontSize(16)
+        .width('calc(100% - 48vp)')
+        .height(54)
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
-        .backgroundColor('#0088FF')
-        .borderRadius(25)
-        .margin({ bottom: 20 })
+        .backgroundColor('#007AFF')
+        .borderRadius(14)
+        .margin({ bottom: 16 })
         .onClick(() => {
           this.nextStep();
         })
@@ -127,18 +149,18 @@ struct OnboardingPageEntry {
       // 上一步按钮
       if (this.currentStep > 0) {
         Button('上一步')
-          .width('calc(100% - 80vp)')
+          .width('calc(100% - 48vp)')
           .height(44)
-          .fontSize(14)
+          .fontSize(15)
           .fontColor('#666666')
           .backgroundColor(Color.Transparent)
-          .margin({ bottom: 40 })
+          .margin({ bottom: 30 })
           .onClick(() => {
             this.previousStep();
           })
       } else {
         Blank()
-          .height(84)
+          .height(74)
       }
     }
     .width('100%')
@@ -146,11 +168,148 @@ struct OnboardingPageEntry {
     .backgroundColor('#FFFFFF')
   }
 
+  @Builder
+  AIWelcomeView() {
+    Column() {
+      // 顶部进度指示器（全部完成）
+      Row({ space: 8 }) {
+        ForEach(this.steps.map((_, index) => index), () => {
+          Row()
+            .layoutWeight(1)
+            .height(4)
+            .backgroundColor('#007AFF')
+            .borderRadius(2)
+        })
+      }
+      .width('100%')
+      .padding({ left: 24, right: 24, top: 20 })
+
+      Blank()
+        .layoutWeight(1)
+
+      // AI头像
+      Column() {
+        Text('✨')
+          .fontSize(40)
+      }
+      .width(100)
+      .height(100)
+      .linearGradient({
+        direction: GradientDirection.RightBottom,
+        colors: [['#007AFF', 0], ['#AF52DE', 1]]
+      })
+      .borderRadius(50)
+      .justifyContent(FlexAlign.Center)
+
+      // AI消息气泡
+      if (this.isLoadingAI) {
+        Row({ space: 8 }) {
+          ForEach([0, 1, 2], () => {
+            Circle()
+              .width(10)
+              .height(10)
+              .fill('#007AFF')
+          })
+        }
+        .padding({ top: 20, bottom: 20 })
+      } else {
+        Text(this.aiGreeting)
+          .fontSize(16)
+          .fontColor('#000000')
+          .textAlign(TextAlign.Center)
+          .lineHeight(24)
+          .padding(20)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(16)
+          .margin({ left: 24, right: 24, top: 24 })
+      }
+
+      Blank()
+        .layoutWeight(1)
+
+      // 选项按钮
+      if (!this.isLoadingAI) {
+        Column({ space: 12 }) {
+          // 加载示例数据
+          Button() {
+            Row() {
+              Text('📄')
+                .fontSize(18)
+                .margin({ right: 12 })
+
+              Column() {
+                Text('加载示例数据')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FFFFFF')
+
+                Text('先体验完整功能')
+                  .fontSize(12)
+                  .fontColor('#FFFFFF')
+                  .opacity(0.8)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+
+              Blank()
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#FFFFFF')
+            }
+            .width('100%')
+            .padding({ left: 20, right: 20 })
+          }
+          .width('calc(100% - 48vp)')
+          .height(60)
+          .backgroundColor('#007AFF')
+          .borderRadius(12)
+          .onClick(() => {
+            this.loadSampleDataAndFinish();
+          })
+
+          // 直接开始记录
+          Button() {
+            Row() {
+              Text('➕')
+                .fontSize(18)
+                .margin({ right: 12 })
+
+              Text('直接开始记录')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+
+              Blank()
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#C0C0C0')
+            }
+            .width('100%')
+            .padding({ left: 20, right: 20 })
+          }
+          .width('calc(100% - 48vp)')
+          .height(54)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .onClick(() => {
+            this.finishOnboarding();
+          })
+        }
+        .margin({ bottom: 40 })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#F7F7F7')
+  }
+
   nextStep(): void {
     if (this.currentStep < this.steps.length - 1) {
       this.currentStep++;
     } else {
-      this.finishOnboarding();
+      this.showAIWelcomeScreen();
     }
   }
 
@@ -160,7 +319,33 @@ struct OnboardingPageEntry {
     }
   }
 
+  showAIWelcomeScreen(): void {
+    this.showAIWelcome = true;
+    this.loadAIGreeting();
+  }
+
+  loadAIGreeting(): void {
+    this.isLoadingAI = true;
+
+    // 模拟加载延迟
+    setTimeout(() => {
+      const randomIndex = Math.floor(Math.random() * this.aiGreetings.length);
+      this.aiGreeting = this.aiGreetings[randomIndex];
+      this.isLoadingAI = false;
+    }, 800);
+  }
+
+  async loadSampleDataAndFinish(): Promise<void> {
+    const context = getContext(this) as common.UIAbilityContext;
+    await dataManager.initialize(context);
+    await dataManager.loadSampleData();
+    await dataManager.setFirstLaunchComplete();
+    router.replaceUrl({ url: 'pages/Index' });
+  }
+
   async finishOnboarding(): Promise<void> {
+    const context = getContext(this) as common.UIAbilityContext;
+    await dataManager.initialize(context);
     await dataManager.setFirstLaunchComplete();
     router.replaceUrl({ url: 'pages/Index' });
   }

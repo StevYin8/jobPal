@@ -5,12 +5,16 @@
       "value": "JobPal - 智能求职助手"
     },
     {
+      "name": "app_name",
+      "value": "jobpal求职记"
+    },
+    {
       "name": "EntryAbility_desc",
-      "value": "职派主入口"
+      "value": "jobpal求职记主入口"
     },
     {
       "name": "EntryAbility_label",
-      "value": "职派"
+      "value": "jobpal求职记"
     },
     {
       "name": "tab_home",

@@ -2,6 +2,7 @@ import { router } from '@kit.ArkUI';
 import { ChatMessage, ChatMessageRole, ChatMessageStatus, AIPersonaType, AIPersonaTypeUtil, ChatHistoryItem, ChatSession } from '../../models/ChatMessage';
 import { dataManager } from '../../services/DataManager';
 import { aiService } from '../../services/AIService';
+import { AIThemeConfig, getThemeConfig } from '../../models/AIThemeConfig';
 
 @Entry
 @Component
@@ -13,24 +14,91 @@ struct AIChatPageEntry {
   @State showPersonaSelector: boolean = false;
   @State showClearConfirm: boolean = false;
   @State showHistorySheet: boolean = false;
-  @State remainingCalls: number = 10;
+  @State remainingCalls: number = 5;
   @State isPro: boolean = false;
   @State showUpgradePrompt: boolean = false;
   @State chatSessions: ChatSession[] = [];
   @State currentSessionId: string = '';
+  @State currentTheme: AIThemeConfig = getThemeConfig(AIPersonaType.EUNUCH_MODE);
+  // 临时欢迎消息追踪
+  private temporaryGreetingId: string = '';
+  private userHasRepliedToGreeting: boolean = false;
+  private welcomeTimerId: number = -1;
+  // 免费用户每月限制
+  private readonly freeMonthlyLimit: number = 5;
 
   private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     this.currentPersona = dataManager.selectedPersona;
+    this.currentTheme = getThemeConfig(this.currentPersona);
     this.isPro = dataManager.isPro;
     this.remainingCalls = dataManager.getRemainingAICalls();
     // 加载聊天历史
     this.loadChatSessions();
-    // 添加欢迎消息
-    this.messages.push(ChatMessage.welcomeMessage(this.currentPersona, dataManager.userName));
     // 生成新会话ID
     this.currentSessionId = this.generateSessionId();
+    // 流式显示欢迎消息
+    this.streamWelcomeMessage();
+  }
+
+  aboutToDisappear(): void {
+    // 离开页面时，如果用户没有回复临时欢迎消息，则删除它
+    if (this.temporaryGreetingId && !this.userHasRepliedToGreeting) {
+      const index = this.messages.findIndex(m => m.id === this.temporaryGreetingId);
+      if (index !== -1) {
+        this.messages.splice(index, 1);
+      }
+    }
+    // 清除定时器
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
+    this.temporaryGreetingId = '';
+    this.userHasRepliedToGreeting = false;
+  }
+
+  // 流式显示欢迎消息（逐字输出效果）
+  streamWelcomeMessage(): void {
+    const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName);
+    const welcomeMessage = new ChatMessage(
+      ChatMessageRole.ASSISTANT,
+      '',
+      undefined,
+      undefined,
+      ChatMessageStatus.STREAMING
+    );
+    this.messages.push(welcomeMessage);
+    this.temporaryGreetingId = welcomeMessage.id;
+    this.userHasRepliedToGreeting = false;
+
+    const characters = fullContent.split('');
+    let currentIndex = 0;
+
+    // 使用定时器逐字输出
+    this.welcomeTimerId = setInterval(() => {
+      if (currentIndex < characters.length) {
+        const msgIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+        if (msgIndex !== -1) {
+          const updatedMsg = this.messages[msgIndex];
+          updatedMsg.content += characters[currentIndex];
+          // 触发UI更新
+          this.messages = [...this.messages.slice(0, msgIndex), updatedMsg, ...this.messages.slice(msgIndex + 1)];
+        }
+        currentIndex++;
+      } else {
+        // 完成后标记为已发送
+        const msgIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+        if (msgIndex !== -1) {
+          const updatedMsg = this.messages[msgIndex];
+          updatedMsg.status = ChatMessageStatus.SENT;
+          this.messages = [...this.messages.slice(0, msgIndex), updatedMsg, ...this.messages.slice(msgIndex + 1)];
+        }
+        clearInterval(this.welcomeTimerId);
+        this.welcomeTimerId = -1;
+      }
+    }, 40) as number; // 40ms per character
   }
 
   // 加载聊天会话列表
@@ -94,7 +162,7 @@ struct AIChatPageEntry {
             ListItem() {
               this.MessageBubble(message)
             }
-          }, (message: ChatMessage) => message.id)
+          }, (message: ChatMessage) => message.id + '_' + message.status + '_' + message.content.length.toString())
         }
         .width('100%')
         .layoutWeight(1)
@@ -103,9 +171,9 @@ struct AIChatPageEntry {
           // 滚动到底部
         })
 
-        // 快捷问题（仅当消息少时显示）
-        if (this.messages.length <= 1) {
-          this.QuickActions()
+        // 免费用户使用次数提示（底部显示）
+        if (!this.isPro) {
+          this.UsageLimitBanner()
         }
 
         // 输入区域
@@ -113,121 +181,123 @@ struct AIChatPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F2F2F7')
+      .backgroundColor('#FFFFFF')
     }
     .hideTitleBar(true)
-    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet(), {
+    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet, {
       height: 500,
       showClose: true
     })
-    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet(), {
+    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet, {
       height: 300,
       showClose: true
     })
-    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet(), {
+    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet, {
       height: '70%',
       showClose: true
     })
   }
 
-  // 顶部导航栏 - iOS风格
+  // 顶部导航栏 - 根据人格主题显示不同样式
   @Builder
   HeaderView() {
-    Row() {
-      // AI头像
-      Column() {
-        Text(AIPersonaTypeUtil.getIcon(this.currentPersona))
-          .fontSize(18)
-      }
-      .width(36)
-      .height(36)
-      .backgroundColor(AIPersonaTypeUtil.getColor(this.currentPersona))
-      .borderRadius(18)
-      .justifyContent(FlexAlign.Center)
-      .shadow({
-        radius: 4,
-        color: 'rgba(0, 122, 255, 0.3)',
-        offsetX: 0,
-        offsetY: 2
-      })
+    Column() {
+      // 第一行：人格图标 + 标题 + 使用次数 + 三点菜单
+      Row() {
+        // 左侧人格图标
+        Column() {
+          Text(this.currentTheme.badgeIcon)
+            .fontSize(16)
+        }
+        .width(32)
+        .height(32)
+        .backgroundColor(this.currentTheme.headerBackgroundColor)
+        .borderRadius(16)
+        .justifyContent(FlexAlign.Center)
 
-      Column() {
-        Row({ space: 6 }) {
+        // 标题和人格emoji
+        Row({ space: 4 }) {
           Text('AI 求职助手')
             .fontSize(17)
             .fontWeight(FontWeight.Medium)
             .fontColor('#000000')
 
-          // 当前人格标签
-          Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
-            .fontSize(11)
-            .fontColor('#666666')
-            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .backgroundColor('#F0F0F0')
-            .borderRadius(8)
+          Text(this.currentTheme.badgeIcon)
+            .fontSize(14)
+        }
+        .margin({ left: 8 })
+
+        Blank()
+
+        // 使用次数标签（免费用户显示）
+        if (!this.isPro) {
+          this.UsageBadge()
         }
 
-        Text('点击切换人格')
-          .fontSize(11)
-          .fontColor('#8E8E93')
-          .margin({ top: 2 })
+        // 更多菜单按钮
+        Button() {
+          Text('•••')
+            .fontSize(16)
+            .fontColor('#8E8E93')
+        }
+        .width(32)
+        .height(32)
+        .backgroundColor('#F5F5F5')
+        .borderRadius(16)
+        .bindMenu([
+          {
+            value: '切换人格',
+            action: () => {
+              console.info('AIChatPage: menu - switch persona clicked');
+              this.showPersonaSelector = true;
+            }
+          },
+          {
+            value: '新建对话',
+            action: () => {
+              this.saveCurrentSession();
+              this.startNewSession();
+            }
+          },
+          {
+            value: '聊天记录',
+            action: () => {
+              this.showHistorySheet = true;
+            }
+          },
+          {
+            value: '清空当前对话',
+            action: () => {
+              this.clearChat();
+            }
+          }
+        ])
       }
-      .alignItems(HorizontalAlign.Start)
-      .margin({ left: 10 })
+      .width('100%')
+      .height(44)
+      .padding({ left: 16, right: 16 })
+
+      // 第二行：人格标签（可点击切换）
+      Row({ space: 6 }) {
+        Text(this.currentTheme.badgeIcon)
+          .fontSize(12)
+
+        Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
+          .fontSize(13)
+          .fontColor(this.currentTheme.primaryColor)
+
+        Text('点击切换')
+          .fontSize(11)
+          .fontColor('#C0C0C0')
+      }
+      .padding({ left: 16, top: 4, bottom: 8 })
+      .alignSelf(ItemAlign.Start)
       .onClick(() => {
         this.showPersonaSelector = true;
       })
-
-      Blank()
-
-      // 使用次数标签（免费用户显示）
-      if (!this.isPro) {
-        this.UsageBadge()
-      }
-
-      // 更多菜单 - iOS风格
-      Button() {
-        Image($r('sys.symbol.ellipsis_circle'))
-          .width(22)
-          .height(22)
-          .fillColor('#8E8E93')
-      }
-      .width(36)
-      .height(36)
-      .backgroundColor(Color.Transparent)
-      .bindMenu([
-        {
-          value: '切换人格',
-          action: () => {
-            this.showPersonaSelector = true;
-          }
-        },
-        {
-          value: '新建对话',
-          action: () => {
-            this.saveCurrentSession();
-            this.startNewSession();
-          }
-        },
-        {
-          value: '聊天记录',
-          action: () => {
-            this.showHistorySheet = true;
-          }
-        },
-        {
-          value: '清空当前对话',
-          action: () => {
-            this.clearChat();
-          }
-        }
-      ])
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 12, right: 12 })
-    .backgroundColor('#FFFFFF')
-    .border({ width: { bottom: 0.5 }, color: '#E5E5EA' })
+    .backgroundColor(this.currentTheme.headerBackgroundColor)
   }
 
   // 使用次数标签 - iOS风格
@@ -263,6 +333,44 @@ struct AIChatPageEntry {
     })
   }
 
+  // 免费用户使用次数提示横幅
+  @Builder
+  UsageLimitBanner() {
+    Row({ space: 8 }) {
+      if (dataManager.hasReachedAILimit()) {
+        // 次数用完 - 显示升级提示
+        Text('⚠️')
+          .fontSize(14)
+        Text('本月免费次数已用完')
+          .fontSize(13)
+          .fontColor('#FF9500')
+        Blank()
+        Text('升级 Pro →')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#FF9500')
+      } else {
+        // 显示剩余次数
+        Text('💡')
+          .fontSize(14)
+        Text(`本月剩余 ${this.remainingCalls}/${this.freeMonthlyLimit} 次免费对话`)
+          .fontSize(13)
+          .fontColor('#8E8E93')
+        Blank()
+        Text('升级无限 →')
+          .fontSize(12)
+          .fontColor('#007AFF')
+      }
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    .backgroundColor(dataManager.hasReachedAILimit() ? '#FFF8E1' : '#F5F5F7')
+    .onClick(() => {
+      console.info('AIChatPage: UsageLimitBanner clicked, showing upgrade prompt');
+      this.showUpgradePrompt = true;
+    })
+  }
+
   // 升级提示弹窗
   @Builder
   UpgradePromptSheet() {
@@ -277,7 +385,7 @@ struct AIChatPageEntry {
         .fontColor('#000000')
         .margin({ bottom: 8 })
 
-      Text('您今日的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
+      Text('您本月的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
         .fontSize(15)
         .fontColor('#666666')
         .textAlign(TextAlign.Center)
@@ -313,58 +421,60 @@ struct AIChatPageEntry {
 
   // 新建对话
   startNewSession(): void {
+    // 清除之前的定时器
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
     this.messages = [];
-    this.messages.push(ChatMessage.welcomeMessage(this.currentPersona, dataManager.userName));
+    this.currentSessionId = this.generateSessionId();
+    // 流式显示新的欢迎消息
+    this.streamWelcomeMessage();
   }
 
   @Builder
   MessageBubble(message: ChatMessage) {
     Column() {
       if (message.role === ChatMessageRole.USER) {
-        // 用户消息
+        // 用户消息 - 右侧显示
         Row() {
           Blank()
 
           Column() {
             Text(message.content)
               .fontSize(15)
-              .fontColor('#FFFFFF')
+              .fontColor('#000000')
               .lineHeight(22)
           }
           .constraintSize({ maxWidth: '80%' })
           .padding(12)
-          .backgroundColor('#007AFF')
-          .borderRadius({
-            topLeft: 16,
-            topRight: 16,
-            bottomLeft: 16,
-            bottomRight: 4
-          })
+          .backgroundColor('#F5F5F5')
+          .borderRadius(16)
         }
         .width('100%')
       } else {
-        // AI消息
+        // AI消息 - 根据人格主题显示不同样式
         Row() {
-          // AI头像
+          // 左侧小圆点装饰（使用主题颜色）
           Column() {
-            Text(AIPersonaTypeUtil.getIcon(this.currentPersona))
-              .fontSize(20)
+            Circle()
+              .width(8)
+              .height(8)
+              .fill(this.currentTheme.primaryColor)
           }
-          .width(36)
-          .height(36)
-          .backgroundColor(AIPersonaTypeUtil.getColor(this.currentPersona))
-          .borderRadius(18)
-          .justifyContent(FlexAlign.Center)
-          .margin({ right: 8 })
+          .width(20)
+          .height('100%')
+          .justifyContent(FlexAlign.Start)
+          .padding({ top: 12 })
 
           Column() {
-            if (message.status === ChatMessageStatus.STREAMING) {
-              // 正在输入
+            if (message.status === ChatMessageStatus.STREAMING && message.content.length === 0) {
+              // 正在输入，还没有内容
               Row({ space: 4 }) {
                 LoadingProgress()
                   .width(16)
                   .height(16)
-                  .color('#999999')
+                  .color(this.currentTheme.primaryColor)
                 Text('正在思考...')
                   .fontSize(14)
                   .fontColor('#8E8E93')
@@ -372,34 +482,26 @@ struct AIChatPageEntry {
             } else {
               Text(message.content)
                 .fontSize(15)
-                .fontColor('#000000')
+                .fontColor(this.currentTheme.bubbleTextColor)
                 .lineHeight(22)
             }
           }
-          .constraintSize({ maxWidth: '75%' })
+          .constraintSize({ maxWidth: '85%' })
           .padding(12)
-          .backgroundColor('#FFFFFF')
-          .borderRadius({
-            topLeft: 16,
-            topRight: 16,
-            bottomLeft: 4,
-            bottomRight: 16
+          .backgroundColor(this.currentTheme.bubbleBackgroundColor)
+          .borderRadius(this.currentTheme.bubbleCornerRadius)
+          .border({
+            width: this.currentTheme.bubbleBorderWidth,
+            color: this.currentTheme.bubbleBorderColor
           })
 
           Blank()
         }
         .width('100%')
       }
-
-      // 时间戳
-      Text(message.getFormattedTime())
-        .fontSize(11)
-        .fontColor('#CCCCCC')
-        .margin({ top: 4 })
-        .alignSelf(message.role === ChatMessageRole.USER ? ItemAlign.End : ItemAlign.Start)
     }
     .width('100%')
-    .margin({ bottom: 16 })
+    .margin({ bottom: 12 })
     .alignItems(message.role === ChatMessageRole.USER ? HorizontalAlign.End : HorizontalAlign.Start)
   }
 
@@ -441,28 +543,15 @@ struct AIChatPageEntry {
 
   @Builder
   InputArea() {
-    Row({ space: 8 }) {
-      // 更多功能按钮 - iOS风格
-      Button() {
-        Text('+')
-          .fontSize(20)
-          .fontColor('#007AFF')
-      }
-      .width(36)
-      .height(36)
-      .backgroundColor(Color.Transparent)
-      .onClick(() => {
-        // TODO: 显示更多功能
-      })
-
-      // 输入框 - iOS风格
+    Row({ space: 12 }) {
+      // 输入框 - iOS风格，圆角矩形
       Row() {
         TextInput({ placeholder: '输入你的问题...', text: this.inputText })
           .layoutWeight(1)
-          .height(36)
+          .height(40)
           .backgroundColor(Color.Transparent)
-          .fontSize(17)
-          .placeholderColor('#8E8E93')
+          .fontSize(16)
+          .placeholderColor('#C0C0C0')
           .caretColor('#007AFF')
           .onChange((value: string) => {
             this.inputText = value;
@@ -472,38 +561,38 @@ struct AIChatPageEntry {
           })
       }
       .layoutWeight(1)
-      .height(36)
+      .height(44)
       .backgroundColor('#FFFFFF')
-      .borderRadius(18)
-      .padding({ left: 12, right: 12 })
-      .border({ width: 1, color: '#E5E5EA' })
+      .borderRadius(22)
+      .padding({ left: 16, right: 16 })
+      .border({ width: 1, color: '#E8E8E8' })
 
-      // 发送按钮 - iOS风格
+      // 发送按钮 - iOS风格圆形上箭头
       Button() {
         if (this.isLoading) {
           LoadingProgress()
             .width(18)
             .height(18)
-            .color('#FFFFFF')
+            .color('#666666')
         } else {
           Text('↑')
-            .fontSize(16)
-            .fontColor('#FFFFFF')
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#666666')
         }
       }
       .width(36)
       .height(36)
-      .backgroundColor(this.inputText.trim().length > 0 ? '#007AFF' : '#C7C7CC')
+      .backgroundColor('#F0F0F0')
       .borderRadius(18)
-      .enabled(this.inputText.trim().length > 0 && !this.isLoading)
+      .enabled(!this.isLoading)
       .onClick(() => {
         this.sendMessage();
       })
     }
     .width('100%')
-    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundColor('#F2F2F7')
-    .border({ width: { top: 0.5 }, color: '#C6C6C8' })
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .backgroundColor('#FFFFFF')
   }
 
   @Builder
@@ -583,6 +672,12 @@ struct AIChatPageEntry {
       return;
     }
 
+    // 标记用户已回复临时欢迎消息
+    if (this.temporaryGreetingId) {
+      this.userHasRepliedToGreeting = true;
+      this.temporaryGreetingId = '';
+    }
+
     // 添加用户消息
     const userMessage = new ChatMessage(ChatMessageRole.USER, text);
     this.messages.push(userMessage);
@@ -590,11 +685,28 @@ struct AIChatPageEntry {
 
     // 添加加载消息
     const loadingMessage = ChatMessage.loadingMessage();
+    const loadingMessageId = loadingMessage.id;
     this.messages.push(loadingMessage);
     this.isLoading = true;
+    console.info('AIChatPage: loadingMessage added with id=' + loadingMessageId);
 
     // 滚动到底部
     this.scrollToBottom();
+
+    // 设置超时计时器（60秒）
+    const timeoutId = setTimeout(() => {
+      if (this.isLoading) {
+        console.warn('AIChatPage: AI response timeout after 60 seconds');
+        const index = this.messages.findIndex(m => m.id === loadingMessage.id);
+        if (index !== -1) {
+          const updatedMessage = this.messages[index];
+          updatedMessage.content = '请求超时，请稍后重试。';
+          updatedMessage.status = ChatMessageStatus.FAILED;
+          this.messages = [...this.messages.slice(0, index), updatedMessage, ...this.messages.slice(index + 1)];
+        }
+        this.isLoading = false;
+      }
+    }, 60000);
 
     try {
       // 构建历史消息
@@ -609,26 +721,55 @@ struct AIChatPageEntry {
         });
 
       // 调用AI服务
-      let responseContent = '';
-      await aiService.sendMessage(
+      console.info('AIChatPage: calling aiService.sendMessage');
+      const responseContent = await aiService.sendMessage(
         text,
         'general',
         history,
-        (chunk: string) => {
-          responseContent += chunk;
-          // 更新加载消息的内容
-          const index = this.messages.findIndex(m => m.id === loadingMessage.id);
-          if (index !== -1) {
-            this.messages[index].content = responseContent;
-          }
-        }
+        undefined
       );
 
-      // 更新消息状态
-      const index = this.messages.findIndex(m => m.id === loadingMessage.id);
+      console.info('AIChatPage: aiService.sendMessage completed, responseContent length=' + responseContent.length);
+      console.info('AIChatPage: looking for message with id=' + loadingMessageId);
+      console.info('AIChatPage: current messages count=' + this.messages.length);
+      console.info('AIChatPage: message ids=' + this.messages.map(m => m.id).join(','));
+
+      // 更新消息状态 - 直接修改数组并重新赋值触发UI更新
+      const index = this.messages.findIndex(m => m.id === loadingMessageId);
+      console.info('AIChatPage: found message at index=' + index);
       if (index !== -1) {
-        this.messages[index].content = responseContent || '抱歉，我暂时无法回答这个问题。';
-        this.messages[index].status = ChatMessageStatus.SENT;
+        // 直接创建新数组，替换目标消息
+        const updatedMessages: ChatMessage[] = [];
+        for (let i = 0; i < this.messages.length; i++) {
+          if (i === index) {
+            const newMessage = new ChatMessage(
+              ChatMessageRole.ASSISTANT,
+              responseContent || '抱歉，我暂时无法回答这个问题。',
+              loadingMessageId,
+              new Date(),
+              ChatMessageStatus.SENT
+            );
+            updatedMessages.push(newMessage);
+            console.info('AIChatPage: created new message with content length=' + newMessage.content.length);
+          } else {
+            updatedMessages.push(this.messages[i]);
+          }
+        }
+        this.messages = updatedMessages;
+        console.info('AIChatPage: message updated to SENT status, new messages count=' + this.messages.length);
+        console.info('AIChatPage: updated content preview=' + (responseContent ? responseContent.substring(0, 50) : 'empty'));
+      } else {
+        console.error('AIChatPage: could not find loading message to update, adding as new message');
+        // 如果找不到，直接添加新消息
+        const newMessage = new ChatMessage(
+          ChatMessageRole.ASSISTANT,
+          responseContent || '抱歉，我暂时无法回答这个问题。',
+          undefined,
+          new Date(),
+          ChatMessageStatus.SENT
+        );
+        this.messages = [...this.messages, newMessage];
+        console.info('AIChatPage: added new message instead');
       }
 
       // 增加AI使用次数
@@ -636,32 +777,49 @@ struct AIChatPageEntry {
       this.remainingCalls = dataManager.getRemainingAICalls();
     } catch (error) {
       console.error('Send message error:', JSON.stringify(error));
-      // 更新为错误状态
+      // 更新为错误状态 - 使用数组替换触发UI更新
       const index = this.messages.findIndex(m => m.id === loadingMessage.id);
       if (index !== -1) {
-        this.messages[index].content = '抱歉，网络连接出现问题，请稍后重试。';
-        this.messages[index].status = ChatMessageStatus.FAILED;
+        const updatedMessage = this.messages[index];
+        updatedMessage.content = '抱歉，网络连接出现问题，请稍后重试。';
+        updatedMessage.status = ChatMessageStatus.FAILED;
+        this.messages = [...this.messages.slice(0, index), updatedMessage, ...this.messages.slice(index + 1)];
       }
     } finally {
+      // 清除超时计时器
+      clearTimeout(timeoutId);
       this.isLoading = false;
       this.scrollToBottom();
     }
   }
 
   selectPersona(persona: AIPersonaType): void {
+    // 清除之前的定时器
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
+
     this.currentPersona = persona;
+    this.currentTheme = getThemeConfig(persona);
     dataManager.setSelectedPersona(persona);
     this.showPersonaSelector = false;
 
-    // 清空聊天并添加新的欢迎消息
+    // 清空聊天并流式显示新的欢迎消息
     this.messages = [];
-    this.messages.push(ChatMessage.welcomeMessage(persona, dataManager.userName));
+    this.currentSessionId = this.generateSessionId();
+    this.streamWelcomeMessage();
   }
 
   clearChat(): void {
+    // 清除之前的定时器
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
     this.messages = [];
-    this.messages.push(ChatMessage.welcomeMessage(this.currentPersona, dataManager.userName));
     this.currentSessionId = this.generateSessionId();
+    this.streamWelcomeMessage();
   }
 
   scrollToBottom(): void {

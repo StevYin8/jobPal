@@ -242,7 +242,7 @@ struct SubscriptionPageEntry {
         { feature: '面试记录', free: '每职位2个', pro: '无限制' },
         { feature: '简历管理', free: '1个简历', pro: '无限制' },
         { feature: '数据同步', free: '不支持', pro: '支持' },
-        { feature: 'AI求职助手 ✨', free: '每月85次', pro: '无限制' },
+        { feature: 'AI求职助手 ✨', free: '每月5次', pro: '无限制' },
         { feature: 'AI智能解析 ✨', free: '不支持', pro: '无限制' }
       ], (item: ComparisonItem) => {
         Row() {

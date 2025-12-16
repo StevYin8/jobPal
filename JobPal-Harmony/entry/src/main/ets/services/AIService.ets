@@ -8,10 +8,8 @@ const API_BASE_URL = 'http://120.55.96.42:8000/api';
 // AI服务类
 export class AIService {
   private static instance: AIService;
-  private httpRequest: http.HttpRequest;
 
   private constructor() {
-    this.httpRequest = http.createHttp();
   }
 
   static getInstance(): AIService {
@@ -46,9 +44,15 @@ export class AIService {
       persona_prompt: AIPersonaTypeUtil.getSystemPrompt(persona)
     };
 
+    // 每次请求创建新的 HttpRequest 对象，避免复用导致请求挂起
+    const httpRequest = http.createHttp();
+
     try {
-      // 使用流式请求
-      const response = await this.httpRequest.request(
+      console.info('AIService sendMessage: starting request to ' + `${API_BASE_URL}/ai/chat`);
+      console.info('AIService sendMessage: requestBody=' + JSON.stringify(requestBody).substring(0, 500));
+
+      // 使用流式请求，添加超时设置
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/chat`,
         {
           method: http.RequestMethod.POST,
@@ -58,32 +62,52 @@ export class AIService {
             'X-User-Id': userId
           },
           extraData: JSON.stringify(requestBody),
-          expectDataType: http.HttpDataType.STRING
+          expectDataType: http.HttpDataType.STRING,
+          connectTimeout: 30000,
+          readTimeout: 120000
         }
       );
 
+      console.info('AIService sendMessage: response code=' + response.responseCode);
+
       if (response.responseCode === 200) {
         const result = response.result as string;
+        console.info('AIService sendMessage: response length=' + result.length);
+        console.info('AIService sendMessage: response preview=' + result.substring(0, 500));
         // 处理SSE格式的响应
-        return this.parseSSEResponse(result, onStream);
+        const parsedContent = this.parseSSEResponse(result, onStream);
+        console.info('AIService sendMessage: returning parsed content, length=' + parsedContent.length);
+        httpRequest.destroy();
+        return parsedContent;
       } else {
+        console.error('AIService sendMessage: request failed with code=' + response.responseCode);
+        httpRequest.destroy();
         throw new Error(`请求失败: ${response.responseCode}`);
       }
     } catch (error) {
       console.error('AI Service error:', JSON.stringify(error));
+      httpRequest.destroy();
       throw new Error(error instanceof Error ? error.message : String(error));
     }
   }
 
   // 解析SSE响应
+  // 后端格式: "event: message\ndata: {...}\n\n"
   private parseSSEResponse(data: string, onStream?: (chunk: string) => void): string {
     let fullContent = '';
-    const lines = data.split('\n');
+    const lines = data.split(/\r?\n/);
+
+    console.info('AIService parseSSEResponse: total lines=' + lines.length);
 
     for (const line of lines) {
+      // 跳过 event: 行和空行
+      if (line.startsWith('event:') || line.trim() === '') {
+        continue;
+      }
+
       // 处理 SSE 格式: "data: {...}" 或 "data: [DONE]"
-      if (line.startsWith('data: ')) {
-        const jsonStr = line.substring(6).trim();
+      if (line.startsWith('data:')) {
+        const jsonStr = line.substring(5).trim();
         if (jsonStr === '[DONE]' || jsonStr === '') {
           continue;
         }
@@ -95,33 +119,78 @@ export class AIService {
             console.error('AI response error:', errorObj.message || JSON.stringify(errorObj));
             continue;
           }
-          // 检查是否完成
-          if (parsed.done === true) {
-            break;
-          }
-          // 提取内容
-          const content = parsed.content as string;
-          if (content) {
+          const content = this.extractContentFromParsed(parsed);
+          if (content && content.length > 0) {
             fullContent += content;
             if (onStream) {
               onStream(content);
             }
           }
+          // 检查是否完成（在提取内容之后）
+          if (parsed.done === true) {
+            console.info('AIService parseSSEResponse: done received, fullContent length=' + fullContent.length);
+            break;
+          }
         } catch (e) {
-          // 忽略解析错误
+          console.error('AIService parseSSEResponse: JSON parse error for line:', line);
         }
       }
     }
 
-    return fullContent;
+    if (fullContent.length > 0) {
+      console.info('AIService parseSSEResponse: final content length=' + fullContent.length);
+      return fullContent;
+    }
+
+    try {
+      const parsed = JSON.parse(data) as Record<string, Object>;
+      const content = this.extractContentFromParsed(parsed);
+      if (content && content.length > 0) {
+        return content;
+      }
+    } catch (_e) {
+    }
+
+    return (data ?? '').trim();
+  }
+
+  private extractContentFromParsed(parsed: Record<string, Object>): string {
+    const direct = (parsed.content ?? parsed.text ?? parsed.message ?? parsed.answer) as string;
+    if (typeof direct === 'string' && direct.length > 0) {
+      return direct;
+    }
+
+    const choices = parsed.choices as Array<Record<string, Object>>;
+    if (Array.isArray(choices) && choices.length > 0) {
+      const first = choices[0] as Record<string, Object>;
+      const delta = first.delta as Record<string, Object>;
+      const deltaContent = (delta?.content ?? delta?.text) as string;
+      if (typeof deltaContent === 'string' && deltaContent.length > 0) {
+        return deltaContent;
+      }
+      const msg = first.message as Record<string, Object>;
+      const msgContent = (msg?.content ?? msg?.text) as string;
+      if (typeof msgContent === 'string' && msgContent.length > 0) {
+        return msgContent;
+      }
+    }
+
+    const dataObj = parsed.data as Record<string, Object>;
+    const dataContent = (dataObj?.content ?? dataObj?.text ?? dataObj?.message) as string;
+    if (typeof dataContent === 'string' && dataContent.length > 0) {
+      return dataContent;
+    }
+
+    return '';
   }
 
   // 解析职位描述
   async parseJobDescription(jdText: string): Promise<ParsedJobInfo> {
     const userId = this.getUserId();
+    const httpRequest = http.createHttp();
 
     try {
-      const response = await this.httpRequest.request(
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/jd/parse`,
         {
           method: http.RequestMethod.POST,
@@ -152,9 +221,10 @@ export class AIService {
   // 职位匹配分析
   async matchJobWithResume(jdText: string, resumeText: string): Promise<MatchResult> {
     const userId = this.getUserId();
+    const httpRequest = http.createHttp();
 
     try {
-      const response = await this.httpRequest.request(
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/jd/match`,
         {
           method: http.RequestMethod.POST,
@@ -192,9 +262,10 @@ export class AIService {
   // 获取AI使用情况
   async getUsageInfo(): Promise<AIUsageInfo> {
     const userId = this.getUserId();
+    const httpRequest = http.createHttp();
 
     try {
-      const response = await this.httpRequest.request(
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/chat/usage`,
         {
           method: http.RequestMethod.GET,
@@ -243,9 +314,10 @@ export class AIService {
   // 从URL解析职位信息
   async parseJobFromURL(url: string): Promise<ParsedJobInfo> {
     const userId = this.getUserId();
+    const httpRequest = http.createHttp();
 
     try {
-      const response = await this.httpRequest.request(
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/jd/parse-url`,
         {
           method: http.RequestMethod.POST,
@@ -283,9 +355,10 @@ export class AIService {
   // 解析面试信息
   async parseInterviewInfo(text: string): Promise<ParsedInterviewInfo> {
     const userId = this.getUserId();
+    const httpRequest = http.createHttp();
 
     try {
-      const response = await this.httpRequest.request(
+      const response = await httpRequest.request(
         `${API_BASE_URL}/ai/interview/parse`,
         {
           method: http.RequestMethod.POST,
@@ -322,9 +395,9 @@ export class AIService {
     }
   }
 
-  // 销毁资源
+  // 销毁资源（保留接口兼容性，但不再需要销毁共享的httpRequest）
   destroy(): void {
-    this.httpRequest.destroy();
+    // 每次请求都创建新的httpRequest，无需手动销毁
   }
 }
 

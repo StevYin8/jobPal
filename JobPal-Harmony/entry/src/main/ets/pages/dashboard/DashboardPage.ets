@@ -5,6 +5,7 @@ import { dataManager } from '../../services/DataManager';
 @Entry
 @Component
 struct DashboardPageEntry {
+  @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State jobs: Job[] = [];
   @State selectedStatus: string = 'all';
   @State searchText: string = '';
@@ -18,6 +19,11 @@ struct DashboardPageEntry {
   }
 
   onPageShow(): void {
+    this.loadJobs();
+    this.checkSampleData();
+  }
+
+  onRefreshTriggerChange(): void {
     this.loadJobs();
     this.checkSampleData();
   }

@@ -227,8 +227,7 @@ struct InterviewDetailPageEntry {
                     .backgroundColor('#34C759')
                     .borderRadius(10)
                     .onClick(() => {
-                      this.pendingResult = InterviewResult.SUCCESS;
-                      this.showResultConfirmDialog = true;
+                      this.showResultConfirmAlertDialog(InterviewResult.SUCCESS);
                     })
 
                   // 未通过按钮
@@ -241,8 +240,7 @@ struct InterviewDetailPageEntry {
                     .backgroundColor('#FF3B30')
                     .borderRadius(10)
                     .onClick(() => {
-                      this.pendingResult = InterviewResult.FAILURE;
-                      this.showResultConfirmDialog = true;
+                      this.showResultConfirmAlertDialog(InterviewResult.FAILURE);
                     })
                 }
                 .width('100%')
@@ -308,7 +306,7 @@ struct InterviewDetailPageEntry {
               .borderRadius(12)
               .margin({ bottom: 40 })
               .onClick(() => {
-                this.showDeleteDialog = true;
+                this.showDeleteAlertDialog();
               })
           }
           .width('100%')
@@ -349,16 +347,18 @@ struct InterviewDetailPageEntry {
       showClose: true
     })
     .bindSheet($$this.showDeleteDialog, this.DeleteSheet(), {
-      height: 200,
-      showClose: true
+      height: SheetSize.FIT_CONTENT,
+      showClose: true,
+      dragBar: true
     })
     .bindSheet($$this.showFeedbackSheet, this.FeedbackSheet(), {
       height: 350,
       showClose: true
     })
     .bindSheet($$this.showResultConfirmDialog, this.ResultConfirmSheet(), {
-      height: 220,
-      showClose: true
+      height: SheetSize.FIT_CONTENT,
+      showClose: true,
+      dragBar: true
     })
   }
 
@@ -568,6 +568,35 @@ struct InterviewDetailPageEntry {
     .width('100%')
   }
 
+  // 显示删除确认对话框
+  showDeleteAlertDialog(): void {
+    AlertDialog.show({
+      title: '删除面试',
+      message: '确定删除这条面试记录吗？',
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+          // 取消操作
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: '#FF3B30',
+        action: async () => {
+          if (this.interview) {
+            const jobId = this.interview.jobId || this.jobId;
+            if (jobId) {
+              await dataManager.deleteInterview(jobId, this.interview.id);
+              router.back();
+            }
+          }
+        }
+      }
+    });
+  }
+
   getAllStatuses(): InterviewStatus[] {
     return [
       InterviewStatus.SCHEDULED,
@@ -664,6 +693,29 @@ struct InterviewDetailPageEntry {
       .width('90%')
     }
     .width('100%')
+  }
+
+  // 显示面试结果确认对话框
+  showResultConfirmAlertDialog(result: InterviewResult): void {
+    AlertDialog.show({
+      title: '确认面试结果',
+      message: `确定将面试结果设置为「${result === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`,
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+          // 取消操作
+        }
+      },
+      secondaryButton: {
+        value: '确定',
+        fontColor: result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30',
+        action: () => {
+          this.setInterviewResult(result);
+        }
+      }
+    });
   }
 
   async setInterviewResult(result: InterviewResult): Promise<void> {

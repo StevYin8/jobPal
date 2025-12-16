@@ -1,10 +1,18 @@
 import { router } from '@kit.ArkUI';
-import { Job, JobStatus, JobStatusUtil, Interview } from '../../models/Job';
+import { Job, JobStatus, JobStatusUtil, Interview, InterviewStatus, InterviewResult } from '../../models/Job';
 import { dataManager, JobStats } from '../../services/DataManager';
+
+// 漏斗阶段数据模型
+interface FunnelStageData {
+  title: string;
+  count: number;
+  color: string;
+}
 
 @Entry
 @Component
 struct AnalyticsPageEntry {
+  @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State stats: JobStats | null = null;
   @State jobs: Job[] = [];
   @State allInterviews: Interview[] = [];
@@ -16,6 +24,10 @@ struct AnalyticsPageEntry {
   }
 
   onPageShow(): void {
+    this.loadData();
+  }
+
+  onRefreshTriggerChange(): void {
     this.loadData();
   }
 
@@ -82,40 +94,135 @@ struct AnalyticsPageEntry {
     return this.allInterviews.filter(i => i.date >= weekAgo && i.status === 'completed').length;
   }
 
+  // 判断是否有数据
+  hasData(): boolean {
+    return this.jobs.length > 0;
+  }
+
   build() {
     Navigation() {
-      Scroll() {
-        Column() {
-          // 模块1：求职活跃度评分
-          this.ActivityScoreCard()
+      if (this.hasData()) {
+        Scroll() {
+          Column() {
+            // 模块1：求职活跃度评分
+            this.ActivityScoreCard()
 
-          // 模块2：过去7天统计
-          this.WeeklySummaryCard()
+            // 模块2：过去7天统计
+            this.WeeklySummaryCard()
 
-          // 模块3：面试统计入口
-          this.InterviewStatsEntry()
+            // 模块3：面试统计入口
+            this.InterviewStatsEntry()
 
-          // 模块4：求职漏斗
-          this.ApplicationFunnel()
+            // 模块4：求职漏斗
+            this.ApplicationFunnel()
 
-          // 模块5：趋势图
-          this.TrendChart()
+            // 模块5：趋势图
+            this.TrendChart()
 
-          // 模块6：求职洞察
-          this.InsightsSection()
+            // 模块6：求职洞察
+            this.InsightsSection()
 
-          // 模块7：下一步行动
-          this.NextStepsSection()
+            // 模块7：下一步行动
+            this.NextStepsSection()
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 40 })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 40 })
+        .height('100%')
+        .backgroundColor('#F7F7F7')
+      } else {
+        // 空状态视图
+        this.EmptyStateView()
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor('#F7F7F7')
     }
     .title('求职分析')
     .titleMode(NavigationTitleMode.Full)
+  }
+
+  // 空状态视图 - 参考iOS实现
+  @Builder
+  EmptyStateView() {
+    Column() {
+      Blank()
+        .layoutWeight(1)
+
+      // 图标
+      Column() {
+        Text('📊')
+          .fontSize(40)
+      }
+      .width(100)
+      .height(100)
+      .backgroundColor('#007AFF15')
+      .borderRadius(50)
+      .justifyContent(FlexAlign.Center)
+
+      // 文字
+      Text('暂无求职数据')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+        .margin({ top: 24 })
+
+      Text('添加您的第一个求职记录，开始追踪求职进展')
+        .fontSize(14)
+        .fontColor('#8E8E93')
+        .textAlign(TextAlign.Center)
+        .margin({ top: 8 })
+        .padding({ left: 40, right: 40 })
+
+      // 添加职位按钮
+      Button() {
+        Row({ space: 8 }) {
+          Text('➕')
+            .fontSize(16)
+          Text('添加职位')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#FFFFFF')
+        }
+        .justifyContent(FlexAlign.Center)
+      }
+      .width(200)
+      .height(48)
+      .backgroundColor('#007AFF')
+      .borderRadius(12)
+      .margin({ top: 32 })
+      .onClick(() => {
+        router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
+      })
+
+      // 加载示例数据按钮
+      Button() {
+        Row({ space: 8 }) {
+          Text('📄')
+            .fontSize(16)
+          Text('加载示例数据')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#007AFF')
+        }
+        .justifyContent(FlexAlign.Center)
+      }
+      .width(200)
+      .height(48)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(12)
+      .borderWidth(1)
+      .borderColor('#007AFF')
+      .margin({ top: 12 })
+      .onClick(async () => {
+        await dataManager.loadSampleData();
+        this.loadData();
+      })
+
+      Blank()
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#F7F7F7')
   }
 
   // 模块1：求职活跃度评分卡片
@@ -307,7 +414,13 @@ struct AnalyticsPageEntry {
     .borderRadius(16)
     .margin({ bottom: 12 })
     .onClick(() => {
-      // TODO: 跳转到面试统计详情页
+      router.pushUrl({
+        url: 'pages/analytics/InterviewStatsPage'
+      }).then(() => {
+        console.info('跳转面试统计页面成功');
+      }).catch((err: Error) => {
+        console.error('跳转面试统计页面失败:', JSON.stringify(err));
+      });
     })
   }
 
@@ -328,24 +441,115 @@ struct AnalyticsPageEntry {
       .margin({ bottom: 16 })
 
       // 漏斗步骤
-      this.FunnelStep('意愿清单', this.stats?.byStatus.get(JobStatus.WISHLIST) ?? 0, '#007AFF', 1.0)
-      this.FunnelArrow(this.getFunnelRate(JobStatus.WISHLIST, JobStatus.APPLIED))
-      this.FunnelStep('已申请', this.stats?.byStatus.get(JobStatus.APPLIED) ?? 0, '#FF9500', 0.85)
-      this.FunnelArrow(this.getFunnelRate(JobStatus.APPLIED, JobStatus.INTERVIEWING))
-      this.FunnelStep('有反馈', this.getJobsWithFeedback(), '#5856D6', 0.70)
-      this.FunnelArrow(50)
-      this.FunnelStep('收到面试', this.stats?.byStatus.get(JobStatus.INTERVIEWING) ?? 0, '#AF52DE', 0.55)
-      this.FunnelArrow(this.getFunnelRate(JobStatus.INTERVIEWING, JobStatus.OFFER))
-      this.FunnelStep('完成面试', this.getCompletedInterviewJobs(), '#FF2D55', 0.40)
-      this.FunnelArrow(0)
-      this.FunnelStep('已录用', this.stats?.byStatus.get(JobStatus.OFFER) ?? 0, '#34C759', 0.30)
+      ForEach(this.getFunnelData(), (stage: FunnelStageData, index: number) => {
+        Column() {
+          this.FunnelStep(stage.title, stage.count, stage.color, this.calculateWidthRatio(stage.count, this.getMaxFunnelCount()))
+          if (index < 5) {
+            this.FunnelArrow(this.calculateRate(stage.count, this.getFunnelCountAtIndex(index + 1)))
+          }
+        }
+      }, (stage: FunnelStageData) => stage.title)
     }
     .width('100%')
     .padding(16)
     .backgroundColor('#FFFFFF')
     .borderRadius(16)
     .margin({ bottom: 12 })
-    .alignItems(HorizontalAlign.Start)
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  // 获取漏斗数据 - 完全复用iOS的逻辑
+  getFunnelData(): FunnelStageData[] {
+    // iOS逻辑：
+    // 1. 意愿清单总数 = wishlistCount + appliedCount（曾经加入愿望清单的总数）
+    // 2. 已投递总数 = 所有非wishlist状态的职位
+    // 3. 有反馈 = 收到面试 + 收到拒绝
+    // 4. 收到面试 = interviewingCount + offerCount + 有面试记录的rejectedCount
+    // 5. 完成面试 = 有已完成面试的职位数
+    // 6. 已录用 = offerCount
+
+    const wishlistCount = this.stats?.byStatus.get(JobStatus.WISHLIST) ?? 0;
+    const appliedCount = this.stats?.byStatus.get(JobStatus.APPLIED) ?? 0;
+    const interviewingCount = this.stats?.byStatus.get(JobStatus.INTERVIEWING) ?? 0;
+    const offerCount = this.stats?.byStatus.get(JobStatus.OFFER) ?? 0;
+    const rejectedCount = this.stats?.byStatus.get(JobStatus.REJECTED) ?? 0;
+
+    // 计算有面试记录的rejected职位数
+    const interviewedRejectedCount = this.jobs.filter(job =>
+      job.status === JobStatus.REJECTED && job.interviews.length > 0
+    ).length;
+
+    // 漏斗第1层：愿望清单总数（包括已转化的）= 所有职位
+    const funnelWishlistTotal = wishlistCount + appliedCount + interviewingCount + offerCount + rejectedCount;
+
+    // 漏斗第2层：已投递总数 = 所有非wishlist状态的职位
+    const funnelAppliedTotal = appliedCount + interviewingCount + offerCount + rejectedCount;
+
+    // 漏斗第3层：有反馈总数（收到面试 + 收到拒绝）
+    const funnelFeedbackTotal = interviewingCount + offerCount + rejectedCount;
+
+    // 漏斗第4层：收到面试（有至少一个面试记录的职位）
+    const funnelGotInterviewTotal = interviewingCount + offerCount + interviewedRejectedCount;
+
+    // 漏斗第5层：完成面试（有已完成面试的职位数）
+    const funnelCompletedInterviewTotal = this.getCompletedInterviewJobs();
+
+    // 漏斗第6层：已录用总数
+    const funnelOfferTotal = offerCount;
+
+    return [
+      { title: '意愿清单', count: funnelWishlistTotal, color: '#007AFF' },
+      { title: '已投递', count: funnelAppliedTotal, color: '#FF9500' },
+      { title: '有反馈', count: funnelFeedbackTotal, color: '#5856D6' },
+      { title: '收到面试', count: funnelGotInterviewTotal, color: '#AF52DE' },
+      { title: '完成面试', count: funnelCompletedInterviewTotal, color: '#FF2D55' },
+      { title: '已录用', count: funnelOfferTotal, color: '#34C759' }
+    ];
+  }
+
+  // 计算宽度比例 - 参考iOS算法：在30%~100%范围内按比例映射
+  calculateWidthRatio(count: number, maxCount: number): number {
+    const minRatio = 0.30;  // 最小30%
+    const maxRatio = 1.0;   // 最大100%
+    const range = maxRatio - minRatio;  // 70%的可变范围
+
+    // 如果数量为0或最大值为0，显示最小宽度
+    if (count === 0 || maxCount === 0) {
+      return minRatio;
+    }
+
+    // 计算实际比例 (0.0 ~ 1.0)
+    const actualRatio = count / maxCount;
+
+    // 映射到 30% ~ 100% 范围
+    return minRatio + (actualRatio * range);
+  }
+
+  // 计算转化率
+  calculateRate(fromCount: number, toCount: number): number {
+    if (fromCount === 0) return 0;
+    return (toCount / fromCount) * 100;
+  }
+
+  // 获取漏斗最大数量 - 使用所有阶段中的最大值
+  getMaxFunnelCount(): number {
+    const data = this.getFunnelData();
+    let maxCount = 1;
+    for (const stage of data) {
+      if (stage.count > maxCount) {
+        maxCount = stage.count;
+      }
+    }
+    return maxCount;
+  }
+
+  // 获取指定索引的漏斗数量
+  getFunnelCountAtIndex(index: number): number {
+    const data = this.getFunnelData();
+    if (index >= 0 && index < data.length) {
+      return data[index].count;
+    }
+    return 0;
   }
 
   @Builder
@@ -363,12 +567,14 @@ struct AnalyticsPageEntry {
         .fontWeight(FontWeight.Bold)
         .fontColor('#FFFFFF')
     }
-    .width((widthRatio * 100).toString() + '%')
+    .width((Math.max(widthRatio, 0.30) * 100).toString() + '%')
     .height(44)
     .padding({ left: 12, right: 12 })
-    .backgroundColor(color)
+    .linearGradient({
+      direction: GradientDirection.Right,
+      colors: [[color + 'CC', 0], [color + '99', 1]]
+    })
     .borderRadius(8)
-    .alignSelf(ItemAlign.Center)
   }
 
   @Builder
@@ -376,28 +582,33 @@ struct AnalyticsPageEntry {
     Column() {
       Text('↓')
         .fontSize(12)
+        .fontWeight(FontWeight.Bold)
         .fontColor('#CCCCCC')
 
-      if (rate > 0) {
+      Row({ space: 4 }) {
+        if (rate >= 60) {
+          Text('✓')
+            .fontSize(10)
+            .fontColor('#34C759')
+        } else if (rate < 30 && rate > 0) {
+          Text('!')
+            .fontSize(10)
+            .fontColor('#FF3B30')
+        }
+
         Text(rate.toFixed(0) + '%')
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
           .fontColor(rate >= 60 ? '#34C759' : (rate >= 30 ? '#FF9500' : '#FF3B30'))
-          .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-          .backgroundColor(rate >= 60 ? '#34C75920' : (rate >= 30 ? '#FF950020' : '#FF3B3020'))
-          .borderRadius(10)
       }
+      .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+      .backgroundColor(rate >= 60 ? '#34C75915' : (rate >= 30 ? '#FF950015' : '#FF3B3015'))
+      .borderRadius(10)
+      .visibility(rate > 0 ? Visibility.Visible : Visibility.Hidden)
     }
     .width('100%')
     .height(36)
     .justifyContent(FlexAlign.Center)
-  }
-
-  getFunnelRate(from: JobStatus, to: JobStatus): number {
-    const fromCount = this.stats?.byStatus.get(from) ?? 0;
-    const toCount = this.stats?.byStatus.get(to) ?? 0;
-    if (fromCount === 0) return 0;
-    return (toCount / fromCount) * 100;
   }
 
   getJobsWithFeedback(): number {
@@ -458,16 +669,15 @@ struct AnalyticsPageEntry {
       .width('100%')
       .margin({ bottom: 16 })
 
-      // 简化的趋势显示（用条形代替折线图）
+      // 趋势显示（用圆点表示有数据的日期）
       Row() {
         ForEach(this.getWeekDays(), (day: string, index: number) => {
           Column() {
-            // 条形
-            Column()
-              .width(20)
-              .height(this.getDayHeight(index))
-              .backgroundColor(this.trendTab === 0 ? '#FF9500' : '#007AFF')
-              .borderRadius(4)
+            // 圆点 - 有数据时显示
+            Circle()
+              .width(12)
+              .height(12)
+              .fill(this.hasDayData(index) ? (this.trendTab === 0 ? '#FF9500' : '#007AFF') : '#E0E0E0')
 
             Text(day)
               .fontSize(10)
@@ -475,12 +685,12 @@ struct AnalyticsPageEntry {
               .margin({ top: 8 })
           }
           .layoutWeight(1)
-          .justifyContent(FlexAlign.End)
-          .height(120)
+          .justifyContent(FlexAlign.Center)
+          .height(60)
         })
       }
       .width('100%')
-      .height(120)
+      .height(60)
 
       // 统计摘要
       Row({ space: 16 }) {
@@ -518,21 +728,60 @@ struct AnalyticsPageEntry {
   }
 
   getWeekDays(): string[] {
-    const days = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const days = ['周六', '周日', '周一', '周二', '周三', '周四', '周五'];
     const today = new Date().getDay();
     const result: string[] = [];
     for (let i = 6; i >= 0; i--) {
-      result.push(days[(today - i + 7) % 7]);
+      const dayIndex = (today - i + 7) % 7;
+      result.push(['周日', '周一', '周二', '周三', '周四', '周五', '周六'][dayIndex]);
+    }
+    return result;
+  }
+
+  // 获取过去7天每天的数据
+  getWeeklyDataByDay(): number[] {
+    const result: number[] = [];
+    const now = new Date();
+
+    for (let i = 6; i >= 0; i--) {
+      const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i + 1);
+
+      if (this.trendTab === 0) {
+        // 申请数据：按applicationDate统计
+        const count = this.jobs.filter(job => {
+          const appDate = job.applicationDate;
+          return appDate && appDate >= dayStart && appDate < dayEnd;
+        }).length;
+        result.push(count);
+      } else {
+        // 面试数据：按面试日期统计
+        const count = this.allInterviews.filter(interview => {
+          const interviewDate = interview.date;
+          return interviewDate >= dayStart && interviewDate < dayEnd;
+        }).length;
+        result.push(count);
+      }
     }
     return result;
   }
 
   getDayHeight(index: number): number {
-    // 简化实现：返回随机高度用于演示
-    const baseHeight = 20;
-    const data = this.trendTab === 0 ? this.getWeeklyApplied() : this.getWeeklyInterviews();
-    if (data === 0) return baseHeight;
-    return baseHeight + (index % 3) * 20;
+    const weeklyData = this.getWeeklyDataByDay();
+    const maxCount = Math.max(...weeklyData, 1);
+    const count = weeklyData[index] || 0;
+
+    const minHeight = 8;
+    const maxHeight = 80;
+
+    if (count === 0) return minHeight;
+    return minHeight + (count / maxCount) * (maxHeight - minHeight);
+  }
+
+  // 获取某天是否有数据（用于显示圆点）
+  hasDayData(index: number): boolean {
+    const weeklyData = this.getWeeklyDataByDay();
+    return (weeklyData[index] || 0) > 0;
   }
 
   // 模块6：求职洞察

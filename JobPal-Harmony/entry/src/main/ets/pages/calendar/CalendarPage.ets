@@ -5,6 +5,7 @@ import { dataManager } from '../../services/DataManager';
 @Entry
 @Component
 struct CalendarPageEntry {
+  @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State currentDate: Date = new Date();
   @State selectedDate: Date = new Date();
   @State interviews: Interview[] = [];
@@ -20,6 +21,11 @@ struct CalendarPageEntry {
   }
 
   onPageShow(): void {
+    this.loadInterviews();
+    this.buildCalendarDays();
+  }
+
+  onRefreshTriggerChange(): void {
     this.loadInterviews();
     this.buildCalendarDays();
   }
@@ -445,66 +451,69 @@ struct CalendarPageEntry {
 
   @Builder
   InterviewItem(interview: Interview) {
-    Row() {
-      Column() {
-        Text(interview.companyName)
-          .fontSize(15)
+    Row({ space: 16 }) {
+      // 左侧日期显示 - 参考iOS设计
+      Column({ space: 4 }) {
+        Text(interview.date.getDate().toString())
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#000000')
+
+        Text(`${interview.date.getMonth() + 1}月`)
+          .fontSize(12)
+          .fontColor('#666666')
+      }
+      .width(40)
+      .justifyContent(FlexAlign.Center)
+
+      // 中间面试内容
+      Column({ space: 6 }) {
+        // 公司名 - 面试类型
+        Text(`${interview.companyName} - ${interview.getTypeDisplayName()}`)
+          .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor('#000000')
 
-        Text(interview.jobTitle)
-          .fontSize(13)
-          .fontColor('#666666')
-          .margin({ top: 2 })
-
-        Row({ space: 8 }) {
-          Text(interview.getTypeDisplayName())
+        // 时间
+        Row({ space: 4 }) {
+          Text('⏰')
             .fontSize(12)
-            .fontColor('#0088FF')
+          Text(this.getTimeRange(interview))
+            .fontSize(14)
+            .fontColor('#666666')
+        }
 
-          Text(interview.startTime)
-            .fontSize(12)
-            .fontColor('#999999')
-
-          if (interview.location) {
-            Text(interview.location)
+        // 地点（如果有）
+        if (interview.location && interview.location.length > 0) {
+          Row({ space: 4 }) {
+            Text('📍')
               .fontSize(12)
-              .fontColor('#999999')
+            Text(interview.location)
+              .fontSize(14)
+              .fontColor('#666666')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
         }
-        .margin({ top: 6 })
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      // 优先显示面试结果，否则显示面试状态
-      if (interview.result !== InterviewResult.NONE) {
-        Row({ space: 4 }) {
-          Text(interview.result === InterviewResult.SUCCESS ? '✓' : '✗')
-            .fontSize(11)
-            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
-          Text(InterviewResultUtil.getDisplayName(interview.result))
-            .fontSize(11)
-            .fontColor(interview.result === InterviewResult.SUCCESS ? '#34C759' : '#FF3B30')
-        }
-        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .backgroundColor(interview.result === InterviewResult.SUCCESS ? 'rgba(52, 199, 89, 0.1)' : 'rgba(255, 59, 48, 0.1)')
-        .borderRadius(10)
-      } else {
-        Text(InterviewStatusUtil.getDisplayName(interview.status))
-          .fontSize(11)
-          .fontColor(this.getInterviewStatusColor(interview.status))
-          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(this.getInterviewStatusBgColor(interview.status))
-          .borderRadius(10)
+      // 右侧提醒图标 - 参考iOS设计
+      Column() {
+        Text('🔔')
+          .fontSize(14)
       }
+      .width(32)
+      .height(32)
+      .backgroundColor('rgba(76, 175, 80, 0.1)')
+      .borderRadius(16)
+      .justifyContent(FlexAlign.Center)
     }
     .width('100%')
-    .padding(12)
+    .padding(16)
     .backgroundColor('#FFFFFF')
-    .borderRadius(10)
+    .borderRadius(12)
     .onClick(() => {
       router.pushUrl({
         url: 'pages/calendar/InterviewDetailPage',
@@ -514,6 +523,16 @@ struct CalendarPageEntry {
         }
       });
     })
+  }
+
+  // 获取时间范围
+  getTimeRange(interview: Interview): string {
+    const startTime = interview.startTime || '00:00';
+    const endTime = interview.endTime || '';
+    if (endTime && endTime.length > 0) {
+      return `${startTime} - ${endTime}`;
+    }
+    return startTime;
   }
 
   getInterviewStatusColor(status: InterviewStatus): string {
