@@ -1,6 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { Job, JobStatus, Interview } from '../models/Job';
+import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewResult } from '../models/Job';
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult } from '../models/MBTIModel';
@@ -103,7 +103,7 @@ export class DataManager {
       // 加载AI使用统计
       this._aiUsageCount = await this.dataPreferences.get(this.AI_USAGE_COUNT_KEY, 0) as number;
       this._aiUsageResetDate = await this.dataPreferences.get(this.AI_USAGE_RESET_DATE_KEY, '') as string;
-      // 检查是否需要重置（每天重置）
+      // 检查是否需要重置（按月重置）
       await this.checkAndResetAIUsage();
 
       // 加载聊天会话
@@ -292,8 +292,8 @@ export class DataManager {
     const job = this._jobs.find(j => j.id === jobId);
     if (job) {
       job.interviews.push(interview);
-      // 如果添加面试，更新职位状态为面试中
-      if (job.status === JobStatus.APPLIED) {
+      // 如果添加面试，自动更新职位状态为面试中（从意愿或已申请状态）
+      if (job.status === JobStatus.WISHLIST || job.status === JobStatus.APPLIED) {
         job.status = JobStatus.INTERVIEWING;
         job.statusUpdatedAt = new Date();
       }
@@ -520,9 +520,9 @@ export class DataManager {
     return this._aiUsageCount;
   }
 
-  // 获取AI使用限制（免费用户每天10次）
+  // 获取AI使用限制（免费用户每月5次）
   getAIUsageLimit(): number {
-    return this._isPro ? 999 : 10;
+    return this._isPro ? 999 : 5;
   }
 
   // 获取剩余AI使用次数
@@ -546,15 +546,16 @@ export class DataManager {
     }
   }
 
-  // 检查并重置AI使用次数（每天重置）
+  // 检查并重置AI使用次数（按月重置）
   private async checkAndResetAIUsage(): Promise<void> {
-    const today = new Date().toISOString().split('T')[0];
-    if (this._aiUsageResetDate !== today) {
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+    if (this._aiUsageResetDate !== currentMonth) {
       this._aiUsageCount = 0;
-      this._aiUsageResetDate = today;
+      this._aiUsageResetDate = currentMonth;
       if (this.dataPreferences) {
         await this.dataPreferences.put(this.AI_USAGE_COUNT_KEY, 0);
-        await this.dataPreferences.put(this.AI_USAGE_RESET_DATE_KEY, today);
+        await this.dataPreferences.put(this.AI_USAGE_RESET_DATE_KEY, currentMonth);
         await this.dataPreferences.flush();
       }
     }
@@ -724,6 +725,204 @@ export class DataManager {
       console.error('Load chat sessions error:', JSON.stringify(error));
       this._chatSessions = [];
     }
+  }
+
+  // ========== 示例数据相关 ==========
+
+  // 示例公司列表（用于识别示例数据）
+  private readonly sampleCompanies: string[] = ['字节跳动', '招商银行', '麦肯锡', '新东方', '宝洁', '蔚来汽车'];
+
+  // 加载示例数据
+  async loadSampleData(): Promise<void> {
+    const now = new Date();
+
+    // 生成示例职位
+    const sampleJobs: Job[] = [
+      // 1. 互联网/科技 - 面试中
+      new Job(
+        '字节跳动',
+        '产品经理',
+        '30-50K·16薪',
+        undefined,
+        JobStatus.INTERVIEWING,
+        [],
+        new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
+        '北京·海淀区',
+        '负责抖音电商产品线，3-5年产品经验，熟悉电商业务流程',
+        'HR态度很好，流程约3轮面试',
+        '张经理',
+        'hr@bytedance.com'
+      ),
+
+      // 2. 金融/银行 - 已投递
+      new Job(
+        '招商银行',
+        '数据分析师',
+        '25-40K',
+        undefined,
+        JobStatus.APPLIED,
+        [],
+        new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+        '深圳·福田区',
+        '金融数据建模与风控分析，需要SQL和Python技能',
+        '需要CFA或FRM证书优先'
+      ),
+
+      // 3. 咨询 - 意向
+      new Job(
+        '麦肯锡',
+        '咨询顾问',
+        '50-80K',
+        undefined,
+        JobStatus.WISHLIST,
+        [],
+        undefined,
+        '上海·陆家嘴',
+        '战略咨询项目，需要MBA背景或顶尖院校本科',
+        '内推渠道，下周投递简历'
+      ),
+
+      // 4. 教育 - 已获Offer
+      new Job(
+        '新东方',
+        '英语培训师',
+        '15-25K',
+        undefined,
+        JobStatus.OFFER,
+        [],
+        new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000),
+        '广州·天河区',
+        '成人英语口语培训，需要英语专业八级或雅思7.5+',
+        'Offer已发，正在考虑中，需要一周内答复'
+      ),
+
+      // 5. 市场营销 - 被拒
+      new Job(
+        '宝洁',
+        '品牌经理',
+        '35-50K',
+        undefined,
+        JobStatus.REJECTED,
+        [],
+        new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+        '广州·天河区',
+        '日化品牌营销策划，需要3年以上品牌管理经验',
+        '终面后被拒，反馈说行业经验不足，下次可以多准备案例'
+      ),
+
+      // 6. 设计/汽车 - 面试中
+      new Job(
+        '蔚来汽车',
+        'UI/UX设计师',
+        '25-40K',
+        undefined,
+        JobStatus.INTERVIEWING,
+        [],
+        new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+        '上海·嘉定区',
+        '车载交互界面设计，需要熟悉Figma和车载HMI设计规范',
+        '已完成作品集评审，等待设计主管面试'
+      )
+    ];
+
+    // 添加示例职位
+    for (const job of sampleJobs) {
+      this._jobs.push(job);
+    }
+
+    // 为字节跳动添加面试
+    const bytedanceJob = this._jobs.find(j => j.companyName === '字节跳动');
+    if (bytedanceJob) {
+      // 已完成的一面
+      const interview1 = new Interview(
+        bytedanceJob.id,
+        bytedanceJob.companyName,
+        bytedanceJob.position,
+        new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
+        '14:00',
+        '15:00',
+        '视频面试 - 飞书会议',
+        InterviewType.VIDEO,
+        '一面（产品思维）',
+        '聊了产品方法论和过往项目经验，面试官是产品总监'
+      );
+      interview1.status = InterviewStatus.COMPLETED;
+      interview1.result = InterviewResult.SUCCESS;
+      interview1.feedback = '整体表现不错，逻辑清晰，等待二面通知';
+      bytedanceJob.interviews.push(interview1);
+
+      // 即将到来的二面
+      const interview2 = new Interview(
+        bytedanceJob.id,
+        bytedanceJob.companyName,
+        bytedanceJob.position,
+        new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        '10:00',
+        '11:30',
+        '北京字节跳动总部 - 方恒时尚中心B座',
+        InterviewType.ONSITE,
+        '二面（业务面）',
+        '需要准备产品案例分析，可能会有白板设计环节'
+      );
+      bytedanceJob.interviews.push(interview2);
+    }
+
+    // 为蔚来汽车添加面试
+    const nioJob = this._jobs.find(j => j.companyName === '蔚来汽车');
+    if (nioJob) {
+      const interview = new Interview(
+        nioJob.id,
+        nioJob.companyName,
+        nioJob.position,
+        new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000),
+        '15:00',
+        '16:00',
+        '腾讯会议 - 会议号稍后发送',
+        InterviewType.VIDEO,
+        '设计主管面',
+        '准备作品集讲解PPT，重点展示车载UI相关项目'
+      );
+      nioJob.interviews.push(interview);
+    }
+
+    // 为宝洁添加已完成的面试
+    const pgJob = this._jobs.find(j => j.companyName === '宝洁');
+    if (pgJob) {
+      const interview = new Interview(
+        pgJob.id,
+        pgJob.companyName,
+        pgJob.position,
+        new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+        '14:00',
+        '15:30',
+        '广州宝洁总部 - 珠江新城',
+        InterviewType.ONSITE,
+        '终面（VP面）',
+        '与VP聊了品牌战略和职业规划'
+      );
+      interview.status = InterviewStatus.COMPLETED;
+      interview.result = InterviewResult.FAILURE;
+      interview.feedback = '行业经验不足，建议先积累快消行业经验';
+      pgJob.interviews.push(interview);
+    }
+
+    await this.saveJobs();
+  }
+
+  // 检查是否有示例数据
+  hasSampleData(): boolean {
+    return this._jobs.some(j => this.sampleCompanies.includes(j.companyName));
+  }
+
+  // 清除示例数据
+  async clearSampleData(): Promise<void> {
+    this._jobs = this._jobs.filter(j => !this.sampleCompanies.includes(j.companyName));
+    await this.saveJobs();
+  }
+
+  // 检查是否有任何数据
+  hasAnyData(): boolean {
+    return this._jobs.length > 0;
   }
 }
 

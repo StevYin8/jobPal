@@ -10,8 +10,7 @@
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "debug",
-    "USE_NORMALIZED_OHMURL": true
+    "BUILD_MODE": "debug"
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
@@ -20,22 +19,15 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 196041,
-        "ConfigureCmake": 238542,
-        "PreCheckSyscap": 828875,
-        "ProcessIntegratedHsp": 347875,
-        "BuildNativeWithCmake": 130375,
-        "SyscapTransform": 1058166,
-        "ProcessStartupConfig": 1146875,
-        "BuildNativeWithNinja": 425917,
-        "BuildJS": 817625,
-        "CompileArkTS": 1631249875,
-        "ProcessCompiledResources": 274083,
-        "PackageHap": 186567458,
-        "PackingCheck": 2443125,
-        "SignHap": 163178583,
-        "CollectDebugSymbol": 579750,
-        "assembleHap": 395833
+        "CreateModuleInfo": 1398833,
+        "ConfigureCmake": 693250,
+        "PreCheckSyscap": 183625,
+        "ProcessIntegratedHsp": 212958,
+        "BuildNativeWithCmake": 436042,
+        "SyscapTransform": 971875,
+        "ProcessStartupConfig": 724625,
+        "BuildNativeWithNinja": 495792,
+        "BuildJS": 760916
       }
     },
     "APIS": [
@@ -60,7 +52,33 @@
       "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 2188998750,
-    "BUILD_ID": "202512151256548500"
+    "TOTAL_TIME": 4238097292,
+    "BUILD_ID": "202512161201057950",
+    "ERROR_MESSAGE": [
+      {
+        "CODE": "10505001",
+        "TIMESTAMP": "1765857670035"
+      },
+      {
+        "CODE": "10505001",
+        "TIMESTAMP": "1765857670035"
+      },
+      {
+        "CODE": "10505001",
+        "TIMESTAMP": "1765857670035"
+      },
+      {
+        "CODE": "10505001",
+        "TIMESTAMP": "1765857670035"
+      },
+      {
+        "CODE": "10505001",
+        "TIMESTAMP": "1765857670035"
+      },
+      {
+        "CODE": "10905204",
+        "TIMESTAMP": "1765857670035"
+      }
+    ]
   }
 }

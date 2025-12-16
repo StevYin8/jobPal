@@ -5,6 +5,7 @@ import { themeManager } from '../services/ThemeManager';
 import { aiService } from '../services/AIService';
 import { ChatMessage, ChatMessageRole, ChatMessageStatus, AIPersonaType, AIPersonaTypeUtil, ChatHistoryItem } from '../models/ChatMessage';
 import { Job, JobStatus, Interview } from '../models/Job';
+import { AIThemeConfig, getThemeConfig } from '../models/AIThemeConfig';
 
 // 引导步骤接口
 interface OnboardingStep {
@@ -25,6 +26,22 @@ interface ChatMessageData {
   role: string;
   content: string;
   timestamp: number;
+}
+
+// AI聊天历史记录接口
+interface AIChatHistoryRecord {
+  id: string;
+  title: string;
+  date: string;
+  messages: ChatMessage[];
+}
+
+// 进度节点数据接口（用于首页JobCard）
+interface ProgressNodeData {
+  type: string;
+  label: string;
+  interviewStatus?: string;
+  interviewResult?: string;
 }
 
 @Entry
@@ -115,7 +132,7 @@ struct Index {
           .tabBar(this.TabBuilder('首页', 0, '🏠'))
 
           TabContent() {
-            CalendarContent()
+            CalendarContent({ refreshTrigger: $refreshTrigger })
           }
           .tabBar(this.TabBuilder('日历', 1, '📅'))
 
@@ -125,12 +142,12 @@ struct Index {
           .tabBar(this.TabBuilder('AI', 2, '✨'))
 
           TabContent() {
-            AnalyticsContent()
+            AnalyticsContent({ refreshTrigger: $refreshTrigger })
           }
           .tabBar(this.TabBuilder('数据', 3, '📊'))
 
           TabContent() {
-            ProfileContent()
+            ProfileContent({ refreshTrigger: $refreshTrigger })
           }
           .tabBar(this.TabBuilder('我的', 4, '👤'))
         }
@@ -145,7 +162,12 @@ struct Index {
 
       // 新手引导弹窗
       if (this.showOnboarding) {
-        OnboardingOverlay({ isVisible: $showOnboarding })
+        OnboardingOverlay({
+          isVisible: $showOnboarding,
+          onDataLoaded: () => {
+            this.refreshTrigger++;
+          }
+        })
       }
     }
     .width('100%')
@@ -159,21 +181,17 @@ struct DashboardContent {
   @Link refreshTrigger: number;
 
   build() {
-    NavDestination() {
-      DashboardPage({ refreshTrigger: this.refreshTrigger })
-    }
-    .hideTitleBar(true)
+    DashboardPage({ refreshTrigger: this.refreshTrigger })
   }
 }
 
 // Calendar 内容组件
 @Component
 struct CalendarContent {
+  @Link refreshTrigger: number;
+
   build() {
-    NavDestination() {
-      CalendarPage()
-    }
-    .hideTitleBar(true)
+    CalendarPage({ refreshTrigger: this.refreshTrigger })
   }
 }
 
@@ -181,32 +199,27 @@ struct CalendarContent {
 @Component
 struct AIChatContent {
   build() {
-    NavDestination() {
-      AIChatPage()
-    }
-    .hideTitleBar(true)
+    AIChatPage()
   }
 }
 
 // Analytics 内容组件
 @Component
 struct AnalyticsContent {
+  @Link refreshTrigger: number;
+
   build() {
-    NavDestination() {
-      AnalyticsPage()
-    }
-    .hideTitleBar(true)
+    AnalyticsPage({ refreshTrigger: this.refreshTrigger })
   }
 }
 
 // Profile 内容组件
 @Component
 struct ProfileContent {
+  @Link refreshTrigger: number;
+
   build() {
-    NavDestination() {
-      ProfilePage()
-    }
-    .hideTitleBar(true)
+    ProfilePage({ refreshTrigger: this.refreshTrigger })
   }
 }
 
@@ -297,7 +310,7 @@ struct DashboardPage {
         .height(36)
         .backgroundColor('#E5E5EA')
         .borderRadius(10)
-        .margin({ left: 16, right: 16, bottom: 12 })
+        .margin({ left: 16, right: 16, bottom: 8 })
 
         // 状态筛选器 - iOS风格
         Scroll() {
@@ -310,7 +323,6 @@ struct DashboardPage {
         }
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
-        .margin({ bottom: 8 })
 
         // 职位列表
         if (this.jobs.length === 0) {
@@ -350,7 +362,7 @@ struct DashboardPage {
           }
           .width('100%')
           .layoutWeight(1)
-          .padding({ left: 16, right: 16, top: 8, bottom: 100 })
+          .padding({ left: 16, right: 16, top: 8, bottom: 16 })
         }
       }
       .width('100%')
@@ -463,43 +475,42 @@ struct JobCard {
       }
       .width('100%')
 
-      // 进度条 - iOS风格圆点滑块
+      // 动态进度条 - 参考iOS实现
       Row() {
-        ForEach(['wishlist', 'applied', 'interviewing', 'offer'], (status: string, index: number) => {
+        ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
           Row() {
-            // 圆点 - 第一个圆点为橙色
+            // 圆点
             Circle()
-              .width(this.isStatusReached(status) ? 12 : 8)
-              .height(this.isStatusReached(status) ? 12 : 8)
-              .fill(this.isStatusReached(status) ? (index === 0 ? '#FF9500' : '#007AFF') : '#D1D1D6')
+              .width(this.getCurrentIndex() >= index ? 12 : 8)
+              .height(this.getCurrentIndex() >= index ? 12 : 8)
+              .fill(this.getNodeColor(node, index))
 
             // 连接线（最后一个不显示）
-            if (index < 3) {
+            if (index < this.getProgressNodes().length - 1) {
               Row()
                 .layoutWeight(1)
                 .height(2)
-                .backgroundColor(this.isStatusReached(status) && this.isNextStatusReached(status) ? '#007AFF' : '#D1D1D6')
+                .backgroundColor(this.getCurrentIndex() > index ? '#4CAF50' : '#D1D1D6')
             }
           }
-          .layoutWeight(index < 3 ? 1 : 0)
-        })
+          .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
+        }, (node: ProgressNodeData, index: number) => `${node.type}-${index}`)
       }
       .width('100%')
       .margin({ top: 16 })
 
-      // 状态文字
+      // 状态文字 - 与节点对齐
       Row() {
-        ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
-          Text(label)
+        ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
+          Text(node.label)
             .fontSize(11)
-            .fontColor('#8E8E93')
-            .width(50)
-            .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
-        })
+            .fontColor(this.getCurrentIndex() >= index ? this.getNodeColor(node, index) : '#8E8E93')
+            .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
+            .textAlign(TextAlign.Start)
+        }, (node: ProgressNodeData, index: number) => `label-${node.type}-${index}`)
       }
       .width('100%')
       .margin({ top: 6 })
-      .justifyContent(FlexAlign.SpaceBetween)
     }
     .width('100%')
     .padding(16)
@@ -513,23 +524,132 @@ struct JobCard {
     })
   }
 
-  isStatusReached(checkStatus: string): boolean {
-    const statusOrder = ['wishlist', 'applied', 'interviewing', 'offer'];
-    const currentIndex = statusOrder.indexOf(this.job.status as string);
-    const checkIndex = statusOrder.indexOf(checkStatus);
-    if (this.job.status === 'rejected') {
-      return checkIndex <= 2;
+  // 获取动态进度节点
+  getProgressNodes(): ProgressNodeData[] {
+    const nodes: ProgressNodeData[] = [];
+    nodes.push({ type: 'wishlist', label: '意愿' });
+    nodes.push({ type: 'applied', label: '申请' });
+
+    // 动态添加面试节点
+    const interviews = this.job.interviews as Object[];
+    if (interviews && interviews.length > 0) {
+      const sortedInterviews = [...interviews].sort((a: Object, b: Object) => {
+        const aDate = new Date((a as Record<string, Object>).date as string);
+        const bDate = new Date((b as Record<string, Object>).date as string);
+        return aDate.getTime() - bDate.getTime();
+      });
+      sortedInterviews.forEach((interview: Object, i: number) => {
+        const iv = interview as Record<string, string>;
+        nodes.push({
+          type: 'interview',
+          label: i === 0 ? '面试' : `${i + 1}面`,
+          interviewStatus: iv.status,
+          interviewResult: iv.result
+        });
+      });
+    } else {
+      nodes.push({ type: 'interview_placeholder', label: '面试' });
     }
-    return checkIndex <= currentIndex;
+
+    nodes.push({ type: 'offer', label: '录用' });
+    return nodes;
   }
 
-  isNextStatusReached(checkStatus: string): boolean {
-    const statusOrder = ['wishlist', 'applied', 'interviewing', 'offer'];
-    const checkIndex = statusOrder.indexOf(checkStatus);
-    if (checkIndex < 3) {
-      return this.isStatusReached(statusOrder[checkIndex + 1]);
+  // 获取当前进度索引
+  getCurrentIndex(): number {
+    const nodes = this.getProgressNodes();
+    const status = this.job.status as string;
+
+    if (status === 'rejected') {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        if (nodes[i].type === 'interview') {
+          return i;
+        }
+      }
+      return 1;
     }
-    return false;
+
+    if (status === 'interviewing') {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        if (nodes[i].type === 'interview' || nodes[i].type === 'interview_placeholder') {
+          return i;
+        }
+      }
+      return 2;
+    }
+
+    if (status === 'offer') {
+      return nodes.length - 1;
+    }
+
+    if (status === 'applied') {
+      return 1;
+    }
+
+    return 0;
+  }
+
+  // 获取节点颜色 - 参考iOS实现
+  getNodeColor(node: ProgressNodeData, index: number): string {
+    const currentIdx = this.getCurrentIndex();
+
+    // 未激活的节点
+    if (currentIdx < index) {
+      return '#D1D1D6';
+    }
+
+    // 面试节点特殊处理
+    if (node.type === 'interview') {
+      if (node.interviewResult === 'failure') {
+        return '#F44336'; // 红色 - 面试失败
+      }
+      if (node.interviewResult === 'success') {
+        return '#4CAF50'; // 绿色 - 面试通过
+      }
+      if (node.interviewResult === 'pending') {
+        return '#FF9800'; // 橙色 - 等待结果
+      }
+      // 没有结果时根据状态显示
+      if (node.interviewStatus === 'completed') {
+        return '#A78BFA'; // 紫色 - 已完成等待结果
+      }
+      if (node.interviewStatus === 'scheduled' || node.interviewStatus === 'rescheduled') {
+        return '#2196F3'; // 蓝色 - 已安排
+      }
+      if (node.interviewStatus === 'canceled') {
+        return '#9E9E9E'; // 灰色 - 已取消
+      }
+      return '#2196F3';
+    }
+
+    // 面试占位节点
+    if (node.type === 'interview_placeholder') {
+      if (index <= currentIdx) {
+        if (this.job.status === 'offer') {
+          return '#4CAF50'; // 绿色
+        }
+        return '#2196F3'; // 蓝色
+      }
+      return '#D1D1D6';
+    }
+
+    // 当前节点
+    if (index === currentIdx) {
+      if (node.type === 'applied') {
+        const interviews = this.job.interviews as Object[];
+        if (this.job.status === 'rejected' && (!interviews || interviews.length === 0)) {
+          return '#F44336'; // 红色 - 申请被直接拒绝
+        }
+        return '#2196F3'; // 蓝色
+      }
+      if (node.type === 'offer') {
+        return '#4CAF50'; // 绿色
+      }
+      return '#9E9E9E'; // 灰色 - 意愿节点
+    }
+
+    // 已通过的节点（在当前节点之前）显示绿色
+    return '#4CAF50';
   }
 
   getStatusDisplayName(status: string): string {
@@ -587,12 +707,17 @@ struct JobCard {
 // Calendar 页面 - iOS风格 (添加面试日期标记)
 @Component
 struct CalendarPage {
+  @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State currentDate: Date = new Date();
   @State allInterviews: Interview[] = [];
   @State selectedDayInterviews: Interview[] = [];
   @State selectedDay: number = new Date().getDate();
 
   aboutToAppear(): void {
+    this.loadInterviews();
+  }
+
+  onRefreshChange(): void {
     this.loadInterviews();
   }
 
@@ -942,59 +1067,175 @@ struct AIChatPage {
   @State isLoading: boolean = false;
   @State currentPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
   @State showPersonaSelector: boolean = false;
+  @State showUpgradePrompt: boolean = false;
+  @State showHistorySheet: boolean = false;
+  @State currentTheme: AIThemeConfig = getThemeConfig(AIPersonaType.EUNUCH_MODE);
+  @State remainingCalls: number = 5;
+  @State isPro: boolean = false;
+  @State chatHistory: AIChatHistoryRecord[] = [];
   private scroller: Scroller = new Scroller();
+  private temporaryGreetingId: string = '';
+  private userHasRepliedToGreeting: boolean = false;
+  private welcomeTimerId: number = -1;
+  private readonly freeMonthlyLimit: number = 5;
 
   aboutToAppear(): void {
     this.currentPersona = dataManager.selectedPersona;
-    this.messages.push(ChatMessage.welcomeMessage(this.currentPersona, dataManager.userName));
+    this.currentTheme = getThemeConfig(this.currentPersona);
+    this.isPro = dataManager.isPro;
+    this.remainingCalls = dataManager.getRemainingAICalls();
+    this.streamWelcomeMessage();
+  }
+
+  aboutToDisappear(): void {
+    if (this.temporaryGreetingId && !this.userHasRepliedToGreeting) {
+      const index = this.messages.findIndex(m => m.id === this.temporaryGreetingId);
+      if (index !== -1) {
+        this.messages = [...this.messages.slice(0, index), ...this.messages.slice(index + 1)];
+      }
+    }
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
+    this.temporaryGreetingId = '';
+    this.userHasRepliedToGreeting = false;
+  }
+
+  streamWelcomeMessage(): void {
+    const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName);
+    const welcomeMessage = new ChatMessage(
+      ChatMessageRole.ASSISTANT,
+      '',
+      undefined,
+      undefined,
+      ChatMessageStatus.SENT
+    );
+    this.messages = [...this.messages, welcomeMessage];
+    this.temporaryGreetingId = welcomeMessage.id;
+    this.userHasRepliedToGreeting = false;
+    // 触发UI更新
+    this.messages = [...this.messages];
   }
 
   build() {
-    Column() {
-      // 顶部导航 - iOS风格
-      Row() {
-        Text('AI 求职助手')
-          .fontSize(17)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
-          .layoutWeight(1)
-          .textAlign(TextAlign.Center)
+    Stack() {
+      Column() {
+        // 顶部导航栏 - 根据人格主题显示不同样式
+        Column() {
+          Row() {
+            // 左侧人格图标
+            Column() {
+              Text(this.currentTheme.badgeIcon)
+                .fontSize(16)
+            }
+            .width(32)
+            .height(32)
+            .backgroundColor(this.currentTheme.headerBackgroundColor)
+            .borderRadius(16)
+            .justifyContent(FlexAlign.Center)
 
-        Button() {
-          Text('👤')
-            .fontSize(20)
+          // 标题
+          Row({ space: 4 }) {
+            Text('AI 求职助手')
+              .fontSize(17)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#000000')
+            Text(this.currentTheme.badgeIcon)
+              .fontSize(14)
+          }
+          .margin({ left: 8 })
+
+          Blank()
+
+          // 使用次数标签（免费用户显示）
+          if (!this.isPro) {
+            Row({ space: 4 }) {
+              if (dataManager.hasReachedAILimit()) {
+                Text('⚠️')
+                  .fontSize(12)
+                Text('升级Pro')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FF9500')
+              } else {
+                Text('✨')
+                  .fontSize(12)
+                Text(this.remainingCalls.toString())
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#007AFF')
+              }
+            }
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+            .backgroundColor(dataManager.hasReachedAILimit() ? 'rgba(255, 149, 0, 0.15)' : 'rgba(0, 122, 255, 0.12)')
+            .borderRadius(12)
+            .margin({ right: 8 })
+            .onClick(() => {
+              if (dataManager.hasReachedAILimit()) {
+                this.showUpgradePrompt = true;
+              }
+            })
+          }
+
+          // 更多菜单按钮
+          Button() {
+            Text('⋯')
+              .fontSize(20)
+              .fontColor('#8E8E93')
+          }
+          .width(32)
+          .height(32)
+          .backgroundColor('#F5F5F5')
+          .borderRadius(16)
+          .bindMenu([
+            {
+              value: '切换人格',
+              action: () => {
+                setTimeout(() => {
+                  this.showPersonaSelector = true;
+                }, 0);
+              }
+            },
+            {
+              value: '历史对话',
+              action: () => {
+                this.showHistorySheet = true;
+              }
+            },
+            {
+              value: '清空对话',
+              action: () => {
+                this.clearChat();
+              }
+            }
+          ])
         }
-        .width(36)
-        .height(36)
-        .backgroundColor(Color.Transparent)
-        .position({ x: '100%', y: 0 })
-        .translate({ x: -44 })
+        .width('100%')
+        .height(44)
+        .padding({ left: 16, right: 16 })
+
+        // 人格标签（可点击切换）
+        Row({ space: 6 }) {
+          Text(this.currentTheme.badgeIcon)
+            .fontSize(12)
+          Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
+            .fontSize(13)
+            .fontColor(this.currentTheme.primaryColor)
+          Text('点击切换')
+            .fontSize(11)
+            .fontColor('#C0C0C0')
+        }
+        .padding({ left: 16, top: 4, bottom: 8 })
+        .alignSelf(ItemAlign.Start)
         .onClick(() => {
-          this.showPersonaSelector = true;
+          setTimeout(() => {
+            this.showPersonaSelector = true;
+          }, 0);
         })
       }
       .width('100%')
-      .height(44)
-      .backgroundColor('#F2F2F7')
-      .border({ width: { bottom: 0.5 }, color: '#C6C6C8' })
-
-      // 当前人格显示
-      Row({ space: 8 }) {
-        Text(AIPersonaTypeUtil.getIcon(this.currentPersona))
-          .fontSize(16)
-        Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
-          .fontSize(13)
-          .fontColor('#666666')
-        Text('点击切换')
-          .fontSize(11)
-          .fontColor('#999999')
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-      .backgroundColor('#FFF8E1')
-      .onClick(() => {
-        this.showPersonaSelector = true;
-      })
+      .backgroundColor(this.currentTheme.headerBackgroundColor)
 
       // 消息列表
       List({ scroller: this.scroller }) {
@@ -1002,75 +1243,55 @@ struct AIChatPage {
           ListItem() {
             this.MessageBubble(message)
           }
-        }, (message: ChatMessage) => message.id)
+        }, (message: ChatMessage) => message.id + '_' + message.status + '_' + message.content.length.toString())
       }
       .width('100%')
       .layoutWeight(1)
-      .padding(16)
-      .backgroundColor('#F2F2F7')
+      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
 
-      // 快捷功能区 - iOS风格
-      if (this.messages.length <= 1) {
-        Column() {
-          Text('✨')
-            .fontSize(60)
-            .margin({ bottom: 16 })
-
-          Text('AI 求职助手')
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#000000')
-            .margin({ bottom: 8 })
-
-          Text('我可以帮你分析职位、优化简历、模拟面试')
-            .fontSize(15)
-            .fontColor('#8E8E93')
-            .margin({ bottom: 24 })
-
-          Column({ space: 8 }) {
-            ForEach([
-              '帮我分析这个职位',
-              '优化我的简历',
-              '模拟面试'
-            ], (text: string) => {
-              Row() {
-                Text(text)
-                  .fontSize(15)
-                  .fontColor('#007AFF')
-                  .layoutWeight(1)
-
-                Text('→')
-                  .fontSize(16)
-                  .fontColor('#007AFF')
-              }
-              .width('100%')
-              .padding({ left: 16, right: 12, top: 12, bottom: 12 })
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
-              .onClick(() => {
-                this.inputText = text;
-                this.sendMessage();
-              })
-            })
+      // 免费用户使用次数提示
+      if (!this.isPro) {
+        Row({ space: 8 }) {
+          if (dataManager.hasReachedAILimit()) {
+            Text('⚠️')
+              .fontSize(14)
+            Text('本月免费次数已用完')
+              .fontSize(13)
+              .fontColor('#FF9500')
+            Blank()
+            Text('升级 Pro →')
+              .fontSize(13)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#FF9500')
+          } else {
+            Text('💡')
+              .fontSize(14)
+            Text(`本月剩余 ${this.remainingCalls}/${this.freeMonthlyLimit} 次免费对话`)
+              .fontSize(13)
+              .fontColor('#8E8E93')
+            Blank()
+            Text('升级无限 →')
+              .fontSize(12)
+              .fontColor('#007AFF')
           }
-          .width('100%')
-          .padding({ left: 16, right: 16 })
         }
         .width('100%')
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F2F2F7')
+        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+        .backgroundColor(dataManager.hasReachedAILimit() ? '#FFF8E1' : '#F5F5F7')
+        .onClick(() => {
+          this.showUpgradePrompt = true;
+        })
       }
 
-      // 输入区域 - iOS风格
-      Row({ space: 8 }) {
+      // 输入区域
+      Row({ space: 12 }) {
         Row() {
           TextInput({ placeholder: '输入你的问题...', text: this.inputText })
             .layoutWeight(1)
-            .height(36)
+            .height(40)
             .backgroundColor(Color.Transparent)
-            .fontSize(17)
-            .placeholderColor('#8E8E93')
+            .fontSize(16)
+            .placeholderColor('#C0C0C0')
             .caretColor('#007AFF')
             .onChange((value: string) => {
               this.inputText = value;
@@ -1080,43 +1301,54 @@ struct AIChatPage {
             })
         }
         .layoutWeight(1)
-        .height(36)
+        .height(44)
         .backgroundColor('#FFFFFF')
-        .borderRadius(18)
-        .padding({ left: 12, right: 12 })
-        .border({ width: 1, color: '#E5E5EA' })
+        .borderRadius(22)
+        .padding({ left: 16, right: 16 })
+        .border({ width: 1, color: '#E8E8E8' })
 
         Button() {
           if (this.isLoading) {
             LoadingProgress()
-              .width(20)
-              .height(20)
-              .color('#FFFFFF')
+              .width(18)
+              .height(18)
+              .color('#666666')
           } else {
             Text('↑')
-              .fontSize(16)
-              .fontColor('#FFFFFF')
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#666666')
           }
         }
         .width(36)
         .height(36)
-        .backgroundColor(this.inputText.length > 0 ? '#007AFF' : '#C7C7CC')
+        .backgroundColor('#F0F0F0')
         .borderRadius(18)
-        .enabled(this.inputText.length > 0 && !this.isLoading)
+        .enabled(!this.isLoading)
         .onClick(() => {
           this.sendMessage();
         })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-      .backgroundColor('#F2F2F7')
-      .border({ width: { top: 0.5 }, color: '#C6C6C8' })
+      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+      .backgroundColor('#FFFFFF')
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor('#FFFFFF')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F2F2F7')
-    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet(), {
+    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet, {
       height: 500,
+      showClose: true
+    })
+    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet, {
+      height: 300,
+      showClose: true
+    })
+    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet, {
+      height: '60%',
       showClose: true
     })
   }
@@ -1130,35 +1362,36 @@ struct AIChatPage {
           Column() {
             Text(message.content)
               .fontSize(15)
-              .fontColor('#FFFFFF')
+              .fontColor('#000000')
               .lineHeight(22)
           }
           .constraintSize({ maxWidth: '80%' })
           .padding(12)
-          .backgroundColor('#007AFF')
+          .backgroundColor('#F5F5F5')
           .borderRadius(16)
         }
         .width('100%')
       } else {
+        // AI消息 - 左对齐
         Row() {
+          // 左侧小圆点装饰（使用主题颜色）
           Column() {
-            Text(AIPersonaTypeUtil.getIcon(this.currentPersona))
-              .fontSize(20)
+            Circle()
+              .width(8)
+              .height(8)
+              .fill(this.currentTheme.primaryColor)
           }
-          .width(36)
-          .height(36)
-          .backgroundColor(AIPersonaTypeUtil.getColor(this.currentPersona))
-          .borderRadius(18)
-          .justifyContent(FlexAlign.Center)
-          .margin({ right: 8 })
+          .width(20)
+          .justifyContent(FlexAlign.Start)
+          .padding({ top: 12 })
 
           Column() {
-            if (message.status === ChatMessageStatus.STREAMING) {
+            if (message.status === ChatMessageStatus.STREAMING && message.content.length === 0) {
               Row({ space: 4 }) {
                 LoadingProgress()
                   .width(16)
                   .height(16)
-                  .color('#999999')
+                  .color(this.currentTheme.primaryColor)
                 Text('正在思考...')
                   .fontSize(14)
                   .fontColor('#8E8E93')
@@ -1166,28 +1399,25 @@ struct AIChatPage {
             } else {
               Text(message.content)
                 .fontSize(15)
-                .fontColor('#000000')
+                .fontColor(this.currentTheme.bubbleTextColor)
                 .lineHeight(22)
             }
           }
           .constraintSize({ maxWidth: '75%' })
           .padding(12)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(16)
-
-          Blank()
+          .backgroundColor(this.currentTheme.bubbleBackgroundColor)
+          .borderRadius(this.currentTheme.bubbleCornerRadius)
+          .border({
+            width: this.currentTheme.bubbleBorderWidth,
+            color: this.currentTheme.bubbleBorderColor
+          })
         }
         .width('100%')
+        .justifyContent(FlexAlign.Start)
       }
-
-      Text(message.getFormattedTime())
-        .fontSize(11)
-        .fontColor('#CCCCCC')
-        .margin({ top: 4 })
-        .alignSelf(message.role === ChatMessageRole.USER ? ItemAlign.End : ItemAlign.Start)
     }
     .width('100%')
-    .margin({ bottom: 16 })
+    .margin({ bottom: 12 })
     .alignItems(message.role === ChatMessageRole.USER ? HorizontalAlign.End : HorizontalAlign.Start)
   }
 
@@ -1255,16 +1485,154 @@ struct AIChatPage {
     .width('100%')
   }
 
+  @Builder
+  UpgradePromptSheet() {
+    Column() {
+      Text('👑')
+        .fontSize(50)
+        .margin({ top: 30, bottom: 16 })
+
+      Text('升级到 Pro')
+        .fontSize(22)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+        .margin({ bottom: 8 })
+
+      Text('您本月的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
+        .fontSize(15)
+        .fontColor('#666666')
+        .textAlign(TextAlign.Center)
+        .lineHeight(22)
+        .margin({ bottom: 24 })
+
+      Button('立即升级')
+        .width('80%')
+        .height(44)
+        .fontSize(16)
+        .fontColor('#FFFFFF')
+        .backgroundColor('#FFD700')
+        .borderRadius(22)
+        .onClick(() => {
+          this.showUpgradePrompt = false;
+          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+        })
+
+      Button('稍后再说')
+        .width('80%')
+        .height(44)
+        .fontSize(16)
+        .fontColor('#666666')
+        .backgroundColor(Color.Transparent)
+        .margin({ top: 8 })
+        .onClick(() => {
+          this.showUpgradePrompt = false;
+        })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  ChatHistorySheet() {
+    Column() {
+      Text('历史对话')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      if (this.chatHistory.length === 0) {
+        Column() {
+          Text('💬')
+            .fontSize(48)
+            .margin({ bottom: 16 })
+          Text('暂无历史对话')
+            .fontSize(15)
+            .fontColor('#8E8E93')
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      } else {
+        List({ space: 12 }) {
+          ForEach(this.chatHistory, (item: AIChatHistoryRecord) => {
+            ListItem() {
+              Row() {
+                Column() {
+                  Text(item.title)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#000000')
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                  Text(item.date)
+                    .fontSize(12)
+                    .fontColor('#8E8E93')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                Text('→')
+                  .fontSize(16)
+                  .fontColor('#C0C0C0')
+              }
+              .width('100%')
+              .padding(12)
+              .backgroundColor('#F5F5F7')
+              .borderRadius(12)
+              .onClick(() => {
+                this.messages = item.messages;
+                this.showHistorySheet = false;
+              })
+            }
+          })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .padding({ left: 16, right: 16 })
+      }
+
+      Button('新建对话')
+        .width('90%')
+        .height(44)
+        .fontSize(16)
+        .fontColor('#FFFFFF')
+        .backgroundColor('#007AFF')
+        .borderRadius(22)
+        .margin({ top: 16, bottom: 20 })
+        .onClick(() => {
+          this.showHistorySheet = false;
+          this.clearChat();
+        })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
   async sendMessage(): Promise<void> {
     const text = this.inputText.trim();
     if (text.length === 0 || this.isLoading) return;
 
+    // 检查AI使用限制
+    if (!this.isPro && dataManager.hasReachedAILimit()) {
+      this.showUpgradePrompt = true;
+      return;
+    }
+
+    // 标记用户已回复临时欢迎消息
+    if (this.temporaryGreetingId) {
+      this.userHasRepliedToGreeting = true;
+      this.temporaryGreetingId = '';
+    }
+
     const userMessage = new ChatMessage(ChatMessageRole.USER, text);
-    this.messages.push(userMessage);
+    this.messages = [...this.messages, userMessage];
     this.inputText = '';
 
     const loadingMessage = ChatMessage.loadingMessage();
-    this.messages.push(loadingMessage);
+    this.messages = [...this.messages, loadingMessage];
     this.isLoading = true;
 
     this.scrollToBottom();
@@ -1289,22 +1657,33 @@ struct AIChatPage {
           responseContent += chunk;
           const index = this.messages.findIndex(m => m.id === loadingMessage.id);
           if (index !== -1) {
-            this.messages[index].content = responseContent;
+            const updatedMsg = this.messages[index];
+            updatedMsg.content = responseContent;
+            updatedMsg.status = ChatMessageStatus.STREAMING;
+            this.messages = [...this.messages.slice(0, index), updatedMsg, ...this.messages.slice(index + 1)];
           }
         }
       );
 
       const index = this.messages.findIndex(m => m.id === loadingMessage.id);
       if (index !== -1) {
-        this.messages[index].content = responseContent || '抱歉，我暂时无法回答这个问题。';
-        this.messages[index].status = ChatMessageStatus.SENT;
+        const updatedMsg = this.messages[index];
+        updatedMsg.content = responseContent || '抱歉，我暂时无法回答这个问题。';
+        updatedMsg.status = ChatMessageStatus.SENT;
+        this.messages = [...this.messages.slice(0, index), updatedMsg, ...this.messages.slice(index + 1)];
       }
+
+      // 增加AI使用次数
+      await dataManager.incrementAIUsage();
+      this.remainingCalls = dataManager.getRemainingAICalls();
     } catch (error) {
       console.error('Send message error:', JSON.stringify(error));
       const index = this.messages.findIndex(m => m.id === loadingMessage.id);
       if (index !== -1) {
-        this.messages[index].content = '抱歉，网络连接出现问题，请稍后重试。';
-        this.messages[index].status = ChatMessageStatus.FAILED;
+        const updatedMsg = this.messages[index];
+        updatedMsg.content = '抱歉，网络连接出现问题，请稍后重试。';
+        updatedMsg.status = ChatMessageStatus.FAILED;
+        this.messages = [...this.messages.slice(0, index), updatedMsg, ...this.messages.slice(index + 1)];
       }
     } finally {
       this.isLoading = false;
@@ -1313,12 +1692,27 @@ struct AIChatPage {
   }
 
   selectPersona(persona: AIPersonaType): void {
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
+
     this.currentPersona = persona;
+    this.currentTheme = getThemeConfig(persona);
     dataManager.setSelectedPersona(persona);
     this.showPersonaSelector = false;
 
     this.messages = [];
-    this.messages.push(ChatMessage.welcomeMessage(persona, dataManager.userName));
+    this.streamWelcomeMessage();
+  }
+
+  clearChat(): void {
+    if (this.welcomeTimerId !== -1) {
+      clearInterval(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
+    this.messages = [];
+    this.streamWelcomeMessage();
   }
 
   scrollToBottom(): void {
@@ -1368,9 +1762,19 @@ struct ChatBubble {
 // Analytics 页面 - iOS风格
 @Component
 struct AnalyticsPage {
+  @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State stats: Record<string, Object> = {};
+  @State trendTab: number = 0; // 0: 申请, 1: 面试
 
   aboutToAppear(): void {
+    this.loadStats();
+  }
+
+  onRefreshChange(): void {
+    this.loadStats();
+  }
+
+  loadStats(): void {
     const statsData = dataManager.getJobStats();
     this.stats.total = statsData.total;
     this.stats.interviewCount = statsData.interviewCount;
@@ -1519,6 +1923,9 @@ struct AnalyticsPage {
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
           .margin({ bottom: 12 })
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/analytics/InterviewStatsPage' });
+          })
 
           // 求职漏斗 - iOS风格
           Column() {
@@ -1533,18 +1940,18 @@ struct AnalyticsPage {
             .width('100%')
             .margin({ bottom: 16 })
 
-            // 漏斗步骤
-            this.FunnelItem('意愿清单', this.getStatusCount('wishlist'), '#007AFF', 100)
-            this.FunnelArrow(this.getFunnelRate('wishlist', 'applied'))
-            this.FunnelItem('已申请', this.getStatusCount('applied'), '#FF9500', 85)
-            this.FunnelArrow(this.getFunnelRate('applied', 'interviewing'))
-            this.FunnelItem('有反馈', this.getJobsWithFeedback(), '#5856D6', 70)
-            this.FunnelArrow('50%')
-            this.FunnelItem('收到面试', this.getStatusCount('interviewing'), '#AF52DE', 55)
-            this.FunnelArrow(this.getFunnelRate('interviewing', 'offer'))
-            this.FunnelItem('完成面试', this.getCompletedInterviewJobs(), '#FF2D55', 40)
-            this.FunnelArrow('0%')
-            this.FunnelItem('已录用', this.getStatusCount('offer'), '#34C759', 30)
+            // 漏斗步骤 - 复用iOS逻辑
+            this.FunnelItem('意愿清单', this.getFunnelWishlistTotal(), '#007AFF', this.calculateFunnelWidth(this.getFunnelWishlistTotal()))
+            this.FunnelArrow(this.calculateFunnelRate(this.getFunnelWishlistTotal(), this.getFunnelAppliedTotal()))
+            this.FunnelItem('已投递', this.getFunnelAppliedTotal(), '#FF9500', this.calculateFunnelWidth(this.getFunnelAppliedTotal()))
+            this.FunnelArrow(this.calculateFunnelRate(this.getFunnelAppliedTotal(), this.getFunnelFeedbackTotal()))
+            this.FunnelItem('有反馈', this.getFunnelFeedbackTotal(), '#5856D6', this.calculateFunnelWidth(this.getFunnelFeedbackTotal()))
+            this.FunnelArrow(this.calculateFunnelRate(this.getFunnelFeedbackTotal(), this.getFunnelGotInterviewTotal()))
+            this.FunnelItem('收到面试', this.getFunnelGotInterviewTotal(), '#AF52DE', this.calculateFunnelWidth(this.getFunnelGotInterviewTotal()))
+            this.FunnelArrow(this.calculateFunnelRate(this.getFunnelGotInterviewTotal(), this.getCompletedInterviewJobs()))
+            this.FunnelItem('完成面试', this.getCompletedInterviewJobs(), '#FF2D55', this.calculateFunnelWidth(this.getCompletedInterviewJobs()))
+            this.FunnelArrow(this.calculateFunnelRate(this.getCompletedInterviewJobs(), this.getStatusCount('offer')))
+            this.FunnelItem('已录用', this.getStatusCount('offer'), '#34C759', this.calculateFunnelWidth(this.getStatusCount('offer')))
           }
           .width('100%')
           .padding(16)
@@ -1570,17 +1977,19 @@ struct AnalyticsPage {
               Row() {
                 Text('申请')
                   .fontSize(13)
-                  .fontColor('#FFFFFF')
+                  .fontColor(this.trendTab === 0 ? '#FFFFFF' : '#666666')
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor('#34C759')
+                  .backgroundColor(this.trendTab === 0 ? '#34C759' : '#F0F0F0')
                   .borderRadius(14)
+                  .onClick(() => { this.trendTab = 0; })
 
                 Text('面试')
                   .fontSize(13)
-                  .fontColor('#666666')
+                  .fontColor(this.trendTab === 1 ? '#FFFFFF' : '#666666')
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor('#F0F0F0')
+                  .backgroundColor(this.trendTab === 1 ? '#007AFF' : '#F0F0F0')
                   .borderRadius(14)
+                  .onClick(() => { this.trendTab = 1; })
               }
             }
             .width('100%')
@@ -1593,7 +2002,7 @@ struct AnalyticsPage {
                   Circle()
                     .width(8)
                     .height(8)
-                    .fill('#FF9500')
+                    .fill(this.trendTab === 0 ? '#FF9500' : '#007AFF')
                   Text(day)
                     .fontSize(11)
                     .fontColor('#8E8E93')
@@ -1612,10 +2021,10 @@ struct AnalyticsPage {
                 Text('本周总计')
                   .fontSize(13)
                   .fontColor('#8E8E93')
-                Text((this.stats.total as number ?? 0).toString())
+                Text(this.trendTab === 0 ? (this.stats.total as number ?? 0).toString() : (this.stats.interviewCount as number ?? 0).toString())
                   .fontSize(24)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor('#007AFF')
+                  .fontColor(this.trendTab === 0 ? '#FF9500' : '#007AFF')
                   .margin({ top: 4 })
               }
               .alignItems(HorizontalAlign.Start)
@@ -1624,7 +2033,7 @@ struct AnalyticsPage {
                 Text('日均')
                   .fontSize(13)
                   .fontColor('#8E8E93')
-                Text('0')
+                Text(((this.trendTab === 0 ? (this.stats.total as number ?? 0) : (this.stats.interviewCount as number ?? 0)) / 7).toFixed(1))
                   .fontSize(24)
                   .fontWeight(FontWeight.Bold)
                   .fontColor('#000000')
@@ -1779,25 +2188,62 @@ struct AnalyticsPage {
     }).length;
   }
 
-  getFunnelRate(fromStatus: string, toStatus: string): string {
-    const fromCount = this.getStatusCount(fromStatus);
-    const toCount = this.getStatusCount(toStatus);
-    if (fromCount === 0) return '0%';
-    const rate = Math.round((toCount / fromCount) * 100);
-    return `${rate}%`;
+  // iOS漏斗逻辑：意愿清单总数 = 所有职位（曾经加入愿望清单的总数）
+  getFunnelWishlistTotal(): number {
+    const jobs = dataManager.getJobs();
+    return jobs.filter((job: Object) => {
+      const j = job as Record<string, Object>;
+      return !(j.isArchived as boolean);
+    }).length;
   }
 
-  getJobsWithFeedback(): number {
+  // iOS漏斗逻辑：已投递总数 = 所有非wishlist状态的职位
+  getFunnelAppliedTotal(): number {
+    const jobs = dataManager.getJobs();
+    return jobs.filter((job: Object) => {
+      const j = job as Record<string, Object>;
+      const status = j.status as string;
+      return !(j.isArchived as boolean) && status !== 'wishlist';
+    }).length;
+  }
+
+  // iOS漏斗逻辑：有反馈总数 = 面试中 + 录用 + 已拒绝
+  getFunnelFeedbackTotal(): number {
+    const jobs = dataManager.getJobs();
+    return jobs.filter((job: Object) => {
+      const j = job as Record<string, Object>;
+      const status = j.status as string;
+      return !(j.isArchived as boolean) &&
+        (status === 'interviewing' || status === 'offer' || status === 'rejected');
+    }).length;
+  }
+
+  // iOS漏斗逻辑：收到面试 = 面试中 + 录用 + 有面试记录的rejected
+  getFunnelGotInterviewTotal(): number {
     const jobs = dataManager.getJobs();
     return jobs.filter((job: Object) => {
       const j = job as Record<string, Object>;
       const status = j.status as string;
       const interviews = j.interviews as Object[] ?? [];
-      return status === 'interviewing' ||
-        status === 'offer' ||
-        status === 'rejected' ||
-        interviews.length > 0;
+      return !(j.isArchived as boolean) &&
+        (status === 'interviewing' || status === 'offer' ||
+          (status === 'rejected' && interviews.length > 0));
     }).length;
+  }
+
+  // 计算漏斗宽度比例 - 30%~100%范围
+  calculateFunnelWidth(count: number): number {
+    const maxCount = this.getFunnelWishlistTotal();
+    if (count === 0 || maxCount === 0) return 30;
+    const ratio = count / maxCount;
+    return Math.round(30 + ratio * 70);
+  }
+
+  // 计算转化率
+  calculateFunnelRate(fromCount: number, toCount: number): string {
+    if (fromCount === 0) return '0%';
+    const rate = Math.round((toCount / fromCount) * 100);
+    return `${rate}%`;
   }
 
   getCompletedInterviewJobs(): number {
@@ -1805,7 +2251,7 @@ struct AnalyticsPage {
     return jobs.filter((job: Object) => {
       const j = job as Record<string, Object>;
       const interviews = j.interviews as Object[] ?? [];
-      return interviews.some((i: Object) => {
+      return !(j.isArchived as boolean) && interviews.some((i: Object) => {
         const interview = i as Record<string, string>;
         return interview.status === 'completed';
       });
@@ -1867,11 +2313,20 @@ struct AnalyticsPage {
 // Profile 页面 - iOS风格
 @Component
 struct ProfilePage {
+  @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State userName: string = '';
   @State isPro: boolean = false;
   @State jobStats: JobStats = { total: 0, offer: 0, rejected: 0 };
 
   aboutToAppear(): void {
+    this.loadData();
+  }
+
+  onRefreshChange(): void {
+    this.loadData();
+  }
+
+  loadData(): void {
     this.userName = dataManager.userName || '求职者';
     this.isPro = dataManager.isPro;
     this.loadStats();
@@ -2196,7 +2651,11 @@ struct ProfilePage {
 @Component
 struct OnboardingOverlay {
   @Link isVisible: boolean;
+  onDataLoaded: () => void = () => {};
   @State currentStep: number = 0;
+  @State showAIWelcome: boolean = false;
+  @State aiGreeting: string = '';
+  @State isLoadingAI: boolean = false;
 
   private steps: OnboardingStep[] = [
     { title: '欢迎使用职派', subtitle: '你的智能求职助手', icon: '✨' },
@@ -2205,7 +2664,29 @@ struct OnboardingOverlay {
     { title: '数据分析', subtitle: '让求职更有方向', icon: '📊' }
   ];
 
+  private aiGreetings: string[] = [
+    '你好！我是你的AI求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
+    '欢迎来到 JobPal！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
+    'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
+  ];
+
   build() {
+    Column() {
+      if (this.showAIWelcome) {
+        // AI欢迎页面 + 示例数据选择
+        this.AIWelcomeView()
+      } else {
+        // 功能介绍步骤
+        this.StepView()
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#FFFFFF')
+  }
+
+  @Builder
+  StepView() {
     Column() {
       // 跳过按钮
       Row() {
@@ -2215,8 +2696,7 @@ struct OnboardingOverlay {
             .fontSize(17)
             .fontColor('#007AFF')
             .onClick(() => {
-              dataManager.setFirstLaunchComplete();
-              this.isVisible = false;
+              this.showAIWelcomeScreen();
             })
         }
       }
@@ -2277,8 +2757,7 @@ struct OnboardingOverlay {
             if (this.currentStep < 3) {
               this.currentStep++;
             } else {
-              dataManager.setFirstLaunchComplete();
-              this.isVisible = false;
+              this.showAIWelcomeScreen();
             }
           })
       }
@@ -2290,6 +2769,155 @@ struct OnboardingOverlay {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#FFFFFF')
+  }
+
+  @Builder
+  AIWelcomeView() {
+    Column() {
+      Blank()
+        .layoutWeight(1)
+
+      // AI头像
+      Column() {
+        Text('✨')
+          .fontSize(40)
+      }
+      .width(100)
+      .height(100)
+      .linearGradient({
+        direction: GradientDirection.RightBottom,
+        colors: [['#007AFF', 0], ['#AF52DE', 1]]
+      })
+      .borderRadius(50)
+      .justifyContent(FlexAlign.Center)
+
+      // AI消息气泡
+      if (this.isLoadingAI) {
+        Row({ space: 8 }) {
+          ForEach([0, 1, 2], () => {
+            Circle()
+              .width(10)
+              .height(10)
+              .fill('#007AFF')
+          })
+        }
+        .padding({ top: 20, bottom: 20 })
+      } else {
+        Text(this.aiGreeting)
+          .fontSize(16)
+          .fontColor('#000000')
+          .textAlign(TextAlign.Center)
+          .lineHeight(24)
+          .padding(20)
+          .backgroundColor('#F5F5F7')
+          .borderRadius(16)
+          .margin({ left: 24, right: 24, top: 24 })
+      }
+
+      Blank()
+        .layoutWeight(1)
+
+      // 选项按钮
+      if (!this.isLoadingAI) {
+        Column({ space: 12 }) {
+          // 加载示例数据
+          Button() {
+            Row() {
+              Text('📄')
+                .fontSize(18)
+                .margin({ right: 12 })
+
+              Column() {
+                Text('加载示例数据')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FFFFFF')
+
+                Text('先体验完整功能')
+                  .fontSize(12)
+                  .fontColor('#FFFFFF')
+                  .opacity(0.8)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+
+              Blank()
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#FFFFFF')
+            }
+            .width('100%')
+            .padding({ left: 20, right: 20 })
+          }
+          .width('100%')
+          .height(60)
+          .backgroundColor('#007AFF')
+          .borderRadius(12)
+          .onClick(() => {
+            this.loadSampleDataAndFinish();
+          })
+
+          // 直接开始记录
+          Button() {
+            Row() {
+              Text('➕')
+                .fontSize(18)
+                .margin({ right: 12 })
+
+              Text('直接开始记录')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+
+              Blank()
+
+              Text('>')
+                .fontSize(18)
+                .fontColor('#C0C0C0')
+            }
+            .width('100%')
+            .padding({ left: 20, right: 20 })
+          }
+          .width('100%')
+          .height(54)
+          .backgroundColor('#F5F5F7')
+          .borderRadius(12)
+          .onClick(() => {
+            this.finishOnboarding();
+          })
+        }
+        .width('100%')
+        .padding({ left: 24, right: 24, bottom: 40 })
+      }
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  showAIWelcomeScreen(): void {
+    this.showAIWelcome = true;
+    this.loadAIGreeting();
+  }
+
+  loadAIGreeting(): void {
+    this.isLoadingAI = true;
+    setTimeout(() => {
+      const randomIndex = Math.floor(Math.random() * this.aiGreetings.length);
+      this.aiGreeting = this.aiGreetings[randomIndex];
+      this.isLoadingAI = false;
+    }, 800);
+  }
+
+  async loadSampleDataAndFinish(): Promise<void> {
+    await dataManager.loadSampleData();
+    await dataManager.setFirstLaunchComplete();
+    this.onDataLoaded();
+    this.isVisible = false;
+  }
+
+  async finishOnboarding(): Promise<void> {
+    await dataManager.setFirstLaunchComplete();
+    this.isVisible = false;
   }
 }

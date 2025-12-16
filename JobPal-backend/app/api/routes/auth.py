@@ -15,7 +15,7 @@ from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
     VerifySmsCodeRequest, LoginResponse,
     UserProfileResponse, UpdateProfileRequest,
-    BindPhoneRequest
+    BindPhoneRequest, HuaweiLoginRequest
 )
 from app.config import get_settings
 
@@ -268,3 +268,86 @@ async def bind_phone(
     db.commit()
     
     return {"success": True, "message": "手机号绑定成功"}
+
+
+@router.post("/huawei-login", response_model=LoginResponse)
+async def login_with_huawei(
+    request: HuaweiLoginRequest,
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Login or register with Huawei Account.
+    Uses open_id as unique identifier for Huawei users.
+    If anonymous_id is provided, link existing data to Huawei account.
+    """
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    platform = request.platform or "harmony"
+    app_version = request.app_version or "unknown"
+    
+    logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
+    
+    is_new_user = False
+    
+    # Check if user exists by huawei_open_id
+    user = db.query(User).filter(User.huawei_open_id == request.open_id).first()
+    
+    if user:
+        # Existing Huawei user - update last seen and platform info
+        user.last_seen_at = datetime.utcnow()
+        user.last_ip = client_ip
+        user.platform = platform
+        user.app_version = app_version
+        if request.union_id and not user.huawei_union_id:
+            user.huawei_union_id = request.union_id
+        db.commit()
+        logger.info(f"[HW_LOGIN] 老用户登录 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
+    else:
+        # New Huawei user - check if we should link to anonymous_id
+        if request.anonymous_id:
+            user = db.query(User).filter(User.anonymous_id == request.anonymous_id).first()
+            if user:
+                # Link Huawei account to existing anonymous user
+                user.huawei_open_id = request.open_id
+                user.huawei_union_id = request.union_id
+                user.last_seen_at = datetime.utcnow()
+                user.last_ip = client_ip
+                user.platform = platform
+                user.app_version = app_version
+                db.commit()
+                logger.info(f"[HW_LOGIN] 匿名用户绑定华为账号 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
+        
+        if not user:
+            # Create new user
+            is_new_user = True
+            new_anonymous_id = request.anonymous_id or str(uuid.uuid4())
+            user = User(
+                anonymous_id=new_anonymous_id,
+                huawei_open_id=request.open_id,
+                huawei_union_id=request.union_id,
+                platform=platform,
+                app_version=app_version,
+                last_seen_at=datetime.utcnow(),
+                last_ip=client_ip
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            logger.info(f"[HW_LOGIN] 新用户注册 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
+    
+    # Create access token
+    token = create_access_token(user.id, user.anonymous_id)
+    
+    logger.info(f"[HW_LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
+    
+    return LoginResponse(
+        success=True,
+        message="登录成功",
+        user_id=user.id,
+        anonymous_id=user.anonymous_id,
+        phone=user.phone or "",
+        nickname=user.nickname,
+        is_pro=user.is_pro,
+        token=token
+    )

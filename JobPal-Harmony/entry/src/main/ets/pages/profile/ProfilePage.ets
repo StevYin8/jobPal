@@ -5,6 +5,7 @@ import { common } from '@kit.AbilityKit';
 @Entry
 @Component
 struct ProfilePageEntry {
+  @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State userName: string = '';
   @State userTitle: string = '';
   @State isPro: boolean = false;
@@ -26,6 +27,10 @@ struct ProfilePageEntry {
   }
 
   onPageShow(): void {
+    this.loadData();
+  }
+
+  onRefreshTriggerChange(): void {
     this.loadData();
   }
 
