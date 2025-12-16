@@ -10,6 +10,7 @@ from loguru import logger
 
 from app.api.dependencies import get_db
 from app.models.user import User
+from app.models.social_account import SocialAccount
 from app.services.sms_service import SmsService
 from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
@@ -278,39 +279,49 @@ async def login_with_huawei(
 ):
     """
     Login or register with Huawei Account.
-    Uses open_id as unique identifier for Huawei users.
+    Uses social_accounts table to store provider info.
     If anonymous_id is provided, link existing data to Huawei account.
     """
     client_ip = req.client.host if req.client else "unknown"
-    user_agent = req.headers.get("user-agent", "unknown")
     platform = request.platform or "harmony"
     app_version = request.app_version or "unknown"
+    provider = "huawei"
     
     logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
     
     is_new_user = False
     
-    # Check if user exists by huawei_open_id
-    user = db.query(User).filter(User.huawei_open_id == request.open_id).first()
+    # Check if social account exists
+    social_account = db.query(SocialAccount).filter(
+        SocialAccount.provider == provider,
+        SocialAccount.provider_user_id == request.open_id
+    ).first()
     
-    if user:
-        # Existing Huawei user - update last seen and platform info
+    if social_account:
+        # Existing social account - get user and update info
+        user = social_account.user
         user.last_seen_at = datetime.utcnow()
         user.last_ip = client_ip
         user.platform = platform
         user.app_version = app_version
-        if request.union_id and not user.huawei_union_id:
-            user.huawei_union_id = request.union_id
+        if request.union_id and not social_account.provider_union_id:
+            social_account.provider_union_id = request.union_id
         db.commit()
         logger.info(f"[HW_LOGIN] 老用户登录 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
     else:
-        # New Huawei user - check if we should link to anonymous_id
+        # New social login - check if we should link to anonymous_id
+        user = None
         if request.anonymous_id:
             user = db.query(User).filter(User.anonymous_id == request.anonymous_id).first()
             if user:
-                # Link Huawei account to existing anonymous user
-                user.huawei_open_id = request.open_id
-                user.huawei_union_id = request.union_id
+                # Link social account to existing anonymous user
+                social_account = SocialAccount(
+                    user_id=user.id,
+                    provider=provider,
+                    provider_user_id=request.open_id,
+                    provider_union_id=request.union_id
+                )
+                db.add(social_account)
                 user.last_seen_at = datetime.utcnow()
                 user.last_ip = client_ip
                 user.platform = platform
@@ -319,19 +330,26 @@ async def login_with_huawei(
                 logger.info(f"[HW_LOGIN] 匿名用户绑定华为账号 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
         
         if not user:
-            # Create new user
+            # Create new user with social account
             is_new_user = True
             new_anonymous_id = request.anonymous_id or str(uuid.uuid4())
             user = User(
                 anonymous_id=new_anonymous_id,
-                huawei_open_id=request.open_id,
-                huawei_union_id=request.union_id,
                 platform=platform,
                 app_version=app_version,
                 last_seen_at=datetime.utcnow(),
                 last_ip=client_ip
             )
             db.add(user)
+            db.flush()  # Get user.id before creating social account
+            
+            social_account = SocialAccount(
+                user_id=user.id,
+                provider=provider,
+                provider_user_id=request.open_id,
+                provider_union_id=request.union_id
+            )
+            db.add(social_account)
             db.commit()
             db.refresh(user)
             logger.info(f"[HW_LOGIN] 新用户注册 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
