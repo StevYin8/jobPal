@@ -100,13 +100,13 @@
             "name": "default",
             "type": "HarmonyOS",
             "material": {
-              "certpath": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.cer",
-              "keyAlias": "debugKey",
-              "keyPassword": "0000001A6698F5E8303CC2242975E98E4D37A5CD7BC11BDE7A6BD78E18FE53D438AB70C443FC7CF571C3",
-              "profile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p7b",
+              "storeFile": "./signing/jobpal_debug.p12",
+              "storePassword": "0000001B4284D2D2555F5E3D0CAAE7CCDFBE85210C1E928257E60300AEC8F6F7C3D5B2DFC2D8821D0CF948",
+              "keyAlias": "jobpalDebugKey",
+              "keyPassword": "0000001BF7A48230CB76229543FC46B48363365C7276584A4FD69683ADF12B8CE6EDB2D9DEA230D3FECF18",
               "signAlg": "SHA256withECDSA",
-              "storeFile": "/Users/stev/.ohos/config/default_JobPal-Harmony_TvsswzYQ_Sh7PgmfYZBq1M1Lu6VxDGweEGg4vA4F0x8=.p12",
-              "storePassword": "0000001A297F3BEE09FFB8BE9F9B48C5DF208DD0C905DDA3A461C714B7286D3BAE26598FBEDF9D959734"
+              "profile": "./signing/jobpal_debugDebug.p7b",
+              "certpath": "./signing/jobpal_debug.cer"
             }
           }
         ],

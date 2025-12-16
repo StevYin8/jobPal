@@ -10,7 +10,8 @@
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "debug"
+    "BUILD_MODE": "debug",
+    "USE_NORMALIZED_OHMURL": true
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
@@ -19,15 +20,28 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 1398833,
-        "ConfigureCmake": 693250,
-        "PreCheckSyscap": 183625,
-        "ProcessIntegratedHsp": 212958,
-        "BuildNativeWithCmake": 436042,
-        "SyscapTransform": 971875,
-        "ProcessStartupConfig": 724625,
-        "BuildNativeWithNinja": 495792,
-        "BuildJS": 760916
+        "init": 274666,
+        "PreBuild": 3699708,
+        "CreateModuleInfo": 217500,
+        "ConfigureCmake": 117208,
+        "PreCheckSyscap": 87167,
+        "ProcessIntegratedHsp": 166291,
+        "BuildNativeWithCmake": 73375,
+        "SyscapTransform": 364125,
+        "ProcessStartupConfig": 694500,
+        "BuildNativeWithNinja": 161084,
+        "GenerateLoaderJson": 6112875,
+        "BuildJS": 668333,
+        "CompileArkTS": 645033625,
+        "ProcessCompiledResources": 189375,
+        "PackageHap": 27943375,
+        "PackingCheck": 1577208,
+        "SignHap": 1934905000,
+        "CollectDebugSymbol": 702584,
+        "assembleHap": 952291
+      },
+      "APP": {
+        "init": 108167
       }
     },
     "APIS": [
@@ -52,33 +66,7 @@
       "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 4238097292,
-    "BUILD_ID": "202512161201057950",
-    "ERROR_MESSAGE": [
-      {
-        "CODE": "10505001",
-        "TIMESTAMP": "1765857670035"
-      },
-      {
-        "CODE": "10505001",
-        "TIMESTAMP": "1765857670035"
-      },
-      {
-        "CODE": "10505001",
-        "TIMESTAMP": "1765857670035"
-      },
-      {
-        "CODE": "10505001",
-        "TIMESTAMP": "1765857670035"
-      },
-      {
-        "CODE": "10505001",
-        "TIMESTAMP": "1765857670035"
-      },
-      {
-        "CODE": "10905204",
-        "TIMESTAMP": "1765857670035"
-      }
-    ]
+    "TOTAL_TIME": 2731357084,
+    "BUILD_ID": "202512161627028730"
   }
 }

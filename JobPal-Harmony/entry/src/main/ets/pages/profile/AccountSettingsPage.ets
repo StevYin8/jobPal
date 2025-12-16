@@ -2,7 +2,7 @@ import { router } from '@kit.ArkUI';
 import { http } from '@kit.NetworkKit';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { authentication, loginComponentManager } from '@kit.AccountKit';
+import { authentication, loginComponentManager, LoginWithHuaweiIDButton } from '@kit.AccountKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { dataManager } from '../../services/DataManager';
@@ -23,32 +23,36 @@ struct AccountSettingsPageEntry {
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
   private loginController: loginComponentManager.LoginWithHuaweiIDButtonController = new loginComponentManager.LoginWithHuaweiIDButtonController()
     .setAgreementStatus(loginComponentManager.AgreementStatus.NOT_ACCEPTED)
-    .onClickEvent((error: BusinessError, clickEvent: loginComponentManager.ClickEvent) => {
+    .onClickEvent((error: BusinessError) => {
+      console.info(`[HW_LOGIN] onClickEvent 触发`);
       if (error) {
-        console.error(`[HW_LOGIN] 点击事件错误: ${JSON.stringify(error)}`);
-        return;
-      }
-      if (clickEvent === loginComponentManager.ClickEvent.AGREE_BUTTON) {
-        this.isAgreementChecked = true;
-        this.loginController.setAgreementStatus(loginComponentManager.AgreementStatus.ACCEPTED);
-      } else if (clickEvent === loginComponentManager.ClickEvent.DISAGREE_BUTTON) {
-        this.isAgreementChecked = false;
-        this.loginController.setAgreementStatus(loginComponentManager.AgreementStatus.NOT_ACCEPTED);
+        console.error(`[HW_LOGIN] onClickEvent 错误: code=${error.code}, msg=${error.message}`);
       }
     })
-    .onLoginWithHuaweiIDEvent((error: BusinessError, response: loginComponentManager.HuaweiIDCredential) => {
+    .onClickLoginWithHuaweiIDButton((error: BusinessError, response: loginComponentManager.HuaweiIDCredential) => {
+      console.info(`[HW_LOGIN] onClickLoginWithHuaweiIDButton 回调触发`);
       if (error) {
-        console.error(`[HW_LOGIN] 登录错误: ${JSON.stringify(error)}`);
+        console.error(`[HW_LOGIN] 登录错误: code=${error.code}, msg=${error.message}, data=${JSON.stringify(error)}`);
         if (error.code === 1001502001) {
           this.errorMessage = '登录已取消';
         } else if (error.code === 1001500003) {
           this.errorMessage = '账号未登录，请先登录华为账号';
+        } else if (error.code === 1005300001) {
+          this.errorMessage = '请阅读并同意协议';
+        } else if (error.code === 1001502005) {
+          this.errorMessage = '网络未连接，请检查网络设置';
         } else {
-          this.errorMessage = '登录失败，请重试';
+          this.errorMessage = `登录失败(${error.code})，请重试`;
         }
         return;
       }
-      this.handleHuaweiLoginSuccess(response);
+      console.info(`[HW_LOGIN] 华为登录响应: ${JSON.stringify(response)}`);
+      if (response) {
+        this.handleHuaweiLoginSuccess(response);
+      } else {
+        console.error(`[HW_LOGIN] response 为空`);
+        this.errorMessage = '登录失败，未获取到凭证';
+      }
     });
 
   async aboutToAppear(): Promise<void> {
@@ -337,16 +341,15 @@ struct AccountSettingsPageEntry {
         params: {
           style: loginComponentManager.Style.BUTTON_RED,
           extraStyle: {
-            buttonStyle: new loginComponentManager.ButtonStyle()
-              .width('100%')
-              .height(50)
-              .borderRadius(25)
+            buttonStyle: new loginComponentManager.ButtonStyle().loadingStyle({ show: true })
           },
-          loginType: loginComponentManager.LoginType.QUICK_LOGIN,
+          borderRadius: 24,
           supportDarkMode: true
         },
         controller: this.loginController
       })
+        .width('100%')
+        .height(48)
 
       Row() {
         Checkbox()

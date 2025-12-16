@@ -3,6 +3,7 @@ User model for anonymous users.
 """
 from datetime import datetime
 from sqlalchemy import Column, BigInteger, String, DateTime, Boolean, Index
+from sqlalchemy.orm import relationship
 from app.database import Base
 
 
@@ -31,14 +32,12 @@ class User(Base):
     nickname = Column(String(64), nullable=True)
     avatar_url = Column(String(512), nullable=True)
     
-    # Huawei Account login fields
-    huawei_open_id = Column(String(128), unique=True, nullable=True, index=True)
-    huawei_union_id = Column(String(128), nullable=True)
+    # Social accounts relationship (Huawei, Apple, WeChat, Alipay, etc.)
+    social_accounts = relationship("SocialAccount", back_populates="user", cascade="all, delete-orphan")
     
     __table_args__ = (
         Index("idx_users_anonymous_id", "anonymous_id"),
         Index("idx_users_phone", "phone"),
-        Index("idx_users_huawei_open_id", "huawei_open_id"),
     )
     
     def __repr__(self):
