@@ -58,6 +58,10 @@ jobs:
             source venv/bin/activate
             pip install -r requirements.txt -q
             
+            # 执行数据库迁移
+            echo "Running database migrations..."
+            alembic upgrade head
+            
             # 安装 Playwright 浏览器（如果需要）
             echo "Installing Playwright..."
             playwright install chromium --with-deps || echo "Warning: Playwright installation failed"
