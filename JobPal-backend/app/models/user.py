@@ -3,7 +3,7 @@ User model for all users.
 Supports multiple login providers: anonymous, huawei, apple, wechat, alipay, phone.
 """
 from datetime import datetime
-from sqlalchemy import Column, BigInteger, String, DateTime, Boolean, Index, UniqueConstraint
+from sqlalchemy import Column, BigInteger, String, DateTime, Boolean, Index, UniqueConstraint, Text
 from app.database import Base
 
 
@@ -38,6 +38,7 @@ class User(Base):
     avatar_url = Column(String(512), nullable=True)
     email = Column(String(128), nullable=True)
     job_intention = Column(String(128), nullable=True)
+    job_intention_detail = Column(Text, nullable=True)
 
     # Subscription info
     is_pro = Column(Boolean, default=False)

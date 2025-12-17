@@ -2552,6 +2552,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
+              this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')

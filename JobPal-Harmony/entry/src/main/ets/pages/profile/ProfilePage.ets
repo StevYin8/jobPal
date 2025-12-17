@@ -21,13 +21,16 @@ struct ProfilePageEntry {
   @State editingTitle: string = '';
   @State aiUsageCount: number = 0;
   @State aiUsageLimit: number = 10;
+  @State jobIntentionSummary: string = '';
 
   aboutToAppear(): void {
     this.loadData();
+    this.loadUserProfile();
   }
 
   onPageShow(): void {
     this.loadData();
+    this.loadUserProfile();
   }
 
   onRefreshTriggerChange(): void {
@@ -50,6 +53,33 @@ struct ProfilePageEntry {
     // AI使用情况
     this.aiUsageCount = dataManager.getAIUsageCount();
     this.aiUsageLimit = dataManager.getAIUsageLimit();
+    // 求职意向
+    this.jobIntentionSummary = this.getJobIntentionSummary();
+  }
+
+  getJobIntentionSummary(): string {
+    const intention = dataManager.jobIntention;
+    if (!intention || (!intention.position && intention.workCities.length === 0)) {
+      return '';
+    }
+    const parts: string[] = [];
+    if (intention.position) parts.push(intention.position);
+    if (intention.workCities.length > 0) {
+      parts.push(intention.workCities.length <= 2 ? intention.workCities.join('、') : intention.workCities[0] + '等');
+    }
+    if (intention.customSalary) {
+      parts.push(intention.customSalary);
+    } else if (intention.salaryRange.min > 0 || intention.salaryRange.max > 0) {
+      parts.push(intention.getSalaryText());
+    }
+    return parts.join(' · ');
+  }
+
+  async loadUserProfile(): Promise<void> {
+    await dataManager.loadUserProfileFromServer();
+    this.userName = dataManager.userName || '求职者';
+    this.userTitle = dataManager.userTitle || '';
+    this.isPro = dataManager.isPro;
   }
 
   build() {
@@ -72,6 +102,7 @@ struct ProfilePageEntry {
 
           // 设置 - 与iOS保持一致的分组
           this.MenuSectionText('设置', [
+            { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
             { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
             { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
@@ -151,6 +182,16 @@ struct ProfilePageEntry {
             .fontSize(15)
             .fontColor(this.userTitle ? '#666666' : '#8E8E93')
             .margin({ top: 6 })
+
+          // 求职意向摘要
+          if (this.jobIntentionSummary) {
+            Text(this.jobIntentionSummary)
+              .fontSize(13)
+              .fontColor('#007AFF')
+              .margin({ top: 4 })
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
@@ -532,6 +573,8 @@ struct ProfilePageEntry {
     }
     await dataManager.setUserTitle(this.editingTitle.trim());
     this.userTitle = this.editingTitle.trim();
+    // 同步到后端
+    await dataManager.syncUserProfile();
     this.showNameEditor = false;
   }
 }

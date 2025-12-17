@@ -5,6 +5,7 @@ import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewRes
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult } from '../models/MBTIModel';
+import { JobIntention } from '../models/JobIntention';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -27,6 +28,8 @@ export class DataManager {
   private readonly CHAT_SESSIONS_KEY = 'chatSessions';
   private readonly USER_EMAIL_KEY = 'userEmail';
   private readonly USER_PHONE_KEY = 'userPhone';
+  private readonly HUAWEI_OPEN_ID_KEY = 'huaweiOpenId';
+  private readonly JOB_INTENTION_KEY = 'jobIntention';
   private readonly API_BASE_URL = 'http://120.55.96.42:8000/api';
 
   // 数据存储
@@ -45,6 +48,8 @@ export class DataManager {
   private _aiUsageCount: number = 0;
   private _aiUsageResetDate: string = '';
   private _chatSessions: ChatSession[] = [];
+  private _huaweiOpenId: string = '';
+  private _jobIntention: JobIntention | null = null;
 
   private constructor() {}
 
@@ -100,6 +105,9 @@ export class DataManager {
       // 加载用户手机号
       this._userPhone = await this.dataPreferences.get(this.USER_PHONE_KEY, '') as string;
 
+      // 加载华为openId
+      this._huaweiOpenId = await this.dataPreferences.get(this.HUAWEI_OPEN_ID_KEY, '') as string;
+
       // 加载Pro状态
       this._isPro = await this.dataPreferences.get(this.IS_PRO_KEY, false) as boolean;
 
@@ -120,6 +128,12 @@ export class DataManager {
 
       // 加载聊天会话
       await this.loadChatSessions();
+
+      // 加载求职意向
+      const intentionJson = await this.dataPreferences.get(this.JOB_INTENTION_KEY, '') as string;
+      if (intentionJson) {
+        this._jobIntention = JobIntention.fromJSON(JSON.parse(intentionJson) as Record<string, Object>);
+      }
 
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
@@ -465,18 +479,66 @@ export class DataManager {
     }
   }
 
+  // 获取华为openId
+  get huaweiOpenId(): string {
+    return this._huaweiOpenId;
+  }
+
+  // 设置华为openId
+  async setHuaweiOpenId(openId: string): Promise<void> {
+    this._huaweiOpenId = openId;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.HUAWEI_OPEN_ID_KEY, openId);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取求职意向
+  get jobIntention(): JobIntention | null {
+    return this._jobIntention;
+  }
+
+  // 设置求职意向
+  async setJobIntention(intention: JobIntention): Promise<void> {
+    intention.updatedAt = new Date();
+    this._jobIntention = intention;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.JOB_INTENTION_KEY, JSON.stringify(intention.toJSON()));
+      await this.dataPreferences.flush();
+    }
+  }
+
   // 同步用户资料到后端
   async syncUserProfile(): Promise<boolean> {
     try {
       const httpRequest = http.createHttp();
+      // 构建求职意向详情数据
+      let jobIntentionDetail: object | null = null;
+      if (this._jobIntention) {
+        jobIntentionDetail = {
+          job_type: this._jobIntention.jobType,
+          work_cities: this._jobIntention.workCities,
+          position: this._jobIntention.position,
+          salary_min: this._jobIntention.salaryRange.min,
+          salary_max: this._jobIntention.salaryRange.max,
+          custom_salary: this._jobIntention.customSalary,
+          industry: this._jobIntention.industry,
+          custom_industry: this._jobIntention.customIndustry
+        };
+      }
       const body = JSON.stringify({
         nickname: this._userName,
         job_intention: this._userTitle,
-        email: this._userEmail
+        email: this._userEmail,
+        job_intention_detail: jobIntentionDetail
       });
 
+      // 根据是否有华为openId决定使用哪个provider
+      const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
+      const providerId = this._huaweiOpenId || this._anonymousId;
+
       const response = await httpRequest.request(
-        `${this.API_BASE_URL}/auth/profile?provider_user_id=${this._anonymousId}&provider=anonymous`,
+        `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.PUT,
           header: { 'Content-Type': 'application/json' },
@@ -496,10 +558,19 @@ export class DataManager {
 
   // 从后端加载用户资料
   async loadUserProfileFromServer(): Promise<boolean> {
+    // 如果本地已有用户名，不从服务器加载（以本地为准）
+    if (this._userName) {
+      return true;
+    }
+
     try {
+      // 根据是否有华为openId决定使用哪个provider
+      const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
+      const providerId = this._huaweiOpenId || this._anonymousId;
+
       const httpRequest = http.createHttp();
       const response = await httpRequest.request(
-        `${this.API_BASE_URL}/auth/profile?provider_user_id=${this._anonymousId}&provider=anonymous`,
+        `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.GET,
           header: { 'Content-Type': 'application/json' },
@@ -510,7 +581,7 @@ export class DataManager {
 
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as UserProfileResponse;
-        if (result.nickname) {
+        if (result.nickname && !this._userName) {
           this._userName = result.nickname;
           await this.dataPreferences?.put(this.USER_NAME_KEY, result.nickname);
         }
