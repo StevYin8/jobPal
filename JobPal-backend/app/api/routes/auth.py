@@ -15,8 +15,10 @@ from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
     VerifySmsCodeRequest, LoginResponse,
     UserProfileResponse, UpdateProfileRequest,
-    BindPhoneRequest, HuaweiLoginRequest
+    BindPhoneRequest, HuaweiLoginRequest,
+    JobIntentionDetail
 )
+import json
 from app.config import get_settings
 
 settings = get_settings()
@@ -179,6 +181,15 @@ async def get_profile(
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
     
+    # 解析求职意向详情
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception):
+            pass
+    
     return UserProfileResponse(
         user_id=user.id,
         anonymous_id=user.provider_user_id,
@@ -188,6 +199,7 @@ async def get_profile(
         avatar_url=user.avatar_url,
         email=user.email,
         job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,
@@ -218,10 +230,21 @@ async def update_profile(
         user.email = request.email
     if request.job_intention is not None:
         user.job_intention = request.job_intention
+    if request.job_intention_detail is not None:
+        user.job_intention_detail = json.dumps(request.job_intention_detail.model_dump(), ensure_ascii=False)
     
     user.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(user)
+    
+    # 解析求职意向详情用于返回
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception):
+            pass
     
     return UserProfileResponse(
         user_id=user.id,
@@ -232,6 +255,7 @@ async def update_profile(
         avatar_url=user.avatar_url,
         email=user.email,
         job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,

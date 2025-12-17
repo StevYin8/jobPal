@@ -297,11 +297,14 @@ async def verify_payment(
         user.pro_type = order.product_id
         
         if order.product_id == 'lifetime':
-            user.pro_expire_at = datetime.utcnow() + timedelta(days=36500)
+            # 终身会员设置为 9999-12-31
+            user.pro_expire_at = datetime(9999, 12, 31, 23, 59, 59)
         else:
-            # Extend existing subscription
+            # 如果用户从终身会员切换到其他类型，或者是新订阅
+            # 非终身会员从当前时间开始计算
             current_expire = user.pro_expire_at or datetime.utcnow()
-            if current_expire < datetime.utcnow():
+            # 如果之前是终身会员或已过期，从当前时间开始
+            if current_expire > datetime(9000, 1, 1) or current_expire < datetime.utcnow():
                 current_expire = datetime.utcnow()
             user.pro_expire_at = current_expire + timedelta(days=duration_days)
     
