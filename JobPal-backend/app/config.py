@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     aliyun_sms_sign_name: str = "速通互联验证码"
     aliyun_sms_template_code: str = "SMS_328451305"
     
-    # 华为账号配置 (需要和客户端module.json5中的client_id一致)
+    # 华为账号配置 (需要和客户端module.json5中的client_id一致) 
+    
     huawei_client_id: str = "6917591987849697473"
     huawei_client_secret: str = ""
     
