@@ -60,6 +60,7 @@ jobs:
             
             # 执行数据库迁移
             echo "Running database migrations..."
+            find /var/www/jobpal-backend -name '._*' -delete 2>/dev/null || true
             alembic upgrade head
             
             # 安装 Playwright 浏览器（如果需要）

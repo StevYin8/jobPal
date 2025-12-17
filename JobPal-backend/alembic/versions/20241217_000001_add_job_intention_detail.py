@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '20241217_000001'
-down_revision = '20241216_000003_add_user_profile_fields'
+down_revision = '20241216_000003'
 branch_labels = None
 depends_on = None
 
