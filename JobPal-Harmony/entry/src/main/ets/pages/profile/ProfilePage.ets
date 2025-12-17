@@ -23,14 +23,14 @@ struct ProfilePageEntry {
   @State aiUsageLimit: number = 10;
   @State jobIntentionSummary: string = '';
 
-  aboutToAppear(): void {
+  async aboutToAppear(): Promise<void> {
     this.loadData();
-    this.loadUserProfile();
+    await this.loadUserProfile();
   }
 
   async onPageShow(): Promise<void> {
-    this.loadData();
     await this.loadUserProfile();
+    this.loadData();
   }
 
   onRefreshTriggerChange(): void {

@@ -383,7 +383,7 @@ async def login_with_huawei(
     app_version = request.app_version or "unknown"
     provider = "huawei"
     
-    logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
+    logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | anonymous_id={request.anonymous_id or 'N/A'} | platform={platform} | version={app_version} | ip={client_ip}")
     
     # 尝试通过华为API获取用户手机号
     # 注意：HarmonyOS NEXT的authorization_code需要使用app_id换取access_token

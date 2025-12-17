@@ -87,5 +87,6 @@ class HuaweiLoginRequest(BaseModel):
     authorization_code: Optional[str] = Field(None, description="华为授权码")
     open_id: str = Field(..., description="华为OpenID")
     union_id: Optional[str] = Field(None, description="华为UnionID")
+    anonymous_id: Optional[str] = Field(None, description="匿名用户ID，用于数据迁移")
     platform: Optional[str] = Field(None, description="登录平台: harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
