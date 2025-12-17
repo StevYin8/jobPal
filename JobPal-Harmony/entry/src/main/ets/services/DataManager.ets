@@ -5,7 +5,7 @@ import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewRes
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult } from '../models/MBTIModel';
-import { JobIntention } from '../models/JobIntention';
+import { JobIntention, JobIntentionDetail } from '../models/JobIntention';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -513,9 +513,9 @@ export class DataManager {
     try {
       const httpRequest = http.createHttp();
       // 构建求职意向详情数据
-      let jobIntentionDetail: object | null = null;
+      let jobIntentionDetail: JobIntentionDetail | null = null;
       if (this._jobIntention) {
-        jobIntentionDetail = {
+        const detail: JobIntentionDetail = {
           job_type: this._jobIntention.jobType,
           work_cities: this._jobIntention.workCities,
           position: this._jobIntention.position,
@@ -525,6 +525,7 @@ export class DataManager {
           industry: this._jobIntention.industry,
           custom_industry: this._jobIntention.customIndustry
         };
+        jobIntentionDetail = detail;
       }
       const body = JSON.stringify({
         nickname: this._userName,

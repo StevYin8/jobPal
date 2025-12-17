@@ -1,5 +1,17 @@
 // 求职意向数据模型
 
+// 求职意向详情接口（用于后端同步）
+export interface JobIntentionDetail {
+  job_type: string;
+  work_cities: string[];
+  position: string;
+  salary_min: number;
+  salary_max: number;
+  custom_salary: string;
+  industry: string;
+  custom_industry: string;
+}
+
 // 求职类型
 export enum JobType {
   FULL_TIME = 'full_time',
