@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     aliyun_sms_sign_name: str = "速通互联验证码"
     aliyun_sms_template_code: str = "SMS_328451305"
     
+    # 华为账号配置
+    huawei_client_id: str = "1839452104649870656"
+    huawei_client_secret: str = "69A48A4E7AD4BD15AA0EE7C74DF9934B3980427DAD62F53C2A3C9BCA366C29CA"
+    
     # OpenObserve (optional)
     openobserve_url: str = ""
     openobserve_org: str = "default"
