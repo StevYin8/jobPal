@@ -28,9 +28,9 @@ struct ProfilePageEntry {
     this.loadUserProfile();
   }
 
-  onPageShow(): void {
+  async onPageShow(): Promise<void> {
     this.loadData();
-    this.loadUserProfile();
+    await this.loadUserProfile();
   }
 
   onRefreshTriggerChange(): void {
@@ -77,9 +77,11 @@ struct ProfilePageEntry {
 
   async loadUserProfile(): Promise<void> {
     await dataManager.loadUserProfileFromServer();
+    // 重新加载所有数据以确保UI同步
     this.userName = dataManager.userName || '求职者';
     this.userTitle = dataManager.userTitle || '';
     this.isPro = dataManager.isPro;
+    this.jobIntentionSummary = this.getJobIntentionSummary();
   }
 
   build() {

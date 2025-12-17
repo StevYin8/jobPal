@@ -227,28 +227,14 @@ struct AccountSettingsPageEntry {
     Navigation() {
       Scroll() {
         Column() {
-          // 未登录时：完全模仿图2的登录页面样式
+          // 未登录时：简洁的登录页面
           if (!this.isLoggedIn) {
             Column() {
               Text('登录后更精彩')
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
                 .fontColor('#000000')
-                .margin({ top: 80, bottom: 80 })
-
-              // 显示华为账号绑定的手机号
-              if (this.quickLoginAnonymousPhone) {
-                Text(this.quickLoginAnonymousPhone)
-                  .fontSize(40)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor('#000000')
-                  .margin({ bottom: 12 })
-
-                Text('华为账号绑定号码')
-                  .fontSize(14)
-                  .fontColor('#999999')
-                  .margin({ bottom: 60 })
-              }
+                .margin({ top: 80, bottom: 100 })
 
               if (this.errorMessage) {
                 Text(this.errorMessage)
