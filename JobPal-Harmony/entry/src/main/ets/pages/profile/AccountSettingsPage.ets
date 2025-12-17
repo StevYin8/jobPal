@@ -87,6 +87,27 @@ struct AccountSettingsPageEntry {
 
   getQuickLoginAnonymousPhone(): void {
     try {
+      // 先尝试静默登录华为账号
+      const loginRequest = new authentication.HuaweiIDProvider().createLoginWithHuaweiIDRequest();
+      loginRequest.forceLogin = false; // 静默登录，不强制弹窗
+      loginRequest.state = util.generateRandomUUID();
+
+      const loginController = new authentication.AuthenticationController();
+      loginController.executeRequest(loginRequest).then(() => {
+        // 登录成功后，获取匿名手机号
+        this.fetchAnonymousPhone();
+      }).catch((error: BusinessError) => {
+        console.error(`[HW_LOGIN] 静默登录失败: ${JSON.stringify(error)}`);
+        // 即使静默登录失败，也尝试获取匿名手机号（可能已经登录过）
+        this.fetchAnonymousPhone();
+      });
+    } catch (e) {
+      console.error('[HW_LOGIN] getQuickLoginAnonymousPhone error:', JSON.stringify(e));
+    }
+  }
+
+  fetchAnonymousPhone(): void {
+    try {
       const authRequest = new authentication.HuaweiIDProvider().createAuthorizationWithHuaweiIDRequest();
       authRequest.scopes = ['quickLoginAnonymousPhone'];
       authRequest.state = util.generateRandomUUID();
@@ -97,12 +118,13 @@ struct AccountSettingsPageEntry {
         const anonymousPhone = response.data?.extraInfo?.quickLoginAnonymousPhone as string;
         if (anonymousPhone) {
           this.quickLoginAnonymousPhone = anonymousPhone;
+          console.info(`[HW_LOGIN] 获取匿名手机号成功: ${anonymousPhone}`);
         }
       }).catch((error: BusinessError) => {
         console.error(`[HW_LOGIN] 获取匿名手机号失败: ${JSON.stringify(error)}`);
       });
     } catch (e) {
-      console.error('[HW_LOGIN] getQuickLoginAnonymousPhone error:', JSON.stringify(e));
+      console.error('[HW_LOGIN] fetchAnonymousPhone error:', JSON.stringify(e));
     }
   }
 
@@ -205,59 +227,37 @@ struct AccountSettingsPageEntry {
     Navigation() {
       Scroll() {
         Column() {
-          // 头像和登录状态
-          Column() {
-            Column() {
-              Text(this.userName ? this.userName.charAt(0).toUpperCase() : '👤')
-                .fontSize(32)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.isLoggedIn ? '#FFFFFF' : '#007AFF')
-            }
-            .width(70)
-            .height(70)
-            .backgroundColor(this.isLoggedIn ? '#007AFF' : '#E1F0FF')
-            .borderRadius(35)
-            .justifyContent(FlexAlign.Center)
-
-            Text(this.userName || '未登录')
-              .fontSize(18)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
-              .margin({ top: 12 })
-
-            if (this.isLoggedIn) {
-              Text('✓ 已登录')
-                .fontSize(13)
-                .fontColor('#34C759')
-                .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                .backgroundColor('#34C75920')
-                .borderRadius(4)
-                .margin({ top: 8 })
-            }
-          }
-          .width('100%')
-          .padding({ top: 20, bottom: 20 })
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ bottom: 16 })
-
-          // 未登录时显示登录按钮
+          // 未登录时：完全模仿图2的登录页面样式
           if (!this.isLoggedIn) {
             Column() {
+              Text('登录后更精彩')
+                .fontSize(24)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#000000')
+                .margin({ top: 80, bottom: 80 })
+
+              // 显示华为账号绑定的手机号
               if (this.quickLoginAnonymousPhone) {
                 Text(this.quickLoginAnonymousPhone)
-                  .fontSize(16)
-                  .fontColor('#333333')
+                  .fontSize(40)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#000000')
                   .margin({ bottom: 12 })
+
+                Text('华为账号绑定号码')
+                  .fontSize(14)
+                  .fontColor('#999999')
+                  .margin({ bottom: 60 })
               }
 
               if (this.errorMessage) {
                 Text(this.errorMessage)
                   .fontSize(13)
                   .fontColor('#FF3B30')
-                  .margin({ bottom: 12 })
+                  .margin({ bottom: 16 })
               }
 
+              // 华为账号一键登录按钮
               LoginWithHuaweiIDButton({
                 params: {
                   style: loginComponentManager.Style.BUTTON_RED,
@@ -267,8 +267,19 @@ struct AccountSettingsPageEntry {
                 controller: this.loginController
               })
                 .width('100%')
-                .height(44)
+                .height(48)
 
+              if (this.isLoggingIn) {
+                Row() {
+                  LoadingProgress().width(20).height(20).color('#007AFF')
+                  Text('登录中...').fontSize(14).fontColor('#666666').margin({ left: 8 })
+                }
+                .margin({ top: 20 })
+              }
+
+              Blank()
+
+              // 协议勾选放在底部
               Row() {
                 Checkbox()
                   .select(this.isAgreementChecked)
@@ -299,70 +310,97 @@ struct AccountSettingsPageEntry {
                 .margin({ left: 8 })
               }
               .width('100%')
-              .margin({ top: 12 })
               .justifyContent(FlexAlign.Center)
-
-              if (this.isLoggingIn) {
-                Row() {
-                  LoadingProgress().width(20).height(20).color('#007AFF')
-                  Text('登录中...').fontSize(14).fontColor('#666666').margin({ left: 8 })
-                }
-                .margin({ top: 12 })
-              }
+              .margin({ bottom: 40 })
             }
             .width('100%')
-            .padding(20)
+            .height('100%')
+            .padding({ left: 24, right: 24 })
             .backgroundColor('#FFFFFF')
-            .borderRadius(12)
-            .margin({ bottom: 16 })
-          }
+          } else {
+            // 已登录时：显示用户信息和设置项
+            Column() {
+              // 头像和登录状态
+              Column() {
+                Column() {
+                  Text(this.userName ? this.userName.charAt(0).toUpperCase() : '👤')
+                    .fontSize(32)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#FFFFFF')
+                }
+                .width(70)
+                .height(70)
+                .backgroundColor('#007AFF')
+                .borderRadius(35)
+                .justifyContent(FlexAlign.Center)
 
-          // 基本信息
-          this.SectionHeader('基本信息')
-          Column() {
-            this.SettingItemNavigate('用户名', this.userName || '未设置', 'userName')
-            Divider().color('#F0F0F0').margin({ left: 16 })
-            this.JobIntentionRow()
-          }
-          .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ bottom: 16 })
+                Text(this.userName || '用户')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+                  .margin({ top: 12 })
 
-          // 联系方式
-          this.SectionHeader('联系方式')
-          Column() {
-            this.SettingItemNavigate('手机号', this.phone || '未设置', 'phone')
-            Divider().color('#F0F0F0').margin({ left: 16 })
-            this.SettingItemNavigate('邮箱', this.email || '未设置', 'email')
-          }
-          .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ bottom: 16 })
-
-          // 退出登录按钮
-          if (this.isLoggedIn) {
-            Button('退出登录')
+                Text('✓ 已登录')
+                  .fontSize(13)
+                  .fontColor('#34C759')
+                  .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+                  .backgroundColor('#34C75920')
+                  .borderRadius(4)
+                  .margin({ top: 8 })
+              }
               .width('100%')
-              .height(50)
-              .fontSize(16)
-              .fontColor('#FF3B30')
+              .padding({ top: 20, bottom: 20 })
               .backgroundColor('#FFFFFF')
               .borderRadius(12)
-              .margin({ top: 8 })
-              .onClick(() => {
-                this.logout();
-              })
-          }
+              .margin({ bottom: 16 })
 
-          Text('完善个人信息有助于获得更精准的求职推荐')
-            .fontSize(12)
-            .fontColor('#999999')
-            .margin({ top: 16 })
+              // 基本信息
+              this.SectionHeader('基本信息')
+              Column() {
+                this.SettingItemNavigate('用户名', this.userName || '未设置', 'userName')
+                Divider().color('#F0F0F0').margin({ left: 16 })
+                this.JobIntentionRow()
+              }
+              .width('100%')
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+
+              // 联系方式
+              this.SectionHeader('联系方式')
+              Column() {
+                this.SettingItemNavigate('手机号', this.phone || '未设置', 'phone')
+                Divider().color('#F0F0F0').margin({ left: 16 })
+                this.SettingItemNavigate('邮箱', this.email || '未设置', 'email')
+              }
+              .width('100%')
+              .backgroundColor('#FFFFFF')
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+
+              // 退出登录按钮
+              Button('退出登录')
+                .width('100%')
+                .height(50)
+                .fontSize(16)
+                .fontColor('#FF3B30')
+                .backgroundColor('#FFFFFF')
+                .borderRadius(12)
+                .margin({ top: 8 })
+                .onClick(() => {
+                  this.logout();
+                })
+
+              Text('完善个人信息有助于获得更精准的求职推荐')
+                .fontSize(12)
+                .fontColor('#999999')
+                .margin({ top: 16 })
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, top: 12, bottom: 40 })
+          }
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 40 })
       }
       .width('100%')
       .height('100%')

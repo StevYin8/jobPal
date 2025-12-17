@@ -3,6 +3,7 @@ Authentication routes for phone login.
 """
 import uuid
 import jwt
+import httpx
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -299,6 +300,74 @@ async def bind_phone(
     return {"success": True, "message": "手机号绑定成功"}
 
 
+async def get_huawei_user_info(authorization_code: str) -> dict | None:
+    """
+    通过华为授权码获取用户信息（包含手机号）
+    步骤1: 用authorization_code换取access_token
+    步骤2: 用access_token获取用户信息
+    """
+    if not authorization_code:
+        return None
+    
+    client_id = settings.huawei_client_id
+    client_secret = settings.huawei_client_secret
+    
+    if not client_id or not client_secret:
+        logger.warning("[HW_LOGIN] 华为client_id或client_secret未配置，跳过获取手机号")
+        return None
+    
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            # 步骤1: 获取access_token
+            token_response = await client.post(
+                "https://oauth-login.cloud.huawei.com/oauth2/v3/token",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                data={
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "code": authorization_code,
+                    "grant_type": "authorization_code"
+                }
+            )
+            
+            if token_response.status_code != 200:
+                logger.error(f"[HW_LOGIN] 获取access_token失败: {token_response.text}")
+                return None
+            
+            token_data = token_response.json()
+            access_token = token_data.get("access_token")
+            
+            if not access_token:
+                logger.error(f"[HW_LOGIN] access_token为空: {token_data}")
+                return None
+            
+            logger.info("[HW_LOGIN] 成功获取华为access_token")
+            
+            # 步骤2: 获取用户信息
+            user_response = await client.post(
+                "https://account.cloud.huawei.com/rest.php?nsp_svc=GOpen.User.getInfo",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                data={"access_token": access_token}
+            )
+            
+            if user_response.status_code != 200:
+                logger.error(f"[HW_LOGIN] 获取用户信息失败: {user_response.text}")
+                return None
+            
+            user_info = user_response.json()
+            
+            if "error" in user_info:
+                logger.error(f"[HW_LOGIN] 华为用户信息接口返回错误: {user_info}")
+                return None
+            
+            logger.info(f"[HW_LOGIN] 成功获取华为用户信息: displayName={user_info.get('displayName')}")
+            return user_info
+            
+    except Exception as e:
+        logger.error(f"[HW_LOGIN] 调用华为API异常: {str(e)}")
+        return None
+
+
 @router.post("/huawei-login", response_model=LoginResponse)
 async def login_with_huawei(
     request: HuaweiLoginRequest,
@@ -316,6 +385,16 @@ async def login_with_huawei(
     
     logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
     
+    # 尝试通过华为API获取用户手机号
+    huawei_phone = None
+    huawei_display_name = None
+    if request.authorization_code:
+        huawei_user_info = await get_huawei_user_info(request.authorization_code)
+        if huawei_user_info:
+            huawei_phone = huawei_user_info.get("mobileNumber")  # 真实手机号
+            huawei_display_name = huawei_user_info.get("displayName")  # 脱敏手机号
+            logger.info(f"[HW_LOGIN] 从华为获取到手机号: {huawei_display_name}")
+    
     is_new_user = False
     
     # Check if user exists by provider + provider_user_id
@@ -332,6 +411,11 @@ async def login_with_huawei(
         user.app_version = app_version
         if request.union_id and not user.provider_union_id:
             user.provider_union_id = request.union_id
+        # 更新手机号（如果之前没有）
+        if huawei_phone and not user.phone:
+            user.phone = huawei_phone
+            user.phone_verified = True
+            logger.info(f"[HW_LOGIN] 更新用户手机号 | user_id={user.id}")
         db.commit()
         logger.info(f"[HW_LOGIN] 老用户登录 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
     else:
@@ -341,6 +425,8 @@ async def login_with_huawei(
             provider=provider,
             provider_user_id=request.open_id,
             provider_union_id=request.union_id,
+            phone=huawei_phone,
+            phone_verified=True if huawei_phone else False,
             device_platform=platform,
             app_version=app_version,
             last_seen_at=datetime.utcnow(),
@@ -349,7 +435,7 @@ async def login_with_huawei(
         db.add(user)
         db.commit()
         db.refresh(user)
-        logger.info(f"[HW_LOGIN] 新用户注册 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform}")
+        logger.info(f"[HW_LOGIN] 新用户注册 | user_id={user.id} | open_id={request.open_id[:8]}... | platform={platform} | phone={huawei_display_name or 'N/A'}")
     
     # Create access token
     token = create_access_token(user.id, user.provider_user_id)
