@@ -386,6 +386,8 @@ async def login_with_huawei(
     logger.info(f"[HW_LOGIN] 收到华为账号登录请求 | open_id={request.open_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
     
     # 尝试通过华为API获取用户手机号
+    # 注意：HarmonyOS NEXT的authorization_code需要使用app_id换取access_token
+    # 但华为OAuth API可能需要企业开发者资质才能获取手机号
     huawei_phone = None
     huawei_display_name = None
     if request.authorization_code:
@@ -393,7 +395,8 @@ async def login_with_huawei(
         if huawei_user_info:
             huawei_phone = huawei_user_info.get("mobileNumber")  # 真实手机号
             huawei_display_name = huawei_user_info.get("displayName")  # 脱敏手机号
-            logger.info(f"[HW_LOGIN] 从华为获取到手机号: {huawei_display_name}")
+            if huawei_phone:
+                logger.info(f"[HW_LOGIN] 从华为获取到手机号: {huawei_display_name}")
     
     is_new_user = False
     
