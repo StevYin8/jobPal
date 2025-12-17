@@ -3,10 +3,7 @@
     "MODULES": [
       {
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
-        "API_TYPE": "stageMode",
-        "INCREMENTAL_TASKS": {
-          "COMPILE_ARKTS": true
-        }
+        "API_TYPE": "stageMode"
       }
     ],
     "NATIVE_COMPILER": "Default",
@@ -20,22 +17,19 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 203250,
-        "ConfigureCmake": 122125,
-        "PreCheckSyscap": 108708,
-        "ProcessIntegratedHsp": 220250,
-        "BuildNativeWithCmake": 166958,
-        "SyscapTransform": 888208,
-        "ProcessStartupConfig": 736375,
-        "BuildNativeWithNinja": 367125,
-        "BuildJS": 953167,
-        "CompileArkTS": 1055154334,
-        "ProcessCompiledResources": 280292,
-        "PackageHap": 35756917,
-        "PackingCheck": 2134791,
-        "SignHap": 77741083,
-        "CollectDebugSymbol": 258375,
-        "assembleHap": 80416
+        "CreateModuleInfo": 229750,
+        "ConfigureCmake": 127542,
+        "PreCheckSyscap": 87917,
+        "ProcessIntegratedHsp": 250250,
+        "BuildNativeWithCmake": 88250,
+        "SyscapTransform": 1080292,
+        "ProcessStartupConfig": 669584,
+        "BuildNativeWithNinja": 829083,
+        "BuildJS": 579250,
+        "ProcessCompiledResources": 161375,
+        "PackingCheck": 1644750,
+        "CollectDebugSymbol": 220792,
+        "assembleHap": 89625
       }
     },
     "APIS": [
@@ -56,11 +50,10 @@
       "getProductName",
       "nodesEvaluated",
       "getParameter",
-      "getCommandEntryTask",
-      "getStartParams"
+      "getCommandEntryTask"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 1312621750,
-    "BUILD_ID": "202512171313181440"
+    "TOTAL_TIME": 188489833,
+    "BUILD_ID": "202512171325101710"
   }
 }
