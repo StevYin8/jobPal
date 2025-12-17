@@ -76,7 +76,8 @@ struct ProfilePageEntry {
   }
 
   async loadUserProfile(): Promise<void> {
-    await dataManager.loadUserProfileFromServer();
+    // 页面展示时强制从后端刷新，避免“账号设置/其他页面已修改但我的页仍显示旧数据”
+    await dataManager.loadUserProfileFromServer(true);
     // 重新加载所有数据以确保UI同步
     this.userName = dataManager.userName || '求职者';
     this.userTitle = dataManager.userTitle || '';

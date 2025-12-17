@@ -53,14 +53,20 @@ struct AccountSettingsPageEntry {
 
   async aboutToAppear(): Promise<void> {
     await this.loadAuthState();
+    if (this.isLoggedIn) {
+      await dataManager.loadUserProfileFromServer(true);
+    }
     await this.loadUserData();
     if (!this.isLoggedIn) {
       this.getQuickLoginAnonymousPhone();
     }
   }
 
-  onPageShow(): void {
-    this.loadUserData();
+  async onPageShow(): Promise<void> {
+    if (this.isLoggedIn) {
+      await dataManager.loadUserProfileFromServer(true);
+    }
+    await this.loadUserData();
   }
 
   async loadAuthState(): Promise<void> {
@@ -167,6 +173,10 @@ struct AccountSettingsPageEntry {
         }
         if (result.phone) this.phone = result.phone;
 
+        // 登录后从后端拉取完整资料（包含求职意向详情），保证与“我的”页显示一致
+        await dataManager.loadUserProfileFromServer(true);
+        await this.loadUserData();
+
         if (this.authPrefs) {
           await this.authPrefs.put('isLoggedIn', true);
           await this.authPrefs.put('token', result.token);
@@ -191,6 +201,8 @@ struct AccountSettingsPageEntry {
       await this.authPrefs.delete('token');
       await this.authPrefs.flush();
     }
+    // 退出登录后清空华为openId，后续按匿名用户处理
+    await dataManager.setHuaweiOpenId('');
     this.getQuickLoginAnonymousPhone();
   }
 
@@ -343,7 +355,7 @@ struct AccountSettingsPageEntry {
               // 基本信息
               this.SectionHeader('基本信息')
               Column() {
-                this.SettingItemNavigate('用户名', this.userName || '未设置', 'userName')
+                this.SettingItemNavigate('用户名', 'userName')
                 Divider().color('#F0F0F0').margin({ left: 16 })
                 this.JobIntentionRow()
               }
@@ -355,9 +367,9 @@ struct AccountSettingsPageEntry {
               // 联系方式
               this.SectionHeader('联系方式')
               Column() {
-                this.SettingItemNavigate('手机号', this.phone || '未设置', 'phone')
+                this.SettingItemNavigate('手机号', 'phone')
                 Divider().color('#F0F0F0').margin({ left: 16 })
-                this.SettingItemNavigate('邮箱', this.email || '未设置', 'email')
+                this.SettingItemNavigate('邮箱', 'email')
               }
               .width('100%')
               .backgroundColor('#FFFFFF')
@@ -406,16 +418,16 @@ struct AccountSettingsPageEntry {
   }
 
   @Builder
-  SettingItemNavigate(title: string, value: string, field: string) {
+  SettingItemNavigate(title: string, field: string) {
     Row() {
       Text(title)
         .fontSize(16)
         .fontColor('#000000')
         .width(80)
 
-      Text(value)
+      Text(this.getFieldDisplayValue(field))
         .fontSize(16)
-        .fontColor(value === '未设置' ? '#999999' : '#333333')
+        .fontColor(this.getFieldDisplayValue(field) === '未设置' ? '#999999' : '#333333')
         .layoutWeight(1)
         .textAlign(TextAlign.End)
         .maxLines(1)
@@ -431,6 +443,7 @@ struct AccountSettingsPageEntry {
     .height(52)
     .padding({ left: 16, right: 16 })
     .onClick(() => {
+      const value = this.getFieldDisplayValue(field);
       router.pushUrl({
         url: 'pages/profile/EditFieldPage',
         params: {
@@ -440,6 +453,19 @@ struct AccountSettingsPageEntry {
         }
       });
     })
+  }
+
+  getFieldDisplayValue(field: string): string {
+    switch (field) {
+      case 'userName':
+        return this.userName || '未设置';
+      case 'phone':
+        return this.phone || '未设置';
+      case 'email':
+        return this.email || '未设置';
+      default:
+        return '未设置';
+    }
   }
 
   @Builder

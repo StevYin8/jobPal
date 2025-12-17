@@ -5,7 +5,7 @@ import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewRes
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult } from '../models/MBTIModel';
-import { JobIntention, JobIntentionDetail } from '../models/JobIntention';
+import { JobIntention, JobIntentionDetail, JobType, SalaryRange } from '../models/JobIntention';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -527,12 +527,24 @@ export class DataManager {
         };
         jobIntentionDetail = detail;
       }
-      const body = JSON.stringify({
-        nickname: this._userName,
-        job_intention: this._userTitle,
-        email: this._userEmail,
+      const payload: SyncUserProfilePayload = {
         job_intention_detail: jobIntentionDetail
-      });
+      };
+
+      const nickname = this._userName.trim();
+      if (nickname.length > 0) {
+        payload.nickname = nickname;
+      }
+      const jobIntention = this._userTitle.trim();
+      if (jobIntention.length > 0) {
+        payload.job_intention = jobIntention;
+      }
+      const email = this._userEmail.trim();
+      if (email.length > 0) {
+        payload.email = email;
+      }
+
+      const body = JSON.stringify(payload);
 
       // 根据是否有华为openId决定使用哪个provider
       const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
@@ -558,9 +570,9 @@ export class DataManager {
   }
 
   // 从后端加载用户资料
-  async loadUserProfileFromServer(): Promise<boolean> {
-    // 如果本地已有用户名，不从服务器加载（以本地为准）
-    if (this._userName) {
+  async loadUserProfileFromServer(force: boolean = false): Promise<boolean> {
+    // 默认策略：本地已有用户名则不拉取（以本地为准）；force=true时强制刷新
+    if (!force && this._userName) {
       return true;
     }
 
@@ -582,22 +594,50 @@ export class DataManager {
 
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as UserProfileResponse;
-        if (result.nickname && !this._userName) {
+        if (result.nickname !== undefined && result.nickname !== null && result.nickname.length > 0) {
           this._userName = result.nickname;
           await this.dataPreferences?.put(this.USER_NAME_KEY, result.nickname);
         }
-        if (result.job_intention) {
+
+        if (result.job_intention !== undefined && result.job_intention !== null && result.job_intention.length > 0) {
           this._userTitle = result.job_intention;
           await this.dataPreferences?.put(this.USER_TITLE_KEY, result.job_intention);
         }
-        if (result.email) {
+
+        if (result.email !== undefined && result.email !== null && result.email.length > 0) {
           this._userEmail = result.email;
           await this.dataPreferences?.put(this.USER_EMAIL_KEY, result.email);
         }
-        if (result.phone) {
+
+        // 注意：后端profile接口目前主要返回“账号绑定手机号”。
+        // 账号设置页里的“手机号”更偏向联系方式，本地可保存；因此强制刷新时不要因为服务端空值而清空本地。
+        if (result.phone !== undefined && result.phone !== null && result.phone.length > 0) {
           this._userPhone = result.phone;
           await this.dataPreferences?.put(this.USER_PHONE_KEY, result.phone);
         }
+
+        if (result.job_intention_detail) {
+          const detail = result.job_intention_detail;
+          const intention = this._jobIntention ?? new JobIntention();
+
+          if (detail.job_type) {
+            intention.jobType = detail.job_type as JobType;
+          }
+          if (detail.work_cities) {
+            intention.workCities = detail.work_cities.slice();
+          }
+          if (detail.position !== undefined && detail.position !== null) {
+            intention.position = detail.position;
+          }
+          intention.salaryRange = new SalaryRange(detail.salary_min ?? 0, detail.salary_max ?? 0);
+          intention.customSalary = detail.custom_salary ?? '';
+          intention.industry = detail.industry ?? '';
+          intention.customIndustry = detail.custom_industry ?? '';
+          intention.updatedAt = new Date();
+          this._jobIntention = intention;
+          await this.dataPreferences?.put(this.JOB_INTENTION_KEY, JSON.stringify(intention.toJSON()));
+        }
+
         if (result.is_pro !== undefined) {
           this._isPro = result.is_pro;
           await this.dataPreferences?.put(this.IS_PRO_KEY, result.is_pro);
@@ -1195,10 +1235,18 @@ interface UserProfileResponse {
   avatar_url?: string;
   email?: string;
   job_intention?: string;
+  job_intention_detail?: JobIntentionDetail | null;
   is_pro: boolean;
   pro_type?: string;
   pro_expire_at?: string;
   created_at: string;
+}
+
+interface SyncUserProfilePayload {
+  nickname?: string;
+  job_intention?: string;
+  email?: string;
+  job_intention_detail: JobIntentionDetail | null;
 }
 
 // 导出单例

@@ -4,6 +4,7 @@ Authentication routes for phone login.
 import uuid
 import jwt
 import httpx
+import time
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -171,15 +172,29 @@ async def login_with_phone(
 @router.get("/profile", response_model=UserProfileResponse)
 async def get_profile(
     provider_user_id: str,
+    req: Request,
     provider: str = "anonymous",
     db: Session = Depends(get_db)
 ):
     """Get user profile by provider and provider_user_id."""
+    trace_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    safe_provider_user_id = provider_user_id[:8] + "..." if len(provider_user_id) > 12 else provider_user_id
+    logger.info(
+        f"[PROFILE][GET] start | trace={trace_id} | provider={provider} | provider_user_id={safe_provider_user_id} | ip={client_ip} | ua={user_agent[:80]}"
+    )
+
     user = db.query(User).filter(
         User.provider == provider,
         User.provider_user_id == provider_user_id
     ).first()
     if not user:
+        elapsed_ms = int((time.perf_counter() - start) * 1000)
+        logger.warning(
+            f"[PROFILE][GET] not_found | trace={trace_id} | provider={provider} | provider_user_id={safe_provider_user_id} | elapsed_ms={elapsed_ms}"
+        )
         raise HTTPException(status_code=404, detail="用户不存在")
     
     # 解析求职意向详情
@@ -188,8 +203,18 @@ async def get_profile(
         try:
             detail_dict = json.loads(user.job_intention_detail)
             job_intention_detail = JobIntentionDetail(**detail_dict)
-        except (json.JSONDecodeError, Exception):
-            pass
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(
+                f"[PROFILE][GET] job_intention_detail_parse_failed | trace={trace_id} | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
+            )
+
+    elapsed_ms = int((time.perf_counter() - start) * 1000)
+    phone_masked = None
+    if user.phone and len(user.phone) >= 7:
+        phone_masked = f"{user.phone[:3]}****{user.phone[-4:]}"
+    logger.info(
+        f"[PROFILE][GET] ok | trace={trace_id} | user_id={user.id} | phone={phone_masked} | phone_verified={user.phone_verified} | nickname={(user.nickname or '')[:32]} | email={(user.email or '')[:48]} | job_intention={(user.job_intention or '')[:48]} | has_job_detail={bool(job_intention_detail)} | elapsed_ms={elapsed_ms}"
+    )
     
     return UserProfileResponse(
         user_id=user.id,
@@ -212,16 +237,43 @@ async def get_profile(
 async def update_profile(
     provider_user_id: str,
     request: UpdateProfileRequest,
+    req: Request,
     provider: str = "anonymous",
     db: Session = Depends(get_db)
 ):
     """Update user profile."""
+    trace_id = uuid.uuid4().hex[:8]
+    start = time.perf_counter()
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    safe_provider_user_id = provider_user_id[:8] + "..." if len(provider_user_id) > 12 else provider_user_id
+    payload = request.model_dump(exclude_none=True)
+    payload_summary = {
+        k: ("<object>" if isinstance(v, dict) else str(v)[:80])
+        for k, v in payload.items()
+    }
+    logger.info(
+        f"[PROFILE][PUT] start | trace={trace_id} | provider={provider} | provider_user_id={safe_provider_user_id} | ip={client_ip} | ua={user_agent[:80]} | payload_keys={list(payload.keys())} | payload={payload_summary}"
+    )
+
     user = db.query(User).filter(
         User.provider == provider,
         User.provider_user_id == provider_user_id
     ).first()
     if not user:
+        elapsed_ms = int((time.perf_counter() - start) * 1000)
+        logger.warning(
+            f"[PROFILE][PUT] not_found | trace={trace_id} | provider={provider} | provider_user_id={safe_provider_user_id} | elapsed_ms={elapsed_ms}"
+        )
         raise HTTPException(status_code=404, detail="用户不存在")
+
+    before_snapshot = {
+        "nickname": user.nickname,
+        "avatar_url": user.avatar_url,
+        "email": user.email,
+        "job_intention": user.job_intention,
+        "job_intention_detail_len": len(user.job_intention_detail) if user.job_intention_detail else 0,
+    }
     
     if request.nickname is not None:
         user.nickname = request.nickname
@@ -237,6 +289,18 @@ async def update_profile(
     user.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(user)
+
+    after_snapshot = {
+        "nickname": user.nickname,
+        "avatar_url": user.avatar_url,
+        "email": user.email,
+        "job_intention": user.job_intention,
+        "job_intention_detail_len": len(user.job_intention_detail) if user.job_intention_detail else 0,
+    }
+    elapsed_ms = int((time.perf_counter() - start) * 1000)
+    logger.info(
+        f"[PROFILE][PUT] committed | trace={trace_id} | user_id={user.id} | before={before_snapshot} | after={after_snapshot} | elapsed_ms={elapsed_ms}"
+    )
     
     # 解析求职意向详情用于返回
     job_intention_detail = None
@@ -244,8 +308,14 @@ async def update_profile(
         try:
             detail_dict = json.loads(user.job_intention_detail)
             job_intention_detail = JobIntentionDetail(**detail_dict)
-        except (json.JSONDecodeError, Exception):
-            pass
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(
+                f"[PROFILE][PUT] job_intention_detail_parse_failed | trace={trace_id} | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
+            )
+
+    logger.info(
+        f"[PROFILE][PUT] ok | trace={trace_id} | user_id={user.id} | has_job_detail={bool(job_intention_detail)}"
+    )
     
     return UserProfileResponse(
         user_id=user.id,
