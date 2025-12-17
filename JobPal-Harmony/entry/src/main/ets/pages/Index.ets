@@ -2418,10 +2418,13 @@ struct ProfilePage {
                   }
                 }
 
-                Text('点击编辑个人资料')
+                Text('点击编辑求职意向')
                   .fontSize(15)
                   .fontColor('#8E8E93')
                   .margin({ top: 4 })
+                  .onClick(() => {
+                    router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
+                  })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)

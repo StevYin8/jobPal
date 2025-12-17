@@ -31,6 +31,24 @@ struct JobIntentionPageEntry {
     this.loadData();
   }
 
+  // ArkUI 对 class 内部字段变更不一定触发刷新，这里通过重新赋值一个新对象强制刷新
+  rebuildIntention(): void {
+    const src = this.intention;
+    const next = new JobIntention();
+    next.id = src.id;
+    next.jobType = src.jobType;
+    next.workCities = src.workCities.slice();
+    next.position = src.position;
+    next.positionTags = src.positionTags.slice();
+    next.salaryRange = new SalaryRange(src.salaryRange.min, src.salaryRange.max);
+    next.customSalary = src.customSalary;
+    next.industry = src.industry;
+    next.customIndustry = src.customIndustry;
+    next.createdAt = src.createdAt;
+    next.updatedAt = src.updatedAt;
+    this.intention = next;
+  }
+
   loadData(): void {
     const saved = dataManager.jobIntention;
     if (saved) {
@@ -49,6 +67,7 @@ struct JobIntentionPageEntry {
     this.editingPosition = this.intention.position;
     this.customSalaryInput = this.intention.customSalary;
     this.customIndustryInput = this.intention.customIndustry;
+    this.rebuildIntention();
   }
 
   async saveData(): Promise<void> {
@@ -279,6 +298,7 @@ struct JobIntentionPageEntry {
         .backgroundColor(this.intention.jobType === item.type ? '#F0F7FF' : '#FFFFFF')
         .onClick(() => {
           this.intention.jobType = item.type;
+          this.rebuildIntention();
           this.showJobTypeSheet = false;
         })
       })
@@ -342,6 +362,7 @@ struct JobIntentionPageEntry {
               newCities.push(city);
               this.intention.workCities = newCities;
               this.customCityInput = '';
+              this.rebuildIntention();
             }
           })
       }
@@ -369,6 +390,7 @@ struct JobIntentionPageEntry {
               .margin({ right: 8, bottom: 8 })
               .onClick(() => {
                 this.intention.workCities = this.intention.workCities.filter(c => c !== city);
+                this.rebuildIntention();
               })
             })
           }
@@ -403,6 +425,7 @@ struct JobIntentionPageEntry {
                   newCities.push(city);
                   this.intention.workCities = newCities;
                 }
+                this.rebuildIntention();
               })
           })
         }
@@ -421,6 +444,7 @@ struct JobIntentionPageEntry {
         .margin({ top: 12, bottom: 34 })
         .onClick(() => {
           this.showCitySheet = false;
+          this.rebuildIntention();
         })
     }
     .width('100%')
@@ -470,6 +494,7 @@ struct JobIntentionPageEntry {
         .margin({ top: 20, bottom: 34 })
         .onClick(() => {
           this.intention.position = this.editingPosition;
+          this.rebuildIntention();
           this.showPositionSheet = false;
         })
     }
@@ -523,6 +548,7 @@ struct JobIntentionPageEntry {
             if (this.intention.customSalary) {
               this.intention.salaryRange = new SalaryRange(0, 0);
             }
+            this.rebuildIntention();
             this.showSalarySheet = false;
           })
       }
@@ -562,6 +588,7 @@ struct JobIntentionPageEntry {
               this.intention.salaryRange = new SalaryRange(range.min, range.max);
               this.intention.customSalary = '';
               this.customSalaryInput = '';
+              this.rebuildIntention();
               this.showSalarySheet = false;
             })
           })
@@ -622,6 +649,7 @@ struct JobIntentionPageEntry {
             if (this.intention.customIndustry) {
               this.intention.industry = '';
             }
+            this.rebuildIntention();
             this.showIndustrySheet = false;
           })
       }
@@ -648,6 +676,7 @@ struct JobIntentionPageEntry {
                 this.intention.industry = industry;
                 this.intention.customIndustry = '';
                 this.customIndustryInput = '';
+                this.rebuildIntention();
                 this.showIndustrySheet = false;
               })
           })
