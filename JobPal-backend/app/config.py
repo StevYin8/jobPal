@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     dashscope_api_key: str = "sk-9fb7e991014d432f880057fcb5a6c442"
     
     # AI Usage Limits (Free Tier)
-    ai_monthly_call_limit_free: int = 5
+    ai_monthly_call_limit_free: int = 15
     ai_monthly_tokens_limit_free: int = 50000
     
     # AI Model

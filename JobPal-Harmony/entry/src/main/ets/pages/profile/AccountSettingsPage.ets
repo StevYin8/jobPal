@@ -379,8 +379,11 @@ struct AccountSettingsPageEntry {
               this.SectionHeader('基本信息')
               Column() {
                 this.SettingItemNavigate('用户名', 'userName')
-                Divider().color('#F0F0F0').margin({ left: 16 })
-                this.JobIntentionRow()
+                // 只在有求职意向时显示
+                if (this.getJobIntentionSummary() !== '未设置') {
+                  Divider().color('#F0F0F0').margin({ left: 16 })
+                  this.JobIntentionRow()
+                }
               }
               .width('100%')
               .backgroundColor('#FFFFFF')
