@@ -1989,16 +1989,20 @@ struct AIChatPage {
       } else {
         // AI消息 - 左对齐
         Row() {
-          // 左侧小圆点装饰（使用主题颜色）
-          Column() {
+          // AI头像 - 使用主题渐变色和图标
+          Stack() {
             Circle()
-              .width(8)
-              .height(8)
+              .width(28)
+              .height(28)
               .fill(this.currentTheme.primaryColor)
+              .opacity(0.15)
+            
+            Text(this.currentTheme.badgeIcon)
+              .fontSize(14)
           }
-          .width(20)
-          .justifyContent(FlexAlign.Start)
-          .padding({ top: 12 })
+          .width(28)
+          .height(28)
+          .margin({ right: 8, top: 4 })
 
           Column() {
             if (message.status === ChatMessageStatus.STREAMING && message.content.length === 0) {
