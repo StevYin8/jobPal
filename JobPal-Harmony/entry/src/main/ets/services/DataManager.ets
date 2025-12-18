@@ -523,7 +523,8 @@ export class DataManager {
           salary_max: this._jobIntention.salaryRange.max,
           custom_salary: this._jobIntention.customSalary,
           industry: this._jobIntention.industry,
-          custom_industry: this._jobIntention.customIndustry
+          custom_industry: this._jobIntention.customIndustry,
+          industries: this._jobIntention.industries
         };
         jobIntentionDetail = detail;
       }
@@ -1145,6 +1146,7 @@ export class DataManager {
 
   // 清除示例数据
   async clearSampleData(): Promise<void> {
+    // 清除示例职位（面试数据包含在职位中，会一起被清除）
     this._jobs = this._jobs.filter(j => !this.sampleCompanies.includes(j.companyName));
     await this.saveJobs();
   }

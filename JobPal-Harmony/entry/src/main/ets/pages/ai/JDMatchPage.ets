@@ -183,20 +183,20 @@ struct JDMatchPageEntry {
               .margin({ bottom: 16 })
 
             Stack() {
-              Progress({ value: this.matchResult.matchScore, total: 100, type: ProgressType.Ring })
+              Progress({ value: this.matchResult.score, total: 100, type: ProgressType.Ring })
                 .width(120)
                 .height(120)
                 .color(this.getScoreColor())
                 .backgroundColor('#F0F0F0')
                 .style({ strokeWidth: 12 })
 
-              Text(`${this.matchResult.matchScore}%`)
+              Text(`${this.matchResult.score}`)
                 .fontSize(32)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(this.getScoreColor())
             }
 
-            Text(this.getScoreDescription())
+            Text(this.getLevelText())
               .fontSize(16)
               .fontColor('#666666')
               .margin({ top: 16 })
@@ -207,26 +207,52 @@ struct JDMatchPageEntry {
           .borderRadius(16)
           .margin({ bottom: 16 })
 
-          // 优势
-          if (this.matchResult.strengths && this.matchResult.strengths.length > 0) {
+          // 总结
+          if (this.matchResult.summary) {
             Column() {
               Row({ space: 8 }) {
-                Text('💪')
+                Text('📝')
                   .fontSize(18)
-                Text('你的优势')
+                Text('匹配总结')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
               }
               .margin({ bottom: 12 })
 
-              ForEach(this.matchResult.strengths, (strength: string) => {
+              Text(this.matchResult.summary)
+                .fontSize(14)
+                .fontColor('#333333')
+                .lineHeight(22)
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 12 })
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          // 亮点
+          if (this.matchResult.highlights && this.matchResult.highlights.length > 0) {
+            Column() {
+              Row({ space: 8 }) {
+                Text('✨')
+                  .fontSize(18)
+                Text('你的亮点')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+              }
+              .margin({ bottom: 12 })
+
+              ForEach(this.matchResult.highlights, (highlight: string) => {
                 Row() {
                   Text('✅')
                     .fontSize(14)
                     .margin({ right: 8 })
 
-                  Text(strength)
+                  Text(highlight)
                     .fontSize(14)
                     .fontColor('#333333')
                     .layoutWeight(1)
@@ -243,8 +269,8 @@ struct JDMatchPageEntry {
             .alignItems(HorizontalAlign.Start)
           }
 
-          // 不足
-          if (this.matchResult.weaknesses && this.matchResult.weaknesses.length > 0) {
+          // 差距
+          if (this.matchResult.gaps && this.matchResult.gaps.length > 0) {
             Column() {
               Row({ space: 8 }) {
                 Text('⚠️')
@@ -256,13 +282,13 @@ struct JDMatchPageEntry {
               }
               .margin({ bottom: 12 })
 
-              ForEach(this.matchResult.weaknesses, (weakness: string) => {
+              ForEach(this.matchResult.gaps, (gap: string) => {
                 Row() {
                   Text('⚠️')
                     .fontSize(14)
                     .margin({ right: 8 })
 
-                  Text(weakness)
+                  Text(gap)
                     .fontSize(14)
                     .fontColor('#333333')
                     .layoutWeight(1)
@@ -279,20 +305,20 @@ struct JDMatchPageEntry {
             .alignItems(HorizontalAlign.Start)
           }
 
-          // 建议
-          if (this.matchResult.suggestions && this.matchResult.suggestions.length > 0) {
+          // 简历优化建议
+          if (this.matchResult.suggestionsForResume && this.matchResult.suggestionsForResume.length > 0) {
             Column() {
               Row({ space: 8 }) {
                 Text('💡')
                   .fontSize(18)
-                Text('优化建议')
+                Text('简历优化建议')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
               }
               .margin({ bottom: 12 })
 
-              ForEach(this.matchResult.suggestions, (suggestion: string, index: number) => {
+              ForEach(this.matchResult.suggestionsForResume, (suggestion: string, index: number) => {
                 Row() {
                   Text(`${index + 1}.`)
                     .fontSize(14)
@@ -307,6 +333,32 @@ struct JDMatchPageEntry {
                 .width('100%')
                 .margin({ bottom: 8 })
               })
+            }
+            .width('100%')
+            .padding(16)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 12 })
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          // 求职建议
+          if (this.matchResult.suggestionsForDecision) {
+            Column() {
+              Row({ space: 8 }) {
+                Text('🎯')
+                  .fontSize(18)
+                Text('求职建议')
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#000000')
+              }
+              .margin({ bottom: 12 })
+
+              Text(this.matchResult.suggestionsForDecision)
+                .fontSize(14)
+                .fontColor('#333333')
+                .lineHeight(22)
             }
             .width('100%')
             .padding(16)
@@ -343,16 +395,19 @@ struct JDMatchPageEntry {
 
   getScoreColor(): string {
     if (!this.matchResult) return '#999999';
-    if (this.matchResult.matchScore >= 80) return '#34C759';
-    if (this.matchResult.matchScore >= 60) return '#FF9500';
+    const level = this.matchResult.level.toLowerCase();
+    if (level === 'high') return '#34C759';
+    if (level === 'medium') return '#FF9500';
     return '#FF3B30';
   }
 
-  getScoreDescription(): string {
+  getLevelText(): string {
     if (!this.matchResult) return '';
-    if (this.matchResult.matchScore >= 80) return '非常匹配，可以投递';
-    if (this.matchResult.matchScore >= 60) return '基本匹配，建议优化后投递';
-    return '匹配度较低，建议重点准备';
+    const level = this.matchResult.level.toLowerCase();
+    if (level === 'high') return '匹配度高';
+    if (level === 'medium') return '匹配度一般';
+    if (level === 'low') return '匹配度较低';
+    return this.matchResult.level;
   }
 
   async analyze(): Promise<void> {
@@ -361,23 +416,33 @@ struct JDMatchPageEntry {
     this.isLoading = true;
 
     try {
-      // 这里需要获取简历文本内容
-      // 暂时使用模拟数据
-      const resumeText = `简历内容: ${this.selectedResume?.name}`;
+      // 获取简历文本内容（暂时使用简历名称，后续可以提取PDF内容）
+      const resumeText = `简历: ${this.selectedResume?.name}\n文件类型: ${this.selectedResume?.fileType}`;
 
-      this.matchResult = await aiService.matchJobWithResume(this.jdText, resumeText);
+      // 使用完整JD文本匹配模式
+      this.matchResult = await aiService.matchJobWithResume(
+        resumeText,
+        this.jdText,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'full',
+        'zh'
+      );
       this.showResult = true;
     } catch (error) {
       console.error('Match analysis error:', JSON.stringify(error));
-      // 使用模拟数据
-      this.matchResult = {
-        matchScore: 75,
-        strengths: ['相关工作经验丰富', '技术栈匹配度高', '有项目管理经验'],
-        weaknesses: ['缺少行业经验', '英语能力需提升'],
-        suggestions: ['突出项目经验中的相关成果', '补充行业相关知识', '准备英语自我介绍'],
-        analysis: '总体匹配度良好'
-      };
-      this.showResult = true;
+      // 显示错误提示
+      AlertDialog.show({
+        title: '分析失败',
+        message: '网络连接出现问题，请稍后重试',
+        confirm: {
+          value: '确定',
+          action: () => {}
+        }
+      });
     } finally {
       this.isLoading = false;
     }

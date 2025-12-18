@@ -67,8 +67,8 @@ struct MBTITestPageEntry {
 
             // 选项 - 等宽按钮
             Column({ space: 16 }) {
-              this.OptionButton('A', MBTIQuestions[this.currentIndex].optionA, true)
-              this.OptionButton('B', MBTIQuestions[this.currentIndex].optionB, false)
+              this.OptionButton('A', MBTIQuestions[this.currentIndex].optionA)
+              this.OptionButton('B', MBTIQuestions[this.currentIndex].optionB)
             }
             .width('100%')
           }
@@ -123,37 +123,38 @@ struct MBTITestPageEntry {
   }
 
   @Builder
-  OptionButton(option: string, text: string, isFirst: boolean) {
+  OptionButton(option: string, text: string) {
     Row() {
-      // 选项标识
-      Column() {
-        Text(option)
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.selectedOption === option ? '#FFFFFF' : '#007AFF')
-      }
-      .width(36)
-      .height(36)
-      .backgroundColor(this.selectedOption === option ? '#007AFF' : '#007AFF20')
-      .borderRadius(18)
-      .justifyContent(FlexAlign.Center)
-
       // 选项文本
       Text(text)
         .fontSize(16)
-        .fontColor(this.selectedOption === option ? '#007AFF' : '#333333')
-        .fontWeight(this.selectedOption === option ? FontWeight.Medium : FontWeight.Normal)
-        .margin({ left: 16 })
+        .fontColor(this.selectedOption === option ? '#FFFFFF' : '#333333')
+        .textAlign(TextAlign.Start)
         .layoutWeight(1)
         .maxLines(3)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      // 选中标识 - iOS风格圆形打勾图标
+      if (this.selectedOption === option) {
+        Row() {
+          Text('✓')
+            .fontSize(16)
+            .fontColor('#FFFFFF')
+            .fontWeight(FontWeight.Bold)
+        }
+        .width(22)
+        .height(22)
+        .backgroundColor('#FFFFFF33')
+        .borderRadius(11)
+        .justifyContent(FlexAlign.Center)
+      }
     }
     .width('100%')
-    .height(72)
-    .padding({ left: 16, right: 16 })
-    .backgroundColor(this.selectedOption === option ? '#007AFF10' : '#FFFFFF')
-    .border({ width: 2, color: this.selectedOption === option ? '#007AFF' : '#E5E5E5' })
-    .borderRadius(16)
+    .padding(16)
+    .backgroundColor(this.selectedOption === option ? '#FF8C42' : '#F5F5F5')
+    .borderRadius(12)
+    .border({ width: this.selectedOption === option ? 0 : 1, color: '#E5E5E5' })
+    .justifyContent(FlexAlign.SpaceBetween)
     .alignItems(VerticalAlign.Center)
     .onClick(() => {
       this.selectedOption = option;

@@ -59,9 +59,11 @@ struct AIChatPageEntry {
     this.userHasRepliedToGreeting = false;
   }
 
-  // 流式显示欢迎消息（逐字输出效果）
+  // 流式显示欢迎消息（逐字输出效果）- 支持随机变体
   streamWelcomeMessage(): void {
-    const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName);
+    // 随机选择欢迎消息变体（1-3）
+    const variation = Math.floor(Math.random() * 3) + 1;
+    const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName, variation);
     const welcomeMessage = new ChatMessage(
       ChatMessageRole.ASSISTANT,
       '',
@@ -75,6 +77,13 @@ struct AIChatPageEntry {
 
     const characters = fullContent.split('');
     let currentIndex = 0;
+    const charCount = characters.length;
+    
+    // 根据内容长度调整打字速度
+    let baseDelay = 35; // 基础延迟35ms
+    if (charCount > 100) {
+      baseDelay = 25; // 长内容加快速度
+    }
 
     // 使用定时器逐字输出
     this.welcomeTimerId = setInterval(() => {
@@ -83,10 +92,49 @@ struct AIChatPageEntry {
         if (msgIndex !== -1) {
           const updatedMsg = this.messages[msgIndex];
           updatedMsg.content += characters[currentIndex];
+          
           // 触发UI更新
           this.messages = [...this.messages.slice(0, msgIndex), updatedMsg, ...this.messages.slice(msgIndex + 1)];
         }
+        
+        // 标点符号后增加停顿
+        const char = characters[currentIndex];
+        let delay = baseDelay;
+        if ('，。！？,.!?;；'.includes(char)) {
+          delay = 100; // 标点后停顿100ms
+        } else if (char === '\n') {
+          delay = 150; // 换行后停顿150ms
+        }
+        
         currentIndex++;
+        
+        // 如果不是最后一个字符，设置下一次延迟
+        if (currentIndex < characters.length) {
+          clearInterval(this.welcomeTimerId);
+          this.welcomeTimerId = setTimeout(() => {
+            this.welcomeTimerId = setInterval(() => {
+              if (currentIndex < characters.length) {
+                const msgIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+                if (msgIndex !== -1) {
+                  const updatedMsg = this.messages[msgIndex];
+                  updatedMsg.content += characters[currentIndex];
+                  this.messages = [...this.messages.slice(0, msgIndex), updatedMsg, ...this.messages.slice(msgIndex + 1)];
+                }
+                currentIndex++;
+              } else {
+                // 完成
+                const msgIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+                if (msgIndex !== -1) {
+                  const updatedMsg = this.messages[msgIndex];
+                  updatedMsg.status = ChatMessageStatus.SENT;
+                  this.messages = [...this.messages.slice(0, msgIndex), updatedMsg, ...this.messages.slice(msgIndex + 1)];
+                }
+                clearInterval(this.welcomeTimerId);
+                this.welcomeTimerId = -1;
+              }
+            }, baseDelay) as number;
+          }, delay - baseDelay) as number;
+        }
       } else {
         // 完成后标记为已发送
         const msgIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
@@ -98,7 +146,7 @@ struct AIChatPageEntry {
         clearInterval(this.welcomeTimerId);
         this.welcomeTimerId = -1;
       }
-    }, 40) as number; // 40ms per character
+    }, baseDelay) as number;
   }
 
   // 加载聊天会话列表
@@ -158,6 +206,11 @@ struct AIChatPageEntry {
 
         // 消息列表
         List({ scroller: this.scroller }) {
+          // 顶部用户信息和AI介绍
+          ListItem() {
+            this.ChatHeaderView()
+          }
+
           ForEach(this.messages, (message: ChatMessage) => {
             ListItem() {
               this.MessageBubble(message)
@@ -184,15 +237,15 @@ struct AIChatPageEntry {
       .backgroundColor('#FFFFFF')
     }
     .hideTitleBar(true)
-    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet, {
+    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet(), {
       height: 500,
       showClose: true
     })
-    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet, {
+    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet(), {
       height: 300,
       showClose: true
     })
-    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet, {
+    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet(), {
       height: '70%',
       showClose: true
     })
@@ -248,8 +301,9 @@ struct AIChatPageEntry {
           {
             value: '切换人格',
             action: () => {
-              console.info('AIChatPage: menu - switch persona clicked');
-              this.showPersonaSelector = true;
+              console.info('AIChatPage: menu - switch persona clicked, current value: ' + this.showPersonaSelector);
+              this.showPersonaSelector = !this.showPersonaSelector;
+              console.info('AIChatPage: menu - switch persona clicked, new value: ' + this.showPersonaSelector);
             }
           },
           {
@@ -277,7 +331,7 @@ struct AIChatPageEntry {
       .height(44)
       .padding({ left: 16, right: 16 })
 
-      // 第二行：人格标签（可点击切换）
+      // 第二行：人格标签（可点击切换）- 左对齐
       Row({ space: 6 }) {
         Text(this.currentTheme.badgeIcon)
           .fontSize(12)
@@ -290,10 +344,13 @@ struct AIChatPageEntry {
           .fontSize(11)
           .fontColor('#C0C0C0')
       }
-      .padding({ left: 16, top: 4, bottom: 8 })
-      .alignSelf(ItemAlign.Start)
+      .padding({ left: 16, right: 16, top: 4, bottom: 8 })
+      .width('100%')
+      .justifyContent(FlexAlign.Start)
       .onClick(() => {
-        this.showPersonaSelector = true;
+        console.info('AIChatPage: persona switch button clicked, current value: ' + this.showPersonaSelector);
+        this.showPersonaSelector = !this.showPersonaSelector;
+        console.info('AIChatPage: persona switch button clicked, new value: ' + this.showPersonaSelector);
       })
     }
     .width('100%')
@@ -327,8 +384,11 @@ struct AIChatPageEntry {
     .borderRadius(12)
     .margin({ right: 8 })
     .onClick(() => {
+      console.info('AIChatPage: UsageBadge clicked, hasReachedLimit: ' + dataManager.hasReachedAILimit());
       if (dataManager.hasReachedAILimit()) {
-        this.showUpgradePrompt = true;
+        console.info('AIChatPage: showing upgrade prompt, current value: ' + this.showUpgradePrompt);
+        this.showUpgradePrompt = !this.showUpgradePrompt;
+        console.info('AIChatPage: showing upgrade prompt, new value: ' + this.showUpgradePrompt);
       }
     })
   }
@@ -366,8 +426,9 @@ struct AIChatPageEntry {
     .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .backgroundColor(dataManager.hasReachedAILimit() ? '#FFF8E1' : '#F5F5F7')
     .onClick(() => {
-      console.info('AIChatPage: UsageLimitBanner clicked, showing upgrade prompt');
-      this.showUpgradePrompt = true;
+      console.info('AIChatPage: UsageLimitBanner clicked, current value: ' + this.showUpgradePrompt);
+      this.showUpgradePrompt = !this.showUpgradePrompt;
+      console.info('AIChatPage: UsageLimitBanner clicked, new value: ' + this.showUpgradePrompt);
     })
   }
 
@@ -430,6 +491,29 @@ struct AIChatPageEntry {
     this.currentSessionId = this.generateSessionId();
     // 流式显示新的欢迎消息
     this.streamWelcomeMessage();
+  }
+
+  // 聊天页面顶部 - 显示用户头像（删除AI人格介绍气泡）
+  @Builder
+  ChatHeaderView() {
+    Column() {
+      // 用户头像
+      Column() {
+        // 使用用户名首字母作为头像
+        Text(dataManager.userName ? dataManager.userName.substring(0, 1).toUpperCase() : '我')
+          .fontSize(32)
+          .fontColor('#FFFFFF')
+          .fontWeight(FontWeight.Medium)
+      }
+      .width(80)
+      .height(80)
+      .backgroundColor(this.currentTheme.primaryColor)
+      .borderRadius(40)
+      .justifyContent(FlexAlign.Center)
+      .margin({ top: 20, bottom: 24 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
@@ -668,7 +752,8 @@ struct AIChatPageEntry {
 
     // 检查AI使用限制
     if (!this.isPro && dataManager.hasReachedAILimit()) {
-      this.showUpgradePrompt = true;
+      console.info('AIChatPage: sendMessage - AI limit reached, showing upgrade prompt');
+      this.showUpgradePrompt = !this.showUpgradePrompt;
       return;
     }
 

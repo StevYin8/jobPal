@@ -18,6 +18,7 @@ struct AnalyticsPageEntry {
   @State allInterviews: Interview[] = [];
   @State trendTab: number = 0; // 0: 申请, 1: 面试
   @State showInterviewStats: boolean = false;
+  @State showScoreInfo: boolean = false; // 显示评分规则说明
 
   aboutToAppear(): void {
     this.loadData();
@@ -37,20 +38,91 @@ struct AnalyticsPageEntry {
     this.allInterviews = dataManager.getAllInterviews();
   }
 
-  // 计算活跃度分数 (0-100)
+  // 计算活跃度分数 (0-100) - 与iOS保持一致
   getActivityScore(): number {
-    let score = 30; // 基础分
-    const stats = this.stats;
-    if (!stats) return score;
-
-    // 30天内投递 +10分/个 (最多+30)
-    score += Math.min(stats.total * 10, 30);
-    // 有面试 +20分
-    if (stats.interviewCount > 0) score += 20;
-    // 有录用 +30分
-    if (stats.offerCount > 0) score += 30;
-
-    return Math.min(score, 100);
+    let score = 0;
+    
+    // 统计所有职位（不限时间）- 与iOS保持一致
+    const totalJobs = this.jobs.length;
+    
+    // 新增投递 +10分/个 (最多计算5个)
+    // 统计所有已申请的职位（状态不是wishlist的）
+    const appliedJobs = this.jobs.filter(job => 
+      job.status !== JobStatus.WISHLIST
+    ).length;
+    score += Math.min(appliedJobs, 5) * 10;
+    
+    // 收到回复 +10分/个 (最多计算3个)
+    // 有面试记录的职位
+    const repliedJobs = this.jobs.filter(job => 
+      job.interviews && job.interviews.length > 0
+    ).length;
+    score += Math.min(repliedJobs, 3) * 10;
+    
+    // 完成面试 +20分/次 (最多计算3次)
+    const completedInterviews = this.allInterviews.filter(i => 
+      i.status === 'completed'
+    ).length;
+    score += Math.min(completedInterviews, 3) * 20;
+    
+    // 成功录用 +30分/个
+    const offers = this.jobs.filter(job => 
+      job.status === JobStatus.OFFER
+    ).length;
+    score += offers * 30;
+    
+    // 连续新增记录 +5分（如果有3个以上的职位）
+    if (totalJobs >= 3) {
+      score += 5;
+    }
+    
+    // 无操作一周 -10分
+    // 检查最近7天是否有新增职位或面试
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    
+    const hasRecentJob = this.jobs.some(job => {
+      const checkDate = job.createdAt;
+      return checkDate && checkDate >= sevenDaysAgo;
+    });
+    
+    const hasRecentInterview = this.allInterviews.some(i => 
+      i.date >= sevenDaysAgo
+    );
+    
+    if (!hasRecentJob && !hasRecentInterview && totalJobs > 0) {
+      score -= 10;
+    }
+    
+    // 确保分数在0-100之间
+    return Math.max(0, Math.min(score, 100));
+  }
+  
+  // 检查是否有连续新增记录（连续3天或以上有投递）
+  hasConsecutiveApplies(): boolean {
+    const now = new Date();
+    let consecutiveDays = 0;
+    let maxConsecutive = 0;
+    
+    for (let i = 0; i < 30; i++) {
+      const checkDate = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      const dayStart = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+      const dayEnd = new Date(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate() + 1);
+      
+      const hasActivity = this.jobs.some(job => {
+        const appDate = job.applicationDate || job.createdAt;
+        return appDate && appDate >= dayStart && appDate < dayEnd;
+      });
+      
+      if (hasActivity) {
+        consecutiveDays++;
+        maxConsecutive = Math.max(maxConsecutive, consecutiveDays);
+      } else {
+        consecutiveDays = 0;
+      }
+    }
+    
+    return maxConsecutive >= 3;
   }
 
   // 获取分数颜色
@@ -273,9 +345,19 @@ struct AnalyticsPageEntry {
             .fontWeight(FontWeight.Bold)
             .fontColor('#000000')
 
-          Text('ⓘ')
-            .fontSize(14)
-            .fontColor('#999999')
+          // 评分规则按钮
+          Row() {
+            Image($r('sys.symbol.info_circle'))
+              .width(16)
+              .height(16)
+              .fillColor('#8E8E93')
+          }
+          .width(24)
+          .height(24)
+          .justifyContent(FlexAlign.Center)
+          .onClick(() => {
+            this.showScoreInfo = true;
+          })
         }
 
         Text(this.getScoreDescription())
@@ -292,6 +374,11 @@ struct AnalyticsPageEntry {
     .backgroundColor('#FFFFFF')
     .borderRadius(16)
     .margin({ bottom: 12 })
+    .bindSheet($$this.showScoreInfo, this.ScoreInfoSheet(), {
+      height: '80%',
+      showClose: false,
+      dragBar: true
+    })
   }
 
   // 模块2：过去7天统计
@@ -669,28 +756,30 @@ struct AnalyticsPageEntry {
       .width('100%')
       .margin({ bottom: 16 })
 
-      // 趋势显示（用圆点表示有数据的日期）
-      Row() {
+      // 趋势图 - 使用柱状图显示数据变化
+      Row({ space: 4 }) {
         ForEach(this.getWeekDays(), (day: string, index: number) => {
           Column() {
-            // 圆点 - 有数据时显示
-            Circle()
-              .width(12)
-              .height(12)
-              .fill(this.hasDayData(index) ? (this.trendTab === 0 ? '#FF9500' : '#007AFF') : '#E0E0E0')
-
+            // 柱状图
+            Column()
+              .width(8)
+              .height(this.getDayHeight(index))
+              .backgroundColor(this.hasDayData(index) ? (this.trendTab === 0 ? '#FF9500' : '#007AFF') : '#E0E0E0')
+              .borderRadius(4)
+            
             Text(day)
               .fontSize(10)
               .fontColor('#999999')
               .margin({ top: 8 })
           }
           .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .height(60)
+          .justifyContent(FlexAlign.End)
+          .height(120)
         })
       }
       .width('100%')
-      .height(60)
+      .height(120)
+      .alignItems(VerticalAlign.Bottom)
 
       // 统计摘要
       Row({ space: 16 }) {
@@ -709,7 +798,7 @@ struct AnalyticsPageEntry {
           Text('日均')
             .fontSize(12)
             .fontColor('#666666')
-          Text(((this.trendTab === 0 ? this.getWeeklyApplied() : this.getWeeklyInterviews()) / 7).toFixed(0))
+          Text(((this.trendTab === 0 ? this.getWeeklyApplied() : this.getWeeklyInterviews()) / 7).toFixed(1))
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor('#666666')
@@ -771,11 +860,14 @@ struct AnalyticsPageEntry {
     const maxCount = Math.max(...weeklyData, 1);
     const count = weeklyData[index] || 0;
 
-    const minHeight = 8;
-    const maxHeight = 80;
+    const minHeight = 12;
+    const maxHeight = 100;
 
     if (count === 0) return minHeight;
-    return minHeight + (count / maxCount) * (maxHeight - minHeight);
+    
+    // 确保即使是1个数据也能看到明显的高度
+    const ratio = count / maxCount;
+    return minHeight + ratio * (maxHeight - minHeight);
   }
 
   // 获取某天是否有数据（用于显示圆点）
@@ -941,5 +1033,154 @@ struct AnalyticsPageEntry {
     if (days < 7) return `${days}天前`;
 
     return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+
+  // 评分规则说明 Sheet - 与iOS保持一致
+  @Builder
+  ScoreInfoSheet() {
+    Column() {
+      // 标题栏
+      Row() {
+        Text('评分规则')
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#000000')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+
+        Button('关闭')
+          .fontSize(16)
+          .fontColor('#007AFF')
+          .backgroundColor(Color.Transparent)
+          .onClick(() => {
+            this.showScoreInfo = false;
+          })
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+
+      Scroll() {
+        Column() {
+          // 标题说明
+          Text('求职活跃度评分基于您过去 30 天的求职行为计算，满分 100 分。')
+            .fontSize(15)
+            .fontColor('#666666')
+            .lineHeight(22)
+            .margin({ bottom: 20 })
+
+          // 加分项
+          Column() {
+            Row({ space: 8 }) {
+              Text('➕')
+                .fontSize(16)
+                .fontColor('#34C759')
+              Text('加分项')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreRuleRow('新增投递', '+10')
+            this.ScoreRuleRow('收到回复', '+10')
+            this.ScoreRuleRow('完成一次面试', '+20')
+            this.ScoreRuleRow('成功录用', '+30')
+            this.ScoreRuleRow('连续投递（3天以上）', '+5')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(52, 199, 89, 0.1)')
+          .borderRadius(12)
+          .margin({ bottom: 16 })
+
+          // 减分项
+          Column() {
+            Row({ space: 8 }) {
+              Text('➖')
+                .fontSize(16)
+                .fontColor('#FF3B30')
+              Text('减分项')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreRuleRow('一周无操作', '-10')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(255, 59, 48, 0.1)')
+          .borderRadius(12)
+          .margin({ bottom: 16 })
+
+          // 评分等级
+          Column() {
+            Row({ space: 8 }) {
+              Text('📊')
+                .fontSize(16)
+              Text('评分等级')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreLevelRow('90+', '表现优秀！求职势头很好！', '#34C759')
+            this.ScoreLevelRow('70-89', '继续保持，你已经很努力了！', '#34C759')
+            this.ScoreLevelRow('40-69', '可以稍微加大投递量试试～', '#FF9500')
+            this.ScoreLevelRow('<40', '建议尝试新策略，提高活跃度！', '#FF3B30')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(0, 122, 255, 0.1)')
+          .borderRadius(12)
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, bottom: 40 })
+      }
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#F7F7F7')
+  }
+
+  @Builder
+  ScoreRuleRow(action: string, points: string) {
+    Row() {
+      Text(action)
+        .fontSize(14)
+        .fontColor('#000000')
+        .layoutWeight(1)
+
+      Text(points)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(points.startsWith('+') ? '#34C759' : '#FF3B30')
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
+  }
+
+  @Builder
+  ScoreLevelRow(range: string, desc: string, color: string) {
+    Row() {
+      Text(range)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(color)
+        .width(60)
+
+      Text(desc)
+        .fontSize(14)
+        .fontColor('#000000')
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
   }
 }

@@ -132,36 +132,41 @@ struct OnboardingPageEntry {
       Blank()
         .layoutWeight(1)
 
-      // 按钮
-      Button(this.currentStep === this.steps.length - 1 ? '开始使用' : '继续')
-        .width('calc(100% - 48vp)')
-        .height(54)
-        .fontSize(17)
-        .fontWeight(FontWeight.Medium)
-        .fontColor('#FFFFFF')
-        .backgroundColor('#007AFF')
-        .borderRadius(14)
-        .margin({ bottom: 16 })
-        .onClick(() => {
-          this.nextStep();
-        })
-
-      // 上一步按钮
-      if (this.currentStep > 0) {
-        Button('上一步')
+      // 按钮区域 - 固定高度确保位置一致
+      Column() {
+        // 主按钮
+        Button(this.currentStep === this.steps.length - 1 ? '开始使用' : '继续')
           .width('calc(100% - 48vp)')
-          .height(44)
-          .fontSize(15)
-          .fontColor('#666666')
-          .backgroundColor(Color.Transparent)
-          .margin({ bottom: 30 })
+          .height(54)
+          .fontSize(17)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#007AFF')
+          .borderRadius(14)
           .onClick(() => {
-            this.previousStep();
+            this.nextStep();
           })
-      } else {
-        Blank()
-          .height(74)
+
+        // 上一步按钮（占位保持高度一致）
+        if (this.currentStep > 0) {
+          Button('上一步')
+            .width('calc(100% - 48vp)')
+            .height(44)
+            .fontSize(15)
+            .fontColor('#666666')
+            .backgroundColor(Color.Transparent)
+            .margin({ top: 12 })
+            .onClick(() => {
+              this.previousStep();
+            })
+        } else {
+          // 占位空白，保持按钮位置一致
+          Blank()
+            .height(56)
+        }
       }
+      .width('100%')
+      .padding({ bottom: 30 })
     }
     .width('100%')
     .height('100%')

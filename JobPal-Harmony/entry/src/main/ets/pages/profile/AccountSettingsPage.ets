@@ -6,6 +6,7 @@ import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { http } from '@kit.NetworkKit';
 import { dataManager } from '../../services/DataManager';
+import { JobType, JobIntention, SalaryRange } from '../../models/JobIntention';
 
 @Entry
 @Component
@@ -173,8 +174,30 @@ struct AccountSettingsPageEntry {
         }
         if (result.phone) this.phone = result.phone;
 
-        // 登录后从后端拉取完整资料（包含求职意向详情），保证与“我的”页显示一致
-        await dataManager.loadUserProfileFromServer(true);
+        // 解析登录返回的求职意向详情并写入dataManager
+        if (result.job_intention_detail) {
+          const detail = result.job_intention_detail as Record<string, Object>;
+          const intention = dataManager.jobIntention ?? new JobIntention();
+          if (detail.job_type) {
+            intention.jobType = detail.job_type as JobType;
+          }
+          if (detail.work_cities) {
+            intention.workCities = (detail.work_cities as string[]).slice();
+          }
+          if (detail.position !== undefined && detail.position !== null) {
+            intention.position = detail.position as string;
+          }
+          intention.salaryRange = new SalaryRange((detail.salary_min as number) ?? 0, (detail.salary_max as number) ?? 0);
+          intention.customSalary = (detail.custom_salary as string) ?? '';
+          intention.industry = (detail.industry as string) ?? '';
+          intention.customIndustry = (detail.custom_industry as string) ?? '';
+          if (detail.industries) {
+            intention.industries = (detail.industries as string[]).slice();
+          }
+          intention.updatedAt = new Date();
+          await dataManager.setJobIntention(intention);
+        }
+
         await this.loadUserData();
 
         if (this.authPrefs) {
@@ -425,9 +448,42 @@ struct AccountSettingsPageEntry {
         .fontColor('#000000')
         .width(80)
 
-      Text(this.getFieldDisplayValue(field))
+      // 直接在这里计算显示值，而不是通过方法调用
+      Text((() => {
+        let value = '';
+        switch (field) {
+          case 'userName':
+            value = this.userName || '未设置';
+            break;
+          case 'phone':
+            value = this.phone || '未设置';
+            break;
+          case 'email':
+            value = this.email || '未设置';
+            break;
+          default:
+            value = '未设置';
+        }
+        return value;
+      })())
         .fontSize(16)
-        .fontColor(this.getFieldDisplayValue(field) === '未设置' ? '#999999' : '#333333')
+        .fontColor((() => {
+          let value = '';
+          switch (field) {
+            case 'userName':
+              value = this.userName || '未设置';
+              break;
+            case 'phone':
+              value = this.phone || '未设置';
+              break;
+            case 'email':
+              value = this.email || '未设置';
+              break;
+            default:
+              value = '未设置';
+          }
+          return value === '未设置' ? '#999999' : '#333333';
+        })())
         .layoutWeight(1)
         .textAlign(TextAlign.End)
         .maxLines(1)
@@ -443,7 +499,20 @@ struct AccountSettingsPageEntry {
     .height(52)
     .padding({ left: 16, right: 16 })
     .onClick(() => {
-      const value = this.getFieldDisplayValue(field);
+      let value = '';
+      switch (field) {
+        case 'userName':
+          value = this.userName || '未设置';
+          break;
+        case 'phone':
+          value = this.phone || '未设置';
+          break;
+        case 'email':
+          value = this.email || '未设置';
+          break;
+        default:
+          value = '未设置';
+      }
       router.pushUrl({
         url: 'pages/profile/EditFieldPage',
         params: {
@@ -455,19 +524,6 @@ struct AccountSettingsPageEntry {
     })
   }
 
-  getFieldDisplayValue(field: string): string {
-    switch (field) {
-      case 'userName':
-        return this.userName || '未设置';
-      case 'phone':
-        return this.phone || '未设置';
-      case 'email':
-        return this.email || '未设置';
-      default:
-        return '未设置';
-    }
-  }
-
   @Builder
   JobIntentionRow() {
     Row() {
@@ -476,6 +532,7 @@ struct AccountSettingsPageEntry {
         .fontColor('#000000')
         .width(80)
 
+      // 直接计算显示值，确保响应式更新
       Text(this.getJobIntentionSummary())
         .fontSize(16)
         .fontColor(this.getJobIntentionSummary() === '未设置' ? '#999999' : '#333333')
@@ -500,18 +557,43 @@ struct AccountSettingsPageEntry {
 
   getJobIntentionSummary(): string {
     const intention = dataManager.jobIntention;
-    if (!intention || (!intention.position && intention.workCities.length === 0)) {
-      return '未设置';
-    }
     const parts: string[] = [];
-    if (intention.position) parts.push(intention.position);
-    if (intention.workCities.length > 0) {
-      parts.push(intention.workCities.length <= 2 ? intention.workCities.join('、') : intention.workCities[0] + '等');
-    }
-    if (intention.customSalary) {
-      parts.push(intention.customSalary);
-    } else if (intention.salaryRange.min > 0 || intention.salaryRange.max > 0) {
-      parts.push(intention.getSalaryText());
+
+    if (intention) {
+      // 求职类型（非全职时显示）
+      if (intention.jobType && intention.jobType !== JobType.FULL_TIME) {
+        parts.push(intention.getJobTypeText());
+      }
+      
+      // 期望职位
+      if (intention.position) {
+        parts.push(intention.position);
+      }
+      
+      // 工作城市
+      if (intention.workCities.length > 0) {
+        parts.push(intention.workCities.length <= 2 ? intention.workCities.join('、') : intention.workCities[0] + '等');
+      }
+      
+      // 薪资要求
+      if (intention.customSalary) {
+        parts.push(intention.customSalary);
+      } else if (intention.salaryRange.min > 0 || intention.salaryRange.max > 0) {
+        parts.push(intention.getSalaryText());
+      }
+
+      // 期望行业（优先显示自定义行业，然后是industries数组，最后是单个industry）
+      if (intention.customIndustry) {
+        parts.push(intention.customIndustry);
+      } else if (intention.industries && intention.industries.length > 0) {
+        // 过滤掉"不限"
+        const validIndustries = intention.industries.filter(ind => ind !== '不限');
+        if (validIndustries.length > 0) {
+          parts.push(validIndustries.length <= 2 ? validIndustries.join('、') : validIndustries[0] + '等');
+        }
+      } else if (intention.industry && intention.industry !== '不限') {
+        parts.push(intention.industry);
+      }
     }
     return parts.join(' · ') || '未设置';
   }
@@ -524,6 +606,19 @@ interface LoginResult {
   anonymous_id: string;
   phone: string;
   nickname: string | null;
+  job_intention?: string | null;
+  job_intention_detail?: JobIntentionDetailResponse | null;
   is_pro: boolean;
   token: string;
+}
+
+interface JobIntentionDetailResponse {
+  job_type?: string;
+  work_cities?: string[];
+  position?: string;
+  salary_min?: number;
+  salary_max?: number;
+  custom_salary?: string;
+  industry?: string;
+  custom_industry?: string;
 }

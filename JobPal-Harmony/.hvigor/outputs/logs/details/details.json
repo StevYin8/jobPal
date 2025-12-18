@@ -3,33 +3,39 @@
     "MODULES": [
       {
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
-        "API_TYPE": "stageMode"
+        "API_TYPE": "stageMode",
+        "INCREMENTAL_TASKS": {
+          "COMPILE_ARKTS": true
+        }
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "debug",
-    "USE_NORMALIZED_OHMURL": true
+    "BUILD_MODE": "debug"
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
-    "IS_DAEMON": true,
+    "IS_DAEMON": false,
     "IS_PARALLEL": true,
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 206083,
-        "ConfigureCmake": 82166,
-        "PreCheckSyscap": 80542,
-        "ProcessIntegratedHsp": 155458,
-        "BuildNativeWithCmake": 89459,
-        "SyscapTransform": 386417,
-        "ProcessStartupConfig": 603458,
-        "BuildNativeWithNinja": 165875,
-        "BuildJS": 647084,
-        "ProcessCompiledResources": 244542,
-        "PackingCheck": 1334042,
-        "CollectDebugSymbol": 204625,
-        "assembleHap": 143625
+        "CreateModuleInfo": 414917,
+        "ConfigureCmake": 137000,
+        "PreCheckSyscap": 318834,
+        "ProcessIntegratedHsp": 335417,
+        "BuildNativeWithCmake": 126459,
+        "SyscapTransform": 8847167,
+        "ProcessStartupConfig": 732791,
+        "BuildNativeWithNinja": 363458,
+        "GenerateLoaderJson": 5985333,
+        "BuildJS": 1024292,
+        "CompileArkTS": 5576825542,
+        "ProcessCompiledResources": 361000,
+        "PackageHap": 81199500,
+        "PackingCheck": 3711916,
+        "SignHap": 1228708833,
+        "CollectDebugSymbol": 433125,
+        "assembleHap": 91041
       }
     },
     "APIS": [
@@ -40,6 +46,8 @@
       "getAllNodes",
       "getRootNode",
       "getNodeName",
+      "getStartParams",
+      "buildFinished",
       "getNodePath",
       "subNodes",
       "getExtraOption",
@@ -53,7 +61,7 @@
       "getCommandEntryTask"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 162638583,
-    "BUILD_ID": "202512171646145630"
+    "BUILD_ID": "202512181442272930",
+    "TOTAL_TIME": 8114488583
   }
 }

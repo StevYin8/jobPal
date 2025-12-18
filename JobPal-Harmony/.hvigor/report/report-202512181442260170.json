@@ -1,0 +1,4934 @@
+{
+  "version": "2.0",
+  "ppid": 75682,
+  "events": [
+    {
+      "head": {
+        "id": "81cb3dea-46a7-48dd-84c2-eaed1b7590e1",
+        "name": "env: nodejsVersion=v18.20.1",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674457806500
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4730c892-439b-4c88-a948-320bebe0b361",
+        "name": "env: hvigor-config.json5 content = {\n  modelVersion: '6.0.1',\n  dependencies: { '@ohos/hvigor': '6.21.1' },\n  execution: { daemon: true, incremental: true, parallel: true, typeCheck: false },\n  logging: { level: 'info' },\n  debugging: { stacktrace: true }\n}",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674458727333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "0b2ece9d-b95f-476f-8374-3bfa850233d2",
+        "name": "env: daemon=false",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674459751916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "07209880-8e54-4278-b6b4-8af90143db04",
+        "name": "no-daemon, use the parent process.execArgv --max-old-space-size=8192,--max-semi-space-size=16,--expose-gc,--enable-source-maps",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674459804750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "name": "init",
+        "description": "Initialize and build task graph.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674681140833,
+        "endTime": 105675858142916
+      },
+      "additional": {
+        "children": [
+          "ce999d4c-b6ac-487f-a8d9-794784238818",
+          "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+          "e065299c-63e6-4eb0-8dff-a550c6461531",
+          "c8fe5076-b40c-4d6a-9c58-15dda21e59a9",
+          "0d0c061f-94d8-4ea6-b46d-2cda18abf6cf",
+          "c5a8cfe2-b79e-45c4-affb-734065811d1e",
+          "5d209abb-a571-4e02-a75c-a695c6646597"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "Init",
+        "taskRunReasons": [],
+        "logId": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "ce999d4c-b6ac-487f-a8d9-794784238818",
+        "name": "create hvigor project model",
+        "description": "Initialize hvigor project model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674681144416,
+        "endTime": 105674689343166
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "146980c3-57b4-461f-8337-8b45272ab9ca"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "name": "configure hvigor plugin",
+        "description": "Configure hvigor plugin.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689359333,
+        "endTime": 105675857281208
+      },
+      "additional": {
+        "children": [
+          "f732e5da-61ed-4b72-a1de-81ff137824e3",
+          "8ee1dfa7-6f4a-4b49-a822-f735333afee0",
+          "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+          "52ee5e7e-1917-4b15-8a5a-8cabd42ef3dd",
+          "1593450f-2fb0-493f-a9fb-3e56b33ab9bd",
+          "cec99b8b-8210-48cc-beda-9ed994e995bc",
+          "72d3d78d-61bc-413a-b0d4-dca65b34927f",
+          "09d33f6f-dc03-47c3-88d7-948686152a23",
+          "aab45152-6466-4b01-a97f-bca3fa78312d"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "e065299c-63e6-4eb0-8dff-a550c6461531",
+        "name": "build task graph",
+        "description": "Build task graph.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675857297625,
+        "endTime": 105675858132041
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "b6354bdf-4a52-4357-8e46-d7ad99149010"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "c8fe5076-b40c-4d6a-9c58-15dda21e59a9",
+        "name": "init task execution option",
+        "description": "Init task execution option.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858134291,
+        "endTime": 105675858139541
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "add1eaec-70a8-4aad-ae60-31510571bf6b"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "0d0c061f-94d8-4ea6-b46d-2cda18abf6cf",
+        "name": "\"configEvaluated\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674683013000,
+        "endTime": 105674683163000
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "f125e908-27c6-4477-bb55-a77da5ace826"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "f125e908-27c6-4477-bb55-a77da5ace826",
+        "name": "\"configEvaluated\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674683013000,
+        "endTime": 105674683163000
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "0d0c061f-94d8-4ea6-b46d-2cda18abf6cf",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "c5a8cfe2-b79e-45c4-affb-734065811d1e",
+        "name": "\"nodesInitialized\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674684232208,
+        "endTime": 105674684492333
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "a09480bf-655e-4634-a0ec-442244cc2d7b"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "a09480bf-655e-4634-a0ec-442244cc2d7b",
+        "name": "\"nodesInitialized\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674684232208,
+        "endTime": 105674684492333
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "c5a8cfe2-b79e-45c4-affb-734065811d1e",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "c413b75b-66d7-448d-bbf1-e7b3cbd02590",
+        "name": "Hvigor init with startParameters:{\n  hvigorfileTypeCheck: false,\n  parallelExecution: true,\n  incrementalExecution: true,\n  printStackTrace: true,\n  daemon: false,\n  analyze: 0,\n  logLevel: Level { level: 20000, levelStr: 'INFO', colour: 'green' },\n  optimizationStrategy: 'memory',\n  hotCompile: undefined,\n  hotReloadBuild: undefined\n}",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674684720541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "5f086c26-d86b-4206-b3ca-1c9ec5746d83",
+        "name": "Cache service initialization finished in 5 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689213583
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "146980c3-57b4-461f-8337-8b45272ab9ca",
+        "name": "create hvigor project model",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674681144416,
+        "endTime": 105674689343166
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "ce999d4c-b6ac-487f-a8d9-794784238818",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "f732e5da-61ed-4b72-a1de-81ff137824e3",
+        "name": "init configuration",
+        "description": "Initialize configuration.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689573791,
+        "endTime": 105674689592250
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "b0c59aa4-581d-49a1-b3ac-4fcda7dfeaab"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "8ee1dfa7-6f4a-4b49-a822-f735333afee0",
+        "name": "configure project task",
+        "description": "Configure project task.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689611958,
+        "endTime": 105674690177541
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "df9722ea-2581-4d04-b8ee-42d5ca443248"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+        "name": "eval project",
+        "description": "Evaluate project.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690290541,
+        "endTime": 105675828656625
+      },
+      "additional": {
+        "children": [
+          "1b661390-a204-43f8-a24c-6729b0a425f0",
+          "2485598e-0dde-4f76-88b9-14d7890afcd1",
+          "f16af93c-d5c3-4158-9e9e-26391a492d18"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "5b51cf04-9321-4a3c-8f99-e29df8274823"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "52ee5e7e-1917-4b15-8a5a-8cabd42ef3dd",
+        "name": "eval modules",
+        "description": "Evaluate modules.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828815458,
+        "endTime": 105675848233833
+      },
+      "additional": {
+        "children": [
+          "d40725e9-9edf-49c5-8e3b-53bf72d473b6"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "6de39a2c-f73b-4c25-ae06-b770c6c8bf30"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "1593450f-2fb0-493f-a9fb-3e56b33ab9bd",
+        "name": "add config dependencies",
+        "description": "Add configuration dependencies.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848256666,
+        "endTime": 105675848257375
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "349b9b49-6221-4293-9666-df407fa4fc4f"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "cec99b8b-8210-48cc-beda-9ed994e995bc",
+        "name": "ohpm install",
+        "description": "Ohpm install event.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848617208,
+        "endTime": 105675850771750
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "a7789181-a7e5-4322-b8a7-25d76b1c2b24"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "72d3d78d-61bc-413a-b0d4-dca65b34927f",
+        "name": "eval hook",
+        "description": "EvaluateEvent hook.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675850779333,
+        "endTime": 105675857197666
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "8ad3f812-d4ad-4767-be62-b97e5f7bf68c"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "09d33f6f-dc03-47c3-88d7-948686152a23",
+        "name": "fin configuration",
+        "description": "Finish configuration.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675857214541,
+        "endTime": 105675857276250
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "abb394df-8391-4ed7-9480-48963d417356"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "b0c59aa4-581d-49a1-b3ac-4fcda7dfeaab",
+        "name": "init configuration",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689573791,
+        "endTime": 105674689592250
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "f732e5da-61ed-4b72-a1de-81ff137824e3",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "df9722ea-2581-4d04-b8ee-42d5ca443248",
+        "name": "configure project task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689611958,
+        "endTime": 105674690177541
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "8ee1dfa7-6f4a-4b49-a822-f735333afee0",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "1b661390-a204-43f8-a24c-6729b0a425f0",
+        "name": "\"beforeNodeEvaluate\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690388916,
+        "endTime": 105674690494208
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+        "logId": "539e1f27-2c7f-426a-a26e-0ac0e7d70351"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "539e1f27-2c7f-426a-a26e-0ac0e7d70351",
+        "name": "\"beforeNodeEvaluate\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690388916,
+        "endTime": 105674690494208
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "1b661390-a204-43f8-a24c-6729b0a425f0",
+        "parent": "5b51cf04-9321-4a3c-8f99-e29df8274823"
+      }
+    },
+    {
+      "head": {
+        "id": "2485598e-0dde-4f76-88b9-14d7890afcd1",
+        "name": "eval hvigorfile",
+        "description": "Evaluate hvigorfile.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690931750,
+        "endTime": 105675828507500
+      },
+      "additional": {
+        "children": [
+          "45f473bf-4a15-4261-aef2-34a030471082",
+          "9be06b96-924a-40c1-843c-4aa7bc4b1609"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+        "logId": "e2f7d8be-5356-48a9-9831-3ed8e5a12d75"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "45f473bf-4a15-4261-aef2-34a030471082",
+        "name": "require hvigorfile",
+        "description": "Require hvigorfile.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690932083,
+        "endTime": 105675632894083
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "2485598e-0dde-4f76-88b9-14d7890afcd1",
+        "logId": "c01b3ba0-533a-4c45-82cb-3eea0dcc6f80"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "9be06b96-924a-40c1-843c-4aa7bc4b1609",
+        "name": "bind plugins",
+        "description": "Bind plugins.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675632911458,
+        "endTime": 105675828498041
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "2485598e-0dde-4f76-88b9-14d7890afcd1",
+        "logId": "c0bb8a8e-ae10-41f6-a8d8-497495eec6f4"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "1a3caf77-fbd3-4e1e-bdb5-8a5931861daf",
+        "name": "hvigorfile, resolving /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690935958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "41b30f5e-6c30-43ad-a33b-02a742a29928",
+        "name": "hvigorfile, require result:  { default: { system: [Function: appTasks], plugins: [] } }",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675632666083
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "c01b3ba0-533a-4c45-82cb-3eea0dcc6f80",
+        "name": "require hvigorfile",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690932083,
+        "endTime": 105675632894083
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "45f473bf-4a15-4261-aef2-34a030471082",
+        "parent": "e2f7d8be-5356-48a9-9831-3ed8e5a12d75"
+      }
+    },
+    {
+      "head": {
+        "id": "a31bdc51-4ed2-457f-bec8-f7a1c624ef35",
+        "name": "hvigorfile, binding system plugins [Function: appTasks]",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675632970083
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "00c74dea-2f3e-4b36-9e75-5ac2b00b9a47",
+        "name": "Start initialize project's product build option map with build mode debug.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675798240541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "527e7b43-d592-4bfe-a541-58bdf12541c5",
+        "name": "Picking option from product 'default' with build mode 'debug'.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675798354166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "31ac0a20-7fc6-435b-ab24-b3f2ab1b4cb5",
+        "name": "Product 'default' build option initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675798602791
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8bbc1b16-ded5-4138-acd2-49bf6e9c8be7",
+        "name": "End initialize project's product build option map with build mode 'debug'.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675798632416
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "28b14003-d96d-4720-aebb-6330e24e2787",
+        "name": "Obtain build option for product 'default'in this build.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675799993750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7a800dc7-71e1-4f8f-9c82-17f62f1d4e4d",
+        "name": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/build/cache/default/remote_hsp/remoteHspCache.json not exists.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675800712750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4bf642a1-697b-47ac-afa5-6f9f04a98a02",
+        "name": "harmonyOS sdk scan",
+        "description": "HarmonyOS sdk scan",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675801645250,
+        "endTime": 105675803001375
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "Other",
+        "taskRunReasons": []
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "47ae0ee5-90f2-4f06-a0a8-bf4a5c2a95e2",
+        "name": "Local scan or download HarmonyOS sdk components toolchains,ets,js,native,previewer",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675801653666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4f4e27b4-45b0-487d-8cfd-f65c39dba9fb",
+        "name": "hmscore sdk scan",
+        "description": "Hmscore sdk scan",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675803117208,
+        "endTime": 105675803387500
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "Other",
+        "taskRunReasons": []
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "a08901e5-3e8a-40b7-b1e5-dfb0707ff93f",
+        "name": "Local scan or download hmscore sdk components toolchains,ets,native",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675803127916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4e466449-6084-4b6c-ad83-b8adc3439b8c",
+        "name": "Start recording SDK configuration permission data.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675804448458
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "f70c4dd8-c8ec-4972-a234-bbd68d851094",
+        "name": "Sdk init in 25 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675825285333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "e1d6a9d7-59a2-4133-8907-93256ac57fcb",
+        "name": "sdkVersion",
+        "description": "6.0.1.112",
+        "type": "mark"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675825410333
+      },
+      "additional": {
+        "time": {
+          "year": 2025,
+          "month": 12,
+          "day": 18,
+          "hour": 14,
+          "minute": 42,
+          "second": 27
+        },
+        "markType": "other"
+      }
+    },
+    {
+      "head": {
+        "id": "c415cba7-e665-42f0-9139-62bc66dc604e",
+        "name": "caseSensitiveCheckOn",
+        "description": "caseSensitiveCheck check is on",
+        "type": "mark"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675825454875
+      },
+      "additional": {
+        "time": {
+          "year": 2025,
+          "month": 12,
+          "day": 18,
+          "hour": 14,
+          "minute": 42,
+          "second": 27
+        },
+        "markType": "other"
+      }
+    },
+    {
+      "head": {
+        "id": "6e9bc09b-b3b6-46ea-bfd6-2a04ee3a4125",
+        "name": "Project task initialization takes 3 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828371625
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "21dde632-66d8-4083-8fb0-642db2029cb1",
+        "name": "hvigorfile, binding custom plugins []",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828462750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "ac31f279-e5ca-424f-a1e6-8583d8adffc2",
+        "name": "hvigorfile, no custom plugins were found in /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828479041
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "31f6fd1e-ce2c-4642-8162-01f7186e3a45",
+        "name": "hvigorfile, resolve finished /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828488875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "c0bb8a8e-ae10-41f6-a8d8-497495eec6f4",
+        "name": "bind plugins",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675632911458,
+        "endTime": 105675828498041
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "9be06b96-924a-40c1-843c-4aa7bc4b1609",
+        "parent": "e2f7d8be-5356-48a9-9831-3ed8e5a12d75"
+      }
+    },
+    {
+      "head": {
+        "id": "e2f7d8be-5356-48a9-9831-3ed8e5a12d75",
+        "name": "eval hvigorfile",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690931750,
+        "endTime": 105675828507500
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "c01b3ba0-533a-4c45-82cb-3eea0dcc6f80",
+          "c0bb8a8e-ae10-41f6-a8d8-497495eec6f4"
+        ],
+        "durationId": "2485598e-0dde-4f76-88b9-14d7890afcd1",
+        "parent": "5b51cf04-9321-4a3c-8f99-e29df8274823"
+      }
+    },
+    {
+      "head": {
+        "id": "f16af93c-d5c3-4158-9e9e-26391a492d18",
+        "name": "\"afterNodeEvaluate\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828631000,
+        "endTime": 105675828647250
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+        "logId": "d9a2ea54-7dd7-49dc-93e0-7ff778f8b9a9"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "d9a2ea54-7dd7-49dc-93e0-7ff778f8b9a9",
+        "name": "\"afterNodeEvaluate\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828631000,
+        "endTime": 105675828647250
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "f16af93c-d5c3-4158-9e9e-26391a492d18",
+        "parent": "5b51cf04-9321-4a3c-8f99-e29df8274823"
+      }
+    },
+    {
+      "head": {
+        "id": "5b51cf04-9321-4a3c-8f99-e29df8274823",
+        "name": "eval project",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674690290541,
+        "endTime": 105675828656625
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "539e1f27-2c7f-426a-a26e-0ac0e7d70351",
+          "e2f7d8be-5356-48a9-9831-3ed8e5a12d75",
+          "d9a2ea54-7dd7-49dc-93e0-7ff778f8b9a9"
+        ],
+        "durationId": "b2508f29-f438-446d-b70b-d27b6ca97aeb",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "d40725e9-9edf-49c5-8e3b-53bf72d473b6",
+        "name": "eval submodule",
+        "description": "Evaluate submodule.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828821250,
+        "endTime": 105675848219625
+      },
+      "additional": {
+        "children": [
+          "6e6a8b6b-323a-4bdf-ace9-20e53479e490",
+          "5972e0f9-881a-4cc4-a257-58eaed14381b",
+          "272656eb-00f9-4d21-bb28-f20407ee2f65"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "52ee5e7e-1917-4b15-8a5a-8cabd42ef3dd",
+        "logId": "1155db73-15a1-4a66-a782-060378cad6d2"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "6e6a8b6b-323a-4bdf-ace9-20e53479e490",
+        "name": "\"beforeNodeEvaluate\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828876833,
+        "endTime": 105675828882791
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "d40725e9-9edf-49c5-8e3b-53bf72d473b6",
+        "logId": "27249364-0b46-41ef-bc03-8b4e8cc01eae"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "27249364-0b46-41ef-bc03-8b4e8cc01eae",
+        "name": "\"beforeNodeEvaluate\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828876833,
+        "endTime": 105675828882791
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "6e6a8b6b-323a-4bdf-ace9-20e53479e490",
+        "parent": "1155db73-15a1-4a66-a782-060378cad6d2"
+      }
+    },
+    {
+      "head": {
+        "id": "5972e0f9-881a-4cc4-a257-58eaed14381b",
+        "name": "eval hvigorfile",
+        "description": "Evaluate hvigorfile.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828906291,
+        "endTime": 105675847649541
+      },
+      "additional": {
+        "children": [
+          "554dabe6-edda-47b4-9cdc-a4a19ecf7096",
+          "e428bde4-327e-43c5-a6a6-0a60bc52a51a"
+        ],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "d40725e9-9edf-49c5-8e3b-53bf72d473b6",
+        "logId": "15ecbddd-c83a-4b0a-8e3f-0bf74408a061"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "554dabe6-edda-47b4-9cdc-a4a19ecf7096",
+        "name": "require hvigorfile",
+        "description": "Require hvigorfile.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828906458,
+        "endTime": 105675832895791
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "5972e0f9-881a-4cc4-a257-58eaed14381b",
+        "logId": "48bfc363-2a62-4f00-bd65-b8a85f40cefd"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "e428bde4-327e-43c5-a6a6-0a60bc52a51a",
+        "name": "bind plugins",
+        "description": "Bind plugins.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675832903416,
+        "endTime": 105675847642875
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "5972e0f9-881a-4cc4-a257-58eaed14381b",
+        "logId": "8abd8c08-f775-40fd-907f-e4a5953ca420"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "cc4db7e3-8d35-4575-8318-8b8ef2d95506",
+        "name": "hvigorfile, resolving /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828909750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "b7d1cf4e-947f-4f32-8d6d-21c9642101b5",
+        "name": "hvigorfile, require result:  { default: { system: [Function: hapTasks], plugins: [] } }",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675832847250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "48bfc363-2a62-4f00-bd65-b8a85f40cefd",
+        "name": "require hvigorfile",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828906458,
+        "endTime": 105675832895791
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "554dabe6-edda-47b4-9cdc-a4a19ecf7096",
+        "parent": "15ecbddd-c83a-4b0a-8e3f-0bf74408a061"
+      }
+    },
+    {
+      "head": {
+        "id": "5bd06700-686c-4f8e-ad0d-b7d9ba33e88d",
+        "name": "hvigorfile, binding system plugins [Function: hapTasks]",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675832909083
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4a3fdf79-f7ba-4d65-9f6c-b84de9f02fcd",
+        "name": "failed to load cangjie to dynamically generate schemas: Error: Cannot find module '@ohos/cangjie-build-support/index'\nRequire stack:\n- /Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/src/plugin/factory/plugin-factory.js\n- /Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/index.js\n- /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/hvigorfile.ts\n- /Users/stev/.hvigor/project_caches/4efb2cc33610fd287b3e099f61906ad4cd4bbba5710c6c1e106838bc0e05d31f/workspace/node_modules/.pnpm/@ohos+hvigor@6.21.1/node_modules/@ohos/hvigor/src/base/internal/lifecycle/configuration.js\n- /Users/stev/.hvigor/project_caches/4efb2cc33610fd287b3e099f61906ad4cd4bbba5710c6c1e106838bc0e05d31f/workspace/node_modules/.pnpm/@ohos+hvigor@6.21.1/node_modules/@ohos/hvigor/src/base/boot/index.js\n- /Users/stev/.hvigor/project_caches/4efb2cc33610fd287b3e099f61906ad4cd4bbba5710c6c1e106838bc0e05d31f/workspace/node_modules/.pnpm/@ohos+hvigor@6.21.1/node_modules/@ohos/hvigor/src/cli/main/cli.js\n- /Users/stev/.hvigor/project_caches/4efb2cc33610fd287b3e099f61906ad4cd4bbba5710c6c1e106838bc0e05d31f/workspace/node_modules/.pnpm/@ohos+hvigor@6.21.1/node_modules/@ohos/hvigor/bin/hvigor.js",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675833084791
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "1f3c6187-daf4-4c1d-a576-9fb0ceaaae96",
+        "name": "Start initialize module-target build option map, moduleName=entry, buildMode=debug",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842081875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "381d0d61-0acc-419b-9240-6efc98d8fb0c",
+        "name": "Target 'default' config initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842238833
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "f6fac0b7-51fa-4942-8a01-d567445b7af3",
+        "name": "Module 'entry' target 'default' build option initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842565916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "04ed8a1e-9518-40a0-a18f-ce11ea72ef38",
+        "name": "End initialize module-target build option map, moduleName=entry",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842581166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "128fcfd2-c2c5-4fbf-8c1e-6790f88a99c9",
+        "name": "Start initialize module-target build option map, moduleName=entry, buildMode=release",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842610916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "f83cb0a0-868a-4aff-9b17-03fafc19c859",
+        "name": "Target 'default' config initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675842636833
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7c389143-bf20-45ab-ad61-8899465d6d55",
+        "name": "Module 'entry' target 'default' build option initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844152625
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7f1d32d6-1bcc-4456-8a37-07012fc6af31",
+        "name": "End initialize module-target build option map, moduleName=entry",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844192750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "3710c8ae-bf9e-4f5d-8581-cc9decd05f5e",
+        "name": "Start initialize module-target build option map, moduleName=entry, buildMode=debug",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844345125
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4863ef9d-7fc2-4207-ad6c-148414ada36d",
+        "name": "Target 'default' config initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844373958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "96e90dee-951e-49c7-8185-6177b6be5ca0",
+        "name": "Module 'entry' target 'default' build option initialized",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844447833
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "6b7c178d-506c-4e8c-9af2-0c2869393974",
+        "name": "End initialize module-target build option map, moduleName=entry",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844481875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "38c0b460-d0c8-48b9-bdb4-c869616939d2",
+        "name": "Obtain build option for module 'entry' target 'default'in this build.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675844640583
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "96658f60-3330-428f-9973-679c2b06c671",
+        "name": "Module entry task initialization takes 3 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675847487125
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8c505b90-29dd-4a86-a8e0-21fa4fcf2069",
+        "name": "hvigorfile, binding custom plugins []",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675847598000
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "ebd83cfe-2173-4148-80cc-ccc3e04517ef",
+        "name": "hvigorfile, no custom plugins were found in /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675847622458
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "60f747e3-5dc4-4f8b-a16d-0577dcf644cf",
+        "name": "hvigorfile, resolve finished /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/hvigorfile.ts",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675847633750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8abd8c08-f775-40fd-907f-e4a5953ca420",
+        "name": "bind plugins",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675832903416,
+        "endTime": 105675847642875
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "e428bde4-327e-43c5-a6a6-0a60bc52a51a",
+        "parent": "15ecbddd-c83a-4b0a-8e3f-0bf74408a061"
+      }
+    },
+    {
+      "head": {
+        "id": "15ecbddd-c83a-4b0a-8e3f-0bf74408a061",
+        "name": "eval hvigorfile",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828906291,
+        "endTime": 105675847649541
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "48bfc363-2a62-4f00-bd65-b8a85f40cefd",
+          "8abd8c08-f775-40fd-907f-e4a5953ca420"
+        ],
+        "durationId": "5972e0f9-881a-4cc4-a257-58eaed14381b",
+        "parent": "1155db73-15a1-4a66-a782-060378cad6d2"
+      }
+    },
+    {
+      "head": {
+        "id": "272656eb-00f9-4d21-bb28-f20407ee2f65",
+        "name": "\"afterNodeEvaluate\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848206250,
+        "endTime": 105675848212083
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "d40725e9-9edf-49c5-8e3b-53bf72d473b6",
+        "logId": "2342c524-f27d-4ab7-ba14-f10771cd195c"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "2342c524-f27d-4ab7-ba14-f10771cd195c",
+        "name": "\"afterNodeEvaluate\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848206250,
+        "endTime": 105675848212083
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "272656eb-00f9-4d21-bb28-f20407ee2f65",
+        "parent": "1155db73-15a1-4a66-a782-060378cad6d2"
+      }
+    },
+    {
+      "head": {
+        "id": "1155db73-15a1-4a66-a782-060378cad6d2",
+        "name": "eval submodule",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828821250,
+        "endTime": 105675848219625
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "27249364-0b46-41ef-bc03-8b4e8cc01eae",
+          "15ecbddd-c83a-4b0a-8e3f-0bf74408a061",
+          "2342c524-f27d-4ab7-ba14-f10771cd195c"
+        ],
+        "durationId": "d40725e9-9edf-49c5-8e3b-53bf72d473b6",
+        "parent": "6de39a2c-f73b-4c25-ae06-b770c6c8bf30"
+      }
+    },
+    {
+      "head": {
+        "id": "6de39a2c-f73b-4c25-ae06-b770c6c8bf30",
+        "name": "eval modules",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675828815458,
+        "endTime": 105675848233833
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "1155db73-15a1-4a66-a782-060378cad6d2"
+        ],
+        "durationId": "52ee5e7e-1917-4b15-8a5a-8cabd42ef3dd",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "349b9b49-6221-4293-9666-df407fa4fc4f",
+        "name": "add config dependencies",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848256666,
+        "endTime": 105675848257375
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "1593450f-2fb0-493f-a9fb-3e56b33ab9bd",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "aab45152-6466-4b01-a97f-bca3fa78312d",
+        "name": "\"nodesEvaluated\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848293666,
+        "endTime": 105675848611708
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "logId": "dc756bfd-7dca-453d-be74-9df1da37d3a2"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "67d22862-537c-4001-8733-a981a87076da",
+        "name": "project has submodules:entry",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848334916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "dc756bfd-7dca-453d-be74-9df1da37d3a2",
+        "name": "\"nodesEvaluated\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848293666,
+        "endTime": 105675848611708
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "aab45152-6466-4b01-a97f-bca3fa78312d",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "4713ba38-265a-4539-a2f1-a49f84e0baa9",
+        "name": "start to load updatedOhPackageInfo to the disk",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675849006416
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "07731f53-fa7a-4f0a-90af-f3f6465493d3",
+        "name": "load to the disk finished",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675850531375
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "a7789181-a7e5-4322-b8a7-25d76b1c2b24",
+        "name": "ohpm install",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675848617208,
+        "endTime": 105675850771750
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "cec99b8b-8210-48cc-beda-9ed994e995bc",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "29f9e932-b69d-47a4-97cd-c677743a4cfc",
+        "name": "Start to initialize dependency information.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675850830750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4d6c4119-d126-4a23-b13c-660a203baa61",
+        "name": "Module JobPal-Harmony Collected Dependency: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/oh_modules/.ohpm/@ohos+axios@2.2.6/oh_modules/@ohos/axios",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675853715208
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "6c15a455-9b8f-4bac-b1fb-a8dae082b416",
+        "name": "Module JobPal-Harmony's total dependency: 1",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675853756250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "939fea46-0424-40ea-a736-dc7251a23322",
+        "name": "Start to initialize dependency information.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675854637041
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "b81881ec-66ec-4507-b83e-a6fcdd2622b9",
+        "name": "Module entry Collected Dependency: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/oh_modules/.ohpm/@ohos+axios@2.2.6/oh_modules/@ohos/axios",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675855213041
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8a275127-36f5-4651-8c16-c6696c372c5b",
+        "name": "Module entry's total dependency: 1",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675855227750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8ad3f812-d4ad-4767-be62-b97e5f7bf68c",
+        "name": "eval hook",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675850779333,
+        "endTime": 105675857197666
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "72d3d78d-61bc-413a-b0d4-dca65b34927f",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "4da9e824-255d-46ba-a09c-9444274d7a0a",
+        "name": "Configuration phase cost:1 s 168 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675857244375
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "abb394df-8391-4ed7-9480-48963d417356",
+        "name": "fin configuration",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675857214541,
+        "endTime": 105675857276250
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "09d33f6f-dc03-47c3-88d7-948686152a23",
+        "parent": "6266db91-6349-47f1-9616-c6f3ed893c8c"
+      }
+    },
+    {
+      "head": {
+        "id": "6266db91-6349-47f1-9616-c6f3ed893c8c",
+        "name": "configure hvigor plugin",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674689359333,
+        "endTime": 105675857281208
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "b0c59aa4-581d-49a1-b3ac-4fcda7dfeaab",
+          "df9722ea-2581-4d04-b8ee-42d5ca443248",
+          "5b51cf04-9321-4a3c-8f99-e29df8274823",
+          "6de39a2c-f73b-4c25-ae06-b770c6c8bf30",
+          "349b9b49-6221-4293-9666-df407fa4fc4f",
+          "a7789181-a7e5-4322-b8a7-25d76b1c2b24",
+          "8ad3f812-d4ad-4767-be62-b97e5f7bf68c",
+          "abb394df-8391-4ed7-9480-48963d417356",
+          "dc756bfd-7dca-453d-be74-9df1da37d3a2"
+        ],
+        "durationId": "6a75e40d-b1cf-481f-ae94-f1690d6a735b",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "5d209abb-a571-4e02-a75c-a695c6646597",
+        "name": "\"taskGraphResolved\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858106666,
+        "endTime": 105675858125666
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "a5154078-d23b-47fa-8e7e-3ac8f2505c47",
+        "logId": "2a7b7ade-460d-42ab-b4e3-563fd7b3ecc5"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "2a7b7ade-460d-42ab-b4e3-563fd7b3ecc5",
+        "name": "\"taskGraphResolved\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858106666,
+        "endTime": 105675858125666
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "5d209abb-a571-4e02-a75c-a695c6646597",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "b6354bdf-4a52-4357-8e46-d7ad99149010",
+        "name": "build task graph",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675857297625,
+        "endTime": 105675858132041
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "e065299c-63e6-4eb0-8dff-a550c6461531",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "add1eaec-70a8-4aad-ae60-31510571bf6b",
+        "name": "init task execution option",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858134291,
+        "endTime": 105675858139541
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "c8fe5076-b40c-4d6a-9c58-15dda21e59a9",
+        "parent": "05bc3de0-4a11-4506-86d1-53ea64f4df21"
+      }
+    },
+    {
+      "head": {
+        "id": "05bc3de0-4a11-4506-86d1-53ea64f4df21",
+        "name": "init",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674681140833,
+        "endTime": 105675858142916
+      },
+      "additional": {
+        "logType": "info",
+        "children": [
+          "146980c3-57b4-461f-8337-8b45272ab9ca",
+          "6266db91-6349-47f1-9616-c6f3ed893c8c",
+          "b6354bdf-4a52-4357-8e46-d7ad99149010",
+          "add1eaec-70a8-4aad-ae60-31510571bf6b",
+          "f125e908-27c6-4477-bb55-a77da5ace826",
+          "a09480bf-655e-4634-a0ec-442244cc2d7b",
+          "2a7b7ade-460d-42ab-b4e3-563fd7b3ecc5"
+        ],
+        "durationId": "a5154078-d23b-47fa-8e7e-3ac8f2505c47"
+      }
+    },
+    {
+      "head": {
+        "id": "b31c6dd9-3dfd-4d61-a3bf-3f97bd30d12a",
+        "name": "Configuration task cost before running: 1 s 178 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858438708
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "efe79b6e-a4d5-4704-841b-40336c50346d",
+        "name": "entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675860613041,
+        "endTime": 105681898498708
+      },
+      "additional": {
+        "children": [
+          "1ca7d1c7-8518-414c-9cab-8cc40c381bc5",
+          "cd10abbb-ada0-4c44-8952-e195ba1e89ad"
+        ],
+        "state": "failed",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "ArkTS",
+        "taskRunReasons": [
+          "The input file '/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader/default' has been changed."
+        ],
+        "detailId": "615f1238-6e73-4bde-93a4-4c8585e8e726",
+        "logId": "993f1e00-6c40-4060-889a-708f2eb3dc55"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "615f1238-6e73-4bde-93a4-4c8585e8e726",
+        "name": "create entry:default@ColdReloadArkTS task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675858813166
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "efe79b6e-a4d5-4704-841b-40336c50346d"
+      }
+    },
+    {
+      "head": {
+        "id": "c4de7f77-0480-47b0-8dc6-9ce9465f57bb",
+        "name": "Executing task :entry:default@ColdReloadArkTS",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675860632750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "4f27f62a-0d1c-42cf-9fbc-8c100af5e23e",
+        "name": "obfuscationOptions: undefined",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675860975666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "00551c8e-67c7-4c6e-901d-f0745c111fe6",
+        "name": "Task 'entry:default@ColdReloadArkTS' cost while wrapping incremental declarations: 1 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675862744625
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "b930f271-236a-4a34-84f0-ad3d58a64b2d",
+        "name": "entry:default@ColdReloadArkTS is not up-to-date, since the input file '/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader/default' has been changed.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675874934208
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "ad644273-4bd8-4025-8db4-25d69c3c3873",
+        "name": "Incremental task entry:default@ColdReloadArkTS pre-execution cost: 10 ms .",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675875036875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "6811f44d-1127-4e4d-989d-e6415eba40c0",
+        "name": "coldReload build config: [object Object]",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675879977541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "9b16b655-77cf-4d65-a89d-9b2d91c203a9",
+        "name": "Since there is no instance or instance is terminated, create a new worker pool.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675880794958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "42990378-91e0-4e91-859e-1436ca1d224b",
+        "name": "Worker pool is initialized with config:  {\n  minPoolNum: 2,\n  maxPoolNum: undefined,\n  maxCoreSize: undefined,\n  cacheCapacity: undefined,\n  cacheTtl: undefined\n}",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675880907958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "2fd68f58-2d93-4b7e-abaa-82a5a1f8c04f",
+        "name": "Create  resident worker with id: 0.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675882111708
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "3e2f9ed1-0f1f-4369-8427-c7916f51e3cc",
+        "name": "Create  resident worker with id: 1.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675883519416
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "edd33957-150d-47e0-bc2b-c3a2eb71ecc6",
+        "name": "default@ColdReloadArkTS work[0] is submitted.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675884707416
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "1ca7d1c7-8518-414c-9cab-8cc40c381bc5",
+        "name": "entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Worker4",
+        "startTime": 105675887259666,
+        "endTime": 105681897523125
+      },
+      "additional": {
+        "children": [],
+        "state": "failed",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "efe79b6e-a4d5-4704-841b-40336c50346d",
+        "logId": "c522c87e-a03c-4f96-be48-4563f2a6b292"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "04567553-d50a-41b4-b236-af32d648fb2e",
+        "name": "default@ColdReloadArkTS work[0] is pushed to ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885272666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "89d1d9d6-2630-499d-b862-2a4ffa17bd48",
+        "name": "A work dispatched to worker[9] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885678958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "acc007a5-b094-46dc-8aa2-db1876fa3983",
+        "name": "A work dispatched to worker[8] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885736333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "1e653559-b22a-4eed-af7d-a1cfa14a1620",
+        "name": "A work dispatched to worker[7] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885768291
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "aa6a1dcc-f79d-4efa-8b72-e419394c6f24",
+        "name": "A work dispatched to worker[6] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885795708
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8d635fc5-fcb2-4c9a-b410-c8991b4b9810",
+        "name": "A work dispatched to worker[5] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675885819875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "208d8c35-be37-4a71-8e89-9a1e1fb5a657",
+        "name": "Create  resident worker with id: 4.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675886160250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "74ab2013-ba76-4ea0-8c85-ddfca36cfd1c",
+        "name": "default@ColdReloadArkTS work[0] has been dispatched to worker[4].",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675887287916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "f8e83a39-b841-4c60-b4bf-3db16bb4cdcc",
+        "name": "default@ColdReloadArkTS work[0] is dispatched.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675887536833
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "aa8f24dd-ab5b-45a9-99ee-f59283f59723",
+        "name": "CopyResources startTime: 105675888177166",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675888183416
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8a7fe801-99be-4918-9eb1-6ed96487b245",
+        "name": "default@ColdReloadArkTS work[1] is submitted.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675888255958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "cd10abbb-ada0-4c44-8952-e195ba1e89ad",
+        "name": "entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Worker8",
+        "startTime": 105676448954041,
+        "endTime": 105676457372708
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "efe79b6e-a4d5-4704-841b-40336c50346d",
+        "logId": "931756d3-bf7d-433b-aa7d-9d5cb4194bb4"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "696b577e-af32-43cc-b1ed-f68012f01888",
+        "name": "default@ColdReloadArkTS work[1] is pushed to ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675888336958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "58aa1ab7-93c9-4f42-8ded-b12e7ba6db2c",
+        "name": "A work dispatched to worker[9] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675888352166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "382435be-c788-49ff-8f56-d80088caa298",
+        "name": "Create  resident worker with id: 8.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675888375666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "09b5351c-b595-4954-a6bd-f0c29e62bdce",
+        "name": "default@ColdReloadArkTS work[1] has been dispatched to worker[8].",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675889193958
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "3a087e81-dbf9-466d-95fd-6ebe8819b455",
+        "name": "default@ColdReloadArkTS work[1] is dispatched.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675889289541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "8018fb2e-53e4-443d-bc28-16f12d3f8adf",
+        "name": "entry : default@ColdReloadArkTS cost memory 2.7242431640625",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675889407708
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "42671d23-3fc0-454e-b8b1-dbce46353b20",
+        "name": "entry:default@PreBuild",
+        "description": "Pre-build in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675895085416,
+        "endTime": 105675900295291
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Verification",
+        "taskRunReasons": [],
+        "detailId": "567934b6-2649-4cd8-be83-7b614af2025f",
+        "logId": "13e84d35-e81b-4337-87e0-26ab7b8387d7"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "567934b6-2649-4cd8-be83-7b614af2025f",
+        "name": "create entry:default@PreBuild task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675889888083
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "42671d23-3fc0-454e-b8b1-dbce46353b20"
+      }
+    },
+    {
+      "head": {
+        "id": "3b1b395c-5afc-4139-978c-19bd19629e60",
+        "name": "Executing task :entry:default@PreBuild",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675895102541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "719b5653-3202-46a3-94da-6e4914554362",
+        "name": "Task 'entry:default@PreBuild' cost while wrapping incremental declarations: 1 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675895818291
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7b77d18e-8fa8-4df8-829c-d6960ba472c9",
+        "name": "Incremental task entry:default@PreBuild pre-execution cost: 4 ms .",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675900155250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "b17303ac-bd51-4382-97fd-44c2b19d593a",
+        "name": "entry : default@PreBuild cost memory 0.246368408203125",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675900249666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "13e84d35-e81b-4337-87e0-26ab7b8387d7",
+        "name": "UP-TO-DATE :entry:default@PreBuild",
+        "description": "Pre-build in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675895085416,
+        "endTime": 105675900295291
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "42671d23-3fc0-454e-b8b1-dbce46353b20"
+      }
+    },
+    {
+      "head": {
+        "id": "7a730b58-a973-4f8e-b484-8b2009bd5bb8",
+        "name": "entry:default@ConfigureCmake",
+        "description": "cache native strip .so fileInfo",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675905774833,
+        "endTime": 105675906977083
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Native",
+        "taskRunReasons": [],
+        "detailId": "132fa3b4-0650-45f9-aaa6-41449af95a6f",
+        "logId": "52c9e235-60eb-4c5c-a269-2458ffeb2642"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "132fa3b4-0650-45f9-aaa6-41449af95a6f",
+        "name": "create entry:default@ConfigureCmake task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675902995166
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "7a730b58-a973-4f8e-b484-8b2009bd5bb8"
+      }
+    },
+    {
+      "head": {
+        "id": "2fc2da7d-a021-45b4-81e1-4956daa797b7",
+        "name": "Executing task :entry:default@ConfigureCmake",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675905791791
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "202d60b3-62aa-44fa-9aae-35620786353f",
+        "name": "entry : default@ConfigureCmake cost memory 0.01216888427734375",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675906819333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "821672f4-0440-462d-93ec-859144358f78",
+        "name": "runTaskFromQueue task cost before running: 1 s 227 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675906886750
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "52c9e235-60eb-4c5c-a269-2458ffeb2642",
+        "name": "Finished :entry:default@ConfigureCmake",
+        "description": "cache native strip .so fileInfo",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675905774833,
+        "endTime": 105675906977083,
+        "totalTime": 1095333
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "7a730b58-a973-4f8e-b484-8b2009bd5bb8"
+      }
+    },
+    {
+      "head": {
+        "id": "61c3b799-333a-48b8-907a-ebf4a8ba2cd7",
+        "name": "entry:default@BuildNativeWithCmake",
+        "description": "Compile CPP source with CMake in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908223875,
+        "endTime": 105675908379125
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Native",
+        "taskRunReasons": [],
+        "detailId": "7dcd4c47-6603-49b7-8a60-290e4ee214b7",
+        "logId": "fa23bed5-b710-42e5-bac3-641417f42d6c"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "7dcd4c47-6603-49b7-8a60-290e4ee214b7",
+        "name": "create entry:default@BuildNativeWithCmake task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675907578333
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "61c3b799-333a-48b8-907a-ebf4a8ba2cd7"
+      }
+    },
+    {
+      "head": {
+        "id": "c2d5e2dd-b47a-4f3f-af07-8c4f725dbc1a",
+        "name": "Executing task :entry:default@BuildNativeWithCmake",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908231666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7413031e-000f-40aa-9067-8f0f08c2a80b",
+        "name": "entry : default@BuildNativeWithCmake cost memory 0.0132904052734375",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908331250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "34e03820-4d03-4be8-8fa0-023737d54012",
+        "name": "runTaskFromQueue task cost before running: 1 s 228 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908365000
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "fa23bed5-b710-42e5-bac3-641417f42d6c",
+        "name": "Finished :entry:default@BuildNativeWithCmake",
+        "description": "Compile CPP source with CMake in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908223875,
+        "endTime": 105675908379125,
+        "totalTime": 127792
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "61c3b799-333a-48b8-907a-ebf4a8ba2cd7"
+      }
+    },
+    {
+      "head": {
+        "id": "4475e0e3-6ac9-476e-b06d-62e49b91e575",
+        "name": "entry:default@BuildNativeWithNinja",
+        "description": "Compile CPP source with Ninja in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909084708,
+        "endTime": 105675909292083
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Native",
+        "taskRunReasons": [],
+        "detailId": "f362e7c9-41c5-4493-8b8d-52b8b3702cd2",
+        "logId": "2417fb76-917e-4617-964d-9c5455a9e7e8"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "f362e7c9-41c5-4493-8b8d-52b8b3702cd2",
+        "name": "create entry:default@BuildNativeWithNinja task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675908671208
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "4475e0e3-6ac9-476e-b06d-62e49b91e575"
+      }
+    },
+    {
+      "head": {
+        "id": "ffa00362-b6cd-4efa-a712-933aecea8b38",
+        "name": "Executing task :entry:default@BuildNativeWithNinja",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909091125
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "89002385-2f6b-4209-bf3d-6e94b716a1da",
+        "name": "entry : default@BuildNativeWithNinja cost memory 0.0190277099609375",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909252541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "d13a07cd-f3ea-4779-b943-faba4fa7c115",
+        "name": "runTaskFromQueue task cost before running: 1 s 229 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909279583
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "2417fb76-917e-4617-964d-9c5455a9e7e8",
+        "name": "Finished :entry:default@BuildNativeWithNinja",
+        "description": "Compile CPP source with Ninja in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909084708,
+        "endTime": 105675909292083,
+        "totalTime": 183750
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "4475e0e3-6ac9-476e-b06d-62e49b91e575"
+      }
+    },
+    {
+      "head": {
+        "id": "11cdcd17-958c-407f-854e-4b21ae10bd34",
+        "name": "entry:default@ProcessLibs",
+        "description": "Process .so files in the stage model.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909858416,
+        "endTime": 105675914890916
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Resources",
+        "taskRunReasons": [],
+        "detailId": "725cd2d8-db5d-4db4-b189-4c46e787d87f",
+        "logId": "d20cf8c1-6fa9-439e-9112-ab9379b62ac8"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "725cd2d8-db5d-4db4-b189-4c46e787d87f",
+        "name": "create entry:default@ProcessLibs task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909482666
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "11cdcd17-958c-407f-854e-4b21ae10bd34"
+      }
+    },
+    {
+      "head": {
+        "id": "31e0269a-3be4-414e-945d-f5caf4bf3f09",
+        "name": "Executing task :entry:default@ProcessLibs",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909863500
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "69b2e164-0889-4572-80c5-361b1a4e0564",
+        "name": "Incremental task entry:default@ProcessLibs pre-execution cost: 1 ms .",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675914784875
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "70b987d0-7ed8-483b-9016-f53b6a41bc16",
+        "name": "entry : default@ProcessLibs cost memory 0.458953857421875",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675914866041
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "d20cf8c1-6fa9-439e-9112-ab9379b62ac8",
+        "name": "UP-TO-DATE :entry:default@ProcessLibs",
+        "description": "Process .so files in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675909858416,
+        "endTime": 105675914890916
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "11cdcd17-958c-407f-854e-4b21ae10bd34"
+      }
+    },
+    {
+      "head": {
+        "id": "a7a28930-19b0-482b-bc9d-a20f0868574a",
+        "name": "entry:default@DoNativeStrip",
+        "description": "Strip .so files to decrease size.",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916001000,
+        "endTime": 105675916925916
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "default",
+        "moduleName": "entry",
+        "category": "Native",
+        "taskRunReasons": [],
+        "detailId": "75e62d02-39f4-46b4-a269-1b8b8177e9ef",
+        "logId": "2ca80c2b-4517-48a0-abdc-b078979613a0"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "75e62d02-39f4-46b4-a269-1b8b8177e9ef",
+        "name": "create entry:default@DoNativeStrip task",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675915173083
+      },
+      "additional": {
+        "logType": "detail",
+        "children": [],
+        "durationId": "a7a28930-19b0-482b-bc9d-a20f0868574a"
+      }
+    },
+    {
+      "head": {
+        "id": "7181e6ba-b4de-4bc4-934c-1efd71db81ad",
+        "name": "Executing task :entry:default@DoNativeStrip",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916010208
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "870bad39-3bc5-4164-9155-49134a47d961",
+        "name": "Task 'entry:default@DoNativeStrip' cost while wrapping incremental declarations: 1 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916272166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "3c9c64b5-ef4d-45bd-997c-040f26fa48f3",
+        "name": "Incremental task entry:default@DoNativeStrip pre-execution cost: 1 ms .",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916861208
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "01ea6232-17ef-4049-a2d0-30667537b093",
+        "name": "entry : default@DoNativeStrip cost memory 0.0603179931640625",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916904166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "2ca80c2b-4517-48a0-abdc-b078979613a0",
+        "name": "UP-TO-DATE :entry:default@DoNativeStrip",
+        "description": "Strip .so files to decrease size.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675916001000,
+        "endTime": 105675916925916
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "a7a28930-19b0-482b-bc9d-a20f0868574a"
+      }
+    },
+    {
+      "head": {
+        "id": "80e35834-e7e9-4811-93ff-7a19cbdd8f41",
+        "name": "worker[8] has one work done.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105676457814666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "d326ce91-b98a-4b19-a9d1-fc4665207a70",
+        "name": "CopyResources is end, endTime: 105676457940083",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105676457943500
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7fde9f79-3bc9-4c10-ad75-21e4a41683b8",
+        "name": "default@ColdReloadArkTS work[1] done.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105676458088125
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "931756d3-bf7d-433b-aa7d-9d5cb4194bb4",
+        "name": "entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Worker8",
+        "startTime": 105676448954041,
+        "endTime": 105676457372708
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "cd10abbb-ada0-4c44-8952-e195ba1e89ad",
+        "parent": "993f1e00-6c40-4060-889a-708f2eb3dc55"
+      }
+    },
+    {
+      "head": {
+        "id": "70a0cd69-a975-4faf-abc0-5688bc09b02d",
+        "name": "A work dispatched to worker[8] failed because unable to get work from ready queue.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105676559646000
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "2ba3d0eb-b01b-4a3c-b1cd-0412b152c890",
+        "name": "worker[4] has one work error.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681896383666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "524d3eb2-e5db-4a88-bcb2-beaca2064633",
+        "name": "default@ColdReloadArkTS work[0] failed.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681898010333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "c522c87e-a03c-4f96-be48-4563f2a6b292",
+        "name": "entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Worker4",
+        "startTime": 105675887259666,
+        "endTime": 105681897523125
+      },
+      "additional": {
+        "logType": "error",
+        "children": [],
+        "durationId": "1ca7d1c7-8518-414c-9cab-8cc40c381bc5",
+        "parent": "993f1e00-6c40-4060-889a-708f2eb3dc55"
+      }
+    },
+    {
+      "head": {
+        "id": "993f1e00-6c40-4060-889a-708f2eb3dc55",
+        "name": "Failed :entry:default@ColdReloadArkTS",
+        "description": "Compile ArkTS components during cold loading in the stage model.",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105675860613041,
+        "endTime": 105681898498708
+      },
+      "additional": {
+        "logType": "error",
+        "children": [
+          "c522c87e-a03c-4f96-be48-4563f2a6b292",
+          "931756d3-bf7d-433b-aa7d-9d5cb4194bb4"
+        ],
+        "durationId": "efe79b6e-a4d5-4704-841b-40336c50346d"
+      }
+    },
+    {
+      "head": {
+        "id": "833e285c-7ee3-4d8d-87b1-01d5239f1a0a",
+        "name": "\n\u001b[33m1 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:407:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m2 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:408:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m3 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:421:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m4 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:422:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m5 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:435:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m6 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:436:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m7 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:449:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m8 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:450:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m9 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:463:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m10 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:464:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m11 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:477:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m12 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:478:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m13 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:491:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m14 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:492:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m15 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:506:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m16 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:507:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m17 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:667:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m18 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:668:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m19 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:774:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m20 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:775:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m21 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:787:15\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m22 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:788:15\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m23 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/DataManager.ets:789:15\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m24 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/ThemeManager.ets:139:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m25 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/services/ThemeManager.ets:140:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m26 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:97:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m27 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:410:28\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m28 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:446:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m29 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:656:15\n 'animateTo' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m30 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:672:18\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m31 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:953:5\n 'animateTo' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m32 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:990:5\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m33 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:990:12\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m34 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:1518:26\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m35 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:1562:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m36 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:2157:18\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m37 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:2641:20\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m38 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:2852:22\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m39 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3198:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m40 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3288:28\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m41 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3302:26\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m42 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3350:26\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m43 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3539:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m44 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/Index.ets:3582:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m45 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:160:32\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m46 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:209:18\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m47 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:322:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m48 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:350:21\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m49 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:405:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m50 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:427:21\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m51 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:606:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m52 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:631:21\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m53 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/DashboardPage.ets:668:21\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m54 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:36:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m55 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:111:26\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m56 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:251:28\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m57 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:592:20\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m58 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:994:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m59 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1079:22\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m60 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1159:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m61 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1179:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m62 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1199:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m63 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1218:5\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m64 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1218:18\n 'showToast' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m65 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/JobDetailPage.ets:1277:17\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m66 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddJobPage.ets:42:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m67 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddJobPage.ets:58:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m68 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddJobPage.ets:134:22\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m69 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddJobPage.ets:355:10\n 'onChange' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m70 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddJobPage.ets:485:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m71 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddInterviewPage.ets:57:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m72 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddInterviewPage.ets:78:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m73 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddInterviewPage.ets:186:22\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m74 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddInterviewPage.ets:450:10\n 'onChange' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m75 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/dashboard/AddInterviewPage.ets:572:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m76 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/CalendarPage.ets:320:22\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m77 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/CalendarPage.ets:385:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m78 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/CalendarPage.ets:518:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m79 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:24:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m80 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:384:7\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m81 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:384:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m82 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:560:24\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m83 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:573:17\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m84 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:592:22\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m85 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/calendar/InterviewDetailPage.ets:700:17\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m86 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/JDParsePage.ets:285:12\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m87 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/JDMatchPage.ets:23:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m88 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/JDMatchPage.ets:75:26\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m89 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/JDMatchPage.ets:438:19\n 'show' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m90 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/AIParseForAddJobPage.ets:225:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m91 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/AIParseForAddInterviewPage.ets:34:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m92 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/ai/AIParseForAddInterviewPage.ets:243:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m93 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/analytics/AnalyticsPage.ets:265:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m94 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/analytics/AnalyticsPage.ets:504:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m95 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/analytics/AnalyticsPage.ets:1016:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m96 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/ProfilePage.ets:242:18\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m97 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/ProfilePage.ets:294:20\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m98 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/ProfilePage.ets:437:22\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m99 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/ProfilePage.ets:481:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m100 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/SubscriptionPage.ets:60:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m101 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/JobArchivePage.ets:141:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m102 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AIUsagePage.ets:120:24\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m103 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/SavedJobsPage.ets:150:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m104 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/NotificationSettingsPage.ets:38:33\n 'requestEnableNotification' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m105 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/NotificationSettingsPage.ets:47:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m106 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:75:23\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m107 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:223:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m108 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:224:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m109 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:225:13\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m110 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:516:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m111 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/AccountSettingsPage.ets:554:14\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m112 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/EditFieldPage.ets:19:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m113 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/EditFieldPage.ets:66:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m114 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/profile/JobIntentionPage.ets:80:12\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m115 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTITestEntryPage.ets:149:16\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m116 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTITestEntryPage.ets:225:18\n 'pushUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m117 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTITestPage.ets:198:20\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m118 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTITestPage.ets:252:5\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m119 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTITestPage.ets:252:12\n 'replaceUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m120 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTIResultPage.ets:15:27\n 'getParams' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m121 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/mbti/MBTIResultPage.ets:634:14\n 'back' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m122 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:344:21\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m123 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:348:5\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m124 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:348:12\n 'replaceUrl' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m125 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:352:21\n 'getContext' has been deprecated.\n\u001b[39m\u001b[39m\n\u001b[33m126 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:355:5\n Function may throw exceptions. Special handling is required.\n\u001b[39m\u001b[39m\n\u001b[33m127 WARN: \u001b[33m\u001b[33mArkTS:WARN File: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets/pages/onboarding/OnboardingPage.ets:355:12\n 'replaceUrl' has been deprecated.\n\u001b[39m\u001b[39m",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681899197500
+      },
+      "additional": {
+        "logType": "warn",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "c57fb8ed-44f5-4328-9424-f68655a0bf72",
+        "name": "hvigor build process will be closed with an error.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681899556250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": [],
+        "durationId": "efe79b6e-a4d5-4704-841b-40336c50346d"
+      }
+    },
+    {
+      "head": {
+        "id": "11092bf4-7463-4d15-8b49-7f58d0b6acfb",
+        "name": "Error: \u001b[31m10310027 ArkTS: INTERNAL ERROR\nError Message: SourceMap content format error, path: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader_out/default/ets/sourceMaps.map\n\u001b[39m\n\u001b[31mCOMPILE RESULT:FAIL {ERROR:1 WARN:127}\u001b[39m\n    at runArkPack (/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/node_modules/@ohos/hvigor-arkts-compose/dist/src/arkts-pack.js:1:5721)\nArkTSCompilerError: \u001b[31m10310027 ArkTS: INTERNAL ERROR\nError Message: SourceMap content format error, path: /Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader_out/default/ets/sourceMaps.map\n\u001b[39m\n    at HvigorRollupLogger.printErrorAndExit (/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/node_modules/@ohos/hvigor-arkts-base/dist/src/log/HvigorRollupLogger.js:1:793)\n    at CommonLogger.printErrorAndExit (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/logger.js:1:2308)\n    at SourceMapGenerator.checkSourceMapFormat (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/generate_sourcemap.js:8:6731)\n    at SourceMapGenerator.buildModuleSourceMapInfo (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/generate_sourcemap.js:8:1056)\n    at ModuleBuildMode.generateAbc (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/module/module_build_mode.js:1:573)\n    at generateAbc (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/generate_module_abc.js:1:1832)\n    at Object.generateModuleAbc (/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/lib/fast_build/ark_compiler/generate_module_abc.js:1:1399)\n    at async Promise.all (index 5)\n    at async PluginDriver.hookParallel (/Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/node_modules/@ohos/hvigor-arkts-base/node_modules/rollup/dist/shared/rollup.js:27693:9)\n    at async /Applications/DevEco-Studio.app/Contents/tools/hvigor/hvigor-ohos-plugin/node_modules/@ohos/hvigor-arkts-base/node_modules/rollup/dist/shared/rollup.js:28986:13",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681901192958
+      },
+      "additional": {
+        "logType": "error",
+        "children": [],
+        "durationId": "efe79b6e-a4d5-4704-841b-40336c50346d"
+      }
+    },
+    {
+      "head": {
+        "id": "824a92e5-2d84-4fb0-a196-33afb3e66eaa",
+        "name": "\"buildFinished\" hook function",
+        "description": "",
+        "type": "duration"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681902975375,
+        "endTime": 105681903407958
+      },
+      "additional": {
+        "children": [],
+        "state": "success",
+        "targetName": "",
+        "moduleName": "",
+        "category": "",
+        "taskRunReasons": [],
+        "parent": "74fca871-61da-431f-856d-feb875d8a69e",
+        "logId": "901d0396-3ad9-4481-bdba-669021e14952"
+      },
+      "log": {
+        "_logger": {
+          "category": "DurationEvent",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "_filelogger": {
+          "category": "debug-file",
+          "context": {},
+          "callStackSkipIndex": 0
+        },
+        "anonymizeFileLogger": {
+          "fileLogger": {
+            "category": "debug-file",
+            "context": {},
+            "callStackSkipIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "head": {
+        "id": "901d0396-3ad9-4481-bdba-669021e14952",
+        "name": "\"buildFinished\" hook function",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681902975375,
+        "endTime": 105681903407958
+      },
+      "additional": {
+        "logType": "info",
+        "children": [],
+        "durationId": "824a92e5-2d84-4fb0-a196-33afb3e66eaa"
+      }
+    },
+    {
+      "head": {
+        "id": "4bba0684-1057-4fb2-a59a-4b881cb6f11d",
+        "name": "assembleDevHqf",
+        "description": "",
+        "type": "mark"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105674680697833,
+        "endTime": 105681904075416
+      },
+      "additional": {
+        "time": {
+          "year": 2025,
+          "month": 12,
+          "day": 18,
+          "hour": 14,
+          "minute": 42,
+          "second": 33
+        },
+        "completeCommand": "{\"prop\":[\"module=entry@default\",\"product=default\",\"ohos-enable-hwasan=false\",\"requiredDeviceType=phone\",\"ohos-enable-ubsan=false\"],\"mode\":\"module\",\"parallel\":true,\"incremental\":true,\"daemon\":false,\"_\":[\"assembleDevHqf\"],\"analyze\":\"normal\"};--mode module -p module=entry@default -p product=default -p ohos-enable-hwasan=false -p requiredDeviceType=phone -p ohos-enable-ubsan=false assembleDevHqf --analyze=normal --parallel --incremental --no-daemon",
+        "hvigorVersion": "6.21.1",
+        "markType": "history",
+        "nodeVersion": "v18.20.1",
+        "category": "build",
+        "state": "failed"
+      }
+    },
+    {
+      "head": {
+        "id": "aed77ed5-558d-4922-be9b-831c083fa9e4",
+        "name": "BUILD FAILED in 7 s 223 ms ",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681904128375
+      },
+      "additional": {
+        "logType": "error",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "89d7dcca-6561-4cf0-b1c3-9b73dbc33da2",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader/default cache from map.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681906089458
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "25e8a5d9-5bbd-44cf-8224-fcebf05a93ba",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/oh_modules/.ohpm/@ohos+axios@2.2.6/oh_modules/@ohos/axios/index.js cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681906165166
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "7a843bf9-d181-45bb-8ab5-d83d950d65b4",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/oh_modules/.ohpm/@ohos+axios@2.2.6/oh_modules/@ohos/axios/src/main/ets cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681906495250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "37c3d99f-e614-49b0-81a1-195dbc49f7b3",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default/resources/rawfile cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681908862333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "b36b5a0d-8938-44fa-a970-a92127697deb",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default/ResourceTable.txt cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681909047541
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "00c23e99-a308-4815-88d8-fbea953fb4fc",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default/ark_module.json cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681909076125
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "c4730ec3-6e01-421a-81af-9b22ffcb98b0",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default/resources/base/profile cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681909104833
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "e3756bc6-9939-40be-a767-1326b0be55ad",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/src/main/ets cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681909199916
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "de6ccd75-a4f7-4576-a17f-100845eb42ec",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader/default/pkgContextInfo.json cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911042333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "ad3672eb-2181-4845-be7a-19d1b476a5f8",
+        "name": "Update task entry:default@ColdReloadArkTS input file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/generated/profile/default/BuildProfile.ets cache by regenerate.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911088333
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "50fb2261-f98b-458b-ad93-52a478b5a18a",
+        "name": "Update task entry:default@ColdReloadArkTS output file:/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader_out/default/ets cache.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911267666
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "44e07497-146f-4861-8cf4-081d9649be0b",
+        "name": "Incremental task entry:default@ColdReloadArkTS post-execution cost:8 ms .",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911534375
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "3f79c812-cc7f-4f29-9838-2e0f9727d419",
+        "name": "There is no need to refresh cache, since the incremental task entry:default@PreBuild is up-to-date.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911586250
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "1cadfc15-b66c-472a-bee5-7b62ebf2c744",
+        "name": "There is no need to refresh cache, since the incremental task entry:default@ProcessLibs is up-to-date.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911611083
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    },
+    {
+      "head": {
+        "id": "5ad0c70c-8679-47e0-9c31-058aa665f54f",
+        "name": "There is no need to refresh cache, since the incremental task entry:default@DoNativeStrip is up-to-date.",
+        "description": "",
+        "type": "log"
+      },
+      "body": {
+        "pid": 75684,
+        "tid": "Main Thread",
+        "startTime": 105681911673791
+      },
+      "additional": {
+        "logType": "debug",
+        "children": []
+      }
+    }
+  ],
+  "workLog": []
+}

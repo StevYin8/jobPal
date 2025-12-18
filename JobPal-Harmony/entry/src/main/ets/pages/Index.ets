@@ -5,7 +5,7 @@ import { dataManager } from '../services/DataManager';
 import { themeManager } from '../services/ThemeManager';
 import { aiService } from '../services/AIService';
 import { ChatMessage, ChatMessageRole, ChatMessageStatus, AIPersonaType, AIPersonaTypeUtil, ChatHistoryItem } from '../models/ChatMessage';
-import { Job, JobStatus, Interview } from '../models/Job';
+import { Job, JobStatus, Interview, DescriptionType } from '../models/Job';
 import { AIThemeConfig, getThemeConfig } from '../models/AIThemeConfig';
 
 // 引导步骤接口
@@ -20,6 +20,32 @@ interface JobStats {
   total: number;
   offer: number;
   rejected: number;
+}
+
+// 职位数据接口（用于UI显示）
+interface JobData {
+  id: string;
+  companyName: string;
+  position: string;
+  status: JobStatus;
+  interviews: Interview[];
+  applicationDate?: Date;
+  salary: string;
+  location?: string;
+  description?: string;
+  contactPerson?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  notes?: string;
+  isFavorite: boolean;
+  isPinned: boolean;
+  selectedResumeId?: string;
+  isArchived: boolean;
+  jobUrl?: string;
+  descriptionType: DescriptionType;
+  descriptionImagePaths?: string[];
+  statusUpdatedAt?: Date;
+  createdAt: Date;
 }
 
 // 聊天消息数据接口
@@ -231,13 +257,16 @@ struct DashboardPage {
   @State jobs: Object[] = [];
   @State selectedStatus: string = 'all';
   @State searchText: string = '';
+  @State showSampleBanner: boolean = false;
 
   aboutToAppear(): void {
     this.loadJobs();
+    this.showSampleBanner = dataManager.hasSampleData();
   }
 
   onRefreshChange(): void {
     this.loadJobs();
+    this.showSampleBanner = dataManager.hasSampleData();
   }
 
   loadJobs(): void {
@@ -246,36 +275,63 @@ struct DashboardPage {
     // 搜索过滤
     if (this.searchText.trim().length > 0) {
       const keyword = this.searchText.toLowerCase();
-      jobs = jobs.filter((job: Object) => {
-        const j = job as Record<string, string>;
-        return (j.companyName || '').toLowerCase().includes(keyword) ||
-          (j.position || '').toLowerCase().includes(keyword);
+      jobs = jobs.filter((job: Job) => {
+        return (job.companyName || '').toLowerCase().includes(keyword) ||
+          (job.position || '').toLowerCase().includes(keyword);
       });
     }
 
     // 状态过滤
     if (this.selectedStatus !== 'all') {
-      jobs = jobs.filter((job: Object) => {
-        const j = job as Record<string, string>;
-        return j.status === this.selectedStatus;
+      jobs = jobs.filter((job: Job) => {
+        return job.status === this.selectedStatus;
       });
     }
 
     // 排序：置顶优先，然后按创建时间
-    jobs.sort((a: Object, b: Object) => {
-      const ja = a as Record<string, Object>;
-      const jb = b as Record<string, Object>;
-      if (ja.isPinned && !jb.isPinned) return -1;
-      if (!ja.isPinned && jb.isPinned) return 1;
-      return (jb.createdAt as Date).getTime() - (ja.createdAt as Date).getTime();
+    jobs.sort((a: Job, b: Job) => {
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return b.createdAt.getTime() - a.createdAt.getTime();
     });
 
-    this.jobs = jobs;
+    // 转换为JobData数组以便UI使用
+    this.jobs = jobs.map((job: Job): JobData => {
+      return {
+        id: job.id,
+        companyName: job.companyName,
+        position: job.position,
+        status: job.status,
+        interviews: job.interviews,
+        applicationDate: job.applicationDate,
+        salary: job.salary,
+        location: job.location,
+        description: job.description,
+        contactPerson: job.contactPerson,
+        contactEmail: job.contactEmail,
+        contactPhone: job.contactPhone,
+        notes: job.notes,
+        isFavorite: job.isFavorite,
+        isPinned: job.isPinned,
+        selectedResumeId: job.selectedResumeId,
+        isArchived: job.isArchived,
+        jobUrl: job.jobUrl,
+        descriptionType: job.descriptionType,
+        descriptionImagePaths: job.descriptionImagePaths,
+        statusUpdatedAt: job.statusUpdatedAt,
+        createdAt: job.createdAt
+      };
+    });
   }
 
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       Column() {
+        // 示例数据横幅
+        if (this.showSampleBanner) {
+          this.SampleDataBanner()
+        }
+
         // 搜索栏 - iOS风格
         Row() {
           Text('🔍')
@@ -311,19 +367,17 @@ struct DashboardPage {
         .height(36)
         .backgroundColor('#E5E5EA')
         .borderRadius(10)
-        .margin({ left: 16, right: 16, bottom: 8 })
+        .margin({ left: 16, right: 16, top: this.showSampleBanner ? 0 : 8, bottom: 8 })
 
-        // 状态筛选器 - iOS风格
-        Scroll() {
-          Row({ space: 8 }) {
-            ForEach(['all', 'wishlist', 'applied', 'interviewing', 'offer'], (status: string) => {
-              this.StatusChip(status)
-            })
-          }
-          .padding({ left: 16, right: 16 })
+        // 状态筛选器 - iOS风格（改为点击而非滑动）
+        Row({ space: 8 }) {
+          ForEach(['all', 'wishlist', 'applied', 'interviewing', 'offer'], (status: string) => {
+            this.StatusChip(status)
+          })
         }
-        .scrollable(ScrollDirection.Horizontal)
-        .scrollBar(BarState.Off)
+        .width('100%')
+        .padding({ left: 16, right: 16, bottom: 8 })
+        .justifyContent(FlexAlign.Start)
 
         // 职位列表
         if (this.jobs.length === 0) {
@@ -436,93 +490,631 @@ struct DashboardPage {
         return '';
     }
   }
+
+  @Builder
+  SampleDataBanner() {
+    Row({ space: 10 }) {
+      Image($r('sys.symbol.info_circle_fill'))
+        .width(16)
+        .height(16)
+        .fillColor('#FF9500')
+
+      Text('您正在查看示例数据')
+        .fontSize(14)
+        .fontColor('#000000')
+        .layoutWeight(1)
+
+      Text('清除')
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#007AFF')
+        .onClick(async () => {
+          await dataManager.clearSampleData();
+          this.showSampleBanner = false;
+          this.loadJobs();
+        })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
+    .backgroundColor('rgba(255, 149, 0, 0.15)')
+    .borderRadius(8)
+    .margin({ left: 16, right: 16, top: 8 })
+  }
 }
 
-// 职位卡片组件 - iOS风格
+// 职位卡片组件 - iOS风格（支持左滑操作）
 @Component
 struct JobCard {
   @Prop job: Record<string, Object>;
+  @State cardOffset: number = 0;
+  @State showingActionButtons: boolean = false;
+  @State showingActionSheet: boolean = false;
+  @State showingArchiveConfirmation: boolean = false;
+  @State cardHeight: number = 0; // 存储卡片的实际高度
+
+  private buttonWidth: number = 70;
+  private totalButtonsWidth: number = 280; // 4个按钮 * 70
 
   build() {
-    Column() {
-      Row() {
-        // 公司名和职位
-        Column() {
-          Row({ space: 6 }) {
-            if (this.job.isPinned) {
-              Image($r('sys.symbol.pin_fill'))
-                .width(12)
-                .height(12)
-                .fillColor('#FF9500')
-            }
-            Text(this.job.companyName as string)
-              .fontSize(20)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
-          }
+    Stack({ alignContent: Alignment.End }) {
+      // 背景操作按钮 - 只占据右侧区域
+      Row({ space: 0 }) {
+        this.ArchiveButton()
+        this.PinButton()
+        this.EditButton()
+        this.DeleteButton()
+      }
+      .width(this.totalButtonsWidth)
+      .height(this.cardHeight > 0 ? this.cardHeight : '100%')
 
-          Text(this.job.position as string)
-            .fontSize(16)
+      // 主内容
+      Column() {
+        Row() {
+          // 公司名和职位
+          Column() {
+            Row({ space: 6 }) {
+              if (this.job.isPinned) {
+                Image($r('sys.symbol.pin_fill'))
+                  .width(12)
+                  .height(12)
+                  .fillColor('#FF9500')
+              }
+              Text(this.job.companyName as string)
+                .fontSize(20)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+
+            Text(this.job.position as string)
+              .fontSize(16)
+              .fontColor('#8E8E93')
+              .margin({ top: 4 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          // 更多按钮
+          Text('⋮')
+            .fontSize(20)
             .fontColor('#8E8E93')
-            .margin({ top: 4 })
+            .onClick(() => {
+              this.showingActionSheet = true;
+            })
         }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
+        .width('100%')
 
-        // 更多按钮
-        Text('⋮')
-          .fontSize(20)
-          .fontColor('#8E8E93')
-      }
-      .width('100%')
+        // 动态进度条 - 参考iOS实现
+        Row() {
+          ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
+            Row() {
+              // 圆点
+              Circle()
+                .width(this.getCurrentIndex() >= index ? 12 : 8)
+                .height(this.getCurrentIndex() >= index ? 12 : 8)
+                .fill(this.getNodeColor(node, index))
 
-      // 动态进度条 - 参考iOS实现
-      Row() {
-        ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
-          Row() {
-            // 圆点
-            Circle()
-              .width(this.getCurrentIndex() >= index ? 12 : 8)
-              .height(this.getCurrentIndex() >= index ? 12 : 8)
-              .fill(this.getNodeColor(node, index))
-
-            // 连接线（最后一个不显示）
-            if (index < this.getProgressNodes().length - 1) {
-              Row()
-                .layoutWeight(1)
-                .height(2)
-                .backgroundColor(this.getCurrentIndex() > index ? '#4CAF50' : '#D1D1D6')
+              // 连接线（最后一个不显示）
+              if (index < this.getProgressNodes().length - 1) {
+                Row()
+                  .layoutWeight(1)
+                  .height(2)
+                  .backgroundColor(this.getCurrentIndex() > index ? '#4CAF50' : '#D1D1D6')
+              }
             }
-          }
-          .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
-        }, (node: ProgressNodeData, index: number) => `${node.type}-${index}`)
-      }
-      .width('100%')
-      .margin({ top: 16 })
-
-      // 状态文字 - 与节点对齐
-      Row() {
-        ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
-          Text(node.label)
-            .fontSize(11)
-            .fontColor(this.getCurrentIndex() >= index ? this.getNodeColor(node, index) : '#8E8E93')
             .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
-            .textAlign(TextAlign.Start)
-        }, (node: ProgressNodeData, index: number) => `label-${node.type}-${index}`)
+          }, (node: ProgressNodeData, index: number) => `${node.type}-${index}`)
+        }
+        .width('100%')
+        .margin({ top: 16 })
+
+        // 状态文字 - 与节点对齐
+        Row() {
+          ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
+            Text(node.label)
+              .fontSize(11)
+              .fontColor(this.getCurrentIndex() >= index ? this.getNodeColor(node, index) : '#8E8E93')
+              .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
+              .textAlign(TextAlign.Start)
+          }, (node: ProgressNodeData, index: number) => `label-${node.type}-${index}`)
+        }
+        .width('100%')
+        .margin({ top: 6 })
+
+        // 最近面试区域 - 与iOS保持一致
+        this.RecentInterviewView()
       }
       .width('100%')
-      .margin({ top: 6 })
+      .padding(16)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(12)
+      .shadow({
+        radius: 5,
+        color: 'rgba(0, 0, 0, 0.05)',
+        offsetX: 0,
+        offsetY: 2
+      })
+      .offset({ x: this.cardOffset })
+      .onAreaChange((oldValue: Area, newValue: Area) => {
+        // 监听卡片高度变化
+        this.cardHeight = Number(newValue.height);
+      })
+      .gesture(
+        PanGesture({ direction: PanDirection.Horizontal })
+          .onActionStart((event: GestureEvent) => {
+            // 开始滑动
+          })
+          .onActionUpdate((event: GestureEvent) => {
+            // 只允许向左滑动
+            if (event.offsetX < -20) {
+              const newOffset = Math.min(0, Math.max(-this.totalButtonsWidth, event.offsetX));
+              this.cardOffset = newOffset;
+            }
+          })
+          .onActionEnd((event: GestureEvent) => {
+            // 判断是否显示按钮
+            if (event.offsetX < -50 && this.cardOffset < -this.totalButtonsWidth / 3) {
+              animateTo({ duration: 250, curve: Curve.EaseOut }, () => {
+                this.cardOffset = -this.totalButtonsWidth;
+                this.showingActionButtons = true;
+              });
+            } else {
+              this.resetPosition();
+            }
+          })
+      )
+      .onClick(() => {
+        if (this.showingActionButtons) {
+          // 如果操作按钮显示中，收起按钮
+          this.resetPosition();
+        } else {
+          // 否则跳转到详情页
+          const j = this.job as Record<string, string>;
+          router.pushUrl({
+            url: 'pages/dashboard/JobDetailPage',
+            params: { jobId: j.id }
+          });
+        }
+      })
     }
     .width('100%')
-    .padding(16)
-    .backgroundColor('#FFFFFF')
     .borderRadius(12)
-    .shadow({
-      radius: 5,
-      color: 'rgba(0, 0, 0, 0.05)',
-      offsetX: 0,
-      offsetY: 2
+    .clip(true)
+    .bindSheet($$this.showingActionSheet, this.ActionSheet(), {
+      height: 300,
+      showClose: true
     })
+    .bindSheet($$this.showingArchiveConfirmation, this.ArchiveConfirmationSheet(), {
+      height: 200,
+      showClose: true
+    })
+  }
+
+  @Builder
+  RecentInterviewView() {
+    if (this.job.interviews && (this.job.interviews as Object[]).length > 0) {
+      Column() {
+        Text('最近面试')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#000000')
+          .margin({ top: 16, bottom: 8 })
+          .alignSelf(ItemAlign.Start)
+
+        Row({ space: 12 }) {
+          // 面试类型图标
+          Column() {
+            Image($r('sys.symbol.video_fill'))
+              .width(14)
+              .height(14)
+              .fillColor('#FFFFFF')
+          }
+          .width(32)
+          .height(32)
+          .justifyContent(FlexAlign.Center)
+          .backgroundColor('#007AFF')
+          .borderRadius(16)
+
+          // 面试信息
+          Column() {
+            Text(this.getInterviewTypeName(this.getLatestInterview()))
+              .fontSize(16)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#000000')
+
+            Text(this.formatInterviewDateTime(this.getLatestInterview()))
+              .fontSize(14)
+              .fontColor('#8E8E93')
+              .margin({ top: 2 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          // 状态标签
+          this.getInterviewStatusBadge(this.getLatestInterview())
+        }
+        .width('100%')
+        .padding({ top: 8, bottom: 8 })
+      }
+      .width('100%')
+    }
+  }
+
+  getLatestInterview(): Record<string, Object> {
+    const interviews = this.job.interviews as Object[];
+    if (!interviews || interviews.length === 0) {
+      return {} as Record<string, Object>;
+    }
+    const sorted = [...interviews].sort((a: Object, b: Object) => {
+      const aDate = new Date((a as Record<string, Object>).date as string);
+      const bDate = new Date((b as Record<string, Object>).date as string);
+      return bDate.getTime() - aDate.getTime();
+    });
+    return sorted[0] as Record<string, Object>;
+  }
+
+  @Builder
+  ArchiveButton() {
+    Column() {
+      Image($r('sys.symbol.archivebox_fill'))
+        .width(16)
+        .height(16)
+        .fillColor('#FFFFFF')
+
+      Text('归档')
+        .fontSize(10)
+        .fontColor('#FFFFFF')
+        .margin({ top: 4 })
+    }
+    .width(this.buttonWidth)
+    .height(this.cardHeight > 0 ? this.cardHeight : '100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#8E8E93')
+    .onClick(() => {
+      this.showingArchiveConfirmation = true;
+    })
+  }
+
+  @Builder
+  PinButton() {
+    Column() {
+      Image($r(this.job.isPinned ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
+        .width(16)
+        .height(16)
+        .fillColor('#FFFFFF')
+
+      Text(this.job.isPinned ? '取消置顶' : '置顶')
+        .fontSize(10)
+        .fontColor('#FFFFFF')
+        .margin({ top: 4 })
+    }
+    .width(this.buttonWidth)
+    .height(this.cardHeight > 0 ? this.cardHeight : '100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#FF9500')
+    .onClick(() => {
+      this.pinJob();
+      this.resetPosition();
+    })
+  }
+
+  @Builder
+  EditButton() {
+    Column() {
+      Image($r('sys.symbol.square_and_pencil'))
+        .width(16)
+        .height(16)
+        .fillColor('#FFFFFF')
+
+      Text('编辑')
+        .fontSize(10)
+        .fontColor('#FFFFFF')
+        .margin({ top: 4 })
+    }
+    .width(this.buttonWidth)
+    .height(this.cardHeight > 0 ? this.cardHeight : '100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#007AFF')
+    .onClick(() => {
+      this.editJob();
+      this.resetPosition();
+    })
+  }
+
+  @Builder
+  DeleteButton() {
+    Column() {
+      Image($r('sys.symbol.trash_fill'))
+        .width(16)
+        .height(16)
+        .fillColor('#FFFFFF')
+
+      Text('删除')
+        .fontSize(10)
+        .fontColor('#FFFFFF')
+        .margin({ top: 4 })
+    }
+    .width(this.buttonWidth)
+    .height(this.cardHeight > 0 ? this.cardHeight : '100%')
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor('#FF3B30')
+    .onClick(() => {
+      this.deleteJob();
+      this.resetPosition();
+    })
+  }
+
+  @Builder
+  ActionSheet() {
+    Column() {
+      Text('选择操作')
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 20 })
+
+      Column() {
+        Button(this.job.isPinned ? '取消置顶' : '置顶')
+          .width('100%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#007AFF')
+          .backgroundColor('#F5F5F7')
+          .onClick(() => {
+            this.showingActionSheet = false;
+            this.pinJob();
+          })
+
+        Button('编辑')
+          .width('100%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#007AFF')
+          .backgroundColor('#F5F5F7')
+          .margin({ top: 8 })
+          .onClick(() => {
+            this.showingActionSheet = false;
+            this.editJob();
+          })
+
+        Button('归档')
+          .width('100%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#007AFF')
+          .backgroundColor('#F5F5F7')
+          .margin({ top: 8 })
+          .onClick(() => {
+            this.showingActionSheet = false;
+            this.showingArchiveConfirmation = true;
+          })
+
+        Button('删除')
+          .width('100%')
+          .height(50)
+          .fontSize(16)
+          .fontColor('#FF3B30')
+          .backgroundColor('#F5F5F7')
+          .margin({ top: 8 })
+          .onClick(() => {
+            this.showingActionSheet = false;
+            this.deleteJob();
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+    }
+    .width('100%')
+  }
+
+  @Builder
+  ArchiveConfirmationSheet() {
+    Column() {
+      Text('确认归档')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 12 })
+
+      Text('归档后的职位将移至归档列表')
+        .fontSize(15)
+        .fontColor('#8E8E93')
+        .margin({ bottom: 24 })
+
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#000000')
+          .backgroundColor('#F5F5F7')
+          .onClick(() => {
+            this.showingArchiveConfirmation = false;
+          })
+
+        Button('确认归档')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#FF3B30')
+          .onClick(() => {
+            this.showingArchiveConfirmation = false;
+            this.archiveJob();
+            this.resetPosition();
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+    }
+    .width('100%')
+  }
+
+  resetPosition(): void {
+    animateTo({ duration: 250, curve: Curve.EaseOut }, () => {
+      this.cardOffset = 0;
+      this.showingActionButtons = false;
+    });
+  }
+
+  pinJob(): void {
+    const j = this.job as Record<string, Object>;
+    const jobData: Job = new Job(
+      j.companyName as string,
+      j.position as string,
+      j.salary as string,
+      j.id as string,
+      j.status as JobStatus,
+      j.interviews as Interview[],
+      j.applicationDate as Date | undefined,
+      j.location as string | undefined,
+      j.description as string | undefined,
+      j.notes as string | undefined,
+      j.contactPerson as string | undefined,
+      j.contactEmail as string | undefined,
+      j.contactPhone as string | undefined,
+      j.isFavorite as boolean,
+      !(j.isPinned as boolean),
+      j.selectedResumeId as string | undefined,
+      j.isArchived as boolean,
+      j.jobUrl as string | undefined,
+      j.descriptionType as DescriptionType,
+      j.descriptionImagePaths as string[] | undefined,
+      j.statusUpdatedAt as Date | undefined,
+      j.createdAt as Date
+    );
+    dataManager.updateJob(jobData);
+  }
+
+  editJob(): void {
+    const j = this.job as Record<string, string>;
+    router.pushUrl({
+      url: 'pages/dashboard/AddJobPage',
+      params: { jobId: j.id }
+    });
+  }
+
+  archiveJob(): void {
+    const j = this.job as Record<string, string>;
+    dataManager.archiveJob(j.id);
+  }
+
+  deleteJob(): void {
+    const j = this.job as Record<string, string>;
+    dataManager.deleteJob(j.id);
+  }
+
+  getInterviewTypeName(interview: Record<string, Object>): string {
+    const customName = interview.customTypeName as string;
+    if (customName && customName.length > 0) {
+      return customName;
+    }
+    const type = interview.type as string;
+    switch (type) {
+      case 'phone':
+        return '电话面试';
+      case 'video':
+        return '视频面试';
+      case 'onsite':
+        return '现场面试';
+      case 'ability':
+        return '能力测试';
+      case 'culture':
+        return '文化面试';
+      default:
+        return '面试';
+    }
+  }
+
+  formatInterviewDateTime(interview: Record<string, Object>): string {
+    const date = new Date(interview.date as string);
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    const startTime = interview.startTime as string;
+    const endTime = interview.endTime as string;
+    return `${month}月${day}日 ${startTime} - ${endTime}`;
+  }
+
+  @Builder
+  getInterviewStatusBadge(interview: Record<string, Object>) {
+    // 优先显示面试结果
+    if (interview.result && interview.result !== 'none') {
+      Text(this.getResultDisplayName(interview.result as string))
+        .fontSize(12)
+        .fontColor(this.getResultColor(interview.result as string))
+        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+        .backgroundColor(this.hexToRgba(this.getResultColor(interview.result as string), 0.1))
+        .borderRadius(12)
+    } else {
+      // 没有结果时显示状态
+      Text(this.getStatusDisplayName(interview.status as string))
+        .fontSize(12)
+        .fontColor(this.getStatusColor(interview.status as string))
+        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+        .backgroundColor(this.hexToRgba(this.getStatusColor(interview.status as string), 0.1))
+        .borderRadius(12)
+    }
+  }
+
+  getResultDisplayName(result: string): string {
+    switch (result) {
+      case 'success':
+        return '通过';
+      case 'failure':
+        return '未通过';
+      case 'pending':
+        return '等待结果';
+      default:
+        return '';
+    }
+  }
+
+  getResultColor(result: string): string {
+    switch (result) {
+      case 'success':
+        return '#34C759';
+      case 'failure':
+        return '#FF3B30';
+      case 'pending':
+        return '#FF9500';
+      default:
+        return '#8E8E93';
+    }
+  }
+
+  getStatusDisplayName(status: string): string {
+    switch (status) {
+      case 'scheduled':
+        return '已安排';
+      case 'rescheduled':
+        return '已改期';
+      case 'completed':
+        return '已完成';
+      case 'canceled':
+        return '已取消';
+      default:
+        return '';
+    }
+  }
+
+  getStatusColor(status: string): string {
+    switch (status) {
+      case 'scheduled':
+      case 'rescheduled':
+        return '#007AFF';
+      case 'completed':
+        return '#A78BFA';
+      case 'canceled':
+        return '#8E8E93';
+      default:
+        return '#8E8E93';
+    }
+  }
+
+  hexToRgba(hex: string, alpha: number): string {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
 
   // 获取动态进度节点
@@ -653,7 +1245,7 @@ struct JobCard {
     return '#4CAF50';
   }
 
-  getStatusDisplayName(status: string): string {
+  getJobStatusDisplayName(status: string): string {
     switch (status) {
       case 'wishlist':
         return '意向';
@@ -670,7 +1262,7 @@ struct JobCard {
     }
   }
 
-  getStatusColor(status: string): string {
+  getJobStatusColor(status: string): string {
     switch (status) {
       case 'wishlist':
         return '#FF9500';
@@ -1107,7 +1699,7 @@ struct AIChatPage {
     const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName);
     const welcomeMessage = new ChatMessage(
       ChatMessageRole.ASSISTANT,
-      '',
+      fullContent,
       undefined,
       undefined,
       ChatMessageStatus.SENT
@@ -1115,8 +1707,6 @@ struct AIChatPage {
     this.messages = [...this.messages, welcomeMessage];
     this.temporaryGreetingId = welcomeMessage.id;
     this.userHasRepliedToGreeting = false;
-    // 触发UI更新
-    this.messages = [...this.messages];
   }
 
   build() {
@@ -1227,12 +1817,10 @@ struct AIChatPage {
             .fontSize(11)
             .fontColor('#C0C0C0')
         }
-        .padding({ left: 16, top: 4, bottom: 8 })
-        .alignSelf(ItemAlign.Start)
+        .padding({ left: 16, top: 4, bottom: 8, right: 16 })
         .onClick(() => {
-          setTimeout(() => {
-            this.showPersonaSelector = true;
-          }, 0);
+          console.info('Index AIChatPage: persona switch clicked');
+          this.showPersonaSelector = true;
         })
       }
       .width('100%')
@@ -1240,6 +1828,11 @@ struct AIChatPage {
 
       // 消息列表
       List({ scroller: this.scroller }) {
+        // 顶部用户信息和AI介绍
+        ListItem() {
+          this.ChatHeaderView()
+        }
+
         ForEach(this.messages, (message: ChatMessage) => {
           ListItem() {
             this.MessageBubble(message)
@@ -1340,18 +1933,64 @@ struct AIChatPage {
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet, {
+    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet(), {
       height: 500,
       showClose: true
     })
-    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet, {
+    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet(), {
       height: 300,
       showClose: true
     })
-    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet, {
+    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet(), {
       height: '60%',
       showClose: true
     })
+  }
+
+  // 聊天页面顶部 - 显示用户头像和AI介绍
+  @Builder
+  ChatHeaderView() {
+    Column() {
+      // 用户头像
+      Column() {
+        // 使用用户名首字母作为头像
+        Text(dataManager.userName ? dataManager.userName.substring(0, 1).toUpperCase() : '我')
+          .fontSize(32)
+          .fontColor('#FFFFFF')
+          .fontWeight(FontWeight.Medium)
+      }
+      .width(80)
+      .height(80)
+      .backgroundColor(this.currentTheme.primaryColor)
+      .borderRadius(40)
+      .justifyContent(FlexAlign.Center)
+      .margin({ top: 20, bottom: 16 })
+
+      // AI人格介绍
+      Column() {
+        Row({ space: 6 }) {
+          Text(this.currentTheme.badgeIcon)
+            .fontSize(20)
+
+          Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
+            .fontSize(18)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#000000')
+        }
+        .margin({ bottom: 8 })
+
+        Text(AIPersonaTypeUtil.getDescription(this.currentPersona))
+          .fontSize(14)
+          .fontColor('#666666')
+          .textAlign(TextAlign.Center)
+          .lineHeight(20)
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20 })
+      .margin({ bottom: 24 })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder
@@ -1766,6 +2405,7 @@ struct AnalyticsPage {
   @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State stats: Record<string, Object> = {};
   @State trendTab: number = 0; // 0: 申请, 1: 面试
+  @State showScoreInfo: boolean = false; // 显示评分规则说明
 
   aboutToAppear(): void {
     this.loadStats();
@@ -1782,6 +2422,62 @@ struct AnalyticsPage {
     this.stats.offerCount = statsData.offerCount;
     this.stats.interviewRate = statsData.interviewRate;
     this.stats.offerRate = statsData.offerRate;
+  }
+
+  // 计算活跃度分数 (0-100) - 与iOS保持一致
+  getActivityScore(): number {
+    let score = 0;
+    const jobs = dataManager.getJobs();
+    const allInterviews = dataManager.getAllInterviews();
+    
+    // 新增投递 +10分/个 (最多计算5个)
+    const appliedJobs = jobs.filter(job => job.status !== JobStatus.WISHLIST).length;
+    score += Math.min(appliedJobs, 5) * 10;
+    
+    // 收到回复 +10分/个 (最多计算3个)
+    const repliedJobs = jobs.filter(job => job.interviews && job.interviews.length > 0).length;
+    score += Math.min(repliedJobs, 3) * 10;
+    
+    // 完成面试 +20分/次 (最多计算3次)
+    const completedInterviews = allInterviews.filter(i => i.status === 'completed').length;
+    score += Math.min(completedInterviews, 3) * 20;
+    
+    // 成功录用 +30分/个
+    const offers = jobs.filter(job => job.status === JobStatus.OFFER).length;
+    score += offers * 30;
+    
+    // 有多个职位记录 +5分
+    if (jobs.length >= 3) {
+      score += 5;
+    }
+    
+    // 无操作一周 -10分
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const hasRecentJob = jobs.some(job => job.createdAt >= sevenDaysAgo);
+    const hasRecentInterview = allInterviews.some(i => i.date >= sevenDaysAgo);
+    if (!hasRecentJob && !hasRecentInterview && jobs.length > 0) {
+      score -= 10;
+    }
+    
+    return Math.max(0, Math.min(score, 100));
+  }
+
+  // 获取分数颜色
+  getScoreColor(): string {
+    const score = this.getActivityScore();
+    if (score >= 70) return '#34C759';
+    if (score >= 40) return '#FF9500';
+    return '#FF3B30';
+  }
+
+  // 获取分数描述
+  getScoreDescription(): string {
+    const score = this.getActivityScore();
+    if (score >= 90) return '表现优秀！求职势头很好！';
+    if (score >= 70) return '继续保持，你已经很努力了！';
+    if (score >= 40) return '可以稍微加大投递量试试～';
+    return '建议尝试新策略，提高活跃度！';
   }
 
   build() {
@@ -1802,7 +2498,7 @@ struct AnalyticsPage {
           Row({ space: 16 }) {
             // 左侧环形图
             Stack() {
-              // 外圈
+              // 背景圆环
               Circle()
                 .width(70)
                 .height(70)
@@ -1810,20 +2506,20 @@ struct AnalyticsPage {
                 .stroke('#E5E5EA')
                 .strokeWidth(8)
 
-              // 进度圈
-              Circle()
+              // 进度圆环
+              Progress({ value: this.getActivityScore(), total: 100, type: ProgressType.Ring })
                 .width(70)
                 .height(70)
-                .fill(Color.Transparent)
-                .stroke('#007AFF')
-                .strokeWidth(8)
+                .color(this.getScoreColor())
+                .backgroundColor('#E5E5EA')
+                .style({ strokeWidth: 8 })
 
               // 中心数字
               Column() {
-                Text((this.stats.total as number ?? 0).toString())
+                Text(this.getActivityScore().toString())
                   .fontSize(24)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor('#007AFF')
+                  .fontColor(this.getScoreColor())
                 Text('分')
                   .fontSize(12)
                   .fontColor('#8E8E93')
@@ -1832,7 +2528,7 @@ struct AnalyticsPage {
 
             // 右侧文字
             Column() {
-              Row({ space: 4 }) {
+              Row({ space: 6 }) {
                 Text('🔥')
                   .fontSize(16)
                 Text('求职活跃度')
@@ -1840,16 +2536,28 @@ struct AnalyticsPage {
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
-                Image($r('sys.symbol.info_circle'))
-                  .width(16)
-                  .height(16)
-                  .fillColor('#C7C7CC')
+                // 评分规则按钮 - 使用文本图标
+                Row() {
+                  Text('i')
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor('#007AFF')
+                }
+                .width(20)
+                .height(20)
+                .backgroundColor('#E1F0FF')
+                .borderRadius(10)
+                .justifyContent(FlexAlign.Center)
+                .onClick(() => {
+                  this.showScoreInfo = true;
+                })
               }
 
-              Text('建议尝试重新整理方向，提高活跃度！')
+              Text(this.getScoreDescription())
                 .fontSize(14)
                 .fontColor('#8E8E93')
                 .margin({ top: 4 })
+                .maxLines(2)
             }
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
@@ -1859,6 +2567,11 @@ struct AnalyticsPage {
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
           .margin({ bottom: 12 })
+          .bindSheet($$this.showScoreInfo, this.ScoreInfoSheet(), {
+            height: '80%',
+            showClose: false,
+            dragBar: true
+          })
 
           // 过去7天统计
           Column() {
@@ -2309,6 +3022,155 @@ struct AnalyticsPage {
         .fontColor('#FF9500')
     }
   }
+
+  // 评分规则说明 Sheet - 与iOS保持一致
+  @Builder
+  ScoreInfoSheet() {
+    Column() {
+      // 标题栏
+      Row() {
+        Text('评分规则')
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#000000')
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+
+        Button('关闭')
+          .fontSize(16)
+          .fontColor('#007AFF')
+          .backgroundColor(Color.Transparent)
+          .onClick(() => {
+            this.showScoreInfo = false;
+          })
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+
+      Scroll() {
+        Column() {
+          // 标题说明
+          Text('求职活跃度评分基于您过去 30 天的求职行为计算，满分 100 分。')
+            .fontSize(15)
+            .fontColor('#666666')
+            .lineHeight(22)
+            .margin({ bottom: 20 })
+
+          // 加分项
+          Column() {
+            Row({ space: 8 }) {
+              Text('➕')
+                .fontSize(16)
+                .fontColor('#34C759')
+              Text('加分项')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreRuleRow('新增投递', '+10')
+            this.ScoreRuleRow('收到回复', '+10')
+            this.ScoreRuleRow('完成一次面试', '+20')
+            this.ScoreRuleRow('成功录用', '+30')
+            this.ScoreRuleRow('连续投递（3天以上）', '+5')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(52, 199, 89, 0.1)')
+          .borderRadius(12)
+          .margin({ bottom: 16 })
+
+          // 减分项
+          Column() {
+            Row({ space: 8 }) {
+              Text('➖')
+                .fontSize(16)
+                .fontColor('#FF3B30')
+              Text('减分项')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreRuleRow('一周无操作', '-10')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(255, 59, 48, 0.1)')
+          .borderRadius(12)
+          .margin({ bottom: 16 })
+
+          // 评分等级
+          Column() {
+            Row({ space: 8 }) {
+              Text('📊')
+                .fontSize(16)
+              Text('评分等级')
+                .fontSize(16)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#000000')
+            }
+            .width('100%')
+            .margin({ bottom: 12 })
+
+            this.ScoreLevelRow('90+', '表现优秀！求职势头很好！', '#34C759')
+            this.ScoreLevelRow('70-89', '继续保持，你已经很努力了！', '#34C759')
+            this.ScoreLevelRow('40-69', '可以稍微加大投递量试试～', '#FF9500')
+            this.ScoreLevelRow('<40', '建议尝试新策略，提高活跃度！', '#FF3B30')
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('rgba(0, 122, 255, 0.1)')
+          .borderRadius(12)
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, bottom: 40 })
+      }
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#F7F7F7')
+  }
+
+  @Builder
+  ScoreRuleRow(action: string, points: string) {
+    Row() {
+      Text(action)
+        .fontSize(14)
+        .fontColor('#000000')
+        .layoutWeight(1)
+
+      Text(points)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(points.startsWith('+') ? '#34C759' : '#FF3B30')
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
+  }
+
+  @Builder
+  ScoreLevelRow(range: string, desc: string, color: string) {
+    Row() {
+      Text(range)
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(color)
+        .width(60)
+
+      Text(desc)
+        .fontSize(14)
+        .fontColor('#000000')
+        .layoutWeight(1)
+    }
+    .width('100%')
+    .padding({ top: 8, bottom: 8 })
+  }
 }
 
 // Profile 页面 - iOS风格
@@ -2555,8 +3417,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
+              // this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
+              // Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
