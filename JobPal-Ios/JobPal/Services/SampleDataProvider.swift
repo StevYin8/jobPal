@@ -13,7 +13,7 @@ struct SampleDataProvider {
     static let sampleDataKey = "hasSampleDataLoaded"
     
     // MARK: - 示例公司列表（用于识别示例数据）
-    static let sampleCompanies = ["字节跳动", "招商银行", "麦肯锡", "新东方", "宝洁", "蔚来汽车"]
+    static let sampleCompanies = ["字节跳动", "招商银行", "麦肯锡", "新东方", "宝洁", "蔚来汽车", "腾讯", "阿里巴巴", "美团", "京东", "网易"]
     
     // MARK: - 生成多维度示例数据
     
@@ -101,6 +101,88 @@ struct SampleDataProvider {
                 location: "上海·嘉定区",
                 description: "车载交互界面设计，需要熟悉Figma和车载HMI设计规范",
                 notes: "已完成作品集评审，等待设计主管面试"
+            ),
+            
+            // ===== 归档数据示例 =====
+            
+            // 7. 腾讯 - 已归档（Offer）
+            Job(
+                companyName: "腾讯",
+                position: "后端开发工程师",
+                status: .offer,
+                interviews: [],
+                applicationDate: calendar.date(byAdding: .day, value: -90, to: now),
+                salary: "35-55K·16薪",
+                location: "深圳·南山区",
+                description: "负责微信支付后台开发，需要Java/Go经验，熟悉分布式系统",
+                notes: "已接受Offer并入职，归档留作记录",
+                isArchived: true,
+                statusUpdatedAt: calendar.date(byAdding: .day, value: -60, to: now),
+                createdAt: calendar.date(byAdding: .day, value: -90, to: now) ?? now
+            ),
+            
+            // 8. 阿里巴巴 - 已归档（被拒）
+            Job(
+                companyName: "阿里巴巴",
+                position: "算法工程师",
+                status: .rejected,
+                interviews: [],
+                applicationDate: calendar.date(byAdding: .day, value: -120, to: now),
+                salary: "40-70K",
+                location: "杭州·余杭区",
+                description: "推荐算法优化，需要机器学习和深度学习经验",
+                notes: "三轮面试后被拒，技术深度不够，需要继续学习",
+                isArchived: true,
+                statusUpdatedAt: calendar.date(byAdding: .day, value: -100, to: now),
+                createdAt: calendar.date(byAdding: .day, value: -120, to: now) ?? now
+            ),
+            
+            // 9. 美团 - 已归档（Offer）
+            Job(
+                companyName: "美团",
+                position: "产品运营",
+                status: .offer,
+                interviews: [],
+                applicationDate: calendar.date(byAdding: .day, value: -150, to: now),
+                salary: "20-35K",
+                location: "北京·朝阳区",
+                description: "外卖业务运营，负责用户增长和活动策划",
+                notes: "拿到Offer但最终选择了其他公司",
+                isArchived: true,
+                statusUpdatedAt: calendar.date(byAdding: .day, value: -130, to: now),
+                createdAt: calendar.date(byAdding: .day, value: -150, to: now) ?? now
+            ),
+            
+            // 10. 京东 - 已归档（被拒）
+            Job(
+                companyName: "京东",
+                position: "供应链管理",
+                status: .rejected,
+                interviews: [],
+                applicationDate: calendar.date(byAdding: .day, value: -180, to: now),
+                salary: "25-40K",
+                location: "北京·亦庄",
+                description: "物流供应链优化，需要供应链管理经验",
+                notes: "一面后被拒，专业背景不匹配",
+                isArchived: true,
+                statusUpdatedAt: calendar.date(byAdding: .day, value: -170, to: now),
+                createdAt: calendar.date(byAdding: .day, value: -180, to: now) ?? now
+            ),
+            
+            // 11. 网易 - 已归档（Offer）
+            Job(
+                companyName: "网易",
+                position: "游戏策划",
+                status: .offer,
+                interviews: [],
+                applicationDate: calendar.date(byAdding: .day, value: -200, to: now),
+                salary: "28-45K",
+                location: "广州·天河区",
+                description: "手游系统策划，需要游戏行业经验和数值设计能力",
+                notes: "收到Offer，但薪资未达预期，最终放弃",
+                isArchived: true,
+                statusUpdatedAt: calendar.date(byAdding: .day, value: -185, to: now),
+                createdAt: calendar.date(byAdding: .day, value: -200, to: now) ?? now
             )
         ]
     }

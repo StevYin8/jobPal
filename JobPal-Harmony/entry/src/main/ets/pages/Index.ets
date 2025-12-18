@@ -2313,23 +2313,23 @@ struct AIChatPage {
   }
 
   selectPersona(persona: AIPersonaType): void {
-    if (this.welcomeTimerId !== -1) {
-      clearInterval(this.welcomeTimerId);
-      this.welcomeTimerId = -1;
-    }
-
-    this.currentPersona = persona;
-    this.currentTheme = getThemeConfig(persona);
-    dataManager.setSelectedPersona(persona);
-    
-    // 先关闭弹窗
+    // 先关闭弹窗，避免状态更新导致弹窗内容空白
     this.activeSheet = '';
     
-    // 延迟一下再清空消息和显示欢迎语，确保弹窗已关闭
+    // 延迟更新状态，确保弹窗关闭动画完成
     setTimeout(() => {
+      if (this.welcomeTimerId !== -1) {
+        clearInterval(this.welcomeTimerId);
+        this.welcomeTimerId = -1;
+      }
+
+      this.currentPersona = persona;
+      this.currentTheme = getThemeConfig(persona);
+      dataManager.setSelectedPersona(persona);
+      
       this.messages = [];
       this.streamWelcomeMessage();
-    }, 100);
+    }, 300);
   }
 
   clearChat(): void {

@@ -52,15 +52,15 @@ export class JobStatusUtil {
   static getColor(status: JobStatus): string {
     switch (status) {
       case JobStatus.WISHLIST:
-        return '#FF9500';
+        return '#2196F3'; // 蓝色 - 与iOS对齐
       case JobStatus.APPLIED:
-        return '#5856D6';
+        return '#FF9800'; // 橙色 - 与iOS对齐
       case JobStatus.INTERVIEWING:
-        return '#007AFF';
+        return '#9C27B0'; // 紫色 - 与iOS对齐
       case JobStatus.OFFER:
-        return '#34C759';
+        return '#4CAF50'; // 绿色 - 与iOS对齐
       case JobStatus.REJECTED:
-        return '#FF3B30';
+        return '#F44336'; // 红色 - 与iOS对齐
       default:
         return '#999999';
     }
