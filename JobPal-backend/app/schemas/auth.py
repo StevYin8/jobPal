@@ -92,3 +92,9 @@ class HuaweiLoginRequest(BaseModel):
     anonymous_id: Optional[str] = Field(None, description="匿名用户ID，用于数据迁移")
     platform: Optional[str] = Field(None, description="登录平台: harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
+
+
+# Rebuild models to resolve forward references
+LoginResponse.model_rebuild()
+UserProfileResponse.model_rebuild()
+UpdateProfileRequest.model_rebuild()
