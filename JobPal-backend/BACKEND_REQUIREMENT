@@ -23,8 +23,8 @@
 通过环境变量管理：
 	•	DB_URL：数据库连接字符串（例：mysql+pymysql://user:pass@host:3306/jobpal_ai）
 	•	DASHSCOPE_API_KEY：通义千问 API Key
-	•	AI_DAILY_CALL_LIMIT_FREE：普通用户每日最大调用次数（默认 20）
-	•	AI_DAILY_TOKENS_LIMIT_FREE：普通用户每日最大 token 数（例如 50_000）
+	•	AI_MONTHLY_CALL_LIMIT_FREE：普通用户每月最大调用次数（默认 15）
+	•	AI_MONTHLY_TOKENS_LIMIT_FREE：普通用户每月最大 token 数（例如 50_000）
 	•	LOG_LEVEL：日志级别（info/debug）
 	•	ALLOW_ORIGINS：前端允许的 CORS 源（iOS 用 * 或指定域）
 

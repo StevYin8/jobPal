@@ -242,7 +242,7 @@
 "subscription.ai.parsing" = "AI智能解析";
 "subscription.ai.parsing.not.supported" = "不支持";
 "subscription.ai.parsing.supported" = "无限制";
-"subscription.ai.limit" = "每月5次";
+"subscription.ai.limit" = "每月15次";
 "subscription.ai.unlimited" = "无限制";
 "subscription.select.plan" = "选择订阅计划";
 "subscription.upgrade.now" = "立即升级";

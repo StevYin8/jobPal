@@ -1672,7 +1672,7 @@ struct AIChatPage {
   private temporaryGreetingId: string = '';
   private userHasRepliedToGreeting: boolean = false;
   private welcomeTimerId: number = -1;
-  private readonly freeMonthlyLimit: number = 5;
+  private readonly freeMonthlyLimit: number = 15;
 
   aboutToAppear(): void {
     this.currentPersona = dataManager.selectedPersona;
@@ -1729,13 +1729,11 @@ struct AIChatPage {
             .justifyContent(FlexAlign.Center)
 
           // 标题
-          Row({ space: 4 }) {
+          Column() {
             Text('AI 求职助手')
               .fontSize(17)
               .fontWeight(FontWeight.Medium)
               .fontColor('#000000')
-            Text(this.currentTheme.badgeIcon)
-              .fontSize(14)
           }
           .margin({ left: 8 })
 
@@ -1847,41 +1845,6 @@ struct AIChatPage {
       .layoutWeight(1)
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
 
-      // 免费用户使用次数提示
-      if (!this.isPro) {
-        Row({ space: 8 }) {
-          if (dataManager.hasReachedAILimit()) {
-            Text('⚠️')
-              .fontSize(14)
-            Text('本月免费次数已用完')
-              .fontSize(13)
-              .fontColor('#FF9500')
-            Blank()
-            Text('升级 Pro →')
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#FF9500')
-          } else {
-            Text('💡')
-              .fontSize(14)
-            Text(`本月剩余 ${this.remainingCalls}/${this.freeMonthlyLimit} 次免费对话`)
-              .fontSize(13)
-              .fontColor('#8E8E93')
-            Blank()
-            Text('升级无限 →')
-              .fontSize(12)
-              .fontColor('#007AFF')
-          }
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .backgroundColor(dataManager.hasReachedAILimit() ? '#FFF8E1' : '#F5F5F7')
-        .onClick(() => {
-          console.info('Index AIChatPage: UsageLimitBanner clicked');
-          this.activeSheet = 'upgrade';
-        })
-      }
-
       // 输入区域
       Row({ space: 12 }) {
         Row() {
@@ -1989,15 +1952,15 @@ struct AIChatPage {
       } else {
         // AI消息 - 左对齐
         Row() {
-          // AI头像 - 使用主题渐变色和图标
+          // AI头像 - 使用统一的 AI 标志（sparkles）
           Stack() {
             Circle()
               .width(28)
               .height(28)
               .fill(this.currentTheme.primaryColor)
-              .opacity(0.15)
+              .opacity(0.25)
             
-            Text(this.currentTheme.badgeIcon)
+            Text('✨')
               .fontSize(14)
           }
           .width(28)
@@ -3212,6 +3175,7 @@ struct ProfilePage {
   @State jobStats: JobStats = { total: 0, offer: 0, rejected: 0 };
   @State isLoggedIn: boolean = false;
   @State nickname: string = '';
+  @State jobIntentionSummary: string = '';
 
   aboutToAppear(): void {
     this.loadData();
@@ -3238,6 +3202,7 @@ struct ProfilePage {
     this.userName = dataManager.userName || '求职者';
     this.isPro = dataManager.isPro;
     this.loadStats();
+    this.jobIntentionSummary = this.getJobIntentionSummary();
   }
 
   loadStats(): void {
@@ -3247,6 +3212,14 @@ struct ProfilePage {
     this.jobStats.total = archivedJobs.length;
     this.jobStats.offer = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'offer').length;
     this.jobStats.rejected = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'rejected').length;
+  }
+
+  getJobIntentionSummary(): string {
+    const intention = dataManager.jobIntention;
+    if (intention && intention.position) {
+      return intention.position;
+    }
+    return '';
   }
 
   build() {
@@ -3312,9 +3285,9 @@ struct ProfilePage {
                   }
                 }
 
-                Text('点击编辑求职意向')
+                Text(this.jobIntentionSummary || '点击编辑求职意向')
                   .fontSize(15)
-                  .fontColor('#8E8E93')
+                  .fontColor(this.jobIntentionSummary ? '#000000' : '#8E8E93')
                   .margin({ top: 4 })
                   .onClick(() => {
                     router.pushUrl({ url: 'pages/profile/JobIntentionPage' });

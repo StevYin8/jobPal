@@ -51,8 +51,8 @@ cp .env.example .env
 
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
-| `AI_DAILY_CALL_LIMIT_FREE` | 免费用户每日 AI 调用次数限制 | `20` |
-| `AI_DAILY_TOKENS_LIMIT_FREE` | 免费用户每日 Token 限制 | `50000` |
+| `AI_MONTHLY_CALL_LIMIT_FREE` | 免费用户每月 AI 调用次数限制 | `15` |
+| `AI_MONTHLY_TOKENS_LIMIT_FREE` | 免费用户每月 Token 限制 | `50000` |
 | `AI_MODEL_NAME` | 使用的 AI 模型 | `qwen-turbo` |
 | `LOG_LEVEL` | 日志级别 | `info` |
 | `ALLOW_ORIGINS` | CORS 允许的源 | `*` |
