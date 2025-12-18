@@ -960,7 +960,7 @@ export class DataManager {
   // ========== 示例数据相关 ==========
 
   // 示例公司列表（用于识别示例数据）
-  private readonly sampleCompanies: string[] = ['字节跳动', '招商银行', '麦肯锡', '新东方', '宝洁', '蔚来汽车'];
+  private readonly sampleCompanies: string[] = ['字节跳动', '招商银行', '麦肯锡', '新东方', '宝洁', '蔚来汽车', '腾讯', '阿里巴巴', '美团', '京东', '网易'];
 
   // 加载示例数据
   async loadSampleData(): Promise<void> {
@@ -1055,8 +1055,91 @@ export class DataManager {
       )
     ];
 
-    // 添加示例职位
+    // ===== 归档数据示例 =====
+    const archivedJobs: Job[] = [
+      // 7. 腾讯 - 已归档（Offer）
+      new Job(
+        '腾讯',
+        '后端开发工程师',
+        '35-55K·16薪',
+        undefined,
+        JobStatus.OFFER,
+        [],
+        new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
+        '深圳·南山区',
+        '负责微信支付后台开发，需要Java/Go经验，熟悉分布式系统',
+        '已接受Offer并入职，归档留作记录'
+      ),
+
+      // 8. 阿里巴巴 - 已归档（被拒）
+      new Job(
+        '阿里巴巴',
+        '算法工程师',
+        '40-70K',
+        undefined,
+        JobStatus.REJECTED,
+        [],
+        new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000),
+        '杭州·余杭区',
+        '推荐算法优化，需要机器学习和深度学习经验',
+        '三轮面试后被拒，技术深度不够，需要继续学习'
+      ),
+
+      // 9. 美团 - 已归档（Offer）
+      new Job(
+        '美团',
+        '产品运营',
+        '20-35K',
+        undefined,
+        JobStatus.OFFER,
+        [],
+        new Date(now.getTime() - 150 * 24 * 60 * 60 * 1000),
+        '北京·朝阳区',
+        '外卖业务运营，负责用户增长和活动策划',
+        '拿到Offer但最终选择了其他公司'
+      ),
+
+      // 10. 京东 - 已归档（被拒）
+      new Job(
+        '京东',
+        '供应链管理',
+        '25-40K',
+        undefined,
+        JobStatus.REJECTED,
+        [],
+        new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000),
+        '北京·亦庄',
+        '物流供应链优化，需要供应链管理经验',
+        '一面后被拒，专业背景不匹配'
+      ),
+
+      // 11. 网易 - 已归档（Offer）
+      new Job(
+        '网易',
+        '游戏策划',
+        '28-45K',
+        undefined,
+        JobStatus.OFFER,
+        [],
+        new Date(now.getTime() - 200 * 24 * 60 * 60 * 1000),
+        '广州·天河区',
+        '手游系统策划，需要游戏行业经验和数值设计能力',
+        '收到Offer，但薪资未达预期，最终放弃'
+      )
+    ];
+
+    // 设置归档数据的时间戳和归档状态
+    for (const job of archivedJobs) {
+      job.isArchived = true;
+      job.statusUpdatedAt = new Date(job.applicationDate!.getTime() + 15 * 24 * 60 * 60 * 1000);
+      job.createdAt = job.applicationDate!;
+    }
+
+    // 添加示例职位（包括归档数据）
     for (const job of sampleJobs) {
+      this._jobs.push(job);
+    }
+    for (const job of archivedJobs) {
       this._jobs.push(job);
     }
 

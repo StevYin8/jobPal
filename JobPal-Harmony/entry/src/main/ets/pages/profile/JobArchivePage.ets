@@ -41,17 +41,26 @@ struct JobArchivePageEntry {
     }
   }
 
-  // 获取不同状态的职位数量
+  // 获取不同状态的职位数量 - 与ProfilePage保持一致
   getOfferCount(): number {
-    return this.finalStatusJobs.filter(j => j.status === JobStatus.OFFER).length;
+    // 只统计已归档的职位
+    const allJobs = dataManager.getAllJobs();
+    const archivedJobs = allJobs.filter(j => j.isArchived);
+    return archivedJobs.filter(j => j.status === JobStatus.OFFER).length;
   }
 
   getRejectedCount(): number {
-    return this.finalStatusJobs.filter(j => j.status === JobStatus.REJECTED).length;
+    // 只统计已归档的职位
+    const allJobs = dataManager.getAllJobs();
+    const archivedJobs = allJobs.filter(j => j.isArchived);
+    return archivedJobs.filter(j => j.status === JobStatus.REJECTED).length;
   }
 
   getInProgressCount(): number {
-    return this.finalStatusJobs.filter(j =>
+    // 只统计已归档的职位
+    const allJobs = dataManager.getAllJobs();
+    const archivedJobs = allJobs.filter(j => j.isArchived);
+    return archivedJobs.filter(j =>
       j.status !== JobStatus.OFFER && j.status !== JobStatus.REJECTED
     ).length;
   }
@@ -60,7 +69,7 @@ struct JobArchivePageEntry {
     Navigation() {
       Column() {
         if (this.finalStatusJobs.length === 0) {
-          // 空状态
+          // 空状态 - 与iOS对齐
           Column({ space: 16 }) {
             Text('📦')
               .fontSize(48)
@@ -79,16 +88,16 @@ struct JobArchivePageEntry {
           }
           .width('100%')
           .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
+          .justifyContent(FlexAlign.Start)
           .padding({ top: 100 })
         } else {
           Scroll() {
             Column() {
-              // 统计信息
+              // 统计信息 - 与iOS样式对齐
               Row({ space: 12 }) {
                 this.StatItem(this.finalStatusJobs.length, '总计')
-                this.StatItem(this.getOfferCount(), '录用')
-                this.StatItem(this.getRejectedCount(), '拒绝')
+                this.StatItem(this.getOfferCount(), '已录用')
+                this.StatItem(this.getRejectedCount(), '已中止')
                 this.StatItem(this.getInProgressCount(), '进行中')
               }
               .width('100%')
@@ -110,7 +119,8 @@ struct JobArchivePageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor('#F2F2F7')
+      .alignItems(HorizontalAlign.Start)
     }
     .title('历史档案')
     .titleMode(NavigationTitleMode.Mini)
@@ -133,12 +143,18 @@ struct JobArchivePageEntry {
     .padding({ top: 12, bottom: 12 })
     .backgroundColor('#FFFFFF')
     .borderRadius(12)
+    .shadow({
+      radius: 2,
+      color: 'rgba(0, 0, 0, 0.05)',
+      offsetX: 0,
+      offsetY: 1
+    })
   }
 
   @Builder
   YearSection(year: number, jobs: Job[]) {
     Column() {
-      // 年份标题（可点击折叠/展开）
+      // 年份标题（可点击折叠/展开）- 与iOS样式对齐
       Row() {
         Text(year.toString())
           .fontSize(18)
@@ -152,9 +168,10 @@ struct JobArchivePageEntry {
           .fontColor('#8E8E93')
           .margin({ right: 8 })
 
-        Text(this.expandedYears.has(year) ? '▼' : '▶')
-          .fontSize(12)
-          .fontColor('#8E8E93')
+        Image($r(this.expandedYears.has(year) ? 'sys.symbol.chevron_down' : 'sys.symbol.chevron_right'))
+          .width(12)
+          .height(12)
+          .fillColor('#8E8E93')
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -199,6 +216,12 @@ struct JobArchivePageEntry {
     .borderRadius(12)
     .margin({ bottom: 12 })
     .clip(true)
+    .shadow({
+      radius: 2,
+      color: 'rgba(0, 0, 0, 0.05)',
+      offsetX: 0,
+      offsetY: 1
+    })
   }
 }
 
@@ -254,14 +277,13 @@ struct SwipeableJobRow {
       .width(this.totalButtonsWidth)
       .height(70)
 
-      // 主内容层
-      Row() {
-        // 状态指示器
+      // 主内容层 - 与iOS样式对齐
+      Row({ space: 12 }) {
+        // 状态指示器 - 降低饱和度
         Circle()
           .fill(JobStatusUtil.getColor(this.job.status))
           .width(8)
           .height(8)
-          .margin({ right: 12 })
 
         // 公司和职位信息
         Column({ space: 4 }) {
@@ -279,27 +301,27 @@ struct SwipeableJobRow {
 
         // 申请日期和状态
         Column({ space: 4 }) {
-          // 状态标签
+          // 状态标签 - 使用更柔和的颜色
           Text(JobStatusUtil.getDisplayName(this.job.status))
             .fontSize(12)
             .fontWeight(FontWeight.Bold)
             .fontColor(JobStatusUtil.getColor(this.job.status))
             .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-            .backgroundColor(JobStatusUtil.getColor(this.job.status) + '26')
+            .backgroundColor(this.getStatusBackgroundColor(this.job.status))
             .borderRadius(8)
 
           // 申请日期
           Text(this.formatDate(this.job.applicationDate ?? this.job.createdAt))
             .fontSize(12)
-            .fontColor('#CCCCCC')
+            .fontColor('#C7C7CC')
         }
         .alignItems(HorizontalAlign.End)
 
         // 右箭头
-        Text('›')
-          .fontSize(18)
-          .fontColor('#CCCCCC')
-          .margin({ left: 8 })
+        Image($r('sys.symbol.chevron_right'))
+          .width(12)
+          .height(12)
+          .fillColor('#C7C7CC')
       }
       .width('100%')
       .height(70)
@@ -433,5 +455,27 @@ struct SwipeableJobRow {
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
     const day = date.getDate().toString().padStart(2, '0');
     return `${month}月${day}日`;
+  }
+
+  // 获取状态背景颜色 - 与iOS视觉效果对齐
+  getStatusBackgroundColor(status: JobStatus): string {
+    // iOS使用 color.opacity(0.15) + saturation(0.4) + brightness(-0.05)
+    // 为了在鸿蒙中实现相同的视觉效果，使用预计算的颜色值
+    switch (status) {
+      case JobStatus.OFFER:
+        // 绿色 #4CAF50 降低饱和度后的效果
+        return 'rgba(76, 175, 80, 0.12)'; // 更柔和的绿色背景
+      case JobStatus.REJECTED:
+        // 红色 #F44336 降低饱和度后的效果
+        return 'rgba(244, 67, 54, 0.12)'; // 更柔和的红色背景
+      case JobStatus.WISHLIST:
+        return 'rgba(33, 150, 243, 0.15)'; // 蓝色
+      case JobStatus.APPLIED:
+        return 'rgba(255, 152, 0, 0.15)'; // 橙色
+      case JobStatus.INTERVIEWING:
+        return 'rgba(156, 39, 176, 0.15)'; // 紫色
+      default:
+        return 'rgba(153, 153, 153, 0.15)';
+    }
   }
 }
