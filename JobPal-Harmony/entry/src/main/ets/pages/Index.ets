@@ -61,6 +61,7 @@ interface AIChatHistoryRecord {
   title: string;
   date: string;
   messages: ChatMessage[];
+  persona: AIPersonaType;
 }
 
 // 进度节点数据接口（用于首页JobCard）
@@ -1662,6 +1663,7 @@ struct AIChatPage {
   @State showPersonaSelector: boolean = false;
   @State showUpgradePrompt: boolean = false;
   @State showHistorySheet: boolean = false;
+  @State activeSheet: string = ''; // 'persona', 'upgrade', 'history', ''
   @State currentTheme: AIThemeConfig = getThemeConfig(AIPersonaType.EUNUCH_MODE);
   @State remainingCalls: number = 5;
   @State isPro: boolean = false;
@@ -1764,7 +1766,8 @@ struct AIChatPage {
             .margin({ right: 8 })
             .onClick(() => {
               if (dataManager.hasReachedAILimit()) {
-                this.showUpgradePrompt = true;
+                console.info('Index AIChatPage: UsageBadge clicked');
+                this.activeSheet = 'upgrade';
               }
             })
           }
@@ -1781,23 +1784,22 @@ struct AIChatPage {
           .borderRadius(16)
           .bindMenu([
             {
+              value: '新建对话',
+              action: () => {
+                this.saveAndStartNewChat();
+              }
+            },
+            {
               value: '切换人格',
               action: () => {
-                setTimeout(() => {
-                  this.showPersonaSelector = true;
-                }, 0);
+                console.info('Index AIChatPage: menu switch persona');
+                this.activeSheet = 'persona';
               }
             },
             {
               value: '历史对话',
               action: () => {
-                this.showHistorySheet = true;
-              }
-            },
-            {
-              value: '清空对话',
-              action: () => {
-                this.clearChat();
+                this.activeSheet = 'history';
               }
             }
           ])
@@ -1806,7 +1808,7 @@ struct AIChatPage {
         .height(44)
         .padding({ left: 16, right: 16 })
 
-        // 人格标签（可点击切换）
+        // 人格标签（可点击切换）- 左对齐
         Row({ space: 6 }) {
           Text(this.currentTheme.badgeIcon)
             .fontSize(12)
@@ -1817,10 +1819,12 @@ struct AIChatPage {
             .fontSize(11)
             .fontColor('#C0C0C0')
         }
+        .width('100%')
+        .justifyContent(FlexAlign.Start)
         .padding({ left: 16, top: 4, bottom: 8, right: 16 })
         .onClick(() => {
           console.info('Index AIChatPage: persona switch clicked');
-          this.showPersonaSelector = true;
+          this.activeSheet = 'persona';
         })
       }
       .width('100%')
@@ -1873,7 +1877,8 @@ struct AIChatPage {
         .padding({ left: 16, right: 16, top: 8, bottom: 8 })
         .backgroundColor(dataManager.hasReachedAILimit() ? '#FFF8E1' : '#F5F5F7')
         .onClick(() => {
-          this.showUpgradePrompt = true;
+          console.info('Index AIChatPage: UsageLimitBanner clicked');
+          this.activeSheet = 'upgrade';
         })
       }
 
@@ -1933,64 +1938,34 @@ struct AIChatPage {
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.showPersonaSelector, this.PersonaSelectorSheet(), {
-      height: 500,
-      showClose: true
+    .bindSheet(this.activeSheet !== '', this.UnifiedSheet(), {
+      height: this.activeSheet === 'persona' ? '70%' : (this.activeSheet === 'upgrade' ? 350 : '60%'),
+      showClose: true,
+      onDisappear: () => {
+        this.activeSheet = '';
+      }
     })
-    .bindSheet($$this.showUpgradePrompt, this.UpgradePromptSheet(), {
-      height: 300,
-      showClose: true
-    })
-    .bindSheet($$this.showHistorySheet, this.ChatHistorySheet(), {
-      height: '60%',
-      showClose: true
-    })
+  }
+
+  @Builder
+  UnifiedSheet() {
+    if (this.activeSheet === 'persona') {
+      this.PersonaSelectorSheet()
+    } else if (this.activeSheet === 'upgrade') {
+      this.UpgradePromptSheet()
+    } else if (this.activeSheet === 'history') {
+      this.ChatHistorySheet()
+    }
   }
 
   // 聊天页面顶部 - 显示用户头像和AI介绍
   @Builder
   ChatHeaderView() {
     Column() {
-      // 用户头像
-      Column() {
-        // 使用用户名首字母作为头像
-        Text(dataManager.userName ? dataManager.userName.substring(0, 1).toUpperCase() : '我')
-          .fontSize(32)
-          .fontColor('#FFFFFF')
-          .fontWeight(FontWeight.Medium)
-      }
-      .width(80)
-      .height(80)
-      .backgroundColor(this.currentTheme.primaryColor)
-      .borderRadius(40)
-      .justifyContent(FlexAlign.Center)
-      .margin({ top: 20, bottom: 16 })
-
-      // AI人格介绍
-      Column() {
-        Row({ space: 6 }) {
-          Text(this.currentTheme.badgeIcon)
-            .fontSize(20)
-
-          Text(AIPersonaTypeUtil.getDisplayName(this.currentPersona))
-            .fontSize(18)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
-        }
-        .margin({ bottom: 8 })
-
-        Text(AIPersonaTypeUtil.getDescription(this.currentPersona))
-          .fontSize(14)
-          .fontColor('#666666')
-          .textAlign(TextAlign.Center)
-          .lineHeight(20)
-      }
-      .width('100%')
-      .padding({ left: 20, right: 20 })
-      .margin({ bottom: 24 })
+      // 顶部留白
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Center)
+    .height(20)
   }
 
   @Builder
@@ -2128,48 +2103,53 @@ struct AIChatPage {
   @Builder
   UpgradePromptSheet() {
     Column() {
-      Text('👑')
-        .fontSize(50)
-        .margin({ top: 30, bottom: 16 })
+      Column() {
+        Text('👑')
+          .fontSize(50)
+          .margin({ bottom: 16 })
 
-      Text('升级到 Pro')
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
-        .margin({ bottom: 8 })
+        Text('升级到 Pro')
+          .fontSize(22)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#000000')
+          .margin({ bottom: 8 })
 
-      Text('您本月的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
-        .fontSize(15)
-        .fontColor('#666666')
-        .textAlign(TextAlign.Center)
-        .lineHeight(22)
-        .margin({ bottom: 24 })
+        Text('您本月的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
+          .fontSize(15)
+          .fontColor('#666666')
+          .textAlign(TextAlign.Center)
+          .lineHeight(22)
+          .margin({ bottom: 24 })
 
-      Button('立即升级')
-        .width('80%')
-        .height(44)
-        .fontSize(16)
-        .fontColor('#FFFFFF')
-        .backgroundColor('#FFD700')
-        .borderRadius(22)
-        .onClick(() => {
-          this.showUpgradePrompt = false;
-          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-        })
+        Button('立即升级')
+          .width('80%')
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#FFD700')
+          .borderRadius(22)
+          .onClick(() => {
+            this.activeSheet = '';
+            router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+          })
 
-      Button('稍后再说')
-        .width('80%')
-        .height(44)
-        .fontSize(16)
-        .fontColor('#666666')
-        .backgroundColor(Color.Transparent)
-        .margin({ top: 8 })
-        .onClick(() => {
-          this.showUpgradePrompt = false;
-        })
+        Button('稍后再说')
+          .width('80%')
+          .height(44)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor(Color.Transparent)
+          .margin({ top: 8 })
+          .onClick(() => {
+            this.activeSheet = '';
+          })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Center)
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Center)
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
   }
 
   @Builder
@@ -2244,7 +2224,7 @@ struct AIChatPage {
         .margin({ top: 16, bottom: 20 })
         .onClick(() => {
           this.showHistorySheet = false;
-          this.clearChat();
+          this.saveAndStartNewChat();
         })
     }
     .width('100%')
@@ -2257,7 +2237,8 @@ struct AIChatPage {
 
     // 检查AI使用限制
     if (!this.isPro && dataManager.hasReachedAILimit()) {
-      this.showUpgradePrompt = true;
+      console.info('Index AIChatPage: sendMessage limit reached');
+      this.activeSheet = 'upgrade';
       return;
     }
 
@@ -2340,10 +2321,15 @@ struct AIChatPage {
     this.currentPersona = persona;
     this.currentTheme = getThemeConfig(persona);
     dataManager.setSelectedPersona(persona);
-    this.showPersonaSelector = false;
-
-    this.messages = [];
-    this.streamWelcomeMessage();
+    
+    // 先关闭弹窗
+    this.activeSheet = '';
+    
+    // 延迟一下再清空消息和显示欢迎语，确保弹窗已关闭
+    setTimeout(() => {
+      this.messages = [];
+      this.streamWelcomeMessage();
+    }, 100);
   }
 
   clearChat(): void {
@@ -2353,6 +2339,46 @@ struct AIChatPage {
     }
     this.messages = [];
     this.streamWelcomeMessage();
+  }
+
+  saveAndStartNewChat(): void {
+    // 如果当前有对话内容（除了欢迎消息），保存到历史记录
+    const meaningfulMessages = this.messages.filter(m => 
+      m.id !== this.temporaryGreetingId && 
+      (m.role === ChatMessageRole.USER || (m.role === ChatMessageRole.ASSISTANT && m.content.length > 0))
+    );
+
+    if (meaningfulMessages.length > 0) {
+      // 生成对话标题（使用第一条用户消息）
+      const firstUserMessage = meaningfulMessages.find(m => m.role === ChatMessageRole.USER);
+      const title = firstUserMessage ? 
+        (firstUserMessage.content.length > 20 ? firstUserMessage.content.substring(0, 20) + '...' : firstUserMessage.content) :
+        '对话 ' + new Date().toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+      // 检查是否已存在相同标题的对话（去重）
+      const isDuplicate = this.chatHistory.some(item => item.title === title);
+      
+      if (!isDuplicate) {
+        // 创建历史记录对象
+        const historyRecord: AIChatHistoryRecord = {
+          id: Date.now().toString(),
+          title: title,
+          date: new Date().toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          messages: [...this.messages],
+          persona: this.currentPersona
+        };
+
+        // 添加到历史记录列表开头
+        this.chatHistory = [historyRecord, ...this.chatHistory];
+        
+        console.info('Index AIChatPage: Saved chat to history: ' + title);
+      } else {
+        console.info('Index AIChatPage: Duplicate chat not saved: ' + title);
+      }
+    }
+
+    // 清空当前对话
+    this.clearChat();
   }
 
   scrollToBottom(): void {
@@ -3211,10 +3237,12 @@ struct ProfilePage {
   }
 
   loadStats(): void {
-    const jobs = dataManager.getJobs();
-    this.jobStats.total = jobs.length;
-    this.jobStats.offer = jobs.filter((j: Object) => (j as Record<string, string>).status === 'offer').length;
-    this.jobStats.rejected = jobs.filter((j: Object) => (j as Record<string, string>).status === 'rejected').length;
+    // 只统计已归档的职位（与 iOS 版本一致）
+    const allJobs = dataManager.getAllJobs();
+    const archivedJobs = allJobs.filter((j: Object) => (j as Record<string, boolean>).isArchived === true);
+    this.jobStats.total = archivedJobs.length;
+    this.jobStats.offer = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'offer').length;
+    this.jobStats.rejected = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'rejected').length;
   }
 
   build() {
@@ -3369,6 +3397,11 @@ struct ProfilePage {
               Text('查看全部')
                 .fontSize(14)
                 .fontColor('#007AFF')
+                .onClick(() => {
+                  router.pushUrl({
+                    url: 'pages/profile/JobArchivePage'
+                  });
+                })
             }
             .width('100%')
             .padding({ left: 16, right: 16, top: 16, bottom: 12 })
