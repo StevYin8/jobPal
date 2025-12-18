@@ -1,9 +1,40 @@
 import { http } from '@kit.NetworkKit';
 import { ChatHistoryItem, AIUsageInfo, AIPersonaType, AIPersonaTypeUtil } from '../models/ChatMessage';
 import { dataManager } from './DataManager';
+import { Job } from '../models/Job';
+import { Resume } from '../models/Resume';
 
 // API配置 - 与iOS版本保持一致
 const API_BASE_URL = 'http://120.55.96.42:8000/api';
+
+// JD匹配模式
+export enum JDMatchMode {
+  FULL = 'full',     // 完整JD文本匹配
+  URL = 'url',       // 通过URL获取JD
+  INFER = 'infer'    // 根据基本信息推断匹配
+}
+
+// 上下文摘要相关接口
+interface RecentJobInfo {
+  companyName: string;
+  position: string;
+  status: string;
+  lastInterviewDate?: string;
+}
+
+interface ResumeInfo {
+  name: string;
+  lastUpdated: string;
+  content?: string;
+}
+
+interface ContextSummary {
+  totalJobs: number;
+  jobsByStatus: Record<string, number>;
+  recentJobs: RecentJobInfo[];
+  defaultResume?: ResumeInfo;
+  upcomingInterviews: ESObject[];
+}
 
 // AI服务类
 export class AIService {
@@ -19,6 +50,70 @@ export class AIService {
     return AIService.instance;
   }
 
+  // 构建上下文摘要（类似iOS版本）
+  buildContextSummary(): string | undefined {
+    try {
+      const jobs = dataManager.getJobs();
+      const resumes = dataManager.getResumes();
+      
+      if (jobs.length === 0 && resumes.length === 0) {
+        return undefined;
+      }
+      
+      // 统计各状态职位数量
+      const statusCounts: Record<string, number> = {};
+      jobs.forEach(job => {
+        const status = job.status || 'wishlist';
+        statusCounts[status] = (statusCounts[status] || 0) + 1;
+      });
+      
+      // 获取最近的5个职位
+      const recentJobs: RecentJobInfo[] = jobs
+        .sort((a: Job, b: Job) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0))
+        .slice(0, 5)
+        .map((job: Job): RecentJobInfo => {
+          const jobInfo: RecentJobInfo = {
+            companyName: job.companyName,
+            position: job.position,
+            status: job.status,
+            lastInterviewDate: job.interviews && job.interviews.length > 0 
+              ? this.formatDate(job.interviews[job.interviews.length - 1].date)
+              : undefined
+          };
+          return jobInfo;
+        });
+      
+      // 获取默认简历
+      const defaultResume: Resume | undefined = resumes.find((r: Resume) => r.isDefault) || resumes[0];
+      const resumeInfo: ResumeInfo | undefined = defaultResume ? {
+        name: defaultResume.name,
+        lastUpdated: this.formatDate(defaultResume.lastUpdated),
+        // 注意：鸿蒙版本暂不提取PDF内容，只提供基本信息
+        content: undefined
+      } : undefined;
+      
+      const context: ContextSummary = {
+        totalJobs: jobs.length,
+        jobsByStatus: statusCounts,
+        recentJobs: recentJobs,
+        defaultResume: resumeInfo,
+        upcomingInterviews: [] as ESObject[] // 暂时为空，后续可以添加
+      };
+      
+      return JSON.stringify(context);
+    } catch (error) {
+      console.error('Build context summary error:', JSON.stringify(error));
+      return undefined;
+    }
+  }
+  
+  private formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   // 发送聊天消息
   async sendMessage(
     message: string,
@@ -28,6 +123,9 @@ export class AIService {
   ): Promise<string> {
     const persona = dataManager.selectedPersona;
     const userId = this.getUserId();
+    
+    // 构建上下文摘要
+    const contextSummary = this.buildContextSummary();
 
     // 构建请求体，使用 snake_case 与后端匹配
     const historyData: HistoryItem[] = history.map((h: ChatHistoryItem): HistoryItem => {
@@ -39,6 +137,7 @@ export class AIService {
       is_pro: dataManager.isPro,
       scene_type: sceneType,
       message: message,
+      context_summary: contextSummary,
       history: historyData,
       persona: persona,
       persona_prompt: AIPersonaTypeUtil.getSystemPrompt(persona)
@@ -94,8 +193,8 @@ export class AIService {
   // 解析SSE响应
   // 后端格式: "event: message\ndata: {...}\n\n"
   private parseSSEResponse(data: string, onStream?: (chunk: string) => void): string {
-    let fullContent = '';
-    const lines = data.split(/\r?\n/);
+    let fullContent: string = '';
+    const lines: string[] = data.split(/\r?\n/);
 
     console.info('AIService parseSSEResponse: total lines=' + lines.length);
 
@@ -107,19 +206,19 @@ export class AIService {
 
       // 处理 SSE 格式: "data: {...}" 或 "data: [DONE]"
       if (line.startsWith('data:')) {
-        const jsonStr = line.substring(5).trim();
+        const jsonStr: string = line.substring(5).trim();
         if (jsonStr === '[DONE]' || jsonStr === '') {
           continue;
         }
         try {
-          const parsed = JSON.parse(jsonStr) as Record<string, Object>;
+          const parsed: Record<string, Object> = JSON.parse(jsonStr) as Record<string, Object>;
           // 检查是否有错误
           if (parsed.error) {
-            const errorObj = parsed.error as Record<string, string>;
+            const errorObj: Record<string, string> = parsed.error as Record<string, string>;
             console.error('AI response error:', errorObj.message || JSON.stringify(errorObj));
             continue;
           }
-          const content = this.extractContentFromParsed(parsed);
+          const content: string = this.extractContentFromParsed(parsed);
           if (content && content.length > 0) {
             fullContent += content;
             if (onStream) {
@@ -143,8 +242,8 @@ export class AIService {
     }
 
     try {
-      const parsed = JSON.parse(data) as Record<string, Object>;
-      const content = this.extractContentFromParsed(parsed);
+      const parsed: Record<string, Object> = JSON.parse(data) as Record<string, Object>;
+      const content: string = this.extractContentFromParsed(parsed);
       if (content && content.length > 0) {
         return content;
       }
@@ -155,28 +254,28 @@ export class AIService {
   }
 
   private extractContentFromParsed(parsed: Record<string, Object>): string {
-    const direct = (parsed.content ?? parsed.text ?? parsed.message ?? parsed.answer) as string;
+    const direct: string = (parsed.content ?? parsed.text ?? parsed.message ?? parsed.answer) as string;
     if (typeof direct === 'string' && direct.length > 0) {
       return direct;
     }
 
-    const choices = parsed.choices as Array<Record<string, Object>>;
+    const choices: Array<Record<string, Object>> = parsed.choices as Array<Record<string, Object>>;
     if (Array.isArray(choices) && choices.length > 0) {
-      const first = choices[0] as Record<string, Object>;
-      const delta = first.delta as Record<string, Object>;
-      const deltaContent = (delta?.content ?? delta?.text) as string;
+      const first: Record<string, Object> = choices[0] as Record<string, Object>;
+      const delta: Record<string, Object> = first.delta as Record<string, Object>;
+      const deltaContent: string = (delta?.content ?? delta?.text) as string;
       if (typeof deltaContent === 'string' && deltaContent.length > 0) {
         return deltaContent;
       }
-      const msg = first.message as Record<string, Object>;
-      const msgContent = (msg?.content ?? msg?.text) as string;
+      const msg: Record<string, Object> = first.message as Record<string, Object>;
+      const msgContent: string = (msg?.content ?? msg?.text) as string;
       if (typeof msgContent === 'string' && msgContent.length > 0) {
         return msgContent;
       }
     }
 
-    const dataObj = parsed.data as Record<string, Object>;
-    const dataContent = (dataObj?.content ?? dataObj?.text ?? dataObj?.message) as string;
+    const dataObj: Record<string, Object> = parsed.data as Record<string, Object>;
+    const dataContent: string = (dataObj?.content ?? dataObj?.text ?? dataObj?.message) as string;
     if (typeof dataContent === 'string' && dataContent.length > 0) {
       return dataContent;
     }
@@ -185,7 +284,11 @@ export class AIService {
   }
 
   // 解析职位描述
-  async parseJobDescription(jdText: string): Promise<ParsedJobInfo> {
+  async parseJobDescription(
+    jdText?: string,
+    jdUrl?: string,
+    source?: string
+  ): Promise<ParsedJobInfo> {
     const userId = this.getUserId();
     const httpRequest = http.createHttp();
 
@@ -195,12 +298,13 @@ export class AIService {
         {
           method: http.RequestMethod.POST,
           header: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-User-Id': userId
           },
           extraData: JSON.stringify({
-            user_id: userId,
-            is_pro: dataManager.isPro,
-            jd_text: jdText
+            jd_text: jdText,
+            jd_url: jdUrl,
+            source: source
           }),
           expectDataType: http.HttpDataType.OBJECT
         }
@@ -208,18 +312,41 @@ export class AIService {
 
       if (response.responseCode === 200) {
         const result = response.result as Record<string, Object>;
-        return result as ParsedJobInfo;
+        const data = result.data as Record<string, Object>;
+        return {
+          companyName: data.company_name as string,
+          position: data.job_title as string,
+          salary: data.salary_range as string,
+          location: data.location as string,
+          description: data.raw_text_cleaned as string,
+          requirements: data.requirements as string[],
+          benefits: data.tags as string[],
+          sourceUrl: data.source_url as string,
+          parsedSuccess: data.parsed_success as boolean
+        };
       } else {
         throw new Error(`解析失败: ${response.responseCode}`);
       }
     } catch (error) {
       console.error('Parse JD error:', JSON.stringify(error));
       throw new Error(error instanceof Error ? error.message : String(error));
+    } finally {
+      httpRequest.destroy();
     }
   }
 
-  // 职位匹配分析
-  async matchJobWithResume(jdText: string, resumeText: string): Promise<MatchResult> {
+  // 职位匹配分析（支持多种模式）
+  async matchJobWithResume(
+    resumeText: string,
+    jdText?: string,
+    jdUrl?: string,
+    jobTitle?: string,
+    companyName?: string,
+    location?: string,
+    salary?: string,
+    matchMode: string = 'full',
+    outputLanguage: string = 'zh'
+  ): Promise<MatchResult> {
     const userId = this.getUserId();
     const httpRequest = http.createHttp();
 
@@ -229,13 +356,19 @@ export class AIService {
         {
           method: http.RequestMethod.POST,
           header: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-User-Id': userId
           },
           extraData: JSON.stringify({
-            user_id: userId,
-            is_pro: dataManager.isPro,
+            resume_text: resumeText,
             jd_text: jdText,
-            resume_text: resumeText
+            jd_url: jdUrl,
+            job_title: jobTitle,
+            company_name: companyName,
+            location: location,
+            salary: salary,
+            match_mode: matchMode,
+            output_language: outputLanguage
           }),
           expectDataType: http.HttpDataType.OBJECT
         }
@@ -243,12 +376,15 @@ export class AIService {
 
       if (response.responseCode === 200) {
         const result = response.result as Record<string, Object>;
+        const data = result.data as Record<string, Object>;
         return {
-          matchScore: (result.match_score ?? result.matchScore ?? 0) as number,
-          strengths: (result.strengths ?? []) as string[],
-          weaknesses: (result.weaknesses ?? []) as string[],
-          suggestions: (result.suggestions ?? []) as string[],
-          analysis: (result.analysis ?? '') as string
+          score: data.score as number,
+          level: data.level as string,
+          highlights: data.highlights as string[],
+          gaps: data.gaps as string[],
+          suggestionsForResume: data.suggestions_for_resume as string[],
+          suggestionsForDecision: data.suggestions_for_decision as string,
+          summary: data.summary as string
         };
       } else {
         throw new Error(`匹配分析失败: ${response.responseCode}`);
@@ -256,6 +392,8 @@ export class AIService {
     } catch (error) {
       console.error('Match JD error:', JSON.stringify(error));
       throw new Error(error instanceof Error ? error.message : String(error));
+    } finally {
+      httpRequest.destroy();
     }
   }
 
@@ -311,49 +449,18 @@ export class AIService {
     return 'harmony_temp_' + Date.now().toString();
   }
 
-  // 从URL解析职位信息
-  async parseJobFromURL(url: string): Promise<ParsedJobInfo> {
-    const userId = this.getUserId();
-    const httpRequest = http.createHttp();
-
-    try {
-      const response = await httpRequest.request(
-        `${API_BASE_URL}/ai/jd/parse-url`,
-        {
-          method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json'
-          },
-          extraData: JSON.stringify({
-            user_id: userId,
-            is_pro: dataManager.isPro,
-            url: url
-          }),
-          expectDataType: http.HttpDataType.OBJECT
-        }
-      );
-
-      if (response.responseCode === 200) {
-        const result = response.result as Record<string, Object>;
-        return {
-          companyName: result.company_name as string ?? result.companyName as string,
-          position: result.job_title as string ?? result.position as string,
-          salary: result.salary_range as string ?? result.salary as string,
-          location: result.location as string,
-          description: result.raw_text_cleaned as string ?? result.description as string,
-          sourceUrl: url
-        };
-      } else {
-        throw new Error(`URL解析失败: ${response.responseCode}`);
-      }
-    } catch (error) {
-      console.error('Parse URL error:', JSON.stringify(error));
-      throw new Error(error instanceof Error ? error.message : String(error));
-    }
+  // 从URL解析职位信息（使用统一的parseJobDescription接口）
+  async parseJobFromURL(url: string, source?: string): Promise<ParsedJobInfo> {
+    return this.parseJobDescription(undefined, url, source);
   }
 
   // 解析面试信息
-  async parseInterviewInfo(text: string): Promise<ParsedInterviewInfo> {
+  async parseInterviewInfo(
+    rawText: string,
+    relatedJobTitle?: string,
+    relatedCompanyName?: string,
+    outputLanguage: string = 'zh'
+  ): Promise<ParsedInterviewInfo> {
     const userId = this.getUserId();
     const httpRequest = http.createHttp();
 
@@ -363,12 +470,14 @@ export class AIService {
         {
           method: http.RequestMethod.POST,
           header: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-User-Id': userId
           },
           extraData: JSON.stringify({
-            user_id: userId,
-            is_pro: dataManager.isPro,
-            text: text
+            raw_text: rawText,
+            related_job_title: relatedJobTitle,
+            related_company_name: relatedCompanyName,
+            output_language: outputLanguage
           }),
           expectDataType: http.HttpDataType.OBJECT
         }
@@ -376,15 +485,23 @@ export class AIService {
 
       if (response.responseCode === 200) {
         const result = response.result as Record<string, Object>;
+        const data = result.data as Record<string, Object>;
         return {
-          date: result.date as string,
-          startTime: result.start_time as string ?? result.startTime as string,
-          endTime: result.end_time as string ?? result.endTime as string,
-          interviewType: result.interview_type as string ?? result.interviewType as string,
-          interviewForm: result.interview_form as string ?? result.interviewForm as string,
-          location: result.location as string,
-          onlineUrl: result.online_url as string ?? result.onlineUrl as string,
-          notes: result.notes as string
+          companyName: data.company_name as string,
+          jobTitle: data.job_title as string,
+          round: data.round as string,
+          roundNumber: data.round_number as number,
+          interviewType: data.interview_type as string,
+          startTime: data.start_time as string,
+          endTime: data.end_time as string,
+          timezone: data.timezone as string,
+          location: data.location as string,
+          meetingLink: data.meeting_link as string,
+          contactPerson: data.contact_person as string,
+          contactPhone: data.contact_phone as string,
+          contactEmail: data.contact_email as string,
+          notes: data.notes as string,
+          parsedSuccess: data.parsed_success as boolean
         };
       } else {
         throw new Error(`面试解析失败: ${response.responseCode}`);
@@ -392,6 +509,60 @@ export class AIService {
     } catch (error) {
       console.error('Parse interview error:', JSON.stringify(error));
       throw new Error(error instanceof Error ? error.message : String(error));
+    } finally {
+      httpRequest.destroy();
+    }
+  }
+
+  // 优化简历
+  async optimizeResume(
+    resumeText: string,
+    targetJobTitle?: string,
+    targetJdText?: string,
+    language: string = 'zh',
+    tone: string = 'professional'
+  ): Promise<OptimizedResume> {
+    const userId = this.getUserId();
+    const httpRequest = http.createHttp();
+
+    try {
+      const response = await httpRequest.request(
+        `${API_BASE_URL}/ai/resume/optimize`,
+        {
+          method: http.RequestMethod.POST,
+          header: {
+            'Content-Type': 'application/json',
+            'X-User-Id': userId
+          },
+          extraData: JSON.stringify({
+            resume_text: resumeText,
+            target_job_title: targetJobTitle,
+            target_jd_text: targetJdText,
+            language: language,
+            tone: tone
+          }),
+          expectDataType: http.HttpDataType.OBJECT
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = response.result as Record<string, Object>;
+        const data = result.data as Record<string, Object>;
+        const optimizedResume = data.optimized_resume as Record<string, Object>;
+        return {
+          summary: optimizedResume.summary as string,
+          projects: optimizedResume.projects as ProjectItem[],
+          skills: optimizedResume.skills as string[],
+          rawMarkdown: optimizedResume.raw_markdown as string
+        };
+      } else {
+        throw new Error(`简历优化失败: ${response.responseCode}`);
+      }
+    } catch (error) {
+      console.error('Optimize resume error:', JSON.stringify(error));
+      throw new Error(error instanceof Error ? error.message : String(error));
+    } finally {
+      httpRequest.destroy();
     }
   }
 
@@ -411,27 +582,54 @@ export interface ParsedJobInfo {
   requirements?: string[];
   benefits?: string[];
   sourceUrl?: string;
+  parsedSuccess: boolean;
 }
 
 // 解析后的面试信息
 export interface ParsedInterviewInfo {
+  companyName?: string;
+  jobTitle?: string;
+  round?: string;
+  roundNumber?: number;
+  interviewType?: string;
+  interviewForm?: string;
   date?: string;
   startTime?: string;
   endTime?: string;
-  interviewType?: string;
-  interviewForm?: string;
+  timezone?: string;
   location?: string;
   onlineUrl?: string;
+  meetingLink?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  contactEmail?: string;
   notes?: string;
+  parsedSuccess: boolean;
 }
 
-// 匹配结果
+// 优化后的简历
+export interface OptimizedResume {
+  summary?: string;
+  projects?: ProjectItem[];
+  skills?: string[];
+  rawMarkdown?: string;
+}
+
+// 项目条目
+export interface ProjectItem {
+  title: string;
+  content: string;
+}
+
+// 匹配结果（对齐iOS版本）
 export interface MatchResult {
-  matchScore: number;
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
-  analysis: string;
+  score: number;
+  level: string;
+  highlights: string[];
+  gaps: string[];
+  suggestionsForResume: string[];
+  suggestionsForDecision: string;
+  summary?: string;
 }
 
 // 请求体接口
@@ -445,6 +643,7 @@ interface ChatRequestBody {
   is_pro: boolean;
   scene_type: string;
   message: string;
+  context_summary?: string;
   history: HistoryItem[];
   persona: AIPersonaType;
   persona_prompt: string;

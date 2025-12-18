@@ -10,6 +10,7 @@ export interface JobIntentionDetail {
   custom_salary: string;
   industry: string;
   custom_industry: string;
+  industries: string[];
 }
 
 // 求职类型
@@ -42,6 +43,7 @@ export class JobIntention {
   customSalary: string = '';
   industry: string = '';
   customIndustry: string = '';
+  industries: string[] = [];
   createdAt: Date = new Date();
   updatedAt: Date = new Date();
 
@@ -105,6 +107,7 @@ export class JobIntention {
     result['customSalary'] = this.customSalary;
     result['industry'] = this.industry;
     result['customIndustry'] = this.customIndustry;
+    result['industries'] = this.industries;
     result['createdAt'] = this.createdAt.toISOString();
     result['updatedAt'] = this.updatedAt.toISOString();
     return result;
@@ -139,6 +142,9 @@ export class JobIntention {
     }
     if (json['customIndustry']) {
       intention.customIndustry = json['customIndustry'] as string;
+    }
+    if (json['industries']) {
+      intention.industries = json['industries'] as string[];
     }
     if (json['createdAt']) {
       intention.createdAt = new Date(json['createdAt'] as string);

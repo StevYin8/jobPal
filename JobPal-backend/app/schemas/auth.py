@@ -34,6 +34,8 @@ class LoginResponse(BaseModel):
     anonymous_id: str
     phone: str
     nickname: Optional[str] = None
+    job_intention: Optional[str] = None
+    job_intention_detail: Optional['JobIntentionDetail'] = None
     is_pro: bool = False
     token: str = Field(..., description="JWT access token")
 

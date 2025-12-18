@@ -15,7 +15,15 @@ class JobTypeOption {
 @Entry
 @Component
 struct JobIntentionPageEntry {
-  @State intention: JobIntention = new JobIntention();
+  // 直接使用 @State 监听 intention 的各个字段
+  @State jobType: JobType = JobType.FULL_TIME;
+  @State workCities: string[] = [];
+  @State desiredPosition: string = '';
+  @State salaryRange: SalaryRange = new SalaryRange(0, 0);
+  @State customSalary: string = '';
+  @State industries: string[] = [];
+  @State customIndustry: string = '';
+  
   @State showJobTypeSheet: boolean = false;
   @State showCitySheet: boolean = false;
   @State showPositionSheet: boolean = false;
@@ -25,54 +33,49 @@ struct JobIntentionPageEntry {
   @State customCityInput: string = '';
   @State customSalaryInput: string = '';
   @State customIndustryInput: string = '';
+  @State pendingWorkCities: string[] = [];
+  @State pendingIndustries: string[] = [];
+  
+  private intention: JobIntention = new JobIntention();
   private readonly THEME_COLOR: string = '#007AFF';
 
   aboutToAppear(): void {
     this.loadData();
   }
 
-  // ArkUI 对 class 内部字段变更不一定触发刷新，这里通过重新赋值一个新对象强制刷新
-  rebuildIntention(): void {
-    const src = this.intention;
-    const next = new JobIntention();
-    next.id = src.id;
-    next.jobType = src.jobType;
-    next.workCities = src.workCities.slice();
-    next.position = src.position;
-    next.positionTags = src.positionTags.slice();
-    next.salaryRange = new SalaryRange(src.salaryRange.min, src.salaryRange.max);
-    next.customSalary = src.customSalary;
-    next.industry = src.industry;
-    next.customIndustry = src.customIndustry;
-    next.createdAt = src.createdAt;
-    next.updatedAt = src.updatedAt;
-    this.intention = next;
-  }
-
   loadData(): void {
     const saved = dataManager.jobIntention;
     if (saved) {
-      this.intention.id = saved.id;
-      this.intention.jobType = saved.jobType;
-      this.intention.workCities = saved.workCities.slice();
-      this.intention.position = saved.position;
-      this.intention.positionTags = saved.positionTags.slice();
-      this.intention.salaryRange = new SalaryRange(saved.salaryRange.min, saved.salaryRange.max);
-      this.intention.customSalary = saved.customSalary || '';
-      this.intention.industry = saved.industry;
-      this.intention.customIndustry = saved.customIndustry || '';
-      this.intention.createdAt = saved.createdAt;
-      this.intention.updatedAt = saved.updatedAt;
+      this.intention = saved;
+      this.jobType = saved.jobType;
+      this.workCities = saved.workCities.slice();
+      this.desiredPosition = saved.position;
+      this.salaryRange = new SalaryRange(saved.salaryRange.min, saved.salaryRange.max);
+      this.customSalary = saved.customSalary || '';
+      this.industries = saved.industries ? saved.industries.slice() : [];
+      this.customIndustry = saved.customIndustry || '';
     }
-    this.editingPosition = this.intention.position;
-    this.customSalaryInput = this.intention.customSalary;
-    this.customIndustryInput = this.intention.customIndustry;
-    this.rebuildIntention();
+    this.editingPosition = this.desiredPosition;
+    this.customSalaryInput = this.customSalary;
+    this.customIndustryInput = this.customIndustry;
+    this.pendingWorkCities = this.workCities.slice();
+    this.pendingIndustries = this.industries.slice();
+  }
+
+  syncToIntention(): void {
+    this.intention.jobType = this.jobType;
+    this.intention.workCities = this.workCities.slice();
+    this.intention.position = this.desiredPosition;
+    this.intention.salaryRange = new SalaryRange(this.salaryRange.min, this.salaryRange.max);
+    this.intention.customSalary = this.customSalary;
+    this.intention.industries = this.industries.slice();
+    this.intention.customIndustry = this.customIndustry;
+    this.intention.updatedAt = new Date();
   }
 
   async saveData(): Promise<void> {
+    this.syncToIntention();
     await dataManager.setJobIntention(this.intention);
-    // 同步到后端
     await dataManager.syncUserProfile();
     router.back();
   }
@@ -94,28 +97,76 @@ struct JobIntentionPageEntry {
     this.showIndustrySheet = false;
   }
 
+  prepareCitySheet(): void {
+    this.pendingWorkCities = this.workCities.slice();
+    this.customCityInput = '';
+  }
+
+  confirmCities(): void {
+    this.workCities = this.pendingWorkCities.slice();
+    this.showCitySheet = false;
+  }
+
+  prepareSalarySheet(): void {
+    this.customSalaryInput = this.customSalary;
+  }
+
+  prepareIndustrySheet(): void {
+    this.customIndustryInput = this.customIndustry;
+    this.pendingIndustries = this.industries.slice();
+  }
+
+  confirmIndustries(): void {
+    this.industries = this.pendingIndustries.slice();
+    this.showIndustrySheet = false;
+  }
+
+  getJobTypeText(): string {
+    switch (this.jobType) {
+      case JobType.FULL_TIME:
+        return '全职';
+      case JobType.PART_TIME:
+        return '兼职';
+      case JobType.INTERNSHIP:
+        return '实习';
+      case JobType.FREELANCE:
+        return '自由职业';
+      default:
+        return '全职';
+    }
+  }
+
   getCitiesDisplayText(): string {
-    if (this.intention.workCities.length === 0) {
+    if (this.workCities.length === 0) {
       return '请选择';
     }
-    if (this.intention.workCities.length <= 2) {
-      return this.intention.workCities.join('、');
+    if (this.workCities.length <= 2) {
+      return this.workCities.join('、');
     }
-    return this.intention.workCities.slice(0, 2).join('、') + `等${this.intention.workCities.length}个`;
+    return this.workCities.slice(0, 2).join('、') + `等${this.workCities.length}个`;
   }
 
   getSalaryDisplayText(): string {
-    if (this.intention.customSalary) {
-      return this.intention.customSalary;
+    if (this.customSalary) {
+      return this.customSalary;
     }
-    return this.intention.getSalaryText();
+    if (this.salaryRange.min === 0 && this.salaryRange.max === 0) {
+      return '面议';
+    }
+    return `${this.salaryRange.min}-${this.salaryRange.max}K`;
   }
 
   getIndustryDisplayText(): string {
-    if (this.intention.customIndustry) {
-      return this.intention.customIndustry;
+    if (this.customIndustry) {
+      return this.customIndustry;
     }
-    return this.intention.industry || '不限';
+    if (this.industries.length === 0) {
+      return '不限';
+    }
+    if (this.industries.length <= 2) {
+      return this.industries.join('、');
+    }
+    return this.industries.slice(0, 2).join('、') + `等${this.industries.length}个`;
   }
 
   build() {
@@ -126,37 +177,15 @@ struct JobIntentionPageEntry {
             Column() {
               Text('完善期望获得求职机会')
                 .fontSize(14)
-                .fontColor('#666666')
+                .fontColor('#999999')
                 .width('100%')
-                .padding({ left: 16, top: 16, bottom: 8 })
+                .padding({ left: 16, top: 20, bottom: 16 })
 
-              this.SettingRow('求职类型', this.intention.getJobTypeText(), true, () => {
-                this.closeAllSheets();
-                this.showJobTypeSheet = true;
-              })
-
-              this.SettingRow('工作城市', this.getCitiesDisplayText(), false, () => {
-                this.closeAllSheets();
-                this.showCitySheet = true;
-              })
-
-              this.SettingRow('期望职位', this.intention.position || '请选择', false, () => {
-                this.closeAllSheets();
-                this.editingPosition = this.intention.position;
-                this.showPositionSheet = true;
-              })
-
-              this.SettingRow('薪资要求', this.getSalaryDisplayText(), false, () => {
-                this.closeAllSheets();
-                this.customSalaryInput = this.intention.customSalary;
-                this.showSalarySheet = true;
-              })
-
-              this.SettingRow('期望行业', this.getIndustryDisplayText(), false, () => {
-                this.closeAllSheets();
-                this.customIndustryInput = this.intention.customIndustry;
-                this.showIndustrySheet = true;
-              })
+              this.JobTypeRow()
+              this.CitiesRow()
+              this.PositionRow()
+              this.SalaryRow()
+              this.IndustryRow()
             }
             .width('100%')
           }
@@ -177,7 +206,7 @@ struct JobIntentionPageEntry {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F7F7F7')
+        .backgroundColor('#F5F5F5')
 
         if (this.showJobTypeSheet) {
           this.SheetOverlay()
@@ -215,53 +244,227 @@ struct JobIntentionPageEntry {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor('#00000060')
+      .backgroundColor('rgba(0, 0, 0, 0.5)')
       .onClick(() => {
         this.closeAllSheets();
       })
   }
 
   @Builder
-  SettingRow(title: string, value: string, showTag: boolean, onClick: () => void) {
-    Row() {
-      Text(title)
-        .fontSize(15)
-        .fontColor('#333333')
-
-      Blank()
-
-      if (showTag && this.intention.jobType === JobType.FULL_TIME) {
-        Text('全职')
-          .fontSize(13)
-          .fontColor('#FFFFFF')
-          .backgroundColor(this.THEME_COLOR)
-          .borderRadius(4)
-          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-      } else {
-        Text(value)
+  JobTypeRow() {
+    Column() {
+      Row() {
+        Text('求职类型')
           .fontSize(15)
-          .fontColor(value.includes('请选择') || value.includes('未设置') ? '#999999' : '#333333')
+          .fontColor('#333333')
+          .fontWeight(FontWeight.Medium)
+
+        Blank()
+
+        Text(this.getJobTypeText())
+          .fontSize(15)
+          .fontColor('#007AFF')
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .constraintSize({ maxWidth: 200 })
-      }
 
-      Image($r('sys.symbol.chevron_right'))
-        .width(14)
-        .height(14)
-        .fillColor('#C7C7CC')
-        .margin({ left: 8 })
+        Image($r('sys.symbol.chevron_right'))
+          .width(14)
+          .height(14)
+          .fillColor('#C7C7CC')
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor('#FFFFFF')
+      .onClick(() => {
+        this.closeAllSheets();
+        this.showJobTypeSheet = true;
+      })
+
+      Divider()
+        .color('#F0F0F0')
+        .strokeWidth(0.5)
+        .margin({ left: 16 })
     }
-    .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
-    .backgroundColor('#FFFFFF')
-    .onClick(onClick)
+  }
+
+  @Builder
+  CitiesRow() {
+    Column() {
+      Row() {
+        Text('工作城市')
+          .fontSize(15)
+          .fontColor('#333333')
+          .fontWeight(FontWeight.Medium)
+
+        Blank()
+
+        Text(this.getCitiesDisplayText())
+          .fontSize(15)
+          .fontColor(this.getCitiesDisplayText() === '请选择' ? '#999999' : '#007AFF')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .constraintSize({ maxWidth: 200 })
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(14)
+          .height(14)
+          .fillColor('#C7C7CC')
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor('#FFFFFF')
+      .onClick(() => {
+        this.closeAllSheets();
+        this.prepareCitySheet();
+        this.showCitySheet = true;
+      })
+
+      Divider()
+        .color('#F0F0F0')
+        .strokeWidth(0.5)
+        .margin({ left: 16 })
+    }
+  }
+
+  @Builder
+  PositionRow() {
+    Column() {
+      Row() {
+        Text('期望职位')
+          .fontSize(15)
+          .fontColor('#333333')
+          .fontWeight(FontWeight.Medium)
+
+        Blank()
+
+        Text(this.desiredPosition || '请选择')
+          .fontSize(15)
+          .fontColor(this.desiredPosition ? '#007AFF' : '#999999')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .constraintSize({ maxWidth: 200 })
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(14)
+          .height(14)
+          .fillColor('#C7C7CC')
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor('#FFFFFF')
+      .onClick(() => {
+        this.closeAllSheets();
+        this.editingPosition = this.desiredPosition;
+        this.showPositionSheet = true;
+      })
+
+      Divider()
+        .color('#F0F0F0')
+        .strokeWidth(0.5)
+        .margin({ left: 16 })
+    }
+  }
+
+  @Builder
+  SalaryRow() {
+    Column() {
+      Row() {
+        Text('薪资要求')
+          .fontSize(15)
+          .fontColor('#333333')
+          .fontWeight(FontWeight.Medium)
+
+        Blank()
+
+        Text(this.getSalaryDisplayText())
+          .fontSize(15)
+          .fontColor('#007AFF')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .constraintSize({ maxWidth: 200 })
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(14)
+          .height(14)
+          .fillColor('#C7C7CC')
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor('#FFFFFF')
+      .onClick(() => {
+        this.closeAllSheets();
+        this.prepareSalarySheet();
+        this.showSalarySheet = true;
+      })
+
+      Divider()
+        .color('#F0F0F0')
+        .strokeWidth(0.5)
+        .margin({ left: 16 })
+    }
+  }
+
+  @Builder
+  IndustryRow() {
+    Column() {
+      Row() {
+        Text('期望行业')
+          .fontSize(15)
+          .fontColor('#333333')
+          .fontWeight(FontWeight.Medium)
+
+        Blank()
+
+        Text(this.getIndustryDisplayText())
+          .fontSize(15)
+          .fontColor(this.getIndustryDisplayText() === '不限' ? '#999999' : '#007AFF')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .constraintSize({ maxWidth: 200 })
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(14)
+          .height(14)
+          .fillColor('#C7C7CC')
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .height(56)
+      .padding({ left: 16, right: 16 })
+      .backgroundColor('#FFFFFF')
+      .onClick(() => {
+        this.closeAllSheets();
+        this.prepareIndustrySheet();
+        this.showIndustrySheet = true;
+      })
+
+      Divider()
+        .color('#F0F0F0')
+        .strokeWidth(0.5)
+        .margin({ left: 16 })
+    }
   }
 
   @Builder
   JobTypeSheetContent() {
     Column() {
+      // 顶部拖拽指示器
+      Column()
+        .width(40)
+        .height(4)
+        .backgroundColor('#E0E0E0')
+        .borderRadius(2)
+        .margin({ top: 12, bottom: 8 })
+
       Row() {
         Text('选择求职类型')
           .fontSize(18)
@@ -277,15 +480,16 @@ struct JobIntentionPageEntry {
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20, bottom: 16 })
+      .padding({ left: 20, right: 20, top: 12, bottom: 16 })
 
       ForEach(this.getJobTypeOptions(), (item: JobTypeOption) => {
         Row() {
           Text(item.label)
             .fontSize(16)
-            .fontColor('#333333')
+            .fontColor(this.jobType === item.type ? this.THEME_COLOR : '#333333')
+            .fontWeight(this.jobType === item.type ? FontWeight.Medium : FontWeight.Normal)
           Blank()
-          if (this.intention.jobType === item.type) {
+          if (this.jobType === item.type) {
             Image($r('sys.symbol.checkmark'))
               .width(20)
               .height(20)
@@ -295,32 +499,42 @@ struct JobIntentionPageEntry {
         .width('100%')
         .height(54)
         .padding({ left: 20, right: 20 })
-        .backgroundColor(this.intention.jobType === item.type ? '#F0F7FF' : '#FFFFFF')
+        .backgroundColor(this.jobType === item.type ? '#F0F7FF' : '#FFFFFF')
+        .borderRadius(8)
+        .margin({ left: 16, right: 16, bottom: 8 })
         .onClick(() => {
-          this.intention.jobType = item.type;
-          this.rebuildIntention();
+          this.jobType = item.type;
           this.showJobTypeSheet = false;
         })
       })
-
-      Column().height(34)
+      
+      Column().height(20)
     }
     .width('100%')
     .backgroundColor('#FFFFFF')
     .borderRadius({ topLeft: 20, topRight: 20 })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '55%' })
   }
 
   @Builder
   CitySheetContent() {
     Column() {
+      // 顶部拖拽指示器
+      Column()
+        .width(40)
+        .height(4)
+        .backgroundColor('#E0E0E0')
+        .borderRadius(2)
+        .margin({ top: 12, bottom: 8 })
+
       Row() {
         Text('选择工作城市')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor('#000000')
         Blank()
-        Text(`${this.intention.workCities.length}/9`)
+        Text(`${this.pendingWorkCities.length}/9`)
           .fontSize(14)
           .fontColor('#999999')
           .margin({ right: 12 })
@@ -333,47 +547,54 @@ struct JobIntentionPageEntry {
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, top: 12, bottom: 12 })
 
       // 自定义城市输入
       Row() {
         TextInput({ placeholder: '输入其他城市', text: this.customCityInput })
           .layoutWeight(1)
-          .height(40)
+          .height(44)
           .fontSize(15)
-          .backgroundColor('#F5F5F5')
-          .borderRadius(8)
+          .backgroundColor('#F8F8F8')
+          .borderRadius(10)
+          .padding({ left: 16, right: 16 })
           .onChange((value: string) => {
             this.customCityInput = value;
           })
 
         Button('添加')
-          .height(40)
-          .fontSize(14)
+          .height(44)
+          .fontSize(15)
           .fontColor('#FFFFFF')
           .backgroundColor(this.THEME_COLOR)
-          .borderRadius(8)
-          .margin({ left: 8 })
-          .enabled(this.customCityInput.trim().length > 0 && this.intention.workCities.length < 9)
+          .borderRadius(10)
+          .margin({ left: 10 })
+          .padding({ left: 20, right: 20 })
+          .enabled(this.customCityInput.trim().length > 0 && this.pendingWorkCities.length < 9)
           .onClick(() => {
             const city = this.customCityInput.trim();
-            if (city && !this.intention.workCities.includes(city) && this.intention.workCities.length < 9) {
-              const newCities = this.intention.workCities.slice();
+            if (city && !this.pendingWorkCities.includes(city) && this.pendingWorkCities.length < 9) {
+              const newCities = this.pendingWorkCities.slice();
               newCities.push(city);
-              this.intention.workCities = newCities;
+              this.pendingWorkCities = newCities;
               this.customCityInput = '';
-              this.rebuildIntention();
             }
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, bottom: 16 })
 
       // 已选城市标签
-      if (this.intention.workCities.length > 0) {
-        Scroll() {
+      if (this.pendingWorkCities.length > 0) {
+        Column() {
+          Text('已选城市')
+            .fontSize(13)
+            .fontColor('#666666')
+            .width('100%')
+            .margin({ bottom: 8 })
+
           Flex({ wrap: FlexWrap.Wrap }) {
-            ForEach(this.intention.workCities, (city: string) => {
+            ForEach(this.pendingWorkCities, (city: string) => {
               Row() {
                 Text(city)
                   .fontSize(14)
@@ -382,50 +603,46 @@ struct JobIntentionPageEntry {
                   .width(12)
                   .height(12)
                   .fillColor('#FFFFFF')
-                  .margin({ left: 4 })
+                  .margin({ left: 6 })
               }
               .backgroundColor(this.THEME_COLOR)
-              .borderRadius(16)
-              .padding({ left: 12, right: 10, top: 6, bottom: 6 })
+              .borderRadius(18)
+              .padding({ left: 14, right: 12, top: 7, bottom: 7 })
               .margin({ right: 8, bottom: 8 })
               .onClick(() => {
-                this.intention.workCities = this.intention.workCities.filter(c => c !== city);
-                this.rebuildIntention();
+                this.pendingWorkCities = this.pendingWorkCities.filter(c => c !== city);
               })
             })
           }
-          .width('100%')
-          .padding({ left: 20, right: 20 })
         }
-        .height(50)
-        .margin({ bottom: 8 })
+        .width('100%')
+        .padding({ left: 20, right: 20, bottom: 16 })
       }
 
       Text('热门城市')
-        .fontSize(14)
-        .fontColor('#999999')
+        .fontSize(13)
+        .fontColor('#666666')
         .width('100%')
-        .padding({ left: 20, bottom: 8 })
+        .padding({ left: 20, bottom: 10 })
 
       Scroll() {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(PRESET_CITIES, (city: string) => {
             Text(city)
               .fontSize(14)
-              .fontColor(this.intention.workCities.includes(city) ? '#FFFFFF' : '#333333')
-              .backgroundColor(this.intention.workCities.includes(city) ? this.THEME_COLOR : '#F5F5F5')
-              .borderRadius(16)
-              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+              .fontColor(this.pendingWorkCities.includes(city) ? '#FFFFFF' : '#333333')
+              .backgroundColor(this.pendingWorkCities.includes(city) ? this.THEME_COLOR : '#F8F8F8')
+              .borderRadius(18)
+              .padding({ left: 18, right: 18, top: 8, bottom: 8 })
               .margin({ right: 8, bottom: 8 })
               .onClick(() => {
-                if (this.intention.workCities.includes(city)) {
-                  this.intention.workCities = this.intention.workCities.filter(c => c !== city);
-                } else if (this.intention.workCities.length < 9) {
-                  const newCities = this.intention.workCities.slice();
+                if (this.pendingWorkCities.includes(city)) {
+                  this.pendingWorkCities = this.pendingWorkCities.filter(c => c !== city);
+                } else if (this.pendingWorkCities.length < 9) {
+                  const newCities = this.pendingWorkCities.slice();
                   newCities.push(city);
-                  this.intention.workCities = newCities;
+                  this.pendingWorkCities = newCities;
                 }
-                this.rebuildIntention();
               })
           })
         }
@@ -436,27 +653,36 @@ struct JobIntentionPageEntry {
 
       Button('确定')
         .width('90%')
-        .height(48)
+        .height(50)
         .fontSize(16)
+        .fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
         .backgroundColor(this.THEME_COLOR)
-        .borderRadius(24)
-        .margin({ top: 12, bottom: 34 })
+        .borderRadius(25)
+        .margin({ top: 16, bottom: 34 })
         .onClick(() => {
-          this.showCitySheet = false;
-          this.rebuildIntention();
+          this.confirmCities();
         })
     }
     .width('100%')
-    .height('70%')
+    .height('75%')
     .backgroundColor('#FFFFFF')
     .borderRadius({ topLeft: 20, topRight: 20 })
-    .position({ x: 0, y: '30%' })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
+    .position({ x: 0, y: '25%' })
   }
 
   @Builder
   PositionSheetContent() {
     Column() {
+      // 顶部拖拽指示器
+      Column()
+        .width(40)
+        .height(4)
+        .backgroundColor('#E0E0E0')
+        .borderRadius(2)
+        .margin({ top: 12, bottom: 8 })
+
       Row() {
         Text('输入期望职位')
           .fontSize(18)
@@ -472,41 +698,51 @@ struct JobIntentionPageEntry {
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20, bottom: 16 })
+      .padding({ left: 20, right: 20, top: 12, bottom: 20 })
 
       TextInput({ text: this.editingPosition, placeholder: '如：Java开发工程师' })
         .width('90%')
-        .height(48)
+        .height(50)
         .fontSize(16)
-        .backgroundColor('#F5F5F5')
+        .backgroundColor('#F8F8F8')
         .borderRadius(12)
+        .padding({ left: 16, right: 16 })
         .onChange((value: string) => {
           this.editingPosition = value;
         })
 
       Button('确定')
         .width('90%')
-        .height(48)
+        .height(50)
         .fontSize(16)
+        .fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
         .backgroundColor(this.THEME_COLOR)
-        .borderRadius(24)
-        .margin({ top: 20, bottom: 34 })
+        .borderRadius(25)
+        .margin({ top: 24, bottom: 34 })
         .onClick(() => {
-          this.intention.position = this.editingPosition;
-          this.rebuildIntention();
+          this.desiredPosition = this.editingPosition;
           this.showPositionSheet = false;
         })
     }
     .width('100%')
     .backgroundColor('#FFFFFF')
     .borderRadius({ topLeft: 20, topRight: 20 })
-    .position({ x: 0, y: '60%' })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
+    .position({ x: 0, y: '35%' })
   }
 
   @Builder
   SalarySheetContent() {
     Column() {
+      // 顶部拖拽指示器
+      Column()
+        .width(40)
+        .height(4)
+        .backgroundColor('#E0E0E0')
+        .borderRadius(2)
+        .margin({ top: 12, bottom: 8 })
+
       Row() {
         Text('选择薪资要求')
           .fontSize(18)
@@ -522,44 +758,45 @@ struct JobIntentionPageEntry {
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, top: 12, bottom: 16 })
 
       // 自定义薪资输入
       Row() {
         TextInput({ placeholder: '自定义薪资（如：20-30K）', text: this.customSalaryInput })
           .layoutWeight(1)
-          .height(40)
+          .height(44)
           .fontSize(15)
-          .backgroundColor('#F5F5F5')
-          .borderRadius(8)
+          .backgroundColor('#F8F8F8')
+          .borderRadius(10)
+          .padding({ left: 16, right: 16 })
           .onChange((value: string) => {
             this.customSalaryInput = value;
           })
 
         Button('确定')
-          .height(40)
-          .fontSize(14)
+          .height(44)
+          .fontSize(15)
           .fontColor('#FFFFFF')
           .backgroundColor(this.THEME_COLOR)
-          .borderRadius(8)
-          .margin({ left: 8 })
+          .borderRadius(10)
+          .margin({ left: 10 })
+          .padding({ left: 20, right: 20 })
           .onClick(() => {
-            this.intention.customSalary = this.customSalaryInput.trim();
-            if (this.intention.customSalary) {
-              this.intention.salaryRange = new SalaryRange(0, 0);
+            this.customSalary = this.customSalaryInput.trim();
+            if (this.customSalary) {
+              this.salaryRange = new SalaryRange(0, 0);
             }
-            this.rebuildIntention();
             this.showSalarySheet = false;
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, bottom: 16 })
 
       Text('常用薪资范围')
-        .fontSize(14)
-        .fontColor('#999999')
+        .fontSize(13)
+        .fontColor('#666666')
         .width('100%')
-        .padding({ left: 20, bottom: 8 })
+        .padding({ left: 20, bottom: 10 })
 
       Scroll() {
         Column() {
@@ -567,11 +804,16 @@ struct JobIntentionPageEntry {
             Row() {
               Text(range.min === 0 && range.max === 0 ? '面议' : `${range.min}-${range.max}K`)
                 .fontSize(16)
-                .fontColor('#333333')
+                .fontColor(!this.customSalary && 
+                          this.salaryRange.min === range.min && 
+                          this.salaryRange.max === range.max ? this.THEME_COLOR : '#333333')
+                .fontWeight(!this.customSalary && 
+                           this.salaryRange.min === range.min && 
+                           this.salaryRange.max === range.max ? FontWeight.Medium : FontWeight.Normal)
               Blank()
-              if (!this.intention.customSalary && 
-                  this.intention.salaryRange.min === range.min && 
-                  this.intention.salaryRange.max === range.max) {
+              if (!this.customSalary && 
+                  this.salaryRange.min === range.min && 
+                  this.salaryRange.max === range.max) {
                 Image($r('sys.symbol.checkmark'))
                   .width(20)
                   .height(20)
@@ -581,39 +823,53 @@ struct JobIntentionPageEntry {
             .width('100%')
             .height(54)
             .padding({ left: 20, right: 20 })
-            .backgroundColor(!this.intention.customSalary && 
-                            this.intention.salaryRange.min === range.min && 
-                            this.intention.salaryRange.max === range.max ? '#F0F7FF' : '#FFFFFF')
+            .backgroundColor(!this.customSalary && 
+                            this.salaryRange.min === range.min && 
+                            this.salaryRange.max === range.max ? '#F0F7FF' : '#FFFFFF')
+            .borderRadius(8)
+            .margin({ left: 16, right: 16, bottom: 8 })
             .onClick(() => {
-              this.intention.salaryRange = new SalaryRange(range.min, range.max);
-              this.intention.customSalary = '';
+              this.salaryRange = new SalaryRange(range.min, range.max);
+              this.customSalary = '';
               this.customSalaryInput = '';
-              this.rebuildIntention();
               this.showSalarySheet = false;
             })
           })
         }
       }
       .layoutWeight(1)
-
-      Column().height(34)
+      
+      Column().height(20)
     }
     .width('100%')
-    .height('65%')
+    .height('70%')
     .backgroundColor('#FFFFFF')
     .borderRadius({ topLeft: 20, topRight: 20 })
-    .position({ x: 0, y: '35%' })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
+    .position({ x: 0, y: '30%' })
   }
 
   @Builder
   IndustrySheetContent() {
     Column() {
+      // 顶部拖拽指示器
+      Column()
+        .width(40)
+        .height(4)
+        .backgroundColor('#E0E0E0')
+        .borderRadius(2)
+        .margin({ top: 12, bottom: 8 })
+
       Row() {
         Text('选择期望行业')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor('#000000')
         Blank()
+        Text(`${this.pendingIndustries.length}/5`)
+          .fontSize(14)
+          .fontColor('#999999')
+          .margin({ right: 12 })
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
           .height(24)
@@ -623,61 +879,102 @@ struct JobIntentionPageEntry {
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, top: 12, bottom: 12 })
 
       // 自定义行业输入
       Row() {
         TextInput({ placeholder: '输入其他行业', text: this.customIndustryInput })
           .layoutWeight(1)
-          .height(40)
+          .height(44)
           .fontSize(15)
-          .backgroundColor('#F5F5F5')
-          .borderRadius(8)
+          .backgroundColor('#F8F8F8')
+          .borderRadius(10)
+          .padding({ left: 16, right: 16 })
           .onChange((value: string) => {
             this.customIndustryInput = value;
           })
 
-        Button('确定')
-          .height(40)
-          .fontSize(14)
+        Button('添加')
+          .height(44)
+          .fontSize(15)
           .fontColor('#FFFFFF')
           .backgroundColor(this.THEME_COLOR)
-          .borderRadius(8)
-          .margin({ left: 8 })
+          .borderRadius(10)
+          .margin({ left: 10 })
+          .padding({ left: 20, right: 20 })
+          .enabled(this.customIndustryInput.trim().length > 0 && this.pendingIndustries.length < 5)
           .onClick(() => {
-            this.intention.customIndustry = this.customIndustryInput.trim();
-            if (this.intention.customIndustry) {
-              this.intention.industry = '';
+            const industry = this.customIndustryInput.trim();
+            if (industry && !this.pendingIndustries.includes(industry) && this.pendingIndustries.length < 5) {
+              const newIndustries = this.pendingIndustries.slice();
+              newIndustries.push(industry);
+              this.pendingIndustries = newIndustries;
+              this.customIndustryInput = '';
             }
-            this.rebuildIntention();
-            this.showIndustrySheet = false;
           })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, bottom: 12 })
+      .padding({ left: 20, right: 20, bottom: 16 })
+
+      // 已选行业标签
+      if (this.pendingIndustries.length > 0) {
+        Column() {
+          Text('已选行业')
+            .fontSize(13)
+            .fontColor('#666666')
+            .width('100%')
+            .margin({ bottom: 8 })
+
+          Flex({ wrap: FlexWrap.Wrap }) {
+            ForEach(this.pendingIndustries, (industry: string) => {
+              Row() {
+                Text(industry)
+                  .fontSize(14)
+                  .fontColor('#FFFFFF')
+                Image($r('sys.symbol.xmark'))
+                  .width(12)
+                  .height(12)
+                  .fillColor('#FFFFFF')
+                  .margin({ left: 6 })
+              }
+              .backgroundColor(this.THEME_COLOR)
+              .borderRadius(18)
+              .padding({ left: 14, right: 12, top: 7, bottom: 7 })
+              .margin({ right: 8, bottom: 8 })
+              .onClick(() => {
+                this.pendingIndustries = this.pendingIndustries.filter(i => i !== industry);
+              })
+            })
+          }
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, bottom: 16 })
+      }
 
       Text('热门行业')
-        .fontSize(14)
-        .fontColor('#999999')
+        .fontSize(13)
+        .fontColor('#666666')
         .width('100%')
-        .padding({ left: 20, bottom: 8 })
+        .padding({ left: 20, bottom: 10 })
 
       Scroll() {
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(PRESET_INDUSTRIES, (industry: string) => {
             Text(industry)
               .fontSize(14)
-              .fontColor(!this.intention.customIndustry && this.intention.industry === industry ? '#FFFFFF' : '#333333')
-              .backgroundColor(!this.intention.customIndustry && this.intention.industry === industry ? this.THEME_COLOR : '#F5F5F5')
-              .borderRadius(16)
-              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+              .fontColor(this.pendingIndustries.includes(industry) ? '#FFFFFF' : '#333333')
+              .backgroundColor(this.pendingIndustries.includes(industry) ? this.THEME_COLOR : '#F8F8F8')
+              .borderRadius(18)
+              .padding({ left: 18, right: 18, top: 8, bottom: 8 })
               .margin({ right: 8, bottom: 8 })
               .onClick(() => {
-                this.intention.industry = industry;
-                this.intention.customIndustry = '';
-                this.customIndustryInput = '';
-                this.rebuildIntention();
-                this.showIndustrySheet = false;
+                if (this.pendingIndustries.includes(industry)) {
+                  this.pendingIndustries = this.pendingIndustries.filter(i => i !== industry);
+                } else if (this.pendingIndustries.length < 5) {
+                  const newIndustries = this.pendingIndustries.slice();
+                  newIndustries.push(industry);
+                  this.pendingIndustries = newIndustries;
+                }
               })
           })
         }
@@ -686,12 +983,24 @@ struct JobIntentionPageEntry {
       }
       .layoutWeight(1)
 
-      Column().height(34)
+      Button('确定')
+        .width('90%')
+        .height(50)
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#FFFFFF')
+        .backgroundColor(this.THEME_COLOR)
+        .borderRadius(25)
+        .margin({ top: 16, bottom: 34 })
+        .onClick(() => {
+          this.confirmIndustries();
+        })
     }
     .width('100%')
-    .height('65%')
+    .height('75%')
     .backgroundColor('#FFFFFF')
     .borderRadius({ topLeft: 20, topRight: 20 })
-    .position({ x: 0, y: '35%' })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
+    .position({ x: 0, y: '25%' })
   }
 }

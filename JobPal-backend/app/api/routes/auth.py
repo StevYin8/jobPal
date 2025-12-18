@@ -154,6 +154,16 @@ async def login_with_phone(
     
     # Create access token
     token = create_access_token(user.id, user.provider_user_id)
+
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(
+                f"[LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
+            )
     
     logger.info(f"[LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
     
@@ -164,6 +174,8 @@ async def login_with_phone(
         anonymous_id=user.provider_user_id,
         phone=user.phone,
         nickname=user.nickname,
+        job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
         token=token
     )
@@ -513,6 +525,16 @@ async def login_with_huawei(
     # Create access token
     token = create_access_token(user.id, user.provider_user_id)
     
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(
+                f"[HW_LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
+            )
+    
     logger.info(f"[HW_LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
     
     return LoginResponse(
@@ -522,6 +544,8 @@ async def login_with_huawei(
         anonymous_id=user.provider_user_id,
         phone=user.phone or "",
         nickname=user.nickname,
+        job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
         token=token
     )

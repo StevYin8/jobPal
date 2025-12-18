@@ -206,35 +206,63 @@ export const MBTITypeData: Record<MBTIType, MBTITypeInfo> = {
   }
 };
 
-// MBTI 测试题目
+// MBTI 测试题目 - 48题专业版（每维度12题）
 export const MBTIQuestions: MBTIQuestion[] = [
-  // EI 维度题目
-  { id: 1, question: '在社交场合中，你通常会：', optionA: '主动与陌生人交谈', optionB: '等待别人来找你', dimension: MBTIDimension.EI },
-  { id: 2, question: '独处时，你会觉得：', optionA: '无聊，想找人聊天', optionB: '放松，享受自己的时间', dimension: MBTIDimension.EI },
-  { id: 3, question: '参加聚会后，你会感到：', optionA: '精力充沛', optionB: '需要休息恢复', dimension: MBTIDimension.EI },
-  { id: 4, question: '工作中，你更喜欢：', optionA: '团队协作', optionB: '独立完成', dimension: MBTIDimension.EI },
-  { id: 5, question: '遇到问题时，你倾向于：', optionA: '与他人讨论', optionB: '自己思考', dimension: MBTIDimension.EI },
+  // ============ E/I 维度题目 (12题) ============
+  { id: 1, question: '在社交场合中，你通常会：', optionA: '主动与他人交流，认识新朋友', optionB: '等待他人来找你交谈', dimension: MBTIDimension.EI },
+  { id: 2, question: '周末你更喜欢：', optionA: '参加派对或社交活动', optionB: '在家独处或与少数亲密朋友相处', dimension: MBTIDimension.EI },
+  { id: 3, question: '工作时，你更喜欢：', optionA: '在团队中与他人协作', optionB: '独立完成任务', dimension: MBTIDimension.EI },
+  { id: 4, question: '当你感到疲惫时，你会：', optionA: '与朋友聚会来恢复精力', optionB: '独处一段时间来恢复精力', dimension: MBTIDimension.EI },
+  { id: 5, question: '在会议中，你通常：', optionA: '积极发言和参与讨论', optionB: '先倾听他人，经过思考后再发言', dimension: MBTIDimension.EI },
+  { id: 6, question: '你更喜欢的工作环境是：', optionA: '开放式办公室，可以随时交流', optionB: '安静的私人空间', dimension: MBTIDimension.EI },
+  { id: 7, question: '遇到问题时，你倾向于：', optionA: '与他人讨论寻求解决方案', optionB: '自己先思考，必要时再寻求帮助', dimension: MBTIDimension.EI },
+  { id: 8, question: '在陌生环境中，你会：', optionA: '很快融入并结交新朋友', optionB: '需要较长时间适应和观察', dimension: MBTIDimension.EI },
+  { id: 9, question: '你的朋友圈通常是：', optionA: '广泛，认识很多不同的人', optionB: '较小，但关系更深入', dimension: MBTIDimension.EI },
+  { id: 10, question: '接到电话时，你的第一反应是：', optionA: '期待，喜欢与人交流', optionB: '希望是短信或邮件代替', dimension: MBTIDimension.EI },
+  { id: 11, question: '团队活动中，你更倾向于：', optionA: '组织和带动气氛', optionB: '配合他人，做好自己的部分', dimension: MBTIDimension.EI },
+  { id: 12, question: '长时间独处后，你会：', optionA: '渴望社交活动', optionB: '感到舒适和充电', dimension: MBTIDimension.EI },
 
-  // SN 维度题目
-  { id: 6, question: '了解新事物时，你更注重：', optionA: '具体的细节和事实', optionB: '整体概念和可能性', dimension: MBTIDimension.SN },
-  { id: 7, question: '你更相信：', optionA: '经验和已证实的方法', optionB: '直觉和预感', dimension: MBTIDimension.SN },
-  { id: 8, question: '阅读时，你更喜欢：', optionA: '按字面意思理解', optionB: '寻找深层含义', dimension: MBTIDimension.SN },
-  { id: 9, question: '你更擅长记住：', optionA: '具体的事实和数据', optionB: '概念和关联', dimension: MBTIDimension.SN },
-  { id: 10, question: '做计划时，你更倾向于：', optionA: '详细规划每一步', optionB: '保持灵活开放', dimension: MBTIDimension.SN },
+  // ============ S/N 维度题目 (12题) ============
+  { id: 13, question: '学习新事物时，你更喜欢：', optionA: '从具体的例子和实践开始', optionB: '先了解整体概念和理论', dimension: MBTIDimension.SN },
+  { id: 14, question: '做决策时，你更关注：', optionA: '当前的事实和细节', optionB: '未来的可能性和趋势', dimension: MBTIDimension.SN },
+  { id: 15, question: '你更擅长记住：', optionA: '具体的事实和细节', optionB: '整体印象和概念', dimension: MBTIDimension.SN },
+  { id: 16, question: '在工作中，你更喜欢：', optionA: '遵循已验证的方法', optionB: '尝试新的创新方法', dimension: MBTIDimension.SN },
+  { id: 17, question: '阅读时，你更喜欢：', optionA: '实用的操作指南', optionB: '富有想象力的故事', dimension: MBTIDimension.SN },
+  { id: 18, question: '你认为自己是：', optionA: '脚踏实地的现实主义者', optionB: '富有想象力的理想主义者', dimension: MBTIDimension.SN },
+  { id: 19, question: '与人交流时，你更关注：', optionA: '对方说的具体内容', optionB: '对方话语背后的含义', dimension: MBTIDimension.SN },
+  { id: 20, question: '描述事物时，你更倾向于：', optionA: '用具体准确的语言', optionB: '用比喻和抽象的表达', dimension: MBTIDimension.SN },
+  { id: 21, question: '面对新项目，你会先想：', optionA: '具体要做什么步骤', optionB: '这个项目的意义和可能性', dimension: MBTIDimension.SN },
+  { id: 22, question: '你更相信：', optionA: '眼见为实的经验', optionB: '直觉和预感', dimension: MBTIDimension.SN },
+  { id: 23, question: '解决问题时，你倾向于：', optionA: '使用已知的成熟方案', optionB: '寻找创新的解决途径', dimension: MBTIDimension.SN },
+  { id: 24, question: '你更喜欢的工作内容是：', optionA: '处理具体明确的任务', optionB: '探索未知领域和可能性', dimension: MBTIDimension.SN },
 
-  // TF 维度题目
-  { id: 11, question: '做决定时，你更看重：', optionA: '逻辑和客观分析', optionB: '对他人的影响', dimension: MBTIDimension.TF },
-  { id: 12, question: '给他人反馈时，你更倾向于：', optionA: '直接坦诚', optionB: '委婉体贴', dimension: MBTIDimension.TF },
-  { id: 13, question: '面对冲突，你更看重：', optionA: '解决问题本身', optionB: '维护关系和谐', dimension: MBTIDimension.TF },
-  { id: 14, question: '评价他人时，你更注重：', optionA: '能力和成就', optionB: '态度和努力', dimension: MBTIDimension.TF },
-  { id: 15, question: '你认为更重要的是：', optionA: '追求真相', optionB: '照顾感受', dimension: MBTIDimension.TF },
+  // ============ T/F 维度题目 (12题) ============
+  { id: 25, question: '做决定时，你更重视：', optionA: '逻辑分析和客观事实', optionB: '个人价值观和他人感受', dimension: MBTIDimension.TF },
+  { id: 26, question: '当朋友遇到困难时，你会：', optionA: '帮助分析问题，提供解决方案', optionB: '倾听并给予情感支持', dimension: MBTIDimension.TF },
+  { id: 27, question: '在团队中，你更看重：', optionA: '完成任务的效率和质量', optionB: '团队成员的和谐关系', dimension: MBTIDimension.TF },
+  { id: 28, question: '面对批评时，你会：', optionA: '客观分析批评是否合理', optionB: '首先考虑批评者的态度和动机', dimension: MBTIDimension.TF },
+  { id: 29, question: '你更倾向于被别人认为：', optionA: '公正和理性的', optionB: '体贴和有同情心的', dimension: MBTIDimension.TF },
+  { id: 30, question: '在争论中，你更看重：', optionA: '找出正确的答案', optionB: '维护双方的关系', dimension: MBTIDimension.TF },
+  { id: 31, question: '评价他人时，你更关注：', optionA: '他们的能力和成就', optionB: '他们的人品和为人', dimension: MBTIDimension.TF },
+  { id: 32, question: '做出艰难决定时，你更依赖：', optionA: '理性分析利弊', optionB: '内心的感受和价值观', dimension: MBTIDimension.TF },
+  { id: 33, question: '当别人犯错时，你会：', optionA: '直接指出问题所在', optionB: '委婉提醒，顾及对方感受', dimension: MBTIDimension.TF },
+  { id: 34, question: '你认为一个好的决策应该：', optionA: '基于客观数据和逻辑', optionB: '考虑到所有人的感受', dimension: MBTIDimension.TF },
+  { id: 35, question: '面对冲突时，你更倾向于：', optionA: '就事论事，解决问题', optionB: '先安抚情绪，再处理事情', dimension: MBTIDimension.TF },
+  { id: 36, question: '你觉得更重要的是：', optionA: '追求真理和正确', optionB: '维护和谐和关系', dimension: MBTIDimension.TF },
 
-  // JP 维度题目
-  { id: 16, question: '你更喜欢：', optionA: '提前计划', optionB: '随机应变', dimension: MBTIDimension.JP },
-  { id: 17, question: '面对截止日期，你通常：', optionA: '提前完成', optionB: '最后时刻冲刺', dimension: MBTIDimension.JP },
-  { id: 18, question: '你的工作空间通常：', optionA: '整洁有序', optionB: '有点杂乱但能找到东西', dimension: MBTIDimension.JP },
-  { id: 19, question: '做决定时，你更倾向于：', optionA: '快速决定', optionB: '保持选择开放', dimension: MBTIDimension.JP },
-  { id: 20, question: '休假时，你更喜欢：', optionA: '有详细的行程', optionB: '随心所欲地探索', dimension: MBTIDimension.JP }
+  // ============ J/P 维度题目 (12题) ============
+  { id: 37, question: '对于计划，你：', optionA: '喜欢提前制定详细计划', optionB: '喜欢保持灵活，随机应变', dimension: MBTIDimension.JP },
+  { id: 38, question: '你的工作桌面通常：', optionA: '整洁有序，物品归位', optionB: '看似杂乱，但自己知道东西在哪', dimension: MBTIDimension.JP },
+  { id: 39, question: '截止日期对你来说：', optionA: '是必须遵守的约束', optionB: '是可以灵活调整的参考', dimension: MBTIDimension.JP },
+  { id: 40, question: '开始一个项目时，你倾向于：', optionA: '先制定完整的计划再行动', optionB: '边做边调整计划', dimension: MBTIDimension.JP },
+  { id: 41, question: '你更喜欢：', optionA: '事情按计划进行', optionB: '保持开放，迎接意外', dimension: MBTIDimension.JP },
+  { id: 42, question: '旅行时，你更倾向于：', optionA: '提前规划好行程', optionB: '随心所欲地探索', dimension: MBTIDimension.JP },
+  { id: 43, question: '你认为规则：', optionA: '应该被遵守和尊重', optionB: '可以根据情况灵活变通', dimension: MBTIDimension.JP },
+  { id: 44, question: '完成任务时，你倾向于：', optionA: '尽早完成，不拖延', optionB: '在截止日期前完成即可', dimension: MBTIDimension.JP },
+  { id: 45, question: '面对多个任务时，你会：', optionA: '列出清单，按优先级处理', optionB: '根据心情和状态灵活处理', dimension: MBTIDimension.JP },
+  { id: 46, question: '对于变化，你通常：', optionA: '感到不安，喜欢稳定', optionB: '感到兴奋，喜欢新鲜感', dimension: MBTIDimension.JP },
+  { id: 47, question: '在日程安排上，你：', optionA: '喜欢固定的时间表', optionB: '喜欢保持弹性空间', dimension: MBTIDimension.JP },
+  { id: 48, question: '做决定时，你：', optionA: '喜欢尽快做出决定', optionB: '喜欢保留选项，再观望', dimension: MBTIDimension.JP }
 ];
 
 // 计算MBTI结果
