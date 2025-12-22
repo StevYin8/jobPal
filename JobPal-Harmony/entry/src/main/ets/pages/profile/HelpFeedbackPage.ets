@@ -1,4 +1,6 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
 
 interface FAQItem {
   question: string;
@@ -100,11 +102,11 @@ struct HelpFeedbackPageEntry {
             })
             Divider().color('#F0F0F0').margin({ left: 50 })
             this.ContactItem('发送邮件', '📧', () => {
-              // 打开邮件
+              this.sendEmail();
             })
             Divider().color('#F0F0F0').margin({ left: 50 })
             this.ContactItem('访问官网', '🌐', () => {
-              // 打开网页
+              this.openWebsite();
             })
           }
           .width('100%')
@@ -117,11 +119,11 @@ struct HelpFeedbackPageEntry {
 
           Column() {
             this.ContactItem('给我们评分', '⭐', () => {
-              // 打开应用商店
+              this.rateApp();
             })
             Divider().color('#F0F0F0').margin({ left: 50 })
             this.ContactItem('分享给朋友', '🔗', () => {
-              // 分享
+              this.shareApp();
             })
           }
           .width('100%')
@@ -210,9 +212,7 @@ struct HelpFeedbackPageEntry {
           .backgroundColor('#007AFF')
           .fontColor(Color.White)
           .onClick(() => {
-            // 提交反馈
-            this.showFeedbackDialog = false;
-            this.feedbackText = '';
+            this.submitFeedback();
           })
       }
       .width('100%')
@@ -220,5 +220,80 @@ struct HelpFeedbackPageEntry {
       .margin({ top: 20 })
     }
     .width('100%')
+  }
+
+  // 发送邮件
+  sendEmail(): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink('mailto:support@jobpal.app?subject=JobPal反馈');
+    } catch (error) {
+      console.error('Send email error:', JSON.stringify(error));
+      promptAction.showToast({
+        message: '无法打开邮件应用',
+        duration: 2000
+      });
+    }
+  }
+
+  // 打开官网
+  openWebsite(): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink('https://v0-stev-yin-portfolio.vercel.app/jobpal');
+    } catch (error) {
+      console.error('Open website error:', JSON.stringify(error));
+      promptAction.showToast({
+        message: '无法打开网页',
+        duration: 2000
+      });
+    }
+  }
+
+  // 评分应用
+  rateApp(): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      // 华为应用市场链接
+      context.openLink('appmarket://details?id=com.jobpal.harmony');
+    } catch (error) {
+      console.error('Rate app error:', JSON.stringify(error));
+      promptAction.showToast({
+        message: '无法打开应用市场',
+        duration: 2000
+      });
+    }
+  }
+
+  // 分享应用
+  shareApp(): void {
+    try {
+      promptAction.showToast({
+        message: '分享功能开发中',
+        duration: 2000
+      });
+    } catch (error) {
+      console.error('Share app error:', JSON.stringify(error));
+    }
+  }
+
+  // 提交反馈
+  submitFeedback(): void {
+    if (this.feedbackText.trim().length === 0) {
+      promptAction.showToast({
+        message: '请输入反馈内容',
+        duration: 2000
+      });
+      return;
+    }
+
+    // TODO: 发送反馈到服务器
+    promptAction.showToast({
+      message: '感谢您的反馈！',
+      duration: 2000
+    });
+    
+    this.showFeedbackDialog = false;
+    this.feedbackText = '';
   }
 }

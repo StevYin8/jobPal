@@ -4,7 +4,7 @@ import { http } from '@kit.NetworkKit';
 import { Job, JobStatus, Interview, InterviewType, InterviewStatus, InterviewResult } from '../models/Job';
 import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
-import { MBTIResult } from '../models/MBTIModel';
+import { MBTIResult, MBTIType, MBTIScores } from '../models/MBTIModel';
 import { JobIntention, JobIntentionDetail, JobType, SalaryRange } from '../models/JobIntention';
 
 // 数据管理器 - 单例模式
@@ -135,8 +135,38 @@ export class DataManager {
         this._jobIntention = JobIntention.fromJSON(JSON.parse(intentionJson) as Record<string, Object>);
       }
 
+      // 加载MBTI测试结果
+      await this.loadMBTIResults();
+
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
+    }
+  }
+
+  // 加载MBTI结果
+  private async loadMBTIResults(): Promise<void> {
+    if (!this.dataPreferences) return;
+    try {
+      const resultsJson = await this.dataPreferences.get(this.MBTI_RESULTS_KEY, '[]') as string;
+      const resultsArray = JSON.parse(resultsJson) as MBTIResultData[];
+      const results: MBTIResult[] = [];
+      for (const r of resultsArray) {
+        const scores = new MBTIScores(
+          r.scores.E, r.scores.I, r.scores.S, r.scores.N,
+          r.scores.T, r.scores.F, r.scores.J, r.scores.P
+        );
+        const result = new MBTIResult(
+          r.id,
+          r.type as MBTIType,
+          new Date(r.testDate),
+          scores
+        );
+        results.push(result);
+      }
+      this._mbtiResults = results;
+    } catch (error) {
+      console.error('Load MBTI results error:', JSON.stringify(error));
+      this._mbtiResults = [];
     }
   }
 
@@ -735,7 +765,17 @@ export class DataManager {
   private async saveMBTIResults(): Promise<void> {
     if (!this.dataPreferences) return;
     try {
-      const resultsJson = JSON.stringify(this._mbtiResults);
+      // 序列化时将Date转换为时间戳
+      const resultsData: MBTIResultSaveData[] = [];
+      for (const r of this._mbtiResults) {
+        const data = new MBTIResultSaveData();
+        data.id = r.id;
+        data.type = r.type;
+        data.testDate = r.testDate instanceof Date ? r.testDate.getTime() : 0;
+        data.scores = r.scores;
+        resultsData.push(data);
+      }
+      const resultsJson = JSON.stringify(resultsData);
       await this.dataPreferences.put(this.MBTI_RESULTS_KEY, resultsJson);
       await this.dataPreferences.flush();
     } catch (error) {
@@ -1332,6 +1372,22 @@ interface SyncUserProfilePayload {
   job_intention?: string;
   email?: string;
   job_intention_detail: JobIntentionDetail | null;
+}
+
+// MBTI结果数据接口（用于反序列化）
+interface MBTIResultData {
+  id: string;
+  type: string;
+  testDate: string | number;
+  scores: MBTIScores;
+}
+
+// MBTI结果保存数据类（用于序列化）
+class MBTIResultSaveData {
+  id: string = '';
+  type: string = '';
+  testDate: number = 0;
+  scores: MBTIScores = new MBTIScores();
 }
 
 // 导出单例

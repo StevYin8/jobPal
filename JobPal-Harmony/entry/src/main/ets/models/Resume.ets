@@ -6,6 +6,7 @@ export interface ResumeJSON {
   fileType: string;
   fileSize: string;
   filePath?: string;
+  fileURL?: string;
   isDefault: boolean;
 }
 
@@ -18,6 +19,7 @@ export class Resume {
   fileType: string;
   fileSize: string;
   filePath?: string;
+  fileURL?: string;
   isDefault: boolean;
 
   constructor(
@@ -27,6 +29,7 @@ export class Resume {
     fileSize: string,
     id?: string,
     filePath?: string,
+    fileURL?: string,
     isDefault: boolean = false
   ) {
     this.id = id ?? this.generateUUID();
@@ -35,6 +38,7 @@ export class Resume {
     this.fileType = fileType;
     this.fileSize = fileSize;
     this.filePath = filePath;
+    this.fileURL = fileURL;
     this.isDefault = isDefault;
   }
 
@@ -63,6 +67,7 @@ export class Resume {
       fileType: this.fileType,
       fileSize: this.fileSize,
       filePath: this.filePath,
+      fileURL: this.fileURL,
       isDefault: this.isDefault
     };
   }
@@ -76,6 +81,7 @@ export class Resume {
       json.fileSize as string,
       json.id as string,
       json.filePath as string,
+      json.fileURL as string,
       json.isDefault as boolean ?? false
     );
   }

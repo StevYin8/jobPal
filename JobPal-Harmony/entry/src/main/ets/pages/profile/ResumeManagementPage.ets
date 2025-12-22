@@ -194,6 +194,10 @@ struct ResumeManagementPageEntry {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
+      .onClick(() => {
+        // 点击简历信息区域预览文件
+        this.previewResume(resume);
+      })
 
       // 更多操作
       Text('⋯')
@@ -277,8 +281,10 @@ struct ResumeManagementPageEntry {
 
       // 预览
       this.ActionButtonText('预览', '👁️', () => {
-        // TODO: 预览简历
         this.showActionSheet = false;
+        if (this.selectedResume) {
+          this.previewResume(this.selectedResume);
+        }
       })
 
       // 重命名
@@ -361,6 +367,7 @@ struct ResumeManagementPageEntry {
           fileName.split('.').pop() ?? 'pdf',
           '未知大小',
           undefined,
+          undefined,
           uri,
           this.resumes.length === 0
         );
@@ -372,4 +379,30 @@ struct ResumeManagementPageEntry {
       console.error('Upload resume error:', JSON.stringify(error));
     }
   }
+
+  previewResume(resume: Resume): void {
+    if (!resume.fileURL) {
+      console.error('Resume file URL is empty');
+      AlertDialog.show({
+        title: '无法预览',
+        message: '简历文件路径为空',
+        confirm: {
+          value: '确定',
+          action: () => {}
+        }
+      });
+      return;
+    }
+
+    // 跳转到应用内预览页面
+    router.pushUrl({
+      url: 'pages/profile/ResumePreviewPage',
+      params: {
+        fileURL: resume.fileURL,
+        fileName: resume.name,
+        fileType: resume.fileType
+      }
+    });
+  }
+
 }

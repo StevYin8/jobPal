@@ -161,10 +161,33 @@ struct SubscriptionPageEntry {
             .fontColor('#999999')
             .margin({ top: 12 })
 
-          Text('订阅即表示同意《用户协议》和《隐私政策》')
-            .fontSize(12)
-            .fontColor('#999999')
-            .margin({ top: 8, bottom: 40 })
+          // 用户协议 - 可点击
+          Row({ space: 4 }) {
+            Text('订阅即表示同意')
+              .fontSize(12)
+              .fontColor('#999999')
+            
+            Text('《用户协议》')
+              .fontSize(12)
+              .fontColor('#007AFF')
+              .decoration({ type: TextDecorationType.Underline })
+              .onClick(() => {
+                this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
+              })
+            
+            Text('和')
+              .fontSize(12)
+              .fontColor('#999999')
+            
+            Text('《隐私政策》')
+              .fontSize(12)
+              .fontColor('#007AFF')
+              .decoration({ type: TextDecorationType.Underline })
+              .onClick(() => {
+                this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
+              })
+          }
+          .margin({ top: 8, bottom: 40 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 16 })
@@ -391,6 +414,16 @@ struct SubscriptionPageEntry {
       this.paymentError = '恢复购买失败';
     } finally {
       this.isLoading = false;
+    }
+  }
+
+  // 打开外部URL
+  openUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url);
+    } catch (error) {
+      console.error('Open URL error:', JSON.stringify(error));
     }
   }
 }

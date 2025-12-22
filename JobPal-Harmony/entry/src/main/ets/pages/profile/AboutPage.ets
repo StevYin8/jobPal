@@ -1,4 +1,6 @@
 import { router } from '@kit.ArkUI';
+import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
 
 @Entry
 @Component
@@ -75,15 +77,15 @@ struct AboutPageEntry {
           // 链接
           Column() {
             this.LinkItem('用户协议', () => {
-              // TODO: 打开用户协议
+              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
             })
             Divider().color('#F0F0F0')
             this.LinkItem('隐私政策', () => {
-              // TODO: 打开隐私政策
+              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
             })
             Divider().color('#F0F0F0')
             this.LinkItem('开源许可', () => {
-              // TODO: 打开开源许可
+              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/licenses');
             })
           }
           .width('100%')
@@ -158,5 +160,19 @@ struct AboutPageEntry {
     .height(50)
     .padding({ left: 16, right: 16 })
     .onClick(onClick)
+  }
+
+  // 打开外部URL
+  openUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url);
+    } catch (error) {
+      console.error('Open URL error:', JSON.stringify(error));
+      promptAction.showToast({
+        message: '无法打开链接',
+        duration: 2000
+      });
+    }
   }
 }
