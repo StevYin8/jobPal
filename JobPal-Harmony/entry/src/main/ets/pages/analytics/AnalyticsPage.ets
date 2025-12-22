@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { Job, JobStatus, JobStatusUtil, Interview, InterviewStatus, InterviewResult } from '../../models/Job';
 import { dataManager, JobStats } from '../../services/DataManager';
+import { promptAction } from '@kit.ArkUI';
 
 // 漏斗阶段数据模型
 interface FunnelStageData {
@@ -662,6 +663,38 @@ struct AnalyticsPageEntry {
       colors: [[color + 'CC', 0], [color + '99', 1]]
     })
     .borderRadius(8)
+    .onClick(() => {
+      // 根据漏斗阶段跳转到对应的职位列表
+      this.navigateToJobList(title);
+    })
+  }
+
+  // 根据漏斗阶段跳转到对应的职位列表
+  navigateToJobList(stage: string): void {
+    let filterStatus = '';
+    switch (stage) {
+      case '意愿清单':
+        filterStatus = 'wishlist';
+        break;
+      case '已投递':
+        filterStatus = 'applied';
+        break;
+      case '收到面试':
+        filterStatus = 'interviewing';
+        break;
+      case '已录用':
+        filterStatus = 'offer';
+        break;
+      default:
+        // 其他阶段暂不跳转
+        return;
+    }
+    
+    // 跳转到首页并传递筛选参数
+    router.pushUrl({
+      url: 'pages/Index',
+      params: { filterStatus: filterStatus }
+    });
   }
 
   @Builder
@@ -888,6 +921,16 @@ struct AnalyticsPageEntry {
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor('#000000')
+          .layoutWeight(1)
+
+        // 查看更多按钮
+        Text('查看详情 >')
+          .fontSize(14)
+          .fontColor('#007AFF')
+          .onClick(() => {
+            // 显示详细的洞察分析
+            this.showDetailedInsights();
+          })
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -906,6 +949,14 @@ struct AnalyticsPageEntry {
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  // 显示详细洞察（可以扩展为独立页面）
+  showDetailedInsights(): void {
+    promptAction.showToast({
+      message: '详细洞察功能开发中',
+      duration: 2000
+    });
   }
 
   @Builder

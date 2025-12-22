@@ -9,9 +9,14 @@ struct MBTITestPageEntry {
   @State answers: MBTIAnswer[] = [];
   @State selectedOption: string = '';
   @State showExitDialog: boolean = false;
+  @State currentQuestion: MBTIQuestion = MBTIQuestions[0];
 
-  private getCurrentQuestion(): MBTIQuestion {
-    return MBTIQuestions[this.currentIndex];
+  aboutToAppear(): void {
+    this.updateCurrentQuestion();
+  }
+
+  private updateCurrentQuestion(): void {
+    this.currentQuestion = MBTIQuestions[this.currentIndex];
   }
 
   private getProgress(): number {
@@ -57,7 +62,7 @@ struct MBTITestPageEntry {
         Scroll() {
           Column() {
             // 问题文本
-            Text(MBTIQuestions[this.currentIndex].question)
+            Text(this.currentQuestion.question)
               .fontSize(22)
               .fontWeight(FontWeight.Medium)
               .fontColor('#333333')
@@ -65,12 +70,92 @@ struct MBTITestPageEntry {
               .width('100%')
               .margin({ top: 40, bottom: 40 })
 
-            // 选项 - 等宽按钮
-            Column({ space: 16 }) {
-              this.OptionButton('A', MBTIQuestions[this.currentIndex].optionA)
-              this.OptionButton('B', MBTIQuestions[this.currentIndex].optionB)
+            // 选项A
+            Row() {
+              Text(this.currentQuestion.optionA)
+                .fontSize(16)
+                .fontColor(this.selectedOption === 'A' ? '#FFFFFF' : '#333333')
+                .textAlign(TextAlign.Start)
+                .layoutWeight(1)
+                .lineHeight(22)
+                .maxLines(5)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              if (this.selectedOption === 'A') {
+                Row() {
+                  Text('✓')
+                    .fontSize(16)
+                    .fontColor('#FFFFFF')
+                    .fontWeight(FontWeight.Bold)
+                }
+                .width(22)
+                .height(22)
+                .backgroundColor('#FFFFFF33')
+                .borderRadius(11)
+                .justifyContent(FlexAlign.Center)
+              }
             }
             .width('100%')
+            .padding(18)
+            .backgroundColor(this.selectedOption === 'A' ? '#007AFF' : '#F5F5F5')
+            .borderRadius(12)
+            .border({ width: this.selectedOption === 'A' ? 0 : 1, color: '#E5E5E5' })
+            .justifyContent(FlexAlign.SpaceBetween)
+            .alignItems(VerticalAlign.Center)
+            .onClick(() => {
+              this.selectedOption = 'A';
+              // 最后一题不自动跳转，让用户手动点击完成按钮
+              if (!this.isLastQuestion()) {
+                setTimeout(() => {
+                  this.goToNext();
+                }, 300);
+              }
+            })
+
+            // 间距
+            Column().height(16)
+
+            // 选项B
+            Row() {
+              Text(this.currentQuestion.optionB)
+                .fontSize(16)
+                .fontColor(this.selectedOption === 'B' ? '#FFFFFF' : '#333333')
+                .textAlign(TextAlign.Start)
+                .layoutWeight(1)
+                .lineHeight(22)
+                .maxLines(5)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              if (this.selectedOption === 'B') {
+                Row() {
+                  Text('✓')
+                    .fontSize(16)
+                    .fontColor('#FFFFFF')
+                    .fontWeight(FontWeight.Bold)
+                }
+                .width(22)
+                .height(22)
+                .backgroundColor('#FFFFFF33')
+                .borderRadius(11)
+                .justifyContent(FlexAlign.Center)
+              }
+            }
+            .width('100%')
+            .padding(18)
+            .backgroundColor(this.selectedOption === 'B' ? '#007AFF' : '#F5F5F5')
+            .borderRadius(12)
+            .border({ width: this.selectedOption === 'B' ? 0 : 1, color: '#E5E5E5' })
+            .justifyContent(FlexAlign.SpaceBetween)
+            .alignItems(VerticalAlign.Center)
+            .onClick(() => {
+              this.selectedOption = 'B';
+              // 最后一题不自动跳转，让用户手动点击完成按钮
+              if (!this.isLastQuestion()) {
+                setTimeout(() => {
+                  this.goToNext();
+                }, 300);
+              }
+            })
           }
           .width('100%')
           .padding({ left: 20, right: 20 })
@@ -79,7 +164,6 @@ struct MBTITestPageEntry {
 
         // 底部导航
         Row({ space: 16 }) {
-          // 上一题按钮
           Button('上一题')
             .width(100)
             .height(50)
@@ -93,7 +177,6 @@ struct MBTITestPageEntry {
               this.goToPrevious();
             })
 
-          // 下一题/完成按钮
           Button(this.isLastQuestion() ? '完成测评' : '下一题')
             .layoutWeight(1)
             .height(50)
@@ -116,101 +199,13 @@ struct MBTITestPageEntry {
     .title('性格测评')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
-    .bindSheet($$this.showExitDialog, this.ExitDialogSheet(), {
-      height: 220,
-      showClose: true
-    })
-  }
-
-  @Builder
-  OptionButton(option: string, text: string) {
-    Row() {
-      // 选项文本
-      Text(text)
-        .fontSize(16)
-        .fontColor(this.selectedOption === option ? '#FFFFFF' : '#333333')
-        .textAlign(TextAlign.Start)
-        .layoutWeight(1)
-        .maxLines(3)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      // 选中标识 - iOS风格圆形打勾图标
-      if (this.selectedOption === option) {
-        Row() {
-          Text('✓')
-            .fontSize(16)
-            .fontColor('#FFFFFF')
-            .fontWeight(FontWeight.Bold)
-        }
-        .width(22)
-        .height(22)
-        .backgroundColor('#FFFFFF33')
-        .borderRadius(11)
-        .justifyContent(FlexAlign.Center)
-      }
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor(this.selectedOption === option ? '#FF8C42' : '#F5F5F5')
-    .borderRadius(12)
-    .border({ width: this.selectedOption === option ? 0 : 1, color: '#E5E5E5' })
-    .justifyContent(FlexAlign.SpaceBetween)
-    .alignItems(VerticalAlign.Center)
-    .onClick(() => {
-      this.selectedOption = option;
-      // 选择后自动跳转下一题
-      setTimeout(() => {
-        this.goToNext();
-      }, 300);
-    })
-  }
-
-  @Builder
-  ExitDialogSheet() {
-    Column() {
-      Text('确定要退出吗？')
-        .fontSize(18)
-        .fontWeight(FontWeight.Medium)
-        .margin({ top: 20 })
-
-      Text('退出后当前进度将不会保存')
-        .fontSize(14)
-        .fontColor('#666666')
-        .margin({ top: 8 })
-
-      Row({ space: 16 }) {
-        Button('继续答题')
-          .layoutWeight(1)
-          .height(44)
-          .backgroundColor('#007AFF')
-          .fontColor(Color.White)
-          .onClick(() => {
-            this.showExitDialog = false;
-          })
-
-        Button('退出')
-          .layoutWeight(1)
-          .height(44)
-          .backgroundColor('#F5F5F5')
-          .fontColor('#666666')
-          .onClick(() => {
-            this.showExitDialog = false;
-            router.back();
-          })
-      }
-      .width('100%')
-      .padding({ left: 20, right: 20 })
-      .margin({ top: 30 })
-    }
-    .width('100%')
   }
 
   goToPrevious(): void {
     if (this.currentIndex > 0) {
       this.currentIndex--;
-      // 恢复之前的选择
-      const currentQ = this.getCurrentQuestion();
-      const prevAnswer = this.answers.find(a => a.questionId === currentQ.id);
+      this.updateCurrentQuestion();
+      const prevAnswer = this.answers.find(a => a.questionId === this.currentQuestion.id);
       this.selectedOption = prevAnswer?.selectedOption || '';
     }
   }
@@ -218,11 +213,9 @@ struct MBTITestPageEntry {
   goToNext(): void {
     if (!this.selectedOption) return;
 
-    // 保存当前答案
-    const currentQ = this.getCurrentQuestion();
-    const existingIndex = this.answers.findIndex(a => a.questionId === currentQ.id);
+    const existingIndex = this.answers.findIndex(a => a.questionId === this.currentQuestion.id);
     const answer: MBTIAnswer = {
-      questionId: currentQ.id,
+      questionId: this.currentQuestion.id,
       selectedOption: this.selectedOption
     };
 
@@ -233,22 +226,18 @@ struct MBTITestPageEntry {
     }
 
     if (this.isLastQuestion()) {
-      // 完成测评，计算结果
       this.completeTest();
     } else {
-      // 下一题
       this.currentIndex++;
-      // 检查是否有之前的答案
-      const nextAnswer = this.answers.find(a => a.questionId === MBTIQuestions[this.currentIndex].id);
+      this.updateCurrentQuestion();
+      const nextAnswer = this.answers.find(a => a.questionId === this.currentQuestion.id);
       this.selectedOption = nextAnswer?.selectedOption || '';
     }
   }
 
   completeTest(): void {
     const result = calculateMBTIResult(this.answers);
-    // 保存结果
     dataManager.saveMBTIResult(result);
-    // 跳转到结果页
     router.replaceUrl({
       url: 'pages/mbti/MBTIResultPage',
       params: { result: result }

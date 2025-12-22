@@ -16,6 +16,7 @@
     "pages/analytics/InterviewStatsPage",
     "pages/profile/ProfilePage",
     "pages/profile/ResumeManagementPage",
+    "pages/profile/ResumePreviewPage",
     "pages/profile/SubscriptionPage",
     "pages/profile/SettingsPage",
     "pages/profile/AboutPage",

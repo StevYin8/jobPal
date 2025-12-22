@@ -45,6 +45,9 @@ struct MBTIResultView: View {
                             // 成长建议
                             growthCard(type)
                             
+                            // 职业发展建议
+                            careerAdviceCard(type)
+                            
                             // 适合职业
                             careerCard(type)
                         }
@@ -393,6 +396,53 @@ struct MBTIResultView: View {
         .background(Color.white)
         .cornerRadius(20)
         .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 4)
+    }
+    
+    // MARK: - Career Advice Card
+    private func careerAdviceCard(_ type: MBTIType) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: "F97316").opacity(0.15))
+                        .frame(width: 36, height: 36)
+                    Image(systemName: "target")
+                        .font(.system(size: 16))
+                        .foregroundColor(Color(hex: "F97316"))
+                }
+                Text("职业发展建议")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(Color.primaryText)
+            }
+            
+            VStack(spacing: 12) {
+                careerAdviceItem(title: "求职策略", content: type.jobSearchAdvice, color: Color(hex: "3B82F6"))
+                careerAdviceItem(title: "面试技巧", content: type.interviewAdvice, color: Color(hex: "10B981"))
+                careerAdviceItem(title: "职业规划", content: type.careerPlanAdvice, color: Color(hex: "8B5CF6"))
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white)
+        .cornerRadius(20)
+        .shadow(color: Color.black.opacity(0.04), radius: 10, x: 0, y: 4)
+    }
+    
+    private func careerAdviceItem(title: String, content: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(color)
+            Text(content)
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(color.opacity(0.06))
+        .cornerRadius(14)
     }
     
     // MARK: - Career Card

@@ -165,7 +165,7 @@ struct Index {
           .tabBar(this.TabBuilder('日历', 1, '📅'))
 
           TabContent() {
-            AIChatContent()
+            AIChatContent({ refreshTrigger: $refreshTrigger })
           }
           .tabBar(this.TabBuilder('AI', 2, '✨'))
 
@@ -226,8 +226,10 @@ struct CalendarContent {
 // AI Chat 内容组件
 @Component
 struct AIChatContent {
+  @Link refreshTrigger: number;
+
   build() {
-    AIChatPage()
+    AIChatPage({ refreshTrigger: this.refreshTrigger })
   }
 }
 
@@ -1656,6 +1658,7 @@ struct InterviewCard {
 // AI Chat 页面 - iOS风格 (使用真实API)
 @Component
 struct AIChatPage {
+  @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
   @State messages: ChatMessage[] = [];
   @State inputText: string = '';
   @State isLoading: boolean = false;
@@ -1663,10 +1666,11 @@ struct AIChatPage {
   @State showPersonaSelector: boolean = false;
   @State showUpgradePrompt: boolean = false;
   @State showHistorySheet: boolean = false;
-  @State activeSheet: string = ''; // 'persona', 'upgrade', 'history', ''
+  @State activeSheet: string = ''; // 'persona', 'upgrade', 'history', 'login'
   @State currentTheme: AIThemeConfig = getThemeConfig(AIPersonaType.EUNUCH_MODE);
-  @State remainingCalls: number = 5;
+  @State remainingCalls: number = 15;
   @State isPro: boolean = false;
+  @State isLoggedIn: boolean = false;
   @State chatHistory: AIChatHistoryRecord[] = [];
   private scroller: Scroller = new Scroller();
   private temporaryGreetingId: string = '';
@@ -1674,12 +1678,35 @@ struct AIChatPage {
   private welcomeTimerId: number = -1;
   private readonly freeMonthlyLimit: number = 15;
 
-  aboutToAppear(): void {
+  onRefreshChange(): void {
+    // 当refreshTrigger变化时，重新检查登录状态
+    this.checkLoginStatus();
+  }
+
+  async aboutToAppear(): Promise<void> {
     this.currentPersona = dataManager.selectedPersona;
     this.currentTheme = getThemeConfig(this.currentPersona);
     this.isPro = dataManager.isPro;
     this.remainingCalls = dataManager.getRemainingAICalls();
-    this.streamWelcomeMessage();
+    
+    // 检查登录状态
+    await this.checkLoginStatus();
+    
+    // 只有登录后才显示欢迎消息
+    if (this.isLoggedIn) {
+      this.streamWelcomeMessage();
+    }
+  }
+
+  async checkLoginStatus(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      const authPrefs = await preferences.getPreferences(context, 'auth_settings');
+      this.isLoggedIn = await authPrefs.get('isLoggedIn', false) as boolean;
+    } catch (error) {
+      console.error('Check login status error:', JSON.stringify(error));
+      this.isLoggedIn = false;
+    }
   }
 
   aboutToDisappear(): void {
@@ -1690,7 +1717,7 @@ struct AIChatPage {
       }
     }
     if (this.welcomeTimerId !== -1) {
-      clearInterval(this.welcomeTimerId);
+      clearTimeout(this.welcomeTimerId);
       this.welcomeTimerId = -1;
     }
     this.temporaryGreetingId = '';
@@ -1701,14 +1728,74 @@ struct AIChatPage {
     const fullContent = AIPersonaTypeUtil.getWelcomeMessage(this.currentPersona, dataManager.userName);
     const welcomeMessage = new ChatMessage(
       ChatMessageRole.ASSISTANT,
-      fullContent,
+      '',
       undefined,
       undefined,
-      ChatMessageStatus.SENT
+      ChatMessageStatus.STREAMING
     );
     this.messages = [...this.messages, welcomeMessage];
     this.temporaryGreetingId = welcomeMessage.id;
     this.userHasRepliedToGreeting = false;
+
+    // 逐字输出动画
+    const characters = fullContent.split('');
+    let currentIndex = 0;
+    const baseDelay = 35; // 35ms per character
+
+    const typeNextChar = () => {
+      if (currentIndex < characters.length) {
+        const char = characters[currentIndex];
+        const messageIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+        
+        if (messageIndex !== -1) {
+          // 更新消息内容
+          const updatedMessage = new ChatMessage(
+            ChatMessageRole.ASSISTANT,
+            this.messages[messageIndex].content + char,
+            welcomeMessage.id,
+            this.messages[messageIndex].timestamp,
+            ChatMessageStatus.STREAMING,
+            this.messages[messageIndex].sceneType
+          );
+          
+          const newMessages = [...this.messages];
+          newMessages[messageIndex] = updatedMessage;
+          this.messages = newMessages;
+        }
+
+        currentIndex++;
+
+        // 根据字符类型调整延迟
+        let delay = baseDelay;
+        if ('，。！？,.!?;；'.includes(char)) {
+          delay = 100; // 标点符号后停顿100ms
+        } else if (char === '\n') {
+          delay = 150; // 换行后停顿150ms
+        }
+
+        this.welcomeTimerId = setTimeout(typeNextChar, delay);
+      } else {
+        // 输出完成，标记为已发送
+        const messageIndex = this.messages.findIndex(m => m.id === welcomeMessage.id);
+        if (messageIndex !== -1) {
+          const completedMessage = new ChatMessage(
+            ChatMessageRole.ASSISTANT,
+            this.messages[messageIndex].content,
+            welcomeMessage.id,
+            this.messages[messageIndex].timestamp,
+            ChatMessageStatus.SENT,
+            this.messages[messageIndex].sceneType
+          );
+          
+          const newMessages = [...this.messages];
+          newMessages[messageIndex] = completedMessage;
+          this.messages = newMessages;
+        }
+        this.welcomeTimerId = -1;
+      }
+    };
+
+    typeNextChar();
   }
 
   build() {
@@ -1898,11 +1985,49 @@ struct AIChatPage {
       .width('100%')
       .height('100%')
       .backgroundColor('#FFFFFF')
+      // 未登录遮罩层
+      if (!this.isLoggedIn) {
+        Column() {
+          Column() {
+            Text('🔐')
+              .fontSize(60)
+              .margin({ bottom: 16 })
+
+            Text('需要登录')
+              .fontSize(24)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#000000')
+              .margin({ bottom: 8 })
+
+            Text('使用AI功能需要先登录账号')
+              .fontSize(16)
+              .fontColor('#8E8E93')
+              .margin({ bottom: 32 })
+
+            Button('立即登录')
+              .width(200)
+              .height(44)
+              .fontSize(16)
+              .fontColor('#FFFFFF')
+              .backgroundColor('#007AFF')
+              .borderRadius(22)
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+              })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
+        }
+        .width('100%')
+        .height('100%')
+        .backgroundColor('rgba(255, 255, 255, 0.95)')
+        .justifyContent(FlexAlign.Center)
+      }
     }
     .width('100%')
     .height('100%')
     .bindSheet(this.activeSheet !== '', this.UnifiedSheet(), {
-      height: this.activeSheet === 'persona' ? '70%' : (this.activeSheet === 'upgrade' ? 350 : '60%'),
+      height: this.activeSheet === 'persona' ? '70%' : (this.activeSheet === 'upgrade' || this.activeSheet === 'login' ? 350 : '60%'),
       showClose: true,
       onDisappear: () => {
         this.activeSheet = '';
@@ -2056,6 +2181,9 @@ struct AIChatPage {
               color: '#007AFF'
             })
             .onClick(() => {
+              // 立即关闭弹窗
+              this.activeSheet = '';
+              // 然后执行人格切换
               this.selectPersona(persona);
             })
           }
@@ -2280,28 +2408,25 @@ struct AIChatPage {
   }
 
   selectPersona(persona: AIPersonaType): void {
-    // 先关闭弹窗，避免状态更新导致弹窗内容空白
-    this.activeSheet = '';
-    
-    // 延迟更新状态，确保弹窗关闭动画完成
-    setTimeout(() => {
-      if (this.welcomeTimerId !== -1) {
-        clearInterval(this.welcomeTimerId);
-        this.welcomeTimerId = -1;
-      }
+    // 停止当前的欢迎消息动画
+    if (this.welcomeTimerId !== -1) {
+      clearTimeout(this.welcomeTimerId);
+      this.welcomeTimerId = -1;
+    }
 
-      this.currentPersona = persona;
-      this.currentTheme = getThemeConfig(persona);
-      dataManager.setSelectedPersona(persona);
-      
-      this.messages = [];
-      this.streamWelcomeMessage();
-    }, 300);
+    // 更新人格和主题
+    this.currentPersona = persona;
+    this.currentTheme = getThemeConfig(persona);
+    dataManager.setSelectedPersona(persona);
+    
+    // 清空消息并显示新的欢迎消息
+    this.messages = [];
+    this.streamWelcomeMessage();
   }
 
   clearChat(): void {
     if (this.welcomeTimerId !== -1) {
-      clearInterval(this.welcomeTimerId);
+      clearTimeout(this.welcomeTimerId);
       this.welcomeTimerId = -1;
     }
     this.messages = [];
@@ -3417,38 +3542,7 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-          // 设置区域 - iOS风格（与iOS版本一致）
-          Column() {
-            Text('设置')
-              .fontSize(13)
-              .fontColor('#8E8E93')
-              .fontWeight(FontWeight.Medium)
-              .padding({ left: 16, bottom: 8 })
-              .width('100%')
-
-            Column() {
-              // this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
-              // Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('语言设置', '🌐', '#5AC8FA', 'pages/profile/LanguageSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('外观设置', '🎨', '#9B59B6', 'pages/profile/AppearanceSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('通知设置', '🔔', '#FF9500', 'pages/profile/NotificationSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('帮助与反馈', '❓', '#007AFF', 'pages/profile/HelpFeedbackPage')
-            }
-            .backgroundColor('#FFFFFF')
-            .borderRadius(12)
-          }
-          .width('100%')
-          .margin({ top: 24 })
-          .alignItems(HorizontalAlign.Start)
-
-          // 订阅管理 - iOS风格（与iOS版本一致）
+           // 订阅管理 - iOS风格（与iOS版本一致）
           Column() {
             Text('订阅管理')
               .fontSize(13)
@@ -3467,6 +3561,38 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
+
+          // 设置区域 - iOS风格（与iOS版本一致）
+          Column() {
+            Text('设置')
+              .fontSize(13)
+              .fontColor('#8E8E93')
+              .fontWeight(FontWeight.Medium)
+              .padding({ left: 16, bottom: 8 })
+              .width('100%')
+
+            Column() {
+              // this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
+              // Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              //this.SettingsRow('语言设置', '🌐', '#5AC8FA', 'pages/profile/LanguageSettingsPage')
+              //Divider().color('#E5E5EA').margin({ left: 56 })
+              //this.SettingsRow('外观设置', '🎨', '#9B59B6', 'pages/profile/AppearanceSettingsPage')
+              //Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('通知设置', '🔔', '#FF9500', 'pages/profile/NotificationSettingsPage')
+              
+            }
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+          }
+          .width('100%')
+          .margin({ top: 24 })
+          .alignItems(HorizontalAlign.Start)
+
+         
           // 服务条款 - iOS风格（与iOS版本一致）
           Column() {
             Text('服务条款')
@@ -3477,6 +3603,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
+              this.SettingsRow('帮助与反馈', '❓', '#007AFF', 'pages/profile/HelpFeedbackPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('隐私政策', '🔒', '#34C759', '')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('用户协议', '📃', '#FF9500', '')
@@ -3613,7 +3741,7 @@ struct OnboardingOverlay {
   @State isLoadingAI: boolean = false;
 
   private steps: OnboardingStep[] = [
-    { title: '欢迎使用职派', subtitle: '你的智能求职助手', icon: '✨' },
+    { title: '欢迎使用JobPal求职记', subtitle: '你的智能求职助手', icon: '✨' },
     { title: '记录求职进度', subtitle: '轻松管理面试安排', icon: '📋' },
     { title: 'AI智能助手', subtitle: '分析职位、优化简历、模拟面试', icon: '🧠' },
     { title: '数据分析', subtitle: '让求职更有方向', icon: '📊' }

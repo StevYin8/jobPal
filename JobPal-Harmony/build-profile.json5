@@ -13,6 +13,18 @@
           }
         },
         "targetSdkVersion": "6.0.1(21)"
+      },
+      {
+        "name": "release",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        },
+        "targetSdkVersion": "6.0.1(21)"
       }
     ],
     "buildModeSet": [
@@ -32,7 +44,8 @@
         {
           "name": "default",
           "applyToProducts": [
-            "default"
+            "default",
+            "release"
           ]
         }
       ]

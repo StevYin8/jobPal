@@ -213,7 +213,7 @@ struct DashboardPageEntry {
       .height('100%')
       .backgroundColor('#F2F2F7')
     }
-    .title('职派')
+    .title('JobPal求职记')
     .titleMode(NavigationTitleMode.Full)
     .hideTitleBar(false)
   }

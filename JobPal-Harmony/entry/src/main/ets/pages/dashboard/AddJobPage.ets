@@ -17,6 +17,18 @@ interface ParsedDataParams {
   jobUrl?: string;
 }
 
+interface StatusItem {
+  status: JobStatus;
+  label: string;
+  color: string;
+}
+
+// 描述类型枚举
+enum DescriptionInputType {
+  TEXT = 'text',
+  IMAGE = 'image'
+}
+
 @Entry
 @Component
 struct AddJobPageEntry {
@@ -34,9 +46,9 @@ struct AddJobPageEntry {
   @State jobUrl: string = '';
   @State selectedStatus: JobStatus = JobStatus.WISHLIST;
   @State applicationDate: Date = new Date();
-  @State showDatePicker: boolean = false;
   @State showApplicationDatePicker: boolean = false;
   @State isSaving: boolean = false;
+  @State descriptionInputType: DescriptionInputType = DescriptionInputType.TEXT;
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -91,223 +103,185 @@ struct AddJobPageEntry {
   build() {
     Navigation() {
       Scroll() {
-        Column() {
+        Column({ space: 0 }) {
           // AI 智能解析入口（仅新增模式显示）- iOS风格
           if (!this.isEditMode) {
-            Row() {
-              Column() {
-                Text('✨')
-                  .fontSize(24)
-              }
-              .width(50)
-              .height(50)
-              .backgroundColor('#E1F0FF')
-              .borderRadius(12)
-              .justifyContent(FlexAlign.Center)
-
-              Column() {
-                Text('AI 智能解析')
-                  .fontSize(17)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
-
-                Text('粘贴职位描述或链接，自动填充表单')
-                  .fontSize(14)
-                  .fontColor('#8E8E93')
-                  .margin({ top: 4 })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .margin({ left: 16 })
-              .layoutWeight(1)
-
-              Image($r('sys.symbol.chevron_right'))
-                .width(14)
-                .height(14)
-                .fillColor('#C7C7CC')
-            }
-            .width('100%')
-            .padding(16)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(12)
-            .margin({ bottom: 16 })
-            .onClick(() => {
-              router.pushUrl({ url: 'pages/ai/AIParseForAddJobPage' });
-            })
+            this.AIParseEntryCard()
           }
 
           // 基本信息部分
           this.SectionHeader('基本信息')
-
-          // 公司名称
-          this.InputField('公司名称', '请输入公司名称', this.companyName, (value: string) => {
-            this.companyName = value;
-          }, true)
-
-          // 职位名称
-          this.InputField('职位名称', '请输入职位名称', this.jobPosition, (value: string) => {
-            this.jobPosition = value;
-          }, true)
-
-          // 薪资
-          this.InputField('薪资范围', '如：15-25K', this.salary, (value: string) => {
-            this.salary = value;
-          })
-
-          // 工作地点
-          this.InputField('工作地点', '请输入工作地点', this.location, (value: string) => {
-            this.location = value;
-          })
-
-          // 职位状态 - iOS风格滑块
           Column() {
-            Text('职位状态')
-              .fontSize(14)
-              .fontColor('#8E8E93')
-              .margin({ bottom: 16 })
-
-            // 滑块式状态选择器
-            Row() {
-              ForEach([JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER], (status: JobStatus, index: number) => {
-                Row() {
-                  // 圆点 - 第一个圆点为橙色
-                  Column() {
-                    Circle()
-                      .width(this.selectedStatus === status ? 14 : 10)
-                      .height(this.selectedStatus === status ? 14 : 10)
-                      .fill(this.getStatusIndex(this.selectedStatus) >= index ? (index === 0 ? '#FF9500' : '#007AFF') : '#D1D1D6')
-                  }
-                  .width(24)
-                  .height(24)
-                  .justifyContent(FlexAlign.Center)
-                  .onClick(() => {
-                    this.selectedStatus = status;
-                  })
-
-                  // 连接线
-                  if (index < 3) {
-                    Row()
-                      .layoutWeight(1)
-                      .height(2)
-                      .backgroundColor(this.getStatusIndex(this.selectedStatus) > index ? '#007AFF' : '#D1D1D6')
-                  }
-                }
-                .layoutWeight(index < 3 ? 1 : 0)
-              })
-            }
-            .width('100%')
-            .padding({ left: 8, right: 8 })
-
-            // 状态文字
-            Row() {
-              ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
-                Text(label)
-                  .fontSize(12)
-                  .fontColor('#8E8E93')
-                  .layoutWeight(1)
-                  .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
-              })
-            }
-            .width('100%')
-            .margin({ top: 8 })
-            .padding({ left: 4, right: 4 })
-
+            this.InputField('公司名称', '请输入公司名称', this.companyName, (value: string) => {
+              this.companyName = value;
+            }, true)
+            this.Divider()
+            this.InputField('职位名称', '请输入职位名称', this.jobPosition, (value: string) => {
+              this.jobPosition = value;
+            }, true)
+            this.Divider()
+            // 职位状态（移到基本信息部分，和iOS一致）
+            this.StatusSelector()
+            
             // 申请日期（仅非愿望清单状态显示）
             if (this.selectedStatus !== JobStatus.WISHLIST) {
-              Row() {
-                Text('申请日期')
-                  .fontSize(14)
-                  .fontColor('#666666')
-                  .width(80)
+              this.Divider()
+              this.DatePickerField()
+            }
+          }
+          .width('100%')
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ left: 16, right: 16 })
 
-                Text(this.formatApplicationDate(this.applicationDate))
-                  .fontSize(15)
-                  .fontColor('#000000')
-                  .layoutWeight(1)
+          // 薪资信息
+          this.SectionHeader('薪资信息')
+          Column() {
+            this.InputField('薪资范围', '例如：20K-30K', this.salary, (value: string) => {
+              this.salary = value;
+            })
+            Text('填写月薪范围，例如：20K-30K，25K以上等')
+              .fontSize(13)
+              .fontColor('#8E8E93')
+              .padding({ left: 16, right: 16, bottom: 12 })
+              .width('100%')
+          }
+          .width('100%')
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ left: 16, right: 16 })
 
-                Text('>')
+          // 工作地点
+          this.SectionHeader('工作地点')
+          Column() {
+            this.InputField('地址', '请输入工作地点', this.location, (value: string) => {
+              this.location = value;
+            })
+            Text('填写公司地址，方便后续导航')
+              .fontSize(13)
+              .fontColor('#8E8E93')
+              .padding({ left: 16, right: 16, bottom: 12 })
+              .width('100%')
+          }
+          .width('100%')
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ left: 16, right: 16 })
+
+          // 职位信息
+          this.SectionHeader('职位信息')
+          Column() {
+            // 职位描述标签
+            Text('职位描述')
+              .fontSize(15)
+              .fontColor('#000000')
+              .width('100%')
+              .padding({ left: 16, right: 16, top: 12 })
+
+            // 文字/图片切换按钮
+            this.DescriptionTypeSelector()
+
+            // 根据类型显示不同内容
+            if (this.descriptionInputType === DescriptionInputType.TEXT) {
+              TextArea({ placeholder: '输入或粘贴职位描述...', text: this.description })
+                .width('100%')
+                .height(120)
+                .fontSize(16)
+                .backgroundColor('#F2F2F7')
+                .borderRadius(10)
+                .padding(12)
+                .placeholderColor('#C7C7CC')
+                .margin({ left: 16, right: 16, bottom: 12 })
+                .onChange((value: string) => {
+                  this.description = value;
+                })
+            } else {
+              // 图片模式占位
+              Column() {
+                Text('🖼️')
+                  .fontSize(32)
+                Text('点击选择图片')
                   .fontSize(14)
-                  .fontColor('#CCCCCC')
+                  .fontColor('#8E8E93')
+                  .margin({ top: 8 })
+                Text('最多可添加5张图片')
+                  .fontSize(12)
+                  .fontColor('#C7C7CC')
+                  .margin({ top: 4 })
               }
               .width('100%')
-              .height(44)
-              .margin({ top: 12 })
-              .onClick(() => {
-                this.showApplicationDatePicker = true;
+              .height(150)
+              .justifyContent(FlexAlign.Center)
+              .backgroundColor('#F2F2F7')
+              .borderRadius(10)
+              .margin({ left: 16, right: 16, bottom: 12 })
+              .border({
+                width: 1,
+                color: '#D1D1D6',
+                style: BorderStyle.Dashed
               })
             }
           }
           .width('100%')
-          .padding(16)
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
-          .margin({ bottom: 12 })
-          .alignItems(HorizontalAlign.Start)
+          .margin({ left: 16, right: 16 })
 
-          // 职位描述部分
-          this.SectionHeader('职位描述')
-
+          // 职位链接
+          this.SectionHeader('职位链接')
           Column() {
-            TextArea({ placeholder: '输入或粘贴职位描述...', text: this.description })
+            this.InputField('职位 URL', '请输入职位链接', this.jobUrl, (value: string) => {
+              this.jobUrl = value;
+            })
+            Text('粘贴职位来源的链接，方便后续查看')
+              .fontSize(13)
+              .fontColor('#8E8E93')
+              .padding({ left: 16, right: 16, bottom: 12 })
               .width('100%')
-              .height(120)
-              .fontSize(14)
-              .backgroundColor(Color.Transparent)
-              .onChange((value: string) => {
-                this.description = value;
-              })
           }
           .width('100%')
-          .padding(16)
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
-          .margin({ bottom: 12 })
+          .margin({ left: 16, right: 16 })
 
           // 联系人信息
           this.SectionHeader('联系人信息（选填）')
-
-          this.InputField('联系人', '请输入联系人姓名', this.contactPerson, (value: string) => {
-            this.contactPerson = value;
-          })
-
-          this.InputField('邮箱', '请输入邮箱地址', this.contactEmail, (value: string) => {
-            this.contactEmail = value;
-          })
-
-          this.InputField('电话', '请输入电话号码', this.contactPhone, (value: string) => {
-            this.contactPhone = value;
-          })
-
-          // 其他信息
-          this.SectionHeader('其他信息（选填）')
-
-          this.InputField('职位链接', '请输入职位链接', this.jobUrl, (value: string) => {
-            this.jobUrl = value;
-          })
-
           Column() {
-            Text('备注')
-              .fontSize(14)
-              .fontColor('#666666')
-              .margin({ bottom: 8 })
-
-            TextArea({ placeholder: '添加任何备注信息...', text: this.notes })
-              .width('100%')
-              .height(80)
-              .fontSize(14)
-              .backgroundColor('#F5F5F5')
-              .borderRadius(8)
-              .onChange((value: string) => {
-                this.notes = value;
-              })
+            this.InputField('联系人', '请输入联系人姓名', this.contactPerson, (value: string) => {
+              this.contactPerson = value;
+            })
+            this.Divider()
+            this.InputField('邮箱', '请输入邮箱地址', this.contactEmail, (value: string) => {
+              this.contactEmail = value;
+            })
+            this.Divider()
+            this.InputField('电话', '请输入电话号码', this.contactPhone, (value: string) => {
+              this.contactPhone = value;
+            })
           }
           .width('100%')
-          .padding(16)
           .backgroundColor('#FFFFFF')
           .borderRadius(12)
-          .margin({ bottom: 24 })
-          .alignItems(HorizontalAlign.Start)
+          .margin({ left: 16, right: 16 })
 
-          // 保存按钮 - iOS风格
+          // 备注
+          this.SectionHeader('备注')
+          Column() {
+            this.TextAreaField('个人备注', '添加任何备注信息...', this.notes, (value: string) => {
+              this.notes = value;
+            }, 120)
+            Text('可以记录一些个人想法或注意事项')
+              .fontSize(13)
+              .fontColor('#8E8E93')
+              .padding({ left: 16, right: 16, bottom: 12 })
+              .width('100%')
+          }
+          .width('100%')
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
+          .margin({ left: 16, right: 16 })
+
+          // 保存按钮
           Button(this.isSaving ? '保存中...' : '保存')
             .width('100%')
             .height(50)
@@ -317,35 +291,311 @@ struct AddJobPageEntry {
             .backgroundColor(this.canSave() ? '#007AFF' : '#C7C7CC')
             .borderRadius(12)
             .enabled(this.canSave() && !this.isSaving)
-            .margin({ bottom: 40 })
+            .margin({ top: 24, bottom: 40, left: 16, right: 16 })
             .onClick(() => {
               this.saveJob();
             })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: 12 })
       }
       .width('100%')
       .height('100%')
       .backgroundColor('#F2F2F7')
+      .scrollBar(BarState.Auto)
     }
     .title(this.isEditMode ? '编辑职位' : '添加职位')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
     .bindSheet($$this.showApplicationDatePicker, this.ApplicationDatePickerSheet(), {
-      height: 300,
-      showClose: true
+      height: 320,
+      showClose: true,
+      backgroundColor: Color.White
     })
   }
 
+  // AI解析入口卡片
+  @Builder
+  AIParseEntryCard() {
+    Row({ space: 12 }) {
+      // 渐变图标 - 使用魔法棒图标，和iOS一致
+      Column() {
+        Text('✨')
+          .fontSize(22)
+      }
+      .width(44)
+      .height(44)
+      .justifyContent(FlexAlign.Center)
+      .linearGradient({
+        angle: 135,
+        colors: [[0x9C27B0, 0.0], [0x2196F3, 1.0]]
+      })
+      .borderRadius(12)
+
+      Column({ space: 4 }) {
+        Text('AI 智能解析 JD')
+          .fontSize(17)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#000000')
+        Text('粘贴职位描述或链接，自动填充信息')
+          .fontSize(13)
+          .fontColor('#8E8E93')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Image($r('sys.symbol.chevron_right'))
+        .width(14)
+        .height(14)
+        .fillColor('#C7C7CC')
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(16)
+    .margin({ top: 16, bottom: 8, left: 16, right: 16 })
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/ai/AIParseForAddJobPage' });
+    })
+  }
+
+  // 分组标题
+  @Builder
+  SectionHeader(title: string) {
+    Text(title)
+      .fontSize(13)
+      .fontColor('#8E8E93')
+      .fontWeight(FontWeight.Medium)
+      .margin({ top: 20, bottom: 8, left: 16 })
+  }
+
+  // 描述类型选择器（文字/图片切换）
+  @Builder
+  DescriptionTypeSelector() {
+    Row({ space: 0 }) {
+      // 文字按钮
+      Row({ space: 6 }) {
+        Text('≡')
+          .fontSize(14)
+          .fontColor(this.descriptionInputType === DescriptionInputType.TEXT ? Color.White : '#000000')
+        Text('文字')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.descriptionInputType === DescriptionInputType.TEXT ? Color.White : '#000000')
+      }
+      .layoutWeight(1)
+      .height(36)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(this.descriptionInputType === DescriptionInputType.TEXT ? '#007AFF' : Color.Transparent)
+      .borderRadius(8)
+      .onClick(() => {
+        this.descriptionInputType = DescriptionInputType.TEXT;
+      })
+
+      // 图片按钮
+      Row({ space: 6 }) {
+        Text('🖼')
+          .fontSize(14)
+        Text('图片')
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.descriptionInputType === DescriptionInputType.IMAGE ? Color.White : '#000000')
+      }
+      .layoutWeight(1)
+      .height(36)
+      .justifyContent(FlexAlign.Center)
+      .backgroundColor(this.descriptionInputType === DescriptionInputType.IMAGE ? '#007AFF' : Color.Transparent)
+      .borderRadius(8)
+      .onClick(() => {
+        this.descriptionInputType = DescriptionInputType.IMAGE;
+      })
+    }
+    .width('100%')
+    .padding(4)
+    .backgroundColor('#F2F2F7')
+    .borderRadius(10)
+    .margin({ left: 16, right: 16, top: 8, bottom: 12 })
+  }
+
+  // 表单卡片容器
+  @Builder
+  FormCard() {
+    Column() {
+      // Content will be added as children
+    }
+    .width('100%')
+    .backgroundColor('#FFFFFF')
+    .borderRadius(12)
+    .margin({ left: 16, right: 16 })
+  }
+
+  // 输入框
+  @Builder
+  InputField(label: string, placeholder: string, value: string, onChange: (value: string) => void, required: boolean = false) {
+    Column({ space: 8 }) {
+      Row({ space: 4 }) {
+        Text(label)
+          .fontSize(15)
+          .fontColor('#000000')
+        if (required) {
+          Text('*')
+            .fontSize(15)
+            .fontColor('#FF3B30')
+        }
+      }
+      .width('100%')
+
+      TextInput({ placeholder: placeholder, text: value })
+        .width('100%')
+        .height(44)
+        .fontSize(16)
+        .backgroundColor('#F2F2F7')
+        .borderRadius(10)
+        .padding({ left: 12, right: 12 })
+        .placeholderColor('#C7C7CC')
+        .onChange(onChange)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  // 文本域
+  @Builder
+  TextAreaField(label: string, placeholder: string, value: string, onChange: (value: string) => void, height: number = 100) {
+    Column({ space: 8 }) {
+      Text(label)
+        .fontSize(15)
+        .fontColor('#000000')
+        .width('100%')
+
+      TextArea({ placeholder: placeholder, text: value })
+        .width('100%')
+        .height(height)
+        .fontSize(16)
+        .backgroundColor('#F2F2F7')
+        .borderRadius(10)
+        .padding(12)
+        .placeholderColor('#C7C7CC')
+        .onChange(onChange)
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  // 分割线
+  @Builder
+  Divider() {
+    Row()
+      .width('100%')
+      .height(0.5)
+      .backgroundColor('#E5E5EA')
+      .margin({ left: 16 })
+  }
+
+  // 状态选择器 - iOS风格进度条
+  @Builder
+  StatusSelector() {
+    Column({ space: 16 }) {
+      Text('职位状态')
+        .fontSize(15)
+        .fontColor('#000000')
+        .width('100%')
+
+      // 进度条式状态选择器
+      Column({ space: 12 }) {
+        Row({ space: 0 }) {
+          ForEach([
+            { status: JobStatus.WISHLIST, label: '意愿', color: '#FF9500' },
+            { status: JobStatus.APPLIED, label: '申请', color: '#007AFF' },
+            { status: JobStatus.INTERVIEWING, label: '面试', color: '#9C27B0' },
+            { status: JobStatus.OFFER, label: '录用', color: '#4CAF50' }
+          ] as StatusItem[], (item: StatusItem, index: number) => {
+            Row() {
+              // 圆点
+              Column() {
+                Circle()
+                  .width(this.selectedStatus === item.status ? 16 : 12)
+                  .height(this.selectedStatus === item.status ? 16 : 12)
+                  .fill(this.getStatusIndex(this.selectedStatus) >= index ? item.color : '#D1D1D6')
+              }
+              .width(28)
+              .height(28)
+              .justifyContent(FlexAlign.Center)
+              .onClick(() => {
+                this.selectedStatus = item.status;
+              })
+
+              // 连接线
+              if (index < 3) {
+                Row()
+                  .layoutWeight(1)
+                  .height(2)
+                  .backgroundColor(this.getStatusIndex(this.selectedStatus) > index ? '#007AFF' : '#D1D1D6')
+              }
+            }
+            .layoutWeight(index < 3 ? 1 : 0)
+          })
+        }
+        .width('100%')
+        .padding({ left: 8, right: 8 })
+
+        // 状态文字
+        Row() {
+          ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
+            Text(label)
+              .fontSize(13)
+              .fontColor(this.getStatusIndex(this.selectedStatus) >= index ? '#000000' : '#8E8E93')
+              .fontWeight(this.getStatusIndex(this.selectedStatus) === index ? FontWeight.Medium : FontWeight.Regular)
+              .layoutWeight(1)
+              .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
+          })
+        }
+        .width('100%')
+        .padding({ left: 4, right: 4 })
+      }
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  // 日期选择器字段
+  @Builder
+  DatePickerField() {
+    Row() {
+      Text('申请日期')
+        .fontSize(15)
+        .fontColor('#000000')
+        .layoutWeight(1)
+
+      Row({ space: 8 }) {
+        Text(this.formatApplicationDate(this.applicationDate))
+          .fontSize(16)
+          .fontColor('#007AFF')
+        Image($r('sys.symbol.chevron_right'))
+          .width(12)
+          .height(12)
+          .fillColor('#C7C7CC')
+      }
+    }
+    .width('100%')
+    .height(44)
+    .padding({ left: 16, right: 16 })
+    .onClick(() => {
+      this.showApplicationDatePicker = true;
+    })
+  }
+
+  // 日期选择器弹窗
   @Builder
   ApplicationDatePickerSheet() {
-    Column() {
+    Column({ space: 20 }) {
       Text('选择申请日期')
-        .fontSize(18)
+        .fontSize(20)
         .fontWeight(FontWeight.Medium)
         .fontColor('#000000')
-        .margin({ top: 20, bottom: 20 })
+        .margin({ top: 24 })
 
       DatePicker({
         start: new Date(2020, 0, 1),
@@ -358,15 +608,21 @@ struct AddJobPageEntry {
 
       Button('确定')
         .width('90%')
-        .height(44)
-        .margin({ top: 20 })
+        .height(50)
+        .fontSize(17)
+        .fontWeight(FontWeight.Medium)
+        .backgroundColor('#007AFF')
+        .borderRadius(12)
+        .margin({ bottom: 24 })
         .onClick(() => {
           this.showApplicationDatePicker = false;
         })
     }
     .width('100%')
+    .backgroundColor(Color.White)
   }
 
+  // 格式化日期
   formatApplicationDate(date: Date): string {
     const year = date.getFullYear();
     const month = (date.getMonth() + 1).toString().padStart(2, '0');
@@ -374,59 +630,18 @@ struct AddJobPageEntry {
     return `${year}-${month}-${day}`;
   }
 
-  @Builder
-  SectionHeader(title: string) {
-    Text(title)
-      .fontSize(13)
-      .fontColor('#8E8E93')
-      .fontWeight(FontWeight.Medium)
-      .margin({ top: 16, bottom: 8, left: 16 })
-  }
-
-  @Builder
-  InputField(label: string, placeholder: string, value: string, onChange: (value: string) => void, required: boolean = false) {
-    Column() {
-      Row() {
-        Text(label)
-          .fontSize(14)
-          .fontColor('#8E8E93')
-
-        if (required) {
-          Text(' *')
-            .fontSize(14)
-            .fontColor('#FF3B30')
-        }
-      }
-      .margin({ bottom: 8 })
-
-      TextInput({ placeholder: placeholder, text: value })
-        .width('100%')
-        .height(44)
-        .fontSize(17)
-        .backgroundColor('#F2F2F7')
-        .borderRadius(10)
-        .padding({ left: 12, right: 12 })
-        .caretColor('#007AFF')
-        .placeholderColor('#C7C7CC')
-        .onChange(onChange)
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor('#FFFFFF')
-    .borderRadius(12)
-    .margin({ bottom: 1 })
-    .alignItems(HorizontalAlign.Start)
-  }
-
+  // 获取状态索引
   getStatusIndex(status: JobStatus): number {
     const statusOrder = [JobStatus.WISHLIST, JobStatus.APPLIED, JobStatus.INTERVIEWING, JobStatus.OFFER];
     return statusOrder.indexOf(status);
   }
 
+  // 是否可以保存
   canSave(): boolean {
     return this.companyName.trim().length > 0 && this.jobPosition.trim().length > 0;
   }
 
+  // 保存职位
   async saveJob(): Promise<void> {
     if (!this.canSave()) return;
 

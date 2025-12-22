@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { Interview, InterviewType, InterviewTypeUtil, InterviewStatus } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
+import { promptAction } from '@kit.ArkUI';
 
 interface RouterParams {
   jobId: string;
@@ -533,6 +534,15 @@ struct AddInterviewPageEntry {
   }
 
   async saveInterview(): Promise<void> {
+    // 验证时间
+    if (!this.validateTime()) {
+      promptAction.showToast({
+        message: '开始时间不能晚于结束时间',
+        duration: 2000
+      });
+      return;
+    }
+
     this.isSaving = true;
 
     try {
@@ -569,11 +579,27 @@ struct AddInterviewPageEntry {
         await dataManager.addInterview(this.jobId, interview);
       }
 
+      promptAction.showToast({
+        message: this.isEditMode ? '面试更新成功' : '面试添加成功',
+        duration: 2000
+      });
+
       router.back();
     } catch (error) {
       console.error('Save interview error:', JSON.stringify(error));
+      promptAction.showToast({
+        message: '保存失败，请重试',
+        duration: 2000
+      });
     } finally {
       this.isSaving = false;
     }
+  }
+
+  // 验证时间
+  validateTime(): boolean {
+    const start = this.parseTime(this.startTime);
+    const end = this.parseTime(this.endTime);
+    return start.getTime() < end.getTime();
   }
 }

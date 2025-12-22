@@ -1,5 +1,8 @@
 import { router } from '@kit.ArkUI';
 import { dataManager } from '../../services/DataManager';
+import { common } from '@kit.AbilityKit';
+import { fileIo, picker } from '@kit.CoreFileKit';
+import { promptAction } from '@kit.ArkUI';
 
 @Entry
 @Component
@@ -7,11 +10,8 @@ struct DataExportPageEntry {
   @State isExporting: boolean = false;
   @State isImporting: boolean = false;
   @State showExportSuccess: boolean = false;
-  @State showExportError: boolean = false;
-  @State showImportDialog: boolean = false;
   @State showImportSuccess: boolean = false;
-  @State showImportError: boolean = false;
-  @State importJsonText: string = '';
+  @State errorMessage: string = '';
 
   build() {
     Navigation() {
@@ -43,11 +43,20 @@ struct DataExportPageEntry {
             .alignItems(HorizontalAlign.Start)
             .margin({ left: 16 })
             .layoutWeight(1)
+
+            if (this.isExporting) {
+              LoadingProgress()
+                .width(24)
+                .height(24)
+                .color('#007AFF')
+            }
           }
           .width('100%')
           .padding(16)
           .onClick(() => {
-            this.exportData();
+            if (!this.isExporting) {
+              this.exportData();
+            }
           })
         }
         .width('100%')
@@ -82,17 +91,35 @@ struct DataExportPageEntry {
             .alignItems(HorizontalAlign.Start)
             .margin({ left: 16 })
             .layoutWeight(1)
+
+            if (this.isImporting) {
+              LoadingProgress()
+                .width(24)
+                .height(24)
+                .color('#34C759')
+            }
           }
           .width('100%')
           .padding(16)
           .onClick(() => {
-            this.importData();
+            if (!this.isImporting) {
+              this.importData();
+            }
           })
         }
         .width('100%')
         .backgroundColor('#FFFFFF')
         .borderRadius(12)
         .margin({ top: 12 })
+
+        // 错误提示
+        if (this.errorMessage) {
+          Text(this.errorMessage)
+            .fontSize(14)
+            .fontColor('#FF3B30')
+            .padding(16)
+            .margin({ top: 12 })
+        }
 
         // 说明
         Column() {
@@ -133,16 +160,38 @@ struct DataExportPageEntry {
 
   async exportData(): Promise<void> {
     this.isExporting = true;
+    this.errorMessage = '';
+    
     try {
+      // 获取导出数据
       const exportedData = await dataManager.exportAllData();
-      // 复制到剪贴板或保存到文件
-      // 由于鸿蒙文件系统限制，这里先打印到控制台
-      console.info('Export data success, length:', exportedData.length);
-      // 在实际应用中应该使用文件选择器保存
-      this.showExportSuccess = true;
+      
+      // 创建文件选择器保存文件
+      const documentSaveOptions = new picker.DocumentSaveOptions();
+      documentSaveOptions.newFileNames = [`jobpal_backup_${Date.now()}.json`];
+      documentSaveOptions.fileSuffixChoices = ['.json'];
+      
+      const documentPicker = new picker.DocumentViewPicker();
+      const uris = await documentPicker.save(documentSaveOptions);
+      
+      if (uris && uris.length > 0) {
+        // 写入文件
+        const file = fileIo.openSync(uris[0], fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.CREATE);
+        fileIo.writeSync(file.fd, exportedData);
+        fileIo.closeSync(file);
+        
+        promptAction.showToast({
+          message: '数据导出成功',
+          duration: 2000
+        });
+      }
     } catch (error) {
       console.error('Export error:', JSON.stringify(error));
-      this.showExportError = true;
+      this.errorMessage = '导出失败：' + (error as Error).message;
+      promptAction.showToast({
+        message: '导出失败',
+        duration: 2000
+      });
     } finally {
       this.isExporting = false;
     }
@@ -150,28 +199,57 @@ struct DataExportPageEntry {
 
   async importData(): Promise<void> {
     this.isImporting = true;
+    this.errorMessage = '';
+    
     try {
-      // 在实际应用中应该使用文件选择器读取文件
-      // 这里暂时显示提示
-      this.showImportDialog = true;
-    } catch (error) {
-      console.error('Import error:', JSON.stringify(error));
-    } finally {
-      this.isImporting = false;
-    }
-  }
-
-  async performImport(jsonString: string): Promise<void> {
-    try {
-      const success = await dataManager.importData(jsonString);
-      if (success) {
-        this.showImportSuccess = true;
-      } else {
-        this.showImportError = true;
+      // 创建文件选择器选择文件
+      const documentSelectOptions = new picker.DocumentSelectOptions();
+      documentSelectOptions.maxSelectNumber = 1;
+      documentSelectOptions.fileSuffixFilters = ['.json'];
+      
+      const documentPicker = new picker.DocumentViewPicker();
+      const uris = await documentPicker.select(documentSelectOptions);
+      
+      if (uris && uris.length > 0) {
+        // 读取文件
+        const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
+        const stat = fileIo.statSync(uris[0]);
+        const buffer = new ArrayBuffer(stat.size);
+        fileIo.readSync(file.fd, buffer);
+        fileIo.closeSync(file);
+        
+        // 转换为字符串
+        const jsonString = String.fromCharCode(...new Uint8Array(buffer));
+        
+        // 导入数据
+        const success = await dataManager.importData(jsonString);
+        
+        if (success) {
+          promptAction.showToast({
+            message: '数据导入成功',
+            duration: 2000
+          });
+          // 延迟返回，让用户看到提示
+          setTimeout(() => {
+            router.back();
+          }, 1000);
+        } else {
+          this.errorMessage = '导入失败：数据格式不正确';
+          promptAction.showToast({
+            message: '导入失败',
+            duration: 2000
+          });
+        }
       }
     } catch (error) {
       console.error('Import error:', JSON.stringify(error));
-      this.showImportError = true;
+      this.errorMessage = '导入失败：' + (error as Error).message;
+      promptAction.showToast({
+        message: '导入失败',
+        duration: 2000
+      });
+    } finally {
+      this.isImporting = false;
     }
   }
 }

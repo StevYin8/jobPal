@@ -13,7 +13,7 @@ struct OnboardingPageEntry {
   private steps: OnboardingStep[] = [
     {
       emoji: '👋',
-      title: '欢迎使用职派',
+      title: '欢迎使用JobPal求职记',
       subtitle: '你的智能求职助手',
       description: '帮助你高效管理求职过程，让每一次投递都更有价值'
     },
@@ -353,6 +353,16 @@ struct OnboardingPageEntry {
     await dataManager.initialize(context);
     await dataManager.setFirstLaunchComplete();
     router.replaceUrl({ url: 'pages/Index' });
+  }
+
+  // 打开外部URL
+  openUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url);
+    } catch (error) {
+      console.error('Open URL error:', JSON.stringify(error));
+    }
   }
 }
 
