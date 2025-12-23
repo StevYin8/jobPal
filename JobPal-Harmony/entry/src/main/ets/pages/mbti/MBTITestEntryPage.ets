@@ -213,57 +213,102 @@ struct MBTITestEntryPageEntry {
         .margin({ bottom: 12 })
 
       ForEach(this.testHistory.slice(0, 5), (result: MBTIResult) => {
-        this.HistoryItem(result)
+        this.SwipeableHistoryItem(result)
       })
     }
     .width('100%')
   }
 
   @Builder
-  HistoryItem(result: MBTIResult): void {
-    Row() {
-      Column() {
-        Text(result.type)
+  SwipeableHistoryItem(result: MBTIResult): void {
+    Stack() {
+      Row() {
+        Blank()
+        Button('删除')
+          .fontSize(14)
+          .fontColor(Color.White)
+          .backgroundColor('#FF3B30')
+          .height(64)
+          .width(70)
+          .borderRadius(10)
+          .onClick(() => {
+            this.deleteResult(result.id);
+          })
+      }
+      .width('100%')
+      .height(64)
+
+      Row() {
+        Column() {
+          Text(result.type)
+            .fontSize(16)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#FFFFFF')
+        }
+        .width(60)
+        .height(40)
+        .backgroundColor(this.getTypeColor(result.type))
+        .borderRadius(8)
+        .justifyContent(FlexAlign.Center)
+
+        Column() {
+          Text(MBTITypeData[result.type]?.name || result.type)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#333333')
+
+          Text(this.formatDate(result.testDate))
+            .fontSize(13)
+            .fontColor('#999999')
+            .margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .margin({ left: 12 })
+        .layoutWeight(1)
+
+        Text('>')
           .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#FFFFFF')
+          .fontColor('#CCCCCC')
       }
-      .width(60)
-      .height(40)
-      .backgroundColor(this.getTypeColor(result.type))
-      .borderRadius(8)
-      .justifyContent(FlexAlign.Center)
-
-      Column() {
-        Text(MBTITypeData[result.type]?.name || result.type)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
-
-        Text(this.formatDate(result.testDate))
-          .fontSize(13)
-          .fontColor('#999999')
-          .margin({ top: 2 })
-      }
-      .alignItems(HorizontalAlign.Start)
-      .margin({ left: 12 })
-      .layoutWeight(1)
-
-      Text('>')
-        .fontSize(16)
-        .fontColor('#CCCCCC')
+      .width('100%')
+      .height(64)
+      .padding(12)
+      .backgroundColor('#FFFFFF')
+      .borderRadius(10)
+      .translate({ x: this.swipedItemId === result.id ? -70 : 0 })
+      .animation({ duration: 200, curve: Curve.EaseOut })
+      .gesture(
+        PanGesture({ direction: PanDirection.Horizontal })
+          .onActionStart(() => {
+            if (this.swipedItemId !== '' && this.swipedItemId !== result.id) {
+              this.swipedItemId = '';
+            }
+          })
+          .onActionUpdate((event?: GestureEvent) => {
+            if (event !== undefined && event.offsetX < -30) {
+              this.swipedItemId = result.id;
+            } else if (event !== undefined && event.offsetX > 30) {
+              this.swipedItemId = '';
+            }
+          })
+      )
+      .onClick(() => {
+        if (this.swipedItemId === result.id) {
+          this.swipedItemId = '';
+        } else if (this.swipedItemId !== '') {
+          this.swipedItemId = '';
+        } else {
+          router.pushUrl({
+            url: 'pages/mbti/MBTIResultPage',
+            params: { result: result }
+          });
+        }
+      })
     }
     .width('100%')
     .height(64)
-    .padding(12)
-    .backgroundColor('#FFFFFF')
-    .borderRadius(10)
     .margin({ bottom: 8 })
-    .onClick(() => {
-      router.pushUrl({
-        url: 'pages/mbti/MBTIResultPage',
-        params: { result: result }
-      });
-    })
+    .clip(true)
+    .borderRadius(10)
   }
 }
