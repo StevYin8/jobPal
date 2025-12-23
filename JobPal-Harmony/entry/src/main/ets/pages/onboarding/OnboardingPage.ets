@@ -13,7 +13,7 @@ struct OnboardingPageEntry {
   private steps: OnboardingStep[] = [
     {
       emoji: '👋',
-      title: '欢迎使用JobPal求职记',
+      title: '欢迎使用JobPal',
       subtitle: '你的智能求职助手',
       description: '帮助你高效管理求职过程，让每一次投递都更有价值'
     },
@@ -359,9 +359,22 @@ struct OnboardingPageEntry {
   openUrl(url: string): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink(url);
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Open URL error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
     }
   }
 }

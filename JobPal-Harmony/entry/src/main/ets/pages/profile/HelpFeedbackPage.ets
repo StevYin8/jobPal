@@ -97,16 +97,12 @@ struct HelpFeedbackPageEntry {
           this.SectionHeader('联系我们')
 
           Column() {
-            this.ContactItem('发送反馈', '💬', () => {
-              this.showFeedbackDialog = true;
-            })
-            Divider().color('#F0F0F0').margin({ left: 50 })
             this.ContactItem('发送邮件', '📧', () => {
               this.sendEmail();
             })
             Divider().color('#F0F0F0').margin({ left: 50 })
-            this.ContactItem('访问官网', '🌐', () => {
-              this.openWebsite();
+            this.ContactItem('小红书私信', '📕', () => {
+              this.openXiaohongshu();
             })
           }
           .width('100%')
@@ -226,7 +222,9 @@ struct HelpFeedbackPageEntry {
   sendEmail(): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink('mailto:support@jobpal.app?subject=JobPal反馈');
+      context.openLink('mailto:support@jobpal.app?subject=JobPal反馈', {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Send email error:', JSON.stringify(error));
       promptAction.showToast({
@@ -236,17 +234,30 @@ struct HelpFeedbackPageEntry {
     }
   }
 
-  // 打开官网
-  openWebsite(): void {
+  // 打开小红书
+  openXiaohongshu(): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink('https://v0-stev-yin-portfolio.vercel.app/jobpal');
-    } catch (error) {
-      console.error('Open website error:', JSON.stringify(error));
-      promptAction.showToast({
-        message: '无法打开网页',
-        duration: 2000
+      context.openLink('https://www.xiaohongshu.com/user/profile/5f128dcf00000000010053d8?xsec_token=YBBAZr5TpADz0Bp4-jdYindsiJZXjVDQ4UswwsjOGXIYY=&xsec_source=app_share&xhsshare=CopyLink&appuid=5f128dcf00000000010053d8&apptime=1751873555&share_id=8f5c92dbf13d43b594db3da0045bac93', {
+        appLinkingOnly: false
       });
+    } catch (error) {
+      console.error('Open Xiaohongshu error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: 'https://www.xiaohongshu.com/user/profile/5f128dcf00000000010053d8?xsec_token=YBBAZr5TpADz0Bp4-jdYindsiJZXjVDQ4UswwsjOGXIYY=&xsec_source=app_share&xhsshare=CopyLink&appuid=5f128dcf00000000010053d8&apptime=1751873555&share_id=8f5c92dbf13d43b594db3da0045bac93'
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+        promptAction.showToast({
+          message: '无法打开小红书',
+          duration: 2000
+        });
+      }
     }
   }
 
@@ -255,7 +266,9 @@ struct HelpFeedbackPageEntry {
     try {
       const context = getContext(this) as common.UIAbilityContext;
       // 华为应用市场链接
-      context.openLink('appmarket://details?id=com.jobpal.harmony');
+      context.openLink('appmarket://details?id=com.jobpal.harmony', {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Rate app error:', JSON.stringify(error));
       promptAction.showToast({

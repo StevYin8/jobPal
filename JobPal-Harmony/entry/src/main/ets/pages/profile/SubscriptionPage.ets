@@ -421,9 +421,22 @@ struct SubscriptionPageEntry {
   openUrl(url: string): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink(url);
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Open URL error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
     }
   }
 }

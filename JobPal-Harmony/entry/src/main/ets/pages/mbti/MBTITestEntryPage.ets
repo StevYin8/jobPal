@@ -6,7 +6,7 @@ import { dataManager } from '../../services/DataManager';
 @Component
 struct MBTITestEntryPageEntry {
   @State testHistory: MBTIResult[] = [];
-  @State swipedItemId: string = ''; // 当前滑动展开的项目ID
+  @State swipedItemId: string = '';
 
   aboutToAppear(): void {
     this.loadHistory();
@@ -20,27 +20,29 @@ struct MBTITestEntryPageEntry {
     this.testHistory = dataManager.getMBTIResults();
   }
 
-  // 删除测评记录
   async deleteResult(id: string): Promise<void> {
     await dataManager.deleteMBTIResult(id);
     this.loadHistory();
     this.swipedItemId = '';
   }
 
+  getTypeColor(type: MBTIType): string {
+    return MBTITypeData[type]?.color || '#007AFF';
+  }
+
+  formatDate(date: Date): string {
+    const d = new Date(date);
+    return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+  }
+
   build() {
     Navigation() {
       Scroll() {
         Column() {
-          // 顶部横幅
           this.HeaderBanner()
-
-          // 核心权益
           this.BenefitsSection()
-
-          // 开始测评按钮
           this.StartButton()
 
-          // 历史记录
           if (this.testHistory.length > 0) {
             this.HistorySection()
           }
@@ -58,9 +60,8 @@ struct MBTITestEntryPageEntry {
   }
 
   @Builder
-  HeaderBanner() {
+  HeaderBanner(): void {
     Column() {
-      // 类型标签展示
       Row({ space: -8 }) {
         ForEach(['ENTJ', 'ESTP', 'INTP', 'ISFP'], (type: string) => {
           Text(type)
@@ -95,33 +96,14 @@ struct MBTITestEntryPageEntry {
   }
 
   @Builder
-  BenefitsSection() {
+  BenefitsSection(): void {
     Column() {
-      Row() {
-        Text('核心权益')
-          .fontSize(18)
-          .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
-          .layoutWeight(1)
-
-        // Pro标签
-        Row({ space: 4 }) {
-          Text('👑')
-            .fontSize(12)
-          Text('Pro')
-            .fontSize(12)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#FFD700')
-        }
-        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .backgroundColor('#FFF8DC')
-        .borderRadius(10)
-        .onClick(() => {
-          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-        })
-      }
-      .width('100%')
-      .margin({ bottom: 12 })
+      Text('核心权益')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .width('100%')
+        .margin({ bottom: 12 })
 
       Row({ space: 16 }) {
         this.BenefitItem('📊', '专业测评报告')
@@ -130,7 +112,6 @@ struct MBTITestEntryPageEntry {
       }
       .width('100%')
 
-      // 升级提示
       if (!dataManager.isPro) {
         Row({ space: 8 }) {
           Text('💡')
@@ -161,7 +142,7 @@ struct MBTITestEntryPageEntry {
   }
 
   @Builder
-  BenefitItem(iconText: string, title: string) {
+  BenefitItem(iconText: string, title: string): void {
     Column() {
       Text(iconText)
         .fontSize(28)
@@ -175,7 +156,7 @@ struct MBTITestEntryPageEntry {
   }
 
   @Builder
-  StartButton() {
+  StartButton(): void {
     Column() {
       Button() {
         Row({ space: 8 }) {
@@ -222,7 +203,7 @@ struct MBTITestEntryPageEntry {
   }
 
   @Builder
-  HistorySection() {
+  HistorySection(): void {
     Column() {
       Text('测评记录')
         .fontSize(18)
@@ -232,115 +213,57 @@ struct MBTITestEntryPageEntry {
         .margin({ bottom: 12 })
 
       ForEach(this.testHistory.slice(0, 5), (result: MBTIResult) => {
-        this.SwipeableHistoryItem(result)
+        this.HistoryItem(result)
       })
     }
     .width('100%')
   }
 
   @Builder
-  SwipeableHistoryItem(result: MBTIResult) {
-    Stack() {
-      // 删除按钮（底层）
-      Row() {
-        Blank()
-        Button('删除')
-          .fontSize(14)
-          .fontColor(Color.White)
-          .backgroundColor('#FF3B30')
-          .height(64)
-          .width(70)
-          .borderRadius(10)
-          .onClick(() => {
-            this.deleteResult(result.id);
-          })
-      }
-      .width('100%')
-      .height(64)
-
-      // 主内容（上层，可滑动）
-      Row() {
-        // 类型标签
-        Column() {
-          Text(result.type)
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor('#FFFFFF')
-        }
-        .width(60)
-        .height(40)
-        .backgroundColor(this.getTypeColor(result.type))
-        .borderRadius(8)
-        .justifyContent(FlexAlign.Center)
-
-        // 信息
-        Column() {
-          Text(MBTITypeData[result.type]?.name || result.type)
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#333333')
-
-          Text(this.formatDate(result.testDate))
-            .fontSize(13)
-            .fontColor('#999999')
-            .margin({ top: 2 })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .margin({ left: 12 })
-        .layoutWeight(1)
-
-        Text('>')
+  HistoryItem(result: MBTIResult): void {
+    Row() {
+      Column() {
+        Text(result.type)
           .fontSize(16)
-          .fontColor('#CCCCCC')
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#FFFFFF')
       }
-      .width('100%')
-      .height(64)
-      .padding(12)
-      .backgroundColor('#FFFFFF')
-      .borderRadius(10)
-      .translate({ x: this.swipedItemId === result.id ? -70 : 0 })
-      .animation({ duration: 200, curve: Curve.EaseOut })
-      .gesture(
-        PanGesture({ direction: PanDirection.Horizontal })
-          .onActionStart(() => {
-            if (this.swipedItemId !== '' && this.swipedItemId !== result.id) {
-              this.swipedItemId = '';
-            }
-          })
-          .onActionUpdate((event: GestureEvent) => {
-            if (event.offsetX < -30) {
-              this.swipedItemId = result.id;
-            } else if (event.offsetX > 30) {
-              this.swipedItemId = '';
-            }
-          })
-      )
-      .onClick(() => {
-        if (this.swipedItemId === result.id) {
-          this.swipedItemId = '';
-        } else if (this.swipedItemId !== '') {
-          this.swipedItemId = '';
-        } else {
-          router.pushUrl({
-            url: 'pages/mbti/MBTIResultPage',
-            params: { result: result }
-          });
-        }
-      })
+      .width(60)
+      .height(40)
+      .backgroundColor(this.getTypeColor(result.type))
+      .borderRadius(8)
+      .justifyContent(FlexAlign.Center)
+
+      Column() {
+        Text(MBTITypeData[result.type]?.name || result.type)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#333333')
+
+        Text(this.formatDate(result.testDate))
+          .fontSize(13)
+          .fontColor('#999999')
+          .margin({ top: 2 })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .margin({ left: 12 })
+      .layoutWeight(1)
+
+      Text('>')
+        .fontSize(16)
+        .fontColor('#CCCCCC')
     }
     .width('100%')
     .height(64)
-    .margin({ bottom: 8 })
-    .clip(true)
+    .padding(12)
+    .backgroundColor('#FFFFFF')
     .borderRadius(10)
-  }
-
-  getTypeColor(type: MBTIType): string {
-    return MBTITypeData[type]?.color || '#007AFF';
-  }
-
-  formatDate(date: Date): string {
-    const d = new Date(date);
-    return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+    .margin({ bottom: 8 })
+    .onClick(() => {
+      router.pushUrl({
+        url: 'pages/mbti/MBTIResultPage',
+        params: { result: result }
+      });
+    })
   }
 }

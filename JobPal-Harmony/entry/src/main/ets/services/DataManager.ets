@@ -848,17 +848,55 @@ export class DataManager {
 
   // 导出所有数据
   async exportAllData(): Promise<string> {
+    // 收集所有面试记录
+    const allInterviews: Object[] = [];
+    for (const job of this._jobs) {
+      if (job.interviews && job.interviews.length > 0) {
+        allInterviews.push(...job.interviews.map(i => i.toJSON()));
+      }
+    }
+
+    // 准备聊天会话数据
+    const chatSessionsData: ExportChatSession[] = this._chatSessions.map((s: ChatSession): ExportChatSession => {
+      const exportMessages: ExportChatMessage[] = s.messages.map((m: ChatMessage): ExportChatMessage => {
+        return {
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          timestamp: m.timestamp.toISOString(),
+          status: m.status
+        };
+      });
+      return {
+        id: s.id,
+        title: s.title,
+        persona: s.persona,
+        createdAt: s.createdAt.toISOString(),
+        updatedAt: s.updatedAt.toISOString(),
+        messages: exportMessages
+      };
+    });
+
     const exportData: ExportData = {
-      version: '1.0',
+      version: '2.1',
       exportDate: new Date().toISOString(),
       jobs: this._jobs.map(j => j.toJSON()),
+      interviews: allInterviews,
       resumes: this._resumes.map(r => r.toJSON()),
-      mbtiResults: this._mbtiResults,
+      chatSessions: chatSessionsData,
+      mbtiResults: this._mbtiResults.map((r: MBTIResult): ExportMBTIResult => {
+        return {
+          id: r.id,
+          type: r.type,
+          testDate: r.testDate.toISOString(),
+          scores: r.scores
+        };
+      }),
       settings: {
         userName: this._userName,
         userTitle: this._userTitle,
         selectedPersona: this._selectedPersona
-      } as ExportSettings
+      }
     };
     return JSON.stringify(exportData, null, 2);
   }
@@ -880,6 +918,26 @@ export class DataManager {
         await this.saveJobs();
       }
 
+      // 导入面试记录（独立的interviews数组，iOS格式）
+      if (importData.interviews && Array.isArray(importData.interviews)) {
+        const interviews = importData.interviews as Record<string, Object>[];
+        for (const interviewData of interviews) {
+          const jobId = interviewData.jobId as string;
+          const job = this._jobs.find(j => j.id === jobId);
+          if (job) {
+            // 检查面试是否已存在
+            const interviewId = interviewData.id as string;
+            const exists = job.interviews.find(i => i.id === interviewId);
+            if (!exists) {
+              // 使用Interview.fromJSON创建面试对象
+              const interview = Interview.fromJSON(interviewData);
+              job.interviews.push(interview);
+            }
+          }
+        }
+        await this.saveJobs();
+      }
+
       // 导入简历
       if (importData.resumes && Array.isArray(importData.resumes)) {
         const resumes = (importData.resumes as Record<string, Object>[]).map(r => Resume.fromJSON(r));
@@ -892,6 +950,42 @@ export class DataManager {
         await this.saveResumes();
       }
 
+      // 导入AI聊天会话
+      if (importData.chatSessions && Array.isArray(importData.chatSessions)) {
+        const sessions = importData.chatSessions as Record<string, Object>[];
+        for (const sessionData of sessions) {
+          const sessionId = sessionData.id as string;
+          const exists = this._chatSessions.find(s => s.id === sessionId);
+          if (!exists) {
+            // 创建聊天会话对象
+            const messages: ChatMessage[] = [];
+            if (sessionData.messages && Array.isArray(sessionData.messages)) {
+              for (const msgData of sessionData.messages as Record<string, Object>[]) {
+                const msg = new ChatMessage(
+                  msgData.role as ChatMessageRole,
+                  msgData.content as string,
+                  msgData.id as string,
+                  new Date(msgData.timestamp as string),
+                  msgData.status as ChatMessageStatus
+                );
+                messages.push(msg);
+              }
+            }
+            
+            const session: ChatSession = {
+              id: sessionId,
+              title: sessionData.title as string,
+              persona: (sessionData.persona as AIPersonaType) || AIPersonaType.EUNUCH_MODE,
+              createdAt: new Date(sessionData.createdAt as string),
+              updatedAt: new Date(sessionData.updatedAt as string),
+              messages: messages
+            };
+            this._chatSessions.push(session);
+          }
+        }
+        await this.saveChatSessions();
+      }
+
       // 导入 MBTI 结果
       if (importData.mbtiResults && Array.isArray(importData.mbtiResults)) {
         const results = importData.mbtiResults as MBTIResult[];
@@ -902,6 +996,21 @@ export class DataManager {
           }
         }
         await this.saveMBTIResults();
+      }
+
+      // 导入设置（可选）
+      if (importData.settings) {
+        const settings = importData.settings as Record<string, Object>;
+        if (settings.userName && typeof settings.userName === 'string') {
+          this._userName = settings.userName;
+        }
+        if (settings.userTitle && typeof settings.userTitle === 'string') {
+          this._userTitle = settings.userTitle;
+        }
+        if (settings.selectedPersona && typeof settings.selectedPersona === 'string') {
+          this._selectedPersona = settings.selectedPersona as AIPersonaType;
+        }
+        await this.syncUserProfile();
       }
 
       return true;
@@ -1342,13 +1451,39 @@ interface ExportSettings {
   selectedPersona: AIPersonaType;
 }
 
+interface ExportChatMessage {
+  id: string;
+  role: ChatMessageRole;
+  content: string;
+  timestamp: string;
+  status: ChatMessageStatus;
+}
+
+interface ExportChatSession {
+  id: string;
+  title: string;
+  persona: AIPersonaType;
+  createdAt: string;
+  updatedAt: string;
+  messages: ExportChatMessage[];
+}
+
+interface ExportMBTIResult {
+  id: string;
+  type: string;
+  testDate: string;
+  scores: MBTIScores;
+}
+
 interface ExportData {
   version: string;
   exportDate: string;
   jobs: Object[];
+  interviews: Object[];
   resumes: Object[];
-  mbtiResults: MBTIResult[];
-  settings: ExportSettings;
+  chatSessions: ExportChatSession[];
+  mbtiResults: ExportMBTIResult[];
+  settings?: ExportSettings;
 }
 
 interface UserProfileResponse {

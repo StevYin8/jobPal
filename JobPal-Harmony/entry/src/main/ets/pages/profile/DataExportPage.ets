@@ -129,12 +129,17 @@ struct DataExportPageEntry {
             .fontColor('#000000')
             .margin({ bottom: 8 })
 
-          Text('• 导出的数据包含所有职位、面试记录和设置')
+          Text('• 导出的数据包含所有职位、面试记录、简历、AI聊天会话和MBTI测评结果')
             .fontSize(13)
             .fontColor('#666666')
             .margin({ bottom: 4 })
 
-          Text('• 导入数据会覆盖现有数据，请谨慎操作')
+          Text('• 导出的JSON文件可以在iOS和鸿蒙版本之间互相导入')
+            .fontSize(13)
+            .fontColor('#666666')
+            .margin({ bottom: 4 })
+
+          Text('• 导入数据会合并到现有数据中，不会覆盖已有记录')
             .fontSize(13)
             .fontColor('#666666')
             .margin({ bottom: 4 })
@@ -211,41 +216,69 @@ struct DataExportPageEntry {
       const uris = await documentPicker.select(documentSelectOptions);
       
       if (uris && uris.length > 0) {
-        // 读取文件
-        const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
-        const stat = fileIo.statSync(uris[0]);
-        const buffer = new ArrayBuffer(stat.size);
-        fileIo.readSync(file.fd, buffer);
-        fileIo.closeSync(file);
+        const uri = uris[0];
+        console.info('Selected file URI:', uri);
         
-        // 转换为字符串
-        const jsonString = String.fromCharCode(...new Uint8Array(buffer));
-        
-        // 导入数据
-        const success = await dataManager.importData(jsonString);
-        
-        if (success) {
-          promptAction.showToast({
-            message: '数据导入成功',
-            duration: 2000
-          });
-          // 延迟返回，让用户看到提示
-          setTimeout(() => {
-            router.back();
-          }, 1000);
-        } else {
-          this.errorMessage = '导入失败：数据格式不正确';
-          promptAction.showToast({
-            message: '导入失败',
-            duration: 2000
-          });
+        try {
+          // 打开文件
+          const file = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);
+          console.info('File opened, fd:', file.fd);
+          
+          // 获取文件信息
+          const stat = fileIo.statSync(file.fd);
+          console.info('File size:', stat.size);
+          
+          if (stat.size === 0) {
+            throw new Error('文件为空');
+          }
+          
+          // 读取文件内容
+          const buffer = new ArrayBuffer(stat.size);
+          const readLen = fileIo.readSync(file.fd, buffer);
+          console.info('Read bytes:', readLen);
+          
+          // 关闭文件
+          fileIo.closeSync(file);
+          
+          // 转换为字符串
+          const uint8Array = new Uint8Array(buffer);
+          let jsonString = '';
+          for (let i = 0; i < uint8Array.length; i++) {
+            jsonString += String.fromCharCode(uint8Array[i]);
+          }
+          
+          console.info('JSON string length:', jsonString.length);
+          console.info('JSON preview:', jsonString.substring(0, 100));
+          
+          // 导入数据
+          const success = await dataManager.importData(jsonString);
+          
+          if (success) {
+            promptAction.showToast({
+              message: '数据导入成功',
+              duration: 2000
+            });
+            // 延迟返回，让用户看到提示
+            setTimeout(() => {
+              router.back();
+            }, 1000);
+          } else {
+            this.errorMessage = '导入失败：数据格式不正确';
+            promptAction.showToast({
+              message: '导入失败：数据格式不正确',
+              duration: 2000
+            });
+          }
+        } catch (fileError) {
+          console.error('File operation error:', JSON.stringify(fileError));
+          throw new Error('文件读取失败：' + (fileError as Error).message);
         }
       }
     } catch (error) {
       console.error('Import error:', JSON.stringify(error));
       this.errorMessage = '导入失败：' + (error as Error).message;
       promptAction.showToast({
-        message: '导入失败',
+        message: '导入失败：' + (error as Error).message,
         duration: 2000
       });
     } finally {
