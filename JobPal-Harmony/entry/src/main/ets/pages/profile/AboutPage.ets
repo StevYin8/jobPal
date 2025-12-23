@@ -74,24 +74,7 @@ struct AboutPageEntry {
           .margin({ bottom: 16 })
           .alignItems(HorizontalAlign.Start)
 
-          // 链接
-          Column() {
-            this.LinkItem('用户协议', () => {
-              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
-            })
-            Divider().color('#F0F0F0')
-            this.LinkItem('隐私政策', () => {
-              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
-            })
-            Divider().color('#F0F0F0')
-            this.LinkItem('开源许可', () => {
-              this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/licenses');
-            })
-          }
-          .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ bottom: 24 })
+
 
           // 版权信息
           Text('© 2024 JobPal. All rights reserved.')
@@ -166,13 +149,26 @@ struct AboutPageEntry {
   openUrl(url: string): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink(url);
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Open URL error:', JSON.stringify(error));
-      promptAction.showToast({
-        message: '无法打开链接',
-        duration: 2000
-      });
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+        promptAction.showToast({
+          message: '无法打开链接',
+          duration: 2000
+        });
+      }
     }
   }
 }

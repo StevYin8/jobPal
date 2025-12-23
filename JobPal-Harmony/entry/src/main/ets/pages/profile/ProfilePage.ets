@@ -45,11 +45,12 @@ struct ProfilePageEntry {
     this.jobCount = jobs.length;
     this.resumeCount = dataManager.getResumes().length;
     this.interviewCount = dataManager.getAllInterviews().length;
-    // 统计归档职位
-    const archivedJobs = jobs.filter(j => j.isArchived || j.status === 'offer' || j.status === 'rejected');
+    // 统计归档职位 - 只统计 isArchived = true 的职位，与历史归档页面保持一致
+    const allJobs = dataManager.getAllJobs();
+    const archivedJobs = allJobs.filter(j => j.isArchived);
     this.archivedCount = archivedJobs.length;
-    this.offerCount = jobs.filter(j => j.status === 'offer').length;
-    this.rejectedCount = jobs.filter(j => j.status === 'rejected').length;
+    this.offerCount = archivedJobs.filter(j => j.status === 'offer').length;
+    this.rejectedCount = archivedJobs.filter(j => j.status === 'rejected').length;
     // AI使用情况
     this.aiUsageCount = dataManager.getAIUsageCount();
     this.aiUsageLimit = dataManager.getAIUsageLimit();
@@ -121,8 +122,6 @@ struct ProfilePageEntry {
 
           // 服务条款 - 与iOS保持一致
           this.MenuSectionText('服务条款', [
-            { title: '隐私政策', iconText: '🔒', page: '', url: 'https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy' },
-            { title: '用户协议', iconText: '📃', page: '', url: 'https://v0-stev-yin-portfolio.vercel.app/jobpal/terms' },
             { title: '关于我们', iconText: 'ℹ️', page: 'pages/profile/AboutPage' }
           ])
 
@@ -479,9 +478,22 @@ struct ProfilePageEntry {
   openUrl(url: string): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink(url);
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
     } catch (error) {
       console.error('Open URL error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
     }
   }
 

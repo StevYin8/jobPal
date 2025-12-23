@@ -5,7 +5,7 @@
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
         "API_TYPE": "stageMode",
         "INCREMENTAL_TASKS": {
-          "COMPILE_ARKTS": true
+          "COMPILE_ARKTS": false
         }
       }
     ],
@@ -20,22 +20,38 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 254000,
-        "ConfigureCmake": 190125,
-        "PreCheckSyscap": 122042,
-        "ProcessIntegratedHsp": 233333,
-        "BuildNativeWithCmake": 97584,
-        "SyscapTransform": 1110334,
-        "ProcessStartupConfig": 607792,
-        "BuildNativeWithNinja": 571042,
-        "BuildJS": 987583,
-        "CompileArkTS": 800561167,
-        "ProcessCompiledResources": 216583,
-        "PackageHap": 43808875,
-        "PackingCheck": 2605459,
-        "SignHap": 121021000,
-        "CollectDebugSymbol": 313584,
-        "assembleHap": 116500
+        "PreBuild": 94916709,
+        "CreateModuleInfo": 294666,
+        "GenerateMetadata": 1253291,
+        "ConfigureCmake": 335334,
+        "MergeProfile": 8024416,
+        "CreateBuildProfile": 1418750,
+        "PreCheckSyscap": 300083,
+        "GeneratePkgContextInfo": 4690083,
+        "ProcessIntegratedHsp": 282292,
+        "BuildNativeWithCmake": 171334,
+        "MakePackInfo": 989917,
+        "SyscapTransform": 618833,
+        "ProcessProfile": 94941917,
+        "ProcessRouterMap": 1324125,
+        "ProcessShareConfig": 3128459,
+        "ProcessStartupConfig": 1029458,
+        "BuildNativeWithNinja": 464375,
+        "ProcessResource": 1388542,
+        "GenerateLoaderJson": 4144000,
+        "ProcessLibs": 1829667,
+        "CompileResource": 459650625,
+        "DoNativeStrip": 1178792,
+        "BuildJS": 756875,
+        "CacheNativeLibs": 540402084,
+        "CompileArkTS": 13551904167,
+        "GeneratePkgModuleJson": 3314667,
+        "ProcessCompiledResources": 299083,
+        "PackageHap": 105645875,
+        "PackingCheck": 4779958,
+        "SignHap": 149645500,
+        "CollectDebugSymbol": 4460500,
+        "assembleHap": 134083
       }
     },
     "APIS": [
@@ -60,7 +76,7 @@
       "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 1129932709,
-    "BUILD_ID": "202512221749572110"
+    "TOTAL_TIME": 14804764208,
+    "BUILD_ID": "202512231639379150"
   }
 }

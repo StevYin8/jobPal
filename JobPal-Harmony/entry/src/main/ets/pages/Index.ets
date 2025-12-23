@@ -3675,6 +3675,10 @@ struct ProfilePage {
     .onClick(() => {
       if (page && page.length > 0) {
         router.pushUrl({ url: page });
+      } else if (title === '隐私政策') {
+        this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
+      } else if (title === '用户协议') {
+        this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
       }
     })
   }
@@ -3728,6 +3732,29 @@ struct ProfilePage {
     const b = parseInt(hex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
+
+  // 打开外部URL
+  openUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
+    } catch (error) {
+      console.error('Open URL error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
+    }
+  }
 }
 
 // 新手引导弹窗 - iOS风格
@@ -3741,7 +3768,7 @@ struct OnboardingOverlay {
   @State isLoadingAI: boolean = false;
 
   private steps: OnboardingStep[] = [
-    { title: '欢迎使用JobPal求职记', subtitle: '你的智能求职助手', icon: '✨' },
+    { title: '欢迎使用JobPal', subtitle: '你的智能求职助手', icon: '✨' },
     { title: '记录求职进度', subtitle: '轻松管理面试安排', icon: '📋' },
     { title: 'AI智能助手', subtitle: '分析职位、优化简历、模拟面试', icon: '🧠' },
     { title: '数据分析', subtitle: '让求职更有方向', icon: '📊' }

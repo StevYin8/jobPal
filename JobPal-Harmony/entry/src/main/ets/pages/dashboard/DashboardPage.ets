@@ -6,6 +6,7 @@ import { dataManager } from '../../services/DataManager';
 @Component
 struct DashboardPageEntry {
   @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
+  @StorageLink('dashboardRefreshTrigger') @Watch('onDashboardRefresh') dashboardRefreshTrigger: number = 0;
   @State jobs: Job[] = [];
   @State selectedStatus: string = 'all';
   @State searchText: string = '';
@@ -26,6 +27,10 @@ struct DashboardPageEntry {
   onRefreshTriggerChange(): void {
     this.loadJobs();
     this.checkSampleData();
+  }
+
+  onDashboardRefresh(): void {
+    this.loadJobs();
   }
 
   // 检查是否有示例数据
@@ -360,7 +365,7 @@ struct DashboardPageEntry {
             value: '确认归档',
             action: () => {
               dataManager.archiveJob(job.id);
-              this.loadJobs();
+              this.loadJobs(); // 立即刷新页面
             }
           }
         });
@@ -383,7 +388,7 @@ struct DashboardPageEntry {
       .justifyContent(FlexAlign.Center)
       .onClick(() => {
         dataManager.togglePinned(job.id);
-        this.loadJobs();
+        this.loadJobs(); // 立即刷新页面
       })
 
       // 编辑按钮
@@ -438,7 +443,7 @@ struct DashboardPageEntry {
             fontColor: '#FF3B30',
             action: () => {
               dataManager.deleteJob(job.id);
-              this.loadJobs();
+              this.loadJobs(); // 立即刷新页面
             }
           }
         });
@@ -582,6 +587,8 @@ struct JobCardComponent {
       .onClick(() => {
         dataManager.togglePinned(this.job.id);
         this.showActionSheet = false;
+        // 通知父组件刷新
+        AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
       })
 
       Divider()
@@ -641,6 +648,8 @@ struct JobCardComponent {
             value: '确认归档',
             action: () => {
               dataManager.archiveJob(this.job.id);
+              // 通知父组件刷新
+              AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
             }
           }
         });
@@ -679,6 +688,8 @@ struct JobCardComponent {
             fontColor: '#FF3B30',
             action: () => {
               dataManager.deleteJob(this.job.id);
+              // 通知父组件刷新
+              AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
             }
           }
         });

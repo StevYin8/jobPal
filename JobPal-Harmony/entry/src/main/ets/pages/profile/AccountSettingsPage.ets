@@ -20,6 +20,7 @@ struct AccountSettingsPageEntry {
   @State errorMessage: string = '';
   @State isAgreementChecked: boolean = false;
   @State quickLoginAnonymousPhone: string = '';
+  @State isPro: boolean = false;
 
   private authPrefs: preferences.Preferences | null = null;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
@@ -166,13 +167,23 @@ struct AccountSettingsPageEntry {
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as LoginResult;
         this.isLoggedIn = true;
+        
         // 保存华为openId到dataManager
         await dataManager.setHuaweiOpenId(openID);
+        
+        // 立即获取并保存用户信息到本地缓存
         if (result.nickname) {
           this.userName = result.nickname;
           await dataManager.setUserName(result.nickname);
         }
-        if (result.phone) this.phone = result.phone;
+        if (result.phone) {
+          this.phone = result.phone;
+          await dataManager.setUserPhone(result.phone);
+        }
+        
+        // 保存会员状态
+        await dataManager.setIsPro(result.is_pro);
+        this.isPro = result.is_pro;
 
         // 解析登录返回的求职意向详情并写入dataManager
         if (result.job_intention_detail) {
@@ -206,6 +217,9 @@ struct AccountSettingsPageEntry {
           await this.authPrefs.put('openId', openID);
           await this.authPrefs.flush();
         }
+        
+        // 登录成功后，直接返回到AI界面（Index页面的AI Tab）
+        router.back();
       } else {
         this.errorMessage = '登录失败，请稍后重试';
       }
