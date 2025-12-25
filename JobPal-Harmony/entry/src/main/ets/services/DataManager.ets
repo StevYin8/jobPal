@@ -791,20 +791,26 @@ export class DataManager {
   }
 
   // 获取AI使用限制（免费用户每月5次）
+  // TODO: 下个版本恢复 Pro 会员限制
   getAIUsageLimit(): number {
-    return this._isPro ? 999 : 5;
+    // return this._isPro ? 999 : 5;
+    return 999; // 暂时移除限制
   }
 
   // 获取剩余AI使用次数
   getRemainingAICalls(): number {
-    if (this._isPro) return 999;
-    return Math.max(0, this.getAIUsageLimit() - this._aiUsageCount);
+    // TODO: 下个版本恢复 Pro 会员限制
+    // if (this._isPro) return 999;
+    // return Math.max(0, this.getAIUsageLimit() - this._aiUsageCount);
+    return 999; // 暂时移除限制
   }
 
   // 是否达到AI使用限制
   hasReachedAILimit(): boolean {
-    if (this._isPro) return false;
-    return this._aiUsageCount >= this.getAIUsageLimit();
+    // TODO: 下个版本恢复 Pro 会员限制
+    // if (this._isPro) return false;
+    // return this._aiUsageCount >= this.getAIUsageLimit();
+    return false; // 暂时移除限制
   }
 
   // 增加AI使用次数
