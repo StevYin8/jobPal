@@ -1,0 +1,191 @@
+{
+  "ohos-module-entry": {
+    "SELECT_TARGET": "default",
+    "MODULE_BUILD_DIR": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build",
+    "TARGETS": {
+      "default": {
+        "SOURCE_ROOT": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/src/main",
+        "RESOURCES_PATH": [
+          "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/src/main/resources"
+        ],
+        "BUILD_PATH": {
+          "OUTPUT_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/outputs/default",
+          "INTERMEDIA_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates",
+          "JS_ASSETS_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader_out/default",
+          "JS_LITE_ASSETS_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader_out_lite/default",
+          "RES_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default",
+          "RES_PROFILE_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/res/default/resources/base/profile",
+          "ETS_SUPER_VISUAL_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/cache/default/default@CompileArkTS/esmodule",
+          "JS_SUPER_VISUAL_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/cache/default/default@CompileJS/jsbundle",
+          "WORKER_LOADER": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/loader/default/loader.json",
+          "MANIFEST_JSON": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/manifest/default",
+          "OUTPUT_METADATA_JSON": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/hap_metadata/default/output_metadata.json",
+          "SOURCE_MAP_DIR": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry/build/default/intermediates/source_map/default"
+        },
+        "BUILD_OPTION": {
+          "debuggable": true
+        }
+      }
+    },
+    "BUILD_OPTION": {
+      "default-default": {
+        "debuggable": true,
+        "copyFrom": "default",
+        "strictMode": {
+          "caseSensitiveCheck": true,
+          "useNormalizedOHMUrl": true
+        },
+        "name": "debug"
+      }
+    },
+    "BUILD_PROFILE_OPT": {
+      "apiType": "stageMode",
+      "buildOption": {},
+      "buildOptionSet": [
+        {
+          "name": "release",
+          "arkOptions": {
+            "obfuscation": {
+              "ruleOptions": {
+                "enable": true,
+                "files": [
+                  "./obfuscation-rules.txt"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "default"
+        },
+        {
+          "name": "debug"
+        }
+      ],
+      "targets": [
+        {
+          "name": "default",
+          "runtimeOS": "HarmonyOS"
+        }
+      ]
+    },
+    "BUILD_CACHE_DIR": ""
+  },
+  "ohos-project": {
+    "SELECT_PRODUCT_NAME": "default",
+    "MODULE_BUILD_DIR": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/build",
+    "BUNDLE_NAME": "com.stev.dev.JobPal",
+    "BUILD_PATH": {
+      "OUTPUT_PATH": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/build/outputs/default"
+    },
+    "MODULES": [
+      {
+        "name": "entry",
+        "srcPath": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/entry",
+        "targets": [
+          {
+            "name": "default",
+            "applyToProducts": [
+              "default",
+              "release"
+            ]
+          }
+        ],
+        "belongProjectPath": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony"
+      }
+    ],
+    "PROFILE_OPT": {
+      "app": {
+        "signingConfigs": [
+          {
+            "name": "default",
+            "type": "HarmonyOS",
+            "material": {
+              "certpath": "./signing/jobpal_debug.cer",
+              "keyAlias": "jobpalDebugKey",
+              "keyPassword": "0000001B0B2AD0D461048F68C0FFBC1825CFD99B22F50F91A0D936B015D81CB28E0C8C5C8FC9873963A6E6",
+              "profile": "./signing/jobpal_debugDebug.p7b",
+              "signAlg": "SHA256withECDSA",
+              "storeFile": "./signing/jobpal_debug.p12",
+              "storePassword": "0000001B09C7C3343FD0F860466EAAD4FF49531A170E3419C5C4DCEC5B7C5D0D14C3BD12E8C2C79C545EF5"
+            }
+          },
+          {
+            "name": "release",
+            "type": "HarmonyOS",
+            "material": {
+              "storeFile": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release.p12",
+              "storePassword": "0000001CB5C8779B7E2379727FB232DFF1BB0F5DCACD40471A7AB1CA9CA85C39B9A502D8DFE6C1C5EEE33EAC",
+              "keyAlias": "jobpalReleaseKey",
+              "keyPassword": "0000001CBAFBC0248BD87C6F4998B53F2B3EB835478BFB1842FAFA99CA00259B6E73CDE53D80191403250D44",
+              "signAlg": "SHA256withECDSA",
+              "profile": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_releaseRelease.p7b",
+              "certpath": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release.cer"
+            }
+          }
+        ],
+        "products": [
+          {
+            "name": "default",
+            "signingConfig": "default",
+            "compatibleSdkVersion": "5.0.0(12)",
+            "runtimeOS": "HarmonyOS",
+            "buildOption": {
+              "strictMode": {
+                "caseSensitiveCheck": true,
+                "useNormalizedOHMUrl": true
+              }
+            },
+            "targetSdkVersion": "6.0.1(21)"
+          },
+          {
+            "name": "release",
+            "signingConfig": "release",
+            "compatibleSdkVersion": "5.0.0(12)",
+            "runtimeOS": "HarmonyOS",
+            "buildOption": {
+              "strictMode": {
+                "caseSensitiveCheck": true,
+                "useNormalizedOHMUrl": true
+              }
+            },
+            "targetSdkVersion": "6.0.1(21)"
+          }
+        ],
+        "buildModeSet": [
+          {
+            "name": "debug"
+          },
+          {
+            "name": "release"
+          }
+        ]
+      },
+      "modules": [
+        {
+          "name": "entry",
+          "srcPath": "./entry",
+          "targets": [
+            {
+              "name": "default",
+              "applyToProducts": [
+                "default",
+                "release"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "CONFIG_PROPERTIES": {
+      "enableSignTask": true,
+      "skipNativeIncremental": false,
+      "hvigor.keepDependency": true
+    },
+    "OVERALL_PROJECT_PATHS": [
+      "/Volumes/T7/Cursor/JobPal/JobPal-Harmony"
+    ],
+    "BUILD_CACHE_DIR": ""
+  },
+  "version": 1
+}

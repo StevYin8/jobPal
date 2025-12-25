@@ -185,6 +185,10 @@ struct Index {
           this.currentIndex = index;
           // 切换Tab时触发刷新
           this.refreshTrigger++;
+          // 切换到"我的"Tab时，强制刷新统计数据
+          if (index === 4) {
+            AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
+          }
         })
       }
 
@@ -261,6 +265,7 @@ struct DashboardPage {
   @State selectedStatus: string = 'all';
   @State searchText: string = '';
   @State showSampleBanner: boolean = false;
+  @StorageLink('dashboardRefreshTrigger') @Watch('onDashboardRefresh') dashboardRefreshTrigger: number = 0;
 
   aboutToAppear(): void {
     this.loadJobs();
@@ -270,6 +275,12 @@ struct DashboardPage {
   onRefreshChange(): void {
     this.loadJobs();
     this.showSampleBanner = dataManager.hasSampleData();
+  }
+
+  onDashboardRefresh(): void {
+    // 强制刷新列表 - 先清空再重新加载
+    this.jobs = [];
+    this.loadJobs();
   }
 
   loadJobs(): void {
@@ -372,15 +383,21 @@ struct DashboardPage {
         .borderRadius(10)
         .margin({ left: 16, right: 16, top: this.showSampleBanner ? 0 : 8, bottom: 8 })
 
-        // 状态筛选器 - iOS风格（改为点击而非滑动）
-        Row({ space: 8 }) {
-          ForEach(['all', 'wishlist', 'applied', 'interviewing', 'offer'], (status: string) => {
-            this.StatusChip(status)
-          })
+        // 状态筛选器 - iOS风格横向滚动
+        Scroll() {
+          Row({ space: 8 }) {
+            ForEach(['all', 'wishlist', 'applied', 'interviewing', 'offer', 'rejected'], (status: string) => {
+              this.StatusChip(status)
+            })
+          }
+          .padding({ left: 16, right: 16 })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 8 })
-        .justifyContent(FlexAlign.Start)
+        .height(40)
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
+        .margin({ bottom: 8 })
 
         // 职位列表
         if (this.jobs.length === 0) {
@@ -533,6 +550,7 @@ struct JobCard {
   @State showingActionButtons: boolean = false;
   @State showingActionSheet: boolean = false;
   @State showingArchiveConfirmation: boolean = false;
+  @State showingDeleteConfirmation: boolean = false;
   @State cardHeight: number = 0; // 存储卡片的实际高度
 
   private buttonWidth: number = 70;
@@ -556,11 +574,9 @@ struct JobCard {
           // 公司名和职位
           Column() {
             Row({ space: 6 }) {
-              if (this.job.isPinned) {
-                Image($r('sys.symbol.pin_fill'))
-                  .width(12)
-                  .height(12)
-                  .fillColor('#FF9500')
+              if (this.job.isPinned as boolean) {
+                Text('📌')
+                  .fontSize(12)
               }
               Text(this.job.companyName as string)
                 .fontSize(20)
@@ -690,6 +706,10 @@ struct JobCard {
       height: 200,
       showClose: true
     })
+    .bindSheet($$this.showingDeleteConfirmation, this.DeleteConfirmationSheet(), {
+      height: 200,
+      showClose: true
+    })
   }
 
   @Builder
@@ -780,12 +800,12 @@ struct JobCard {
   @Builder
   PinButton() {
     Column() {
-      Image($r(this.job.isPinned ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
+      Image($r((this.job.isPinned as boolean) ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
         .width(16)
         .height(16)
         .fillColor('#FFFFFF')
 
-      Text(this.job.isPinned ? '取消置顶' : '置顶')
+      Text((this.job.isPinned as boolean) ? '取消置顶' : '置顶')
         .fontSize(10)
         .fontColor('#FFFFFF')
         .margin({ top: 4 })
@@ -841,8 +861,7 @@ struct JobCard {
     .justifyContent(FlexAlign.Center)
     .backgroundColor('#FF3B30')
     .onClick(() => {
-      this.deleteJob();
-      this.resetPosition();
+      this.showingDeleteConfirmation = true;
     })
   }
 
@@ -856,7 +875,7 @@ struct JobCard {
         .margin({ top: 20, bottom: 20 })
 
       Column() {
-        Button(this.job.isPinned ? '取消置顶' : '置顶')
+        Button((this.job.isPinned as boolean) ? '取消置顶' : '置顶')
           .width('100%')
           .height(50)
           .fontSize(16)
@@ -900,7 +919,7 @@ struct JobCard {
           .margin({ top: 8 })
           .onClick(() => {
             this.showingActionSheet = false;
-            this.deleteJob();
+            this.showingDeleteConfirmation = true;
           })
       }
       .width('100%')
@@ -952,6 +971,50 @@ struct JobCard {
     .width('100%')
   }
 
+  @Builder
+  DeleteConfirmationSheet() {
+    Column() {
+      Text('确认删除')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#000000')
+        .margin({ top: 20, bottom: 12 })
+
+      Text(`确定要删除「${this.job.companyName} - ${this.job.position}」吗？此操作无法撤销。`)
+        .fontSize(15)
+        .fontColor('#8E8E93')
+        .textAlign(TextAlign.Center)
+        .margin({ bottom: 24, left: 16, right: 16 })
+
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#000000')
+          .backgroundColor('#F5F5F7')
+          .onClick(() => {
+            this.showingDeleteConfirmation = false;
+          })
+
+        Button('删除')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#FF3B30')
+          .onClick(() => {
+            this.showingDeleteConfirmation = false;
+            this.deleteJob();
+            this.resetPosition();
+          })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16 })
+    }
+    .width('100%')
+  }
+
   resetPosition(): void {
     animateTo({ duration: 250, curve: Curve.EaseOut }, () => {
       this.cardOffset = 0;
@@ -986,24 +1049,32 @@ struct JobCard {
       j.createdAt as Date
     );
     dataManager.updateJob(jobData);
+    // 触发刷新
+    AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
   }
 
   editJob(): void {
     const j = this.job as Record<string, string>;
     router.pushUrl({
       url: 'pages/dashboard/AddJobPage',
-      params: { jobId: j.id }
+      params: { jobId: j.id, isEdit: true }
     });
   }
 
   archiveJob(): void {
     const j = this.job as Record<string, string>;
     dataManager.archiveJob(j.id);
+    // 触发刷新
+    AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+    AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
   }
 
   deleteJob(): void {
     const j = this.job as Record<string, string>;
     dataManager.deleteJob(j.id);
+    // 触发刷新
+    AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+    AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
   }
 
   getInterviewTypeName(interview: Record<string, Object>): string {
@@ -1666,6 +1737,7 @@ struct AIChatPage {
   @State showPersonaSelector: boolean = false;
   @State showUpgradePrompt: boolean = false;
   @State showHistorySheet: boolean = false;
+  @State showSheet: boolean = false;
   @State activeSheet: string = ''; // 'persona', 'upgrade', 'history', 'login'
   @State currentTheme: AIThemeConfig = getThemeConfig(AIPersonaType.EUNUCH_MODE);
   @State remainingCalls: number = 15;
@@ -1853,6 +1925,7 @@ struct AIChatPage {
               if (dataManager.hasReachedAILimit()) {
                 console.info('Index AIChatPage: UsageBadge clicked');
                 this.activeSheet = 'upgrade';
+                this.showSheet = true;
               }
             })
           }
@@ -1879,12 +1952,14 @@ struct AIChatPage {
               action: () => {
                 console.info('Index AIChatPage: menu switch persona');
                 this.activeSheet = 'persona';
+                this.showSheet = true;
               }
             },
             {
               value: '历史对话',
               action: () => {
                 this.activeSheet = 'history';
+                this.showSheet = true;
               }
             }
           ])
@@ -1910,6 +1985,7 @@ struct AIChatPage {
         .onClick(() => {
           console.info('Index AIChatPage: persona switch clicked');
           this.activeSheet = 'persona';
+          this.showSheet = true;
         })
       }
       .width('100%')
@@ -2026,7 +2102,7 @@ struct AIChatPage {
     }
     .width('100%')
     .height('100%')
-    .bindSheet(this.activeSheet !== '', this.UnifiedSheet(), {
+    .bindSheet($$this.showSheet, this.UnifiedSheet(), {
       height: this.activeSheet === 'persona' ? '70%' : (this.activeSheet === 'upgrade' || this.activeSheet === 'login' ? 350 : '60%'),
       showClose: true,
       onDisappear: () => {
@@ -2182,7 +2258,7 @@ struct AIChatPage {
             })
             .onClick(() => {
               // 立即关闭弹窗
-              this.activeSheet = '';
+              this.showSheet = false;
               // 然后执行人格切换
               this.selectPersona(persona);
             })
@@ -2224,7 +2300,7 @@ struct AIChatPage {
           .backgroundColor('#FFD700')
           .borderRadius(22)
           .onClick(() => {
-            this.activeSheet = '';
+            this.showSheet = false;
             router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
           })
 
@@ -2236,7 +2312,7 @@ struct AIChatPage {
           .backgroundColor(Color.Transparent)
           .margin({ top: 8 })
           .onClick(() => {
-            this.activeSheet = '';
+            this.showSheet = false;
           })
       }
       .width('100%')
@@ -2334,6 +2410,7 @@ struct AIChatPage {
     if (!this.isPro && dataManager.hasReachedAILimit()) {
       console.info('Index AIChatPage: sendMessage limit reached');
       this.activeSheet = 'upgrade';
+      this.showSheet = true;
       return;
     }
 
@@ -3295,9 +3372,12 @@ struct AnalyticsPage {
 @Component
 struct ProfilePage {
   @Prop @Watch('onRefreshChange') refreshTrigger: number = 0;
+  @StorageLink('profileRefreshTrigger') @Watch('onStorageRefresh') profileRefreshTrigger: number = 0;
   @State userName: string = '';
   @State isPro: boolean = false;
-  @State jobStats: JobStats = { total: 0, offer: 0, rejected: 0 };
+  @State archiveTotal: number = 0;
+  @State archiveOffer: number = 0;
+  @State archiveRejected: number = 0;
   @State isLoggedIn: boolean = false;
   @State nickname: string = '';
   @State jobIntentionSummary: string = '';
@@ -3310,6 +3390,11 @@ struct ProfilePage {
   onRefreshChange(): void {
     this.loadData();
     this.loadAuthState();
+  }
+
+  onStorageRefresh(): void {
+    // 当 AppStorage 中 profileRefreshTrigger 变化时，重新加载统计数据
+    this.loadStats();
   }
 
   async loadAuthState(): Promise<void> {
@@ -3331,12 +3416,13 @@ struct ProfilePage {
   }
 
   loadStats(): void {
-    // 只统计已归档的职位（与 iOS 版本一致）
+    // 只统计已归档的职位（与 JobArchivePage 保持一致）
     const allJobs = dataManager.getAllJobs();
     const archivedJobs = allJobs.filter((j: Object) => (j as Record<string, boolean>).isArchived === true);
-    this.jobStats.total = archivedJobs.length;
-    this.jobStats.offer = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'offer').length;
-    this.jobStats.rejected = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'rejected').length;
+    // 分别更新每个状态变量以确保UI刷新
+    this.archiveTotal = archivedJobs.length;
+    this.archiveOffer = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'offer').length;
+    this.archiveRejected = archivedJobs.filter((j: Object) => (j as Record<string, string>).status === 'rejected').length;
   }
 
   getJobIntentionSummary(): string {
@@ -3509,11 +3595,11 @@ struct ProfilePage {
             .padding({ left: 16, right: 16, top: 16, bottom: 12 })
 
             Row() {
-              this.StatItem(this.jobStats.total, '总计')
+              this.StatItem(this.archiveTotal, '总计')
               Divider().vertical(true).height(30).color('#E5E5EA')
-              this.StatItem(this.jobStats.offer, '录用')
+              this.StatItem(this.archiveOffer, '录用')
               Divider().vertical(true).height(30).color('#E5E5EA')
-              this.StatItem(this.jobStats.rejected, '拒绝')
+              this.StatItem(this.archiveRejected, '拒绝')
             }
             .width('100%')
             .padding({ bottom: 16 })
