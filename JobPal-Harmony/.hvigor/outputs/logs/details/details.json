@@ -5,37 +5,65 @@
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
         "API_TYPE": "stageMode",
         "INCREMENTAL_TASKS": {
-          "COMPILE_ARKTS": true
+          "COMPILE_ARKTS": false
         }
       }
     ],
     "NATIVE_COMPILER": "Default",
-    "BUILD_MODE": "debug",
+    "BUILD_MODE": "release",
     "USE_NORMALIZED_OHMURL": true
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
-    "IS_DAEMON": true,
+    "IS_DAEMON": false,
     "IS_PARALLEL": true,
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
+      "APP": {
+        "clean": 349375,
+        "PreBuildApp": 198708,
+        "DuplicateDependencyCheck": 265000,
+        "MakeProjectPackInfo": 2310750,
+        "ProcessProjectPrivacyProfile": 2252000,
+        "GeneratePackRes": 224958,
+        "PackageApp": 317689709,
+        "SignApp": 555809250,
+        "assembleApp": 112375
+      },
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 182000,
-        "ConfigureCmake": 92542,
-        "PreCheckSyscap": 83542,
-        "ProcessIntegratedHsp": 187000,
-        "BuildNativeWithCmake": 81833,
-        "SyscapTransform": 882792,
-        "ProcessStartupConfig": 583459,
-        "BuildNativeWithNinja": 351167,
-        "BuildJS": 533667,
-        "CompileArkTS": 1189233208,
-        "ProcessCompiledResources": 172500,
-        "PackageHap": 46617708,
-        "PackingCheck": 2070959,
-        "SignHap": 77607250,
-        "CollectDebugSymbol": 226250,
-        "assembleHap": 77542
+        "clean": 529792,
+        "PreBuild": 70233500,
+        "CreateModuleInfo": 270667,
+        "GenerateMetadata": 1297833,
+        "ConfigureCmake": 86000,
+        "MergeProfile": 3749917,
+        "CreateBuildProfile": 1086125,
+        "PreCheckSyscap": 142792,
+        "GeneratePkgContextInfo": 5725333,
+        "ProcessIntegratedHsp": 420250,
+        "BuildNativeWithCmake": 228333,
+        "MakePackInfo": 1369125,
+        "SyscapTransform": 573500,
+        "ProcessProfile": 57393000,
+        "ProcessRouterMap": 1218250,
+        "ProcessShareConfig": 715417,
+        "ProcessStartupConfig": 667166,
+        "BuildNativeWithNinja": 451291,
+        "ProcessResource": 2184333,
+        "GenerateLoaderJson": 11766875,
+        "ProcessLibs": 3879000,
+        "CompileResource": 281802292,
+        "DoNativeStrip": 1082584,
+        "BuildJS": 701625,
+        "CacheNativeLibs": 374572292,
+        "CompileArkTS": 16823309000,
+        "GeneratePkgModuleJson": 2762042,
+        "ProcessCompiledResources": 347625,
+        "PackageHap": 59890667,
+        "PackingCheck": 8888333,
+        "SignHap": 1237420708,
+        "CollectDebugSymbol": 2935667,
+        "assembleHap": 83875
       }
     },
     "APIS": [
@@ -46,6 +74,8 @@
       "getAllNodes",
       "getRootNode",
       "getNodeName",
+      "getStartParams",
+      "buildFinished",
       "getNodePath",
       "subNodes",
       "getExtraOption",
@@ -56,11 +86,10 @@
       "getProductName",
       "nodesEvaluated",
       "getParameter",
-      "getCommandEntryTask",
-      "getStartParams"
+      "getCommandEntryTask"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 1461536875,
-    "BUILD_ID": "202512251528031790"
+    "BUILD_ID": "202512251716433500",
+    "TOTAL_TIME": 20485579625
   }
 }

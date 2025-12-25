@@ -164,20 +164,21 @@ struct Index {
           }
           .tabBar(this.TabBuilder('日历', 1, '📅'))
 
-          TabContent() {
-            AIChatContent({ refreshTrigger: $refreshTrigger })
-          }
-          .tabBar(this.TabBuilder('AI', 2, '✨'))
+          // TODO: 下个版本恢复 AI 页面
+          // TabContent() {
+          //   AIChatContent({ refreshTrigger: $refreshTrigger })
+          // }
+          // .tabBar(this.TabBuilder('AI', 2, '✨'))
 
           TabContent() {
             AnalyticsContent({ refreshTrigger: $refreshTrigger })
           }
-          .tabBar(this.TabBuilder('数据', 3, '📊'))
+          .tabBar(this.TabBuilder('数据', 2, '📊'))
 
           TabContent() {
             ProfileContent({ refreshTrigger: $refreshTrigger })
           }
-          .tabBar(this.TabBuilder('我的', 4, '👤'))
+          .tabBar(this.TabBuilder('我的', 3, '👤'))
         }
         .barHeight(49)
         .barMode(BarMode.Fixed)
@@ -186,7 +187,8 @@ struct Index {
           // 切换Tab时触发刷新
           this.refreshTrigger++;
           // 切换到"我的"Tab时，强制刷新统计数据
-          if (index === 4) {
+          // TODO: AI页面注释后，我的页面索引从4变为3
+          if (index === 3) {
             AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
           }
         })
@@ -506,6 +508,8 @@ struct DashboardPage {
         return '面试中';
       case 'offer':
         return '已录用';
+      case 'rejected':
+        return '已拒绝';
       default:
         return '';
     }
@@ -558,15 +562,17 @@ struct JobCard {
 
   build() {
     Stack({ alignContent: Alignment.End }) {
-      // 背景操作按钮 - 只占据右侧区域
-      Row({ space: 0 }) {
-        this.ArchiveButton()
-        this.PinButton()
-        this.EditButton()
-        this.DeleteButton()
+      // 背景操作按钮 - 只在滑动时显示
+      if (this.cardOffset < 0) {
+        Row({ space: 0 }) {
+          this.ArchiveButton()
+          this.PinButton()
+          this.EditButton()
+          this.DeleteButton()
+        }
+        .width(this.totalButtonsWidth)
+        .height(this.cardHeight > 0 ? this.cardHeight : '100%')
       }
-      .width(this.totalButtonsWidth)
-      .height(this.cardHeight > 0 ? this.cardHeight : '100%')
 
       // 主内容
       Column() {
@@ -1764,10 +1770,13 @@ struct AIChatPage {
     // 检查登录状态
     await this.checkLoginStatus();
     
+    // TODO: 单机版暂时注释掉登录检查，直接显示欢迎消息
     // 只有登录后才显示欢迎消息
-    if (this.isLoggedIn) {
-      this.streamWelcomeMessage();
-    }
+    // if (this.isLoggedIn) {
+    //   this.streamWelcomeMessage();
+    // }
+    // 单机版：直接显示欢迎消息
+    this.streamWelcomeMessage();
   }
 
   async checkLoginStatus(): Promise<void> {
@@ -1898,37 +1907,37 @@ struct AIChatPage {
 
           Blank()
 
-          // 使用次数标签（免费用户显示）
-          if (!this.isPro) {
-            Row({ space: 4 }) {
-              if (dataManager.hasReachedAILimit()) {
-                Text('⚠️')
-                  .fontSize(12)
-                Text('升级Pro')
-                  .fontSize(11)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#FF9500')
-              } else {
-                Text('✨')
-                  .fontSize(12)
-                Text(this.remainingCalls.toString())
-                  .fontSize(11)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#007AFF')
-              }
-            }
-            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-            .backgroundColor(dataManager.hasReachedAILimit() ? 'rgba(255, 149, 0, 0.15)' : 'rgba(0, 122, 255, 0.12)')
-            .borderRadius(12)
-            .margin({ right: 8 })
-            .onClick(() => {
-              if (dataManager.hasReachedAILimit()) {
-                console.info('Index AIChatPage: UsageBadge clicked');
-                this.activeSheet = 'upgrade';
-                this.showSheet = true;
-              }
-            })
-          }
+          // TODO: 下个版本恢复 AI 使用次数标签（免费用户显示）
+          // if (!this.isPro) {
+          //   Row({ space: 4 }) {
+          //     if (dataManager.hasReachedAILimit()) {
+          //       Text('⚠️')
+          //         .fontSize(12)
+          //       Text('升级Pro')
+          //         .fontSize(11)
+          //         .fontWeight(FontWeight.Medium)
+          //         .fontColor('#FF9500')
+          //     } else {
+          //       Text('✨')
+          //         .fontSize(12)
+          //       Text(this.remainingCalls.toString())
+          //         .fontSize(11)
+          //         .fontWeight(FontWeight.Medium)
+          //         .fontColor('#007AFF')
+          //     }
+          //   }
+          //   .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+          //   .backgroundColor(dataManager.hasReachedAILimit() ? 'rgba(255, 149, 0, 0.15)' : 'rgba(0, 122, 255, 0.12)')
+          //   .borderRadius(12)
+          //   .margin({ right: 8 })
+          //   .onClick(() => {
+          //     if (dataManager.hasReachedAILimit()) {
+          //       console.info('Index AIChatPage: UsageBadge clicked');
+          //       this.activeSheet = 'upgrade';
+          //       this.showSheet = true;
+          //     }
+          //   })
+          // }
 
           // 更多菜单按钮
           Button() {
@@ -2061,44 +2070,45 @@ struct AIChatPage {
       .width('100%')
       .height('100%')
       .backgroundColor('#FFFFFF')
+      // TODO: 单机版暂时注释掉登录遮罩层，后续版本恢复
       // 未登录遮罩层
-      if (!this.isLoggedIn) {
-        Column() {
-          Column() {
-            Text('🔐')
-              .fontSize(60)
-              .margin({ bottom: 16 })
+      // if (!this.isLoggedIn) {
+      //   Column() {
+      //     Column() {
+      //       Text('🔐')
+      //         .fontSize(60)
+      //         .margin({ bottom: 16 })
 
-            Text('需要登录')
-              .fontSize(24)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#000000')
-              .margin({ bottom: 8 })
+      //       Text('需要登录')
+      //         .fontSize(24)
+      //         .fontWeight(FontWeight.Bold)
+      //         .fontColor('#000000')
+      //         .margin({ bottom: 8 })
 
-            Text('使用AI功能需要先登录账号')
-              .fontSize(16)
-              .fontColor('#8E8E93')
-              .margin({ bottom: 32 })
+      //       Text('使用AI功能需要先登录账号')
+      //         .fontSize(16)
+      //         .fontColor('#8E8E93')
+      //         .margin({ bottom: 32 })
 
-            Button('立即登录')
-              .width(200)
-              .height(44)
-              .fontSize(16)
-              .fontColor('#FFFFFF')
-              .backgroundColor('#007AFF')
-              .borderRadius(22)
-              .onClick(() => {
-                router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
-              })
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.Center)
-        }
-        .width('100%')
-        .height('100%')
-        .backgroundColor('rgba(255, 255, 255, 0.95)')
-        .justifyContent(FlexAlign.Center)
-      }
+      //       Button('立即登录')
+      //         .width(200)
+      //         .height(44)
+      //         .fontSize(16)
+      //         .fontColor('#FFFFFF')
+      //         .backgroundColor('#007AFF')
+      //         .borderRadius(22)
+      //         .onClick(() => {
+      //           router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+      //         })
+      //     }
+      //     .width('100%')
+      //     .justifyContent(FlexAlign.Center)
+      //   }
+      //   .width('100%')
+      //   .height('100%')
+      //   .backgroundColor('rgba(255, 255, 255, 0.95)')
+      //   .justifyContent(FlexAlign.Center)
+      // }
     }
     .width('100%')
     .height('100%')
@@ -3368,6 +3378,66 @@ struct AnalyticsPage {
   }
 }
 
+// 编辑姓名弹窗
+@CustomDialog
+struct NameEditorDialog {
+  controller: CustomDialogController;
+  @Link editingName: string;
+  onSave: (name: string) => void = () => {};
+
+  build() {
+    Column() {
+      Text('编辑姓名')
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#000000')
+        .margin({ bottom: 20 })
+
+      TextInput({ placeholder: '请输入姓名', text: this.editingName })
+        .width('100%')
+        .height(44)
+        .fontSize(16)
+        .backgroundColor('#F5F5F5')
+        .borderRadius(8)
+        .padding({ left: 12, right: 12 })
+        .onChange((value: string) => {
+          this.editingName = value;
+        })
+
+      Row({ space: 12 }) {
+        Button('取消')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#666666')
+          .backgroundColor('#F0F0F0')
+          .borderRadius(22)
+          .onClick(() => {
+            this.controller.close();
+          })
+
+        Button('保存')
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#007AFF')
+          .borderRadius(22)
+          .onClick(() => {
+            this.onSave(this.editingName);
+            this.controller.close();
+          })
+      }
+      .width('100%')
+      .margin({ top: 24 })
+    }
+    .width(300)
+    .padding(24)
+    .backgroundColor('#FFFFFF')
+    .borderRadius(16)
+  }
+}
+
 // Profile 页面 - iOS风格
 @Component
 struct ProfilePage {
@@ -3381,6 +3451,19 @@ struct ProfilePage {
   @State isLoggedIn: boolean = false;
   @State nickname: string = '';
   @State jobIntentionSummary: string = '';
+  // 编辑弹窗相关状态
+  @State editingName: string = '';
+  
+  private nameEditorController: CustomDialogController = new CustomDialogController({
+    builder: NameEditorDialog({
+      editingName: $editingName,
+      onSave: (name: string) => {
+        this.saveUserName(name);
+      }
+    }),
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   aboutToAppear(): void {
     this.loadData();
@@ -3447,130 +3530,96 @@ struct ProfilePage {
 
       Scroll() {
         Column() {
-          // 用户信息卡片 - iOS风格
-          if (this.isLoggedIn) {
-            // 已登录状态
-            Row({ space: 16 }) {
-              // 用户头像
-              Column() {
-                Text((this.nickname || this.userName).slice(0, 1))
-                  .fontSize(36)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#007AFF')
-              }
-              .width(80)
-              .height(80)
-              .justifyContent(FlexAlign.Center)
-              .backgroundColor('#E1F0FF')
-              .borderRadius(40)
-              .border({ width: 2, color: '#C7E2FF' })
-
-              // 用户信息
-              Column() {
-                Row({ space: 8 }) {
-                  Text(this.nickname || this.userName)
-                    .fontSize(20)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
-
-                  // 版本标签
-                  if (this.isPro) {
-                    Row({ space: 4 }) {
-                      Text('⭐')
-                        .fontSize(10)
-                      Text('Pro')
-                        .fontSize(12)
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor('#FFD700')
-                    }
-                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                    .backgroundColor('rgba(255, 215, 0, 0.15)')
-                    .borderRadius(10)
-                  } else {
-                    Text('免费版')
-                      .fontSize(12)
-                      .fontColor('#8E8E93')
-                      .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                      .backgroundColor('#F2F2F7')
-                      .borderRadius(10)
-                  }
-                }
-
-                Text(this.jobIntentionSummary || '点击编辑求职意向')
-                  .fontSize(15)
-                  .fontColor(this.jobIntentionSummary ? '#000000' : '#8E8E93')
-                  .margin({ top: 4 })
-                  .onClick(() => {
-                    router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
-                  })
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-
-              // 编辑按钮
-              Text('编辑')
-                .fontSize(14)
-                .fontColor('#8E8E93')
-                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                .backgroundColor('#F2F2F7')
-                .borderRadius(14)
-                .onClick(() => {
-                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
-                })
+          // TODO: 单机版暂时注释掉登录状态检查，后续版本恢复
+          // 用户信息卡片 - iOS风格（单机版：不区分登录状态，直接显示可编辑的用户信息）
+          // if (this.isLoggedIn) {
+          //   // 已登录状态
+          //   ...原有代码...
+          // } else {
+          //   // 未登录状态 - 提示登录
+          //   ...原有代码...
+          // }
+          
+          // 单机版：统一显示用户信息卡片，点击可直接编辑
+          Row({ space: 16 }) {
+            // 用户头像
+            Column() {
+              Text((this.nickname || this.userName || '求').slice(0, 1))
+                .fontSize(36)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#007AFF')
             }
-            .width('100%')
-            .padding(16)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(12)
-          } else {
-            // 未登录状态 - 提示登录
-            Row({ space: 16 }) {
-              // 默认头像
-              Column() {
-                Text('求')
-                  .fontSize(36)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor('#007AFF')
-              }
-              .width(80)
-              .height(80)
-              .justifyContent(FlexAlign.Center)
-              .backgroundColor('#E1F0FF')
-              .borderRadius(40)
-              .border({ width: 2, color: '#C7E2FF' })
+            .width(80)
+            .height(80)
+            .justifyContent(FlexAlign.Center)
+            .backgroundColor('#E1F0FF')
+            .borderRadius(40)
+            .border({ width: 2, color: '#C7E2FF' })
 
-              // 登录提示
-              Column() {
-                Text('求职者')
+            // 用户信息
+            Column() {
+              Row({ space: 8 }) {
+                Text(this.nickname || this.userName || '求职者')
                   .fontSize(20)
                   .fontWeight(FontWeight.Medium)
                   .fontColor('#000000')
 
-                Text('登录后享受更多功能')
-                  .fontSize(15)
-                  .fontColor('#8E8E93')
-                  .margin({ top: 4 })
+                // TODO: 单机版暂时注释掉版本标签，后续版本恢复
+                // 版本标签
+                // if (this.isPro) {
+                //   Row({ space: 4 }) {
+                //     Text('⭐')
+                //       .fontSize(10)
+                //     Text('Pro')
+                //       .fontSize(12)
+                //       .fontWeight(FontWeight.Medium)
+                //       .fontColor('#FFD700')
+                //   }
+                //   .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                //   .backgroundColor('rgba(255, 215, 0, 0.15)')
+                //   .borderRadius(10)
+                // } else {
+                //   Text('免费版')
+                //     .fontSize(12)
+                //     .fontColor('#8E8E93')
+                //     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                //     .backgroundColor('#F2F2F7')
+                //     .borderRadius(10)
+                // }
               }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
 
-              // 登录按钮
-              Button('登录')
-                .height(32)
-                .fontSize(14)
-                .fontColor('#FFFFFF')
-                .backgroundColor('#007AFF')
-                .borderRadius(16)
-                .padding({ left: 16, right: 16 })
-                .onClick(() => {
-                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
-                })
+              // 求职意向摘要
+              if (this.jobIntentionSummary) {
+                Text(this.jobIntentionSummary)
+                  .fontSize(15)
+                  .fontColor('#007AFF')
+                  .margin({ top: 4 })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .onClick(() => {
+                    router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
+                  })
+              }
             }
-            .width('100%')
-            .padding(16)
-            .backgroundColor('#FFFFFF')
-            .borderRadius(12)
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+
+            // 编辑按钮 - 单机版弹出编辑弹窗
+            Text('编辑')
+              .fontSize(14)
+              .fontColor('#8E8E93')
+              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+              .backgroundColor('#F2F2F7')
+              .borderRadius(14)
+              .onClick(() => {
+                this.editingName = this.nickname || this.userName || '';
+                this.nameEditorController.open();
+              })
           }
+          .width('100%')
+          .padding(16)
+          .backgroundColor('#FFFFFF')
+          .borderRadius(12)
 
           // 求职记录统计 - iOS风格
           Column() {
@@ -3628,24 +3677,24 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-           // 订阅管理 - iOS风格（与iOS版本一致）
-          Column() {
-            Text('订阅管理')
-              .fontSize(13)
-              .fontColor('#8E8E93')
-              .fontWeight(FontWeight.Medium)
-              .padding({ left: 16, bottom: 8 })
-              .width('100%')
+           // TODO: 下个版本恢复订阅管理 - iOS风格（与iOS版本一致）
+          // Column() {
+          //   Text('订阅管理')
+          //     .fontSize(13)
+          //     .fontColor('#8E8E93')
+          //     .fontWeight(FontWeight.Medium)
+          //     .padding({ left: 16, bottom: 8 })
+          //     .width('100%')
 
-            Column() {
-              this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
-            }
-            .backgroundColor('#FFFFFF')
-            .borderRadius(12)
-          }
-          .width('100%')
-          .margin({ top: 24 })
-          .alignItems(HorizontalAlign.Start)
+          //   Column() {
+          //     this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
+          //   }
+          //   .backgroundColor('#FFFFFF')
+          //   .borderRadius(12)
+          // }
+          // .width('100%')
+          // .margin({ top: 24 })
+          // .alignItems(HorizontalAlign.Start)
 
 
           // 设置区域 - iOS风格（与iOS版本一致）
@@ -3711,6 +3760,14 @@ struct ProfilePage {
     .width('100%')
     .height('100%')
     .backgroundColor('#F2F2F7')
+  }
+
+  async saveUserName(name: string): Promise<void> {
+    if (name.trim().length > 0) {
+      await dataManager.setUserName(name.trim());
+      this.userName = name.trim();
+      this.nickname = name.trim();
+    }
   }
 
   @Builder
@@ -3856,12 +3913,12 @@ struct OnboardingOverlay {
   private steps: OnboardingStep[] = [
     { title: '欢迎使用JobPal', subtitle: '你的智能求职助手', icon: '✨' },
     { title: '记录求职进度', subtitle: '轻松管理面试安排', icon: '📋' },
-    { title: 'AI智能助手', subtitle: '分析职位、优化简历、模拟面试', icon: '🧠' },
+    { title: '智能助手', subtitle: '记录职位、管理简历、记录面试', icon: '🧠' },
     { title: '数据分析', subtitle: '让求职更有方向', icon: '📊' }
   ];
 
   private aiGreetings: string[] = [
-    '你好！我是你的AI求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
+    '你好！我是你的求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
     '欢迎来到 JobPal！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
     'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
   ];

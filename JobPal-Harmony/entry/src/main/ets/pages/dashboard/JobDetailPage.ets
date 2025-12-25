@@ -94,28 +94,28 @@ struct JobDetailPageEntry {
                 .margin({ left: 16 })
                 .layoutWeight(1)
 
-                // AI分析按钮 - 简历匹配分析
-                Column() {
-                  Text('✨')
-                    .fontSize(20)
-                }
-                .width(44)
-                .height(44)
-                .linearGradient({
-                  direction: GradientDirection.RightBottom,
-                  colors: [['#A78BFA', 0], ['#EC4899', 1]]
-                })
-                .borderRadius(12)
-                .justifyContent(FlexAlign.Center)
-                .onClick(() => {
-                  router.pushUrl({
-                    url: 'pages/ai/JDMatchPage',
-                    params: {
-                      jobId: this.job?.id,
-                      jobDescription: this.job?.description || ''
-                    }
-                  });
-                })
+                // TODO: 下个版本恢复 AI分析按钮 - 简历匹配分析
+                // Column() {
+                //   Text('✨')
+                //     .fontSize(20)
+                // }
+                // .width(44)
+                // .height(44)
+                // .linearGradient({
+                //   direction: GradientDirection.RightBottom,
+                //   colors: [['#A78BFA', 0], ['#EC4899', 1]]
+                // })
+                // .borderRadius(12)
+                // .justifyContent(FlexAlign.Center)
+                // .onClick(() => {
+                //   router.pushUrl({
+                //     url: 'pages/ai/JDMatchPage',
+                //     params: {
+                //       jobId: this.job?.id,
+                //       jobDescription: this.job?.description || ''
+                //     }
+                //   });
+                // })
               }
               .width('100%')
 

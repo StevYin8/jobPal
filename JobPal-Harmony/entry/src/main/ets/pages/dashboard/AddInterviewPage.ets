@@ -141,27 +141,28 @@ struct AddInterviewPageEntry {
       Scroll() {
         Column() {
           if (!this.isEditMode) {
-            Row() {
-              Column() {
-                Text('✨').fontSize(24)
-              }
-              .width(50).height(50).backgroundColor('#007AFF20').borderRadius(25).justifyContent(FlexAlign.Center)
+            // TODO: 下个版本恢复 AI 智能解析入口
+            // Row() {
+            //   Column() {
+            //     Text('✨').fontSize(24)
+            //   }
+            //   .width(50).height(50).backgroundColor('#007AFF20').borderRadius(25).justifyContent(FlexAlign.Center)
 
-              Column() {
-                Text('AI 智能解析').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#000000')
-                Text('粘贴面试通知，自动填充信息').fontSize(13).fontColor('#666666').margin({ top: 4 })
-              }
-              .alignItems(HorizontalAlign.Start).margin({ left: 16 }).layoutWeight(1)
+            //   Column() {
+            //     Text('AI 智能解析').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#000000')
+            //     Text('粘贴面试通知，自动填充信息').fontSize(13).fontColor('#666666').margin({ top: 4 })
+            //   }
+            //   .alignItems(HorizontalAlign.Start).margin({ left: 16 }).layoutWeight(1)
 
-              Text('>').fontSize(18).fontColor('#CCCCCC')
-            }
-            .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 16 })
-            .onClick(() => {
-              router.pushUrl({
-                url: 'pages/ai/AIParseForAddInterviewPage',
-                params: { jobId: this.jobId, companyName: this.companyName, position: this.jobPosition }
-              });
-            })
+            //   Text('>').fontSize(18).fontColor('#CCCCCC')
+            // }
+            // .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 16 })
+            // .onClick(() => {
+            //   router.pushUrl({
+            //     url: 'pages/ai/AIParseForAddInterviewPage',
+            //     params: { jobId: this.jobId, companyName: this.companyName, position: this.jobPosition }
+            //   });
+            // })
           }
 
           this.SectionHeaderRequired('关联职位')

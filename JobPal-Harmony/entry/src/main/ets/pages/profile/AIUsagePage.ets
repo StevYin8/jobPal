@@ -106,20 +106,20 @@ struct AIUsagePageEntry {
           .borderRadius(16)
           .margin({ top: 16 })
 
-          // 升级提示
-          if (!this.usageInfo.isPro) {
-            Button('升级 Pro 获取更多额度')
-              .width('100%')
-              .height(50)
-              .fontSize(16)
-              .fontColor('#FFFFFF')
-              .backgroundColor('#007AFF')
-              .borderRadius(25)
-              .margin({ top: 24 })
-              .onClick(() => {
-                router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-              })
-          }
+          // TODO: 下个版本恢复升级提示
+          // if (!this.usageInfo.isPro) {
+          //   Button('升级 Pro 获取更多额度')
+          //     .width('100%')
+          //     .height(50)
+          //     .fontSize(16)
+          //     .fontColor('#FFFFFF')
+          //     .backgroundColor('#007AFF')
+          //     .borderRadius(25)
+          //     .margin({ top: 24 })
+          //     .onClick(() => {
+          //       router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+          //     })
+          // }
         }
       }
       .width('100%')

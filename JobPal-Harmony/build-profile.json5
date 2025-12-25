@@ -5,26 +5,26 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "certpath": "./signing/jobpal_debug.cer",
+          "storeFile": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_debug.p12",
+          "storePassword": "0000001BD0B7B98D43C1372F48285DD260E364830398A74E96619F8EE3E6BB404D2CA966D980440A829986",
           "keyAlias": "jobpalDebugKey",
-          "keyPassword": "0000001B0B2AD0D461048F68C0FFBC1825CFD99B22F50F91A0D936B015D81CB28E0C8C5C8FC9873963A6E6",
-          "profile": "./signing/jobpal_debugDebug.p7b",
+          "keyPassword": "0000001BFDE7049826AAE8C5EB5E31AC2F3588B43BCED5A45F1A6F1689E5FE5CA1C371EAE0D3876BB8516F",
           "signAlg": "SHA256withECDSA",
-          "storeFile": "./signing/jobpal_debug.p12",
-          "storePassword": "0000001B09C7C3343FD0F860466EAAD4FF49531A170E3419C5C4DCEC5B7C5D0D14C3BD12E8C2C79C545EF5"
+          "profile": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_debugDebug.p7b",
+          "certpath": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_debug.cer"
         }
       },
       {
         "name": "release",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release.p12",
-          "storePassword": "0000001CB5C8779B7E2379727FB232DFF1BB0F5DCACD40471A7AB1CA9CA85C39B9A502D8DFE6C1C5EEE33EAC",
+          "storeFile": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release_new.p12",
+          "storePassword": "0000001C4A83D9A7BD7066F4DEB9D3A79E078AE1089A5B7087AF6F78B311E97E7D5BC71FA111C09A22337D6D",
           "keyAlias": "jobpalReleaseKey",
-          "keyPassword": "0000001CBAFBC0248BD87C6F4998B53F2B3EB835478BFB1842FAFA99CA00259B6E73CDE53D80191403250D44",
+          "keyPassword": "0000001C1A86C53540A3B7267ADB5C1333A540B91C8004522DA3FB301652686D3FC4E5F1E81F70014FDA98DD",
           "signAlg": "SHA256withECDSA",
-          "profile": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_releaseRelease.p7b",
-          "certpath": "/Users/stev/Desktop/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release.cer"
+          "profile": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release_newRelease.p7b",
+          "certpath": "/Volumes/T7/Cursor/JobPal/JobPal-Harmony/signing/jobpal_release_new.cer"
         }
       }
     ],

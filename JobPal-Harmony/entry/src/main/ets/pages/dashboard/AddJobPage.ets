@@ -104,10 +104,11 @@ struct AddJobPageEntry {
     Navigation() {
       Scroll() {
         Column({ space: 0 }) {
+          // TODO: 下个版本恢复 AI 智能解析入口
           // AI 智能解析入口（仅新增模式显示）- iOS风格
-          if (!this.isEditMode) {
-            this.AIParseEntryCard()
-          }
+          // if (!this.isEditMode) {
+          //   this.AIParseEntryCard()
+          // }
 
           // 基本信息部分
           this.SectionHeader('基本信息')

@@ -105,8 +105,18 @@ struct ProfilePageEntry {
           ])
 
           // 设置 - 与iOS保持一致的分组
+          // TODO: 单机版暂时注释掉账号设置，后续版本恢复
+          // this.MenuSectionText('设置', [
+          //   { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
+          //   { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
+          //   { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
+          //   { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
+          //   { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
+          //   { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
+          //   { title: '帮助与反馈', iconText: '❓', page: 'pages/profile/HelpFeedbackPage' }
+          // ])
           this.MenuSectionText('设置', [
-            { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
+            // { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
             { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
             { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
@@ -115,10 +125,11 @@ struct ProfilePageEntry {
             { title: '帮助与反馈', iconText: '❓', page: 'pages/profile/HelpFeedbackPage' }
           ])
 
+          // TODO: 下个版本恢复订阅管理
           // 订阅管理 - 与iOS保持一致
-          this.MenuSectionText('订阅管理', [
-            { title: '升级订阅', iconText: '👑', page: 'pages/profile/SubscriptionPage', highlight: true }
-          ])
+          // this.MenuSectionText('订阅管理', [
+          //   { title: '升级订阅', iconText: '👑', page: 'pages/profile/SubscriptionPage', highlight: true }
+          // ])
 
           // 服务条款 - 与iOS保持一致
           this.MenuSectionText('服务条款', [
@@ -214,33 +225,34 @@ struct ProfilePageEntry {
       }
       .width('100%')
 
+      // TODO: 下个版本恢复升级按钮
       // 升级按钮（非Pro用户显示）- iOS风格渐变
-      if (!this.isPro) {
-        Button() {
-          Row({ space: 8 }) {
-            Text('👑')
-              .fontSize(16)
-            Text('升级 Pro 解锁全部功能')
-              .fontSize(15)
-              .fontWeight(FontWeight.Medium)
-              .fontColor('#FFFFFF')
-          }
-        }
-        .width('100%')
-        .height(44)
-        .backgroundColor('#FFD700')
-        .borderRadius(22)
-        .margin({ top: 16 })
-        .shadow({
-          radius: 8,
-          color: 'rgba(255, 215, 0, 0.4)',
-          offsetX: 0,
-          offsetY: 4
-        })
-        .onClick(() => {
-          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-        })
-      }
+      // if (!this.isPro) {
+      //   Button() {
+      //     Row({ space: 8 }) {
+      //       Text('👑')
+      //         .fontSize(16)
+      //       Text('升级 Pro 解锁全部功能')
+      //         .fontSize(15)
+      //         .fontWeight(FontWeight.Medium)
+      //         .fontColor('#FFFFFF')
+      //     }
+      //   }
+      //   .width('100%')
+      //   .height(44)
+      //   .backgroundColor('#FFD700')
+      //   .borderRadius(22)
+      //   .margin({ top: 16 })
+      //   .shadow({
+      //     radius: 8,
+      //     color: 'rgba(255, 215, 0, 0.4)',
+      //     offsetX: 0,
+      //     offsetY: 4
+      //   })
+      //   .onClick(() => {
+      //     router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+      //   })
+      // }
     }
     .width('100%')
     .padding(16)

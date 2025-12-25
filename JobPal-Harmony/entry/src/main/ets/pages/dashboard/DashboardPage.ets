@@ -13,6 +13,9 @@ struct DashboardPageEntry {
   @State isRefreshing: boolean = false;
   @State hasSampleData: boolean = false;
   @State showUpgradePrompt: boolean = false;
+  @State isLoadingJobs: boolean = false;
+  @State showActionSheet: boolean = false;
+  @State selectedJob: Job | null = null;
 
   aboutToAppear(): void {
     this.loadJobs();
@@ -30,20 +33,29 @@ struct DashboardPageEntry {
   }
 
   onDashboardRefresh(): void {
-    // 直接重新加载，不清空
     this.loadJobs();
   }
 
-  // 检查是否有示例数据
   checkSampleData(): void {
     this.hasSampleData = dataManager.hasSampleData();
   }
 
-  // 清除示例数据
   async clearSampleData(): Promise<void> {
     await dataManager.clearSampleData();
     this.hasSampleData = false;
     this.loadJobs();
+  }
+
+  switchStatus(status: string): void {
+    if (this.selectedStatus === status) {
+      return;
+    }
+    this.isLoadingJobs = true;
+    this.selectedStatus = status;
+    setTimeout(() => {
+      this.loadJobs();
+      this.isLoadingJobs = false;
+    }, 50);
   }
 
   loadJobs(): void {
@@ -53,23 +65,18 @@ struct DashboardPageEntry {
       this.jobs = dataManager.getJobsByStatus(this.selectedStatus as JobStatus);
     }
 
-    // 搜索过滤
     if (this.searchText.trim().length > 0) {
       const keyword = this.searchText.toLowerCase();
       this.jobs = this.jobs.filter(job =>
-      job.companyName.toLowerCase().includes(keyword) ||
-      job.position.toLowerCase().includes(keyword)
+        job.companyName.toLowerCase().includes(keyword) ||
+        job.position.toLowerCase().includes(keyword)
       );
     }
 
-    // 排序：置顶优先 > 状态节点排序 > 创建时间（对齐iOS）
     this.jobs.sort((a, b) => {
-      // 1. 首先按置顶状态排序
       if (a.isPinned !== b.isPinned) {
         return a.isPinned ? -1 : 1;
       }
-
-      // 2. 按状态节点排序（进度越高越靠前）
       const statusOrder: JobStatus[] = [
         JobStatus.OFFER,
         JobStatus.INTERVIEWING,
@@ -82,8 +89,6 @@ struct DashboardPageEntry {
       if (orderA !== orderB) {
         return orderA - orderB;
       }
-
-      // 3. 相同状态按创建时间排序（先添加的在前）
       return a.createdAt.getTime() - b.createdAt.getTime();
     });
   }
@@ -92,12 +97,10 @@ struct DashboardPageEntry {
     Navigation() {
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
-          // 示例数据横幅 - iOS风格
           if (this.hasSampleData) {
             this.SampleDataBanner()
           }
 
-          // 搜索栏 - iOS风格
           Row() {
             Image($r('sys.symbol.magnifyingglass'))
               .width(16)
@@ -136,95 +139,50 @@ struct DashboardPageEntry {
           .borderRadius(10)
           .margin({ left: 16, right: 16, top: 8, bottom: 12 })
 
-          // 状态筛选器 - iOS风格横向滚动
-          List({ space: 10 }) {
-            ListItem() {
-              Text('全部')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'all' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'all' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'all' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'all'; this.loadJobs(); })
+          // 状态筛选器
+          Scroll() {
+            Row({ space: 10 }) {
+              this.StatusTag('全部', 'all')
+              this.StatusTag('意愿清单', 'wishlist')
+              this.StatusTag('已申请', 'applied')
+              this.StatusTag('面试中', 'interviewing')
+              this.StatusTag('已录用', 'offer')
+              this.StatusTag('已拒绝', 'rejected')
             }
-            ListItem() {
-              Text('意愿清单')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'wishlist' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'wishlist' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'wishlist' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'wishlist'; this.loadJobs(); })
-            }
-            ListItem() {
-              Text('已申请')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'applied' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'applied' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'applied' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'applied'; this.loadJobs(); })
-            }
-            ListItem() {
-              Text('面试中')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'interviewing' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'interviewing' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'interviewing' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'interviewing'; this.loadJobs(); })
-            }
-            ListItem() {
-              Text('已录用')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'offer' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'offer' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'offer' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'offer'; this.loadJobs(); })
-            }
-            ListItem() {
-              Text('已拒绝')
-                .fontSize(14)
-                .fontColor(this.selectedStatus === 'rejected' ? '#FFFFFF' : '#000000')
-                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-                .backgroundColor(this.selectedStatus === 'rejected' ? '#007AFF' : '#FFFFFF')
-                .borderRadius(16)
-                .border({ width: this.selectedStatus === 'rejected' ? 0 : 1, color: '#E5E5EA' })
-                .onClick(() => { this.selectedStatus = 'rejected'; this.loadJobs(); })
-            }
+            .padding({ left: 16, right: 16 })
           }
           .width('100%')
           .height(40)
-          .listDirection(Axis.Horizontal)
+          .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
           .edgeEffect(EdgeEffect.Spring)
-          .alignListItem(ListItemAlign.Center)
-          .contentStartOffset(16)
-          .contentEndOffset(16)
+          .align(Alignment.Start)
           .margin({ bottom: 12 })
-          .hitTestBehavior(HitTestMode.Block)
 
           // 职位列表
-          if (this.jobs.length === 0) {
+          if (this.isLoadingJobs) {
+            Column()
+              .width('100%')
+              .layoutWeight(1)
+              .backgroundColor('#F2F2F7')
+          } else if (this.jobs.length === 0) {
             this.EmptyState()
           } else {
             Refresh({ refreshing: $$this.isRefreshing }) {
               List({ space: 16 }) {
                 ForEach(this.jobs, (job: Job) => {
                   ListItem() {
-                    JobCardComponent({ 
+                    JobCardComponent({
                       job: job,
                       onTap: () => {
                         router.pushUrl({
                           url: 'pages/dashboard/JobDetailPage',
                           params: { jobId: job.id }
                         });
+                      },
+                      onMoreTap: (selectedJob: Job) => {
+                        this.selectedJob = selectedJob;
+                        this.showActionSheet = true;
                       }
                     })
                   }
@@ -244,7 +202,6 @@ struct DashboardPageEntry {
         .width('100%')
         .height('100%')
 
-        // 浮动添加按钮 - iOS风格
         Button() {
           Text('+')
             .fontSize(28)
@@ -263,11 +220,11 @@ struct DashboardPageEntry {
         })
         .margin({ right: 20, bottom: 20 })
         .onClick(() => {
-          // 检查免费版限制
-          if (!dataManager.isPro && dataManager.getJobs().length >= 5) {
-            this.showUpgradePrompt = true;
-            return;
-          }
+          // TODO: 下个版本恢复 Pro 会员限制
+          // if (!dataManager.isPro && dataManager.getJobs().length >= 5) {
+          //   this.showUpgradePrompt = true;
+          //   return;
+          // }
           router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
         })
       }
@@ -278,27 +235,161 @@ struct DashboardPageEntry {
     .title('JobPal求职记')
     .titleMode(NavigationTitleMode.Full)
     .hideTitleBar(false)
+    .bindSheet($$this.showActionSheet, this.JobActionSheet(), {
+      height: 300,
+      showClose: false
+    })
   }
 
   @Builder
-  StatusChip(status: string, name: string) {
+  StatusTag(name: string, status: string) {
     Text(name)
       .fontSize(14)
       .fontColor(this.selectedStatus === status ? '#FFFFFF' : '#000000')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
       .backgroundColor(this.selectedStatus === status ? '#007AFF' : '#FFFFFF')
       .borderRadius(16)
-      .border({
-        width: this.selectedStatus === status ? 0 : 1,
-        color: '#E5E5EA'
-      })
-      .onClick(() => {
-        this.selectedStatus = status;
-        this.loadJobs();
-      })
+      .border({ width: this.selectedStatus === status ? 0 : 1, color: '#E5E5EA' })
+      .onClick(() => { this.switchStatus(status); })
   }
 
-  // 示例数据横幅 - iOS风格
+  @Builder
+  JobActionSheet() {
+    if (this.selectedJob) {
+      Column() {
+        Text(`${this.selectedJob.companyName} - ${this.selectedJob.position}`)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#000000')
+          .margin({ top: 20, bottom: 20 })
+
+        Row() {
+          Image($r(this.selectedJob.isPinned ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
+            .width(20)
+            .height(20)
+            .fillColor('#007AFF')
+            .margin({ right: 12 })
+          Text(this.selectedJob.isPinned ? '取消置顶' : '置顶')
+            .fontSize(17)
+            .fontColor('#007AFF')
+        }
+        .width('100%')
+        .height(50)
+        .padding({ left: 20, right: 20 })
+        .onClick(() => {
+          if (this.selectedJob) {
+            dataManager.togglePinned(this.selectedJob.id);
+            this.showActionSheet = false;
+            this.loadJobs();
+          }
+        })
+
+        Divider().color('#E5E5EA')
+
+        Row() {
+          Image($r('sys.symbol.square_and_pencil'))
+            .width(20)
+            .height(20)
+            .fillColor('#007AFF')
+            .margin({ right: 12 })
+          Text('编辑')
+            .fontSize(17)
+            .fontColor('#007AFF')
+        }
+        .width('100%')
+        .height(50)
+        .padding({ left: 20, right: 20 })
+        .onClick(() => {
+          if (this.selectedJob) {
+            this.showActionSheet = false;
+            router.pushUrl({
+              url: 'pages/dashboard/AddJobPage',
+              params: { jobId: this.selectedJob.id, isEdit: true }
+            });
+          }
+        })
+
+        Divider().color('#E5E5EA')
+
+        Row() {
+          Image($r('sys.symbol.archivebox_fill'))
+            .width(20)
+            .height(20)
+            .fillColor('#007AFF')
+            .margin({ right: 12 })
+          Text('归档')
+            .fontSize(17)
+            .fontColor('#007AFF')
+        }
+        .width('100%')
+        .height(50)
+        .padding({ left: 20, right: 20 })
+        .onClick(() => {
+          if (this.selectedJob) {
+            const jobToArchive = this.selectedJob;
+            this.showActionSheet = false;
+            AlertDialog.show({
+              title: '归档职位',
+              message: '归档后的职位将移至归档列表，不会显示在首页',
+              autoCancel: true,
+              alignment: DialogAlignment.Center,
+              primaryButton: { value: '取消', action: () => {} },
+              secondaryButton: {
+                value: '确认归档',
+                action: () => {
+                  dataManager.archiveJob(jobToArchive.id);
+                  this.loadJobs();
+                  AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
+                }
+              }
+            });
+          }
+        })
+
+        Divider().color('#E5E5EA')
+
+        Row() {
+          Image($r('sys.symbol.trash_fill'))
+            .width(20)
+            .height(20)
+            .fillColor('#FF3B30')
+            .margin({ right: 12 })
+          Text('删除')
+            .fontSize(17)
+            .fontColor('#FF3B30')
+        }
+        .width('100%')
+        .height(50)
+        .padding({ left: 20, right: 20 })
+        .onClick(() => {
+          if (this.selectedJob) {
+            const jobToDelete = this.selectedJob;
+            this.showActionSheet = false;
+            AlertDialog.show({
+              title: '删除职位',
+              message: `确定要删除「${jobToDelete.companyName} - ${jobToDelete.position}」吗？此操作无法撤销。`,
+              autoCancel: true,
+              alignment: DialogAlignment.Center,
+              primaryButton: { value: '取消', action: () => {} },
+              secondaryButton: {
+                value: '删除',
+                fontColor: '#FF3B30',
+                action: () => {
+                  dataManager.deleteJob(jobToDelete.id);
+                  this.loadJobs();
+                  AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
+                }
+              }
+            });
+          }
+        })
+      }
+      .width('100%')
+      .backgroundColor('#FFFFFF')
+      .borderRadius({ topLeft: 16, topRight: 16 })
+    }
+  }
+
   @Builder
   SampleDataBanner() {
     Row({ space: 10 }) {
@@ -334,7 +425,6 @@ struct DashboardPageEntry {
   @Builder
   EmptyState() {
     Column() {
-      // iOS风格空状态图标
       Text('💼')
         .fontSize(60)
 
@@ -383,145 +473,18 @@ struct DashboardPageEntry {
     .justifyContent(FlexAlign.Center)
     .padding(24)
   }
-
-  @Builder
-  SwipeActions(job: Job) {
-    Row({ space: 0 }) {
-      // 归档按钮
-      Column() {
-        Image($r('sys.symbol.archivebox_fill'))
-          .width(16)
-          .height(16)
-          .fillColor('#FFFFFF')
-        Text('归档')
-          .fontSize(10)
-          .fontColor('#FFFFFF')
-          .margin({ top: 4 })
-      }
-      .width(80)
-      .height('100%')
-      .backgroundColor('#8E8E93')
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        AlertDialog.show({
-          title: '归档职位',
-          message: '归档后的职位将移至归档列表，不会显示在首页',
-          autoCancel: true,
-          alignment: DialogAlignment.Center,
-          primaryButton: {
-            value: '取消',
-            action: () => {}
-          },
-          secondaryButton: {
-            value: '确认归档',
-            action: () => {
-              dataManager.archiveJob(job.id);
-              // 直接重新加载
-              this.loadJobs();
-              // 触发ProfilePage刷新
-              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
-            }
-          }
-        });
-      })
-
-      // 置顶/取消置顶按钮
-      Column() {
-        Image($r(job.isPinned ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
-          .width(16)
-          .height(16)
-          .fillColor('#FFFFFF')
-        Text(job.isPinned ? '取消置顶' : '置顶')
-          .fontSize(10)
-          .fontColor('#FFFFFF')
-          .margin({ top: 4 })
-      }
-      .width(80)
-      .height('100%')
-      .backgroundColor('#FF9500')
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        dataManager.togglePinned(job.id);
-        // 直接重新加载
-        this.loadJobs();
-      })
-
-      // 编辑按钮
-      Column() {
-        Image($r('sys.symbol.square_and_pencil'))
-          .width(16)
-          .height(16)
-          .fillColor('#FFFFFF')
-        Text('编辑')
-          .fontSize(10)
-          .fontColor('#FFFFFF')
-          .margin({ top: 4 })
-      }
-      .width(80)
-      .height('100%')
-      .backgroundColor('#007AFF')
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        router.pushUrl({
-          url: 'pages/dashboard/AddJobPage',
-          params: { jobId: job.id, isEdit: true }
-        });
-      })
-
-      // 删除按钮
-      Column() {
-        Image($r('sys.symbol.trash_fill'))
-          .width(16)
-          .height(16)
-          .fillColor('#FFFFFF')
-        Text('删除')
-          .fontSize(10)
-          .fontColor('#FFFFFF')
-          .margin({ top: 4 })
-      }
-      .width(80)
-      .height('100%')
-      .backgroundColor('#FF3B30')
-      .justifyContent(FlexAlign.Center)
-      .onClick(() => {
-        AlertDialog.show({
-          title: '删除职位',
-          message: `确定要删除「${job.companyName} - ${job.position}」吗？此操作无法撤销。`,
-          autoCancel: true,
-          alignment: DialogAlignment.Center,
-          primaryButton: {
-            value: '取消',
-            action: () => {}
-          },
-          secondaryButton: {
-            value: '删除',
-            fontColor: '#FF3B30',
-            action: () => {
-              dataManager.deleteJob(job.id);
-              // 直接重新加载
-              this.loadJobs();
-              // 触发ProfilePage刷新
-              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
-            }
-          }
-        });
-      })
-    }
-    .height('100%')
-  }
 }
 
-// 职位卡片组件 - iOS风格
+// 职位卡片组件
 @Component
 struct JobCardComponent {
   @ObjectLink job: Job;
   onTap?: () => void;
-  @State showActionSheet: boolean = false;
+  onMoreTap?: (job: Job) => void;
 
   build() {
     Column() {
       Row() {
-        // 公司名和职位
         Column() {
           Row({ space: 6 }) {
             if (this.job.isPinned) {
@@ -546,13 +509,14 @@ struct JobCardComponent {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        // 更多按钮
         Image($r('sys.symbol.ellipsis_circle'))
           .width(20)
           .height(20)
           .fillColor('#8E8E93')
           .onClick(() => {
-            this.showActionSheet = true;
+            if (this.onMoreTap) {
+              this.onMoreTap(this.job);
+            }
           })
       }
       .width('100%')
@@ -562,17 +526,14 @@ struct JobCardComponent {
         }
       })
 
-      // 进度条 - iOS风格圆点滑块
       Row() {
         ForEach(['wishlist', 'applied', 'interviewing', 'offer'], (status: string, index: number) => {
           Row() {
-            // 圆点 - 第一个圆点为橙色
             Circle()
               .width(this.isStatusReached(status) ? 12 : 8)
               .height(this.isStatusReached(status) ? 12 : 8)
               .fill(this.isStatusReached(status) ? (index === 0 ? '#FF9500' : '#007AFF') : '#D1D1D6')
 
-            // 连接线（最后一个不显示）
             if (index < 3) {
               Row()
                 .layoutWeight(1)
@@ -586,7 +547,6 @@ struct JobCardComponent {
       .width('100%')
       .margin({ top: 16 })
 
-      // 状态文字
       Row() {
         ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
           Text(label)
@@ -610,152 +570,6 @@ struct JobCardComponent {
       offsetX: 0,
       offsetY: 2
     })
-    .bindSheet($$this.showActionSheet, this.ActionSheet(), {
-      height: 300,
-      showClose: false
-    })
-  }
-
-  // 操作菜单
-  @Builder
-  ActionSheet() {
-    Column() {
-      Text(`${this.job.companyName} - ${this.job.position}`)
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
-        .margin({ top: 20, bottom: 20 })
-
-      // 置顶/取消置顶
-      Row() {
-        Image($r(this.job.isPinned ? 'sys.symbol.pin_slash_fill' : 'sys.symbol.pin_fill'))
-          .width(20)
-          .height(20)
-          .fillColor('#007AFF')
-          .margin({ right: 12 })
-        Text(this.job.isPinned ? '取消置顶' : '置顶')
-          .fontSize(17)
-          .fontColor('#007AFF')
-      }
-      .width('100%')
-      .height(50)
-      .padding({ left: 20, right: 20 })
-      .onClick(() => {
-        dataManager.togglePinned(this.job.id);
-        this.showActionSheet = false;
-        // 通知父组件刷新
-        AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
-      })
-
-      Divider()
-        .color('#E5E5EA')
-
-      // 编辑
-      Row() {
-        Image($r('sys.symbol.square_and_pencil'))
-          .width(20)
-          .height(20)
-          .fillColor('#007AFF')
-          .margin({ right: 12 })
-        Text('编辑')
-          .fontSize(17)
-          .fontColor('#007AFF')
-      }
-      .width('100%')
-      .height(50)
-      .padding({ left: 20, right: 20 })
-      .onClick(() => {
-        this.showActionSheet = false;
-        router.pushUrl({
-          url: 'pages/dashboard/AddJobPage',
-          params: { jobId: this.job.id, isEdit: true }
-        });
-      })
-
-      Divider()
-        .color('#E5E5EA')
-
-      // 归档
-      Row() {
-        Image($r('sys.symbol.archivebox_fill'))
-          .width(20)
-          .height(20)
-          .fillColor('#007AFF')
-          .margin({ right: 12 })
-        Text('归档')
-          .fontSize(17)
-          .fontColor('#007AFF')
-      }
-      .width('100%')
-      .height(50)
-      .padding({ left: 20, right: 20 })
-      .onClick(() => {
-        this.showActionSheet = false;
-        AlertDialog.show({
-          title: '归档职位',
-          message: '归档后的职位将移至归档列表，不会显示在首页',
-          autoCancel: true,
-          alignment: DialogAlignment.Center,
-          primaryButton: {
-            value: '取消',
-            action: () => {}
-          },
-          secondaryButton: {
-            value: '确认归档',
-            action: () => {
-              dataManager.archiveJob(this.job.id);
-              // 通知父组件刷新
-              AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
-              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
-            }
-          }
-        });
-      })
-
-      Divider()
-        .color('#E5E5EA')
-
-      // 删除
-      Row() {
-        Image($r('sys.symbol.trash_fill'))
-          .width(20)
-          .height(20)
-          .fillColor('#FF3B30')
-          .margin({ right: 12 })
-        Text('删除')
-          .fontSize(17)
-          .fontColor('#FF3B30')
-      }
-      .width('100%')
-      .height(50)
-      .padding({ left: 20, right: 20 })
-      .onClick(() => {
-        this.showActionSheet = false;
-        AlertDialog.show({
-          title: '删除职位',
-          message: `确定要删除「${this.job.companyName} - ${this.job.position}」吗？此操作无法撤销。`,
-          autoCancel: true,
-          alignment: DialogAlignment.Center,
-          primaryButton: {
-            value: '取消',
-            action: () => {}
-          },
-          secondaryButton: {
-            value: '删除',
-            fontColor: '#FF3B30',
-            action: () => {
-              dataManager.deleteJob(this.job.id);
-              // 通知父组件刷新
-              AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
-              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
-            }
-          }
-        });
-      })
-    }
-    .width('100%')
-    .backgroundColor('#FFFFFF')
-    .borderRadius({ topLeft: 16, topRight: 16 })
   }
 
   isStatusReached(checkStatus: string): boolean {
