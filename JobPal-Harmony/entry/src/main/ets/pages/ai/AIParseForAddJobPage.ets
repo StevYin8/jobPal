@@ -95,7 +95,7 @@ struct AIParseForAddJobPageEntry {
                   .width(20)
                   .height(20)
                   .color(Color.White)
-              } else {
+              } else if (this.canParse()) {
                 Image($r('sys.symbol.wand_and_stars'))
                   .width(20)
                   .height(20)
@@ -104,12 +104,12 @@ struct AIParseForAddJobPageEntry {
               Text(this.getStatusText())
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor(Color.White)
+                .fontColor(this.canParse() || this.isProcessing || this.isExtractingText ? Color.White : '#999999')
             }
           }
           .width('100%')
           .height(50)
-          .backgroundColor(this.canParse() && !this.isProcessing && !this.isExtractingText ? '#007AFF' : '#C7C7CC')
+          .backgroundColor(this.canParse() && !this.isProcessing && !this.isExtractingText ? '#007AFF' : '#E5E5E5')
           .borderRadius(12)
           .enabled(this.canParse() && !this.isProcessing && !this.isExtractingText)
           .onClick(() => {

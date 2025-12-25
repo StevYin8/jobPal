@@ -384,7 +384,11 @@ struct CalendarPageEntry {
       this.showJobPicker = false;
       router.pushUrl({
         url: 'pages/dashboard/AddInterviewPage',
-        params: { jobId: job.id }
+        params: {
+          jobId: job.id,
+          companyName: job.companyName,
+          position: job.position
+        }
       });
     })
   }

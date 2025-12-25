@@ -1011,7 +1011,8 @@ struct AnalyticsPageEntry {
 
   getInsightDescription(): string {
     const weeklyApplied = this.getWeeklyApplied();
-    if (weeklyApplied < 3) return '建议至少新增 3-5 个投递';
+    if (weeklyApplied < 3) return '建议至少新增 3-
+    个投递';
     if ((this.stats?.interviewCount ?? 0) === 0) return '优化简历，增加投递量试试';
     return '继续保持当前的求职节奏';
   }

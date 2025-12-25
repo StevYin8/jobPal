@@ -47,93 +47,156 @@ struct AIParseForAddInterviewPageEntry {
   build() {
     Navigation() {
       Column() {
-        // 职位信息提示
-        if (this.companyName || this.jobPosition) {
-          Row() {
-            Column() {
-              Text('📋')
-                .fontSize(20)
-            }
-            .width(40)
-            .height(40)
-            .backgroundColor('#F0F8FF')
-            .borderRadius(20)
-            .justifyContent(FlexAlign.Center)
-
-            Column() {
-              Text(this.companyName)
-                .fontSize(15)
-                .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
-              Text(this.jobPosition)
-                .fontSize(13)
-                .fontColor('#666666')
-                .margin({ top: 2 })
-            }
-            .alignItems(HorizontalAlign.Start)
-            .margin({ left: 12 })
-          }
-          .width('100%')
-          .padding(16)
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
-          .margin({ top: 16, left: 16, right: 16 })
-        }
-
-        // 提示文字
-        Text('粘贴面试通知信息，AI 将自动提取时间、地点等信息')
-          .fontSize(14)
-          .fontColor('#666666')
-          .margin({ top: 16, left: 20, right: 20 })
-          .width('100%')
-          .textAlign(TextAlign.Start)
-
-        // 输入区域
         Scroll() {
           Column() {
-            TextArea({
-              placeholder: '粘贴面试通知内容，例如：\n"您好，恭喜通过初筛，邀请您于12月15日下午2点参加技术面试，地点：北京市海淀区中关村软件园..."',
-              text: this.inputText
-            })
-              .width('100%')
-              .height(280)
-              .fontSize(15)
-              .backgroundColor('#F9F9F9')
-              .borderRadius(12)
-              .padding(16)
-              .onChange((value: string) => {
-                this.inputText = value;
-              })
-
-            // 示例提示
+            // 顶部AI图标和说明
             Column() {
-              Text('支持解析的信息：')
-                .fontSize(13)
-                .fontWeight(FontWeight.Medium)
-                .fontColor('#666666')
-                .margin({ bottom: 8 })
+              // AI 图标
+              Column() {
+                Text('🤖')
+                  .fontSize(36)
+              }
+              .width(72)
+              .height(72)
+              .backgroundColor('#EEF6FF')
+              .borderRadius(36)
+              .justifyContent(FlexAlign.Center)
 
-              Row({ space: 8 }) {
-                this.TagItem('📅 日期')
-                this.TagItem('🕐 时间')
-                this.TagItem('📍 地点')
-              }
-              Row({ space: 8 }) {
-                this.TagItem('💻 会议链接')
-                this.TagItem('📝 面试类型')
-              }
-              .margin({ top: 6 })
+              Text('智能解析面试通知')
+                .fontSize(20)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#1A1A1A')
+                .margin({ top: 16 })
+
+              Text('粘贴面试通知，AI 自动提取关键信息')
+                .fontSize(14)
+                .fontColor('#666666')
+                .margin({ top: 8 })
             }
             .width('100%')
+            .padding({ top: 24, bottom: 24 })
+            .alignItems(HorizontalAlign.Center)
+
+            // 职位信息卡片
+            if (this.companyName || this.jobPosition) {
+              Row() {
+                Column() {
+                  Text('🏢')
+                    .fontSize(22)
+                }
+                .width(44)
+                .height(44)
+                .backgroundColor('#E8F5E9')
+                .borderRadius(12)
+                .justifyContent(FlexAlign.Center)
+
+                Column() {
+                  Text(this.companyName)
+                    .fontSize(16)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor('#1A1A1A')
+                  Text(this.jobPosition)
+                    .fontSize(13)
+                    .fontColor('#666666')
+                    .margin({ top: 4 })
+                }
+                .alignItems(HorizontalAlign.Start)
+                .margin({ left: 12 })
+                .layoutWeight(1)
+
+                Text('✓')
+                  .fontSize(16)
+                  .fontColor('#4CAF50')
+                  .fontWeight(FontWeight.Bold)
+              }
+              .width('100%')
+              .padding(16)
+              .backgroundColor('#FFFFFF')
+              .borderRadius(16)
+              .margin({ left: 16, right: 16, bottom: 16 })
+              .shadow({
+                radius: 8,
+                color: 'rgba(0, 0, 0, 0.06)',
+                offsetX: 0,
+                offsetY: 2
+              })
+            }
+
+            // 输入区域
+            Column() {
+              // 输入框标题
+              Row() {
+                Text('📋')
+                  .fontSize(16)
+                Text('粘贴面试通知')
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#1A1A1A')
+                  .margin({ left: 8 })
+              }
+              .width('100%')
+              .margin({ bottom: 12 })
+
+              // 输入框
+              TextArea({
+                placeholder: '在此粘贴面试通知内容...\n\n例如：\n"您好，恭喜您通过初筛！\n邀请您于12月15日下午2点参加技术面试\n地点：北京市海淀区中关村软件园A座3层\n请携带简历和身份证..."',
+                text: this.inputText
+              })
+                .width('100%')
+                .height(200)
+                .fontSize(15)
+                .fontColor('#333333')
+                .placeholderColor('#AAAAAA')
+                .backgroundColor('#FFFFFF')
+                .borderRadius(16)
+                .padding(16)
+                .border({
+                  width: 2,
+                  color: this.inputText.length > 0 ? '#007AFF' : '#E5E5E5',
+                  style: BorderStyle.Solid
+                })
+                .onChange((value: string) => {
+                  this.inputText = value;
+                })
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16 })
             .alignItems(HorizontalAlign.Start)
-            .margin({ top: 12 })
+
+            // 支持解析的信息标签
+            Column() {
+              Row() {
+                Text('✨')
+                  .fontSize(14)
+                Text('支持智能识别')
+                  .fontSize(14)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#5D4E37')
+                  .margin({ left: 6 })
+              }
+              .margin({ bottom: 12 })
+
+              Flex({ wrap: FlexWrap.Wrap }) {
+                this.TagItem('📅', '日期')
+                this.TagItem('🕐', '时间')
+                this.TagItem('📍', '地点')
+                this.TagItem('💻', '会议链接')
+                this.TagItem('📝', '面试类型')
+              }
+            }
+            .width('100%')
+            .padding(16)
+            .margin({ left: 16, right: 16, top: 16 })
+            .backgroundColor('#FFF8E7')
+            .borderRadius(16)
+            .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 16 })
+          .padding({ bottom: 120 })
         }
         .layoutWeight(1)
 
-        // 底部按钮
+        // 底部按钮区域
         Column() {
           Button() {
             Row({ space: 8 }) {
@@ -142,74 +205,114 @@ struct AIParseForAddInterviewPageEntry {
                   .width(20)
                   .height(20)
                   .color(Color.White)
-              } else {
+              } else if (this.canParse()) {
                 Text('✨')
                   .fontSize(18)
               }
-              Text(this.isProcessing ? '解析中...' : '智能解析并填充')
+              Text(this.isProcessing ? '正在解析...' : '智能解析并填充')
                 .fontSize(16)
-                .fontColor(Color.White)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.canParse() || this.isProcessing ? Color.White : '#999999')
             }
           }
           .width('100%')
-          .height(50)
-          .backgroundColor(this.canParse() && !this.isProcessing ? '#007AFF' : '#CCCCCC')
-          .borderRadius(25)
+          .height(52)
+          .backgroundColor(this.canParse() && !this.isProcessing ? '#007AFF' : '#E5E5E5')
+          .borderRadius(26)
           .enabled(this.canParse() && !this.isProcessing)
+          .shadow({
+            radius: this.canParse() ? 12 : 0,
+            color: this.canParse() ? 'rgba(0, 122, 255, 0.3)' : 'transparent',
+            offsetX: 0,
+            offsetY: 4
+          })
           .onClick(() => {
             this.parseAndFill();
           })
+
+          // 底部提示
+          Text('AI 将自动识别并填充面试信息')
+            .fontSize(12)
+            .fontColor('#999999')
+            .margin({ top: 12 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 40, top: 16 })
         .backgroundColor('#FFFFFF')
+        .shadow({
+          radius: 16,
+          color: 'rgba(0, 0, 0, 0.08)',
+          offsetX: 0,
+          offsetY: -4
+        })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor('#F5F7FA')
     }
     .title('AI 智能解析')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
     .bindSheet($$this.showError, this.ErrorSheet(), {
-      height: 200,
+      height: 240,
       showClose: true
     })
   }
 
   @Builder
-  TagItem(text: string) {
-    Text(text)
-      .fontSize(12)
-      .fontColor('#007AFF')
-      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-      .backgroundColor('#007AFF15')
-      .borderRadius(12)
+  TagItem(icon: string, text: string) {
+    Row({ space: 4 }) {
+      Text(icon)
+        .fontSize(12)
+      Text(text)
+        .fontSize(13)
+        .fontColor('#6B5B4F')
+    }
+    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+    .backgroundColor('#FFFFFF')
+    .borderRadius(20)
+    .margin({ right: 8, bottom: 8 })
+    .shadow({
+      radius: 4,
+      color: 'rgba(0, 0, 0, 0.04)',
+      offsetX: 0,
+      offsetY: 1
+    })
   }
 
   @Builder
   ErrorSheet() {
     Column() {
-      Text('❌')
-        .fontSize(40)
-        .margin({ top: 20 })
+      Column() {
+        Text('😔')
+          .fontSize(48)
+      }
+      .width(80)
+      .height(80)
+      .backgroundColor('#FFEBEE')
+      .borderRadius(40)
+      .justifyContent(FlexAlign.Center)
+      .margin({ top: 24 })
 
       Text('解析失败')
         .fontSize(18)
-        .fontWeight(FontWeight.Medium)
-        .margin({ top: 12 })
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#1A1A1A')
+        .margin({ top: 16 })
 
       Text(this.errorMessage)
         .fontSize(14)
         .fontColor('#666666')
         .margin({ top: 8 })
         .textAlign(TextAlign.Center)
-        .padding({ left: 20, right: 20 })
+        .padding({ left: 24, right: 24 })
 
-      Button('知道了')
+      Button('我知道了')
         .width('80%')
-        .height(44)
-        .margin({ top: 20 })
+        .height(48)
+        .backgroundColor('#007AFF')
+        .borderRadius(24)
+        .margin({ top: 24 })
         .onClick(() => {
           this.showError = false;
         })

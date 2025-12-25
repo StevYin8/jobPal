@@ -48,46 +48,46 @@ struct ResumeManagementPageEntry {
         Column() {
           Text('使用贴士')
             .fontSize(16)
-            .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#5D4E37')
             .margin({ bottom: 12 })
 
-          Row({ space: 12 }) {
+          Row({ space: 10 }) {
             Text('💡')
               .fontSize(16)
             Text('上传PDF格式的简历，方便AI进行职位匹配分析')
               .fontSize(13)
-              .fontColor('#666666')
+              .fontColor('#6B5B4F')
               .layoutWeight(1)
           }
           .width('100%')
 
-          Row({ space: 12 }) {
+          Row({ space: 10 }) {
             Text('💡')
               .fontSize(16)
             Text('设置默认简历，快速用于投递和匹配')
               .fontSize(13)
-              .fontColor('#666666')
+              .fontColor('#6B5B4F')
               .layoutWeight(1)
           }
           .width('100%')
-          .margin({ top: 8 })
+          .margin({ top: 10 })
 
-          Row({ space: 12 }) {
+          Row({ space: 10 }) {
             Text('💡')
               .fontSize(16)
             Text('左滑简历卡片可快速设为默认或删除')
               .fontSize(13)
-              .fontColor('#666666')
+              .fontColor('#6B5B4F')
               .layoutWeight(1)
           }
           .width('100%')
-          .margin({ top: 8 })
+          .margin({ top: 10 })
         }
         .width('100%')
         .padding(16)
         .margin({ left: 16, right: 16, bottom: 16 })
-        .backgroundColor('#FFFBF0')
+        .backgroundColor('#FFF8E7')
         .borderRadius(12)
         .alignItems(HorizontalAlign.Start)
 
@@ -123,17 +123,26 @@ struct ResumeManagementPageEntry {
   @Builder
   EmptyState() {
     Column() {
-      Text('📄')
-        .fontSize(60)
+      // 简历图标容器
+      Column() {
+        Text('📄')
+          .fontSize(48)
+      }
+      .width(100)
+      .height(100)
+      .backgroundColor('#F5F5F5')
+      .borderRadius(50)
+      .justifyContent(FlexAlign.Center)
 
       Text('暂无简历')
         .fontSize(18)
-        .fontColor('#999999')
-        .margin({ top: 16 })
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#333333')
+        .margin({ top: 20 })
 
       Text('上传简历以便进行职位匹配分析')
         .fontSize(14)
-        .fontColor('#CCCCCC')
+        .fontColor('#666666')
         .margin({ top: 8 })
     }
     .width('100%')

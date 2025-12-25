@@ -584,22 +584,7 @@ struct JobDetailPageEntry {
     .title('职位详情')
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
-    .menus([
-      {
-        value: '编辑',
-        action: () => {
-          if (this.job) {
-            router.pushUrl({
-              url: 'pages/dashboard/AddJobPage',
-              params: {
-                jobId: this.job.id,
-                isEdit: true
-              }
-            });
-          }
-        }
-      }
-    ])
+    .menus(this.NavigationMenus())
     .bindSheet($$this.showStatusPicker, this.StatusPickerSheet(), {
       height: 300,
       showClose: true
@@ -621,6 +606,27 @@ struct JobDetailPageEntry {
       height: 400,
       showClose: true
     })
+  }
+
+  @Builder
+  NavigationMenus() {
+    Row() {
+      Text('编辑')
+        .fontSize(16)
+        .fontColor('#007AFF')
+        .onClick(() => {
+          if (this.job) {
+            router.pushUrl({
+              url: 'pages/dashboard/AddJobPage',
+              params: {
+                jobId: this.job.id,
+                isEdit: true
+              }
+            });
+          }
+        })
+    }
+    .margin({ right: 16 })
   }
 
   getStatusBannerText(status: JobStatus): string {

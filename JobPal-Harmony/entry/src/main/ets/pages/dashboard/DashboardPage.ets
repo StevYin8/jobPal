@@ -30,6 +30,7 @@ struct DashboardPageEntry {
   }
 
   onDashboardRefresh(): void {
+    // 直接重新加载，不清空
     this.loadJobs();
   }
 
@@ -135,21 +136,79 @@ struct DashboardPageEntry {
           .borderRadius(10)
           .margin({ left: 16, right: 16, top: 8, bottom: 12 })
 
-          // 状态筛选器 - iOS风格
-          Scroll() {
-            Row({ space: 8 }) {
-              this.StatusChip('all', '全部')
-              this.StatusChip('wishlist', '意向')
-              this.StatusChip('applied', '已投递')
-              this.StatusChip('interviewing', '面试中')
-              this.StatusChip('offer', '已录用')
-              this.StatusChip('rejected', '已拒绝')
+          // 状态筛选器 - iOS风格横向滚动
+          List({ space: 10 }) {
+            ListItem() {
+              Text('全部')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'all' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'all' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'all' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'all'; this.loadJobs(); })
             }
-            .padding({ left: 16, right: 16 })
+            ListItem() {
+              Text('意愿清单')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'wishlist' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'wishlist' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'wishlist' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'wishlist'; this.loadJobs(); })
+            }
+            ListItem() {
+              Text('已申请')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'applied' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'applied' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'applied' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'applied'; this.loadJobs(); })
+            }
+            ListItem() {
+              Text('面试中')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'interviewing' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'interviewing' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'interviewing' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'interviewing'; this.loadJobs(); })
+            }
+            ListItem() {
+              Text('已录用')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'offer' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'offer' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'offer' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'offer'; this.loadJobs(); })
+            }
+            ListItem() {
+              Text('已拒绝')
+                .fontSize(14)
+                .fontColor(this.selectedStatus === 'rejected' ? '#FFFFFF' : '#000000')
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .backgroundColor(this.selectedStatus === 'rejected' ? '#007AFF' : '#FFFFFF')
+                .borderRadius(16)
+                .border({ width: this.selectedStatus === 'rejected' ? 0 : 1, color: '#E5E5EA' })
+                .onClick(() => { this.selectedStatus = 'rejected'; this.loadJobs(); })
+            }
           }
-          .scrollable(ScrollDirection.Horizontal)
+          .width('100%')
+          .height(40)
+          .listDirection(Axis.Horizontal)
           .scrollBar(BarState.Off)
-          .margin({ bottom: 8 })
+          .edgeEffect(EdgeEffect.Spring)
+          .alignListItem(ListItemAlign.Center)
+          .contentStartOffset(16)
+          .contentEndOffset(16)
+          .margin({ bottom: 12 })
+          .hitTestBehavior(HitTestMode.Block)
 
           // 职位列表
           if (this.jobs.length === 0) {
@@ -169,14 +228,12 @@ struct DashboardPageEntry {
                       }
                     })
                   }
-                  .swipeAction({
-                    end: this.SwipeActions(job)
-                  })
                 }, (job: Job) => job.id)
               }
               .width('100%')
               .layoutWeight(1)
               .padding({ left: 16, right: 16, bottom: 100 })
+              .backgroundColor('#F2F2F7')
             }
             .onRefreshing(() => {
               this.loadJobs();
@@ -230,13 +287,7 @@ struct DashboardPageEntry {
       .fontColor(this.selectedStatus === status ? '#FFFFFF' : '#000000')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
       .backgroundColor(this.selectedStatus === status ? '#007AFF' : '#FFFFFF')
-      .borderRadius(20)
-      .shadow({
-        radius: this.selectedStatus === status ? 4 : 2,
-        color: this.selectedStatus === status ? 'rgba(0, 122, 255, 0.3)' : 'rgba(0, 0, 0, 0.05)',
-        offsetX: 0,
-        offsetY: this.selectedStatus === status ? 2 : 1
-      })
+      .borderRadius(16)
       .border({
         width: this.selectedStatus === status ? 0 : 1,
         color: '#E5E5EA'
@@ -365,7 +416,10 @@ struct DashboardPageEntry {
             value: '确认归档',
             action: () => {
               dataManager.archiveJob(job.id);
-              this.loadJobs(); // 立即刷新页面
+              // 直接重新加载
+              this.loadJobs();
+              // 触发ProfilePage刷新
+              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
             }
           }
         });
@@ -388,7 +442,8 @@ struct DashboardPageEntry {
       .justifyContent(FlexAlign.Center)
       .onClick(() => {
         dataManager.togglePinned(job.id);
-        this.loadJobs(); // 立即刷新页面
+        // 直接重新加载
+        this.loadJobs();
       })
 
       // 编辑按钮
@@ -409,7 +464,7 @@ struct DashboardPageEntry {
       .onClick(() => {
         router.pushUrl({
           url: 'pages/dashboard/AddJobPage',
-          params: { jobId: job.id }
+          params: { jobId: job.id, isEdit: true }
         });
       })
 
@@ -443,7 +498,10 @@ struct DashboardPageEntry {
             fontColor: '#FF3B30',
             action: () => {
               dataManager.deleteJob(job.id);
-              this.loadJobs(); // 立即刷新页面
+              // 直接重新加载
+              this.loadJobs();
+              // 触发ProfilePage刷新
+              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
             }
           }
         });
@@ -456,7 +514,7 @@ struct DashboardPageEntry {
 // 职位卡片组件 - iOS风格
 @Component
 struct JobCardComponent {
-  @Prop job: Job;
+  @ObjectLink job: Job;
   onTap?: () => void;
   @State showActionSheet: boolean = false;
 
@@ -467,10 +525,8 @@ struct JobCardComponent {
         Column() {
           Row({ space: 6 }) {
             if (this.job.isPinned) {
-              Image($r('sys.symbol.pin_fill'))
-                .width(12)
-                .height(12)
-                .fillColor('#FF9500')
+              Text('📌')
+                .fontSize(12)
             }
             Text(this.job.companyName)
               .fontSize(20)
@@ -612,7 +668,7 @@ struct JobCardComponent {
         this.showActionSheet = false;
         router.pushUrl({
           url: 'pages/dashboard/AddJobPage',
-          params: { jobId: this.job.id }
+          params: { jobId: this.job.id, isEdit: true }
         });
       })
 
@@ -650,6 +706,7 @@ struct JobCardComponent {
               dataManager.archiveJob(this.job.id);
               // 通知父组件刷新
               AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
             }
           }
         });
@@ -690,6 +747,7 @@ struct JobCardComponent {
               dataManager.deleteJob(this.job.id);
               // 通知父组件刷新
               AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+              AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
             }
           }
         });
