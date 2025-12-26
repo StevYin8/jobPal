@@ -22,7 +22,7 @@ struct AboutPageEntry {
             .borderRadius(24)
             .justifyContent(FlexAlign.Center)
 
-            Text('JobPal')
+            Text('JobPal 求职记')
               .fontSize(28)
               .fontWeight(FontWeight.Bold)
               .fontColor('#000000')
@@ -38,7 +38,7 @@ struct AboutPageEntry {
 
           // 应用介绍 - iOS风格
           Column() {
-            Text('JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。')
+            Text('JobPal 求职记是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。')
               .fontSize(16)
               .fontColor('#000000')
               .lineHeight(26)
@@ -77,7 +77,7 @@ struct AboutPageEntry {
 
 
           // 版权信息
-          Text('© 2024 JobPal. All rights reserved.')
+          Text('© 2024 JobPal 求职记. All rights reserved.')
             .fontSize(12)
             .fontColor('#CCCCCC')
             .margin({ bottom: 40 })

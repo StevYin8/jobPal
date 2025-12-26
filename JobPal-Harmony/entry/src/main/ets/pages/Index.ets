@@ -3911,7 +3911,7 @@ struct OnboardingOverlay {
   @State isLoadingAI: boolean = false;
 
   private steps: OnboardingStep[] = [
-    { title: '欢迎使用JobPal', subtitle: '你的智能求职助手', icon: '✨' },
+    { title: '欢迎使用JobPal 求职记', subtitle: '你的智能求职助手', icon: '✨' },
     { title: '记录求职进度', subtitle: '轻松管理面试安排', icon: '📋' },
     { title: '智能助手', subtitle: '记录职位、管理简历、记录面试', icon: '🧠' },
     { title: '数据分析', subtitle: '让求职更有方向', icon: '📊' }
@@ -3919,7 +3919,7 @@ struct OnboardingOverlay {
 
   private aiGreetings: string[] = [
     '你好！我是你的求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
-    '欢迎来到 JobPal！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
+    '欢迎来到JobPal 求职记！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
     'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
   ];
 

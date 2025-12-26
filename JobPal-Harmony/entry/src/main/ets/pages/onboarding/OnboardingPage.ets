@@ -13,7 +13,7 @@ struct OnboardingPageEntry {
   private steps: OnboardingStep[] = [
     {
       emoji: '👋',
-      title: '欢迎使用JobPal',
+      title: '欢迎使用 JobPal\u00A0求职记',
       subtitle: '你的智能求职助手',
       description: '帮助你高效管理求职过程，让每一次投递都更有价值'
     },
@@ -47,12 +47,12 @@ struct OnboardingPageEntry {
   // TODO: 单机版暂时注释掉AI相关的问候语，后续版本恢复
   // private aiGreetings: string[] = [
   //   '你好！我是你的AI求职助手 🎯\n\n无论你是应届生还是职场老手，我都会陪伴你走过求职的每一步。从简历优化到面试准备，有任何问题随时问我！',
-  //   '欢迎来到 JobPal！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
+  //   '欢迎来到JobPal 求职记！✨\n\n作为你的AI助手，我可以帮你分析职位匹配度、准备面试问题、优化简历内容。让我们一起找到理想的工作吧！',
   //   'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
   // ];
   private aiGreetings: string[] = [
     '你好！欢迎使用 JobPal 🎯\n\n无论你是应届生还是职场老手，JobPal 都会陪伴你走过求职的每一步。轻松记录投递、管理面试，让求职更高效！',
-    '欢迎来到 JobPal！✨\n\n这里可以帮你记录每一次投递，管理面试安排，分析求职数据。让我们一起找到理想的工作吧！',
+    '欢迎来到JobPal 求职记！✨\n\n这里可以帮你记录每一次投递，管理面试安排，分析求职数据。让我们一起找到理想的工作吧！',
     'Hi！准备好开启求职之旅了吗？🚀\n\n用 JobPal 追踪每一次投递，管理面试日程，分析求职进度。记住，每一次尝试都在让你离目标更近！'
   ];
 
@@ -117,6 +117,9 @@ struct OnboardingPageEntry {
           .fontWeight(FontWeight.Bold)
           .fontColor('#000000')
           .textAlign(TextAlign.Center)
+          .width('100%')
+          .wordBreak(WordBreak.NORMAL)
+          .maxLines(2)
 
         // 副标题
         Text(this.steps[this.currentStep].subtitle)

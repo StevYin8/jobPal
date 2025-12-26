@@ -551,23 +551,57 @@ struct JobDetailPageEntry {
             .alignItems(HorizontalAlign.Start)
 
             // 删除按钮
-            Button('删除职位')
-              .width('100%')
-              .height(50)
-              .fontSize(16)
-              .fontColor('#FF3B30')
-              .backgroundColor('#FFFFFF')
-              .borderRadius(12)
-              .margin({ bottom: 40 })
-              .onClick(() => {
-                this.showDeleteDialog = true;
-              })
+            Column() {
+              Text('删除职位')
+                .fontSize(16)
+                .fontColor('#FF3B30')
+                .fontWeight(FontWeight.Medium)
+                .textAlign(TextAlign.Center)
+            }
+            .width('100%')
+            .height(50)
+            .backgroundColor('#FFFFFF')
+            .borderRadius(12)
+            .margin({ bottom: 40 })
+            .justifyContent(FlexAlign.Center)
+            .border({ width: 1, color: '#FF3B30' })
+            .onClick(() => {
+              AlertDialog.show({
+                title: '确认删除',
+                message: '确定要删除这个职位吗？此操作无法撤销。',
+                autoCancel: true,
+                alignment: DialogAlignment.Center,
+                primaryButton: {
+                  value: '取消',
+                  fontColor: '#666666',
+                  action: () => {
+                    console.info('用户取消删除');
+                  }
+                },
+                secondaryButton: {
+                  value: '删除',
+                  fontColor: '#FF3B30',
+                  action: async () => {
+                    if (this.job) {
+                      console.info('开始删除职位:', this.job.id);
+                      await dataManager.deleteJob(this.job.id);
+                      promptAction.showToast({ message: '职位已删除', duration: 2000 });
+                      
+                      // 触发首页刷新
+                      AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+                      
+                      // 返回首页
+                      router.back();
+                    }
+                  }
+                }
+              });
+            })
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 12 })
         }
         .width('100%')
-        .height('100%')
         .backgroundColor('#F2F2F7')
       } else {
         Column() {
