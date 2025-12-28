@@ -172,7 +172,7 @@ struct SubscriptionPageEntry {
               .fontColor('#007AFF')
               .decoration({ type: TextDecorationType.Underline })
               .onClick(() => {
-                this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
+                this.openUrl('https://stevyin.tech/jobpal/terms');
               })
             
             Text('和')
@@ -184,7 +184,7 @@ struct SubscriptionPageEntry {
               .fontColor('#007AFF')
               .decoration({ type: TextDecorationType.Underline })
               .onClick(() => {
-                this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
+                this.openUrl('https://stevyin.tech/jobpal/privacy');
               })
           }
           .margin({ top: 8, bottom: 40 })
