@@ -3819,9 +3819,9 @@ struct ProfilePage {
       if (page && page.length > 0) {
         router.pushUrl({ url: page });
       } else if (title === '隐私政策') {
-        this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy');
+        this.openUrl('https://stevyin.tech/jobpal/privacy');
       } else if (title === '用户协议') {
-        this.openUrl('https://v0-stev-yin-portfolio.vercel.app/jobpal/terms');
+        this.openUrl('https://stevyin.tech/jobpal/terms');
       }
     })
   }
