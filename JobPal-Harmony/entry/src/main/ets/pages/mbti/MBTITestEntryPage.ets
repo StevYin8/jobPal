@@ -119,28 +119,28 @@ struct MBTITestEntryPageEntry {
       }
       .width('100%')
 
-      // TODO: 下个版本恢复 Pro 会员提示
-      // if (!dataManager.isPro) {
-      //   Row({ space: 8 }) {
-      //     Text('💡')
-      //       .fontSize(14)
-      //     Text('升级Pro版解锁完整测评报告和职业建议')
-      //       .fontSize(13)
-      //       .fontColor(AppColors.TEXT_SECONDARY)
-      //       .layoutWeight(1)
-      //     Text('了解详情 >')
-      //       .fontSize(13)
-      //       .fontColor('#007AFF')
-      //   }
-      //   .width('100%')
-      //   .padding(12)
-      //   .backgroundColor('#F0F8FF')
-      //   .borderRadius(8)
-      //   .margin({ top: 12 })
-      //   .onClick(() => {
-      //     router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
-      //   })
-      // }
+      // Pro 会员提示
+      if (!dataManager.isPro) {
+        Row({ space: 8 }) {
+          Text('💡')
+            .fontSize(14)
+          Text('升级Pro版解锁完整测评报告和职业建议')
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .layoutWeight(1)
+          Text('了解详情 >')
+            .fontSize(13)
+            .fontColor('#007AFF')
+        }
+        .width('100%')
+        .padding(12)
+        .backgroundColor('#F0F8FF')
+        .borderRadius(8)
+        .margin({ top: 12 })
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/profile/SubscriptionPage' });
+        })
+      }
     }
     .width('100%')
     .padding(16)

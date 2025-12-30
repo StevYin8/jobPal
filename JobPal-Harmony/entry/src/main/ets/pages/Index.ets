@@ -175,21 +175,20 @@ struct Index {
           }
           .tabBar(this.TabBuilder('日历', 1, '📅'))
 
-          // TODO: 下个版本恢复 AI 页面
-          // TabContent() {
-          //   AIChatContent({ refreshTrigger: $refreshTrigger })
-          // }
-          // .tabBar(this.TabBuilder('AI', 2, '✨'))
+          TabContent() {
+            AIChatContent({ refreshTrigger: $refreshTrigger })
+          }
+          .tabBar(this.TabBuilder('AI', 2, '✨'))
 
           TabContent() {
             AnalyticsContent({ refreshTrigger: $refreshTrigger })
           }
-          .tabBar(this.TabBuilder('数据', 2, '📊'))
+          .tabBar(this.TabBuilder('数据', 3, '📊'))
 
           TabContent() {
             ProfileContent({ refreshTrigger: $refreshTrigger })
           }
-          .tabBar(this.TabBuilder('我的', 3, '👤'))
+          .tabBar(this.TabBuilder('我的', 4, '👤'))
         }
         .barHeight(49)
         .barMode(BarMode.Fixed)
@@ -198,8 +197,7 @@ struct Index {
           // 切换Tab时触发刷新
           this.refreshTrigger++;
           // 切换到"我的"Tab时，强制刷新统计数据
-          // TODO: AI页面注释后，我的页面索引从4变为3
-          if (index === 3) {
+          if (index === 4) {
             AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
           }
         })
@@ -1922,37 +1920,37 @@ struct AIChatPage {
 
           Blank()
 
-          // TODO: 下个版本恢复 AI 使用次数标签（免费用户显示）
-          // if (!this.isPro) {
-          //   Row({ space: 4 }) {
-          //     if (dataManager.hasReachedAILimit()) {
-          //       Text('⚠️')
-          //         .fontSize(12)
-          //       Text('升级Pro')
-          //         .fontSize(11)
-          //         .fontWeight(FontWeight.Medium)
-          //         .fontColor('#FF9500')
-          //     } else {
-          //       Text('✨')
-          //         .fontSize(12)
-          //       Text(this.remainingCalls.toString())
-          //         .fontSize(11)
-          //         .fontWeight(FontWeight.Medium)
-          //         .fontColor(AppColors.PRIMARY)
-          //     }
-          //   }
-          //   .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-          //   .backgroundColor(dataManager.hasReachedAILimit() ? 'rgba(255, 149, 0, 0.15)' : 'rgba(0, 122, 255, 0.12)')
-          //   .borderRadius(12)
-          //   .margin({ right: 8 })
-          //   .onClick(() => {
-          //     if (dataManager.hasReachedAILimit()) {
-          //       console.info('Index AIChatPage: UsageBadge clicked');
-          //       this.activeSheet = 'upgrade';
-          //       this.showSheet = true;
-          //     }
-          //   })
-          // }
+          // AI 使用次数标签（免费用户显示）
+          if (!this.isPro) {
+            Row({ space: 4 }) {
+              if (dataManager.hasReachedAILimit()) {
+                Text('⚠️')
+                  .fontSize(12)
+                Text('升级Pro')
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor('#FF9500')
+              } else {
+                Text('✨')
+                  .fontSize(12)
+                Text(this.remainingCalls.toString())
+                  .fontSize(11)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(AppColors.PRIMARY)
+              }
+            }
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+            .backgroundColor(dataManager.hasReachedAILimit() ? 'rgba(255, 149, 0, 0.15)' : 'rgba(0, 122, 255, 0.12)')
+            .borderRadius(12)
+            .margin({ right: 8 })
+            .onClick(() => {
+              if (dataManager.hasReachedAILimit()) {
+                console.info('Index AIChatPage: UsageBadge clicked');
+                this.activeSheet = 'upgrade';
+                this.showSheet = true;
+              }
+            })
+          }
 
           // 更多菜单按钮
           Button() {
@@ -3579,28 +3577,27 @@ struct ProfilePage {
                   .fontWeight(FontWeight.Medium)
                   .fontColor(AppColors.TEXT_PRIMARY)
 
-                // TODO: 单机版暂时注释掉版本标签，后续版本恢复
                 // 版本标签
-                // if (this.isPro) {
-                //   Row({ space: 4 }) {
-                //     Text('⭐')
-                //       .fontSize(10)
-                //     Text('Pro')
-                //       .fontSize(12)
-                //       .fontWeight(FontWeight.Medium)
-                //       .fontColor('#FFD700')
-                //   }
-                //   .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                //   .backgroundColor('rgba(255, 215, 0, 0.15)')
-                //   .borderRadius(10)
-                // } else {
-                //   Text('免费版')
-                //     .fontSize(12)
-                //     .fontColor(AppColors.TEXT_SECONDARY)
-                //     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                //     .backgroundColor(AppColors.BACKGROUND_SECONDARY)
-                //     .borderRadius(10)
-                // }
+                if (this.isPro) {
+                  Row({ space: 4 }) {
+                    Text('⭐')
+                      .fontSize(10)
+                    Text('Pro')
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor('#FFD700')
+                  }
+                  .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                  .backgroundColor('rgba(255, 215, 0, 0.15)')
+                  .borderRadius(10)
+                } else {
+                  Text('免费版')
+                    .fontSize(12)
+                    .fontColor(AppColors.TEXT_SECONDARY)
+                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+                    .borderRadius(10)
+                }
               }
 
               // 求职意向摘要
@@ -3692,24 +3689,24 @@ struct ProfilePage {
           .margin({ top: 24 })
           .alignItems(HorizontalAlign.Start)
 
-           // TODO: 下个版本恢复订阅管理 - iOS风格（与iOS版本一致）
-          // Column() {
-          //   Text('订阅管理')
-          //     .fontSize(13)
-          //     .fontColor(AppColors.TEXT_SECONDARY)
-          //     .fontWeight(FontWeight.Medium)
-          //     .padding({ left: 16, bottom: 8 })
-          //     .width('100%')
+          // 订阅管理 - iOS风格（与iOS版本一致）
+          Column() {
+            Text('订阅管理')
+              .fontSize(13)
+              .fontColor(AppColors.TEXT_SECONDARY)
+              .fontWeight(FontWeight.Medium)
+              .padding({ left: 16, bottom: 8 })
+              .width('100%')
 
-          //   Column() {
-          //     this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
-          //   }
-          //   .backgroundColor(AppColors.BACKGROUND_CARD)
-          //   .borderRadius(12)
-          // }
-          // .width('100%')
-          // .margin({ top: 24 })
-          // .alignItems(HorizontalAlign.Start)
+            Column() {
+              this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
+            }
+            .backgroundColor(AppColors.BACKGROUND_CARD)
+            .borderRadius(12)
+          }
+          .width('100%')
+          .margin({ top: 24 })
+          .alignItems(HorizontalAlign.Start)
 
 
           // 设置区域 - iOS风格（与iOS版本一致）
@@ -3722,8 +3719,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              // this.SettingsRow('账号设置', '👤', AppColors.PRIMARY, 'pages/profile/AccountSettingsPage')
-              // Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRow('账号设置', '👤', AppColors.PRIMARY, 'pages/profile/AccountSettingsPage')
+              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('简历管理', '📄', AppColors.PRIMARY, 'pages/profile/ResumeManagementPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
