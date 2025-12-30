@@ -227,11 +227,11 @@ struct DashboardPageEntry {
         })
         .margin({ right: 20, bottom: 20 })
         .onClick(() => {
-          // TODO: 下个版本恢复 Pro 会员限制
-          // if (!dataManager.isPro && dataManager.getJobs().length >= 5) {
-          //   this.showUpgradePrompt = true;
-          //   return;
-          // }
+          // Pro 会员限制
+          if (!dataManager.isPro && dataManager.getJobs().length >= 5) {
+            this.showUpgradePrompt = true;
+            return;
+          }
           router.pushUrl({ url: 'pages/dashboard/AddJobPage' });
         })
       }
