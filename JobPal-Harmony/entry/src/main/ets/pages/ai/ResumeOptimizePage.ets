@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService, OptimizedResume } from '../../services/AIService';
 import { Resume } from '../../models/Resume';
 import { dataManager } from '../../services/DataManager';
@@ -6,6 +7,8 @@ import { dataManager } from '../../services/DataManager';
 @Entry
 @Component
 struct ResumeOptimizePageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State selectedResume: Resume | null = null;
   @State targetJobTitle: string = '';
   @State targetJdText: string = '';
@@ -15,6 +18,10 @@ struct ResumeOptimizePageEntry {
   @State optimizedResult: OptimizedResume | null = null;
   @State showResult: boolean = false;
   @State resumes: Resume[] = [];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.resumes = dataManager.getResumes();
@@ -32,7 +39,7 @@ struct ResumeOptimizePageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('简历优化')
     .titleMode(NavigationTitleMode.Mini)
@@ -47,14 +54,14 @@ struct ResumeOptimizePageEntry {
         Column() {
           Text('选择简历')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           if (this.resumes.length === 0) {
             Column() {
               Text('暂无简历，请先上传简历')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
 
               Button('去上传')
                 .height(36)
@@ -76,11 +83,11 @@ struct ResumeOptimizePageEntry {
                   Text(resume.name)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Text(`${resume.fileType} · ${resume.fileSize}`)
                     .fontSize(12)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                     .margin({ top: 2 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -111,7 +118,7 @@ struct ResumeOptimizePageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ bottom: 16 })
         .alignItems(HorizontalAlign.Start)
@@ -120,14 +127,14 @@ struct ResumeOptimizePageEntry {
         Column() {
           Text('目标职位（可选）')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           TextInput({ placeholder: '例如：高级前端工程师', text: this.targetJobTitle })
             .width('100%')
             .height(44)
             .fontSize(14)
-            .backgroundColor('#F5F5F5')
+            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
             .borderRadius(8)
             .onChange((value: string) => {
               this.targetJobTitle = value;
@@ -135,7 +142,7 @@ struct ResumeOptimizePageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ bottom: 16 })
         .alignItems(HorizontalAlign.Start)
@@ -144,14 +151,14 @@ struct ResumeOptimizePageEntry {
         Column() {
           Text('目标职位描述（可选）')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           TextArea({ placeholder: '粘贴目标职位的JD，AI会针对性优化...', text: this.targetJdText })
             .width('100%')
             .height(150)
             .fontSize(14)
-            .backgroundColor('#F5F5F5')
+            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
             .borderRadius(8)
             .onChange((value: string) => {
               this.targetJdText = value;
@@ -159,7 +166,7 @@ struct ResumeOptimizePageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ bottom: 16 })
         .alignItems(HorizontalAlign.Start)
@@ -168,13 +175,13 @@ struct ResumeOptimizePageEntry {
         Column() {
           Text('优化选项')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           Row() {
             Text('语言：')
               .fontSize(14)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
 
             Radio({ value: 'zh', group: 'language' })
               .checked(this.language === 'zh')
@@ -200,7 +207,7 @@ struct ResumeOptimizePageEntry {
           Row() {
             Text('风格：')
               .fontSize(14)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
 
             Radio({ value: 'professional', group: 'tone' })
               .checked(this.tone === 'professional')
@@ -224,7 +231,7 @@ struct ResumeOptimizePageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .alignItems(HorizontalAlign.Start)
 
@@ -265,18 +272,18 @@ struct ResumeOptimizePageEntry {
                 Text('优化总结')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
               Text(this.optimizedResult.summary)
                 .fontSize(14)
-                .fontColor('#333333')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .lineHeight(22)
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -291,7 +298,7 @@ struct ResumeOptimizePageEntry {
                 Text('优化后的项目经验')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
@@ -300,12 +307,12 @@ struct ResumeOptimizePageEntry {
                   Text(project.title)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .margin({ bottom: 8 })
 
                   Text(project.content)
                     .fontSize(14)
-                    .fontColor('#666666')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .lineHeight(22)
                 }
                 .width('100%')
@@ -318,7 +325,7 @@ struct ResumeOptimizePageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -333,7 +340,7 @@ struct ResumeOptimizePageEntry {
                 Text('优化后的技能')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
@@ -351,7 +358,7 @@ struct ResumeOptimizePageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -366,19 +373,19 @@ struct ResumeOptimizePageEntry {
                 Text('完整优化结果')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
               Text(this.optimizedResult.rawMarkdown)
                 .fontSize(13)
-                .fontColor('#333333')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .lineHeight(20)
                 .fontFamily('monospace')
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 24 })
             .alignItems(HorizontalAlign.Start)

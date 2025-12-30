@@ -40,20 +40,6 @@
       {
         "name": "ohos.permission.GET_NETWORK_INFO"
       }
-    ],
-    "metadata": [
-      {
-        "name": "client_id",
-        "value": "6917591987849697473"
-      },
-      {
-        "name": "app_id",
-        "value": "6917591987849697473"
-      },
-      {
-        "name": "cp_id",
-        "value": "10086000910842499"
-      }
     ]
   }
 }

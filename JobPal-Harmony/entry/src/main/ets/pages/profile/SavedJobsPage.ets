@@ -1,12 +1,19 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Job, JobStatus, JobStatusUtil } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct SavedJobsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State savedJobs: Job[] = [];
   @State isLoading: boolean = true;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadSavedJobs();
@@ -43,12 +50,12 @@ struct SavedJobsPageEntry {
           Text('暂无收藏职位')
             .fontSize(18)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#333333')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .margin({ bottom: 8 })
 
           Text('在职位详情页点击收藏按钮，收藏感兴趣的职位')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .textAlign(TextAlign.Center)
             .padding({ left: 40, right: 40 })
         }
@@ -67,7 +74,7 @@ struct SavedJobsPageEntry {
         .width('100%')
         .height('100%')
         .padding({ left: 16, right: 16, top: 12 })
-        .backgroundColor('#F7F7F7')
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       }
     }
     .title('收藏职位')
@@ -96,13 +103,13 @@ struct SavedJobsPageEntry {
         Text(job.position)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
         Text(job.companyName)
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -143,7 +150,7 @@ struct SavedJobsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .margin({ bottom: 12 })
     .onClick(() => {

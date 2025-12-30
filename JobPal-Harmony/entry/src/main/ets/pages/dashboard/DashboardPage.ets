@@ -1,10 +1,13 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Job, JobStatus, JobStatusUtil } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct DashboardPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @StorageLink('dashboardRefreshTrigger') @Watch('onDashboardRefresh') dashboardRefreshTrigger: number = 0;
   @State jobs: Job[] = [];
@@ -16,6 +19,10 @@ struct DashboardPageEntry {
   @State isLoadingJobs: boolean = false;
   @State showActionSheet: boolean = false;
   @State selectedJob: Job | null = null;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadJobs();
@@ -135,7 +142,7 @@ struct DashboardPageEntry {
           }
           .width('100%')
           .height(36)
-          .backgroundColor('#E5E5EA')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(10)
           .margin({ left: 16, right: 16, top: 8, bottom: 12 })
 
@@ -164,7 +171,7 @@ struct DashboardPageEntry {
             Column()
               .width('100%')
               .layoutWeight(1)
-              .backgroundColor('#F2F2F7')
+              .backgroundColor(AppColors.BACKGROUND_SECONDARY)
           } else if (this.jobs.length === 0) {
             this.EmptyState()
           } else {
@@ -191,7 +198,7 @@ struct DashboardPageEntry {
               .width('100%')
               .layoutWeight(1)
               .padding({ left: 16, right: 16, bottom: 100 })
-              .backgroundColor('#F2F2F7')
+              .backgroundColor(AppColors.BACKGROUND_SECONDARY)
             }
             .onRefreshing(() => {
               this.loadJobs();
@@ -230,7 +237,8 @@ struct DashboardPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F2F2F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+      .id(`dashboard-stack-${this.themeVersion}`) // 添加ID以强制响应主题变化
     }
     .title('JobPal求职记')
     .titleMode(NavigationTitleMode.Full)
@@ -260,7 +268,7 @@ struct DashboardPageEntry {
         Text(`${this.selectedJob.companyName} - ${this.selectedJob.position}`)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .margin({ top: 20, bottom: 20 })
 
         Row() {
@@ -385,7 +393,7 @@ struct DashboardPageEntry {
         })
       }
       .width('100%')
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius({ topLeft: 16, topRight: 16 })
     }
   }
@@ -400,7 +408,7 @@ struct DashboardPageEntry {
 
       Text('您正在查看示例数据')
         .fontSize(14)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
 
       Blank()
 
@@ -431,12 +439,12 @@ struct DashboardPageEntry {
       Text('暂无职位记录')
         .fontSize(20)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 16 })
 
       Text('开始记录你的求职进度\n让求职更有条理')
         .fontSize(16)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .textAlign(TextAlign.Center)
         .lineHeight(24)
         .margin({ top: 8 })
@@ -494,14 +502,14 @@ struct JobCardComponent {
             Text(this.job.companyName)
               .fontSize(20)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
 
           Text(this.job.position)
             .fontSize(16)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 4 })
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -551,7 +559,7 @@ struct JobCardComponent {
         ForEach(['意愿', '申请', '面试', '录用'], (label: string, index: number) => {
           Text(label)
             .fontSize(11)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .width(50)
             .textAlign(index === 0 ? TextAlign.Start : (index === 3 ? TextAlign.End : TextAlign.Center))
         })
@@ -562,7 +570,7 @@ struct JobCardComponent {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .shadow({
       radius: 5,

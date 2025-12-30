@@ -1,12 +1,19 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { MBTIResult, MBTITypeData, MBTIType } from '../../models/MBTIModel';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct MBTITestEntryPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State testHistory: MBTIResult[] = [];
   @State swipedItemId: string = '';
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadHistory();
@@ -52,7 +59,7 @@ struct MBTITestEntryPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('16型人格测评')
     .titleMode(NavigationTitleMode.Mini)
@@ -77,12 +84,12 @@ struct MBTITestEntryPageEntry {
       Text('16型人格职业测试')
         .fontSize(26)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 12 })
 
       Text('探索自我，解锁职业潜力')
         .fontSize(15)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 8 })
     }
     .width('100%')
@@ -101,7 +108,7 @@ struct MBTITestEntryPageEntry {
       Text('核心权益')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width('100%')
         .margin({ bottom: 12 })
 
@@ -119,7 +126,7 @@ struct MBTITestEntryPageEntry {
       //       .fontSize(14)
       //     Text('升级Pro版解锁完整测评报告和职业建议')
       //       .fontSize(13)
-      //       .fontColor('#666666')
+      //       .fontColor(AppColors.TEXT_SECONDARY)
       //       .layoutWeight(1)
       //     Text('了解详情 >')
       //       .fontSize(13)
@@ -137,7 +144,7 @@ struct MBTITestEntryPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .margin({ bottom: 20 })
   }
@@ -150,7 +157,7 @@ struct MBTITestEntryPageEntry {
         .margin({ bottom: 8 })
       Text(title)
         .fontSize(13)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
@@ -187,14 +194,14 @@ struct MBTITestEntryPageEntry {
             .fontSize(13)
           Text('约8分钟')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
         Row({ space: 4 }) {
           Text('≡')
             .fontSize(13)
           Text('48道题')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
       }
       .margin({ top: 12 })
@@ -209,7 +216,7 @@ struct MBTITestEntryPageEntry {
       Text('测评记录')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width('100%')
         .margin({ bottom: 12 })
 
@@ -256,11 +263,11 @@ struct MBTITestEntryPageEntry {
           Text(MBTITypeData[result.type]?.name || result.type)
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#333333')
+            .fontColor(AppColors.TEXT_PRIMARY)
 
           Text(this.formatDate(result.testDate))
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 2 })
         }
         .alignItems(HorizontalAlign.Start)
@@ -269,12 +276,12 @@ struct MBTITestEntryPageEntry {
 
         Text('>')
           .fontSize(16)
-          .fontColor('#CCCCCC')
+          .fontColor(AppColors.TEXT_TERTIARY)
       }
       .width('100%')
       .height(64)
       .padding(12)
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius(10)
       .translate({ x: this.swipedItemId === result.id ? -70 : 0 })
       .animation({ duration: 200, curve: Curve.EaseOut })

@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { dataManager } from '../../services/DataManager';
 import { common } from '@kit.AbilityKit';
+import { AppColors } from '../../constants/Colors';
 
 @Entry
 @Component
@@ -22,6 +23,7 @@ struct ProfilePageEntry {
   @State aiUsageCount: number = 0;
   @State aiUsageLimit: number = 10;
   @State jobIntentionSummary: string = '';
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
 
   async aboutToAppear(): Promise<void> {
     this.loadData();
@@ -34,6 +36,11 @@ struct ProfilePageEntry {
   }
 
   onRefreshTriggerChange(): void {
+    this.loadData();
+  }
+  
+  onThemeChange(): void {
+    // 主题变化时强制刷新UI - 通过更新状态触发重新渲染
     this.loadData();
   }
 
@@ -101,24 +108,17 @@ struct ProfilePageEntry {
 
           // 求职工具 - 与iOS保持一致
           this.MenuSectionText('求职工具', [
-            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' }
+            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' },
+            { title: '求职意向设置', iconText: '🎯', page: 'pages/profile/JobIntentionPage', subtitle: '设定你的求职目标' },
+            { title: '职位归档记录', iconText: '📦', page: 'pages/profile/JobArchivePage', subtitle: '查看历史求职记录' }
           ])
 
           // 设置 - 与iOS保持一致的分组
           // TODO: 单机版暂时注释掉账号设置，后续版本恢复
-          // this.MenuSectionText('设置', [
-          //   { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
-          //   { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
-          //   { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
-          //   { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
-          //   { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
-          //   { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
-          //   { title: '帮助与反馈', iconText: '❓', page: 'pages/profile/HelpFeedbackPage' }
-          // ])
           this.MenuSectionText('设置', [
             // { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
             { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
-            { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage' },
+            { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage', subtitle: 'iOS与鸿蒙数据互通' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
             { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
             { title: '通知设置', iconText: '🔔', page: 'pages/profile/NotificationSettingsPage' },
@@ -139,15 +139,16 @@ struct ProfilePageEntry {
           // 版本信息
           Text('版本 1.0.0')
             .fontSize(12)
-            .fontColor('#CCCCCC')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 24, bottom: 40 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 12 })
+        .id(`profile-content-${this.themeVersion}`) // 添加ID以强制响应主题变化
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('我的')
     .titleMode(NavigationTitleMode.Full)
@@ -184,7 +185,7 @@ struct ProfilePageEntry {
             Text(this.userName)
               .fontSize(20)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
 
             // 版本标签 - iOS风格
             this.UserVersionTag()
@@ -213,8 +214,8 @@ struct ProfilePageEntry {
         Button('编辑')
           .height(28)
           .fontSize(14)
-          .fontColor('#8E8E93')
-          .backgroundColor('#F5F5F5')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(14)
           .padding({ left: 12, right: 12 })
           .onClick(() => {
@@ -256,7 +257,7 @@ struct ProfilePageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .margin({ bottom: 16 })
   }
@@ -279,9 +280,9 @@ struct ProfilePageEntry {
     } else {
       Text('免费版')
         .fontSize(12)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(10)
     }
   }
@@ -294,7 +295,7 @@ struct ProfilePageEntry {
         Text('求职记录')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Blank()
 
@@ -314,14 +315,14 @@ struct ProfilePageEntry {
         Divider()
           .vertical(true)
           .height(30)
-          .color('#E5E5E5')
+          .color(AppColors.SEPARATOR)
 
         this.ArchiveStatItem(this.offerCount.toString(), '已录用')
 
         Divider()
           .vertical(true)
           .height(30)
-          .color('#E5E5E5')
+          .color(AppColors.SEPARATOR)
 
         this.ArchiveStatItem(this.rejectedCount.toString(), '已中止')
       }
@@ -330,7 +331,7 @@ struct ProfilePageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 16 })
   }
@@ -341,11 +342,11 @@ struct ProfilePageEntry {
       Text(value)
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
 
       Text(label)
         .fontSize(12)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 4 })
     }
   }
@@ -358,20 +359,20 @@ struct ProfilePageEntry {
       Divider()
         .vertical(true)
         .height(30)
-        .color('#E5E5E5')
+        .color(AppColors.SEPARATOR)
 
       this.StatItem('简历', this.resumeCount.toString())
 
       Divider()
         .vertical(true)
         .height(30)
-        .color('#E5E5E5')
+        .color(AppColors.SEPARATOR)
 
       this.StatItem('面试', dataManager.getAllInterviews().length.toString())
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 16 })
     .justifyContent(FlexAlign.SpaceAround)
@@ -387,7 +388,7 @@ struct ProfilePageEntry {
 
       Text(label)
         .fontSize(12)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 4 })
     }
   }
@@ -397,7 +398,7 @@ struct ProfilePageEntry {
     Column() {
       Text(title)
         .fontSize(13)
-        .fontColor('#999999')
+        .fontColor(AppColors.TEXT_TERTIARY)
         .margin({ bottom: 8, left: 4 })
 
       Column() {
@@ -418,12 +419,12 @@ struct ProfilePageEntry {
             Column() {
               Text(item.title)
                 .fontSize(16)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               if (item.subtitle) {
                 Text(item.subtitle)
                   .fontSize(13)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                   .margin({ top: 2 })
               }
             }
@@ -438,7 +439,7 @@ struct ProfilePageEntry {
           .width('100%')
           .height(item.subtitle ? 60 : 52)
           .padding({ left: 16, right: 16 })
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .hitTestBehavior(HitTestMode.Block)
           .onClick(() => {
             if (item.url && item.url.length > 0) {
@@ -451,13 +452,13 @@ struct ProfilePageEntry {
 
           if (index < items.length - 1) {
             Divider()
-              .color('#F0F0F0')
+              .color(AppColors.SEPARATOR)
               .margin({ left: 60 })
           }
         })
       }
       .width('100%')
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius(12)
     }
     .width('100%')
@@ -469,6 +470,8 @@ struct ProfilePageEntry {
   getIconBgColor(iconText: string): string {
     switch (iconText) {
       case '🧩': return '#FFF0E6'; // MBTI - 橙色系
+      case '🎯': return '#E8F5E9'; // 求职意向 - 绿色系
+      case '📦': return '#F3E5F5'; // 归档 - 紫色系
       case '⭐': return '#FFF8DC'; // 收藏 - 金色系
       case '👤': return '#E1F0FF'; // 账户 - 蓝色系
       case '📄': return '#E1F0FF'; // 简历 - 蓝色系
@@ -515,21 +518,21 @@ struct ProfilePageEntry {
       Text('编辑个人信息')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       // 名称输入
       Column() {
         Text('名称')
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ bottom: 8 })
 
         TextInput({ placeholder: '请输入名称', text: this.editingName })
           .width('100%')
           .height(44)
           .fontSize(16)
-          .backgroundColor('#F5F5F5')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(8)
           .padding({ left: 12, right: 12 })
           .onChange((value: string) => {
@@ -544,14 +547,14 @@ struct ProfilePageEntry {
       Column() {
         Text('职位头衔')
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ bottom: 8 })
 
         TextInput({ placeholder: '如：产品经理、前端工程师', text: this.editingTitle })
           .width('100%')
           .height(44)
           .fontSize(16)
-          .backgroundColor('#F5F5F5')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(8)
           .padding({ left: 12, right: 12 })
           .onChange((value: string) => {
@@ -568,8 +571,8 @@ struct ProfilePageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showNameEditor = false;

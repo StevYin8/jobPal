@@ -1,12 +1,19 @@
 import { router } from '@kit.ArkUI';
 import { themeManager, ThemeMode } from '../../services/ThemeManager';
+import { AppColors } from '../../constants/Colors';
 
 @Entry
 @Component
 struct AppearanceSettingsPageEntry {
   @State currentTheme: ThemeMode = ThemeMode.SYSTEM;
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
 
   aboutToAppear(): void {
+    this.currentTheme = themeManager.themeMode;
+  }
+  
+  onThemeChange(): void {
+    // 主题变化时强制刷新
     this.currentTheme = themeManager.themeMode;
   }
 
@@ -18,19 +25,19 @@ struct AppearanceSettingsPageEntry {
           Column() {
             Text('外观模式')
               .fontSize(13)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
               .margin({ bottom: 8, left: 4 })
               .width('100%')
 
             Column() {
               this.ThemeOption('跟随系统', ThemeMode.SYSTEM, '⚙️', '自动跟随系统深浅色设置')
-              Divider().color('#F0F0F0').margin({ left: 56 })
+              Divider().color(AppColors.SEPARATOR).margin({ left: 56 })
               this.ThemeOption('浅色模式', ThemeMode.LIGHT, '☀️', '始终使用浅色外观')
-              Divider().color('#F0F0F0').margin({ left: 56 })
+              Divider().color(AppColors.SEPARATOR).margin({ left: 56 })
               this.ThemeOption('深色模式', ThemeMode.DARK, '🌙', '始终使用深色外观')
             }
             .width('100%')
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
@@ -39,7 +46,7 @@ struct AppearanceSettingsPageEntry {
           // 说明文字
           Text('选择外观模式后，应用界面将相应调整。选择"跟随系统"时，应用将自动适应您设备的深浅色设置。')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .lineHeight(20)
             .margin({ top: 16, left: 4, right: 4 })
 
@@ -47,7 +54,7 @@ struct AppearanceSettingsPageEntry {
           Column() {
             Text('预览')
               .fontSize(13)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
               .margin({ bottom: 8, left: 4 })
               .width('100%')
 
@@ -58,21 +65,21 @@ struct AppearanceSettingsPageEntry {
                   Row()
                     .width('100%')
                     .height(20)
-                    .backgroundColor('#F2F2F7')
+                    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
                     .borderRadius({ topLeft: 8, topRight: 8 })
 
                   Column() {
                     Row()
                       .width('80%')
                       .height(8)
-                      .backgroundColor('#E5E5EA')
+                      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
                       .borderRadius(4)
                       .margin({ top: 8 })
 
                     Row()
                       .width('60%')
                       .height(6)
-                      .backgroundColor('#E5E5EA')
+                      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
                       .borderRadius(3)
                       .margin({ top: 6 })
                   }
@@ -81,13 +88,13 @@ struct AppearanceSettingsPageEntry {
                   .alignItems(HorizontalAlign.Start)
                 }
                 .width('100%')
-                .backgroundColor('#FFFFFF')
+                .backgroundColor(AppColors.BACKGROUND_CARD)
                 .borderRadius(8)
                 .border({ width: 2, color: this.currentTheme === ThemeMode.LIGHT ? '#007AFF' : '#E5E5EA' })
 
                 Text('浅色')
                   .fontSize(12)
-                  .fontColor(this.currentTheme === ThemeMode.LIGHT ? '#007AFF' : '#999999')
+                  .fontColor(this.currentTheme === ThemeMode.LIGHT ? '#007AFF' : AppColors.TEXT_TERTIARY)
                   .margin({ top: 8 })
               }
               .layoutWeight(1)
@@ -130,7 +137,7 @@ struct AppearanceSettingsPageEntry {
 
                 Text('深色')
                   .fontSize(12)
-                  .fontColor(this.currentTheme === ThemeMode.DARK ? '#007AFF' : '#999999')
+                  .fontColor(this.currentTheme === ThemeMode.DARK ? '#007AFF' : AppColors.TEXT_TERTIARY)
                   .margin({ top: 8 })
               }
               .layoutWeight(1)
@@ -140,7 +147,7 @@ struct AppearanceSettingsPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
@@ -152,7 +159,8 @@ struct AppearanceSettingsPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+      .id(`appearance-content-${this.themeVersion}`) // 添加ID以强制响应主题变化
     }
     .title('外观设置')
     .titleMode(NavigationTitleMode.Mini)
@@ -170,18 +178,18 @@ struct AppearanceSettingsPageEntry {
       .width(32)
       .height(32)
       .justifyContent(FlexAlign.Center)
-      .backgroundColor('#F0F0F0')
+      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
       .borderRadius(8)
 
       // 文字
       Column() {
         Text(title)
           .fontSize(16)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(description)
           .fontSize(12)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)

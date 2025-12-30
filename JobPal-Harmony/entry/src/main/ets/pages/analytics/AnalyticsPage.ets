@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Job, JobStatus, JobStatusUtil, Interview, InterviewStatus, InterviewResult } from '../../models/Job';
 import { dataManager, JobStats } from '../../services/DataManager';
 import { promptAction } from '@kit.ArkUI';
@@ -13,6 +14,8 @@ interface FunnelStageData {
 @Entry
 @Component
 struct AnalyticsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State stats: JobStats | null = null;
   @State jobs: Job[] = [];
@@ -20,6 +23,10 @@ struct AnalyticsPageEntry {
   @State trendTab: number = 0; // 0: 申请, 1: 面试
   @State showInterviewStats: boolean = false;
   @State showScoreInfo: boolean = false; // 显示评分规则说明
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadData();
@@ -203,7 +210,7 @@ struct AnalyticsPageEntry {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F7F7F7')
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       } else {
         // 空状态视图
         this.EmptyStateView()
@@ -235,12 +242,12 @@ struct AnalyticsPageEntry {
       Text('暂无求职数据')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 24 })
 
       Text('添加您的第一个求职记录，开始追踪求职进展')
         .fontSize(14)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .textAlign(TextAlign.Center)
         .margin({ top: 8 })
         .padding({ left: 40, right: 40 })
@@ -280,7 +287,7 @@ struct AnalyticsPageEntry {
       }
       .width(200)
       .height(48)
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius(12)
       .borderWidth(1)
       .borderColor('#007AFF')
@@ -295,7 +302,8 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F7F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+    .id(`analytics-content-${this.themeVersion}`) // 添加ID以强制响应主题变化
   }
 
   // 模块1：求职活跃度评分卡片
@@ -329,7 +337,7 @@ struct AnalyticsPageEntry {
 
           Text('分')
             .fontSize(10)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
       }
       .width(80)
@@ -344,7 +352,7 @@ struct AnalyticsPageEntry {
           Text('求职活跃度')
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
 
           // 评分规则按钮
           Row() {
@@ -363,7 +371,7 @@ struct AnalyticsPageEntry {
 
         Text(this.getScoreDescription())
           .fontSize(13)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 6 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -372,7 +380,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .bindSheet($$this.showScoreInfo, this.ScoreInfoSheet(), {
@@ -393,7 +401,7 @@ struct AnalyticsPageEntry {
         Text('过去7天')
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 12 })
@@ -408,11 +416,11 @@ struct AnalyticsPageEntry {
             Text(this.getWeeklyApplied().toString())
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
           }
           Text('投递')
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 4 })
         }
         .layoutWeight(1)
@@ -425,11 +433,11 @@ struct AnalyticsPageEntry {
             Text(this.getWeeklyInterviews().toString())
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
           }
           Text('收到面试')
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 4 })
         }
         .layoutWeight(1)
@@ -442,11 +450,11 @@ struct AnalyticsPageEntry {
             Text(this.getWeeklyCompletedInterviews().toString())
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
           }
           Text('完成面试')
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 4 })
         }
         .layoutWeight(1)
@@ -455,7 +463,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
   }
@@ -480,11 +488,11 @@ struct AnalyticsPageEntry {
         Text('面试统计')
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text('查看你在不同公司、岗位和轮次的面试表现')
           .fontSize(13)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -494,11 +502,11 @@ struct AnalyticsPageEntry {
       // 箭头
       Text('>')
         .fontSize(16)
-        .fontColor('#CCCCCC')
+        .fontColor(AppColors.TEXT_TERTIARY)
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .onClick(() => {
@@ -523,7 +531,7 @@ struct AnalyticsPageEntry {
         Text('求职漏斗')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -540,7 +548,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Center)
@@ -703,7 +711,7 @@ struct AnalyticsPageEntry {
       Text('↓')
         .fontSize(12)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#CCCCCC')
+        .fontColor(AppColors.TEXT_TERTIARY)
 
       Row({ space: 4 }) {
         if (rate >= 60) {
@@ -758,7 +766,7 @@ struct AnalyticsPageEntry {
           Text('趋势图')
             .fontSize(18)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
         }
 
         Blank()
@@ -783,7 +791,7 @@ struct AnalyticsPageEntry {
             .borderRadius(6)
             .onClick(() => { this.trendTab = 1; })
         }
-        .backgroundColor('#F0F0F0')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(8)
       }
       .width('100%')
@@ -802,7 +810,7 @@ struct AnalyticsPageEntry {
             
             Text(day)
               .fontSize(10)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
               .margin({ top: 8 })
           }
           .layoutWeight(1)
@@ -819,7 +827,7 @@ struct AnalyticsPageEntry {
         Column() {
           Text('本周总计')
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
           Text((this.trendTab === 0 ? this.getWeeklyApplied() : this.getWeeklyInterviews()).toString())
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
@@ -830,11 +838,11 @@ struct AnalyticsPageEntry {
         Column() {
           Text('日均')
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
           Text(((this.trendTab === 0 ? this.getWeeklyApplied() : this.getWeeklyInterviews()) / 7).toFixed(1))
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
         }
         .alignItems(HorizontalAlign.Start)
       }
@@ -843,7 +851,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -920,7 +928,7 @@ struct AnalyticsPageEntry {
         Text('求职洞察')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .layoutWeight(1)
 
         // 查看更多按钮
@@ -945,7 +953,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -978,11 +986,11 @@ struct AnalyticsPageEntry {
         Text(title)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(desc)
           .fontSize(13)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -1034,7 +1042,7 @@ struct AnalyticsPageEntry {
         Text('下一步行动')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -1053,13 +1061,13 @@ struct AnalyticsPageEntry {
 
         Text('新增投递')
           .fontSize(15)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .margin({ left: 12 })
           .layoutWeight(1)
 
         Text('>')
           .fontSize(16)
-          .fontColor('#CCCCCC')
+          .fontColor(AppColors.TEXT_TERTIARY)
       }
       .width('100%')
       .padding(12)
@@ -1069,7 +1077,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .alignItems(HorizontalAlign.Start)
   }
@@ -1095,7 +1103,7 @@ struct AnalyticsPageEntry {
         Text('评分规则')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
 
@@ -1115,7 +1123,7 @@ struct AnalyticsPageEntry {
           // 标题说明
           Text('求职活跃度评分基于您过去 30 天的求职行为计算，满分 100 分。')
             .fontSize(15)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .lineHeight(22)
             .margin({ bottom: 20 })
 
@@ -1128,7 +1136,7 @@ struct AnalyticsPageEntry {
               Text('加分项')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -1154,7 +1162,7 @@ struct AnalyticsPageEntry {
               Text('减分项')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -1175,7 +1183,7 @@ struct AnalyticsPageEntry {
               Text('评分等级')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -1197,7 +1205,7 @@ struct AnalyticsPageEntry {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F7F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   @Builder
@@ -1205,7 +1213,7 @@ struct AnalyticsPageEntry {
     Row() {
       Text(action)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
 
       Text(points)
@@ -1228,7 +1236,7 @@ struct AnalyticsPageEntry {
 
       Text(desc)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
     }
     .width('100%')

@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService, ParsedJobInfo } from '../../services/AIService';
 import { image } from '@kit.ImageKit';
 import { picker } from '@kit.CoreFileKit';
@@ -22,6 +23,8 @@ enum InputMode {
 @Entry
 @Component
 struct AIParseForAddJobPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State inputMode: InputMode = InputMode.TEXT;
   @State jdText: string = '';
   @State isProcessing: boolean = false;
@@ -56,6 +59,10 @@ struct AIParseForAddJobPageEntry {
       return '智能解析并填充';
     }
   }
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -126,7 +133,7 @@ struct AIParseForAddJobPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#E5E5EA')
+      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
     }
     .title('AI 智能解析')
     .titleMode(NavigationTitleMode.Mini)
@@ -145,7 +152,7 @@ struct AIParseForAddJobPageEntry {
       // 提示文字
       Text('粘贴职位描述或链接，AI 将自动提取信息')
         .fontSize(14)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .width('100%')
         .textAlign(TextAlign.Start)
         .padding({ left: 16, right: 16 })
@@ -196,11 +203,11 @@ struct AIParseForAddJobPageEntry {
       Row() {
         Text('上传职位截图，AI 自动识别并提取信息')
           .fontSize(14)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
         Blank()
         Text(`${this.selectedImages.length}/${this.maxImageCount}`)
           .fontSize(13)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
       }
       .width('100%')
       .padding({ left: 16, right: 16 })
@@ -228,13 +235,13 @@ struct AIParseForAddJobPageEntry {
       if (this.selectedImages.length === 0) {
         Text(`支持从招聘软件截图，最多可上传 ${this.maxImageCount} 张`)
           .fontSize(13)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .padding({ left: 16, right: 16 })
           .width('100%')
       } else {
         Text('点击图片右上角 × 可删除')
           .fontSize(13)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .padding({ left: 16, right: 16 })
           .width('100%')
       }
@@ -301,7 +308,7 @@ struct AIParseForAddJobPageEntry {
         .fillColor('#8E8E93')
       Text('添加')
         .fontSize(14)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
     }
     .width(140)
     .height(180)
@@ -354,11 +361,11 @@ struct AIParseForAddJobPageEntry {
       Text('解析失败')
         .fontSize(20)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
 
       Text(this.errorMessage)
         .fontSize(15)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .textAlign(TextAlign.Center)
         .padding({ left: 24, right: 24 })
         .maxLines(3)

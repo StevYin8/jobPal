@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Interview, InterviewType, InterviewTypeUtil, InterviewStatus, Job } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 import { promptAction } from '@kit.ArkUI';
@@ -31,6 +32,8 @@ enum InterviewForm {
 @Entry
 @Component
 struct AddInterviewPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State jobId: string = '';
   @State companyName: string = '';
   @State jobPosition: string = '';
@@ -53,6 +56,10 @@ struct AddInterviewPageEntry {
   @State jobs: Job[] = [];
   @State showSheet: boolean = false;
   @State activeSheet: string = ''; // 'date', 'startTime', 'endTime', 'job'
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.jobs = dataManager.getJobs().filter(j => !j.isArchived);
@@ -149,14 +156,14 @@ struct AddInterviewPageEntry {
             //   .width(50).height(50).backgroundColor('#007AFF20').borderRadius(25).justifyContent(FlexAlign.Center)
 
             //   Column() {
-            //     Text('AI 智能解析').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#000000')
-            //     Text('粘贴面试通知，自动填充信息').fontSize(13).fontColor('#666666').margin({ top: 4 })
+            //     Text('AI 智能解析').fontSize(16).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY)
+            //     Text('粘贴面试通知，自动填充信息').fontSize(13).fontColor(AppColors.TEXT_SECONDARY).margin({ top: 4 })
             //   }
             //   .alignItems(HorizontalAlign.Start).margin({ left: 16 }).layoutWeight(1)
 
-            //   Text('>').fontSize(18).fontColor('#CCCCCC')
+            //   Text('>').fontSize(18).fontColor(AppColors.TEXT_TERTIARY)
             // }
-            // .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 16 })
+            // .width('100%').padding(16).backgroundColor(AppColors.BACKGROUND_CARD).borderRadius(12).margin({ bottom: 16 })
             // .onClick(() => {
             //   router.pushUrl({
             //     url: 'pages/ai/AIParseForAddInterviewPage',
@@ -169,14 +176,14 @@ struct AddInterviewPageEntry {
           Row() {
             if (this.jobId && this.companyName) {
               Column() {
-                Text(this.companyName).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#000000')
-                Text(this.jobPosition).fontSize(13).fontColor('#666666').margin({ top: 2 })
+                Text(this.companyName).fontSize(16).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY)
+                Text(this.jobPosition).fontSize(13).fontColor(AppColors.TEXT_SECONDARY).margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start).layoutWeight(1)
               Text('更换').fontSize(14).fontColor('#007AFF')
             } else {
-              Text('请选择关联的职位').fontSize(15).fontColor('#999999').layoutWeight(1)
-              Text('>').fontSize(14).fontColor('#CCCCCC')
+              Text('请选择关联的职位').fontSize(15).fontColor(AppColors.TEXT_TERTIARY).layoutWeight(1)
+              Text('>').fontSize(14).fontColor(AppColors.TEXT_TERTIARY)
             }
           }
           .width('100%').padding(16).backgroundColor(this.jobId ? '#F0F8FF' : '#FFFFFF').borderRadius(12).margin({ bottom: 16 })
@@ -195,45 +202,45 @@ struct AddInterviewPageEntry {
               })
             }.width('100%')
           }
-          .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 12 }).alignItems(HorizontalAlign.Start)
+          .width('100%').padding(16).backgroundColor(AppColors.BACKGROUND_CARD).borderRadius(12).margin({ bottom: 12 }).alignItems(HorizontalAlign.Start)
 
           this.SectionHeader('面试时间')
           Column() {
             Row() {
-              Text('日期').fontSize(14).fontColor('#666666').width(60)
-              Text(this.formatDate(this.interviewDate)).fontSize(15).fontColor('#000000').layoutWeight(1)
-              Text('>').fontSize(14).fontColor('#CCCCCC')
+              Text('日期').fontSize(14).fontColor(AppColors.TEXT_SECONDARY).width(60)
+              Text(this.formatDate(this.interviewDate)).fontSize(15).fontColor(AppColors.TEXT_PRIMARY).layoutWeight(1)
+              Text('>').fontSize(14).fontColor(AppColors.TEXT_TERTIARY)
             }
             .width('100%')
             .height(50)
             .hitTestBehavior(HitTestMode.Block)
             .onClick(() => { this.activeSheet = 'date'; this.showSheet = true; })
 
-            Divider().color('#F0F0F0')
+            Divider().color(AppColors.SEPARATOR)
 
             Row() {
-              Text('开始').fontSize(14).fontColor('#666666').width(60)
-              Text(this.startTime).fontSize(15).fontColor('#000000').layoutWeight(1)
-              Text('>').fontSize(14).fontColor('#CCCCCC')
+              Text('开始').fontSize(14).fontColor(AppColors.TEXT_SECONDARY).width(60)
+              Text(this.startTime).fontSize(15).fontColor(AppColors.TEXT_PRIMARY).layoutWeight(1)
+              Text('>').fontSize(14).fontColor(AppColors.TEXT_TERTIARY)
             }
             .width('100%')
             .height(50)
             .hitTestBehavior(HitTestMode.Block)
             .onClick(() => { this.activeSheet = 'startTime'; this.showSheet = true; })
 
-            Divider().color('#F0F0F0')
+            Divider().color(AppColors.SEPARATOR)
 
             Row() {
-              Text('结束').fontSize(14).fontColor('#666666').width(60)
-              Text(this.endTime).fontSize(15).fontColor('#000000').layoutWeight(1)
-              Text('>').fontSize(14).fontColor('#CCCCCC')
+              Text('结束').fontSize(14).fontColor(AppColors.TEXT_SECONDARY).width(60)
+              Text(this.endTime).fontSize(15).fontColor(AppColors.TEXT_PRIMARY).layoutWeight(1)
+              Text('>').fontSize(14).fontColor(AppColors.TEXT_TERTIARY)
             }
             .width('100%')
             .height(50)
             .hitTestBehavior(HitTestMode.Block)
             .onClick(() => { this.activeSheet = 'endTime'; this.showSheet = true; })
           }
-          .width('100%').padding({ left: 16, right: 16 }).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 12 })
+          .width('100%').padding({ left: 16, right: 16 }).backgroundColor(AppColors.BACKGROUND_CARD).borderRadius(12).margin({ bottom: 12 })
 
           this.SectionHeader('面试形式')
           Column() {
@@ -246,27 +253,27 @@ struct AddInterviewPageEntry {
               Row({ space: 12 }) {
                 Text('🔗').fontSize(16)
                 TextInput({ placeholder: '输入视频会议链接', text: this.onlineUrl })
-                  .layoutWeight(1).height(44).fontSize(15).backgroundColor('#F5F5F5').borderRadius(8).padding({ left: 12, right: 12 })
+                  .layoutWeight(1).height(44).fontSize(15).backgroundColor(AppColors.BACKGROUND_TERTIARY).borderRadius(8).padding({ left: 12, right: 12 })
                   .onChange((value: string) => { this.onlineUrl = value; })
               }
             } else {
               Row({ space: 12 }) {
                 Text('📍').fontSize(16)
                 TextInput({ placeholder: '输入面试地址', text: this.offlineAddress })
-                  .layoutWeight(1).height(44).fontSize(15).backgroundColor('#F5F5F5').borderRadius(8).padding({ left: 12, right: 12 })
+                  .layoutWeight(1).height(44).fontSize(15).backgroundColor(AppColors.BACKGROUND_TERTIARY).borderRadius(8).padding({ left: 12, right: 12 })
                   .onChange((value: string) => { this.offlineAddress = value; })
               }
             }
           }
-          .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 12 }).alignItems(HorizontalAlign.Start)
+          .width('100%').padding(16).backgroundColor(AppColors.BACKGROUND_CARD).borderRadius(12).margin({ bottom: 12 }).alignItems(HorizontalAlign.Start)
 
           this.SectionHeader('备注（选填）')
           Column() {
             TextArea({ placeholder: '添加面试相关备注...', text: this.notes })
-              .width('100%').height(100).fontSize(14).backgroundColor('#F5F5F5').borderRadius(8)
+              .width('100%').height(100).fontSize(14).backgroundColor(AppColors.BACKGROUND_TERTIARY).borderRadius(8)
               .onChange((value: string) => { this.notes = value; })
           }
-          .width('100%').padding(16).backgroundColor('#FFFFFF').borderRadius(12).margin({ bottom: 24 })
+          .width('100%').padding(16).backgroundColor(AppColors.BACKGROUND_CARD).borderRadius(12).margin({ bottom: 24 })
 
           Button(this.isSaving ? '保存中...' : (this.isEditMode ? '更新面试' : '保存面试'))
             .width('100%').height(50).fontSize(16).fontColor('#FFFFFF').backgroundColor('#007AFF').borderRadius(25)
@@ -275,7 +282,7 @@ struct AddInterviewPageEntry {
         }
         .width('100%').padding({ left: 16, right: 16, top: 12 })
       }
-      .width('100%').height('100%').backgroundColor('#F7F7F7')
+      .width('100%').height('100%').backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title(this.isEditMode ? '编辑面试' : '添加面试')
     .titleMode(NavigationTitleMode.Mini)
@@ -305,13 +312,13 @@ struct AddInterviewPageEntry {
 
   @Builder
   SectionHeader(title: string) {
-    Text(title).fontSize(13).fontColor('#999999').fontWeight(FontWeight.Medium).margin({ top: 8, bottom: 8, left: 4 })
+    Text(title).fontSize(13).fontColor(AppColors.TEXT_TERTIARY).fontWeight(FontWeight.Medium).margin({ top: 8, bottom: 8, left: 4 })
   }
 
   @Builder
   SectionHeaderRequired(title: string) {
     Row() {
-      Text(title).fontSize(13).fontColor('#999999').fontWeight(FontWeight.Medium)
+      Text(title).fontSize(13).fontColor(AppColors.TEXT_TERTIARY).fontWeight(FontWeight.Medium)
       Text(' *').fontSize(13).fontColor('#FF3B30').fontWeight(FontWeight.Medium)
     }.margin({ top: 8, bottom: 8, left: 4 })
   }
@@ -322,7 +329,7 @@ struct AddInterviewPageEntry {
       Text('选择日期')
         .fontSize(20)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 24 })
 
       DatePicker({
@@ -356,7 +363,7 @@ struct AddInterviewPageEntry {
       Text('选择开始时间')
         .fontSize(20)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 24 })
 
       TimePicker({ selected: this.parseTime(this.startTime) })
@@ -388,7 +395,7 @@ struct AddInterviewPageEntry {
       Text('选择结束时间')
         .fontSize(20)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 24 })
 
       TimePicker({ selected: this.parseTime(this.endTime) })
@@ -428,8 +435,8 @@ struct AddInterviewPageEntry {
       if (this.jobs.length === 0) {
         Column() {
           Text('📋').fontSize(48).margin({ bottom: 16 })
-          Text('暂无职位').fontSize(18).fontWeight(FontWeight.Medium).fontColor('#000000').margin({ bottom: 8 })
-          Text('请先在首页添加职位，再来添加面试').fontSize(14).fontColor('#999999').textAlign(TextAlign.Center)
+          Text('暂无职位').fontSize(18).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY).margin({ bottom: 8 })
+          Text('请先在首页添加职位，再来添加面试').fontSize(14).fontColor(AppColors.TEXT_TERTIARY).textAlign(TextAlign.Center)
           Button('去添加职位').width(160).height(44).fontSize(16).fontColor('#FFFFFF').backgroundColor('#007AFF').borderRadius(22).margin({ top: 24 })
             .onClick(() => { this.showSheet = false; router.pushUrl({ url: 'pages/dashboard/AddJobPage' }); })
         }.width('100%').height('100%').justifyContent(FlexAlign.Center).padding(40)
@@ -442,13 +449,13 @@ struct AddInterviewPageEntry {
                   Text(job.companyName.charAt(0).toUpperCase()).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
                 }.width(44).height(44).backgroundColor('#007AFF').borderRadius(22).justifyContent(FlexAlign.Center).margin({ right: 12 })
                 Column() {
-                  Text(job.companyName).fontSize(16).fontWeight(FontWeight.Medium).fontColor('#000000')
-                  Text(job.position).fontSize(14).fontColor('#666666').margin({ top: 2 })
+                  Text(job.companyName).fontSize(16).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY)
+                  Text(job.position).fontSize(14).fontColor(AppColors.TEXT_SECONDARY).margin({ top: 2 })
                 }.alignItems(HorizontalAlign.Start).layoutWeight(1)
                 if (this.jobId === job.id) {
                   Text('✓').fontSize(18).fontColor('#007AFF').fontWeight(FontWeight.Bold)
                 } else {
-                  Text('>').fontSize(16).fontColor('#CCCCCC')
+                  Text('>').fontSize(16).fontColor(AppColors.TEXT_TERTIARY)
                 }
               }
               .width('100%').padding(12).backgroundColor(this.jobId === job.id ? '#F0F8FF' : '#FFFFFF').borderRadius(12)

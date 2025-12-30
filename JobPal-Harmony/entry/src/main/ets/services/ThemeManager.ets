@@ -1,6 +1,5 @@
 import { preferences } from '@kit.ArkData';
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
 
 // 主题模式枚举
 export enum ThemeMode {
@@ -20,6 +19,9 @@ export class ThemeManager {
   private _themeMode: ThemeMode = ThemeMode.SYSTEM;
   private _isDarkMode: boolean = false;
   private _listeners: Array<(isDark: boolean) => void> = [];
+  
+  // 全局主题状态，用于触发UI更新
+  private _themeVersion: number = 0;
 
   private constructor() {}
 
@@ -70,6 +72,10 @@ export class ThemeManager {
     }
     // 通知监听器
     if (previousDarkMode !== this._isDarkMode) {
+      this._themeVersion++;
+      // 先更新全局状态
+      AppStorage.setOrCreate('themeVersion', this._themeVersion);
+      // 然后通知监听器
       this.notifyListeners();
     }
   }
@@ -91,9 +97,14 @@ export class ThemeManager {
   async applyThemeToWindow(): Promise<void> {
     if (!this.context) return;
     try {
-      // 主题切换通过状态管理实现，窗口级别的主题设置在部分API版本不支持
-      // 这里只更新内部状态，UI层通过监听器响应变化
+      this._themeVersion++;
+      // 先更新全局状态，触发所有页面刷新
+      AppStorage.setOrCreate('themeVersion', this._themeVersion);
+      // 然后通知监听器
       this.notifyListeners();
+      // 强制刷新所有页面
+      AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+      AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
     } catch (error) {
       console.error('Apply theme to window error:', JSON.stringify(error));
     }
@@ -128,6 +139,11 @@ export class ThemeManager {
   get isDarkMode(): boolean {
     return this._isDarkMode;
   }
+  
+  // 获取主题版本（用于触发UI更新）
+  get themeVersion(): number {
+    return this._themeVersion;
+  }
 
   // 设置主题模式
   async setThemeMode(mode: ThemeMode): Promise<void> {
@@ -148,7 +164,7 @@ export class ThemeManager {
 
   // 预定义颜色
   get backgroundColor(): string {
-    return this.getColor('#F7F7F7', '#000000');
+    return this.getColor('#F2F2F7', '#000000');
   }
 
   get secondaryBackgroundColor(): string {
@@ -164,11 +180,11 @@ export class ThemeManager {
   }
 
   get secondaryTextColor(): string {
-    return this.getColor('#666666', '#98989D');
+    return this.getColor('#666666', '#EBEBF5');
   }
 
   get tertiaryTextColor(): string {
-    return this.getColor('#999999', '#636366');
+    return this.getColor('#999999', '#EBEBF599');
   }
 
   get dividerColor(): string {
@@ -176,19 +192,19 @@ export class ThemeManager {
   }
 
   get primaryColor(): string {
-    return '#0088FF';
+    return '#007AFF';
   }
 
   get successColor(): string {
-    return '#4CAF50';
+    return '#34C759';
   }
 
   get errorColor(): string {
-    return '#F44336';
+    return '#FF3B30';
   }
 
   get warningColor(): string {
-    return '#FF9800';
+    return '#FF9500';
   }
 }
 

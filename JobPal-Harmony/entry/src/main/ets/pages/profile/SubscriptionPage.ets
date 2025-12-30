@@ -1,10 +1,14 @@
 import { common } from '@kit.AbilityKit';
+import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
 import { huaweiIAPService, SubscriptionProductType } from '../../services/HuaweiIAPService';
+import { promptAction } from '@kit.ArkUI';
 
 @Entry
 @Component
 struct SubscriptionPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State isPro: boolean = false;
   @State selectedPlan: string = 'jobpal_yearly';
   @State isLoading: boolean = false;
@@ -49,6 +53,10 @@ struct SubscriptionPageEntry {
       features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步', '优先客服支持', '永久有效']
     }
   ];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.isPro = dataManager.isPro;
@@ -57,22 +65,19 @@ struct SubscriptionPageEntry {
 
   async initializeIAP(): Promise<void> {
     try {
-      const context = getContext(this) as common.UIAbilityContext;
-      this.isIAPReady = await huaweiIAPService.initialize(context);
+      // 不使用华为 IAP
+      this.isIAPReady = await huaweiIAPService.initialize();
       
-      if (this.isIAPReady) {
-        // 查询商品信息
-        await huaweiIAPService.queryProducts();
-        // 检查未完成的购买
-        await huaweiIAPService.checkUnfinishedPurchases();
-        // 检查当前订阅状态
-        const hasSubscription = await huaweiIAPService.queryCurrentSubscriptions();
-        if (hasSubscription) {
-          this.isPro = true;
-        }
+      // 查询商品信息（仅用于展示）
+      await huaweiIAPService.queryProducts();
+      
+      // 检查当前订阅状态（从本地数据读取）
+      const hasSubscription = await huaweiIAPService.queryCurrentSubscriptions();
+      if (hasSubscription) {
+        this.isPro = true;
       }
     } catch (error) {
-      console.error('Initialize IAP error:', JSON.stringify(error));
+      console.error('Initialize error:', JSON.stringify(error));
     }
   }
 
@@ -89,40 +94,40 @@ struct SubscriptionPageEntry {
           // 订阅计划
           this.PlanSelector()
 
-          // 华为支付提示（移除了支付宝/微信选择）
+          // 购买提示
           if (!this.isPro) {
             Column() {
               Row({ space: 8 }) {
-                Text('🛡️')
+                Text('💳')
                   .fontSize(20)
-                Text('华为安全支付')
+                Text('购买会员')
                   .fontSize(15)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .fontWeight(FontWeight.Medium)
               }
               
-              Text('通过华为应用内支付完成订阅')
+              Text('请联系客服购买会员，或通过其他平台购买后同步')
                 .fontSize(13)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 8 })
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(16)
             .margin({ top: 16 })
             .alignItems(HorizontalAlign.Start)
           }
 
           // 订阅按钮
-          Button(this.isLoading ? '处理中...' : (this.isPro ? '已订阅' : '立即订阅'))
+          Button(this.isLoading ? '处理中...' : (this.isPro ? '已订阅' : '联系客服购买'))
             .width('100%')
             .height(50)
             .fontSize(16)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .backgroundColor('#FFD700')
             .borderRadius(25)
-            .enabled(!this.isPro && !this.isLoading && this.isIAPReady)
+            .enabled(!this.isPro && !this.isLoading)
             .margin({ top: 24 })
             .onClick(() => {
               this.subscribe();
@@ -136,13 +141,7 @@ struct SubscriptionPageEntry {
               .margin({ top: 12 })
           }
 
-          // IAP环境不可用提示
-          if (!this.isIAPReady && !this.isPro) {
-            Text('支付服务暂不可用，请稍后重试')
-              .fontSize(13)
-              .fontColor('#FF9500')
-              .margin({ top: 8 })
-          }
+
 
           // 恢复购买
           if (!this.isPro) {
@@ -158,14 +157,14 @@ struct SubscriptionPageEntry {
           // 说明文字
           Text('订阅将自动续期，可随时在设置中取消')
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 12 })
 
           // 用户协议 - 可点击
           Row({ space: 4 }) {
             Text('订阅即表示同意')
               .fontSize(12)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
             
             Text('《用户协议》')
               .fontSize(12)
@@ -177,7 +176,7 @@ struct SubscriptionPageEntry {
             
             Text('和')
               .fontSize(12)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
             
             Text('《隐私政策》')
               .fontSize(12)
@@ -194,7 +193,7 @@ struct SubscriptionPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('升级订阅')
     .titleMode(NavigationTitleMode.Mini)
@@ -212,16 +211,16 @@ struct SubscriptionPageEntry {
       Text('升级至 JobPal Pro')
         .fontSize(22)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
 
       Text('解锁全部功能，提升求职效率')
         .fontSize(15)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 8 })
     }
     .width('100%')
     .padding(24)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 16 })
   }
@@ -232,19 +231,19 @@ struct SubscriptionPageEntry {
       Text('对比')
         .fontSize(17)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ bottom: 16 })
 
       // 表头
       Row() {
         Text('功能对比')
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .layoutWeight(1)
 
         Text('免费版')
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .width(70)
           .textAlign(TextAlign.Center)
 
@@ -271,12 +270,12 @@ struct SubscriptionPageEntry {
         Row() {
           Text(item.feature)
             .fontSize(15)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .layoutWeight(1)
 
           Text(item.free)
             .fontSize(13)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .width(70)
             .textAlign(TextAlign.Center)
 
@@ -294,7 +293,7 @@ struct SubscriptionPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 16 })
     .alignItems(HorizontalAlign.Start)
@@ -310,7 +309,7 @@ struct SubscriptionPageEntry {
               Text(plan.name)
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               if (plan.discount) {
                 Text(plan.discount)
@@ -326,16 +325,16 @@ struct SubscriptionPageEntry {
               Text(plan.price)
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Text(plan.period)
                 .fontSize(14)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
 
               if (plan.originalPrice) {
                 Text(plan.originalPrice)
                   .fontSize(14)
-                  .fontColor('#CCCCCC')
+                  .fontColor(AppColors.TEXT_TERTIARY)
                   .decoration({ type: TextDecorationType.LineThrough })
               }
             }
@@ -376,25 +375,15 @@ struct SubscriptionPageEntry {
   }
 
   async subscribe(): Promise<void> {
-    this.isLoading = true;
-    this.paymentError = '';
-
-    try {
-      // 使用华为IAP发起购买
-      const result = await huaweiIAPService.purchase(this.selectedPlan);
-
-      if (result.success) {
-        this.isPro = true;
-        this.paymentError = '';
-      } else {
-        this.paymentError = result.errorMessage || '购买失败，请重试';
+    // 不使用华为 IAP，提示用户联系客服
+    AlertDialog.show({
+      title: '购买会员',
+      message: '请联系客服购买会员，或通过其他平台（iOS/Web）购买后同步到本设备',
+      confirm: {
+        value: '确定',
+        action: () => {}
       }
-    } catch (error) {
-      console.error('Subscribe error:', JSON.stringify(error));
-      this.paymentError = '支付失败，请重试';
-    } finally {
-      this.isLoading = false;
-    }
+    });
   }
 
   async restorePurchase(): Promise<void> {

@@ -7,6 +7,7 @@ import { aiService } from '../services/AIService';
 import { ChatMessage, ChatMessageRole, ChatMessageStatus, AIPersonaType, AIPersonaTypeUtil, ChatHistoryItem } from '../models/ChatMessage';
 import { Job, JobStatus, Interview, DescriptionType } from '../models/Job';
 import { AIThemeConfig, getThemeConfig } from '../models/AIThemeConfig';
+import { AppColors } from '../constants/Colors';
 
 // 引导步骤接口
 interface OnboardingStep {
@@ -75,12 +76,21 @@ interface ProgressNodeData {
 @Entry
 @Component
 struct Index {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State currentIndex: number = 0;
   @State isInitialized: boolean = false;
   @State showOnboarding: boolean = false;
+  @State showPrivacyDialog: boolean = false;
   @State refreshTrigger: number = 0;
 
   private tabsController: TabsController = new TabsController();
+  
+  onThemeChange(): void {
+    // 主题变化时强制刷新所有Tab页面
+    this.refreshTrigger++;
+  }
+
 
   aboutToAppear(): void {
     this.initializeApp();
@@ -99,8 +109,9 @@ struct Index {
       await dataManager.initialize(context);
       await themeManager.initialize(context);
 
-      // 检查是否首次启动
+      // 检查是否首次启动 - 先显示新手引导（内含隐私政策弹窗）
       if (dataManager.isFirstLaunch) {
+        this.showPrivacyDialog = true;
         this.showOnboarding = true;
       }
 
@@ -120,7 +131,7 @@ struct Index {
       Text(title)
         .fontSize(10)
         .fontWeight(this.currentIndex === targetIndex ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.currentIndex === targetIndex ? '#007AFF' : '#8E8E93')
+        .fontColor(this.currentIndex === targetIndex ? AppColors.PRIMARY : AppColors.TEXT_SECONDARY)
         .margin({ top: 2 })
     }
     .width('100%')
@@ -144,13 +155,13 @@ struct Index {
 
           Text('加载中...')
             .fontSize(14)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 16 })
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F7F7F7')
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       } else {
         // 主界面
         Tabs({ barPosition: BarPosition.End, controller: this.tabsController }) {
@@ -194,10 +205,14 @@ struct Index {
         })
       }
 
-      // 新手引导弹窗
-      if (this.showOnboarding) {
+      // 新手引导弹窗（包含隐私政策）
+      if (this.showOnboarding || this.showPrivacyDialog) {
         OnboardingOverlay({
           isVisible: $showOnboarding,
+          showPrivacyDialog: this.showPrivacyDialog,
+          onPrivacyAgree: () => {
+            this.showPrivacyDialog = false;
+          },
           onDataLoaded: () => {
             this.refreshTrigger++;
           }
@@ -359,9 +374,9 @@ struct DashboardPage {
             .height(36)
             .backgroundColor(Color.Transparent)
             .fontSize(17)
-            .placeholderColor('#8E8E93')
+            .placeholderColor(AppColors.TEXT_SECONDARY)
             .placeholderFont({ size: 17 })
-            .caretColor('#007AFF')
+            .caretColor(AppColors.PRIMARY)
             .onChange((value: string) => {
               this.searchText = value;
               this.loadJobs();
@@ -371,7 +386,7 @@ struct DashboardPage {
             Image($r('sys.symbol.xmark_circle_fill'))
               .width(16)
               .height(16)
-              .fillColor('#8E8E93')
+              .fillColor(AppColors.TEXT_SECONDARY)
               .margin({ right: 8 })
               .onClick(() => {
                 this.searchText = '';
@@ -381,7 +396,7 @@ struct DashboardPage {
         }
         .width('100%')
         .height(36)
-        .backgroundColor('#E5E5EA')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(10)
         .margin({ left: 16, right: 16, top: this.showSampleBanner ? 0 : 8, bottom: 8 })
 
@@ -411,12 +426,12 @@ struct DashboardPage {
             Text('暂无职位记录')
               .fontSize(20)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .margin({ top: 16 })
 
             Text('点击右下角添加你的第一个职位')
               .fontSize(16)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .margin({ top: 8 })
           }
           .width('100%')
@@ -444,7 +459,7 @@ struct DashboardPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F2F2F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
 
       // 浮动添加按钮 - iOS风格
       Button() {
@@ -455,7 +470,7 @@ struct DashboardPage {
       }
       .width(50)
       .height(50)
-      .backgroundColor('#007AFF')
+      .backgroundColor(AppColors.PRIMARY)
       .borderRadius(25)
       .shadow({
         radius: 8,
@@ -478,7 +493,7 @@ struct DashboardPage {
       .fontSize(14)
       .fontColor(this.selectedStatus === status ? '#FFFFFF' : '#000000')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-      .backgroundColor(this.selectedStatus === status ? '#007AFF' : '#FFFFFF')
+      .backgroundColor(this.selectedStatus === status ? AppColors.PRIMARY : '#FFFFFF')
       .borderRadius(20)
       .shadow({
         radius: this.selectedStatus === status ? 4 : 2,
@@ -525,13 +540,13 @@ struct DashboardPage {
 
       Text('您正在查看示例数据')
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
 
       Text('清除')
         .fontSize(14)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#007AFF')
+        .fontColor(AppColors.PRIMARY)
         .onClick(async () => {
           await dataManager.clearSampleData();
           this.showSampleBanner = false;
@@ -587,12 +602,12 @@ struct JobCard {
               Text(this.job.companyName as string)
                 .fontSize(20)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
 
             Text(this.job.position as string)
               .fontSize(16)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .margin({ top: 4 })
           }
           .alignItems(HorizontalAlign.Start)
@@ -601,7 +616,7 @@ struct JobCard {
           // 更多按钮
           Text('⋮')
             .fontSize(20)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .onClick(() => {
               this.showingActionSheet = true;
             })
@@ -637,7 +652,7 @@ struct JobCard {
           ForEach(this.getProgressNodes(), (node: ProgressNodeData, index: number) => {
             Text(node.label)
               .fontSize(11)
-              .fontColor(this.getCurrentIndex() >= index ? this.getNodeColor(node, index) : '#8E8E93')
+              .fontColor(this.getCurrentIndex() >= index ? this.getNodeColor(node, index) : AppColors.TEXT_SECONDARY)
               .layoutWeight(index < this.getProgressNodes().length - 1 ? 1 : 0)
               .textAlign(TextAlign.Start)
           }, (node: ProgressNodeData, index: number) => `label-${node.type}-${index}`)
@@ -650,7 +665,7 @@ struct JobCard {
       }
       .width('100%')
       .padding(16)
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius(12)
       .shadow({
         radius: 5,
@@ -725,7 +740,7 @@ struct JobCard {
         Text('最近面试')
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .margin({ top: 16, bottom: 8 })
           .alignSelf(ItemAlign.Start)
 
@@ -740,7 +755,7 @@ struct JobCard {
           .width(32)
           .height(32)
           .justifyContent(FlexAlign.Center)
-          .backgroundColor('#007AFF')
+          .backgroundColor(AppColors.PRIMARY)
           .borderRadius(16)
 
           // 面试信息
@@ -748,11 +763,11 @@ struct JobCard {
             Text(this.getInterviewTypeName(this.getLatestInterview()))
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
 
             Text(this.formatInterviewDateTime(this.getLatestInterview()))
               .fontSize(14)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .margin({ top: 2 })
           }
           .alignItems(HorizontalAlign.Start)
@@ -797,7 +812,7 @@ struct JobCard {
     .width(this.buttonWidth)
     .height(this.cardHeight > 0 ? this.cardHeight : '100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#8E8E93')
+    .backgroundColor(AppColors.TEXT_SECONDARY)
     .onClick(() => {
       this.showingArchiveConfirmation = true;
     })
@@ -842,7 +857,7 @@ struct JobCard {
     .width(this.buttonWidth)
     .height(this.cardHeight > 0 ? this.cardHeight : '100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#007AFF')
+    .backgroundColor(AppColors.PRIMARY)
     .onClick(() => {
       this.editJob();
       this.resetPosition();
@@ -877,7 +892,7 @@ struct JobCard {
       Text('选择操作')
         .fontSize(17)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       Column() {
@@ -885,8 +900,8 @@ struct JobCard {
           .width('100%')
           .height(50)
           .fontSize(16)
-          .fontColor('#007AFF')
-          .backgroundColor('#F5F5F7')
+          .fontColor(AppColors.PRIMARY)
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .onClick(() => {
             this.showingActionSheet = false;
             this.pinJob();
@@ -896,8 +911,8 @@ struct JobCard {
           .width('100%')
           .height(50)
           .fontSize(16)
-          .fontColor('#007AFF')
-          .backgroundColor('#F5F5F7')
+          .fontColor(AppColors.PRIMARY)
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .margin({ top: 8 })
           .onClick(() => {
             this.showingActionSheet = false;
@@ -908,8 +923,8 @@ struct JobCard {
           .width('100%')
           .height(50)
           .fontSize(16)
-          .fontColor('#007AFF')
-          .backgroundColor('#F5F5F7')
+          .fontColor(AppColors.PRIMARY)
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .margin({ top: 8 })
           .onClick(() => {
             this.showingActionSheet = false;
@@ -921,7 +936,7 @@ struct JobCard {
           .height(50)
           .fontSize(16)
           .fontColor('#FF3B30')
-          .backgroundColor('#F5F5F7')
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .margin({ top: 8 })
           .onClick(() => {
             this.showingActionSheet = false;
@@ -940,12 +955,12 @@ struct JobCard {
       Text('确认归档')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 12 })
 
       Text('归档后的职位将移至归档列表')
         .fontSize(15)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ bottom: 24 })
 
       Row({ space: 12 }) {
@@ -953,8 +968,8 @@ struct JobCard {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#000000')
-          .backgroundColor('#F5F5F7')
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .onClick(() => {
             this.showingArchiveConfirmation = false;
           })
@@ -983,12 +998,12 @@ struct JobCard {
       Text('确认删除')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 12 })
 
       Text(`确定要删除「${this.job.companyName} - ${this.job.position}」吗？此操作无法撤销。`)
         .fontSize(15)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .textAlign(TextAlign.Center)
         .margin({ bottom: 24, left: 16, right: 16 })
 
@@ -997,8 +1012,8 @@ struct JobCard {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#000000')
-          .backgroundColor('#F5F5F7')
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .onClick(() => {
             this.showingDeleteConfirmation = false;
           })
@@ -1157,7 +1172,7 @@ struct JobCard {
       case 'pending':
         return '#FF9500';
       default:
-        return '#8E8E93';
+        return AppColors.TEXT_SECONDARY;
     }
   }
 
@@ -1180,13 +1195,13 @@ struct JobCard {
     switch (status) {
       case 'scheduled':
       case 'rescheduled':
-        return '#007AFF';
+        return AppColors.PRIMARY;
       case 'completed':
         return '#A78BFA';
       case 'canceled':
-        return '#8E8E93';
+        return AppColors.TEXT_SECONDARY;
       default:
-        return '#8E8E93';
+        return AppColors.TEXT_SECONDARY;
     }
   }
 
@@ -1349,13 +1364,13 @@ struct JobCard {
       case 'applied':
         return '#5856D6';
       case 'interviewing':
-        return '#007AFF';
+        return AppColors.PRIMARY;
       case 'offer':
         return '#34C759';
       case 'rejected':
         return '#FF3B30';
       default:
-        return '#8E8E93';
+        return AppColors.TEXT_SECONDARY;
     }
   }
 
@@ -1431,7 +1446,7 @@ struct CalendarPage {
               Image($r('sys.symbol.chevron_left'))
                 .width(20)
                 .height(20)
-                .fillColor('#007AFF')
+                .fillColor(AppColors.PRIMARY)
                 .onClick(() => {
                   this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() - 1, 1);
                   this.loadInterviews();
@@ -1440,14 +1455,14 @@ struct CalendarPage {
               Text(this.formatMonth(this.currentDate))
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .layoutWeight(1)
                 .textAlign(TextAlign.Center)
 
               Image($r('sys.symbol.chevron_right'))
                 .width(20)
                 .height(20)
-                .fillColor('#007AFF')
+                .fillColor(AppColors.PRIMARY)
                 .onClick(() => {
                   this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 1);
                   this.loadInterviews();
@@ -1462,7 +1477,7 @@ struct CalendarPage {
                 GridItem() {
                   Text(day)
                     .fontSize(13)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .fontWeight(FontWeight.Medium)
                 }
               })
@@ -1478,7 +1493,7 @@ struct CalendarPage {
                     Column() {
                       Text(day.toString())
                         .fontSize(17)
-                        .fontColor(this.isToday(day) ? '#FFFFFF' : (this.selectedDay === day ? '#007AFF' : '#000000'))
+                        .fontColor(this.isToday(day) ? '#FFFFFF' : (this.selectedDay === day ? AppColors.PRIMARY : '#000000'))
                         .fontWeight(this.isToday(day) || this.selectedDay === day ? FontWeight.Medium : FontWeight.Normal)
 
                       // 面试标记点
@@ -1493,7 +1508,7 @@ struct CalendarPage {
                     .width(36)
                     .height(44)
                     .justifyContent(FlexAlign.Center)
-                    .backgroundColor(this.isToday(day) ? '#007AFF' : (this.selectedDay === day ? '#E6F3FF' : Color.Transparent))
+                    .backgroundColor(this.isToday(day) ? AppColors.PRIMARY : (this.selectedDay === day ? '#E6F3FF' : Color.Transparent))
                     .borderRadius(8)
                     .onClick(() => {
                       this.selectedDay = day;
@@ -1510,7 +1525,7 @@ struct CalendarPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ left: 16, right: 16, top: 16 })
 
@@ -1519,7 +1534,7 @@ struct CalendarPage {
             Text(`${this.currentDate.getMonth() + 1}月${this.selectedDay}日面试`)
               .fontSize(20)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .margin({ bottom: 16 })
 
             if (this.selectedDayInterviews.length === 0) {
@@ -1529,7 +1544,7 @@ struct CalendarPage {
                   Image($r('sys.symbol.calendar'))
                     .width(50)
                     .height(50)
-                    .fillColor('#007AFF')
+                    .fillColor(AppColors.PRIMARY)
 
                   Image($r('sys.symbol.checkmark_circle_fill'))
                     .width(20)
@@ -1540,12 +1555,12 @@ struct CalendarPage {
 
                 Text('当天无面试安排')
                   .fontSize(16)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .margin({ top: 16 })
 
                 Text('您可以点击右下角的"+"按钮添加面试')
                   .fontSize(14)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                   .margin({ top: 8 })
               }
               .width('100%')
@@ -1562,23 +1577,23 @@ struct CalendarPage {
                   .width(32)
                   .height(32)
                   .justifyContent(FlexAlign.Center)
-                  .backgroundColor('#007AFF')
+                  .backgroundColor(AppColors.PRIMARY)
                   .borderRadius(16)
 
                   Column() {
                     Text(interview.companyName)
                       .fontSize(16)
                       .fontWeight(FontWeight.Medium)
-                      .fontColor('#000000')
+                      .fontColor(AppColors.TEXT_PRIMARY)
 
                     Text(interview.jobTitle)
                       .fontSize(14)
-                      .fontColor('#8E8E93')
+                      .fontColor(AppColors.TEXT_SECONDARY)
                       .margin({ top: 2 })
 
                     Text(`${interview.startTime} - ${interview.getTypeDisplayName()}`)
                       .fontSize(14)
-                      .fontColor('#8E8E93')
+                      .fontColor(AppColors.TEXT_SECONDARY)
                       .margin({ top: 4 })
                   }
                   .alignItems(HorizontalAlign.Start)
@@ -1591,7 +1606,7 @@ struct CalendarPage {
                 }
                 .width('100%')
                 .padding(12)
-                .backgroundColor('#FFFFFF')
+                .backgroundColor(AppColors.BACKGROUND_CARD)
                 .borderRadius(10)
                 .margin({ bottom: 8 })
                 .onClick(() => {
@@ -1608,7 +1623,7 @@ struct CalendarPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ left: 16, right: 16, top: 16 })
           .alignItems(HorizontalAlign.Start)
@@ -1629,7 +1644,7 @@ struct CalendarPage {
       }
       .width(50)
       .height(50)
-      .backgroundColor('#007AFF')
+      .backgroundColor(AppColors.PRIMARY)
       .borderRadius(25)
       .shadow({
         radius: 8,
@@ -1644,7 +1659,7 @@ struct CalendarPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F2F2F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   formatMonth(date: Date): string {
@@ -1692,23 +1707,23 @@ struct InterviewCard {
       .width(32)
       .height(32)
       .justifyContent(FlexAlign.Center)
-      .backgroundColor('#007AFF')
+      .backgroundColor(AppColors.PRIMARY)
       .borderRadius(16)
 
       Column() {
         Text(this.interview.companyName as string)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(this.interview.jobTitle as string)
           .fontSize(14)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 2 })
 
         Text(`${this.formatDate(this.interview.date as number)} ${this.interview.startTime as string}`)
           .fontSize(14)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -1721,7 +1736,7 @@ struct InterviewCard {
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(10)
     .margin({ bottom: 8 })
   }
@@ -1901,7 +1916,7 @@ struct AIChatPage {
             Text('AI 求职助手')
               .fontSize(17)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
           }
           .margin({ left: 8 })
 
@@ -1923,7 +1938,7 @@ struct AIChatPage {
           //       Text(this.remainingCalls.toString())
           //         .fontSize(11)
           //         .fontWeight(FontWeight.Medium)
-          //         .fontColor('#007AFF')
+          //         .fontColor(AppColors.PRIMARY)
           //     }
           //   }
           //   .padding({ left: 10, right: 10, top: 5, bottom: 5 })
@@ -1943,11 +1958,11 @@ struct AIChatPage {
           Button() {
             Text('⋯')
               .fontSize(20)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
           }
           .width(32)
           .height(32)
-          .backgroundColor('#F5F5F5')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(16)
           .bindMenu([
             {
@@ -1986,7 +2001,7 @@ struct AIChatPage {
             .fontColor(this.currentTheme.primaryColor)
           Text('点击切换')
             .fontSize(11)
-            .fontColor('#C0C0C0')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
         .width('100%')
         .justifyContent(FlexAlign.Start)
@@ -2025,8 +2040,8 @@ struct AIChatPage {
             .height(40)
             .backgroundColor(Color.Transparent)
             .fontSize(16)
-            .placeholderColor('#C0C0C0')
-            .caretColor('#007AFF')
+            .placeholderColor(AppColors.TEXT_TERTIARY)
+            .caretColor(AppColors.PRIMARY)
             .onChange((value: string) => {
               this.inputText = value;
             })
@@ -2036,7 +2051,7 @@ struct AIChatPage {
         }
         .layoutWeight(1)
         .height(44)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(22)
         .padding({ left: 16, right: 16 })
         .border({ width: 1, color: '#E8E8E8' })
@@ -2046,17 +2061,17 @@ struct AIChatPage {
             LoadingProgress()
               .width(18)
               .height(18)
-              .color('#666666')
+              .color(AppColors.TEXT_SECONDARY)
           } else {
             Text('↑')
               .fontSize(18)
               .fontWeight(FontWeight.Bold)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
           }
         }
         .width(36)
         .height(36)
-        .backgroundColor('#F0F0F0')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(18)
         .enabled(!this.isLoading)
         .onClick(() => {
@@ -2065,11 +2080,11 @@ struct AIChatPage {
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       // TODO: 单机版暂时注释掉登录遮罩层，后续版本恢复
       // 未登录遮罩层
       // if (!this.isLoggedIn) {
@@ -2082,12 +2097,12 @@ struct AIChatPage {
       //       Text('需要登录')
       //         .fontSize(24)
       //         .fontWeight(FontWeight.Bold)
-      //         .fontColor('#000000')
+      //         .fontColor(AppColors.TEXT_PRIMARY)
       //         .margin({ bottom: 8 })
 
       //       Text('使用AI功能需要先登录账号')
       //         .fontSize(16)
-      //         .fontColor('#8E8E93')
+      //         .fontColor(AppColors.TEXT_SECONDARY)
       //         .margin({ bottom: 32 })
 
       //       Button('立即登录')
@@ -2095,7 +2110,7 @@ struct AIChatPage {
       //         .height(44)
       //         .fontSize(16)
       //         .fontColor('#FFFFFF')
-      //         .backgroundColor('#007AFF')
+      //         .backgroundColor(AppColors.PRIMARY)
       //         .borderRadius(22)
       //         .onClick(() => {
       //           router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
@@ -2151,12 +2166,12 @@ struct AIChatPage {
           Column() {
             Text(message.content)
               .fontSize(15)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .lineHeight(22)
           }
           .constraintSize({ maxWidth: '80%' })
           .padding(12)
-          .backgroundColor('#F5F5F5')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(16)
         }
         .width('100%')
@@ -2187,7 +2202,7 @@ struct AIChatPage {
                   .color(this.currentTheme.primaryColor)
                 Text('正在思考...')
                   .fontSize(14)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
               }
             } else {
               Text(message.content)
@@ -2220,7 +2235,7 @@ struct AIChatPage {
       Text('选择AI人格')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       List({ space: 12 }) {
@@ -2242,11 +2257,11 @@ struct AIChatPage {
                 Text(AIPersonaTypeUtil.getDisplayName(persona))
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 Text(AIPersonaTypeUtil.getDescription(persona))
                   .fontSize(13)
-                  .fontColor('#666666')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                   .margin({ top: 2 })
               }
               .alignItems(HorizontalAlign.Start)
@@ -2255,7 +2270,7 @@ struct AIChatPage {
               if (this.currentPersona === persona) {
                 Text('✓')
                   .fontSize(20)
-                  .fontColor('#007AFF')
+                  .fontColor(AppColors.PRIMARY)
               }
             }
             .width('100%')
@@ -2264,7 +2279,7 @@ struct AIChatPage {
             .borderRadius(12)
             .border({
               width: this.currentPersona === persona ? 2 : 0,
-              color: '#007AFF'
+              color: AppColors.PRIMARY
             })
             .onClick(() => {
               // 立即关闭弹窗
@@ -2292,12 +2307,12 @@ struct AIChatPage {
         Text('升级到 Pro')
           .fontSize(22)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .margin({ bottom: 8 })
 
         Text('您本月的免费AI对话次数已用完\n升级Pro解锁无限AI对话')
           .fontSize(15)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .textAlign(TextAlign.Center)
           .lineHeight(22)
           .margin({ bottom: 24 })
@@ -2318,7 +2333,7 @@ struct AIChatPage {
           .width('80%')
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .backgroundColor(Color.Transparent)
           .margin({ top: 8 })
           .onClick(() => {
@@ -2339,7 +2354,7 @@ struct AIChatPage {
       Text('历史对话')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       if (this.chatHistory.length === 0) {
@@ -2349,7 +2364,7 @@ struct AIChatPage {
             .margin({ bottom: 16 })
           Text('暂无历史对话')
             .fontSize(15)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
         }
         .width('100%')
         .layoutWeight(1)
@@ -2363,13 +2378,13 @@ struct AIChatPage {
                   Text(item.title)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                   Text(item.date)
                     .fontSize(12)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -2377,11 +2392,11 @@ struct AIChatPage {
 
                 Text('→')
                   .fontSize(16)
-                  .fontColor('#C0C0C0')
+                  .fontColor(AppColors.TEXT_TERTIARY)
               }
               .width('100%')
               .padding(12)
-              .backgroundColor('#F5F5F7')
+              .backgroundColor(AppColors.BUTTON_SECONDARY)
               .borderRadius(12)
               .onClick(() => {
                 this.messages = item.messages;
@@ -2400,7 +2415,7 @@ struct AIChatPage {
         .height(44)
         .fontSize(16)
         .fontColor('#FFFFFF')
-        .backgroundColor('#007AFF')
+        .backgroundColor(AppColors.PRIMARY)
         .borderRadius(22)
         .margin({ top: 16, bottom: 20 })
         .onClick(() => {
@@ -2586,7 +2601,7 @@ struct ChatBubble {
       }
       .constraintSize({ maxWidth: '75%' })
       .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-      .backgroundColor(this.message.role === 'user' ? '#007AFF' : '#FFFFFF')
+      .backgroundColor(this.message.role === 'user' ? AppColors.PRIMARY : '#FFFFFF')
       .borderRadius(18)
       .shadow({
         radius: 1,
@@ -2692,7 +2707,7 @@ struct AnalyticsPage {
         Text('求职分析')
           .fontSize(34)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
@@ -2716,7 +2731,7 @@ struct AnalyticsPage {
                 .width(70)
                 .height(70)
                 .color(this.getScoreColor())
-                .backgroundColor('#E5E5EA')
+                .backgroundColor(AppColors.BACKGROUND_TERTIARY)
                 .style({ strokeWidth: 8 })
 
               // 中心数字
@@ -2727,7 +2742,7 @@ struct AnalyticsPage {
                   .fontColor(this.getScoreColor())
                 Text('分')
                   .fontSize(12)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
               }
             }
 
@@ -2739,14 +2754,14 @@ struct AnalyticsPage {
                 Text('求职活跃度')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 // 评分规则按钮 - 使用文本图标
                 Row() {
                   Text('i')
                     .fontSize(12)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor('#007AFF')
+                    .fontColor(AppColors.PRIMARY)
                 }
                 .width(20)
                 .height(20)
@@ -2760,7 +2775,7 @@ struct AnalyticsPage {
 
               Text(this.getScoreDescription())
                 .fontSize(14)
-                .fontColor('#8E8E93')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 4 })
                 .maxLines(2)
             }
@@ -2769,7 +2784,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .bindSheet($$this.showScoreInfo, this.ScoreInfoSheet(), {
@@ -2786,7 +2801,7 @@ struct AnalyticsPage {
               Text('过去7天')
                 .fontSize(15)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .margin({ bottom: 16 })
 
@@ -2800,7 +2815,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .alignItems(HorizontalAlign.Start)
@@ -2821,11 +2836,11 @@ struct AnalyticsPage {
               Text('面试统计')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Text('查看你在不同公司、岗位和轮次的面试表现')
                 .fontSize(14)
-                .fontColor('#8E8E93')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 4 })
             }
             .alignItems(HorizontalAlign.Start)
@@ -2839,7 +2854,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .onClick(() => {
@@ -2854,13 +2869,13 @@ struct AnalyticsPage {
               Text('求职漏斗')
                 .fontSize(18)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 16 })
 
             // 漏斗步骤 - 复用iOS逻辑
-            this.FunnelItem('意愿清单', this.getFunnelWishlistTotal(), '#007AFF', this.calculateFunnelWidth(this.getFunnelWishlistTotal()))
+            this.FunnelItem('意愿清单', this.getFunnelWishlistTotal(), AppColors.PRIMARY, this.calculateFunnelWidth(this.getFunnelWishlistTotal()))
             this.FunnelArrow(this.calculateFunnelRate(this.getFunnelWishlistTotal(), this.getFunnelAppliedTotal()))
             this.FunnelItem('已投递', this.getFunnelAppliedTotal(), '#FF9500', this.calculateFunnelWidth(this.getFunnelAppliedTotal()))
             this.FunnelArrow(this.calculateFunnelRate(this.getFunnelAppliedTotal(), this.getFunnelFeedbackTotal()))
@@ -2874,7 +2889,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .alignItems(HorizontalAlign.Center)
@@ -2888,7 +2903,7 @@ struct AnalyticsPage {
                 Text('趋势图')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
 
               Blank()
@@ -2896,7 +2911,7 @@ struct AnalyticsPage {
               Row() {
                 Text('申请')
                   .fontSize(13)
-                  .fontColor(this.trendTab === 0 ? '#FFFFFF' : '#666666')
+                  .fontColor(this.trendTab === 0 ? '#FFFFFF' : AppColors.TEXT_SECONDARY)
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                   .backgroundColor(this.trendTab === 0 ? '#34C759' : '#F0F0F0')
                   .borderRadius(14)
@@ -2904,9 +2919,9 @@ struct AnalyticsPage {
 
                 Text('面试')
                   .fontSize(13)
-                  .fontColor(this.trendTab === 1 ? '#FFFFFF' : '#666666')
+                  .fontColor(this.trendTab === 1 ? '#FFFFFF' : AppColors.TEXT_SECONDARY)
                   .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                  .backgroundColor(this.trendTab === 1 ? '#007AFF' : '#F0F0F0')
+                  .backgroundColor(this.trendTab === 1 ? AppColors.PRIMARY : '#F0F0F0')
                   .borderRadius(14)
                   .onClick(() => { this.trendTab = 1; })
               }
@@ -2921,10 +2936,10 @@ struct AnalyticsPage {
                   Circle()
                     .width(8)
                     .height(8)
-                    .fill(this.trendTab === 0 ? '#FF9500' : '#007AFF')
+                    .fill(this.trendTab === 0 ? '#FF9500' : AppColors.PRIMARY)
                   Text(day)
                     .fontSize(11)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 8 })
                 }
               })
@@ -2939,11 +2954,11 @@ struct AnalyticsPage {
               Column() {
                 Text('本周总计')
                   .fontSize(13)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                 Text(this.trendTab === 0 ? (this.stats.total as number ?? 0).toString() : (this.stats.interviewCount as number ?? 0).toString())
                   .fontSize(24)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor(this.trendTab === 0 ? '#FF9500' : '#007AFF')
+                  .fontColor(this.trendTab === 0 ? '#FF9500' : AppColors.PRIMARY)
                   .margin({ top: 4 })
               }
               .alignItems(HorizontalAlign.Start)
@@ -2951,11 +2966,11 @@ struct AnalyticsPage {
               Column() {
                 Text('日均')
                   .fontSize(13)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                 Text(((this.trendTab === 0 ? (this.stats.total as number ?? 0) : (this.stats.interviewCount as number ?? 0)) / 7).toFixed(1))
                   .fontSize(24)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .margin({ top: 4 })
               }
               .alignItems(HorizontalAlign.Start)
@@ -2966,7 +2981,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .alignItems(HorizontalAlign.Start)
@@ -2979,7 +2994,7 @@ struct AnalyticsPage {
               Text('求职洞察')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .margin({ bottom: 16 })
 
@@ -2998,10 +3013,10 @@ struct AnalyticsPage {
                 Text('本周投递量偏低')
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                 Text('建议至少新增 3-5 个投递')
                   .fontSize(14)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                   .margin({ top: 4 })
               }
               .alignItems(HorizontalAlign.Start)
@@ -3011,7 +3026,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .alignItems(HorizontalAlign.Start)
@@ -3024,7 +3039,7 @@ struct AnalyticsPage {
               Text('下一步行动')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .margin({ bottom: 16 })
 
@@ -3042,7 +3057,7 @@ struct AnalyticsPage {
 
               Text('新增投递')
                 .fontSize(15)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ left: 12 })
                 .layoutWeight(1)
 
@@ -3071,7 +3086,7 @@ struct AnalyticsPage {
 
               Text('查看意愿清单')
                 .fontSize(15)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ left: 12 })
                 .layoutWeight(1)
 
@@ -3085,7 +3100,7 @@ struct AnalyticsPage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 12 })
           .alignItems(HorizontalAlign.Start)
@@ -3096,7 +3111,7 @@ struct AnalyticsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F2F2F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   getStatusCount(status: string): number {
@@ -3186,11 +3201,11 @@ struct AnalyticsPage {
         Text(value)
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       Text(label)
         .fontSize(13)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 4 })
     }
   }
@@ -3237,13 +3252,13 @@ struct AnalyticsPage {
         Text('评分规则')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
 
         Button('关闭')
           .fontSize(16)
-          .fontColor('#007AFF')
+          .fontColor(AppColors.PRIMARY)
           .backgroundColor(Color.Transparent)
           .onClick(() => {
             this.showScoreInfo = false;
@@ -3257,7 +3272,7 @@ struct AnalyticsPage {
           // 标题说明
           Text('求职活跃度评分基于您过去 30 天的求职行为计算，满分 100 分。')
             .fontSize(15)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .lineHeight(22)
             .margin({ bottom: 20 })
 
@@ -3270,7 +3285,7 @@ struct AnalyticsPage {
               Text('加分项')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -3296,7 +3311,7 @@ struct AnalyticsPage {
               Text('减分项')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -3317,7 +3332,7 @@ struct AnalyticsPage {
               Text('评分等级')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
             }
             .width('100%')
             .margin({ bottom: 12 })
@@ -3339,7 +3354,7 @@ struct AnalyticsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F7F7F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   @Builder
@@ -3347,7 +3362,7 @@ struct AnalyticsPage {
     Row() {
       Text(action)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
 
       Text(points)
@@ -3370,7 +3385,7 @@ struct AnalyticsPage {
 
       Text(desc)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
     }
     .width('100%')
@@ -3390,14 +3405,14 @@ struct NameEditorDialog {
       Text('编辑姓名')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ bottom: 20 })
 
       TextInput({ placeholder: '请输入姓名', text: this.editingName })
         .width('100%')
         .height(44)
         .fontSize(16)
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(8)
         .padding({ left: 12, right: 12 })
         .onChange((value: string) => {
@@ -3409,8 +3424,8 @@ struct NameEditorDialog {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.controller.close();
@@ -3421,7 +3436,7 @@ struct NameEditorDialog {
           .height(44)
           .fontSize(16)
           .fontColor('#FFFFFF')
-          .backgroundColor('#007AFF')
+          .backgroundColor(AppColors.PRIMARY)
           .borderRadius(22)
           .onClick(() => {
             this.onSave(this.editingName);
@@ -3433,7 +3448,7 @@ struct NameEditorDialog {
     }
     .width(300)
     .padding(24)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
   }
 }
@@ -3523,7 +3538,7 @@ struct ProfilePage {
         Text('我的')
           .fontSize(34)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 8, bottom: 8 })
@@ -3547,7 +3562,7 @@ struct ProfilePage {
               Text((this.nickname || this.userName || '求').slice(0, 1))
                 .fontSize(36)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#007AFF')
+                .fontColor(AppColors.PRIMARY)
             }
             .width(80)
             .height(80)
@@ -3562,7 +3577,7 @@ struct ProfilePage {
                 Text(this.nickname || this.userName || '求职者')
                   .fontSize(20)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 // TODO: 单机版暂时注释掉版本标签，后续版本恢复
                 // 版本标签
@@ -3581,9 +3596,9 @@ struct ProfilePage {
                 // } else {
                 //   Text('免费版')
                 //     .fontSize(12)
-                //     .fontColor('#8E8E93')
+                //     .fontColor(AppColors.TEXT_SECONDARY)
                 //     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                //     .backgroundColor('#F2F2F7')
+                //     .backgroundColor(AppColors.BACKGROUND_SECONDARY)
                 //     .borderRadius(10)
                 // }
               }
@@ -3592,7 +3607,7 @@ struct ProfilePage {
               if (this.jobIntentionSummary) {
                 Text(this.jobIntentionSummary)
                   .fontSize(15)
-                  .fontColor('#007AFF')
+                  .fontColor(AppColors.PRIMARY)
                   .margin({ top: 4 })
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -3607,9 +3622,9 @@ struct ProfilePage {
             // 编辑按钮 - 单机版弹出编辑弹窗
             Text('编辑')
               .fontSize(14)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-              .backgroundColor('#F2F2F7')
+              .backgroundColor(AppColors.BACKGROUND_SECONDARY)
               .borderRadius(14)
               .onClick(() => {
                 this.editingName = this.nickname || this.userName || '';
@@ -3618,7 +3633,7 @@ struct ProfilePage {
           }
           .width('100%')
           .padding(16)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
 
           // 求职记录统计 - iOS风格
@@ -3627,13 +3642,13 @@ struct ProfilePage {
               Text('求职归档')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Blank()
 
               Text('查看全部')
                 .fontSize(14)
-                .fontColor('#007AFF')
+                .fontColor(AppColors.PRIMARY)
                 .onClick(() => {
                   router.pushUrl({
                     url: 'pages/profile/JobArchivePage'
@@ -3654,7 +3669,7 @@ struct ProfilePage {
             .padding({ bottom: 16 })
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ top: 12 })
 
@@ -3662,7 +3677,7 @@ struct ProfilePage {
           Column() {
             Text('求职工具')
               .fontSize(13)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .fontWeight(FontWeight.Medium)
               .padding({ left: 16, bottom: 8 })
               .width('100%')
@@ -3670,7 +3685,7 @@ struct ProfilePage {
             Column() {
               this.SettingsRowWithSubtitle('MBTI 性格测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage', '发现适合你的职业方向')
             }
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
@@ -3681,7 +3696,7 @@ struct ProfilePage {
           // Column() {
           //   Text('订阅管理')
           //     .fontSize(13)
-          //     .fontColor('#8E8E93')
+          //     .fontColor(AppColors.TEXT_SECONDARY)
           //     .fontWeight(FontWeight.Medium)
           //     .padding({ left: 16, bottom: 8 })
           //     .width('100%')
@@ -3689,7 +3704,7 @@ struct ProfilePage {
           //   Column() {
           //     this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
           //   }
-          //   .backgroundColor('#FFFFFF')
+          //   .backgroundColor(AppColors.BACKGROUND_CARD)
           //   .borderRadius(12)
           // }
           // .width('100%')
@@ -3701,15 +3716,15 @@ struct ProfilePage {
           Column() {
             Text('设置')
               .fontSize(13)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .fontWeight(FontWeight.Medium)
               .padding({ left: 16, bottom: 8 })
               .width('100%')
 
             Column() {
-              // this.SettingsRow('账号设置', '👤', '#007AFF', 'pages/profile/AccountSettingsPage')
+              // this.SettingsRow('账号设置', '👤', AppColors.PRIMARY, 'pages/profile/AccountSettingsPage')
               // Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('简历管理', '📄', '#007AFF', 'pages/profile/ResumeManagementPage')
+              this.SettingsRow('简历管理', '📄', AppColors.PRIMARY, 'pages/profile/ResumeManagementPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
@@ -3720,7 +3735,7 @@ struct ProfilePage {
               this.SettingsRow('通知设置', '🔔', '#FF9500', 'pages/profile/NotificationSettingsPage')
               
             }
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
@@ -3732,21 +3747,21 @@ struct ProfilePage {
           Column() {
             Text('服务条款')
               .fontSize(13)
-              .fontColor('#8E8E93')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .fontWeight(FontWeight.Medium)
               .padding({ left: 16, bottom: 8 })
               .width('100%')
 
             Column() {
-              this.SettingsRow('帮助与反馈', '❓', '#007AFF', 'pages/profile/HelpFeedbackPage')
+              this.SettingsRow('帮助与反馈', '❓', AppColors.PRIMARY, 'pages/profile/HelpFeedbackPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('隐私政策', '🔒', '#34C759', '')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('用户协议', '📃', '#FF9500', '')
               Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('关于我们', 'ℹ️', '#8E8E93', 'pages/profile/AboutPage')
+              this.SettingsRow('关于我们', 'ℹ️', AppColors.TEXT_SECONDARY, 'pages/profile/AboutPage')
             }
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
@@ -3759,7 +3774,7 @@ struct ProfilePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F2F2F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   async saveUserName(name: string): Promise<void> {
@@ -3776,11 +3791,11 @@ struct ProfilePage {
       Text(count.toString())
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
 
       Text(label)
         .fontSize(14)
-        .fontColor('#8E8E93')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 4 })
     }
     .layoutWeight(1)
@@ -3803,7 +3818,7 @@ struct ProfilePage {
 
       Text(title)
         .fontSize(16)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ left: 12 })
         .layoutWeight(1)
 
@@ -3843,11 +3858,11 @@ struct ProfilePage {
       Column() {
         Text(title)
           .fontSize(16)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(subtitle)
           .fontSize(13)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -3904,11 +3919,14 @@ struct ProfilePage {
 @Component
 struct OnboardingOverlay {
   @Link isVisible: boolean;
+  @Prop showPrivacyDialog: boolean = false;
+  onPrivacyAgree: () => void = () => {};
   onDataLoaded: () => void = () => {};
   @State currentStep: number = 0;
   @State showAIWelcome: boolean = false;
   @State aiGreeting: string = '';
   @State isLoadingAI: boolean = false;
+  @State localShowPrivacyDialog: boolean = false;
 
   private steps: OnboardingStep[] = [
     { title: '欢迎使用JobPal 求职记', subtitle: '你的智能求职助手', icon: '✨' },
@@ -3923,19 +3941,39 @@ struct OnboardingOverlay {
     'Hi！准备好开启求职之旅了吗？🚀\n\n我会帮你追踪每一次投递，分析求职数据，提供个性化建议。记住，每一次尝试都在让你离目标更近！'
   ];
 
+  aboutToAppear(): void {
+    this.localShowPrivacyDialog = this.showPrivacyDialog;
+  }
+
   build() {
-    Column() {
-      if (this.showAIWelcome) {
-        // AI欢迎页面 + 示例数据选择
-        this.AIWelcomeView()
-      } else {
-        // 功能介绍步骤
-        this.StepView()
+    Stack() {
+      // 新手引导内容
+      Column() {
+        if (this.showAIWelcome) {
+          // AI欢迎页面 + 示例数据选择
+          this.AIWelcomeView()
+        } else {
+          // 功能介绍步骤
+          this.StepView()
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
+
+      // 隐私政策弹窗（叠加在新手引导上）
+      if (this.localShowPrivacyDialog) {
+        PrivacyPolicyDialog({
+          isVisible: $localShowPrivacyDialog,
+          onAgree: () => {
+            this.localShowPrivacyDialog = false;
+            this.onPrivacyAgree();
+          }
+        })
       }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#FFFFFF')
   }
 
   @Builder
@@ -3947,7 +3985,7 @@ struct OnboardingOverlay {
         if (this.currentStep < 3) {
           Text('跳过')
             .fontSize(17)
-            .fontColor('#007AFF')
+            .fontColor(AppColors.PRIMARY)
             .onClick(() => {
               this.showAIWelcomeScreen();
             })
@@ -3975,13 +4013,13 @@ struct OnboardingOverlay {
         Text(this.steps[this.currentStep].title)
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .textAlign(TextAlign.Center)
           .margin({ bottom: 12 })
 
         Text(this.steps[this.currentStep].subtitle)
           .fontSize(17)
-          .fontColor('#8E8E93')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .textAlign(TextAlign.Center)
           .margin({ bottom: 48 })
 
@@ -3991,7 +4029,7 @@ struct OnboardingOverlay {
             Column()
               .width(this.currentStep === index ? 24 : 8)
               .height(8)
-              .backgroundColor(this.currentStep === index ? '#007AFF' : '#E5E5EA')
+              .backgroundColor(this.currentStep === index ? AppColors.PRIMARY : '#E5E5EA')
               .borderRadius(4)
               .animation({ duration: 300, curve: Curve.EaseOut })
           })
@@ -4004,7 +4042,7 @@ struct OnboardingOverlay {
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
           .fontColor('#FFFFFF')
-          .backgroundColor('#007AFF')
+          .backgroundColor(AppColors.PRIMARY)
           .borderRadius(12)
           .onClick(() => {
             if (this.currentStep < 3) {
@@ -4039,7 +4077,7 @@ struct OnboardingOverlay {
       .height(100)
       .linearGradient({
         direction: GradientDirection.RightBottom,
-        colors: [['#007AFF', 0], ['#AF52DE', 1]]
+        colors: [[AppColors.PRIMARY, 0], ['#AF52DE', 1]]
       })
       .borderRadius(50)
       .justifyContent(FlexAlign.Center)
@@ -4051,18 +4089,18 @@ struct OnboardingOverlay {
             Circle()
               .width(10)
               .height(10)
-              .fill('#007AFF')
+              .fill(AppColors.PRIMARY)
           })
         }
         .padding({ top: 20, bottom: 20 })
       } else {
         Text(this.aiGreeting)
           .fontSize(16)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .textAlign(TextAlign.Center)
           .lineHeight(24)
           .padding(20)
-          .backgroundColor('#F5F5F7')
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .borderRadius(16)
           .margin({ left: 24, right: 24, top: 24 })
       }
@@ -4105,7 +4143,7 @@ struct OnboardingOverlay {
           }
           .width('100%')
           .height(60)
-          .backgroundColor('#007AFF')
+          .backgroundColor(AppColors.PRIMARY)
           .borderRadius(12)
           .onClick(() => {
             this.loadSampleDataAndFinish();
@@ -4121,20 +4159,20 @@ struct OnboardingOverlay {
               Text('直接开始记录')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Blank()
 
               Text('>')
                 .fontSize(18)
-                .fontColor('#C0C0C0')
+                .fontColor(AppColors.TEXT_TERTIARY)
             }
             .width('100%')
             .padding({ left: 20, right: 20 })
           }
           .width('100%')
           .height(54)
-          .backgroundColor('#F5F5F7')
+          .backgroundColor(AppColors.BUTTON_SECONDARY)
           .borderRadius(12)
           .onClick(() => {
             this.finishOnboarding();
@@ -4172,5 +4210,179 @@ struct OnboardingOverlay {
   async finishOnboarding(): Promise<void> {
     await dataManager.setFirstLaunchComplete();
     this.isVisible = false;
+  }
+
+  // 打开隐私政策
+  openPrivacyPolicy(): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink('https://stevyin.tech/jobpal/privacy', {
+        appLinkingOnly: false
+      });
+    } catch (error) {
+      console.error('Open privacy policy error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: 'https://stevyin.tech/jobpal/privacy'
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
+    }
+  }
+}
+
+// 隐私政策弹窗组件
+@Component
+struct PrivacyPolicyDialog {
+  @Link isVisible: boolean;
+  onAgree: () => void = () => {};
+
+  build() {
+    Stack() {
+      // 半透明遮罩
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor('rgba(0, 0, 0, 0.5)')
+
+      // 弹窗内容
+      Column() {
+        // 标题
+        Text('个人隐私保护指引')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .margin({ top: 24, bottom: 16 })
+
+        // 内容区域
+        Scroll() {
+          Column() {
+            Text('欢迎您使用JobPal 求职记！')
+              .fontSize(15)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .lineHeight(24)
+              .margin({ bottom: 12 })
+
+            Text('为了更好地为您提供问题咨询、发布评论等相关服务，我们会根据您使用服务的具体功能需要，收集必要的用户信息。您可通过阅读')
+              .fontSize(15)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .lineHeight(24)
+
+            Row() {
+              Text('《隐私政策》')
+                .fontSize(15)
+                .fontColor(AppColors.PRIMARY)
+                .fontWeight(FontWeight.Medium)
+                .decoration({ type: TextDecorationType.Underline, color: AppColors.PRIMARY })
+                .onClick(() => {
+                  this.openLink('https://stevyin.tech/jobpal/privacy');
+                })
+
+              Text(' 和 ')
+                .fontSize(15)
+                .fontColor(AppColors.TEXT_PRIMARY)
+
+              Text('《用户协议》')
+                .fontSize(15)
+                .fontColor(AppColors.PRIMARY)
+                .fontWeight(FontWeight.Medium)
+                .decoration({ type: TextDecorationType.Underline, color: AppColors.PRIMARY })
+                .onClick(() => {
+                  this.openLink('https://stevyin.tech/jobpal/terms');
+                })
+            }
+            .margin({ top: 4, bottom: 12 })
+
+            Text('了解我们收集、使用、存储和共享个人信息的情况，以及对您个人隐私的保护措施。JobPal 求职记深知个人信息对您的重要性，我们将以最高标准遵守法律法规要求，尽全力保护您的个人信息安全。')
+              .fontSize(15)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .lineHeight(24)
+              .margin({ bottom: 16 })
+
+            Text('如您同意，请点击"同意"开始接受我们的服务。')
+              .fontSize(15)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .lineHeight(24)
+          }
+          .width('100%')
+          .padding({ left: 20, right: 20 })
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Auto)
+        .edgeEffect(EdgeEffect.Spring)
+
+        // 按钮区域
+        Row({ space: 12 }) {
+          Button('暂不使用')
+            .layoutWeight(1)
+            .height(48)
+            .fontSize(16)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .backgroundColor(AppColors.BUTTON_SECONDARY)
+            .borderRadius(12)
+            .onClick(() => {
+              // 退出应用
+              const context = getContext(this) as common.UIAbilityContext;
+              context.terminateSelf();
+            })
+
+          Button('同意')
+            .layoutWeight(1)
+            .height(48)
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#FFFFFF')
+            .backgroundColor(AppColors.PRIMARY)
+            .borderRadius(12)
+            .onClick(() => {
+              this.onAgree();
+            })
+        }
+        .width('100%')
+        .padding({ left: 20, right: 20, bottom: 20, top: 16 })
+      }
+      .width('85%')
+      .constraintSize({ maxHeight: '70%' })
+      .backgroundColor(AppColors.BACKGROUND_CARD)
+      .borderRadius(16)
+      .shadow({
+        radius: 20,
+        color: 'rgba(0, 0, 0, 0.15)',
+        offsetX: 0,
+        offsetY: 4
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .alignContent(Alignment.Center)
+  }
+
+  // 打开链接
+  openLink(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
+    } catch (error) {
+      console.error('Open link error:', JSON.stringify(error));
+      // 如果openLink失败，尝试使用startAbility打开浏览器
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: url
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+      }
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { webview } from '@kit.ArkWeb';
 import { fileIo } from '@kit.CoreFileKit';
 import { common } from '@kit.AbilityKit';
@@ -19,6 +20,8 @@ interface WantInfo {
 @Entry
 @Component
 struct ResumePreviewPage {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State fileName: string = '';
   @State fileURL: string = '';
   @State fileType: string = '';
@@ -29,6 +32,10 @@ struct ResumePreviewPage {
   @State isPdf: boolean = false;
   
   private webController: webview.WebviewController = new webview.WebviewController();
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -116,7 +123,7 @@ struct ResumePreviewPage {
       
       Text('加载中...')
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 12 })
     }
     .width('100%')
@@ -133,12 +140,12 @@ struct ResumePreviewPage {
       
       Text('无法预览')
         .fontSize(18)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 16 })
       
       Text(this.errorMessage || '该文件格式暂不支持应用内预览')
         .fontSize(14)
-        .fontColor('#999999')
+        .fontColor(AppColors.TEXT_TERTIARY)
         .margin({ top: 8 })
         .textAlign(TextAlign.Center)
         .padding({ left: 32, right: 32 })
@@ -158,7 +165,7 @@ struct ResumePreviewPage {
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor('#F7F7F7')
+    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
   }
 
   @Builder
@@ -166,14 +173,14 @@ struct ResumePreviewPage {
     Scroll() {
       Text(this.fileContent)
         .fontSize(14)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .lineHeight(22)
         .padding(16)
         .width('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .scrollBar(BarState.Auto)
   }
 
