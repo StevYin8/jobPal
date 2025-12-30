@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService, MatchResult } from '../../services/AIService';
 import { Resume } from '../../models/Resume';
 import { dataManager } from '../../services/DataManager';
@@ -11,12 +12,18 @@ interface RouterParams {
 @Entry
 @Component
 struct JDMatchPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State jdText: string = '';
   @State selectedResume: Resume | null = null;
   @State isLoading: boolean = false;
   @State matchResult: MatchResult | null = null;
   @State showResult: boolean = false;
   @State resumes: Resume[] = [];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     // 获取路由参数
@@ -40,7 +47,7 @@ struct JDMatchPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('简历匹配分析')
     .titleMode(NavigationTitleMode.Mini)
@@ -55,14 +62,14 @@ struct JDMatchPageEntry {
         Column() {
           Text('选择简历')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           if (this.resumes.length === 0) {
             Column() {
               Text('暂无简历，请先上传简历')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
 
               Button('去上传')
                 .height(36)
@@ -84,11 +91,11 @@ struct JDMatchPageEntry {
                   Text(resume.name)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Text(`${resume.fileType} · ${resume.fileSize}`)
                     .fontSize(12)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                     .margin({ top: 2 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -119,7 +126,7 @@ struct JDMatchPageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ bottom: 16 })
         .alignItems(HorizontalAlign.Start)
@@ -128,14 +135,14 @@ struct JDMatchPageEntry {
         Column() {
           Text('职位描述（JD）')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 12 })
 
           TextArea({ placeholder: '粘贴职位描述...', text: this.jdText })
             .width('100%')
             .height(200)
             .fontSize(14)
-            .backgroundColor('#F5F5F5')
+            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
             .borderRadius(8)
             .onChange((value: string) => {
               this.jdText = value;
@@ -143,7 +150,7 @@ struct JDMatchPageEntry {
         }
         .width('100%')
         .padding(16)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .alignItems(HorizontalAlign.Start)
 
@@ -179,7 +186,7 @@ struct JDMatchPageEntry {
           Column() {
             Text('匹配度')
               .fontSize(14)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
               .margin({ bottom: 16 })
 
             Stack() {
@@ -187,7 +194,7 @@ struct JDMatchPageEntry {
                 .width(120)
                 .height(120)
                 .color(this.getScoreColor())
-                .backgroundColor('#F0F0F0')
+                .backgroundColor(AppColors.BACKGROUND_TERTIARY)
                 .style({ strokeWidth: 12 })
 
               Text(`${this.matchResult.score}`)
@@ -198,12 +205,12 @@ struct JDMatchPageEntry {
 
             Text(this.getLevelText())
               .fontSize(16)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .margin({ top: 16 })
           }
           .width('100%')
           .padding(24)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(16)
           .margin({ bottom: 16 })
 
@@ -216,18 +223,18 @@ struct JDMatchPageEntry {
                 Text('匹配总结')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
               Text(this.matchResult.summary)
                 .fontSize(14)
-                .fontColor('#333333')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .lineHeight(22)
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -242,7 +249,7 @@ struct JDMatchPageEntry {
                 Text('你的亮点')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
@@ -254,7 +261,7 @@ struct JDMatchPageEntry {
 
                   Text(highlight)
                     .fontSize(14)
-                    .fontColor('#333333')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
                 }
                 .width('100%')
@@ -263,7 +270,7 @@ struct JDMatchPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -278,7 +285,7 @@ struct JDMatchPageEntry {
                 Text('需要提升')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
@@ -290,7 +297,7 @@ struct JDMatchPageEntry {
 
                   Text(gap)
                     .fontSize(14)
-                    .fontColor('#333333')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
                 }
                 .width('100%')
@@ -299,7 +306,7 @@ struct JDMatchPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -314,7 +321,7 @@ struct JDMatchPageEntry {
                 Text('简历优化建议')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
@@ -327,7 +334,7 @@ struct JDMatchPageEntry {
 
                   Text(suggestion)
                     .fontSize(14)
-                    .fontColor('#333333')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
                 }
                 .width('100%')
@@ -336,7 +343,7 @@ struct JDMatchPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -351,18 +358,18 @@ struct JDMatchPageEntry {
                 Text('求职建议')
                   .fontSize(16)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
               }
               .margin({ bottom: 12 })
 
               Text(this.matchResult.suggestionsForDecision)
                 .fontSize(14)
-                .fontColor('#333333')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .lineHeight(22)
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 24 })
             .alignItems(HorizontalAlign.Start)

@@ -1,15 +1,22 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { MBTIQuestion, MBTIAnswer, MBTIQuestions, calculateMBTIResult, MBTIResult } from '../../models/MBTIModel';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct MBTITestPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State currentIndex: number = 0;
   @State answers: MBTIAnswer[] = [];
   @State selectedOption: string = '';
   @State showExitDialog: boolean = false;
   @State currentQuestion: MBTIQuestion = MBTIQuestions[0];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.updateCurrentQuestion();
@@ -39,7 +46,7 @@ struct MBTITestPageEntry {
               .fontColor('#007AFF')
             Text(` / ${MBTIQuestions.length}`)
               .fontSize(14)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
           }
           .margin({ bottom: 8 })
 
@@ -65,7 +72,7 @@ struct MBTITestPageEntry {
             Text(this.currentQuestion.question)
               .fontSize(22)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#333333')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .lineHeight(32)
               .width('100%')
               .margin({ top: 40, bottom: 40 })
@@ -169,7 +176,7 @@ struct MBTITestPageEntry {
             .height(50)
             .fontSize(16)
             .fontColor(this.currentIndex > 0 ? '#007AFF' : '#CCCCCC')
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .border({ width: 1, color: this.currentIndex > 0 ? '#007AFF' : '#E5E5E5' })
             .borderRadius(25)
             .enabled(this.currentIndex > 0)
@@ -194,7 +201,7 @@ struct MBTITestPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('性格测评')
     .titleMode(NavigationTitleMode.Mini)

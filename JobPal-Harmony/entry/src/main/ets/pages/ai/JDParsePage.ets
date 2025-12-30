@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService, ParsedJobInfo } from '../../services/AIService';
 import { Job, JobStatus, DescriptionType } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
@@ -6,10 +7,16 @@ import { dataManager } from '../../services/DataManager';
 @Entry
 @Component
 struct JDParsePageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State jdText: string = '';
   @State isLoading: boolean = false;
   @State parsedResult: ParsedJobInfo | null = null;
   @State showResult: boolean = false;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -24,7 +31,7 @@ struct JDParsePageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('JD 智能解析')
     .titleMode(NavigationTitleMode.Mini)
@@ -36,7 +43,7 @@ struct JDParsePageEntry {
     Column() {
       Text('粘贴职位描述（JD），AI 将自动提取关键信息')
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ bottom: 16 })
 
       Column() {
@@ -51,7 +58,7 @@ struct JDParsePageEntry {
       }
       .width('100%')
       .padding(16)
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .borderRadius(12)
 
       Blank()
@@ -104,17 +111,17 @@ struct JDParsePageEntry {
             Column() {
               Text('职位描述')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .margin({ bottom: 8 })
 
               Text(this.parsedResult.description)
                 .fontSize(15)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .lineHeight(22)
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -125,7 +132,7 @@ struct JDParsePageEntry {
             Column() {
               Text('职位要求')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .margin({ bottom: 8 })
 
               ForEach(this.parsedResult.requirements, (req: string, index: number) => {
@@ -137,7 +144,7 @@ struct JDParsePageEntry {
 
                   Text(req)
                     .fontSize(14)
-                    .fontColor('#333333')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
                 }
                 .width('100%')
@@ -146,7 +153,7 @@ struct JDParsePageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 12 })
             .alignItems(HorizontalAlign.Start)
@@ -157,7 +164,7 @@ struct JDParsePageEntry {
             Column() {
               Text('福利待遇')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .margin({ bottom: 8 })
 
               Flex({ wrap: FlexWrap.Wrap }) {
@@ -174,7 +181,7 @@ struct JDParsePageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 24 })
             .alignItems(HorizontalAlign.Start)
@@ -221,17 +228,17 @@ struct JDParsePageEntry {
     Column() {
       Text(label)
         .fontSize(14)
-        .fontColor('#999999')
+        .fontColor(AppColors.TEXT_TERTIARY)
         .margin({ bottom: 4 })
 
       Text(value)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)

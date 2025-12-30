@@ -1,9 +1,16 @@
 import { router } from '@kit.ArkUI';
 
+import { AppColors } from '../../constants/Colors';
 @Entry
 @Component
 struct LanguageSettingsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State selectedLanguage: string = 'zh';
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -11,24 +18,24 @@ struct LanguageSettingsPageEntry {
         // 语言选项
         Column() {
           this.LanguageOption('简体中文', 'zh')
-          Divider().color('#F0F0F0')
+          Divider().color(AppColors.SEPARATOR)
           this.LanguageOption('English', 'en')
         }
         .width('100%')
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ top: 16 })
 
         // 说明
         Text('更改语言后需要重启应用才能生效')
           .fontSize(13)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .margin({ top: 16 })
       }
       .width('100%')
       .height('100%')
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('语言设置')
     .titleMode(NavigationTitleMode.Mini)
@@ -40,7 +47,7 @@ struct LanguageSettingsPageEntry {
     Row() {
       Text(title)
         .fontSize(16)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
 
       if (this.selectedLanguage === code) {

@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { authentication, loginComponentManager, LoginWithHuaweiIDButton } from '@kit.AccountKit';
@@ -11,6 +12,8 @@ import { JobType, JobIntention, SalaryRange } from '../../models/JobIntention';
 @Entry
 @Component
 struct AccountSettingsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State userName: string = '';
   @State userTitle: string = '';
   @State phone: string = '';
@@ -271,6 +274,10 @@ struct AccountSettingsPageEntry {
       console.error('Save field error:', JSON.stringify(error));
     }
   }
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -282,7 +289,7 @@ struct AccountSettingsPageEntry {
               Text('登录后更精彩')
                 .fontSize(24)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ top: 80, bottom: 100 })
 
               if (this.errorMessage) {
@@ -307,7 +314,7 @@ struct AccountSettingsPageEntry {
               if (this.isLoggingIn) {
                 Row() {
                   LoadingProgress().width(20).height(20).color('#007AFF')
-                  Text('登录中...').fontSize(14).fontColor('#666666').margin({ left: 8 })
+                  Text('登录中...').fontSize(14).fontColor(AppColors.TEXT_SECONDARY).margin({ left: 8 })
                 }
                 .margin({ top: 20 })
               }
@@ -331,13 +338,13 @@ struct AccountSettingsPageEntry {
                 Text() {
                   Span('我已阅读并同意')
                     .fontSize(12)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                   Span('《用户协议》')
                     .fontSize(12)
                     .fontColor('#007AFF')
                   Span('和')
                     .fontSize(12)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                   Span('《隐私政策》')
                     .fontSize(12)
                     .fontColor('#007AFF')
@@ -351,7 +358,7 @@ struct AccountSettingsPageEntry {
             .width('100%')
             .height('100%')
             .padding({ left: 24, right: 24 })
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
           } else {
             // 已登录时：显示用户信息和设置项
             Column() {
@@ -372,7 +379,7 @@ struct AccountSettingsPageEntry {
                 Text(this.userName || '用户')
                   .fontSize(18)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .margin({ top: 12 })
 
                 Text('✓ 已登录')
@@ -385,7 +392,7 @@ struct AccountSettingsPageEntry {
               }
               .width('100%')
               .padding({ top: 20, bottom: 20 })
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
 
@@ -395,12 +402,12 @@ struct AccountSettingsPageEntry {
                 this.SettingItemNavigate('用户名', 'userName')
                 // 只在有求职意向时显示
                 if (this.getJobIntentionSummary() !== '未设置') {
-                  Divider().color('#F0F0F0').margin({ left: 16 })
+                  Divider().color(AppColors.SEPARATOR).margin({ left: 16 })
                   this.JobIntentionRow()
                 }
               }
               .width('100%')
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
 
@@ -408,11 +415,11 @@ struct AccountSettingsPageEntry {
               this.SectionHeader('联系方式')
               Column() {
                 this.SettingItemNavigate('手机号', 'phone')
-                Divider().color('#F0F0F0').margin({ left: 16 })
+                Divider().color(AppColors.SEPARATOR).margin({ left: 16 })
                 this.SettingItemNavigate('邮箱', 'email')
               }
               .width('100%')
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
 
@@ -422,7 +429,7 @@ struct AccountSettingsPageEntry {
                 .height(50)
                 .fontSize(16)
                 .fontColor('#FF3B30')
-                .backgroundColor('#FFFFFF')
+                .backgroundColor(AppColors.BACKGROUND_CARD)
                 .borderRadius(12)
                 .margin({ top: 8 })
                 .onClick(() => {
@@ -431,7 +438,7 @@ struct AccountSettingsPageEntry {
 
               Text('完善个人信息有助于获得更精准的求职推荐')
                 .fontSize(12)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .margin({ top: 16 })
             }
             .width('100%')
@@ -442,7 +449,7 @@ struct AccountSettingsPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('账号设置')
     .titleMode(NavigationTitleMode.Mini)
@@ -453,7 +460,7 @@ struct AccountSettingsPageEntry {
   SectionHeader(title: string) {
     Text(title)
       .fontSize(13)
-      .fontColor('#999999')
+      .fontColor(AppColors.TEXT_TERTIARY)
       .margin({ bottom: 8, left: 4 })
   }
 
@@ -462,7 +469,7 @@ struct AccountSettingsPageEntry {
     Row() {
       Text(title)
         .fontSize(16)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width(80)
 
       // 直接在这里计算显示值，而不是通过方法调用
@@ -546,7 +553,7 @@ struct AccountSettingsPageEntry {
     Row() {
       Text('求职意向')
         .fontSize(16)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width(80)
 
       // 直接计算显示值，确保响应式更新

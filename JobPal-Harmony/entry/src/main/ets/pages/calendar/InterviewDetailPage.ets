@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Interview, InterviewStatus, InterviewStatusUtil, InterviewResult, InterviewResultUtil, InterviewTypeUtil, InterviewType, JobStatus } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
@@ -10,6 +11,8 @@ interface RouterParams {
 @Entry
 @Component
 struct InterviewDetailPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State interview: Interview | null = null;
   @State jobId: string = '';
   @State showStatusSheet: boolean = false;
@@ -19,6 +22,10 @@ struct InterviewDetailPageEntry {
   @State feedbackText: string = '';
   @State showResultConfirmDialog: boolean = false;
   @State pendingResult: InterviewResult = InterviewResult.NONE;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -42,11 +49,11 @@ struct InterviewDetailPageEntry {
                   Text(this.interview.companyName)
                     .fontSize(20)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Text(this.interview.jobTitle)
                     .fontSize(14)
-                    .fontColor('#666666')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -86,7 +93,7 @@ struct InterviewDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -97,7 +104,7 @@ struct InterviewDetailPageEntry {
                 Text('面试时间')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 Blank()
 
@@ -117,12 +124,12 @@ struct InterviewDetailPageEntry {
                 Column() {
                   Text('日期')
                     .fontSize(13)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                     .margin({ bottom: 8 })
                   Text(this.formatDateChinese(this.interview.date))
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
@@ -130,26 +137,26 @@ struct InterviewDetailPageEntry {
                 Column() {
                   Text('时间')
                     .fontSize(13)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                     .margin({ bottom: 8 })
                   Text(`${this.interview.startTime} - ${this.interview.endTime}`)
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                 }
                 .alignItems(HorizontalAlign.End)
               }
               .width('100%')
 
               Divider()
-                .color('#F0F0F0')
+                .color(AppColors.SEPARATOR)
                 .margin({ top: 16, bottom: 16 })
 
               // 地点
               Column() {
                 Text('地点')
                   .fontSize(13)
-                  .fontColor('#999999')
+                  .fontColor(AppColors.TEXT_TERTIARY)
                   .margin({ bottom: 8 })
                 Text(this.interview.location ? this.interview.location : '暂无地点')
                   .fontSize(15)
@@ -160,7 +167,7 @@ struct InterviewDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
 
@@ -169,7 +176,7 @@ struct InterviewDetailPageEntry {
               Text('面试准备')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 12 })
 
               Text(this.interview.notes ? this.interview.notes : '无准备事项')
@@ -179,7 +186,7 @@ struct InterviewDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -189,7 +196,7 @@ struct InterviewDetailPageEntry {
               Text('面试反馈')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 12 })
 
               Text(this.interview.feedback ? this.interview.feedback : '暂无反馈，面试完成后可添加反馈。')
@@ -199,7 +206,7 @@ struct InterviewDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -213,7 +220,7 @@ struct InterviewDetailPageEntry {
               Column() {
                 Text('设置面试结果')
                   .fontSize(13)
-                  .fontColor('#999999')
+                  .fontColor(AppColors.TEXT_TERTIARY)
                   .margin({ bottom: 12 })
 
                 Row({ space: 12 }) {
@@ -247,7 +254,7 @@ struct InterviewDetailPageEntry {
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
               .alignItems(HorizontalAlign.Start)
@@ -260,7 +267,7 @@ struct InterviewDetailPageEntry {
                   Text('面试结果')
                     .fontSize(17)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Blank()
 
@@ -290,7 +297,7 @@ struct InterviewDetailPageEntry {
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
               .alignItems(HorizontalAlign.Start)
@@ -302,7 +309,7 @@ struct InterviewDetailPageEntry {
               .height(50)
               .fontSize(16)
               .fontColor('#FF3B30')
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 40 })
               .onClick(() => {
@@ -314,17 +321,17 @@ struct InterviewDetailPageEntry {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
       } else {
         Column() {
           Text('面试记录不存在')
             .fontSize(16)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
       }
     }
     .title('面试详情')
@@ -400,14 +407,14 @@ struct InterviewDetailPageEntry {
       Text('编辑面试反馈')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       TextArea({ placeholder: '输入面试反馈...', text: this.feedbackText })
         .width('90%')
         .height(120)
         .fontSize(14)
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(8)
         .onChange((value: string) => {
           this.feedbackText = value;
@@ -418,8 +425,8 @@ struct InterviewDetailPageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showFeedbackSheet = false;
@@ -456,14 +463,14 @@ struct InterviewDetailPageEntry {
       Text('更新面试状态')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       ForEach(this.getAllStatuses(), (status: InterviewStatus) => {
         Row() {
           Text(InterviewStatusUtil.getDisplayName(status))
             .fontSize(16)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .layoutWeight(1)
 
           if (this.interview?.status === status) {
@@ -493,7 +500,7 @@ struct InterviewDetailPageEntry {
       Text('设置面试结果')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       ForEach(this.getAllResults(), (result: InterviewResult) => {
@@ -530,7 +537,7 @@ struct InterviewDetailPageEntry {
       Text('确定删除这条面试记录吗？')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 30, bottom: 30 })
 
       Row({ space: 16 }) {
@@ -538,8 +545,8 @@ struct InterviewDetailPageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showDeleteDialog = false;
@@ -658,12 +665,12 @@ struct InterviewDetailPageEntry {
       Text('确认面试结果')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 16 })
 
       Text(`确定将面试结果设置为「${this.pendingResult === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`)
         .fontSize(15)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ bottom: 24 })
 
       Row({ space: 16 }) {
@@ -671,8 +678,8 @@ struct InterviewDetailPageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showResultConfirmDialog = false;

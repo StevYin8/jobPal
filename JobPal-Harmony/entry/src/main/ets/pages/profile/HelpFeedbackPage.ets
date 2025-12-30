@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
 
@@ -10,6 +11,8 @@ interface FAQItem {
 @Entry
 @Component
 struct HelpFeedbackPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State expandedFAQ: number = -1;
   @State feedbackText: string = '';
   @State showFeedbackDialog: boolean = false;
@@ -40,6 +43,10 @@ struct HelpFeedbackPageEntry {
       answer: 'MBTI 测试基于经典的16型人格理论，结果仅供参考。建议结合自身实际情况理解结果。'
     }
   ];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -59,12 +66,12 @@ struct HelpFeedbackPageEntry {
 
                   Text(item.question)
                     .fontSize(15)
-                    .fontColor('#333333')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
 
                   Text(this.expandedFAQ === index ? '▲' : '▼')
                     .fontSize(12)
-                    .fontColor('#999999')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                 }
                 .width('100%')
                 .padding(16)
@@ -76,20 +83,20 @@ struct HelpFeedbackPageEntry {
                 if (this.expandedFAQ === index) {
                   Text(item.answer)
                     .fontSize(14)
-                    .fontColor('#666666')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .lineHeight(22)
                     .padding({ left: 44, right: 16, bottom: 16 })
                     .width('100%')
                 }
 
                 if (index < this.faqList.length - 1) {
-                  Divider().color('#F0F0F0').margin({ left: 44 })
+                  Divider().color(AppColors.SEPARATOR).margin({ left: 44 })
                 }
               }
             })
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 24 })
 
@@ -97,41 +104,21 @@ struct HelpFeedbackPageEntry {
           this.SectionHeader('联系我们')
 
           Column() {
-            this.ContactItem('发送邮件', '📧', () => {
-              this.sendEmail();
-            })
-            Divider().color('#F0F0F0').margin({ left: 50 })
-            this.ContactItem('小红书私信', '📕', () => {
+            this.ContactItem('小红书私信', '�', () => {
               this.openXiaohongshu();
             })
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 24 })
-
-          // 其他
-          this.SectionHeader('其他')
-
-          Column() {
-            this.ContactItem('给我们评分', '⭐', () => {
-              this.rateApp();
-            })
-            Divider().color('#F0F0F0').margin({ left: 50 })
-            this.ContactItem('分享给朋友', '🔗', () => {
-              this.shareApp();
-            })
-          }
-          .width('100%')
-          .backgroundColor('#FFFFFF')
-          .borderRadius(12)
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 12, bottom: 40 })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('帮助与反馈')
     .titleMode(NavigationTitleMode.Mini)
@@ -146,7 +133,7 @@ struct HelpFeedbackPageEntry {
   SectionHeader(title: string) {
     Text(title)
       .fontSize(13)
-      .fontColor('#999999')
+      .fontColor(AppColors.TEXT_TERTIARY)
       .margin({ bottom: 8, left: 4 })
   }
 
@@ -159,12 +146,12 @@ struct HelpFeedbackPageEntry {
 
       Text(title)
         .fontSize(16)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
 
       Text('>')
         .fontSize(16)
-        .fontColor('#CCCCCC')
+        .fontColor(AppColors.TEXT_TERTIARY)
     }
     .width('100%')
     .height(52)
@@ -184,7 +171,7 @@ struct HelpFeedbackPageEntry {
         .width('100%')
         .height(150)
         .fontSize(15)
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
         .borderRadius(12)
         .padding(16)
         .margin({ left: 20, right: 20 })
@@ -196,8 +183,8 @@ struct HelpFeedbackPageEntry {
         Button('取消')
           .layoutWeight(1)
           .height(44)
-          .backgroundColor('#F5F5F5')
-          .fontColor('#666666')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+          .fontColor(AppColors.TEXT_SECONDARY)
           .onClick(() => {
             this.showFeedbackDialog = false;
           })
@@ -216,22 +203,6 @@ struct HelpFeedbackPageEntry {
       .margin({ top: 20 })
     }
     .width('100%')
-  }
-
-  // 发送邮件
-  sendEmail(): void {
-    try {
-      const context = getContext(this) as common.UIAbilityContext;
-      context.openLink('mailto:support@jobpal.app?subject=JobPal反馈', {
-        appLinkingOnly: false
-      });
-    } catch (error) {
-      console.error('Send email error:', JSON.stringify(error));
-      promptAction.showToast({
-        message: '无法打开邮件应用',
-        duration: 2000
-      });
-    }
   }
 
   // 打开小红书
@@ -258,35 +229,6 @@ struct HelpFeedbackPageEntry {
           duration: 2000
         });
       }
-    }
-  }
-
-  // 评分应用
-  rateApp(): void {
-    try {
-      const context = getContext(this) as common.UIAbilityContext;
-      // 华为应用市场链接
-      context.openLink('appmarket://details?id=com.jobpal.harmony', {
-        appLinkingOnly: false
-      });
-    } catch (error) {
-      console.error('Rate app error:', JSON.stringify(error));
-      promptAction.showToast({
-        message: '无法打开应用市场',
-        duration: 2000
-      });
-    }
-  }
-
-  // 分享应用
-  shareApp(): void {
-    try {
-      promptAction.showToast({
-        message: '分享功能开发中',
-        duration: 2000
-      });
-    } catch (error) {
-      console.error('Share app error:', JSON.stringify(error));
     }
   }
 

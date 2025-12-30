@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
 
 interface EditFieldParams {
@@ -10,10 +11,16 @@ interface EditFieldParams {
 @Entry
 @Component
 struct EditFieldPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State field: string = '';
   @State title: string = '';
   @State inputValue: string = '';
   @State isSaving: boolean = false;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as EditFieldParams;
@@ -80,7 +87,7 @@ struct EditFieldPageEntry {
             .width('100%')
             .height(52)
             .fontSize(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(0)
             .padding({ left: 16, right: 16 })
             .type(this.getInputType())
@@ -89,32 +96,32 @@ struct EditFieldPageEntry {
             })
         }
         .width('100%')
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .margin({ top: 12 })
 
         // 提示信息
         if (this.field === 'userTitle') {
           Text('填写您期望的职位或职业方向，帮助我们为您推荐更合适的工作机会')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .padding({ left: 16, right: 16, top: 12 })
             .width('100%')
         } else if (this.field === 'userName') {
           Text('用户名将显示在您的个人主页')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .padding({ left: 16, right: 16, top: 12 })
             .width('100%')
         } else if (this.field === 'phone') {
           Text('手机号用于账号安全验证和找回密码')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .padding({ left: 16, right: 16, top: 12 })
             .width('100%')
         } else if (this.field === 'email') {
           Text('邮箱用于接收求职相关通知')
             .fontSize(13)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .padding({ left: 16, right: 16, top: 12 })
             .width('100%')
         }
@@ -146,7 +153,7 @@ struct EditFieldPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title(this.title)
     .titleMode(NavigationTitleMode.Mini)

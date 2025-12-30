@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { preferences } from '@kit.ArkData';
 import { notificationManager } from '@kit.NotificationKit';
 import { common } from '@kit.AbilityKit';
@@ -6,6 +7,8 @@ import { common } from '@kit.AbilityKit';
 @Entry
 @Component
 struct NotificationSettingsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State notifyJobReminders: boolean = true;
   @State notifyInterviewReminders: boolean = true;
   @State notifyDeadlineReminders: boolean = true;
@@ -66,6 +69,10 @@ struct NotificationSettingsPageEntry {
       console.error('Save notification setting error:', JSON.stringify(error));
     }
   }
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -91,7 +98,7 @@ struct NotificationSettingsPageEntry {
               }
             )
 
-            Divider().color('#F0F0F0').margin({ left: 60 })
+            Divider().color(AppColors.SEPARATOR).margin({ left: 60 })
 
             this.NotificationItem(
               '面试提醒',
@@ -105,7 +112,7 @@ struct NotificationSettingsPageEntry {
               }
             )
 
-            Divider().color('#F0F0F0').margin({ left: 60 })
+            Divider().color(AppColors.SEPARATOR).margin({ left: 60 })
 
             this.NotificationItem(
               '重要截止日提醒',
@@ -120,7 +127,7 @@ struct NotificationSettingsPageEntry {
             )
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
           .margin({ bottom: 24 })
 
@@ -139,7 +146,7 @@ struct NotificationSettingsPageEntry {
               }
             )
 
-            Divider().color('#F0F0F0').margin({ left: 60 })
+            Divider().color(AppColors.SEPARATOR).margin({ left: 60 })
 
             this.NotificationItem(
               '更新通知',
@@ -154,13 +161,13 @@ struct NotificationSettingsPageEntry {
             )
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
 
           // 说明文字
           Text('通知设置仅在授予通知权限后生效')
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 16 })
         }
         .width('100%')
@@ -168,7 +175,7 @@ struct NotificationSettingsPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('通知设置')
     .titleMode(NavigationTitleMode.Mini)
@@ -193,11 +200,11 @@ struct NotificationSettingsPageEntry {
         Text('通知权限未开启')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text('开启通知以接收面试提醒等重要信息')
           .fontSize(13)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -224,7 +231,7 @@ struct NotificationSettingsPageEntry {
   SectionHeader(title: string) {
     Text(title)
       .fontSize(13)
-      .fontColor('#999999')
+      .fontColor(AppColors.TEXT_TERTIARY)
       .margin({ bottom: 8, left: 4 })
   }
 
@@ -252,11 +259,11 @@ struct NotificationSettingsPageEntry {
       Column() {
         Text(title)
           .fontSize(16)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(subtitle)
           .fontSize(12)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)

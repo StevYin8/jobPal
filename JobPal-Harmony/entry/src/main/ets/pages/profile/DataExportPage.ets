@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
 import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
@@ -7,11 +8,17 @@ import { promptAction } from '@kit.ArkUI';
 @Entry
 @Component
 struct DataExportPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State isExporting: boolean = false;
   @State isImporting: boolean = false;
   @State showExportSuccess: boolean = false;
   @State showImportSuccess: boolean = false;
   @State errorMessage: string = '';
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   build() {
     Navigation() {
@@ -33,11 +40,11 @@ struct DataExportPageEntry {
               Text('导出数据')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Text('将所有职位和面试数据导出为JSON文件')
                 .fontSize(13)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 4 })
             }
             .alignItems(HorizontalAlign.Start)
@@ -60,7 +67,7 @@ struct DataExportPageEntry {
           })
         }
         .width('100%')
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ top: 16 })
 
@@ -81,11 +88,11 @@ struct DataExportPageEntry {
               Text('导入数据')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
 
               Text('从JSON文件导入职位和面试数据')
                 .fontSize(13)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 4 })
             }
             .alignItems(HorizontalAlign.Start)
@@ -108,7 +115,7 @@ struct DataExportPageEntry {
           })
         }
         .width('100%')
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ top: 12 })
 
@@ -121,42 +128,71 @@ struct DataExportPageEntry {
             .margin({ top: 12 })
         }
 
+        // 跨平台互联提示
+        Column() {
+          Row({ space: 8 }) {
+            Text('🔄')
+              .fontSize(20)
+            
+            Column() {
+              Text('跨平台数据互联')
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor('#007AFF')
+              
+              Text('iOS 和鸿蒙版本数据完全互通')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_SECONDARY)
+                .margin({ top: 2 })
+            }
+            .alignItems(HorizontalAlign.Start)
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .padding(12)
+          .backgroundColor('#E8F4FF')
+          .borderRadius(8)
+        }
+        .width('100%')
+        .margin({ top: 16 })
+
         // 说明
         Column() {
-          Text('数据说明')
+          Text('功能说明')
             .fontSize(14)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .margin({ bottom: 8 })
 
           Text('• 导出的数据包含所有职位、面试记录、简历、AI聊天会话和MBTI测评结果')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ bottom: 4 })
 
-          Text('• 导出的JSON文件可以在iOS和鸿蒙版本之间互相导入')
+          Text('• 支持在 iOS 和鸿蒙版本之间无缝切换，数据完全兼容')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor('#007AFF')
+            .fontWeight(FontWeight.Medium)
             .margin({ bottom: 4 })
 
-          Text('• 导入数据会合并到现有数据中，不会覆盖已有记录')
+          Text('• 导入数据会智能合并到现有数据中，不会覆盖已有记录')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ bottom: 4 })
 
-          Text('• 建议定期导出数据进行备份')
+          Text('• 建议定期导出数据进行备份，保障数据安全')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
         }
         .width('100%')
         .padding(16)
         .alignItems(HorizontalAlign.Start)
-        .margin({ top: 24 })
+        .margin({ top: 16 })
       }
       .width('100%')
       .height('100%')
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('数据导入/导出')
     .titleMode(NavigationTitleMode.Mini)

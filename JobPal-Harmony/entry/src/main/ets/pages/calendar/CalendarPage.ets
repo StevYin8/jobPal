@@ -1,10 +1,13 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewResultUtil, InterviewStatus, InterviewResult, Job } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct CalendarPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State currentDate: Date = new Date();
   @State selectedDate: Date = new Date();
@@ -14,6 +17,10 @@ struct CalendarPageEntry {
   @State calendarDays: CalendarDay[] = [];
   @State showJobPicker: boolean = false;
   @State jobs: Job[] = [];
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadInterviews();
@@ -136,7 +143,7 @@ struct CalendarPageEntry {
           Text(`${this.currentDate.getFullYear()}年${this.currentDate.getMonth() + 1}月`)
             .fontSize(20)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
 
@@ -165,7 +172,7 @@ struct CalendarPageEntry {
               GridItem() {
                 Text(day)
                   .fontSize(13)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
                   .fontWeight(FontWeight.Medium)
                   .textAlign(TextAlign.Center)
               }
@@ -192,7 +199,7 @@ struct CalendarPageEntry {
         }
         .width('100%')
         .padding(12)
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .borderRadius(12)
         .margin({ left: 16, right: 16, top: 12 })
 
@@ -201,14 +208,14 @@ struct CalendarPageEntry {
           Text(this.formatSelectedDate())
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .margin({ bottom: 12 })
 
           if (this.getInterviewsForDate(this.selectedDate).length === 0) {
             Column() {
               Text('当天没有面试安排')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
             }
             .width('100%')
             .height(60)
@@ -228,13 +235,13 @@ struct CalendarPageEntry {
           Text('即将进行')
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .margin({ bottom: 12 })
 
           if (this.upcomingInterviews.length === 0) {
             Text('暂无即将进行的面试')
               .fontSize(14)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
           } else {
             List({ space: 8 }) {
               ForEach(this.upcomingInterviews.slice(0, 5), (interview: Interview) => {
@@ -253,7 +260,8 @@ struct CalendarPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+      .id(`calendar-content-${this.themeVersion}`) // 添加ID以强制响应主题变化
 
       // 浮动添加按钮 - iOS风格
       Button() {
@@ -299,12 +307,12 @@ struct CalendarPageEntry {
           Text('暂无职位')
             .fontSize(18)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .margin({ bottom: 8 })
 
           Text('请先在首页添加职位，再来添加面试')
             .fontSize(14)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .textAlign(TextAlign.Center)
 
           Button('去添加职位')
@@ -362,11 +370,11 @@ struct CalendarPageEntry {
         Text(job.companyName)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(job.position)
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -374,11 +382,11 @@ struct CalendarPageEntry {
 
       Text('>')
         .fontSize(16)
-        .fontColor('#CCCCCC')
+        .fontColor(AppColors.TEXT_TERTIARY)
     }
     .width('100%')
     .padding(12)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .onClick(() => {
       this.showJobPicker = false;
@@ -461,11 +469,11 @@ struct CalendarPageEntry {
         Text(interview.date.getDate().toString())
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(`${interview.date.getMonth() + 1}月`)
           .fontSize(12)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
       }
       .width(40)
       .justifyContent(FlexAlign.Center)
@@ -476,7 +484,7 @@ struct CalendarPageEntry {
         Text(`${interview.companyName} - ${interview.getTypeDisplayName()}`)
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         // 时间
         Row({ space: 4 }) {
@@ -484,7 +492,7 @@ struct CalendarPageEntry {
             .fontSize(12)
           Text(this.getTimeRange(interview))
             .fontSize(14)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
         }
 
         // 地点（如果有）
@@ -494,7 +502,7 @@ struct CalendarPageEntry {
               .fontSize(12)
             Text(interview.location)
               .fontSize(14)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
@@ -516,7 +524,7 @@ struct CalendarPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .onClick(() => {
       router.pushUrl({

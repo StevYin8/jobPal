@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Job, JobStatus, JobStatusUtil } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 import { promptAction } from '@kit.ArkUI';
@@ -20,10 +21,16 @@ interface YearGroup {
 @Entry
 @Component
 struct JobArchivePageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State yearGroups: YearGroup[] = [];
   @State expandedYears: number[] = [];
   @State refreshKey: number = 0;
   @State stats: ArchiveStats = { total: 0, offer: 0, rejected: 0, inProgress: 0 };
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadData();
@@ -102,8 +109,8 @@ struct JobArchivePageEntry {
         if (this.stats.total === 0) {
           Column({ space: 16 }) {
             Text('📦').fontSize(48).margin({ bottom: 8 })
-            Text('暂无归档职位').fontSize(18).fontWeight(FontWeight.Medium).fontColor('#000000')
-            Text('归档的职位会显示在这里').fontSize(14).fontColor('#8E8E93').textAlign(TextAlign.Center).padding({ left: 32, right: 32 })
+            Text('暂无归档职位').fontSize(18).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY)
+            Text('归档的职位会显示在这里').fontSize(14).fontColor(AppColors.TEXT_SECONDARY).textAlign(TextAlign.Center).padding({ left: 32, right: 32 })
           }
           .width('100%')
           .layoutWeight(1)
@@ -125,15 +132,15 @@ struct JobArchivePageEntry {
                 ForEach(this.yearGroups, (group: YearGroup) => {
                   Column() {
                     Row() {
-                      Text(group.year.toString()).fontSize(18).fontWeight(FontWeight.Bold).fontColor('#000000')
+                      Text(group.year.toString()).fontSize(18).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
                       Blank()
-                      Text(`(${group.jobs.length})`).fontSize(14).fontColor('#8E8E93').margin({ right: 8 })
+                      Text(`(${group.jobs.length})`).fontSize(14).fontColor(AppColors.TEXT_SECONDARY).margin({ right: 8 })
                       Image($r(this.expandedYears.includes(group.year) ? 'sys.symbol.chevron_down' : 'sys.symbol.chevron_right'))
                         .width(12).height(12).fillColor('#8E8E93')
                     }
                     .width('100%')
                     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-                    .backgroundColor('#FFFFFF')
+                    .backgroundColor(AppColors.BACKGROUND_CARD)
                     .onClick(() => this.toggleYear(group.year))
 
                     if (this.expandedYears.includes(group.year)) {
@@ -151,7 +158,7 @@ struct JobArchivePageEntry {
                           (job: Job) => `${job.id}-${this.refreshKey}`
                         )
                       }
-                      .backgroundColor('#FFFFFF')
+                      .backgroundColor(AppColors.BACKGROUND_CARD)
                     }
                   }
                   .width('100%')
@@ -171,7 +178,7 @@ struct JobArchivePageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F2F2F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       .alignItems(HorizontalAlign.Start)
     }
     .title('历史档案')
@@ -182,12 +189,12 @@ struct JobArchivePageEntry {
   @Builder
   StatItem(count: number, label: string) {
     Column({ space: 4 }) {
-      Text(count.toString()).fontSize(24).fontWeight(FontWeight.Bold).fontColor('#000000')
-      Text(label).fontSize(12).fontColor('#8E8E93')
+      Text(count.toString()).fontSize(24).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
+      Text(label).fontSize(12).fontColor(AppColors.TEXT_SECONDARY)
     }
     .layoutWeight(1)
     .padding({ top: 12, bottom: 12 })
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .shadow({ radius: 2, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 1 })
   }
@@ -242,8 +249,8 @@ struct JobRowItem {
         Circle().fill(JobStatusUtil.getColor(this.job.status)).width(8).height(8)
 
         Column({ space: 4 }) {
-          Text(this.job.companyName).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#000000')
-          Text(this.job.position).fontSize(14).fontColor('#8E8E93')
+          Text(this.job.companyName).fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
+          Text(this.job.position).fontSize(14).fontColor(AppColors.TEXT_SECONDARY)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
@@ -256,7 +263,7 @@ struct JobRowItem {
             .padding({ left: 8, right: 8, top: 4, bottom: 4 })
             .backgroundColor(this.getBgColor(this.job.status))
             .borderRadius(8)
-          Text(this.fmtDate(this.job.applicationDate ?? this.job.createdAt)).fontSize(12).fontColor('#C7C7CC')
+          Text(this.fmtDate(this.job.applicationDate ?? this.job.createdAt)).fontSize(12).fontColor(AppColors.TEXT_TERTIARY)
         }
         .alignItems(HorizontalAlign.End)
 
@@ -265,7 +272,7 @@ struct JobRowItem {
       .width('100%')
       .height(70)
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .translate({ x: this.offsetX, y: 0 })
       .gesture(
         PanGesture({ direction: PanDirection.Horizontal })

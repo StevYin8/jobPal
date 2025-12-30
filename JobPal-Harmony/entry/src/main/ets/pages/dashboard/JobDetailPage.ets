@@ -1,4 +1,5 @@
 import { router, promptAction } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { common, Want, bundleManager } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Job, JobStatus, JobStatusUtil, Interview, InterviewTypeUtil, InterviewStatusUtil, InterviewStatus, InterviewResult, InterviewResultUtil } from '../../models/Job';
@@ -20,6 +21,8 @@ interface ProgressNode {
 @Entry
 @Component
 struct JobDetailPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State job: Job | null = null;
   @State showStatusPicker: boolean = false;
   @State showDeleteDialog: boolean = false;
@@ -31,6 +34,10 @@ struct JobDetailPageEntry {
   @State allResumes: Resume[] = [];
 
   @State jobId: string = '';
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -83,11 +90,11 @@ struct JobDetailPageEntry {
                   Text(this.job.companyName)
                     .fontSize(22)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Text(this.job.position)
                     .fontSize(16)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -138,7 +145,7 @@ struct JobDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -148,7 +155,7 @@ struct JobDetailPageEntry {
               Text('申请进度')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 16 })
 
               // 动态进度节点
@@ -156,12 +163,12 @@ struct JobDetailPageEntry {
 
               Text('点击圆点或文字可更改状态')
                 .fontSize(12)
-                .fontColor('#C7C7CC')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .margin({ top: 12 })
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -172,7 +179,7 @@ struct JobDetailPageEntry {
                 Text('薪资范围')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .margin({ bottom: 12 })
 
                 Text(this.job.salary)
@@ -182,7 +189,7 @@ struct JobDetailPageEntry {
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
               .alignItems(HorizontalAlign.Start)
@@ -195,7 +202,7 @@ struct JobDetailPageEntry {
                   Text('工作地点')
                     .fontSize(17)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
 
                   Blank()
 
@@ -222,13 +229,13 @@ struct JobDetailPageEntry {
 
                   Text(this.job.location)
                     .fontSize(16)
-                    .fontColor('#000000')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                     .layoutWeight(1)
                 }
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
               .alignItems(HorizontalAlign.Start)
@@ -240,7 +247,7 @@ struct JobDetailPageEntry {
                 Text('面试记录')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 Blank()
 
@@ -270,7 +277,7 @@ struct JobDetailPageEntry {
 
                   Text('暂无面试记录')
                     .fontSize(15)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 12 })
                 }
                 .width('100%')
@@ -283,7 +290,7 @@ struct JobDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -309,7 +316,7 @@ struct JobDetailPageEntry {
               Column() {
                 Text('设置面试结果')
                   .fontSize(13)
-                  .fontColor('#999999')
+                  .fontColor(AppColors.TEXT_TERTIARY)
                   .margin({ bottom: 12 })
 
                 Row({ space: 12 }) {
@@ -343,7 +350,7 @@ struct JobDetailPageEntry {
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(12)
               .margin({ bottom: 16 })
               .alignItems(HorizontalAlign.Start)
@@ -355,7 +362,7 @@ struct JobDetailPageEntry {
                 Text('简历')
                   .fontSize(17)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 Blank()
 
@@ -390,7 +397,7 @@ struct JobDetailPageEntry {
                       Text(this.selectedResume.name)
                         .fontSize(16)
                         .fontWeight(FontWeight.Medium)
-                        .fontColor('#000000')
+                        .fontColor(AppColors.TEXT_PRIMARY)
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                       if (this.selectedResume.isDefault) {
@@ -404,7 +411,7 @@ struct JobDetailPageEntry {
                     }
                     Text(`最后更新：${this.selectedResume.getFormattedDate()}`)
                       .fontSize(13)
-                      .fontColor('#8E8E93')
+                      .fontColor(AppColors.TEXT_SECONDARY)
                       .margin({ top: 4 })
                   }
                   .alignItems(HorizontalAlign.Start)
@@ -434,11 +441,11 @@ struct JobDetailPageEntry {
                     .fontSize(32)
                   Text('暂无简历')
                     .fontSize(14)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 8 })
                   Text('请先在简历管理中上传简历')
                     .fontSize(12)
-                    .fontColor('#C7C7CC')
+                    .fontColor(AppColors.TEXT_TERTIARY)
                     .margin({ top: 4 })
                 }
                 .width('100%')
@@ -447,7 +454,7 @@ struct JobDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
 
@@ -456,23 +463,23 @@ struct JobDetailPageEntry {
               Text('职位描述')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 16 })
 
               if (this.job.description) {
                 Text(this.job.description)
                   .fontSize(15)
-                  .fontColor('#333333')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .lineHeight(24)
               } else {
                 Text('暂无职位描述')
                   .fontSize(15)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
               }
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -482,7 +489,7 @@ struct JobDetailPageEntry {
               Text('职位链接')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 12 })
 
               if (this.job.jobUrl) {
@@ -515,17 +522,17 @@ struct JobDetailPageEntry {
                 }
                 .width('100%')
                 .padding(12)
-                .backgroundColor('#F2F2F7')
+                .backgroundColor(AppColors.BACKGROUND_SECONDARY)
                 .borderRadius(10)
               } else {
                 Text('暂无链接')
                   .fontSize(15)
-                  .fontColor('#8E8E93')
+                  .fontColor(AppColors.TEXT_SECONDARY)
               }
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -535,7 +542,7 @@ struct JobDetailPageEntry {
               Text('备注')
                 .fontSize(17)
                 .fontWeight(FontWeight.Medium)
-                .fontColor('#000000')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ bottom: 12 })
 
               Text(this.job.notes ? this.job.notes : '无备注')
@@ -545,7 +552,7 @@ struct JobDetailPageEntry {
             }
             .width('100%')
             .padding(16)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 16 })
             .alignItems(HorizontalAlign.Start)
@@ -560,7 +567,7 @@ struct JobDetailPageEntry {
             }
             .width('100%')
             .height(50)
-            .backgroundColor('#FFFFFF')
+            .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
             .margin({ bottom: 40 })
             .justifyContent(FlexAlign.Center)
@@ -602,17 +609,17 @@ struct JobDetailPageEntry {
           .padding({ left: 16, right: 16, top: 12 })
         }
         .width('100%')
-        .backgroundColor('#F2F2F7')
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       } else {
         Column() {
           Text('职位不存在')
             .fontSize(16)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
         }
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor('#F2F2F7')
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
       }
     }
     .title('职位详情')
@@ -960,12 +967,12 @@ struct JobDetailPageEntry {
 
       Text(label)
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .width(60)
 
       Text(value)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .layoutWeight(1)
     }
     .width('100%')
@@ -978,12 +985,12 @@ struct JobDetailPageEntry {
         Text(interview.getTypeDisplayName())
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Row({ space: 8 }) {
           Text(interview.getShortDate())
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
 
           Text(interview.startTime)
             .fontSize(13)
@@ -994,7 +1001,7 @@ struct JobDetailPageEntry {
         if (interview.location) {
           Text(interview.location)
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 4 })
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1047,7 +1054,7 @@ struct JobDetailPageEntry {
       Text('更改状态')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       ForEach(JobStatusUtil.getAllStatuses(), (status: JobStatus) => {
@@ -1060,7 +1067,7 @@ struct JobDetailPageEntry {
 
           Text(JobStatusUtil.getDisplayName(status))
             .fontSize(16)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .layoutWeight(1)
 
           if (this.job?.status === status) {
@@ -1090,7 +1097,7 @@ struct JobDetailPageEntry {
       Text('确定删除这个职位吗？')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 30, bottom: 30 })
 
       Row({ space: 16 }) {
@@ -1098,8 +1105,8 @@ struct JobDetailPageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showDeleteDialog = false;
@@ -1132,7 +1139,7 @@ struct JobDetailPageEntry {
       Text('选择地图')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       Column({ space: 12 }) {
@@ -1182,8 +1189,8 @@ struct JobDetailPageEntry {
           .width('90%')
           .height(50)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(25)
           .onClick(() => {
             this.showMapSheet = false;
@@ -1368,12 +1375,12 @@ struct JobDetailPageEntry {
       Text('确认面试结果')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 16 })
 
       Text(`确定将面试结果设置为「${this.pendingResult === InterviewResult.SUCCESS ? '通过' : '未通过'}」吗？`)
         .fontSize(15)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ bottom: 24 })
 
       Row({ space: 16 }) {
@@ -1381,8 +1388,8 @@ struct JobDetailPageEntry {
           .layoutWeight(1)
           .height(44)
           .fontSize(16)
-          .fontColor('#666666')
-          .backgroundColor('#F0F0F0')
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(22)
           .onClick(() => {
             this.showResultConfirmDialog = false;
@@ -1411,7 +1418,7 @@ struct JobDetailPageEntry {
       Text('选择简历')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
 
       if (this.allResumes.length === 0) {
@@ -1420,11 +1427,11 @@ struct JobDetailPageEntry {
             .fontSize(40)
           Text('暂无简历')
             .fontSize(16)
-            .fontColor('#8E8E93')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ top: 12 })
           Text('请先在简历管理中上传简历')
             .fontSize(13)
-            .fontColor('#C7C7CC')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 4 })
         }
         .width('100%')
@@ -1452,7 +1459,7 @@ struct JobDetailPageEntry {
                     Text(resume.name)
                       .fontSize(15)
                       .fontWeight(FontWeight.Medium)
-                      .fontColor('#000000')
+                      .fontColor(AppColors.TEXT_PRIMARY)
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .layoutWeight(1)
@@ -1469,7 +1476,7 @@ struct JobDetailPageEntry {
 
                   Text(resume.getFormattedDate())
                     .fontSize(12)
-                    .fontColor('#8E8E93')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)

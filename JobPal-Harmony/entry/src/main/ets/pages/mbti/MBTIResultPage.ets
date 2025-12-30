@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { MBTIResult, MBTITypeData, MBTIType, MBTITypeInfo, MBTIGroupNames } from '../../models/MBTIModel';
 
 interface RouterParams {
@@ -8,8 +9,14 @@ interface RouterParams {
 @Entry
 @Component
 struct MBTIResultPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State result: MBTIResult | null = null;
   @State typeInfo: MBTITypeInfo | null = null;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -94,7 +101,7 @@ struct MBTIResultPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F5F5F5')
+      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
     }
     .title('测评结果')
     .titleMode(NavigationTitleMode.Mini)
@@ -150,7 +157,7 @@ struct MBTIResultPageEntry {
       Text('维度分析')
         .fontSize(17)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width('100%')
 
       this.buildDimensionRow('E', '外向', 'I', '内向',
@@ -182,7 +189,7 @@ struct MBTIResultPageEntry {
             .fontColor(leftPercent >= 50 ? this.typeInfo!.color : '#CCCCCC')
           Text(leftName)
             .fontSize(12)
-            .fontColor('#888888')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
 
         Blank()
@@ -190,7 +197,7 @@ struct MBTIResultPageEntry {
         Row({ space: 4 }) {
           Text(rightName)
             .fontSize(12)
-            .fontColor('#888888')
+            .fontColor(AppColors.TEXT_TERTIARY)
           Text(rightCode)
             .fontSize(16)
             .fontWeight(FontWeight.Bold)
@@ -203,7 +210,7 @@ struct MBTIResultPageEntry {
         Row()
           .width('100%')
           .height(8)
-          .backgroundColor('#EEEEEE')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(4)
 
         Row()
@@ -238,13 +245,13 @@ struct MBTIResultPageEntry {
         Text('性格特征')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
       Text(this.typeInfo!.description)
         .fontSize(15)
-        .fontColor('#555555')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .lineHeight(24)
         .width('100%')
     }
@@ -263,7 +270,7 @@ struct MBTIResultPageEntry {
         Text('核心优势')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
@@ -275,7 +282,7 @@ struct MBTIResultPageEntry {
             .fontWeight(FontWeight.Bold)
           Text(item)
             .fontSize(14)
-            .fontColor('#444444')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .layoutWeight(1)
         }
         .width('100%')
@@ -297,7 +304,7 @@ struct MBTIResultPageEntry {
         Text('潜在挑战')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
@@ -310,7 +317,7 @@ struct MBTIResultPageEntry {
             .margin({ top: 7 })
           Text(item)
             .fontSize(14)
-            .fontColor('#444444')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .layoutWeight(1)
         }
         .width('100%')
@@ -333,7 +340,7 @@ struct MBTIResultPageEntry {
         Text('适合职业')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
@@ -365,13 +372,13 @@ struct MBTIResultPageEntry {
         Text('职场表现')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
       Text(this.typeInfo!.workplace)
         .fontSize(15)
-        .fontColor('#555555')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .lineHeight(24)
         .width('100%')
     }
@@ -390,13 +397,13 @@ struct MBTIResultPageEntry {
         Text('人际关系')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
       Text(this.typeInfo!.relationships)
         .fontSize(15)
-        .fontColor('#555555')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .lineHeight(24)
         .width('100%')
     }
@@ -415,7 +422,7 @@ struct MBTIResultPageEntry {
         Text('成长建议')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
@@ -432,7 +439,7 @@ struct MBTIResultPageEntry {
             .borderRadius(10)
           Text(item)
             .fontSize(14)
-            .fontColor('#444444')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .layoutWeight(1)
             .lineHeight(22)
         }
@@ -456,7 +463,7 @@ struct MBTIResultPageEntry {
         Text('职业发展建议')
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
 
@@ -482,7 +489,7 @@ struct MBTIResultPageEntry {
         .fontColor(this.typeInfo!.color)
       Text(content)
         .fontSize(14)
-        .fontColor('#555555')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .lineHeight(22)
     }
     .width('100%')

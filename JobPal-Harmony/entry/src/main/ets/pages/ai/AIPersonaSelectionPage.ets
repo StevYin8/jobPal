@@ -1,11 +1,18 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { AIPersonaType, AIPersonaTypeUtil } from '../../models/ChatMessage';
 import { dataManager } from '../../services/DataManager';
 
 @Entry
 @Component
 struct AIPersonaSelectionPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State selectedPersona: AIPersonaType = AIPersonaType.EUNUCH_MODE;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.selectedPersona = dataManager.selectedPersona;
@@ -17,7 +24,7 @@ struct AIPersonaSelectionPageEntry {
         Column() {
           Text('选择一个AI人格，它将以不同的风格为你提供求职建议。')
             .fontSize(14)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .margin({ bottom: 20 })
             .textAlign(TextAlign.Center)
 
@@ -31,7 +38,7 @@ struct AIPersonaSelectionPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('AI 人格')
     .titleMode(NavigationTitleMode.Mini)
@@ -58,11 +65,11 @@ struct AIPersonaSelectionPageEntry {
         Text(AIPersonaTypeUtil.getDisplayName(persona))
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(AIPersonaTypeUtil.getDescription(persona))
           .fontSize(14)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
           .maxLines(2)
       }

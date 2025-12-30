@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService, ParsedInterviewInfo } from '../../services/AIService';
 
 // 解析结果参数接口
@@ -22,6 +23,8 @@ interface RouterParams {
 @Entry
 @Component
 struct AIParseForAddInterviewPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State jobId: string = '';
   @State companyName: string = '';
   @State jobPosition: string = '';
@@ -29,6 +32,10 @@ struct AIParseForAddInterviewPageEntry {
   @State isProcessing: boolean = false;
   @State errorMessage: string = '';
   @State showError: boolean = false;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     const params = router.getParams() as RouterParams;
@@ -65,12 +72,12 @@ struct AIParseForAddInterviewPageEntry {
               Text('智能解析面试通知')
                 .fontSize(20)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#1A1A1A')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .margin({ top: 16 })
 
               Text('粘贴面试通知，AI 自动提取关键信息')
                 .fontSize(14)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 8 })
             }
             .width('100%')
@@ -94,10 +101,10 @@ struct AIParseForAddInterviewPageEntry {
                   Text(this.companyName)
                     .fontSize(16)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor('#1A1A1A')
+                    .fontColor(AppColors.TEXT_PRIMARY)
                   Text(this.jobPosition)
                     .fontSize(13)
-                    .fontColor('#666666')
+                    .fontColor(AppColors.TEXT_SECONDARY)
                     .margin({ top: 4 })
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -111,7 +118,7 @@ struct AIParseForAddInterviewPageEntry {
               }
               .width('100%')
               .padding(16)
-              .backgroundColor('#FFFFFF')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
               .borderRadius(16)
               .margin({ left: 16, right: 16, bottom: 16 })
               .shadow({
@@ -131,7 +138,7 @@ struct AIParseForAddInterviewPageEntry {
                 Text('粘贴面试通知')
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#1A1A1A')
+                  .fontColor(AppColors.TEXT_PRIMARY)
                   .margin({ left: 8 })
               }
               .width('100%')
@@ -145,9 +152,9 @@ struct AIParseForAddInterviewPageEntry {
                 .width('100%')
                 .height(200)
                 .fontSize(15)
-                .fontColor('#333333')
+                .fontColor(AppColors.TEXT_PRIMARY)
                 .placeholderColor('#AAAAAA')
-                .backgroundColor('#FFFFFF')
+                .backgroundColor(AppColors.BACKGROUND_CARD)
                 .borderRadius(16)
                 .padding(16)
                 .border({
@@ -233,12 +240,12 @@ struct AIParseForAddInterviewPageEntry {
           // 底部提示
           Text('AI 将自动识别并填充面试信息')
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 12 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 40, top: 16 })
-        .backgroundColor('#FFFFFF')
+        .backgroundColor(AppColors.BACKGROUND_CARD)
         .shadow({
           radius: 16,
           color: 'rgba(0, 0, 0, 0.08)',
@@ -269,7 +276,7 @@ struct AIParseForAddInterviewPageEntry {
         .fontColor('#6B5B4F')
     }
     .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(20)
     .margin({ right: 8, bottom: 8 })
     .shadow({
@@ -297,12 +304,12 @@ struct AIParseForAddInterviewPageEntry {
       Text('解析失败')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#1A1A1A')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 16 })
 
       Text(this.errorMessage)
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 8 })
         .textAlign(TextAlign.Center)
         .padding({ left: 24, right: 24 })

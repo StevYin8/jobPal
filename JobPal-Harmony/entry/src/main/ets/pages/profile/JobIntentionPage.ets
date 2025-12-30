@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
 import { JobIntention, JobType, SalaryRange, PRESET_CITIES, PRESET_INDUSTRIES, PRESET_SALARY_RANGES } from '../../models/JobIntention';
 
@@ -15,6 +16,8 @@ class JobTypeOption {
 @Entry
 @Component
 struct JobIntentionPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   // 直接使用 @State 监听 intention 的各个字段
   @State jobType: JobType = JobType.FULL_TIME;
   @State workCities: string[] = [];
@@ -38,6 +41,10 @@ struct JobIntentionPageEntry {
   
   private intention: JobIntention = new JobIntention();
   private readonly THEME_COLOR: string = '#007AFF';
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadData();
@@ -177,7 +184,7 @@ struct JobIntentionPageEntry {
             Column() {
               Text('完善期望获得求职机会')
                 .fontSize(14)
-                .fontColor('#999999')
+                .fontColor(AppColors.TEXT_TERTIARY)
                 .width('100%')
                 .padding({ left: 16, top: 20, bottom: 16 })
 
@@ -206,7 +213,7 @@ struct JobIntentionPageEntry {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F5F5F5')
+        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
 
         if (this.showJobTypeSheet) {
           this.SheetOverlay()
@@ -256,7 +263,7 @@ struct JobIntentionPageEntry {
       Row() {
         Text('求职类型')
           .fontSize(15)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
 
         Blank()
@@ -277,14 +284,14 @@ struct JobIntentionPageEntry {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .onClick(() => {
         this.closeAllSheets();
         this.showJobTypeSheet = true;
       })
 
       Divider()
-        .color('#F0F0F0')
+        .color(AppColors.SEPARATOR)
         .strokeWidth(0.5)
         .margin({ left: 16 })
     }
@@ -296,7 +303,7 @@ struct JobIntentionPageEntry {
       Row() {
         Text('工作城市')
           .fontSize(15)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
 
         Blank()
@@ -317,7 +324,7 @@ struct JobIntentionPageEntry {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .onClick(() => {
         this.closeAllSheets();
         this.prepareCitySheet();
@@ -325,7 +332,7 @@ struct JobIntentionPageEntry {
       })
 
       Divider()
-        .color('#F0F0F0')
+        .color(AppColors.SEPARATOR)
         .strokeWidth(0.5)
         .margin({ left: 16 })
     }
@@ -337,7 +344,7 @@ struct JobIntentionPageEntry {
       Row() {
         Text('期望职位')
           .fontSize(15)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
 
         Blank()
@@ -358,7 +365,7 @@ struct JobIntentionPageEntry {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .onClick(() => {
         this.closeAllSheets();
         this.editingPosition = this.desiredPosition;
@@ -366,7 +373,7 @@ struct JobIntentionPageEntry {
       })
 
       Divider()
-        .color('#F0F0F0')
+        .color(AppColors.SEPARATOR)
         .strokeWidth(0.5)
         .margin({ left: 16 })
     }
@@ -378,7 +385,7 @@ struct JobIntentionPageEntry {
       Row() {
         Text('薪资要求')
           .fontSize(15)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
 
         Blank()
@@ -399,7 +406,7 @@ struct JobIntentionPageEntry {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .onClick(() => {
         this.closeAllSheets();
         this.prepareSalarySheet();
@@ -407,7 +414,7 @@ struct JobIntentionPageEntry {
       })
 
       Divider()
-        .color('#F0F0F0')
+        .color(AppColors.SEPARATOR)
         .strokeWidth(0.5)
         .margin({ left: 16 })
     }
@@ -419,7 +426,7 @@ struct JobIntentionPageEntry {
       Row() {
         Text('期望行业')
           .fontSize(15)
-          .fontColor('#333333')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .fontWeight(FontWeight.Medium)
 
         Blank()
@@ -440,7 +447,7 @@ struct JobIntentionPageEntry {
       .width('100%')
       .height(56)
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#FFFFFF')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
       .onClick(() => {
         this.closeAllSheets();
         this.prepareIndustrySheet();
@@ -448,7 +455,7 @@ struct JobIntentionPageEntry {
       })
 
       Divider()
-        .color('#F0F0F0')
+        .color(AppColors.SEPARATOR)
         .strokeWidth(0.5)
         .margin({ left: 16 })
     }
@@ -469,7 +476,7 @@ struct JobIntentionPageEntry {
         Text('选择求职类型')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
         Blank()
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
@@ -511,7 +518,7 @@ struct JobIntentionPageEntry {
       Column().height(20)
     }
     .width('100%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius({ topLeft: 20, topRight: 20 })
     .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '55%' })
@@ -532,11 +539,11 @@ struct JobIntentionPageEntry {
         Text('选择工作城市')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
         Blank()
         Text(`${this.pendingWorkCities.length}/9`)
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .margin({ right: 12 })
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
@@ -589,7 +596,7 @@ struct JobIntentionPageEntry {
         Column() {
           Text('已选城市')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .width('100%')
             .margin({ bottom: 8 })
 
@@ -621,7 +628,7 @@ struct JobIntentionPageEntry {
 
       Text('热门城市')
         .fontSize(13)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .width('100%')
         .padding({ left: 20, bottom: 10 })
 
@@ -666,7 +673,7 @@ struct JobIntentionPageEntry {
     }
     .width('100%')
     .height('75%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius({ topLeft: 20, topRight: 20 })
     .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '25%' })
@@ -687,7 +694,7 @@ struct JobIntentionPageEntry {
         Text('输入期望职位')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
         Blank()
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
@@ -726,7 +733,7 @@ struct JobIntentionPageEntry {
         })
     }
     .width('100%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius({ topLeft: 20, topRight: 20 })
     .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '35%' })
@@ -747,7 +754,7 @@ struct JobIntentionPageEntry {
         Text('选择薪资要求')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
         Blank()
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
@@ -794,7 +801,7 @@ struct JobIntentionPageEntry {
 
       Text('常用薪资范围')
         .fontSize(13)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .width('100%')
         .padding({ left: 20, bottom: 10 })
 
@@ -843,7 +850,7 @@ struct JobIntentionPageEntry {
     }
     .width('100%')
     .height('70%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius({ topLeft: 20, topRight: 20 })
     .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '30%' })
@@ -864,11 +871,11 @@ struct JobIntentionPageEntry {
         Text('选择期望行业')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
         Blank()
         Text(`${this.pendingIndustries.length}/5`)
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .margin({ right: 12 })
         Image($r('sys.symbol.xmark_circle_fill'))
           .width(24)
@@ -921,7 +928,7 @@ struct JobIntentionPageEntry {
         Column() {
           Text('已选行业')
             .fontSize(13)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
             .width('100%')
             .margin({ bottom: 8 })
 
@@ -953,7 +960,7 @@ struct JobIntentionPageEntry {
 
       Text('热门行业')
         .fontSize(13)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .width('100%')
         .padding({ left: 20, bottom: 10 })
 
@@ -998,7 +1005,7 @@ struct JobIntentionPageEntry {
     }
     .width('100%')
     .height('75%')
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius({ topLeft: 20, topRight: 20 })
     .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
     .position({ x: 0, y: '25%' })

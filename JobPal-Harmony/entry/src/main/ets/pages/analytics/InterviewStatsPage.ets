@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { Job, JobStatus, Interview, InterviewStatus, InterviewResult, InterviewType, InterviewTypeUtil, InterviewResultUtil } from '../../models/Job';
 import { dataManager } from '../../services/DataManager';
 
@@ -51,9 +52,15 @@ interface MonthStat {
 @Entry
 @Component
 struct InterviewStatsPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State stats: InterviewStats | null = null;
   @State showAllCompanies: boolean = false;
   @State showAllJobTitles: boolean = false;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.calculateStats();
@@ -241,7 +248,7 @@ struct InterviewStatsPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('面试统计')
     .titleMode(NavigationTitleMode.Mini)
@@ -258,7 +265,7 @@ struct InterviewStatsPageEntry {
         Text('面试概览')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -275,7 +282,7 @@ struct InterviewStatsPageEntry {
       // 最近一次面试
       if (this.stats?.recentInterview) {
         Divider()
-          .color('#F0F0F0')
+          .color(AppColors.SEPARATOR)
           .margin({ top: 16, bottom: 12 })
 
         Row({ space: 8 }) {
@@ -283,14 +290,14 @@ struct InterviewStatsPageEntry {
             .fontSize(14)
           Text('最近面试')
             .fontSize(14)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
 
           Blank()
 
           Text(`${this.formatDate(this.stats.recentInterview.date)} - ${this.stats.recentInterview.companyName}`)
             .fontSize(14)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
@@ -299,7 +306,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -315,7 +322,7 @@ struct InterviewStatsPageEntry {
 
       Text(label)
         .fontSize(11)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 4 })
     }
     .layoutWeight(1)
@@ -331,7 +338,7 @@ struct InterviewStatsPageEntry {
         Text('面试类型')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -343,7 +350,7 @@ struct InterviewStatsPageEntry {
       } else {
         Text('暂无数据')
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 20, bottom: 20 })
@@ -351,7 +358,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -362,14 +369,14 @@ struct InterviewStatsPageEntry {
     Row({ space: 12 }) {
       Text(typeStat.type)
         .fontSize(14)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .width(80)
 
       Stack({ alignContent: Alignment.Start }) {
         Row()
           .width('100%')
           .height(24)
-          .backgroundColor('#F0F0F0')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(4)
 
         Row()
@@ -407,7 +414,7 @@ struct InterviewStatsPageEntry {
         Text('按公司统计')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -419,7 +426,7 @@ struct InterviewStatsPageEntry {
               this.CompanyStatRow(stat)
               if (index < this.getDisplayCompanyStats().length - 1) {
                 Divider()
-                  .color('#F0F0F0')
+                  .color(AppColors.SEPARATOR)
                   .margin({ left: 16 })
               }
             }
@@ -449,7 +456,7 @@ struct InterviewStatsPageEntry {
       } else {
         Text('暂无数据')
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 20, bottom: 20 })
@@ -457,7 +464,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -470,14 +477,14 @@ struct InterviewStatsPageEntry {
         Text(stat.company)
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
         Row({ space: 8 }) {
           Text(`${stat.interviewCount} 次面试`)
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
 
           if (stat.hasOffer) {
             Row({ space: 2 }) {
@@ -533,7 +540,7 @@ struct InterviewStatsPageEntry {
         Text('按岗位统计')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -545,7 +552,7 @@ struct InterviewStatsPageEntry {
               this.JobTitleStatRow(stat)
               if (index < this.getDisplayJobTitleStats().length - 1) {
                 Divider()
-                  .color('#F0F0F0')
+                  .color(AppColors.SEPARATOR)
                   .margin({ left: 16 })
               }
             }
@@ -575,7 +582,7 @@ struct InterviewStatsPageEntry {
       } else {
         Text('暂无数据')
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 20, bottom: 20 })
@@ -583,7 +590,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -596,13 +603,13 @@ struct InterviewStatsPageEntry {
         Text(stat.jobTitle)
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
         Text(`${stat.interviewCount} 次面试 / ${stat.passCount} 次通过`)
           .fontSize(12)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start)
@@ -627,7 +634,7 @@ struct InterviewStatsPageEntry {
         Text('面试轮次表现')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -639,7 +646,7 @@ struct InterviewStatsPageEntry {
       } else {
         Text('暂无数据')
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 20, bottom: 20 })
@@ -647,7 +654,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -660,7 +667,7 @@ struct InterviewStatsPageEntry {
         Text(stat.stage)
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
 
         Blank()
 
@@ -671,7 +678,7 @@ struct InterviewStatsPageEntry {
 
         Text(`(${stat.passCount}/${stat.totalCount})`)
           .fontSize(12)
-          .fontColor('#666666')
+          .fontColor(AppColors.TEXT_SECONDARY)
           .margin({ left: 8 })
       }
       .width('100%')
@@ -680,7 +687,7 @@ struct InterviewStatsPageEntry {
         Row()
           .width('100%')
           .height(8)
-          .backgroundColor('#F0F0F0')
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
           .borderRadius(4)
 
         Row()
@@ -714,7 +721,7 @@ struct InterviewStatsPageEntry {
         Text('趋势分析')
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#000000')
+          .fontColor(AppColors.TEXT_PRIMARY)
       }
       .width('100%')
       .margin({ bottom: 16 })
@@ -729,7 +736,7 @@ struct InterviewStatsPageEntry {
               .fill('#007AFF')
             Text('面试')
               .fontSize(12)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
           }
 
           Row({ space: 4 }) {
@@ -739,7 +746,7 @@ struct InterviewStatsPageEntry {
               .fill('#34C759')
             Text('通过')
               .fontSize(12)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
           }
         }
         .width('100%')
@@ -775,7 +782,7 @@ struct InterviewStatsPageEntry {
               // 月份标签
               Text(this.getMonthLabel(monthStat.month))
                 .fontSize(10)
-                .fontColor('#666666')
+                .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 8 })
             }
             .layoutWeight(1)
@@ -786,7 +793,7 @@ struct InterviewStatsPageEntry {
       } else {
         Text('暂无数据')
           .fontSize(14)
-          .fontColor('#999999')
+          .fontColor(AppColors.TEXT_TERTIARY)
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 20, bottom: 20 })
@@ -794,7 +801,7 @@ struct InterviewStatsPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(16)
     .margin({ bottom: 12 })
     .alignItems(HorizontalAlign.Start)
@@ -822,12 +829,12 @@ struct InterviewStatsPageEntry {
       Text('暂无面试记录')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 16 })
 
       Text('添加面试记录后，这里会显示详细的统计分析')
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 8 })
         .textAlign(TextAlign.Center)
     }

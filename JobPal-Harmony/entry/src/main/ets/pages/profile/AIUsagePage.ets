@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { aiService } from '../../services/AIService';
 import { dataManager } from '../../services/DataManager';
 import { AIUsageInfo } from '../../models/ChatMessage';
@@ -6,8 +7,14 @@ import { AIUsageInfo } from '../../models/ChatMessage';
 @Entry
 @Component
 struct AIUsagePageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State usageInfo: AIUsageInfo | null = null;
   @State isLoading: boolean = true;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadUsage();
@@ -40,7 +47,7 @@ struct AIUsagePageEntry {
               .height(40)
             Text('加载中...')
               .fontSize(14)
-              .fontColor('#999999')
+              .fontColor(AppColors.TEXT_TERTIARY)
               .margin({ top: 12 })
           }
           .width('100%')
@@ -52,7 +59,7 @@ struct AIUsagePageEntry {
             Text('本月AI使用情况')
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
-              .fontColor('#000000')
+              .fontColor(AppColors.TEXT_PRIMARY)
               .margin({ bottom: 20 })
 
             // 进度环
@@ -72,37 +79,37 @@ struct AIUsagePageEntry {
                 Text(this.usageInfo.callsUsed.toString())
                   .fontSize(32)
                   .fontWeight(FontWeight.Bold)
-                  .fontColor('#000000')
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
                 Text(`/ ${this.usageInfo.callsLimit}`)
                   .fontSize(14)
-                  .fontColor('#999999')
+                  .fontColor(AppColors.TEXT_TERTIARY)
               }
             }
 
             Text('次对话')
               .fontSize(14)
-              .fontColor('#666666')
+              .fontColor(AppColors.TEXT_SECONDARY)
               .margin({ top: 12 })
           }
           .width('100%')
           .padding(24)
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(16)
           .margin({ top: 16 })
 
           // 详细信息
           Column() {
             this.UsageRow('已使用', `${this.usageInfo.callsUsed} 次`)
-            Divider().color('#F0F0F0')
+            Divider().color(AppColors.SEPARATOR)
             this.UsageRow('剩余', `${this.usageInfo.callsRemaining} 次`)
-            Divider().color('#F0F0F0')
+            Divider().color(AppColors.SEPARATOR)
             this.UsageRow('总额度', `${this.usageInfo.callsLimit} 次/月`)
-            Divider().color('#F0F0F0')
+            Divider().color(AppColors.SEPARATOR)
             this.UsageRow('会员状态', this.usageInfo.isPro ? 'Pro 会员' : '免费用户')
           }
           .width('100%')
-          .backgroundColor('#FFFFFF')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(16)
           .margin({ top: 16 })
 
@@ -125,7 +132,7 @@ struct AIUsagePageEntry {
       .width('100%')
       .height('100%')
       .padding({ left: 16, right: 16 })
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('AI 使用情况')
     .titleMode(NavigationTitleMode.Mini)
@@ -137,13 +144,13 @@ struct AIUsagePageEntry {
     Row() {
       Text(label)
         .fontSize(15)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
 
       Blank()
 
       Text(value)
         .fontSize(15)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
     }
     .width('100%')
     .height(52)

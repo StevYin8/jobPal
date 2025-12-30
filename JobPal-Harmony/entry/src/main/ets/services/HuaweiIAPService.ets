@@ -1,6 +1,4 @@
-import { iap } from '@kit.IAPKit';
-import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+// 华为 IAP 已移除，改用后端服务器处理订阅
 import { dataManager } from './DataManager';
 
 // 订阅产品类型
@@ -20,7 +18,6 @@ export interface IAPProduct {
   originalPrice: string;
   period: string;
   discount: string;
-  productType: iap.ProductType;
 }
 
 // 购买结果接口
@@ -32,31 +29,13 @@ export interface PurchaseResult {
   errorMessage?: string;
 }
 
-// JWS解析后的订阅状态
-interface SubscriptionStatusPayload {
-  productId: string;
-  purchaseToken: string;
-  purchaseOrderId: string;
-  productType: string;
-  status: string;
-}
-
-// 购买数据信息接口
-interface PurchaseDataInfo {
-  purchaseToken: string;
-  purchaseOrderId: string;
-  productId?: string;
-  productType?: string;
-}
-
-// 华为IAP服务类
+// 订阅服务类（不使用华为 IAP）
 export class HuaweiIAPService {
   private static instance: HuaweiIAPService;
-  private context: common.UIAbilityContext | null = null;
   private _isEnvironmentReady: boolean = false;
   private _products: IAPProduct[] = [];
 
-  // 预定义的产品列表（需要在AGC后台配置对应的商品）
+  // 预定义的产品列表（仅用于展示）
   private readonly productConfigs: IAPProduct[] = [
     {
       productId: SubscriptionProductType.MONTHLY,
@@ -65,8 +44,7 @@ export class HuaweiIAPService {
       priceValue: 18,
       originalPrice: '',
       period: '/月',
-      discount: '',
-      productType: iap.ProductType.AUTORENEWABLE
+      discount: ''
     },
     {
       productId: SubscriptionProductType.QUARTERLY,
@@ -75,8 +53,7 @@ export class HuaweiIAPService {
       priceValue: 38,
       originalPrice: '¥54',
       period: '/季',
-      discount: '7折',
-      productType: iap.ProductType.AUTORENEWABLE
+      discount: '7折'
     },
     {
       productId: SubscriptionProductType.YEARLY,
@@ -85,8 +62,7 @@ export class HuaweiIAPService {
       priceValue: 128,
       originalPrice: '¥216',
       period: '/年',
-      discount: '6折',
-      productType: iap.ProductType.AUTORENEWABLE
+      discount: '6折'
     },
     {
       productId: SubscriptionProductType.LIFETIME,
@@ -95,8 +71,7 @@ export class HuaweiIAPService {
       priceValue: 298,
       originalPrice: '',
       period: '',
-      discount: '买断',
-      productType: iap.ProductType.NONCONSUMABLE  // 终身会员使用非消耗型
+      discount: '买断'
     }
   ];
 
@@ -118,335 +93,67 @@ export class HuaweiIAPService {
   }
 
   /**
-   * 初始化IAP服务
-   * @param context UIAbilityContext
+   * 初始化服务（不再使用华为 IAP）
    */
-  async initialize(context: common.UIAbilityContext): Promise<boolean> {
-    this.context = context;
-    return await this.checkEnvironment();
+  async initialize(): Promise<boolean> {
+    this._isEnvironmentReady = true;
+    console.info('Subscription: Service initialized (no IAP)');
+    return true;
   }
 
   /**
-   * 检查IAP环境是否可用
-   */
-  async checkEnvironment(): Promise<boolean> {
-    if (!this.context) {
-      console.error('HuaweiIAP: Context not initialized');
-      return false;
-    }
-
-    try {
-      await iap.queryEnvironmentStatus(this.context);
-      this._isEnvironmentReady = true;
-      console.info('HuaweiIAP: Environment check passed');
-      return true;
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Environment check failed, code: ${error.code}, message: ${error.message}`);
-      this._isEnvironmentReady = false;
-      return false;
-    }
-  }
-
-  /**
-   * 查询商品信息
+   * 查询商品信息（返回本地配置）
    */
   async queryProducts(): Promise<IAPProduct[]> {
-    if (!this.context || !this._isEnvironmentReady) {
-      console.warn('HuaweiIAP: Environment not ready, using local config');
-      return this.productConfigs;
-    }
-
-    try {
-      // 查询订阅型商品
-      const subscriptionParam: iap.QueryProductsParameter = {
-        productType: iap.ProductType.AUTORENEWABLE,
-        productIds: [
-          SubscriptionProductType.MONTHLY,
-          SubscriptionProductType.QUARTERLY,
-          SubscriptionProductType.YEARLY
-        ]
-      };
-
-      const subscriptionResult = await iap.queryProducts(this.context, subscriptionParam);
-      
-      // 查询非消耗型商品（终身会员）
-      const nonConsumableParam: iap.QueryProductsParameter = {
-        productType: iap.ProductType.NONCONSUMABLE,
-        productIds: [SubscriptionProductType.LIFETIME]
-      };
-
-      const nonConsumableResult = await iap.queryProducts(this.context, nonConsumableParam);
-
-      // 直接使用本地配置的商品信息
-      // 华为IAP的Product类型属性与我们的IAPProduct不同，这里简化处理
-      // 只要查询成功就说明商品在AGC后台已配置
-      const hasSubscriptionProducts = subscriptionResult && subscriptionResult.length > 0;
-      const hasNonConsumableProducts = nonConsumableResult && nonConsumableResult.length > 0;
-      
-      if (hasSubscriptionProducts || hasNonConsumableProducts) {
-        console.info(`HuaweiIAP: Found ${subscriptionResult.length} subscription products, ${nonConsumableResult.length} non-consumable products`);
-      }
-      
-      // 使用本地配置的商品信息（价格等在AGC后台配置，这里只用于UI展示）
-      this._products = this.productConfigs;
-
-      console.info(`HuaweiIAP: Loaded ${this._products.length} products`);
-      return this._products;
-
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Query products failed, code: ${error.code}, message: ${error.message}`);
-      return this.productConfigs;
-    }
+    this._products = this.productConfigs;
+    console.info(`Subscription: Loaded ${this._products.length} products`);
+    return this._products;
   }
 
   /**
-   * 发起购买
+   * 发起购买（不使用华为 IAP，提示用户通过其他方式购买）
    * @param productId 商品ID
    */
   async purchase(productId: string): Promise<PurchaseResult> {
-    if (!this.context) {
-      return {
-        success: false,
-        productId,
-        errorCode: -1,
-        errorMessage: 'Context not initialized'
-      };
-    }
-
-    if (!this._isEnvironmentReady) {
-      return {
-        success: false,
-        productId,
-        errorCode: -2,
-        errorMessage: 'IAP environment not ready'
-      };
-    }
-
     const product = this.productConfigs.find(p => p.productId === productId);
     if (!product) {
       return {
         success: false,
         productId,
         errorCode: -3,
-        errorMessage: 'Product not found'
+        errorMessage: '商品不存在'
       };
     }
 
-    try {
-      const purchaseParam: iap.PurchaseParameter = {
-        productType: product.productType,
-        productId: productId
-      };
-
-      const result = await iap.createPurchase(this.context, purchaseParam);
-      
-      console.info('HuaweiIAP: Purchase success');
-      
-      // 处理购买成功
-      await this.handlePurchaseSuccess(result, product);
-
-      return {
-        success: true,
-        productId,
-        purchaseToken: this.extractPurchaseToken(result)
-      };
-
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Purchase failed, code: ${error.code}, message: ${error.message}`);
-
-      // 检查是否是已购买的错误
-      if (error.code === iap.IAPErrorCode.PRODUCT_OWNED) {
-        // 用户已拥有该商品，检查漏单
-        await this.checkUnfinishedPurchases();
-        return {
-          success: false,
-          productId,
-          errorCode: error.code,
-          errorMessage: '您已拥有此商品'
-        };
-      }
-
-      return {
-        success: false,
-        productId,
-        errorCode: error.code,
-        errorMessage: error.message || '购买失败'
-      };
-    }
+    // 不使用华为 IAP，返回提示信息
+    return {
+      success: false,
+      productId,
+      errorCode: -100,
+      errorMessage: '请联系客服购买会员'
+    };
   }
 
   /**
-   * 处理购买成功
-   */
-  private async handlePurchaseSuccess(result: iap.CreatePurchaseResult, product: IAPProduct): Promise<void> {
-    try {
-      // 解析购买数据
-      const purchaseData: PurchaseDataInfo = JSON.parse(result.purchaseData) as PurchaseDataInfo;
-      
-      // 发放权益
-      await dataManager.setIsPro(true);
-      console.info('HuaweiIAP: Pro status granted');
-
-      // 完成购买（确认发货）
-      await this.finishPurchase(product.productType, purchaseData);
-
-    } catch (err) {
-      console.error('HuaweiIAP: Handle purchase success error:', JSON.stringify(err));
-    }
-  }
-
-  /**
-   * 完成购买（确认发货）
-   */
-  private async finishPurchase(productType: iap.ProductType, purchaseData: PurchaseDataInfo): Promise<void> {
-    if (!this.context) return;
-
-    try {
-      const finishParam: iap.FinishPurchaseParameter = {
-        productType: productType,
-        purchaseToken: purchaseData.purchaseToken || '',
-        purchaseOrderId: purchaseData.purchaseOrderId || ''
-      };
-
-      await iap.finishPurchase(this.context, finishParam);
-      console.info('HuaweiIAP: Purchase finished');
-
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Finish purchase failed, code: ${error.code}, message: ${error.message}`);
-    }
-  }
-
-  /**
-   * 检查未完成的购买（漏单处理）
+   * 检查未完成的购买（不使用华为 IAP）
    */
   async checkUnfinishedPurchases(): Promise<void> {
-    if (!this.context || !this._isEnvironmentReady) return;
-
-    try {
-      // 检查订阅型未完成订单
-      const subscriptionQuery: iap.QueryPurchasesParameter = {
-        productType: iap.ProductType.AUTORENEWABLE,
-        queryType: iap.PurchaseQueryType.UNFINISHED
-      };
-
-      const subscriptionResult = await iap.queryPurchases(this.context, subscriptionQuery);
-      
-      if (subscriptionResult.purchaseDataList && subscriptionResult.purchaseDataList.length > 0) {
-        console.info(`HuaweiIAP: Found ${subscriptionResult.purchaseDataList.length} unfinished subscription purchases`);
-        for (const purchaseDataStr of subscriptionResult.purchaseDataList) {
-          await this.processUnfinishedPurchase(purchaseDataStr, iap.ProductType.AUTORENEWABLE);
-        }
-      }
-
-      // 检查非消耗型未完成订单
-      const nonConsumableQuery: iap.QueryPurchasesParameter = {
-        productType: iap.ProductType.NONCONSUMABLE,
-        queryType: iap.PurchaseQueryType.UNFINISHED
-      };
-
-      const nonConsumableResult = await iap.queryPurchases(this.context, nonConsumableQuery);
-      
-      if (nonConsumableResult.purchaseDataList && nonConsumableResult.purchaseDataList.length > 0) {
-        console.info(`HuaweiIAP: Found ${nonConsumableResult.purchaseDataList.length} unfinished non-consumable purchases`);
-        for (const purchaseDataStr of nonConsumableResult.purchaseDataList) {
-          await this.processUnfinishedPurchase(purchaseDataStr, iap.ProductType.NONCONSUMABLE);
-        }
-      }
-
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Check unfinished purchases failed, code: ${error.code}, message: ${error.message}`);
-    }
+    console.info('Subscription: No IAP to check');
   }
 
   /**
-   * 处理未完成的购买
-   */
-  private async processUnfinishedPurchase(purchaseDataStr: string, productType: iap.ProductType): Promise<void> {
-    try {
-      const purchaseData: PurchaseDataInfo = JSON.parse(purchaseDataStr) as PurchaseDataInfo;
-      
-      // 发放权益
-      await dataManager.setIsPro(true);
-      console.info('HuaweiIAP: Pro status granted for unfinished purchase');
-
-      // 完成购买
-      await this.finishPurchase(productType, purchaseData);
-
-    } catch (err) {
-      console.error('HuaweiIAP: Process unfinished purchase error:', JSON.stringify(err));
-    }
-  }
-
-  /**
-   * 查询当前有效的订阅
+   * 查询当前有效的订阅（从本地数据读取）
    */
   async queryCurrentSubscriptions(): Promise<boolean> {
-    if (!this.context || !this._isEnvironmentReady) return false;
-
-    try {
-      // 查询订阅型当前权益
-      const subscriptionQuery: iap.QueryPurchasesParameter = {
-        productType: iap.ProductType.AUTORENEWABLE,
-        queryType: iap.PurchaseQueryType.CURRENT_ENTITLEMENT
-      };
-
-      const subscriptionResult = await iap.queryPurchases(this.context, subscriptionQuery);
-      
-      if (subscriptionResult.purchaseDataList && subscriptionResult.purchaseDataList.length > 0) {
-        console.info('HuaweiIAP: User has active subscription');
-        await dataManager.setIsPro(true);
-        return true;
-      }
-
-      // 查询非消耗型当前权益（终身会员）
-      const nonConsumableQuery: iap.QueryPurchasesParameter = {
-        productType: iap.ProductType.NONCONSUMABLE,
-        queryType: iap.PurchaseQueryType.CURRENT_ENTITLEMENT
-      };
-
-      const nonConsumableResult = await iap.queryPurchases(this.context, nonConsumableQuery);
-      
-      if (nonConsumableResult.purchaseDataList && nonConsumableResult.purchaseDataList.length > 0) {
-        console.info('HuaweiIAP: User has lifetime membership');
-        await dataManager.setIsPro(true);
-        return true;
-      }
-
-      return false;
-
-    } catch (err) {
-      const error = err as BusinessError;
-      console.error(`HuaweiIAP: Query current subscriptions failed, code: ${error.code}, message: ${error.message}`);
-      return false;
-    }
+    const isPro = dataManager.isPro;
+    return isPro;
   }
 
   /**
-   * 恢复购买
+   * 恢复购买（不使用华为 IAP）
    */
   async restorePurchases(): Promise<boolean> {
-    // 先检查未完成的购买
-    await this.checkUnfinishedPurchases();
-    
-    // 再检查当前有效的订阅
     return await this.queryCurrentSubscriptions();
-  }
-
-  /**
-   * 提取购买令牌
-   */
-  private extractPurchaseToken(result: iap.CreatePurchaseResult): string {
-    try {
-      const purchaseData: PurchaseDataInfo = JSON.parse(result.purchaseData) as PurchaseDataInfo;
-      return purchaseData.purchaseToken || '';
-    } catch {
-      return '';
-    }
   }
 }
 

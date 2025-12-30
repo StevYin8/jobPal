@@ -1,4 +1,5 @@
 import { router } from '@kit.ArkUI';
+import { AppColors } from '../../constants/Colors';
 import { picker } from '@kit.CoreFileKit';
 import { Resume } from '../../models/Resume';
 import { dataManager } from '../../services/DataManager';
@@ -6,10 +7,16 @@ import { dataManager } from '../../services/DataManager';
 @Entry
 @Component
 struct ResumeManagementPageEntry {
+  @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
+
   @State resumes: Resume[] = [];
   @State showActionSheet: boolean = false;
   @State selectedResume: Resume | null = null;
   @State isLoading: boolean = false;
+  onThemeChange(): void {
+    // 主题变化时自动刷新UI
+  }
+
 
   aboutToAppear(): void {
     this.loadResumes();
@@ -113,7 +120,7 @@ struct ResumeManagementPageEntry {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor('#F7F7F7')
+      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
     .title('简历管理')
     .titleMode(NavigationTitleMode.Mini)
@@ -130,19 +137,19 @@ struct ResumeManagementPageEntry {
       }
       .width(100)
       .height(100)
-      .backgroundColor('#F5F5F5')
+      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
       .borderRadius(50)
       .justifyContent(FlexAlign.Center)
 
       Text('暂无简历')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#333333')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20 })
 
       Text('上传简历以便进行职位匹配分析')
         .fontSize(14)
-        .fontColor('#666666')
+        .fontColor(AppColors.TEXT_SECONDARY)
         .margin({ top: 8 })
     }
     .width('100%')
@@ -171,7 +178,7 @@ struct ResumeManagementPageEntry {
           Text(resume.name)
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor('#000000')
+            .fontColor(AppColors.TEXT_PRIMARY)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
@@ -189,15 +196,15 @@ struct ResumeManagementPageEntry {
         Row({ space: 12 }) {
           Text(resume.fileType.toUpperCase())
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
 
           Text(resume.fileSize)
             .fontSize(12)
-            .fontColor('#666666')
+            .fontColor(AppColors.TEXT_SECONDARY)
 
           Text(resume.getFormattedDate())
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor(AppColors.TEXT_TERTIARY)
         }
         .margin({ top: 6 })
       }
@@ -211,7 +218,7 @@ struct ResumeManagementPageEntry {
       // 更多操作
       Text('⋯')
         .fontSize(20)
-        .fontColor('#999999')
+        .fontColor(AppColors.TEXT_TERTIARY)
         .onClick(() => {
           this.selectedResume = resume;
           this.showActionSheet = true;
@@ -219,7 +226,7 @@ struct ResumeManagementPageEntry {
     }
     .width('100%')
     .padding(16)
-    .backgroundColor('#FFFFFF')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
     .shadow({
       radius: 4,
@@ -283,7 +290,7 @@ struct ResumeManagementPageEntry {
       Text(this.selectedResume?.name ?? '')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor('#000000')
+        .fontColor(AppColors.TEXT_PRIMARY)
         .margin({ top: 20, bottom: 20 })
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
