@@ -3611,7 +3611,7 @@ struct ProfilePage {
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
 
-            // 编辑按钮 - 未登录时显示"去登录"并跳转到账号设置页面
+            // 编辑按钮 - 点击跳转到账号设置页面
             Text(this.isLoggedIn ? '编辑' : '去登录')
               .fontSize(14)
               .fontColor(this.isLoggedIn ? AppColors.TEXT_SECONDARY : '#007AFF')
@@ -3619,13 +3619,8 @@ struct ProfilePage {
               .backgroundColor(this.isLoggedIn ? AppColors.BACKGROUND_SECONDARY : '#E1F0FF')
               .borderRadius(14)
               .onClick(() => {
-                if (this.isLoggedIn) {
-                  this.editingName = this.nickname || this.userName || '';
-                  this.nameEditorController.open();
-                } else {
-                  // 未登录时跳转到账号设置页面
-                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
-                }
+                // 无论登录与否，都跳转到账号设置页面
+                router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
               })
           }
           .width('100%')
@@ -3643,6 +3638,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
+              this.SettingsRowWithSubtitle('职业档案', '📋', '#5856D6', 'pages/profile/CareerProfilePage', '完善你的职业背景')
+              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRowWithSubtitle('MBTI 性格测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage', '发现适合你的职业方向')
               Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRowWithSubtitle('求职意向设置', '🎯', '#34C759', 'pages/profile/JobIntentionPage', '设定你的求职目标')
