@@ -1,0 +1,125 @@
+{
+  "version": "2.1",
+  "exportDate": "2024-12-23T10:00:00.000Z",
+  "jobs": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "companyName": "示例科技公司",
+      "position": "高级软件工程师",
+      "status": "interviewing",
+      "applicationDate": 1703318400000,
+      "salary": "20-30K",
+      "location": "北京",
+      "description": "负责移动应用开发",
+      "notes": "公司氛围不错",
+      "contactPerson": "张经理",
+      "contactEmail": "zhang@example.com",
+      "contactPhone": "13800000000",
+      "isFavorite": true,
+      "isPinned": false,
+      "isArchived": false,
+      "descriptionType": "text",
+      "statusUpdatedAt": 1703318400000,
+      "createdAt": 1703318400000,
+      "interviews": [
+        {
+          "id": "660e8400-e29b-41d4-a716-446655440001",
+          "jobId": "550e8400-e29b-41d4-a716-446655440000",
+          "type": "phone",
+          "jobTitle": "高级软件工程师",
+          "companyName": "示例科技公司",
+          "customTypeName": "",
+          "date": 1703404800000,
+          "startTime": "14:00",
+          "endTime": "15:00",
+          "location": "线上",
+          "notes": "准备技术问题",
+          "status": "scheduled",
+          "result": "none",
+          "isAddedToCalendar": false
+        }
+      ]
+    }
+  ],
+  "interviews": [
+    {
+      "id": "660e8400-e29b-41d4-a716-446655440001",
+      "jobId": "550e8400-e29b-41d4-a716-446655440000",
+      "type": "phone",
+      "jobTitle": "高级软件工程师",
+      "companyName": "示例科技公司",
+      "customTypeName": "",
+      "date": 1703404800000,
+      "startTime": "14:00",
+      "endTime": "15:00",
+      "location": "线上",
+      "notes": "准备技术问题",
+      "status": "scheduled",
+      "result": "none",
+      "feedback": "",
+      "isAddedToCalendar": false
+    }
+  ],
+  "resumes": [
+    {
+      "id": "770e8400-e29b-41d4-a716-446655440002",
+      "name": "我的简历",
+      "content": "个人简历内容...",
+      "isDefault": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000
+    }
+  ],
+  "chatSessions": [
+    {
+      "id": "880e8400-e29b-41d4-a716-446655440003",
+      "title": "面试准备咨询",
+      "createdAt": "2024-12-23T10:00:00.000Z",
+      "updatedAt": "2024-12-23T10:30:00.000Z",
+      "messages": [
+        {
+          "id": "990e8400-e29b-41d4-a716-446655440004",
+          "role": "user",
+          "content": "如何准备技术面试？",
+          "timestamp": "2024-12-23T10:00:00.000Z",
+          "status": "sent"
+        },
+        {
+          "id": "aa0e8400-e29b-41d4-a716-446655440005",
+          "role": "assistant",
+          "content": "准备技术面试的建议：1. 复习基础知识...",
+          "timestamp": "2024-12-23T10:00:30.000Z",
+          "status": "sent"
+        }
+      ]
+    }
+  ],
+  "mbtiResults": [
+    {
+      "id": "bb0e8400-e29b-41d4-a716-446655440006",
+      "type": "INTJ",
+      "testDate": "2024-12-23T10:00:00.000Z",
+      "scores": {
+        "E": 30,
+        "I": 70,
+        "S": 40,
+        "N": 60,
+        "T": 65,
+        "F": 35,
+        "J": 75,
+        "P": 25
+      },
+      "dimensions": {
+        "EI": "I",
+        "SN": "N",
+        "TF": "T",
+        "JP": "J"
+      }
+    }
+  ],
+  "settings": {
+    "userName": "张三",
+    "userTitle": "软件工程师",
+    "selectedPersona": "professional"
+  }
+}

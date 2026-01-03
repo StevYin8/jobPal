@@ -1,33 +1,66 @@
 """
-User model for anonymous users.
+User model for all users.
+Supports multiple login providers: anonymous, huawei, apple, wechat, alipay, phone.
 """
 from datetime import datetime
-from sqlalchemy import Column, BigInteger, String, DateTime, Boolean, Index
+from sqlalchemy import Column, BigInteger, String, DateTime, Boolean, Index, UniqueConstraint, Text
 from app.database import Base
 
 
 class User(Base):
     """
-    Users table for storing anonymous user information.
-    Users are identified by anonymous_id (UUID from iOS Keychain).
+    Users table for storing user information.
+    One user = one record. Phone number is the ultimate unique identifier for account merging.
+
+    Login flow:
+    - Anonymous: provider='anonymous', provider_user_id=device_uuid
+    - Huawei: provider='huawei', provider_user_id=open_id
+    - Apple: provider='apple', provider_user_id=apple_user_id
+    - WeChat: provider='wechat', provider_user_id=openid
+    - Alipay: provider='alipay', provider_user_id=user_id
+    - Phone: provider='phone', provider_user_id=phone_number
     """
     __tablename__ = "users"
-    
+
     id = Column(BigInteger, primary_key=True, autoincrement=True)
-    anonymous_id = Column(String(64), unique=True, nullable=False, index=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Login provider info
+    provider = Column(String(32), nullable=False, default='anonymous')
+    provider_user_id = Column(String(128), nullable=False)
+    provider_union_id = Column(String(128), nullable=True)
+
+    # Phone as ultimate unique identifier (for account merging)
+    phone = Column(String(20), unique=True, nullable=True, index=True)
+    phone_verified = Column(Boolean, default=False)
+    password_hash = Column(String(256), nullable=True)  # 密码哈希
+
+    # User profile
+    nickname = Column(String(64), nullable=True)
+    avatar_url = Column(String(512), nullable=True)
+    email = Column(String(128), nullable=True)
+    job_intention = Column(String(128), nullable=True)
+    job_intention_detail = Column(Text, nullable=True)
+
+    # Subscription info
+    is_pro = Column(Boolean, default=False)
+    pro_type = Column(String(32), nullable=True)
+    pro_expire_at = Column(DateTime, nullable=True)
+
+    # Device/session info
+    device_platform = Column(String(32), nullable=True)
+    app_version = Column(String(32), nullable=True)
     last_ip = Column(String(64), nullable=True)
     last_seen_at = Column(DateTime, nullable=True)
-    platform = Column(String(32), nullable=True)  # 'ios'
-    app_version = Column(String(32), nullable=True)  # e.g., '1.0.3'
-    is_pro = Column(Boolean, default=False)  # Reserved for future use
-    pro_type = Column(String(32), nullable=True)  # 'lifetime', 'monthly', etc.
-    pro_expire_at = Column(DateTime, nullable=True)
-    
+
+    # Timestamps
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
     __table_args__ = (
-        Index("idx_users_anonymous_id", "anonymous_id"),
+        UniqueConstraint('provider', 'provider_user_id', name='uq_provider_user'),
+        Index("idx_users_provider_user", "provider", "provider_user_id"),
+        Index("idx_users_phone", "phone"),
     )
-    
+
     def __repr__(self):
-        return f"<User(id={self.id}, anonymous_id={self.anonymous_id})>"
+        return f"<User(id={self.id}, provider={self.provider})>"

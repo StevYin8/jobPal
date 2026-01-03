@@ -1,11 +1,18 @@
 import SwiftUI
 
 struct MainTabView: View {
-    @State private var selectedTab = 0
+    @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
+    @EnvironmentObject var dataManager: DataManager
+    
+    // Keep AIChatViewModel alive across tab switches to prevent re-initialization
+    @StateObject private var aiChatViewModel = AIChatViewModel()
+    
+    // 新手引导
+    @State private var showOnboarding = false
     
     var body: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: $navigationCoordinator.selectedTab) {
             NavigationView {
                 DashboardView()
             }
@@ -25,13 +32,22 @@ struct MainTabView: View {
             .tag(1)
             
             NavigationView {
-                AnalyticsViewNew(selectedTab: $selectedTab)
+                AIChatView(viewModel: aiChatViewModel)
+            }
+            .tabItem {
+                Image(systemName: "sparkles")
+                Text(LocalizedStrings.tabAI.localized)
+            }
+            .tag(2)
+            
+            NavigationView {
+                AnalyticsViewNew(selectedTab: $navigationCoordinator.selectedTab)
             }
             .tabItem {
                 Image(systemName: "chart.pie.fill")
                 Text(LocalizedStrings.tabAnalytics.localized)
             }
-            .tag(2)
+            .tag(3)
             
             NavigationView {
                 ProfileView()
@@ -40,7 +56,7 @@ struct MainTabView: View {
                 Image(systemName: "person.fill")
                 Text(LocalizedStrings.tabProfile.localized)
             }
-            .tag(3)
+            .tag(4)
         }
         .accentColor(.primary)
         .preferredColorScheme(themeManager.preferredColorScheme)
@@ -48,9 +64,17 @@ struct MainTabView: View {
         .refreshOnLanguageChange()
         .onAppear {
             updateTabBarAppearance()
+            // 检查是否首次启动，显示引导
+            if dataManager.isFirstLaunch {
+                showOnboarding = true
+            }
         }
         .onChange(of: themeManager.colorSchemeOption) { _ in
             updateTabBarAppearance()
+        }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView(isPresented: $showOnboarding)
+                .environmentObject(dataManager)
         }
     }
     
@@ -88,6 +112,7 @@ struct MainTabView_Previews: PreviewProvider {
         MainTabView()
             .environmentObject(DataManager())
             .environmentObject(ThemeManager.shared)
+            .environmentObject(LanguageManager.shared)
     }
 }
 

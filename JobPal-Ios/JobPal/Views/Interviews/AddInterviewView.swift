@@ -44,6 +44,14 @@ struct AddInterviewView: View {
     @State private var offlineAddress: String = ""
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
+    @State private var showingAIParseSheet = false
+    @State private var showingAIUpgradePrompt = false
+    @State private var isAIParsing = false  // 标记是否正在AI解析，避免自动更新endTime
+    
+    // 获取关联的职位
+    private var job: Job? {
+        dataManager.getJob(byId: jobId)
+    }
     
     // 系统颜色常量
     private let bgColor = Color(UIColor.systemGray6)
@@ -151,8 +159,10 @@ struct AddInterviewView: View {
         }
     }
     
-    // 在开始时间变化时更新结束时间
+    // 在开始时间变化时更新结束时间（仅在手动修改时触发，AI解析时不触发）
     private func updateEndTime() {
+        // AI解析时不自动更新结束时间
+        guard !isAIParsing else { return }
         // 结束时间为开始时间后1小时
         endTime = startTime.addingTimeInterval(3600)
     }
@@ -165,6 +175,50 @@ struct AddInterviewView: View {
             
             ScrollView {
                 VStack(spacing: 20) {
+                    // AI 智能解析面试通知入口（仅在新建模式显示）
+                    if !isEditing {
+                        Button(action: {
+                            if dataManager.isSubscriptionActive {
+                                showingAIParseSheet = true
+                            } else {
+                                showingAIUpgradePrompt = true
+                            }
+                        }) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "wand.and.stars")
+                                    .font(.title2)
+                                    .foregroundColor(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(
+                                        LinearGradient(
+                                            colors: [Color.purple, Color.blue],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                    .cornerRadius(12)
+                                
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("AI 智能解析面试通知")
+                                        .font(.headline)
+                                        .foregroundColor(.primary)
+                                    Text("粘贴面试通知，自动填充信息")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                Spacer()
+                                
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding()
+                            .background(Color(UIColor.secondarySystemBackground))
+                            .cornerRadius(16)
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    
                     // 面试详情部分
                     DetailCardView(title: "addinterview.interview.details".localized, icon: "calendar.badge.clock") {
                         // 修改后的日期时间选择部分
@@ -194,7 +248,7 @@ struct AddInterviewView: View {
                                     Spacer()
                                 }
                                 
-                                HStack(spacing: 0) {
+                                HStack(spacing: 12) {
                                     // 开始时间
                                     TimeField(
                                         placeholder: "开始时间",
@@ -202,11 +256,15 @@ struct AddInterviewView: View {
                                         onChange: { updateEndTime() }
                                     )
                                     
-                                    // 分隔线
-                                    Text("addinterview.to".localized)
-                                        .font(.system(size: 16))
-                                        .foregroundColor(.gray)
-                                        .frame(width: 40, alignment: .center)
+                                    // 分隔符
+                                    VStack {
+                                        Spacer()
+                                        Text("addinterview.to".localized)
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundColor(.secondary)
+                                            .padding(.bottom, 14)
+                                    }
+                                    .frame(width: 30)
                                     
                                     // 结束时间
                                     TimeField(
@@ -375,23 +433,59 @@ struct AddInterviewView: View {
         )
         // 升级提示弹窗
         .overlay(
-            showingUpgradePrompt ? 
-            UpgradePromptView(
-                title: "升级到Pro版",
-                message: "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。",
-                onUpgrade: {
-                    showingUpgradePrompt = false
-                    showingSubscriptionUpgrade = true
-                },
-                onCancel: {
-                    showingUpgradePrompt = false
+            Group {
+                if showingUpgradePrompt {
+                    UpgradePromptView(
+                        title: "upgrade.prompt.title".localized,
+                        message: "upgrade.prompt.message.interview".localized,
+                        onUpgrade: {
+                            showingUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingUpgradePrompt = false
+                        }
+                    )
+                } else if showingAIUpgradePrompt {
+                    UpgradePromptView(
+                        title: "upgrade.prompt.title".localized,
+                        message: "upgrade.prompt.message.ai".localized,
+                        onUpgrade: {
+                            showingAIUpgradePrompt = false
+                            showingSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showingAIUpgradePrompt = false
+                        }
+                    )
                 }
-            ) : nil
+            }
         )
         .sheet(isPresented: $showingSubscriptionUpgrade) {
             NavigationView {
                 SubscriptionUpgradeView()
                     .environmentObject(dataManager)
+            }
+        }
+        .sheet(isPresented: $showingAIParseSheet, onDismiss: {
+            // AI解析完成后重置标志
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isAIParsing = false
+            }
+        }) {
+            AIParseForAddInterviewView(
+                job: job,
+                selectedDate: $selectedDate,
+                startTime: $startTime,
+                endTime: $endTime,
+                interviewType: $interviewType,
+                notes: $notes,
+                interviewForm: $interviewForm,
+                onlineUrl: $onlineUrl,
+                offlineAddress: $offlineAddress
+            )
+            .onAppear {
+                isAIParsing = true
             }
         }
         .refreshOnLanguageChange()
@@ -540,19 +634,36 @@ struct DetailCardView<Content: View>: View {
     }
 }
 
-// 专为日期选择设计的字段
+// 专为日期选择设计的字段 - 美化版
 struct DatePickerField: View {
     @Binding var date: Date
     
+    private var dateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        let actualLanguage = LanguageManager.shared.actualLanguage
+        formatter.locale = Locale(identifier: actualLanguage.rawValue)
+        if actualLanguage == .chinese {
+            formatter.dateFormat = "yyyy年M月d日 EEEE"
+        } else {
+            formatter.dateFormat = "EEEE, MMM d, yyyy"
+        }
+        return formatter
+    }
+    
     var body: some View {
-        HStack {
-            // 日历图标
-            Image(systemName: "calendar")
-                .font(.system(size: 16))
-                .foregroundColor(Color.gray.opacity(0.7))
-                .padding(.leading, 14)
+        HStack(spacing: 12) {
+            // 日历图标容器
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.blue.opacity(0.1))
+                    .frame(width: 44, height: 44)
+                
+                Image(systemName: "calendar")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.blue)
+            }
             
-            // 日期选择器
+            // 日期显示 + 选择器
             DatePicker(
                 "",
                 selection: $date,
@@ -560,15 +671,18 @@ struct DatePickerField: View {
             )
             .datePickerStyle(CompactDatePickerStyle())
             .labelsHidden()
-            .environment(\.locale, Locale(identifier: "zh_CN"))
+            .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
+            
+            Spacer()
         }
-        .frame(height: 48)
-        .background(Color(UIColor.systemGray6))
-        .cornerRadius(12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(UIColor.systemGray6).opacity(0.6))
+        .cornerRadius(14)
     }
 }
 
-// 专为时间选择设计的字段
+// 专为时间选择设计的字段 - 美化版
 struct TimeField: View {
     let placeholder: String
     @Binding var time: Date
@@ -583,24 +697,37 @@ struct TimeField: View {
         return placeholder
     }
     
+    private var timeFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }
+    
     var body: some View {
-        VStack(alignment: .center) {
+        VStack(spacing: 8) {
+            // 标签
             Text(localizedPlaceholder)
-                .font(.system(size: 14))
-                .foregroundColor(.gray)
-                .padding(.bottom, 4)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.secondary)
             
-            DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
-                .datePickerStyle(CompactDatePickerStyle())
-                .labelsHidden()
-                .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
-                .onChange(of: time) { _ in
-                    onChange?()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(8)
-                .background(Color(UIColor.systemGray6))
-                .cornerRadius(10)
+            // 时间选择器
+            HStack {
+                Image(systemName: "clock")
+                    .font(.system(size: 14))
+                    .foregroundColor(.blue)
+                
+                DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(CompactDatePickerStyle())
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: LanguageManager.shared.actualLanguage.rawValue))
+                    .onChange(of: time) { _ in
+                        onChange?()
+                    }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(UIColor.systemGray6).opacity(0.6))
+            .cornerRadius(12)
         }
         .frame(maxWidth: .infinity)
     }

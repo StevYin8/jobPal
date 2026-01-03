@@ -442,14 +442,24 @@ class JobDescriptionImageManager {
     func loadImages(fromPaths paths: [String]) -> [UIImage] {
         var images: [UIImage] = []
         
+        print("📷 尝试加载 \(paths.count) 张图片")
+        print("📷 图片目录: \(jobImagesDirectory.path)")
+        
         for path in paths {
             let filePath = jobImagesDirectory.appendingPathComponent(path)
+            let exists = fileManager.fileExists(atPath: filePath.path)
+            print("📷 图片路径: \(filePath.path), 存在: \(exists)")
+            
             if let data = try? Data(contentsOf: filePath),
                let image = UIImage(data: data) {
                 images.append(image)
+                print("📷 ✅ 成功加载图片: \(path)")
+            } else {
+                print("📷 ❌ 加载失败: \(path)")
             }
         }
         
+        print("📷 总共加载成功: \(images.count) 张")
         return images
     }
     
@@ -472,6 +482,7 @@ struct JobDescriptionImagesView: View {
     let imagePaths: [String]
     @State private var selectedImageIndex: Int? = nil
     @State private var loadedImages: [UIImage] = []
+    @State private var isLoading = true
     
     private let columns = [
         GridItem(.flexible(), spacing: 8),
@@ -481,12 +492,27 @@ struct JobDescriptionImagesView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if loadedImages.isEmpty {
+            if isLoading {
                 // 加载中状态
                 HStack {
                     Spacer()
                     ProgressView()
                         .padding()
+                    Spacer()
+                }
+            } else if loadedImages.isEmpty {
+                // 加载失败或图片不存在
+                HStack {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "photo.badge.exclamationmark")
+                            .font(.system(size: 32))
+                            .foregroundColor(Color.secondaryText)
+                        Text("图片无法加载")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                    .padding()
                     Spacer()
                 }
             } else {
@@ -518,7 +544,9 @@ struct JobDescriptionImagesView: View {
     }
     
     private func loadImages() {
+        isLoading = true
         loadedImages = JobDescriptionImageManager.shared.loadImages(fromPaths: imagePaths)
+        isLoading = false
     }
 }
 

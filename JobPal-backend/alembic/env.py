@@ -20,7 +20,9 @@ config = context.config
 
 # Get database URL from settings
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.db_url)
+# Escape % characters for configparser interpolation
+db_url_escaped = settings.db_url.replace('%', '%%')
+config.set_main_option("sqlalchemy.url", db_url_escaped)
 
 # Interpret the config file for Python logging
 if config.config_file_name is not None:

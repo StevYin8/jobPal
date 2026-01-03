@@ -1,0 +1,523 @@
+//
+//  AIChatService.swift
+//  JobPal
+//
+//  Streaming AI Chat service using Server-Sent Events (SSE)
+//
+
+import Foundation
+
+// MARK: - SSE Event Types
+
+enum SSEEvent {
+    case message(content: String, done: Bool)
+    case done(usageCount: Int)
+    case error(code: String, message: String)
+}
+
+// MARK: - Chat Service Error
+
+enum AIChatError: LocalizedError {
+    case networkError(Error)
+    case invalidResponse
+    case serverError(String)
+    case rateLimitExceeded(String)
+    case streamingError(String)
+    case decodingError(Error)
+    
+    var errorDescription: String? {
+        switch self {
+        case .networkError(let error):
+            return "ai.error.network".localized + ": \(error.localizedDescription)"
+        case .invalidResponse:
+            return "ai.error.invalid.response".localized
+        case .serverError(let message):
+            return message
+        case .rateLimitExceeded(let message):
+            return message
+        case .streamingError(let message):
+            return "ai.error.streaming".localized + ": \(message)"
+        case .decodingError(let error):
+            return "ai.error.decoding".localized + ": \(error.localizedDescription)"
+        }
+    }
+    
+    var isRateLimitError: Bool {
+        if case .rateLimitExceeded = self {
+            return true
+        }
+        return false
+    }
+}
+
+// MARK: - AI Chat Service
+
+class AIChatService {
+    static let shared = AIChatService()
+    
+    private let baseURL = AIServiceConfig.baseURL
+    private let session: URLSession
+    
+    private init() {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 120  // Longer timeout for streaming
+        config.timeoutIntervalForResource = 300
+        self.session = URLSession(configuration: config)
+    }
+    
+    // MARK: - Stream Chat
+    
+    /// Stream chat response from AI assistant
+    /// - Parameters:
+    ///   - message: User's message
+    ///   - sceneType: Current scene type
+    ///   - contextSummary: Optional context summary JSON string
+    ///   - history: Previous conversation history
+    ///   - isPro: Whether user has Pro subscription
+    ///   - onChunk: Callback for each content chunk
+    ///   - onComplete: Callback when streaming completes
+    ///   - onError: Callback for errors
+    func streamChat(
+        message: String,
+        sceneType: ChatSceneType,
+        contextSummary: String?,
+        history: [ChatMessage],
+        isPro: Bool,
+        persona: AIPersonaType? = nil,
+        onChunk: @escaping (String) -> Void,
+        onComplete: @escaping (Int) -> Void,
+        onError: @escaping (AIChatError) -> Void
+    ) -> URLSessionDataTask? {
+        // Build request
+        let chatHistory = history.suffix(5).map { ChatHistoryItem(from: $0) }
+        let requestBody = ChatRequest(
+            userId: UserIdentityManager.shared.anonymousUserId,
+            isPro: isPro,
+            sceneType: sceneType.rawValue,
+            message: message,
+            contextSummary: contextSummary,
+            history: chatHistory.isEmpty ? nil : Array(chatHistory),
+            persona: persona?.rawValue,
+            personaPrompt: persona?.systemPrompt
+        )
+        
+        guard let bodyData = try? JSONEncoder().encode(requestBody) else {
+            onError(.invalidResponse)
+            return nil
+        }
+        
+        let url = URL(string: baseURL + "/ai/chat")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
+        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        request.httpBody = bodyData
+        
+        #if DEBUG
+        print("📤 Starting chat stream...")
+        if let jsonString = String(data: bodyData, encoding: .utf8) {
+            print("Request body: \(jsonString.prefix(500))")
+        }
+        #endif
+        
+        // Create streaming task
+        let task = session.dataTask(with: request) { [weak self] data, response, error in
+            if let error = error {
+                DispatchQueue.main.async {
+                    onError(.networkError(error))
+                }
+                return
+            }
+            
+            guard let httpResponse = response as? HTTPURLResponse else {
+                DispatchQueue.main.async {
+                    onError(.invalidResponse)
+                }
+                return
+            }
+            
+            guard httpResponse.statusCode == 200 else {
+                DispatchQueue.main.async {
+                    onError(.serverError("HTTP \(httpResponse.statusCode)"))
+                }
+                return
+            }
+            
+            guard let data = data else {
+                DispatchQueue.main.async {
+                    onError(.invalidResponse)
+                }
+                return
+            }
+            
+            self?.parseSSEData(data, onChunk: onChunk, onComplete: onComplete, onError: onError)
+        }
+        
+        task.resume()
+        return task
+    }
+    
+    /// Stream chat using async/await with AsyncThrowingStream
+    func streamChatAsync(
+        message: String,
+        sceneType: ChatSceneType,
+        contextSummary: String?,
+        history: [ChatMessage],
+        isPro: Bool,
+        persona: AIPersonaType? = nil
+    ) -> AsyncThrowingStream<SSEEvent, Error> {
+        AsyncThrowingStream { continuation in
+            // Build request
+            let chatHistory = history.suffix(5).map { ChatHistoryItem(from: $0) }
+            let requestBody = ChatRequest(
+                userId: UserIdentityManager.shared.anonymousUserId,
+                isPro: isPro,
+                sceneType: sceneType.rawValue,
+                message: message,
+                contextSummary: contextSummary,
+                history: chatHistory.isEmpty ? nil : Array(chatHistory),
+                persona: persona?.rawValue,
+                personaPrompt: persona?.systemPrompt
+            )
+            
+            guard let bodyData = try? JSONEncoder().encode(requestBody) else {
+                continuation.finish(throwing: AIChatError.invalidResponse)
+                return
+            }
+            
+            let url = URL(string: baseURL + "/ai/chat")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+            request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
+            request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+            request.httpBody = bodyData
+            
+            print("📤 Starting async chat stream to: \(url)")
+            
+            // Use URLSession's lines API for proper UTF-8 streaming
+            Task {
+                do {
+                    print("📡 Sending request...")
+                    
+                    // 添加超时机制：90秒内必须收到响应
+                    let streamTimeout: TimeInterval = 90
+                    let (bytes, response) = try await withThrowingTaskGroup(of: (URLSession.AsyncBytes, URLResponse).self) { group in
+                        group.addTask {
+                            return try await self.session.bytes(for: request)
+                        }
+                        group.addTask {
+                            try await Task.sleep(nanoseconds: UInt64(streamTimeout * 1_000_000_000))
+                            throw AIChatError.streamingError("请求超时，请稍后重试")
+                        }
+                        
+                        // 返回第一个完成的任务结果
+                        let result = try await group.next()!
+                        group.cancelAll()
+                        return result
+                    }
+                    
+                    print("📡 Got response status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
+                    
+                    guard let httpResponse = response as? HTTPURLResponse,
+                          httpResponse.statusCode == 200 else {
+                        continuation.finish(throwing: AIChatError.invalidResponse)
+                        return
+                    }
+                    
+                    var currentEvent = "message"
+                    var currentData = ""
+                    var isFinished = false
+                    
+                    // Helper function to process and yield current event
+                    func processCurrentEvent() {
+                        guard !currentData.isEmpty, !isFinished else { return }
+                        
+                        let eventString = "event: \(currentEvent)\ndata: \(currentData)"
+                        print("🔄 Processing event: \(currentEvent), data length: \(currentData.count)")
+                        
+                        if let event = self.parseSSEMessage(eventString) {
+                            print("✅ Yielding event: \(event)")
+                            continuation.yield(event)
+                            
+                            if case .done = event {
+                                print("🏁 Done event received, finishing stream")
+                                isFinished = true
+                                continuation.finish()
+                            }
+                            if case .error = event {
+                                print("❌ Error event received, finishing stream")
+                                isFinished = true
+                                continuation.finish()
+                            }
+                        } else {
+                            print("⚠️ Failed to parse SSE event: \(eventString.prefix(100))")
+                        }
+                    }
+                    
+                    // Use lines API for proper UTF-8 handling
+                    for try await line in bytes.lines {
+                        if isFinished { break }
+                        
+                        print("📥 SSE line: \(line)")
+                        
+                        // Empty line means end of SSE message
+                        if line.isEmpty {
+                            processCurrentEvent()
+                            currentEvent = "message"
+                            currentData = ""
+                            continue
+                        }
+                        
+                        // Parse SSE fields
+                        if line.hasPrefix("event:") {
+                            // If we have pending data, process it before starting new event
+                            // This handles cases where empty lines are filtered out
+                            if !currentData.isEmpty {
+                                processCurrentEvent()
+                                currentData = ""
+                            }
+                            currentEvent = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
+                        } else if line.hasPrefix("data:") {
+                            currentData = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+                        }
+                    }
+                    
+                    // Process any remaining content
+                    if !isFinished {
+                        print("🔄 Processing remaining content after loop")
+                        processCurrentEvent()
+                    }
+                    
+                    if !isFinished {
+                        print("🏁 Stream ended without done event, finishing")
+                        continuation.finish()
+                    }
+                    
+                } catch {
+                    print("❌ Stream error: \(error)")
+                    continuation.finish(throwing: AIChatError.networkError(error))
+                }
+            }
+        }
+    }
+    
+    // MARK: - Get Usage
+    
+    func getUsage() async throws -> AIUsageInfo {
+        let url = URL(string: baseURL + "/ai/chat/usage")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
+        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        
+        let (data, response) = try await session.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+        
+        struct APIResponse: Decodable {
+            let success: Bool
+            let data: AIUsageInfo?
+        }
+        
+        let apiResponse = try JSONDecoder().decode(APIResponse.self, from: data)
+        guard let usageInfo = apiResponse.data else {
+            throw AIChatError.invalidResponse
+        }
+        
+        return usageInfo
+    }
+    
+    // MARK: - Private Methods
+    
+    private func parseSSEData(
+        _ data: Data,
+        onChunk: @escaping (String) -> Void,
+        onComplete: @escaping (Int) -> Void,
+        onError: @escaping (AIChatError) -> Void
+    ) {
+        guard let text = String(data: data, encoding: .utf8) else {
+            DispatchQueue.main.async {
+                onError(.invalidResponse)
+            }
+            return
+        }
+        
+        #if DEBUG
+        print("📥 SSE Data: \(text.prefix(500))")
+        #endif
+        
+        // Split by double newline to get individual events
+        let events = text.components(separatedBy: "\n\n")
+        
+        for eventStr in events {
+            if let event = parseSSEMessage(eventStr) {
+                DispatchQueue.main.async {
+                    switch event {
+                    case .message(let content, _):
+                        onChunk(content)
+                    case .done(let usageCount):
+                        onComplete(usageCount)
+                    case .error(_, let message):
+                        onError(.serverError(message))
+                    }
+                }
+            }
+        }
+    }
+    
+    private func parseSSEMessage(_ message: String) -> SSEEvent? {
+        let lines = message.components(separatedBy: "\n")
+        var eventType = "message"
+        var dataStr = ""
+        
+        for line in lines {
+            if line.hasPrefix("event: ") {
+                eventType = String(line.dropFirst(7))
+            } else if line.hasPrefix("data: ") {
+                dataStr = String(line.dropFirst(6))
+            }
+        }
+        
+        guard !dataStr.isEmpty,
+              let jsonData = dataStr.data(using: .utf8) else {
+            return nil
+        }
+        
+        do {
+            if let json = try JSONSerialization.jsonObject(with: jsonData) as? [String: Any] {
+                // Check for error
+                if let error = json["error"] as? [String: Any],
+                   let code = error["code"] as? String,
+                   let message = error["message"] as? String {
+                    return .error(code: code, message: message)
+                }
+                
+                // Check for done event
+                if eventType == "done" {
+                    let usageCount = json["usage_count"] as? Int ?? 0
+                    return .done(usageCount: usageCount)
+                }
+                
+                // Regular message
+                if let content = json["content"] as? String {
+                    let done = json["done"] as? Bool ?? false
+                    return .message(content: content, done: done)
+                }
+            }
+        } catch {
+            #if DEBUG
+            print("❌ SSE parse error: \(error)")
+            #endif
+        }
+        
+        return nil
+    }
+}
+
+// MARK: - Context Builder
+
+extension AIChatService {
+    
+    /// Build context summary from DataManager
+    static func buildContextSummary(from dataManager: DataManager) -> String? {
+        let jobs = dataManager.jobs.filter { !$0.isArchived }
+        let interviews = dataManager.interviews
+        let resumes = dataManager.resumes
+        
+        print("📋 Building context - Jobs: \(jobs.count), Resumes: \(resumes.count), Interviews: \(interviews.count)")
+        
+        // Count jobs by status
+        var statusCounts: [String: Int] = [:]
+        for status in JobStatus.allCases {
+            let count = jobs.filter { $0.status == status }.count
+            if count > 0 {
+                statusCounts[status.displayName] = count
+            }
+        }
+        
+        // Get recent jobs (last 5)
+        let recentJobs = jobs.sorted { $0.createdAt > $1.createdAt }.prefix(5).map { job in
+            JobContextSummary.RecentJobInfo(
+                companyName: job.companyName,
+                position: job.position,
+                status: job.status.displayName,
+                lastInterviewDate: job.interviews.last.map { formatDate($0.date) }
+            )
+        }
+        
+        // Get default resume with extracted text content
+        // 优先使用默认简历，如果没有默认简历则使用第一个简历
+        let targetResume = resumes.first { $0.isDefault } ?? resumes.first
+        
+        let defaultResume: JobContextSummary.ResumeInfo?
+        if let resume = targetResume {
+            print("📄 Found resume: \(resume.name), isDefault: \(resume.isDefault)")
+            let resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
+            
+            // 不再截断简历内容，发送完整简历给后端
+            // 后端会根据需要进行智能处理（如摘要提取）
+            if let content = resumeContent {
+                print("✅ Extracted \(content.count) characters from PDF")
+            } else {
+                print("⚠️ Failed to extract resume content")
+            }
+            
+            defaultResume = JobContextSummary.ResumeInfo(
+                name: resume.name,
+                lastUpdated: formatDate(resume.lastUpdated),
+                content: resumeContent
+            )
+        } else {
+            print("⚠️ No resume found in DataManager")
+            defaultResume = nil
+        }
+        
+        // Get upcoming interviews (next 7 days)
+        let now = Date()
+        let weekLater = Calendar.current.date(byAdding: .day, value: 7, to: now)!
+        let upcomingInterviews = interviews
+            .filter { $0.date >= now && $0.date <= weekLater && $0.status == .scheduled }
+            .sorted { $0.date < $1.date }
+            .prefix(3)
+            .map { interview in
+                JobContextSummary.UpcomingInterviewInfo(
+                    companyName: interview.companyName,
+                    position: interview.jobTitle,
+                    date: formatDate(interview.date),
+                    type: interview.typeDisplayName
+                )
+            }
+        
+        let summary = JobContextSummary(
+            totalJobs: jobs.count,
+            jobsByStatus: statusCounts,
+            recentJobs: Array(recentJobs),
+            defaultResume: defaultResume,
+            upcomingInterviews: Array(upcomingInterviews)
+        )
+        
+        guard let data = try? JSONEncoder().encode(summary),
+              let jsonString = String(data: data, encoding: .utf8) else {
+            print("❌ Failed to encode context summary")
+            return nil
+        }
+        
+        print("📋 Context summary built, length: \(jsonString.count) chars")
+        print("📋 Has resume content: \(defaultResume?.content != nil)")
+        
+        return jsonString
+    }
+    
+    private static func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+}

@@ -64,6 +64,9 @@ async def parse_interview(
             message="请提供完整的面试通知文本"
         )
     
+    # Log request details
+    logger.info(f"[Interview Parse] 请求 | 用户ID: {user.id} | 相关公司: {request.related_company_name} | 相关职位: {request.related_job_title} | 文本长度: {len(request.raw_text)} | 原文: {request.raw_text[:200]}{'...' if len(request.raw_text) > 200 else ''}")
+    
     # Call AI service
     try:
         result, token_usage = ai_service.parse_interview(
@@ -115,6 +118,10 @@ async def parse_interview(
             notes=result.get("notes"),
             parsed_success=result.get("parsed_success", True)
         )
+        
+        # Log response details (single line)
+        logger.info(f"[Interview Parse] 响应 | start_time: {response_data.start_time} | end_time: {response_data.end_time} | type: {response_data.interview_type} | company: {response_data.company_name} | job: {response_data.job_title} | meeting_link: {response_data.meeting_link} | location: {response_data.location} | contact: {response_data.contact_person} | tokens: {token_usage.get('total_tokens', 0)}")
+        logger.info(f"[Interview Parse] 备注 | round: {response_data.round} | notes: {response_data.notes} | parsed_success: {response_data.parsed_success}")
         
         return APIResponse.ok(response_data)
         

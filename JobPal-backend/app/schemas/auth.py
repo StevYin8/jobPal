@@ -1,0 +1,119 @@
+"""
+Authentication schemas.
+"""
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
+
+
+class SendSmsCodeRequest(BaseModel):
+    """Request to send SMS verification code."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+
+
+class SendSmsCodeResponse(BaseModel):
+    """Response after sending SMS code."""
+    success: bool
+    message: str
+    expires_in: int = Field(default=300, description="验证码有效期（秒）")
+
+
+class VerifySmsCodeRequest(BaseModel):
+    """Request to verify SMS code and login."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class LoginResponse(BaseModel):
+    """Response after successful login."""
+    success: bool
+    message: str
+    user_id: int
+    anonymous_id: str
+    phone: str
+    nickname: Optional[str] = None
+    job_intention: Optional[str] = None
+    job_intention_detail: Optional['JobIntentionDetail'] = None
+    is_pro: bool = False
+    token: str = Field(..., description="JWT access token")
+
+
+class JobIntentionDetail(BaseModel):
+    """求职意向详情"""
+    job_type: Optional[str] = Field(None, description="求职类型: full_time, part_time, internship, freelance")
+    work_cities: Optional[list[str]] = Field(None, description="工作城市列表")
+    position: Optional[str] = Field(None, description="期望职位")
+    salary_min: Optional[int] = Field(None, description="最低薪资(K)")
+    salary_max: Optional[int] = Field(None, description="最高薪资(K)")
+    custom_salary: Optional[str] = Field(None, description="自定义薪资")
+    industry: Optional[str] = Field(None, description="期望行业")
+    custom_industry: Optional[str] = Field(None, description="自定义行业")
+
+
+class UserProfileResponse(BaseModel):
+    """User profile response."""
+    user_id: int
+    anonymous_id: str
+    phone: Optional[str] = None
+    phone_verified: bool = False
+    nickname: Optional[str] = None
+    avatar_url: Optional[str] = None
+    email: Optional[str] = None
+    job_intention: Optional[str] = None
+    job_intention_detail: Optional[JobIntentionDetail] = None
+    is_pro: bool = False
+    pro_type: Optional[str] = None
+    pro_expire_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class UpdateProfileRequest(BaseModel):
+    """Request to update user profile."""
+    nickname: Optional[str] = Field(None, max_length=64, description="昵称")
+    avatar_url: Optional[str] = Field(None, max_length=512, description="头像URL")
+    email: Optional[str] = Field(None, max_length=128, description="邮箱")
+    job_intention: Optional[str] = Field(None, max_length=128, description="求职意向")
+    job_intention_detail: Optional[JobIntentionDetail] = Field(None, description="求职意向详情")
+
+
+class BindPhoneRequest(BaseModel):
+    """Request to bind phone number."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")
+
+
+class HuaweiLoginRequest(BaseModel):
+    """Request for Huawei Account login."""
+    authorization_code: Optional[str] = Field(None, description="华为授权码")
+    open_id: str = Field(..., description="华为OpenID")
+    union_id: Optional[str] = Field(None, description="华为UnionID")
+    anonymous_id: Optional[str] = Field(None, description="匿名用户ID，用于数据迁移")
+    platform: Optional[str] = Field(None, description="登录平台: harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class PhonePasswordLoginRequest(BaseModel):
+    """Request for phone + password login."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    password: str = Field(..., min_length=6, max_length=32, description="密码")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class PhonePasswordRegisterRequest(BaseModel):
+    """Request for phone + password registration."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    password: str = Field(..., min_length=6, max_length=32, description="密码")
+    username: Optional[str] = Field(None, max_length=64, description="用户名（选填）")
+    nickname: Optional[str] = Field(None, max_length=64, description="昵称（选填）")
+    email: Optional[str] = Field(None, max_length=128, description="邮箱（选填）")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+# Rebuild models to resolve forward references
+LoginResponse.model_rebuild()
+UserProfileResponse.model_rebuild()
+UpdateProfileRequest.model_rebuild()

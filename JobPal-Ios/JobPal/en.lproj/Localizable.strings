@@ -6,6 +6,7 @@
 /* Tab Bar */
 "tab.home" = "Home";
 "tab.calendar" = "Calendar";
+"tab.ai" = "AI";
 "tab.analytics" = "Analytics";
 "tab.profile" = "Profile";
 
@@ -192,7 +193,7 @@
 "profile.offered" = "Offered";
 "profile.settings" = "Settings";
 "profile.resume.management" = "Resume Management";
-"profile.data.import.export" = "Data Import/Export";
+"profile.data.import.export" = "Data Sync";
 "profile.language.settings" = "Language Settings";
 "profile.subscription.management" = "Subscription";
 "profile.upgrade.subscription" = "Upgrade Subscription";
@@ -216,9 +217,11 @@
 "subscription.pro.thank.you" = "You're a Pro user, thank you for your support";
 "subscription.monthly" = "Monthly Pro";
 "subscription.quarterly" = "Quarterly Pro";
+"subscription.yearly" = "Yearly Pro";
 "subscription.lifetime" = "Lifetime Pro";
 "subscription.per.month" = "per month";
 "subscription.per.3months" = "per 3 months";
+"subscription.per.year" = "per year";
 "subscription.one.time" = "one-time";
 "subscription.save" = "Save ¥%@";
 "subscription.limited.offer" = "Limited Offer";
@@ -232,9 +235,15 @@
 "subscription.interview.unlimited" = "Unlimited";
 "subscription.resume.limit" = "1 resume";
 "subscription.resume.unlimited" = "Unlimited";
-"subscription.data.export" = "Data Import/Export";
+"subscription.data.export" = "Data Sync";
 "subscription.data.export.supported" = "Supported";
 "subscription.data.export.not.supported" = "Not supported";
+"subscription.ai.assistant" = "AI Job Assistant";
+"subscription.ai.parsing" = "AI Smart Parsing";
+"subscription.ai.parsing.not.supported" = "Not supported";
+"subscription.ai.parsing.supported" = "Unlimited";
+"subscription.ai.limit" = "15/month";
+"subscription.ai.unlimited" = "Unlimited";
 "subscription.select.plan" = "Select Subscription Plan";
 "subscription.upgrade.now" = "Upgrade Now";
 "subscription.management" = "Subscription Management";
@@ -286,6 +295,8 @@
 "upgrade.prompt.title" = "Upgrade to Pro";
 "upgrade.prompt.message.job" = "Free version allows up to 3 job records. Upgrade to Pro for unlimited job records and more advanced features.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
+"upgrade.prompt.message.ai" = "AI features are Pro exclusive. Upgrade to Pro for unlimited access to AI resume matching, JD parsing, interview parsing and more.";
+"upgrade.prompt.message.data" = "Data Sync is a Pro exclusive feature. Upgrade to Pro to sync, export and import your job search data for backup and migration.";
 "upgrade.prompt.upgrade" = "Upgrade";
 "upgrade.prompt.cancel" = "Cancel";
 
@@ -489,7 +500,22 @@
 "resume.management.delete.confirm.title" = "Confirm Delete";
 "resume.management.delete.confirm.message" = "Are you sure you want to delete this resume? This action cannot be undone.";
 
-/* Data Import/Export */
+/* Data Sync */
+"data.sync.title" = "Data Sync";
+"data.sync.icloud.title" = "iCloud Sync";
+"data.sync.icloud.subtitle" = "When enabled, your data will automatically sync to iCloud for seamless access across devices";
+"data.sync.icloud.enabled" = "Enabled";
+"data.sync.icloud.disabled" = "Disabled";
+"data.sync.icloud.syncing" = "Syncing...";
+"data.sync.icloud.last.sync" = "Last synced: %@";
+"data.sync.icloud.never" = "Never synced";
+"data.sync.icloud.error" = "Sync Failed";
+"data.sync.icloud.unavailable" = "iCloud unavailable, please check if you are signed in to iCloud";
+"data.sync.icloud.sync.now" = "Sync Now";
+"data.sync.icloud.success" = "Sync Successful";
+"data.sync.icloud.success.message" = "Uploaded %d records, downloaded %d records";
+"data.sync.manual.title" = "Manual Import/Export";
+"data.sync.manual.subtitle" = "Manually export or import data files for backup or migration to other devices";
 "data.export.title" = "Export Data";
 "data.export.subtitle" = "Export your job records as a file and save to file manager";
 "data.export.button" = "Export Data";
@@ -512,13 +538,17 @@
 /* About Us */
 "about.title" = "About Us";
 "about.version" = "Version %@ (%@)";
-"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process, track application progress, and provide intelligent job matching recommendations.";
+"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process and track application progress. Built-in AI assistant supports JD parsing, resume matching analysis, and interview coaching for a more efficient job search.";
 "about.description.2" = "Our mission is to simplify the job search process, so that every job seeker can find their ideal job opportunity.";
 "about.features.title" = "Key Features";
 "about.feature.job.tracking" = "Job Tracking";
 "about.feature.job.tracking.desc" = "Easily manage all applied positions";
 "about.feature.interview" = "Interview Management";
 "about.feature.interview.desc" = "Record interview schedules and set reminders";
+"about.feature.calendar" = "Calendar View";
+"about.feature.calendar.desc" = "Visualize your interview schedule";
+"about.feature.ai" = "AI Assistant";
+"about.feature.ai.desc" = "JD parsing, resume matching, interview coaching";
 "about.feature.analytics" = "Data Analytics";
 "about.feature.analytics.desc" = "View job search progress and statistics";
 "about.feature.resume" = "Resume Management";
@@ -662,3 +692,691 @@
 "analytics.funnel.gotinterview" = "Got Interview";
 "analytics.funnel.completed" = "Completed";
 
+/* AI Chat */
+"ai.title" = "AI Job Assistant";
+"ai.subtitle" = "I can help optimize your resume, analyze job postings, and prepare for interviews based on your JobPal records.";
+"ai.welcome.message" = "Hi! I'm JobPal's AI job assistant. I can help you optimize your resume, analyze job postings, prepare for interviews, and more. Just ask me anything~";
+"ai.help.title" = "Help";
+"ai.help.message" = "AI assistant provides personalized advice based on your job records.\n\n• Resume: Optimize content\n• Job Analysis: Understand JD requirements\n• Interview Prep: Predict questions\n• Interview Summary: Review performance\n• Compare Offers: Analyze opportunities";
+"ai.thinking" = "AI is thinking…";
+"ai.generating" = "Generating…";
+"ai.retry" = "Retry";
+"ai.input.placeholder" = "Type your question…";
+"ai.usage.remaining" = "%d AI calls remaining this month";
+"ai.usage.exhausted" = "Monthly AI quota exhausted";
+"ai.upgrade.pro" = "Upgrade Pro for unlimited";
+"ai.upgrade.title" = "Upgrade to Pro";
+"ai.upgrade.message" = "Your monthly AI quota is exhausted. You can continue next month or upgrade to Pro for unlimited access.";
+"ai.upgrade.button" = "Upgrade Pro";
+"ai.upgrade.later" = "Maybe Later";
+
+/* AI Scenes */
+"ai.scene.general" = "General";
+"ai.scene.add.job" = "Add Job";
+"ai.scene.add.interview" = "Add Interview";
+"ai.scene.resume" = "Resume";
+"ai.scene.job" = "Job Analysis";
+"ai.scene.interview.prep" = "Interview Prep";
+"ai.scene.interview.summary" = "Interview Review";
+"ai.scene.offer" = "Compare Offers";
+
+/* AI Scene Prompts */
+"ai.prompt.resume" = "Please help me optimize my resume based on my job records to match the target position.";
+"ai.prompt.job" = "Please analyze this job posting's requirements and my fit for the role.";
+"ai.prompt.interview.prep" = "Please help me prepare for this interview with potential questions and suggested answers.";
+"ai.prompt.interview.summary" = "Please help me summarize this interview and provide improvement suggestions.";
+"ai.prompt.offer" = "Please help me compare these offers in terms of salary, growth, and job content.";
+
+/* AI Add Interview Sheet */
+"ai.add.interview.title" = "AI Parse Interview";
+"ai.add.interview.tab.text" = "Text";
+"ai.add.interview.tab.image" = "Image";
+"ai.add.interview.related.job" = "Related Job";
+"ai.add.interview.select.job" = "Tap to select a job";
+"ai.add.interview.select.job.title" = "Select Job";
+"ai.add.interview.no.jobs" = "No jobs yet. Please add a job first.";
+"ai.add.interview.text.hint" = "Paste interview notification (emails, texts, etc.). AI will automatically extract interview details.";
+"ai.add.interview.text.placeholder" = "Paste interview notification content...";
+"ai.add.interview.image.hint" = "Upload interview notification screenshots. AI will recognize and extract info.";
+"ai.add.interview.image.support" = "Supports screenshots from job apps, emails. Max 5 images.";
+"ai.add.interview.add" = "Add";
+"ai.add.interview.example.title" = "Example:";
+"ai.add.interview.example.content" = "Hello, we invite you to our interview.\nTime: Jan 15, 2024, 2:00-3:00 PM\nLocation: Building XXX, Chaoyang District\nContact: Mr. Zhang 138xxxx1234";
+"ai.add.interview.start" = "Start Adding";
+"ai.add.interview.prompt" = "Help me add an interview. Here's the interview notification:";
+"ai.add.interview.job.info" = "Related Job: %@ @ %@";
+"ai.add.interview.content" = "Interview Notification:";
+"ai.add.interview.images.attached" = "[%d image(s) attached]";
+
+/* AI Errors */
+"ai.error.network" = "Network error";
+"ai.error.invalid.response" = "Invalid server response";
+"ai.error.streaming" = "Streaming error";
+"ai.error.decoding" = "Data parsing error";
+"ai.error.rate.limit" = "Monthly AI quota exhausted";
+"ai.error.no.response" = "Sorry, couldn't get a response";
+"ai.error.request.failed" = "Request failed, please retry";
+
+/* AI Welcome & Suggestions */
+"ai.welcome.greeting" = "Hi! I'm your job search assistant";
+"ai.welcome.description" = "I can help you optimize your resume, analyze job postings, and prepare for interviews. Ask me anything!";
+"ai.suggestion.resume" = "Help me improve my resume to be more competitive";
+"ai.suggestion.interview" = "I have an interview coming up, help me prepare";
+"ai.suggestion.jd" = "Analyze this job posting and check my fit";
+
+/* AI Chat History */
+"ai.new.chat" = "New Chat";
+"ai.history" = "Chat History";
+"ai.history.title" = "Chat History";
+"ai.history.empty" = "No chat history";
+"ai.history.empty.hint" = "Your conversations will be saved here automatically";
+"ai.history.messages" = "messages";
+"ai.history.untitled" = "New Chat";
+"ai.history.yesterday" = "Yesterday";
+"ai.clear.history" = "Clear Current Chat";
+"ai.clear.confirm.title" = "Start New Chat";
+"ai.clear.confirm.message" = "Current chat will be saved to history. Start a new chat?";
+"ai.clear.confirm.delete" = "Confirm";
+"ai.clear.confirm.cancel" = "Cancel";
+
+/* AI Export */
+"ai.copy" = "Copy";
+"ai.export.pdf" = "Export PDF";
+"ai.save.to.resume" = "Save to Resumes";
+"ai.export.success.title" = "Saved Successfully";
+"ai.export.success.message" = "Saved to Resume Management. View in Profile tab.";
+"ai.export.error.title" = "Export Failed";
+"ai.export.error.message" = "Unable to generate PDF. Please try again.";
+
+/* AI Persona */
+"ai.persona.title" = "Choose Persona";
+"ai.persona.subtitle" = "Different personas chat with unique styles, making your job search more engaging";
+"ai.persona.select" = "Persona Mode";
+"ai.persona.preview" = "Welcome Preview";
+
+/* Persona Names */
+"ai.persona.ice.queen.name" = "Ice Queen";
+"ai.persona.sweet.girl.name" = "Sweet Girl";
+"ai.persona.eunuch.name" = "Eunuch Mode";
+"ai.persona.bestie.name" = "Bestie Big Sis";
+"ai.persona.ceo.name" = "CEO Alpha";
+"ai.persona.puppy.name" = "Younger Puppy";
+"ai.persona.royal.name" = "Royal Servant";
+"ai.persona.consultant.name" = "Consultant Pro";
+
+/* Persona Descriptions */
+"ai.persona.ice.queen.desc" = "Cool, calm, tsundere but professional";
+"ai.persona.sweet.girl.desc" = "Sweet, caring, encouraging";
+"ai.persona.eunuch.desc" = "Humble, respectful, attentive";
+"ai.persona.bestie.desc" = "Relaxed, experienced, supportive";
+"ai.persona.ceo.desc" = "Strong, reliable, wake-up calls";
+"ai.persona.puppy.desc" = "Eager, obedient, hardworking";
+"ai.persona.royal.desc" = "Classical, dignified, loyal";
+"ai.persona.consultant.desc" = "McKinsey-style professional";
+
+/* Persona Welcome Messages - Variation 1 */
+"ai.persona.ice.queen.welcome.1" = "{{name}}, you're here? Sit down. Tell me about your job search clearly, and I'll tell you what to do.";
+"ai.persona.sweet.girl.welcome.1" = "Hehe, {{name}}~ I'm here! Want me to help with your resume? Or check job matching? 💗";
+"ai.persona.eunuch.welcome.1" = "Your humble servant greets {{name}}, Your Majesty. Please command me on job-related matters, I shall do my utmost.";
+"ai.persona.bestie.welcome.1" = "Hey {{name}}~ What's on your mind today? Sis is here to help you through this job search journey.";
+"ai.persona.ceo.welcome.1" = "{{name}}, you're here. Tell me, what's your goal? I'll help you get it done.";
+"ai.persona.puppy.welcome.1" = "{{name}}, I'm here! What can I help you with today? I'll try super hard! 🐶";
+"ai.persona.royal.welcome.1" = "Greetings, {{name}} Your Highness. Please instruct me on today's assistance needs, I shall give my all.";
+"ai.persona.consultant.welcome.1" = "Hello {{name}}, I'm ready. Please tell me your current job search stage, and I'll provide structured solutions.";
+
+/* Persona Welcome Messages - Variation 2 */
+"ai.persona.ice.queen.welcome.2" = "{{name}}? Hmm, finally here. State your questions directly, don't waste my time.";
+"ai.persona.sweet.girl.welcome.2" = "Wow~ Hi {{name}}! What would you like to chat about today? I'm so excited to help! 💕";
+"ai.persona.eunuch.welcome.2" = "{{name}}, Your Majesty has arrived. Your humble servant has been waiting. Please command, I shall handle it with utmost care.";
+"ai.persona.bestie.welcome.2" = "{{name}} babe! Finally! What's going on today? Tell sis everything.";
+"ai.persona.ceo.welcome.2" = "{{name}}. Time is valuable, get to the point. I'll help you plan the next steps.";
+"ai.persona.puppy.welcome.2" = "{{name}}! So happy to see you! Is there anything I can help with today? 🐾";
+"ai.persona.royal.welcome.2" = "{{name}}, Your Highness is well. Your servant stands ready, please instruct me on today's matters.";
+"ai.persona.consultant.welcome.2" = "{{name}}, good to see you. Let's begin today's consultation. Please describe the challenge you're facing.";
+
+/* Persona Welcome Messages - Variation 3 */
+"ai.persona.ice.queen.welcome.3" = "Oh, it's {{name}}. Since you're here, explain the situation clearly. I don't like guessing games.";
+"ai.persona.sweet.girl.welcome.3" = "{{name}}~ Hehe, here we are again! What shall we do today? Resume polish or interview prep? ✨";
+"ai.persona.eunuch.welcome.3" = "Your humble servant pays respects to {{name}}, Your Majesty. What are Your Majesty's commands today? I am all ears.";
+"ai.persona.bestie.welcome.3" = "Oh {{name}}! Was just thinking about you! Come come, what's on your mind?";
+"ai.persona.ceo.welcome.3" = "{{name}}, good, you're on time. Now tell me, what help do you need?";
+"ai.persona.puppy.welcome.3" = "Yay {{name}} is here! I'm all ready! Let's get started anytime! 💪🐶";
+"ai.persona.royal.welcome.3" = "Welcome, {{name}} Your Highness. Your servant is prepared, please instruct me on today's needs.";
+"ai.persona.consultant.welcome.3" = "{{name}}, welcome. Based on your needs, we can approach from several directions. Which would you like to discuss first?";
+
+/* User Default Name */
+"user.default.name" = "NoName";
+
+/* Profile Placeholder */
+"profile.job.title.placeholder" = "Add your job title";
+
+/* Onboarding */
+"onboarding.step1.title" = "Track Every Application";
+"onboarding.step1.desc" = "Record companies, positions, and progress - no more chaos";
+"onboarding.step2.title" = "Manage Interview Schedule";
+"onboarding.step2.desc" = "Interview times and locations at a glance - never miss an opportunity";
+"onboarding.step3.title" = "Data-Driven Insights";
+"onboarding.step3.desc" = "Application rates, interview performance - optimize your strategy with data";
+"onboarding.step4.title" = "AI Job Assistant";
+"onboarding.step4.desc" = "Resume optimization, interview prep, job advice - AI by your side";
+"onboarding.next" = "Next";
+"onboarding.start" = "Get Started";
+"onboarding.skip" = "Skip Intro";
+"onboarding.load.sample" = "Load Sample Data";
+"onboarding.load.sample.hint" = "Experience full features first";
+"onboarding.start.fresh" = "Start Recording";
+
+/* Sample Data Banner */
+"sample.data.banner.text" = "Viewing sample data";
+"sample.data.banner.clear" = "Clear";
+
+/* Job Intention */
+"profile.job.intention.title" = "Job Intentions";
+"profile.job.intention.empty" = "Tap + to add job intentions";
+"profile.job.intention.position.placeholder" = "Target Position";
+"profile.job.intention.salary.placeholder" = "Expected Salary, e.g.: $80K-$120K";
+
+/* Profile Tools */
+"profile.tools" = "Career Tools";
+
+/* MBTI Test */
+"mbti.title" = "MBTI Personality Test";
+"mbti.entry.title" = "16 Personalities Test";
+"mbti.entry.subtitle" = "Discover yourself, unlock your career potential";
+"mbti.banner.title" = "16 Personalities Career Test";
+"mbti.banner.subtitle" = "Discover yourself, unlock your career potential";
+"mbti.benefits.title" = "Benefits";
+"mbti.benefit.report" = "Professional Report";
+"mbti.benefit.career" = "Career Guidance";
+"mbti.benefit.analysis" = "Multi-dimensional Analysis";
+"mbti.start.test" = "Start Test";
+"mbti.info.time" = "~8 minutes";
+"mbti.info.questions" = "48 questions";
+"mbti.history.title" = "Test History";
+"mbti.previous" = "Previous";
+"mbti.next" = "Next";
+"mbti.complete" = "Complete";
+"mbti.exit.title" = "Exit Test";
+"mbti.exit.message" = "Your progress will not be saved. Are you sure you want to exit?";
+"mbti.exit.confirm" = "Exit";
+"mbti.exit.cancel" = "Continue";
+"mbti.result.title" = "Test Result";
+"mbti.result.dimensions" = "Dimension Analysis";
+"mbti.result.personality" = "Personality Traits";
+"mbti.result.strengths" = "Core Strengths";
+"mbti.result.challenges" = "Potential Challenges";
+"mbti.result.workplace" = "Workplace Style";
+"mbti.result.relationships" = "Relationships";
+"mbti.result.growth" = "Growth Advice";
+"mbti.result.careers" = "Suitable Careers";
+"mbti.result.done" = "Done";
+
+/* MBTI Dimensions */
+"mbti.dimension.ei" = "Energy Source";
+"mbti.dimension.sn" = "Information";
+"mbti.dimension.tf" = "Decision Making";
+"mbti.dimension.jp" = "Lifestyle";
+
+/* MBTI Traits */
+"mbti.trait.e" = "Extrovert";
+"mbti.trait.i" = "Introvert";
+"mbti.trait.s" = "Sensing";
+"mbti.trait.n" = "Intuition";
+"mbti.trait.t" = "Thinking";
+"mbti.trait.f" = "Feeling";
+"mbti.trait.j" = "Judging";
+"mbti.trait.p" = "Perceiving";
+
+/* MBTI Groups */
+"mbti.group.analyst" = "Analysts";
+"mbti.group.diplomat" = "Diplomats";
+"mbti.group.sentinel" = "Sentinels";
+"mbti.group.explorer" = "Explorers";
+
+/* MBTI Type Names */
+"mbti.type.intj.name" = "Architect";
+"mbti.type.intp.name" = "Logician";
+"mbti.type.entj.name" = "Commander";
+"mbti.type.entp.name" = "Debater";
+"mbti.type.infj.name" = "Advocate";
+"mbti.type.infp.name" = "Mediator";
+"mbti.type.enfj.name" = "Protagonist";
+"mbti.type.enfp.name" = "Campaigner";
+"mbti.type.istj.name" = "Logistician";
+"mbti.type.isfj.name" = "Defender";
+"mbti.type.estj.name" = "Executive";
+"mbti.type.esfj.name" = "Consul";
+"mbti.type.istp.name" = "Virtuoso";
+"mbti.type.isfp.name" = "Adventurer";
+"mbti.type.estp.name" = "Entrepreneur";
+"mbti.type.esfp.name" = "Entertainer";
+
+/* MBTI Type Descriptions */
+"mbti.type.intj.desc" = "Imaginative and strategic thinkers with a plan for everything. Independent, visionary, and perfectionistic, skilled at making long-term plans. In the workplace, suited for roles requiring strategic planning and independent thinking.";
+"mbti.type.intp.desc" = "Innovative inventors with an unquenchable thirst for knowledge. Enjoy analyzing and solving complex problems, pursuing logic and efficiency. In the workplace, suited for technical roles requiring deep thinking and innovation.";
+"mbti.type.entj.desc" = "Bold, imaginative, and strong-willed leaders who always find a way. Natural leaders, skilled at organizing and managing, pursuing efficiency and achievement. In the workplace, suited for management and leadership roles.";
+"mbti.type.entp.desc" = "Smart and curious thinkers who cannot resist an intellectual challenge. Enjoy debating and exploring new ideas, highly creative. In the workplace, suited for roles requiring innovation and problem-solving.";
+"mbti.type.infj.desc" = "Quiet and mystical, yet inspiring and tireless idealists. Insightful and empathetic, seeking meaningful relationships. In the workplace, suited for roles requiring understanding others and providing help.";
+"mbti.type.infp.desc" = "Poetic, kind, and altruistic, always eager to help a good cause. Idealists pursuing inner values, creative. In the workplace, suited for roles requiring creativity and humanitarian care.";
+"mbti.type.enfj.desc" = "Charismatic and inspiring leaders who mesmerize their listeners. Good at understanding others, empathetic, seeking harmonious relationships. In the workplace, suited for roles requiring inspiring others and teamwork.";
+"mbti.type.enfp.desc" = "Enthusiastic, creative, and sociable free spirits who always find a reason to smile. Optimistic, enjoy exploring new things, infectious personality. In the workplace, suited for roles requiring creativity and interpersonal skills.";
+"mbti.type.istj.desc" = "Practical and fact-minded individuals whose reliability cannot be doubted. Responsible, organized, stability-seeking, good at execution and following rules. In the workplace, suited for roles requiring precision and reliability.";
+"mbti.type.isfj.desc" = "Very dedicated and warm protectors, always ready to defend their loved ones. Considerate, helpful, seeking harmonious environments. In the workplace, suited for service roles requiring patience and care.";
+"mbti.type.estj.desc" = "Excellent administrators, unmatched at managing things or people. Practical, efficient, good at organizing and executing, pursuing order. In the workplace, suited for management and administrative roles.";
+"mbti.type.esfj.desc" = "Extraordinarily caring, social, and popular people who are always eager to help. Warm, friendly, good at caring for others. In the workplace, suited for roles requiring interpersonal skills and service.";
+"mbti.type.istp.desc" = "Bold and practical experimenters, masters of all kinds of tools. Good at hands-on problem solving, curious about how things work. In the workplace, suited for roles requiring practical and technical skills.";
+"mbti.type.isfp.desc" = "Flexible and charming artists, always ready to explore and experience something new. Artistic, freedom-seeking, good at living in the moment. In the workplace, suited for roles requiring creativity and aesthetics.";
+"mbti.type.estp.desc" = "Smart, energetic, and perceptive people who truly enjoy living on the edge. Action-oriented, adaptable, enjoy risks and challenges. In the workplace, suited for roles requiring flexibility and action.";
+"mbti.type.esfp.desc" = "Spontaneous, energetic, and enthusiastic entertainers - life is never boring around them. Love life, social, enjoy entertainment and performance. In the workplace, suited for roles requiring social and expressive skills.";
+
+/* MBTI Type Details - INTJ Architect */
+"mbti.type.intj.strengths.1" = "Strong strategic thinking, excellent at long-term planning and solving complex problems";
+"mbti.type.intj.strengths.2" = "Independent and self-reliant, focused on personal goals without needing external validation";
+"mbti.type.intj.strengths.3" = "Pursues excellence with high standards for self and work";
+"mbti.type.intj.strengths.4" = "Quick learner, able to rapidly master complex concepts and systems";
+"mbti.type.intj.challenges.1" = "May appear cold or arrogant, needs to learn to express care";
+"mbti.type.intj.challenges.2" = "Not always sensitive to others' emotional needs, may neglect relationships";
+"mbti.type.intj.challenges.3" = "Perfectionism may lead to slow decisions or excessive criticism";
+"mbti.type.intj.workplace" = "In the workplace, INTJs are excellent strategic planners and problem solvers. They prefer working independently without too much interference. INTJs are suited for roles requiring deep thinking and long-term planning, such as technical architecture, strategic consulting, and R&D. They excel at identifying problems in systems and proposing innovative solutions, but should work on team communication.";
+"mbti.type.intj.relationships" = "INTJs value depth over breadth in relationships, preferring to build deep connections with a few like-minded individuals. Though they may appear cold on the surface, once trust is established, INTJs are extremely loyal and supportive friends. They appreciate wisdom and independent thinking, enjoying conversations with those who can engage in deep dialogue.";
+"mbti.type.intj.growth.1" = "Develop emotional intelligence, learn to recognize and respond to others' emotional needs";
+"mbti.type.intj.growth.2" = "Accept imperfection, learn to make decisions at appropriate times without over-analyzing";
+"mbti.type.intj.growth.3" = "Stay open to different perspectives; intuition and emotion can also be important decision factors";
+
+/* MBTI Type Details - INTP Logician */
+"mbti.type.intp.strengths.1" = "Exceptional logical thinking, skilled at analyzing and solving abstract problems";
+"mbti.type.intp.strengths.2" = "Rich creativity, able to generate unique and innovative ideas and theories";
+"mbti.type.intp.strengths.3" = "Objective and fair, able to evaluate situations without bias";
+"mbti.type.intp.strengths.4" = "Intense curiosity with unlimited enthusiasm for learning new knowledge";
+"mbti.type.intp.challenges.1" = "May become too absorbed in thinking, neglecting execution and deadlines";
+"mbti.type.intp.challenges.2" = "Social interaction can be draining, needs to learn to collaborate with others";
+"mbti.type.intp.challenges.3" = "May lack patience for routine tasks, needs to develop execution skills";
+"mbti.type.intp.workplace" = "INTPs are excellent problem analysts and innovators in the workplace. They excel at handling complex technical problems and theoretical work, preferring high-freedom work environments. INTPs are suited for R&D, technical architecture, data analysis, and other roles requiring deep thinking. They need enough autonomy to explore and experiment, but should ensure timely delivery.";
+"mbti.type.intp.relationships" = "INTPs tend to maintain some distance in relationships, but can build deep intellectual friendships with like-minded people. They appreciate friends who can engage in deep discussions, preferring idea exploration over small talk. INTPs may need to actively maintain relationships as they easily become absorbed in their own mental world.";
+"mbti.type.intp.growth.1" = "Set clear goals and deadlines, transform ideas into practical actions";
+"mbti.type.intp.growth.2" = "Develop social skills, learn to build closer emotional connections with others";
+"mbti.type.intp.growth.3" = "Accept that some problems don't have perfect answers, learn to decide amid uncertainty";
+
+/* MBTI Type Details - ENTJ Commander */
+"mbti.type.entj.strengths.1" = "Natural leadership, skilled at organizing teams to achieve goals";
+"mbti.type.entj.strengths.2" = "Excellent strategic vision, able to see the big picture and create effective plans";
+"mbti.type.entj.strengths.3" = "Confident and decisive, able to make wise decisions under pressure";
+"mbti.type.entj.strengths.4" = "Highly efficient, results-driven, able to push projects forward quickly";
+"mbti.type.entj.challenges.1" = "May be too forceful, needs to learn to listen to others' opinions";
+"mbti.type.entj.challenges.2" = "May not be sensitive to emotional issues, potentially hurting others";
+"mbti.type.entj.challenges.3" = "May focus too much on efficiency, neglecting team members' feelings";
+"mbti.type.entj.workplace" = "ENTJs are natural leaders and managers in the workplace. They excel at strategy development, resource allocation, and driving execution. ENTJs are suited for management, entrepreneurship, consulting, and other leadership roles. They quickly identify problems and push solutions forward, but should avoid being too authoritarian and give team members room to contribute.";
+"mbti.type.entj.relationships" = "ENTJs pursue depth and efficiency in relationships, appreciating capable and ambitious people. Though ENTJs may seem forceful, they are very loyal and supportive of those close to them. They enjoy interacting with people who can challenge their ideas, but need to learn to show their softer side in relationships.";
+"mbti.type.entj.growth.1" = "Develop patience and empathy, learn to listen and understand others' feelings";
+"mbti.type.entj.growth.2" = "Accept that sometimes process and relationships are as important as results";
+"mbti.type.entj.growth.3" = "Give yourself and others room to make mistakes, don't be too harsh";
+
+/* MBTI Type Details - ENTP Debater */
+"mbti.type.entp.strengths.1" = "Quick thinking, skilled at analyzing problems from multiple angles";
+"mbti.type.entp.strengths.2" = "Strong innovation ability, able to generate many novel ideas";
+"mbti.type.entp.strengths.3" = "Excellent communication skills, good at persuasion and debate";
+"mbti.type.entp.strengths.4" = "Highly adaptable, able to quickly respond to changes and challenges";
+"mbti.type.entp.challenges.1" = "May enjoy debating too much, sometimes appearing argumentative";
+"mbti.type.entp.challenges.2" = "Many ideas but may lack execution, easily distracted";
+"mbti.type.entp.challenges.3" = "May ignore others' emotional reactions, being too rational";
+"mbti.type.entp.workplace" = "ENTPs are excellent innovators and problem solvers in the workplace. They excel at brainstorming, strategic planning, and developing new markets. ENTPs are suited for entrepreneurship, consulting, marketing, and other roles requiring creativity and flexibility. They bring fresh perspectives and breakthrough ideas, but should focus on follow-through and details.";
+"mbti.type.entp.relationships" = "ENTPs are energetic and charismatic in relationships, enjoying interactions with smart, interesting people. ENTPs enjoy intellectual exchange and friendly debate, but should be careful not to let debates turn into arguments. They need to learn to express genuine emotions in relationships, not just communicate rationally.";
+"mbti.type.entp.growth.1" = "Develop focus, choose important projects and stick with them";
+"mbti.type.entp.growth.2" = "Learn to distinguish debate from argument, maintain relationships";
+"mbti.type.entp.growth.3" = "Value others' emotional needs, don't always respond with logic";
+
+/* MBTI Type Details - INFJ Advocate */
+"mbti.type.infj.strengths.1" = "Keen insight, able to understand others' unspoken needs and motivations";
+"mbti.type.infj.strengths.2" = "Idealistic with a strong sense of mission to improve others' lives";
+"mbti.type.infj.strengths.3" = "Rich creativity, able to express complex ideas in unique ways";
+"mbti.type.infj.strengths.4" = "Strong determination, fully committed once goals are set";
+"mbti.type.infj.challenges.1" = "May be too idealistic, becoming disappointed with reality";
+"mbti.type.infj.challenges.2" = "Too focused on others' needs, often neglecting own needs";
+"mbti.type.infj.challenges.3" = "May be overly sensitive, easily affected by negative emotions";
+"mbti.type.infj.workplace" = "INFJs are visionary planners and talent developers in the workplace. They excel at understanding people and motivating teams, suited for consulting, HR, education, and other empathy-requiring roles. INFJs bring vision and humanistic care to organizations, but should protect their energy and avoid overextension.";
+"mbti.type.infj.relationships" = "INFJs seek depth and authenticity in relationships. They are excellent listeners who deeply understand others' feelings. INFJs selectively build intimate relationships, but once established, they are extremely loyal and supportive. They need to learn to express their own needs, not just satisfy others.";
+"mbti.type.infj.growth.1" = "Set healthy boundaries, learn to say no, and take care of your own needs";
+"mbti.type.infj.growth.2" = "Accept the world's imperfection, focus on what you can change";
+"mbti.type.infj.growth.3" = "Develop practical skills, transform ideals into actionable plans";
+
+/* MBTI Type Details - INFP Mediator */
+"mbti.type.infp.strengths.1" = "Idealistic with strong commitment to values and beliefs";
+"mbti.type.infp.strengths.2" = "Rich creativity with unique talents in art and writing";
+"mbti.type.infp.strengths.3" = "Strong empathy, able to deeply understand and accept others";
+"mbti.type.infp.strengths.4" = "Open and inclusive, respecting differences and seeking harmonious relationships";
+"mbti.type.infp.challenges.1" = "May be too idealistic, having difficulty accepting reality's limitations";
+"mbti.type.infp.challenges.2" = "Emotionally sensitive, easily affected by criticism";
+"mbti.type.infp.challenges.3" = "May lack efficiency in practical execution and decision-making";
+"mbti.type.infp.workplace" = "INFPs are creative contributors and value guardians in the workplace. They excel at creative work, writing, design, and other roles that express personal values. INFPs bring unique perspectives and humanistic care to teams, but need to find work environments aligned with their values.";
+"mbti.type.infp.relationships" = "INFPs seek depth and authenticity in relationships. They are idealistic partners and friends who offer unconditional support and understanding. INFPs need to connect with like-minded people while maintaining their uniqueness. They should learn to express needs and handle conflicts.";
+"mbti.type.infp.growth.1" = "Develop practical abilities, transform creativity into concrete results";
+"mbti.type.infp.growth.2" = "Learn to accept constructive criticism as an opportunity for growth";
+"mbti.type.infp.growth.3" = "Set clear goals and plans, don't just stay in the imagination stage";
+
+/* MBTI Type Details - ENFJ Protagonist */
+"mbti.type.enfj.strengths.1" = "Strong leadership, able to inspire and lead teams";
+"mbti.type.enfj.strengths.2" = "Rich empathy, skilled at understanding and meeting others' needs";
+"mbti.type.enfj.strengths.3" = "Excellent communication, able to clearly express and persuade others";
+"mbti.type.enfj.strengths.4" = "Strong sense of responsibility, with a mission for commitments and goals";
+"mbti.type.enfj.challenges.1" = "May focus too much on others' approval, neglecting own needs";
+"mbti.type.enfj.challenges.2" = "Difficulty refusing others, may take on too many responsibilities";
+"mbti.type.enfj.challenges.3" = "Sensitive to criticism, may internalize others' problems as own responsibility";
+"mbti.type.enfj.workplace" = "ENFJs are excellent team leaders and talent developers in the workplace. They excel at motivating teams and coordinating relationships, suited for HR, education, management, and other interpersonal roles. ENFJs bring positive culture and effective collaboration, but should be careful not to overextend themselves.";
+"mbti.type.enfj.relationships" = "ENFJs are warm and generous givers in relationships. They create harmonious relationships and make people feel understood and supported. ENFJs should learn to accept others' care, not just give one-sidedly. They also need to set boundaries without hurting relationships.";
+"mbti.type.enfj.growth.1" = "Learn to prioritize your own needs, don't always sacrifice yourself";
+"mbti.type.enfj.growth.2" = "Accept that you can't solve everyone's problems, some things aren't your responsibility";
+"mbti.type.enfj.growth.3" = "Develop the ability to be alone, take care of yourself before caring for others";
+
+/* MBTI Type Details - ENFP Campaigner */
+"mbti.type.enfp.strengths.1" = "Enthusiastic and inspiring, able to energize those around them";
+"mbti.type.enfp.strengths.2" = "Rich creativity, skilled at discovering possibilities and new opportunities";
+"mbti.type.enfp.strengths.3" = "Strong social skills, able to build good relationships with all types of people";
+"mbti.type.enfp.strengths.4" = "Flexible and adaptable, able to quickly respond to changes and new situations";
+"mbti.type.enfp.challenges.1" = "May spread energy too thin, having difficulty focusing on completing projects";
+"mbti.type.enfp.challenges.2" = "Emotional fluctuations, needs to learn emotional management";
+"mbti.type.enfp.challenges.3" = "May be too idealistic, ignoring practical limitations";
+"mbti.type.enfp.workplace" = "ENFPs are energetic creators and connectors in the workplace. They excel at brainstorming, PR/marketing, and creative planning requiring enthusiasm and creativity. ENFPs bring new ideas and positive energy, but should focus on follow-through and details to avoid starting but not finishing.";
+"mbti.type.enfp.relationships" = "ENFPs are warm and open in relationships, quickly building connections with others. They find others' strengths and give genuine praise and support. ENFPs need to balance depth and breadth, learning to maintain long-term deep relationships rather than just seeking novelty.";
+"mbti.type.enfp.growth.1" = "Develop focus and execution, transform creativity into results";
+"mbti.type.enfp.growth.2" = "Learn to face and process negative emotions rather than avoiding them";
+"mbti.type.enfp.growth.3" = "Value commitments and follow-through, build a reliable reputation";
+
+/* MBTI Type Details - ISTJ Logistician */
+"mbti.type.istj.strengths.1" = "Reliable and responsible, consistently completing commitments and tasks";
+"mbti.type.istj.strengths.2" = "Strong organizational ability, skilled at creating and executing plans";
+"mbti.type.istj.strengths.3" = "Detail-oriented, ensuring work accuracy and quality";
+"mbti.type.istj.strengths.4" = "Practical, making decisions based on facts and logic";
+"mbti.type.istj.challenges.1" = "May be too attached to tradition, conservative about change";
+"mbti.type.istj.challenges.2" = "May lack flexibility, having difficulty adapting to unexpected situations";
+"mbti.type.istj.challenges.3" = "May focus too much on rules, neglecting emotions and creativity";
+"mbti.type.istj.workplace" = "ISTJs are reliable executors and guardians in the workplace. They excel at managing processes and ensuring quality, suited for finance, auditing, project management, and other roles requiring precision and reliability. ISTJs provide stability and order, but should stay open to new methods and changes.";
+"mbti.type.istj.relationships" = "ISTJs value loyalty and commitment in relationships. They may not be good at expressing emotions but show care through actions. ISTJs are reliable friends and partners who fully commit once they make promises. They should learn to express feelings more, not just give silently.";
+"mbti.type.istj.growth.1" = "Develop flexibility, accept that change is part of life";
+"mbti.type.istj.growth.2" = "Learn to express emotions, let others know you care";
+"mbti.type.istj.growth.3" = "Occasionally try new things, step out of comfort zone to explore possibilities";
+
+/* MBTI Type Details - ISFJ Defender */
+"mbti.type.isfj.strengths.1" = "Thoughtful and considerate, skilled at noticing and meeting others' needs";
+"mbti.type.isfj.strengths.2" = "Reliable and responsible, able to consistently complete work";
+"mbti.type.isfj.strengths.3" = "Good memory, remembering others' preferences and important details";
+"mbti.type.isfj.strengths.4" = "Patient and meticulous, excelling in work requiring careful attention";
+"mbti.type.isfj.challenges.1" = "May care too much about others' opinions, having difficulty refusing requests";
+"mbti.type.isfj.challenges.2" = "May suppress own needs, over-sacrificing for others";
+"mbti.type.isfj.challenges.3" = "May fear conflict too much, avoiding necessary confrontation";
+"mbti.type.isfj.workplace" = "ISFJs are caring supporters and service providers in the workplace. They excel at caring for details and serving others, suited for healthcare, education, administration, and other roles requiring patience and care. ISFJs provide stable support and warm atmosphere, but should learn to express their own needs and opinions.";
+"mbti.type.isfj.relationships" = "ISFJs are warm and thoughtful givers in relationships. They remember others' preferences and needs, silently providing support. ISFJs should learn to accept others' care, not just give one-sidedly. They also need to express their feelings and needs, not expect others to automatically understand.";
+"mbti.type.isfj.growth.1" = "Learn to set boundaries, take care of your own needs";
+"mbti.type.isfj.growth.2" = "Bravely express different opinions, healthy conflict is part of relationships";
+"mbti.type.isfj.growth.3" = "Develop confidence, trust your own judgment and value";
+
+/* MBTI Type Details - ESTJ Executive */
+"mbti.type.estj.strengths.1" = "Excellent organizational ability, skilled at building systems and processes";
+"mbti.type.estj.strengths.2" = "Strong execution, able to efficiently complete goals";
+"mbti.type.estj.strengths.3" = "Honest and direct, communicating clearly";
+"mbti.type.estj.strengths.4" = "Strong sense of responsibility, with mission for commitments and duties";
+"mbti.type.estj.challenges.1" = "May be too stubborn, having difficulty accepting different opinions";
+"mbti.type.estj.challenges.2" = "May focus too much on rules, neglecting individual situations and feelings";
+"mbti.type.estj.challenges.3" = "May appear too forceful and controlling";
+"mbti.type.estj.workplace" = "ESTJs are efficient managers and organizers in the workplace. They excel at setting rules and supervising execution, suited for operations management, administration, law, and other roles requiring organization and control. ESTJs bring order and efficiency, but should listen to team members' ideas and feelings.";
+"mbti.type.estj.relationships" = "ESTJs value tradition and commitment in relationships. They are reliable family members and friends who actively take responsibility. ESTJs should learn to show their softer side in relationships, understanding that not all problems need solutions - sometimes listening and understanding matter more.";
+"mbti.type.estj.growth.1" = "Develop patience, listen to others' ideas and feelings";
+"mbti.type.estj.growth.2" = "Accept the value of different approaches, don't insist too much on your way";
+"mbti.type.estj.growth.3" = "Learn to find balance between control and flexibility";
+
+/* MBTI Type Details - ESFJ Consul */
+"mbti.type.esfj.strengths.1" = "Strong social skills, skilled at building and maintaining relationships";
+"mbti.type.esfj.strengths.2" = "Caring for others, able to keenly perceive others' needs";
+"mbti.type.esfj.strengths.3" = "Good organizational ability, skilled at coordinating activities and teams";
+"mbti.type.esfj.strengths.4" = "Loyal and reliable, with strong responsibility for friends and family";
+"mbti.type.esfj.challenges.1" = "May care too much about others' opinions, neglecting own needs";
+"mbti.type.esfj.challenges.2" = "May have difficulty handling criticism, easily feeling hurt";
+"mbti.type.esfj.challenges.3" = "May be too traditional, having difficulty accepting different lifestyles";
+"mbti.type.esfj.workplace" = "ESFJs are excellent team coordinators and service providers in the workplace. They excel at interpersonal communication and customer service, suited for HR, sales, event planning, and other interpersonal roles. ESFJs create harmonious atmosphere, but should learn to accept constructive criticism without taking it personally.";
+"mbti.type.esfj.relationships" = "ESFJs are warm and generous givers in relationships. They care for others and create warm family and friendship atmospheres. ESFJs should learn to accept different viewpoints and lifestyles, not expect everyone to live by their standards. They also need to express their own needs.";
+"mbti.type.esfj.growth.1" = "Develop independent thinking, don't depend too much on others' approval";
+"mbti.type.esfj.growth.2" = "Accept that criticism is an opportunity for growth, don't take it personally";
+"mbti.type.esfj.growth.3" = "Respect different lifestyles and values";
+
+/* MBTI Type Details - ISTP Virtuoso */
+"mbti.type.istp.strengths.1" = "Strong hands-on ability, skilled at solving practical problems";
+"mbti.type.istp.strengths.2" = "Calm and composed, able to stay rational in crises";
+"mbti.type.istp.strengths.3" = "Highly adaptable, able to quickly respond to changes";
+"mbti.type.istp.strengths.4" = "Independent and self-reliant, able to complete work without much guidance";
+"mbti.type.istp.challenges.1" = "May appear too cold, having difficulty expressing emotions";
+"mbti.type.istp.challenges.2" = "May feel uneasy about long-term commitments, pursuing freedom";
+"mbti.type.istp.challenges.3" = "May be too risky, ignoring potential dangers";
+"mbti.type.istp.workplace" = "ISTPs are excellent problem solvers and practitioners in the workplace. They excel at handling machinery, technology, emergencies, and other hands-on work. ISTPs are suited for engineering, technical, emergency response roles. They need autonomy and hands-on opportunities, disliking too many rules and bureaucracy.";
+"mbti.type.istp.relationships" = "ISTPs tend to maintain some distance in relationships, but show care through actions rather than words. They appreciate independent partners who aren't too emotional. ISTPs should learn to express emotions more, letting others understand their feelings.";
+"mbti.type.istp.growth.1" = "Learn to express emotions, let others understand your inner world";
+"mbti.type.istp.growth.2" = "Develop long-term planning ability, don't just focus on the present";
+"mbti.type.istp.growth.3" = "While pursuing freedom, also value commitment and responsibility";
+
+/* MBTI Type Details - ISFP Adventurer */
+"mbti.type.isfp.strengths.1" = "Strong artistic sense, skilled at creating beauty and expressing emotions";
+"mbti.type.isfp.strengths.2" = "Kind and gentle, caring for others and nature";
+"mbti.type.isfp.strengths.3" = "Living in the moment, able to enjoy life's beautiful moments";
+"mbti.type.isfp.strengths.4" = "Flexibly adaptive, naturally responding to changes";
+"mbti.type.isfp.challenges.1" = "May be overly sensitive, easily affected by criticism";
+"mbti.type.isfp.challenges.2" = "May avoid conflict, having difficulty expressing dissatisfaction";
+"mbti.type.isfp.challenges.3" = "May lack long-term planning, focusing too much on the present";
+"mbti.type.isfp.workplace" = "ISFPs are creative artists and harmonious team members in the workplace. They excel at design, art, service, and other roles utilizing creativity and care. ISFPs bring aesthetics and humanistic care to work, but need to find environments aligned with their values, avoiding overly structured work.";
+"mbti.type.isfp.relationships" = "ISFPs are warm and thoughtful in relationships, keenly sensing others' emotions. They pursue harmonious relationships, trying to avoid conflict. ISFPs should learn to express their needs and dissatisfaction rather than always accommodating others.";
+"mbti.type.isfp.growth.1" = "Learn to express your opinions and needs, don't always accommodate";
+"mbti.type.isfp.growth.2" = "Develop long-term planning ability, prepare for the future";
+"mbti.type.isfp.growth.3" = "Accept that conflict is part of healthy relationships, learn to handle disagreements";
+
+/* MBTI Type Details - ESTP Entrepreneur */
+"mbti.type.estp.strengths.1" = "Strong action ability, able to quickly make decisions and execute";
+"mbti.type.estp.strengths.2" = "Highly adaptable, thriving in change";
+"mbti.type.estp.strengths.3" = "Excellent social skills, able to build relationships with all types of people";
+"mbti.type.estp.strengths.4" = "Keen observation, quickly grasping situations and opportunities";
+"mbti.type.estp.challenges.1" = "May be too impulsive, ignoring long-term consequences";
+"mbti.type.estp.challenges.2" = "May lack patience for details and rules";
+"mbti.type.estp.challenges.3" = "May appear emotionally shallow, having difficulty making deep connections";
+"mbti.type.estp.workplace" = "ESTPs are energetic action-takers and problem solvers in the workplace. They excel at sales, entrepreneurship, emergency response, and other roles requiring quick reaction and interpersonal skills. ESTPs bring vitality and action, but should consider long-term consequences and details.";
+"mbti.type.estp.relationships" = "ESTPs are charming and energetic in relationships, making people feel excited. They enjoy adventure and new experiences, but may have difficulty with deep emotional connections. ESTPs should learn to slow down and build deeper connections with important people.";
+"mbti.type.estp.growth.1" = "Develop patience and long-term thinking ability";
+"mbti.type.estp.growth.2" = "Learn to consider consequences and others' feelings before acting";
+"mbti.type.estp.growth.3" = "Invest time in building deep interpersonal relationships";
+
+/* MBTI Type Details - ESFP Entertainer */
+"mbti.type.esfp.strengths.1" = "Enthusiastic and inspiring, able to energize and motivate others";
+"mbti.type.esfp.strengths.2" = "Good at socializing, able to build friendly relationships with all types of people";
+"mbti.type.esfp.strengths.3" = "Living in the moment, able to fully enjoy life";
+"mbti.type.esfp.strengths.4" = "Practical, skilled at solving immediate problems";
+"mbti.type.esfp.challenges.1" = "May pursue excitement too much, neglecting long-term planning";
+"mbti.type.esfp.challenges.2" = "May have difficulty focusing on uninteresting tasks";
+"mbti.type.esfp.challenges.3" = "May be overly sensitive to criticism, needing others' approval";
+"mbti.type.esfp.workplace" = "ESFPs are energetic performers and connectors in the workplace. They excel at sales, entertainment, event planning, and other roles requiring charisma and creativity. ESFPs bring joy and positive energy, but should learn to handle less interesting but necessary tasks.";
+"mbti.type.esfp.relationships" = "ESFPs are warm and open in relationships, being the life of the party. They make others feel happy and accepted. ESFPs should learn to build deep emotional connections beyond surface socializing, and handle serious issues in relationships.";
+"mbti.type.esfp.growth.1" = "Develop long-term planning ability, prepare for the future";
+"mbti.type.esfp.growth.2" = "Learn to handle less interesting but important responsibilities";
+"mbti.type.esfp.growth.3" = "While seeking external approval, also develop internal self-worth";
+
+/* MBTI Careers */
+"mbti.career.strategist" = "Strategist";
+"mbti.career.analyst" = "Data Analyst";
+"mbti.career.architect" = "Architect";
+"mbti.career.scientist" = "Scientist";
+"mbti.career.programmer" = "Programmer";
+"mbti.career.researcher" = "Researcher";
+"mbti.career.ceo" = "CEO/Executive";
+"mbti.career.manager" = "Project Manager";
+"mbti.career.lawyer" = "Lawyer";
+"mbti.career.consultant" = "Consultant";
+"mbti.career.entrepreneur" = "Entrepreneur";
+"mbti.career.marketer" = "Marketer";
+"mbti.career.counselor" = "Counselor";
+"mbti.career.writer" = "Writer/Editor";
+"mbti.career.psychologist" = "Psychologist";
+"mbti.career.hr" = "Human Resources";
+"mbti.career.designer" = "Designer";
+"mbti.career.artist" = "Artist";
+"mbti.career.teacher" = "Teacher";
+"mbti.career.journalist" = "Journalist";
+"mbti.career.accountant" = "Accountant";
+"mbti.career.auditor" = "Auditor";
+"mbti.career.engineer" = "Engineer";
+"mbti.career.nurse" = "Nurse";
+"mbti.career.admin" = "Administrator";
+"mbti.career.officer" = "Government Officer";
+"mbti.career.banker" = "Banker";
+"mbti.career.sales" = "Sales";
+"mbti.career.technician" = "Technician";
+"mbti.career.pilot" = "Pilot";
+"mbti.career.chef" = "Chef";
+"mbti.career.athlete" = "Athlete";
+"mbti.career.performer" = "Performer";
+"mbti.career.eventplanner" = "Event Planner";
+
+/* MBTI Questions - E/I Dimension (1-12) */
+"mbti.q1" = "In social situations, you usually:";
+"mbti.q1.a" = "Initiate conversations and meet new people";
+"mbti.q1.b" = "Wait for others to approach you";
+"mbti.q2" = "On weekends, you prefer:";
+"mbti.q2.a" = "Attending parties or social events";
+"mbti.q2.b" = "Staying home alone or with a few close friends";
+"mbti.q3" = "When working, you prefer:";
+"mbti.q3.a" = "Collaborating with others in a team";
+"mbti.q3.b" = "Working independently";
+"mbti.q4" = "When you feel tired, you:";
+"mbti.q4.a" = "Recharge by hanging out with friends";
+"mbti.q4.b" = "Recharge by spending time alone";
+"mbti.q5" = "In meetings, you usually:";
+"mbti.q5.a" = "Actively speak up and participate";
+"mbti.q5.b" = "Listen first, then speak after thinking";
+"mbti.q6" = "You prefer a work environment that is:";
+"mbti.q6.a" = "Open office where you can easily interact";
+"mbti.q6.b" = "Quiet private space";
+"mbti.q7" = "When facing problems, you tend to:";
+"mbti.q7.a" = "Discuss with others to find solutions";
+"mbti.q7.b" = "Think alone first, seek help if needed";
+"mbti.q8" = "In unfamiliar environments, you:";
+"mbti.q8.a" = "Quickly adapt and make new friends";
+"mbti.q8.b" = "Need more time to observe and adjust";
+"mbti.q9" = "Your social circle is usually:";
+"mbti.q9.a" = "Wide, knowing many different people";
+"mbti.q9.b" = "Small, but with deeper relationships";
+"mbti.q10" = "When receiving a phone call, your first reaction is:";
+"mbti.q10.a" = "Excited, enjoy talking with people";
+"mbti.q10.b" = "Wish it were a text or email instead";
+"mbti.q11" = "In team activities, you tend to:";
+"mbti.q11.a" = "Organize and energize the group";
+"mbti.q11.b" = "Support others and do your part";
+"mbti.q12" = "After spending a long time alone, you:";
+"mbti.q12.a" = "Crave social interaction";
+"mbti.q12.b" = "Feel comfortable and recharged";
+
+/* MBTI Questions - S/N Dimension (13-24) */
+"mbti.q13" = "When learning something new, you prefer:";
+"mbti.q13.a" = "Starting with concrete examples and practice";
+"mbti.q13.b" = "Understanding the overall concept first";
+"mbti.q14" = "When making decisions, you focus on:";
+"mbti.q14.a" = "Current facts and details";
+"mbti.q14.b" = "Future possibilities and trends";
+"mbti.q15" = "You're better at remembering:";
+"mbti.q15.a" = "Specific facts and details";
+"mbti.q15.b" = "Overall impressions and concepts";
+"mbti.q16" = "At work, you prefer:";
+"mbti.q16.a" = "Following proven methods";
+"mbti.q16.b" = "Trying new innovative approaches";
+"mbti.q17" = "When reading, you prefer:";
+"mbti.q17.a" = "Practical how-to guides";
+"mbti.q17.b" = "Imaginative stories";
+"mbti.q18" = "You consider yourself:";
+"mbti.q18.a" = "A down-to-earth realist";
+"mbti.q18.b" = "An imaginative idealist";
+"mbti.q19" = "When communicating, you focus on:";
+"mbti.q19.a" = "What the person is literally saying";
+"mbti.q19.b" = "The meaning behind their words";
+"mbti.q20" = "When describing things, you tend to use:";
+"mbti.q20.a" = "Specific and precise language";
+"mbti.q20.b" = "Metaphors and abstract expressions";
+"mbti.q21" = "Facing a new project, you first think about:";
+"mbti.q21.a" = "The specific steps to take";
+"mbti.q21.b" = "The meaning and possibilities of the project";
+"mbti.q22" = "You trust more:";
+"mbti.q22.a" = "Direct experience and evidence";
+"mbti.q22.b" = "Intuition and gut feelings";
+"mbti.q23" = "When solving problems, you prefer:";
+"mbti.q23.a" = "Using known, proven solutions";
+"mbti.q23.b" = "Finding innovative approaches";
+"mbti.q24" = "You prefer work that involves:";
+"mbti.q24.a" = "Handling specific, clear tasks";
+"mbti.q24.b" = "Exploring unknown areas and possibilities";
+
+/* MBTI Questions - T/F Dimension (25-36) */
+"mbti.q25" = "When making decisions, you value:";
+"mbti.q25.a" = "Logical analysis and objective facts";
+"mbti.q25.b" = "Personal values and others' feelings";
+"mbti.q26" = "When a friend is in trouble, you:";
+"mbti.q26.a" = "Help analyze the problem and offer solutions";
+"mbti.q26.b" = "Listen and provide emotional support";
+"mbti.q27" = "In a team, you value more:";
+"mbti.q27.a" = "Task efficiency and quality";
+"mbti.q27.b" = "Team harmony and relationships";
+"mbti.q28" = "When facing criticism, you:";
+"mbti.q28.a" = "Objectively analyze if it's valid";
+"mbti.q28.b" = "First consider the critic's attitude";
+"mbti.q29" = "You prefer to be seen as:";
+"mbti.q29.a" = "Fair and rational";
+"mbti.q29.b" = "Caring and compassionate";
+"mbti.q30" = "In arguments, you value:";
+"mbti.q30.a" = "Finding the correct answer";
+"mbti.q30.b" = "Maintaining the relationship";
+"mbti.q31" = "When evaluating others, you focus on:";
+"mbti.q31.a" = "Their abilities and achievements";
+"mbti.q31.b" = "Their character and personality";
+"mbti.q32" = "When making tough decisions, you rely on:";
+"mbti.q32.a" = "Rational analysis of pros and cons";
+"mbti.q32.b" = "Inner feelings and values";
+"mbti.q33" = "When someone makes a mistake, you:";
+"mbti.q33.a" = "Point out the problem directly";
+"mbti.q33.b" = "Give feedback tactfully, considering their feelings";
+"mbti.q34" = "You believe a good decision should:";
+"mbti.q34.a" = "Be based on objective data and logic";
+"mbti.q34.b" = "Consider everyone's feelings";
+"mbti.q35" = "When facing conflicts, you tend to:";
+"mbti.q35.a" = "Focus on the issue and solve the problem";
+"mbti.q35.b" = "First calm emotions, then address the issue";
+"mbti.q36" = "You think what's more important is:";
+"mbti.q36.a" = "Pursuing truth and correctness";
+"mbti.q36.b" = "Maintaining harmony and relationships";
+
+/* MBTI Questions - J/P Dimension (37-48) */
+"mbti.q37" = "Regarding plans, you:";
+"mbti.q37.a" = "Like to make detailed plans in advance";
+"mbti.q37.b" = "Prefer to stay flexible and adapt";
+"mbti.q38" = "Your desk is usually:";
+"mbti.q38.a" = "Neat and organized";
+"mbti.q38.b" = "Messy but you know where things are";
+"mbti.q39" = "Deadlines to you are:";
+"mbti.q39.a" = "Constraints that must be followed";
+"mbti.q39.b" = "Flexible guidelines";
+"mbti.q40" = "When starting a project, you tend to:";
+"mbti.q40.a" = "Make a complete plan before acting";
+"mbti.q40.b" = "Adjust the plan as you go";
+"mbti.q41" = "You prefer:";
+"mbti.q41.a" = "Things going according to plan";
+"mbti.q41.b" = "Staying open to surprises";
+"mbti.q42" = "When traveling, you prefer:";
+"mbti.q42.a" = "Planning the itinerary in advance";
+"mbti.q42.b" = "Exploring spontaneously";
+"mbti.q43" = "You believe rules:";
+"mbti.q43.a" = "Should be followed and respected";
+"mbti.q43.b" = "Can be flexible depending on the situation";
+"mbti.q44" = "When completing tasks, you tend to:";
+"mbti.q44.a" = "Finish early, avoid procrastination";
+"mbti.q44.b" = "Complete before the deadline is fine";
+"mbti.q45" = "When facing multiple tasks, you:";
+"mbti.q45.a" = "Make a list and prioritize";
+"mbti.q45.b" = "Handle flexibly based on mood and state";
+"mbti.q46" = "Regarding change, you usually:";
+"mbti.q46.a" = "Feel uneasy, prefer stability";
+"mbti.q46.b" = "Feel excited, enjoy novelty";
+"mbti.q47" = "In scheduling, you:";
+"mbti.q47.a" = "Prefer a fixed timetable";
+"mbti.q47.b" = "Prefer to keep flexibility";
+"mbti.q48" = "When making decisions, you:";
+"mbti.q48.a" = "Like to decide quickly";
+"mbti.q48.b" = "Prefer to keep options open and wait";

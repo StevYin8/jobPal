@@ -15,17 +15,59 @@ from loguru import logger
 
 from app.config import get_settings
 from app.database import engine, Base
-from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router
+from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router
+from app.middleware import RequestIDMiddleware
+from app.utils.request_context import request_id_filter
 
 settings = get_settings()
 
 # Configure logging
 logger.remove()
+
+# Console output with request_id
 logger.add(
     sys.stdout,
     level=settings.log_level.upper(),
-    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
+    format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <yellow>{extra[request_id]}</yellow> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
+    filter=request_id_filter
 )
+
+# File output (for production)
+import os
+log_dir = os.environ.get("LOG_DIR", "/var/log/jobpal")
+if os.path.exists(log_dir) or os.environ.get("ENABLE_FILE_LOG"):
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        logger.add(
+            f"{log_dir}/jobpal.log",
+            level=settings.log_level.upper(),
+            format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {extra[request_id]} | {name}:{function}:{line} - {message}",
+            rotation="10 MB",      # 每 10MB 轮转
+            retention="7 days",    # 保留 7 天
+            compression="gz",      # 压缩旧日志
+            enqueue=True,          # 异步写入
+            filter=request_id_filter
+        )
+        logger.info(f"File logging enabled: {log_dir}/jobpal.log")
+    except Exception as e:
+        logger.warning(f"Could not setup file logging: {e}")
+
+# OpenObserve integration (optional)
+openobserve_url = os.environ.get("OPENOBSERVE_URL")
+if openobserve_url:
+    try:
+        from app.utils.openobserve_handler import create_openobserve_handler
+        handler = create_openobserve_handler(
+            url=openobserve_url,
+            org=os.environ.get("OPENOBSERVE_ORG", "default"),
+            stream=os.environ.get("OPENOBSERVE_STREAM", "jobpal"),
+            username=os.environ.get("OPENOBSERVE_USER", "admin@jobpal.com"),
+            password=os.environ.get("OPENOBSERVE_PASSWORD", ""),
+        )
+        logger.add(handler, level="INFO")
+        logger.info(f"OpenObserve logging enabled: {openobserve_url}")
+    except Exception as e:
+        logger.warning(f"Could not setup OpenObserve logging: {e}")
 
 
 @asynccontextmanager
@@ -66,6 +108,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Add Request ID middleware (must be after CORS)
+app.add_middleware(RequestIDMiddleware)
+
 # Include routers
 app.include_router(health_router, prefix="/api")
 app.include_router(resume_router, prefix="/api")
@@ -73,6 +118,11 @@ app.include_router(jd_router, prefix="/api")
 app.include_router(interview_router, prefix="/api")
 app.include_router(usage_router, prefix="/api")
 app.include_router(stream_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(ocr_router, prefix="/api")
+app.include_router(sync_router, prefix="/api")
+app.include_router(payment_router, prefix="/api")
 
 
 @app.get("/")

@@ -1,0 +1,18 @@
+{
+  "modelVersion": "6.0.1",
+  "dependencies": {
+    "@ohos/hvigor": "6.21.1",
+  },
+  "execution": {
+    "daemon": true,
+    "incremental": true,
+    "parallel": true,
+    "typeCheck": false
+  },
+  "logging": {
+    "level": "info"
+  },
+  "debugging": {
+    "stacktrace": true
+  }
+}

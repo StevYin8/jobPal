@@ -41,9 +41,24 @@ struct Resume: Identifiable, Codable, Equatable {
         fileType = try container.decode(String.self, forKey: .fileType)
         fileSize = try container.decode(String.self, forKey: .fileSize)
         isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
-        if let urlString = try container.decodeIfPresent(String.self, forKey: .fileURLString),
-           let url = URL(string: urlString) {
-            fileURL = url
+        
+        // 从存储的路径恢复 fileURL
+        if let urlString = try container.decodeIfPresent(String.self, forKey: .fileURLString) {
+            // 尝试提取文件名（处理旧版本存储的绝对路径）
+            let fileName: String
+            if let url = URL(string: urlString) {
+                fileName = url.lastPathComponent
+            } else {
+                // 如果不是有效URL，直接使用存储的字符串作为文件名
+                fileName = (urlString as NSString).lastPathComponent
+            }
+            
+            // 使用当前 Documents 目录重建完整路径
+            if let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                fileURL = documentsDirectory.appendingPathComponent(fileName)
+            } else {
+                fileURL = nil
+            }
         } else {
             fileURL = nil
         }
@@ -57,6 +72,7 @@ struct Resume: Identifiable, Codable, Equatable {
         try container.encode(fileType, forKey: .fileType)
         try container.encode(fileSize, forKey: .fileSize)
         try container.encode(isDefault, forKey: .isDefault)
-        try container.encodeIfPresent(fileURL?.absoluteString, forKey: .fileURLString)
+        // 只存储文件名，而不是完整的绝对路径（因为iOS容器UUID会变化）
+        try container.encodeIfPresent(fileURL?.lastPathComponent, forKey: .fileURLString)
     }
 } 

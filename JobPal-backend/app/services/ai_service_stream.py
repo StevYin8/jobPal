@@ -28,7 +28,9 @@ class AIStreamService:
         self,
         system_prompt: str,
         user_prompt: str,
-        temperature: float = 0.7
+        temperature: float = 0.7,
+        timeout: int = 120,
+        max_tokens: int = 4096
     ) -> Generator[dict, None, None]:
         """
         Call the AI model with streaming and yield chunks.
@@ -44,9 +46,11 @@ class AIStreamService:
                     {"role": "user", "content": user_prompt}
                 ],
                 temperature=temperature,
+                max_tokens=max_tokens,  # 增加输出 token 限制，防止截断
                 result_format="message",
                 stream=True,
-                incremental_output=True
+                incremental_output=True,
+                timeout=timeout
             )
             
             for response in responses:
@@ -160,6 +164,14 @@ class AIStreamService:
         output_language: str = "zh"
     ) -> Generator[dict, None, None]:
         """Stream interview info parsing."""
+        # 记录输入日志（使用 print 确保输出）
+        print("=" * 60)
+        print("[Interview Parse] 开始解析面试通知")
+        print(f"[Interview Parse] 原始文本:\n{raw_text}")
+        print(f"[Interview Parse] 相关职位: {related_job_title}")
+        print(f"[Interview Parse] 相关公司: {related_company_name}")
+        print("=" * 60)
+        
         user_prompt = f"""
 请解析以下面试通知信息：
 
@@ -174,4 +186,15 @@ class AIStreamService:
         lang_text = "中文" if output_language == 'zh' else "英文"
         user_prompt += f"\n\n请用{lang_text}输出解析结果。"
         
-        yield from self._stream_call(INTERVIEW_PARSE_PROMPT, user_prompt, 0.3)
+        # 收集完整响应用于日志
+        full_content = ""
+        for chunk in self._stream_call(INTERVIEW_PARSE_PROMPT, user_prompt, 0.3):
+            if chunk.get("content"):
+                full_content += chunk["content"]
+            if chunk.get("done"):
+                # 记录输出日志
+                print("=" * 60)
+                print("[Interview Parse] 解析完成")
+                print(f"[Interview Parse] AI 输出:\n{full_content}")
+                print("=" * 60)
+            yield chunk

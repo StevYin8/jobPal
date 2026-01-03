@@ -18,6 +18,7 @@ from app.schemas.jd import (
     JDParseRequest,
     JDParseResponse,
     MatchLevel,
+    MatchMode,
     WorkPlaceType,
     EmploymentType
 )
@@ -62,14 +63,50 @@ async def match_jd(
             details={"limit_type": e.limit_type, "current": e.current, "limit": e.limit}
         )
     
+    # Determine JD text based on match mode
+    jd_text = request.jd_text
+    
+    # Mode: URL - fetch JD from URL if provided
+    if request.match_mode == MatchMode.URL and request.jd_url and not jd_text:
+        try:
+            jd_text = await fetch_jd_from_url(request.jd_url)
+            logger.info(f"Fetched JD from URL: {request.jd_url}")
+        except URLFetchError as e:
+            logger.warning(f"Failed to fetch JD from URL: {e.message}")
+            return APIResponse.fail(
+                code=ErrorCode.URL_FETCH_ERROR,
+                message=f"无法从链接获取职位信息: {e.message}",
+                details={"url": e.url}
+            )
+    
+    # Mode: INFER - use basic job info for inference
+    is_infer_mode = request.match_mode == MatchMode.INFER or (not jd_text and request.job_title)
+    
     # Call AI service
     try:
-        result, token_usage = ai_service.match_jd(
-            resume_text=request.resume_text,
-            jd_text=request.jd_text,
-            job_title=request.job_title,
-            output_language=request.output_language
-        )
+        if is_infer_mode:
+            # 推断匹配模式
+            result, token_usage = ai_service.match_jd_infer(
+                resume_text=request.resume_text,
+                job_title=request.job_title,
+                company_name=request.company_name,
+                location=request.location,
+                salary=request.salary,
+                output_language=request.output_language
+            )
+        else:
+            # 常规匹配模式
+            if not jd_text:
+                return APIResponse.fail(
+                    code=ErrorCode.INVALID_INPUT,
+                    message="请提供职位描述文本或职位链接"
+                )
+            result, token_usage = ai_service.match_jd(
+                resume_text=request.resume_text,
+                jd_text=jd_text,
+                job_title=request.job_title,
+                output_language=request.output_language
+            )
         
         # Record usage
         rate_limiter.record_usage(
@@ -98,6 +135,7 @@ async def match_jd(
         response_data = JDMatchResponse(
             score=result.get("score", 0),
             level=level,
+            summary=result.get("summary"),
             highlights=result.get("highlights", []),
             gaps=result.get("gaps", []),
             suggestions_for_resume=result.get("suggestions_for_resume", []),
