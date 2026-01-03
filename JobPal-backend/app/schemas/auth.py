@@ -106,6 +106,9 @@ class PhonePasswordRegisterRequest(BaseModel):
     """Request for phone + password registration."""
     phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
     password: str = Field(..., min_length=6, max_length=32, description="密码")
+    username: Optional[str] = Field(None, max_length=64, description="用户名（选填）")
+    nickname: Optional[str] = Field(None, max_length=64, description="昵称（选填）")
+    email: Optional[str] = Field(None, max_length=128, description="邮箱（选填）")
     platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
 
