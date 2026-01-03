@@ -40,6 +40,7 @@ class User(Base):
     email = Column(String(128), nullable=True)
     job_intention = Column(String(128), nullable=True)
     job_intention_detail = Column(Text, nullable=True)
+    career_profile_data = Column(Text, nullable=True)  # JSON存储完整职业档案
 
     # Subscription info
     is_pro = Column(Boolean, default=False)

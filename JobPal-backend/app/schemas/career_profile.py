@@ -1,0 +1,107 @@
+"""
+Career Profile schemas for comprehensive user career information.
+"""
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
+
+
+class Skill(BaseModel):
+    """技能"""
+    name: str = Field(..., description="技能名称")
+    level: int = Field(default=3, ge=1, le=5, description="熟练度 1-5")
+    category: Optional[str] = Field(None, description="技能分类: language, framework, tool, soft")
+
+
+class Education(BaseModel):
+    """教育经历"""
+    id: str = Field(..., description="唯一ID")
+    school: str = Field(..., description="学校名称")
+    major: Optional[str] = Field(None, description="专业")
+    degree: Optional[str] = Field(None, description="学历: high_school, associate, bachelor, master, phd")
+    start_date: Optional[str] = Field(None, description="开始时间 YYYY-MM")
+    end_date: Optional[str] = Field(None, description="结束时间 YYYY-MM，在读可为空")
+    is_current: bool = Field(default=False, description="是否在读")
+    description: Optional[str] = Field(None, description="描述")
+
+
+class Experience(BaseModel):
+    """工作经历"""
+    id: str = Field(..., description="唯一ID")
+    company: str = Field(..., description="公司名称")
+    position: str = Field(..., description="职位")
+    start_date: Optional[str] = Field(None, description="开始时间 YYYY-MM")
+    end_date: Optional[str] = Field(None, description="结束时间 YYYY-MM")
+    is_current: bool = Field(default=False, description="是否在职")
+    description: Optional[str] = Field(None, description="工作描述")
+    achievements: Optional[list[str]] = Field(None, description="主要成就")
+
+
+class Project(BaseModel):
+    """项目经历"""
+    id: str = Field(..., description="唯一ID")
+    name: str = Field(..., description="项目名称")
+    role: Optional[str] = Field(None, description="担任角色")
+    start_date: Optional[str] = Field(None, description="开始时间 YYYY-MM")
+    end_date: Optional[str] = Field(None, description="结束时间 YYYY-MM")
+    description: Optional[str] = Field(None, description="项目描述")
+    highlights: Optional[list[str]] = Field(None, description="项目亮点")
+    tech_stack: Optional[list[str]] = Field(None, description="技术栈")
+    link: Optional[str] = Field(None, description="项目链接")
+
+
+class JobPreference(BaseModel):
+    """求职意向（扩展现有的JobIntentionDetail）"""
+    job_type: Optional[str] = Field(None, description="求职类型: full_time, part_time, internship, freelance")
+    work_cities: Optional[list[str]] = Field(None, description="工作城市列表")
+    position: Optional[str] = Field(None, description="期望职位")
+    salary_min: Optional[int] = Field(None, description="最低薪资(K)")
+    salary_max: Optional[int] = Field(None, description="最高薪资(K)")
+    custom_salary: Optional[str] = Field(None, description="自定义薪资")
+    industries: Optional[list[str]] = Field(None, description="期望行业列表")
+    remote_preference: Optional[str] = Field(None, description="远程偏好: onsite, remote, hybrid")
+    available_date: Optional[str] = Field(None, description="可入职时间")
+
+
+class CareerProfile(BaseModel):
+    """完整的职业档案"""
+    # 基本信息（扩展User表已有字段）
+    headline: Optional[str] = Field(None, max_length=128, description="职业头衔/一句话介绍")
+    bio: Optional[str] = Field(None, max_length=1000, description="个人简介")
+    location: Optional[str] = Field(None, description="所在城市")
+    years_of_experience: Optional[int] = Field(None, ge=0, description="工作年限")
+    
+    # 技能
+    skills: Optional[list[Skill]] = Field(default=[], description="技能列表")
+    
+    # 教育经历
+    educations: Optional[list[Education]] = Field(default=[], description="教育经历")
+    
+    # 工作经历
+    experiences: Optional[list[Experience]] = Field(default=[], description="工作经历")
+    
+    # 项目经历
+    projects: Optional[list[Project]] = Field(default=[], description="项目经历")
+    
+    # 求职意向
+    job_preference: Optional[JobPreference] = Field(None, description="求职意向")
+    
+    # 其他
+    languages: Optional[list[str]] = Field(None, description="语言能力")
+    certifications: Optional[list[str]] = Field(None, description="证书")
+    social_links: Optional[dict[str, str]] = Field(None, description="社交链接 {platform: url}")
+    
+    # 元数据
+    updated_at: Optional[datetime] = Field(None, description="最后更新时间")
+    completeness: Optional[int] = Field(None, ge=0, le=100, description="档案完整度百分比")
+
+
+class CareerProfileResponse(BaseModel):
+    """职业档案响应"""
+    user_id: int
+    profile: CareerProfile
+
+
+class UpdateCareerProfileRequest(BaseModel):
+    """更新职业档案请求"""
+    profile: CareerProfile
