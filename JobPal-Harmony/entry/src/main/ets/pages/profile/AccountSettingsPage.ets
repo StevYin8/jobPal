@@ -856,18 +856,27 @@ struct AccountSettingsPageEntry {
         AppStorage.setOrCreate('profileRefreshTrigger', trigger + 1);
 
       } else {
-        const errorResult: Record<string, string> = JSON.parse(response.result as string);
-        const errorDetail = errorResult.detail || '操作失败，请重试';
-        // 检查是否是手机号已注册的错误
-        if (errorDetail.includes('已注册') || errorDetail.includes('请直接登录')) {
-          this.errorMessage = '该手机号已注册';
-          // 自动切换到登录模式
-          this.isRegisterMode = false;
-          this.passwordConfirmInput = '';
-          this.registerNickname = '';
-          this.registerEmail = '';
+        // 处理非200响应
+        if (response.responseCode === 404) {
+          this.errorMessage = '服务暂不可用，请稍后重试';
         } else {
-          this.errorMessage = errorDetail;
+          try {
+            const errorResult: Record<string, string> = JSON.parse(response.result as string);
+            const errorDetail = errorResult.detail || '操作失败，请重试';
+            // 检查是否是手机号已注册的错误
+            if (errorDetail.includes('已注册') || errorDetail.includes('请直接登录')) {
+              this.errorMessage = '该手机号已注册';
+              // 自动切换到登录模式
+              this.isRegisterMode = false;
+              this.passwordConfirmInput = '';
+              this.registerNickname = '';
+              this.registerEmail = '';
+            } else {
+              this.errorMessage = errorDetail;
+            }
+          } catch (e) {
+            this.errorMessage = '服务器响应异常，请稍后重试';
+          }
         }
       }
     } catch (error) {
