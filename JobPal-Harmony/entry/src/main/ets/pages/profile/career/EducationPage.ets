@@ -1,7 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { AppColors } from '../../../constants/Colors';
 import { dataManager } from '../../../services/DataManager';
-import { CareerProfile, Education, DEGREE_OPTIONS } from '../../../models/CareerProfile';
+import { CareerProfile, Education, DEGREE_OPTIONS, DegreeOption } from '../../../models/CareerProfile';
 
 @Entry
 @Component
@@ -268,7 +268,7 @@ struct EducationPageEntry {
               .width('100%')
 
             Flex({ wrap: FlexWrap.Wrap }) {
-              ForEach(DEGREE_OPTIONS, (option: { value: string; label: string }) => {
+              ForEach(DEGREE_OPTIONS, (option: DegreeOption) => {
                 Text(option.label)
                   .fontSize(14)
                   .fontColor(this.editingEducation.degree === option.value ? '#FFFFFF' : AppColors.TEXT_PRIMARY)

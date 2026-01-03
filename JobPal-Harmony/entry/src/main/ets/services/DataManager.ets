@@ -573,9 +573,8 @@ export class DataManager {
       const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
       const providerId = this._huaweiOpenId || this._anonymousId;
 
-      const payload = {
-        profile: this._careerProfile.toJSON()
-      };
+      const payload: Record<string, Object> = {};
+      payload['profile'] = this._careerProfile.toJSON();
 
       const response = await httpRequest.request(
         `${this.API_BASE_URL}/career-profile?provider_user_id=${providerId}&provider=${provider}`,

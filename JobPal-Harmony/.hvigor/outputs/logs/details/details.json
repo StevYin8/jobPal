@@ -20,17 +20,23 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "PreBuild": 18230583,
-        "CreateModuleInfo": 985958,
-        "ConfigureCmake": 873166,
-        "PreCheckSyscap": 301833,
-        "ProcessIntegratedHsp": 46227667,
-        "BuildNativeWithCmake": 1526333,
-        "SyscapTransform": 8110042,
-        "ProcessStartupConfig": 13846833,
-        "BuildNativeWithNinja": 15515250,
-        "CompileResource": 663846166,
-        "BuildJS": 917875
+        "CreateModuleInfo": 297541,
+        "ConfigureCmake": 126208,
+        "PreCheckSyscap": 107083,
+        "ProcessIntegratedHsp": 441958,
+        "BuildNativeWithCmake": 539083,
+        "SyscapTransform": 1021958,
+        "ProcessStartupConfig": 3993750,
+        "BuildNativeWithNinja": 991500,
+        "BuildJS": 1054583,
+        "CompileArkTS": 11338585042,
+        "GeneratePkgModuleJson": 3851458,
+        "ProcessCompiledResources": 548625,
+        "PackageHap": 141363416,
+        "PackingCheck": 12662042,
+        "SignHap": 177590334,
+        "CollectDebugSymbol": 814958,
+        "assembleHap": 171375
       }
     },
     "APIS": [
@@ -55,69 +61,7 @@
       "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 9004793250,
-    "BUILD_ID": "202601032234355700",
-    "ERROR_MESSAGE": [
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605040",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605043",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884552"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884553"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884553"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884553"
-      },
-      {
-        "CODE": "10605038",
-        "TIMESTAMP": "1767450884553"
-      },
-      {
-        "CODE": "10605040",
-        "TIMESTAMP": "1767450884553"
-      }
-    ]
+    "TOTAL_TIME": 12261529291,
+    "BUILD_ID": "202601032248264300"
   }
 }
