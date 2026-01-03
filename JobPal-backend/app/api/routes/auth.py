@@ -651,6 +651,13 @@ async def register_with_phone_password(
         logger.warning(f"[PHONE_REGISTER] 手机号已注册 | phone={request.phone[:3]}****{request.phone[-4:]}")
         raise HTTPException(status_code=400, detail="该手机号已注册，请直接登录")
     
+    # Validate email format if provided
+    if request.email:
+        import re
+        email_regex = r'^[^\s@]+@[^\s@]+\.[^\s@]+$'
+        if not re.match(email_regex, request.email):
+            raise HTTPException(status_code=400, detail="邮箱格式不正确")
+    
     # Create new user
     password_hash = hash_password(request.password)
     user = User(
@@ -659,6 +666,8 @@ async def register_with_phone_password(
         phone=request.phone,
         phone_verified=True,
         password_hash=password_hash,
+        nickname=request.nickname,
+        email=request.email,
         device_platform=platform,
         app_version=app_version,
         last_seen_at=datetime.utcnow(),
@@ -671,7 +680,7 @@ async def register_with_phone_password(
     # Create access token
     token = create_access_token(user.id, user.provider_user_id)
     
-    logger.info(f"[PHONE_REGISTER] 注册成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
+    logger.info(f"[PHONE_REGISTER] 注册成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | nickname={request.nickname or 'N/A'} | platform={platform}")
     
     return LoginResponse(
         success=True,

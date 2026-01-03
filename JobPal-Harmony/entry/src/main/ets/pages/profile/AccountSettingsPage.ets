@@ -9,6 +9,13 @@ import { http } from '@kit.NetworkKit';
 import { dataManager } from '../../services/DataManager';
 import { JobType, JobIntention, SalaryRange } from '../../models/JobIntention';
 
+// 定义路由参数接口
+interface EditFieldParams {
+  field: string;
+  title: string;
+  value: string;
+}
+
 @Entry
 @Component
 struct AccountSettingsPageEntry {
@@ -28,7 +35,12 @@ struct AccountSettingsPageEntry {
   @State showPhoneLogin: boolean = false;
   @State phoneInput: string = '';
   @State passwordInput: string = '';
+  @State passwordConfirmInput: string = '';
   @State isRegisterMode: boolean = false;
+  // 注册额外字段
+  @State registerUsername: string = '';
+  @State registerNickname: string = '';
+  @State registerEmail: string = '';
 
   private authPrefs: preferences.Preferences | null = null;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
@@ -515,173 +527,256 @@ struct AccountSettingsPageEntry {
       .height('100%')
       .backgroundColor(AppColors.BACKGROUND_SECONDARY)
     }
-    .title('账号设置')
+    .title(this.getNavigationTitle())
     .titleMode(NavigationTitleMode.Mini)
     .mode(NavigationMode.Stack)
+    .backButtonIcon($r('sys.symbol.chevron_left'))
+    .navBarWidth('100%')
+  }
+
+  getNavigationTitle(): string {
+    if (this.showPhoneLogin) {
+      return this.isRegisterMode ? '注册账号' : '手机号登录';
+    }
+    return '账号设置';
   }
 
   @Builder
   PhoneLoginView() {
     Column() {
-      // 返回按钮
-      Row() {
-        Image($r('sys.symbol.chevron_left'))
-          .width(20)
-          .height(20)
-          .fillColor(AppColors.TEXT_PRIMARY)
-          .onClick(() => {
-            this.showPhoneLogin = false;
-            this.errorMessage = '';
-            this.phoneInput = '';
-            this.passwordInput = '';
-          })
-        Text(this.isRegisterMode ? '注册账号' : '手机号登录')
-          .fontSize(18)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppColors.TEXT_PRIMARY)
-          .margin({ left: 12 })
-      }
-      .width('100%')
-      .margin({ top: 20, bottom: 40 })
-
-      if (this.errorMessage) {
-        Text(this.errorMessage)
-          .fontSize(13)
-          .fontColor('#FF3B30')
-          .margin({ bottom: 16 })
-      }
-
-      // 手机号输入
+      // 表单内容区域
       Column() {
-        Text('手机号')
-          .fontSize(14)
-          .fontColor(AppColors.TEXT_SECONDARY)
-          .margin({ bottom: 8 })
-        TextInput({ placeholder: '请输入手机号', text: this.phoneInput })
-          .width('100%')
-          .height(48)
-          .fontSize(16)
-          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-          .borderRadius(12)
-          .padding({ left: 16, right: 16 })
-          .type(InputType.PhoneNumber)
-          .maxLength(11)
-          .onChange((value: string) => {
-            this.phoneInput = value;
-          })
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
+        if (this.errorMessage) {
+          Text(this.errorMessage)
+            .fontSize(13)
+            .fontColor('#FF3B30')
+            .margin({ bottom: 16 })
+        }
 
-      // 密码输入
-      Column() {
-        Text('密码')
-          .fontSize(14)
-          .fontColor(AppColors.TEXT_SECONDARY)
-          .margin({ bottom: 8 })
-        TextInput({ placeholder: this.isRegisterMode ? '请设置6-32位密码' : '请输入密码', text: this.passwordInput })
-          .width('100%')
-          .height(48)
-          .fontSize(16)
-          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-          .borderRadius(12)
-          .padding({ left: 16, right: 16 })
-          .type(InputType.Password)
-          .maxLength(32)
-          .onChange((value: string) => {
-            this.passwordInput = value;
-          })
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-      .margin({ top: 16 })
+        // 注册模式下显示额外字段（昵称、邮箱）
+        if (this.isRegisterMode) {
+          // 昵称输入（选填）
+          Column() {
+            Row() {
+              Text('昵称')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
+              Text('（选填，应用内显示名称）')
+                .fontSize(12)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+            .margin({ bottom: 8 })
 
-      // 登录/注册按钮
-      Button(this.isLoggingIn ? '处理中...' : (this.isRegisterMode ? '注册' : '登录'))
+            TextInput({ placeholder: '请输入昵称', text: this.registerNickname })
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(12)
+              .padding({ left: 16, right: 16 })
+              .onChange((value: string) => {
+                this.registerNickname = value;
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 16 })
+
+          // 邮箱输入（选填）
+          Column() {
+            Row() {
+              Text('邮箱')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
+              Text('（选填）')
+                .fontSize(12)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+            .margin({ bottom: 8 })
+
+            TextInput({ placeholder: '请输入邮箱', text: this.registerEmail })
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(12)
+              .padding({ left: 16, right: 16 })
+              .type(InputType.Email)
+              .onChange((value: string) => {
+                this.registerEmail = value;
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 16 })
+        }
+
+        // 手机号输入
+        Column() {
+          Row() {
+            Text('手机号')
+              .fontSize(14)
+              .fontColor(AppColors.TEXT_SECONDARY)
+            if (this.isRegisterMode) {
+              Text('（必填）')
+                .fontSize(12)
+                .fontColor('#FF3B30')
+            }
+          }
+          .margin({ bottom: 8 })
+
+          TextInput({ placeholder: '请输入手机号', text: this.phoneInput })
+            .width('100%')
+            .height(48)
+            .fontSize(16)
+            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+            .borderRadius(12)
+            .padding({ left: 16, right: 16 })
+            .type(InputType.PhoneNumber)
+            .maxLength(11)
+            .onChange((value: string) => {
+              this.phoneInput = value;
+            })
+        }
         .width('100%')
-        .height(48)
-        .fontSize(16)
-        .fontColor('#FFFFFF')
-        .backgroundColor(this.isLoggingIn ? '#CCCCCC' : '#007AFF')
-        .borderRadius(24)
-        .margin({ top: 32 })
-        .enabled(!this.isLoggingIn)
-        .onClick(() => {
-          this.handlePhoneLogin();
-        })
+        .alignItems(HorizontalAlign.Start)
+        .margin({ top: 16 })
 
-      // 切换登录/注册
-      Row() {
-        Text(this.isRegisterMode ? '已有账号？' : '没有账号？')
-          .fontSize(14)
-          .fontColor(AppColors.TEXT_SECONDARY)
-        Text(this.isRegisterMode ? '去登录' : '去注册')
-          .fontSize(14)
-          .fontColor('#007AFF')
+        // 密码输入
+        Column() {
+          Row() {
+            Text('密码')
+              .fontSize(14)
+              .fontColor(AppColors.TEXT_SECONDARY)
+            if (this.isRegisterMode) {
+              Text('（必填）')
+                .fontSize(12)
+                .fontColor('#FF3B30')
+            }
+          }
+          .margin({ bottom: 8 })
+
+          TextInput({ placeholder: this.isRegisterMode ? '请设置6-32位密码' : '请输入密码', text: this.passwordInput })
+            .width('100%')
+            .height(48)
+            .fontSize(16)
+            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+            .borderRadius(12)
+            .padding({ left: 16, right: 16 })
+            .type(InputType.Password)
+            .maxLength(32)
+            .onChange((value: string) => {
+              this.passwordInput = value;
+            })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .margin({ top: 16 })
+
+        // 确认密码（仅注册模式）
+        if (this.isRegisterMode) {
+          Column() {
+            Row() {
+              Text('确认密码')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
+              Text('（必填）')
+                .fontSize(12)
+                .fontColor('#FF3B30')
+            }
+            .margin({ bottom: 8 })
+
+            TextInput({ placeholder: '请再次输入密码', text: this.passwordConfirmInput })
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(12)
+              .padding({ left: 16, right: 16 })
+              .type(InputType.Password)
+              .maxLength(32)
+              .onChange((value: string) => {
+                this.passwordConfirmInput = value;
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 16 })
+        }
+
+        // 登录/注册按钮
+        Button(this.isLoggingIn ? '处理中...' : (this.isRegisterMode ? '注册' : '登录'))
+          .width('100%')
+          .height(48)
+          .fontSize(16)
+          .fontColor('#FFFFFF')
+          .backgroundColor(this.isLoggingIn ? '#CCCCCC' : '#007AFF')
+          .borderRadius(24)
+          .margin({ top: 32 })
+          .enabled(!this.isLoggingIn)
           .onClick(() => {
-            this.isRegisterMode = !this.isRegisterMode;
-            this.errorMessage = '';
-          })
-      }
-      .margin({ top: 20 })
-
-      Blank()
-
-      // 协议提示
-      Row() {
-        Checkbox()
-          .select(this.isAgreementChecked)
-          .selectedColor('#007AFF')
-          .onChange((value: boolean) => {
-            this.isAgreementChecked = value;
-          })
-          .width(16)
-          .height(16)
-
-        Text('我已阅读并同意')
-          .fontSize(12)
-          .fontColor(AppColors.TEXT_TERTIARY)
-          .margin({ left: 8 })
-
-        Text('《用户协议》')
-          .fontSize(12)
-          .fontColor('#007AFF')
-          .onClick(() => {
-            this.openUrl('https://stevyin.tech/jobpal/terms');
+            this.handlePhoneLogin();
           })
 
-        Text('和')
-          .fontSize(12)
-          .fontColor(AppColors.TEXT_TERTIARY)
-
-        Text('《隐私政策》')
-          .fontSize(12)
-          .fontColor('#007AFF')
-          .onClick(() => {
-            this.openUrl('https://stevyin.tech/jobpal/privacy');
-          })
+        // 切换登录/注册
+        Row() {
+          Text(this.isRegisterMode ? '已有账号？' : '没有账号？')
+            .fontSize(14)
+            .fontColor(AppColors.TEXT_SECONDARY)
+          Text(this.isRegisterMode ? '去登录' : '去注册')
+            .fontSize(14)
+            .fontColor('#007AFF')
+            .onClick(() => {
+              this.isRegisterMode = !this.isRegisterMode;
+              this.errorMessage = '';
+              // 清空注册额外字段
+              if (!this.isRegisterMode) {
+                this.registerUsername = '';
+                this.registerNickname = '';
+                this.registerEmail = '';
+                this.passwordConfirmInput = '';
+              }
+            })
+        }
+        .margin({ top: 20 })
       }
       .width('100%')
-      .justifyContent(FlexAlign.Center)
-      .margin({ bottom: 40 })
+      .padding({ left: 24, right: 24 })
     }
     .width('100%')
     .height('100%')
   }
 
   async handlePhoneLogin(): Promise<void> {
-    // 验证输入
-    if (!this.phoneInput || this.phoneInput.length !== 11) {
+    // 验证手机号格式
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
       this.errorMessage = '请输入正确的手机号';
       return;
     }
+    
+    // 验证密码
     if (!this.passwordInput || this.passwordInput.length < 6) {
       this.errorMessage = '密码至少6位';
       return;
     }
-    if (!this.isAgreementChecked) {
-      this.errorMessage = '请阅读并同意协议';
-      return;
+    
+    // 注册模式额外验证
+    if (this.isRegisterMode) {
+      // 验证确认密码
+      if (this.passwordInput !== this.passwordConfirmInput) {
+        this.errorMessage = '两次输入的密码不一致';
+        return;
+      }
+      
+      // 验证邮箱格式（如果填写了）
+      if (this.registerEmail) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(this.registerEmail)) {
+          this.errorMessage = '请输入正确的邮箱格式';
+          return;
+        }
+      }
     }
 
     this.isLoggingIn = true;
@@ -690,6 +785,27 @@ struct AccountSettingsPageEntry {
     try {
       const httpRequest = http.createHttp();
       const endpoint = this.isRegisterMode ? '/auth/phone-register' : '/auth/phone-login';
+      
+      // 构建请求数据
+      const requestData: Record<string, string> = {};
+      requestData.phone = this.phoneInput;
+      requestData.password = this.passwordInput;
+      requestData.platform = 'harmony';
+      requestData.app_version = '1.0.0';
+      
+      // 注册时添加额外字段
+      if (this.isRegisterMode) {
+        if (this.registerUsername) {
+          requestData.username = this.registerUsername;
+        }
+        if (this.registerNickname) {
+          requestData.nickname = this.registerNickname;
+        }
+        if (this.registerEmail) {
+          requestData.email = this.registerEmail;
+        }
+      }
+      
       const response = await httpRequest.request(
         `${this.API_BASE}${endpoint}`,
         {
@@ -697,12 +813,7 @@ struct AccountSettingsPageEntry {
           header: {
             'Content-Type': 'application/json'
           },
-          extraData: JSON.stringify({
-            phone: this.phoneInput,
-            password: this.passwordInput,
-            platform: 'harmony',
-            app_version: '1.0.0'
-          }),
+          extraData: JSON.stringify(requestData),
           connectTimeout: 30000,
           readTimeout: 30000
         }
@@ -734,6 +845,10 @@ struct AccountSettingsPageEntry {
         this.showPhoneLogin = false;
         this.phoneInput = '';
         this.passwordInput = '';
+        this.passwordConfirmInput = '';
+        this.registerUsername = '';
+        this.registerNickname = '';
+        this.registerEmail = '';
         this.isRegisterMode = false;
 
         // 触发全局刷新
@@ -741,8 +856,19 @@ struct AccountSettingsPageEntry {
         AppStorage.setOrCreate('profileRefreshTrigger', trigger + 1);
 
       } else {
-        const errorResult = JSON.parse(response.result as string);
-        this.errorMessage = errorResult.detail || '操作失败，请重试';
+        const errorResult: Record<string, string> = JSON.parse(response.result as string);
+        const errorDetail = errorResult.detail || '操作失败，请重试';
+        // 检查是否是手机号已注册的错误
+        if (errorDetail.includes('已注册') || errorDetail.includes('请直接登录')) {
+          this.errorMessage = '该手机号已注册';
+          // 自动切换到登录模式
+          this.isRegisterMode = false;
+          this.passwordConfirmInput = '';
+          this.registerNickname = '';
+          this.registerEmail = '';
+        } else {
+          this.errorMessage = errorDetail;
+        }
       }
     } catch (error) {
       this.errorMessage = '网络错误，请检查网络连接';
@@ -838,7 +964,7 @@ struct AccountSettingsPageEntry {
           field: field,
           title: title,
           value: value === '未设置' ? '' : value
-        }
+        } as EditFieldParams
       });
     })
   }
