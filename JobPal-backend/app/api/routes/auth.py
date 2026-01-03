@@ -18,9 +18,11 @@ from app.schemas.auth import (
     VerifySmsCodeRequest, LoginResponse,
     UserProfileResponse, UpdateProfileRequest,
     BindPhoneRequest, HuaweiLoginRequest,
-    JobIntentionDetail
+    JobIntentionDetail,
+    PhonePasswordLoginRequest, PhonePasswordRegisterRequest
 )
 import json
+import hashlib
 from app.config import get_settings
 
 settings = get_settings()
@@ -546,6 +548,140 @@ async def login_with_huawei(
         nickname=user.nickname,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        is_pro=user.is_pro,
+        token=token
+    )
+
+
+def hash_password(password: str) -> str:
+    """Hash password using SHA256 with salt."""
+    salt = "jobpal_salt_2024"
+    return hashlib.sha256(f"{password}{salt}".encode()).hexdigest()
+
+
+def verify_password(password: str, password_hash: str) -> bool:
+    """Verify password against hash."""
+    return hash_password(password) == password_hash
+
+
+@router.post("/phone-login", response_model=LoginResponse)
+async def login_with_phone_password(
+    request: PhonePasswordLoginRequest,
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Login with phone number and password.
+    """
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    platform = request.platform or ("harmony" if "ArkWeb" in user_agent else "ios")
+    app_version = request.app_version or "unknown"
+    
+    logger.info(f"[PHONE_LOGIN] 收到手机号密码登录请求 | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform} | version={app_version} | ip={client_ip}")
+    
+    # Check if user exists by phone
+    user = db.query(User).filter(User.phone == request.phone).first()
+    
+    if not user:
+        logger.warning(f"[PHONE_LOGIN] 用户不存在 | phone={request.phone[:3]}****{request.phone[-4:]}")
+        raise HTTPException(status_code=400, detail="手机号未注册，请先注册")
+    
+    if not user.password_hash:
+        logger.warning(f"[PHONE_LOGIN] 用户未设置密码 | phone={request.phone[:3]}****{request.phone[-4:]}")
+        raise HTTPException(status_code=400, detail="该账号未设置密码，请使用验证码登录")
+    
+    if not verify_password(request.password, user.password_hash):
+        logger.warning(f"[PHONE_LOGIN] 密码错误 | phone={request.phone[:3]}****{request.phone[-4:]}")
+        raise HTTPException(status_code=400, detail="密码错误")
+    
+    # Update last seen
+    user.last_seen_at = datetime.utcnow()
+    user.last_ip = client_ip
+    user.device_platform = platform
+    user.app_version = app_version
+    db.commit()
+    
+    # Create access token
+    token = create_access_token(user.id, user.provider_user_id)
+    
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(f"[PHONE_LOGIN] job_intention_detail_parse_failed | user_id={user.id}")
+    
+    logger.info(f"[PHONE_LOGIN] 登录成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
+    
+    return LoginResponse(
+        success=True,
+        message="登录成功",
+        user_id=user.id,
+        anonymous_id=user.provider_user_id,
+        phone=user.phone,
+        nickname=user.nickname,
+        job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
+        is_pro=user.is_pro,
+        token=token
+    )
+
+
+@router.post("/phone-register", response_model=LoginResponse)
+async def register_with_phone_password(
+    request: PhonePasswordRegisterRequest,
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Register with phone number and password.
+    """
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    platform = request.platform or ("harmony" if "ArkWeb" in user_agent else "ios")
+    app_version = request.app_version or "unknown"
+    
+    logger.info(f"[PHONE_REGISTER] 收到手机号密码注册请求 | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform} | version={app_version} | ip={client_ip}")
+    
+    # Check if phone already exists
+    existing_user = db.query(User).filter(User.phone == request.phone).first()
+    if existing_user:
+        logger.warning(f"[PHONE_REGISTER] 手机号已注册 | phone={request.phone[:3]}****{request.phone[-4:]}")
+        raise HTTPException(status_code=400, detail="该手机号已注册，请直接登录")
+    
+    # Create new user
+    password_hash = hash_password(request.password)
+    user = User(
+        provider='phone',
+        provider_user_id=request.phone,
+        phone=request.phone,
+        phone_verified=True,
+        password_hash=password_hash,
+        device_platform=platform,
+        app_version=app_version,
+        last_seen_at=datetime.utcnow(),
+        last_ip=client_ip
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    
+    # Create access token
+    token = create_access_token(user.id, user.provider_user_id)
+    
+    logger.info(f"[PHONE_REGISTER] 注册成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
+    
+    return LoginResponse(
+        success=True,
+        message="注册成功",
+        user_id=user.id,
+        anonymous_id=user.provider_user_id,
+        phone=user.phone,
+        nickname=user.nickname,
+        job_intention=user.job_intention,
+        job_intention_detail=None,
         is_pro=user.is_pro,
         token=token
     )

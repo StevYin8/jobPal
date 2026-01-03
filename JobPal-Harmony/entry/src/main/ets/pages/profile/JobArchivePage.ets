@@ -26,11 +26,43 @@ struct JobArchivePageEntry {
   @State yearGroups: YearGroup[] = [];
   @State expandedYears: number[] = [];
   @State refreshKey: number = 0;
-  @State stats: ArchiveStats = { total: 0, offer: 0, rejected: 0, inProgress: 0 };
+  
   onThemeChange(): void {
     // 主题变化时自动刷新UI
   }
 
+  // 从 yearGroups 实时计算统计数据 - 和右边的数字使用相同的方式
+  getTotalCount(): number {
+    let count = 0;
+    this.yearGroups.forEach(group => {
+      count += group.jobs.length;
+    });
+    return count;
+  }
+
+  getOfferCount(): number {
+    let count = 0;
+    this.yearGroups.forEach(group => {
+      count += group.jobs.filter(j => j.status === JobStatus.OFFER).length;
+    });
+    return count;
+  }
+
+  getRejectedCount(): number {
+    let count = 0;
+    this.yearGroups.forEach(group => {
+      count += group.jobs.filter(j => j.status === JobStatus.REJECTED).length;
+    });
+    return count;
+  }
+
+  getInProgressCount(): number {
+    let count = 0;
+    this.yearGroups.forEach(group => {
+      count += group.jobs.filter(j => j.status !== JobStatus.OFFER && j.status !== JobStatus.REJECTED).length;
+    });
+    return count;
+  }
 
   aboutToAppear(): void {
     this.loadData();
@@ -41,16 +73,11 @@ struct JobArchivePageEntry {
   }
 
   loadData(): void {
+    console.info('JobArchivePage: loadData called');
     const allJobs = dataManager.getAllJobs();
+    console.info('JobArchivePage: total jobs count =', allJobs.length);
     const archivedJobs = allJobs.filter(j => j.isArchived);
-
-    // 更新统计
-    this.stats = {
-      total: archivedJobs.length,
-      offer: archivedJobs.filter(j => j.status === JobStatus.OFFER).length,
-      rejected: archivedJobs.filter(j => j.status === JobStatus.REJECTED).length,
-      inProgress: archivedJobs.filter(j => j.status !== JobStatus.OFFER && j.status !== JobStatus.REJECTED).length
-    };
+    console.info('JobArchivePage: archived jobs count =', archivedJobs.length);
 
     // 按年份分组
     const yearMap = new Map<number, Job[]>();
@@ -68,14 +95,18 @@ struct JobArchivePageEntry {
       groups.push({ year, jobs });
     });
     groups.sort((a, b) => b.year - a.year);
+    
+    // 直接赋值新数组
     this.yearGroups = groups;
+    
+    console.info('JobArchivePage: yearGroups updated, count =', groups.length);
 
-    const currentYear = new Date().getFullYear();
-    if (groups.some(g => g.year === currentYear) && !this.expandedYears.includes(currentYear)) {
-      this.expandedYears = [...this.expandedYears, currentYear];
-    }
+    // 默认展开所有年份
+    this.expandedYears = groups.map(g => g.year);
 
+    // 更新 refreshKey 强制重新计算统计数据
     this.refreshKey = Date.now();
+    console.info('JobArchivePage: refreshKey updated to', this.refreshKey);
   }
 
   toggleYear(year: number): void {
@@ -86,27 +117,46 @@ struct JobArchivePageEntry {
     }
   }
 
-  doRestore(jobId: string): void {
-    dataManager.unarchiveJob(jobId).then(() => {
+  async doRestore(jobId: string): Promise<void> {
+    try {
+      await dataManager.unarchiveJob(jobId);
       promptAction.showToast({ message: '已恢复职位', duration: 2000 });
+      
+      this.loadData();
+      
       AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
       AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
-      this.loadData();
-    });
+    } catch (error) {
+      console.error('恢复职位失败:', error);
+      promptAction.showToast({ message: '恢复失败', duration: 2000 });
+    }
   }
 
-  doDelete(jobId: string): void {
-    dataManager.deleteJob(jobId).then(() => {
+  async doDelete(jobId: string): Promise<void> {
+    try {
+      console.info('JobArchivePage: deleting job', jobId);
+      await dataManager.deleteJob(jobId);
+      console.info('JobArchivePage: job deleted successfully');
+      
       promptAction.showToast({ message: '已删除职位', duration: 2000 });
-      AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
+      
+      // 重新加载数据
       this.loadData();
-    });
+      
+      // 通知其他页面刷新
+      AppStorage.setOrCreate('profileRefreshTrigger', Date.now());
+      AppStorage.setOrCreate('dashboardRefreshTrigger', Date.now());
+      console.info('JobArchivePage: refresh triggers set');
+    } catch (error) {
+      console.error('删除职位失败:', error);
+      promptAction.showToast({ message: '删除失败', duration: 2000 });
+    }
   }
 
   build() {
     Navigation() {
       Column() {
-        if (this.stats.total === 0) {
+        if (this.yearGroups.length === 0) {
           Column({ space: 16 }) {
             Text('📦').fontSize(48).margin({ bottom: 8 })
             Text('暂无归档职位').fontSize(18).fontWeight(FontWeight.Medium).fontColor(AppColors.TEXT_PRIMARY)
@@ -119,14 +169,18 @@ struct JobArchivePageEntry {
         } else {
           Scroll() {
             Column() {
-              Row({ space: 12 }) {
-                this.StatItem(this.stats.total, '总计')
-                this.StatItem(this.stats.offer, '已录用')
-                this.StatItem(this.stats.rejected, '已中止')
-                this.StatItem(this.stats.inProgress, '进行中')
-              }
-              .width('100%')
-              .padding({ left: 16, right: 16, top: 16, bottom: 12 })
+              // 使用 ForEach 包裹统计区域，这样当 yearGroups 变化时会重新渲染
+              ForEach([this.yearGroups], (groups: YearGroup[]) => {
+                Row({ space: 12 }) {
+                  // 直接计算，和右边的数字一样
+                  this.StatItemWithGroups(groups, '总计', 'total')
+                  this.StatItemWithGroups(groups, '已录用', 'offer')
+                  this.StatItemWithGroups(groups, '已中止', 'rejected')
+                  this.StatItemWithGroups(groups, '进行中', 'inProgress')
+                }
+                .width('100%')
+                .padding({ left: 16, right: 16, top: 16, bottom: 12 })
+              }, () => `stats-${this.refreshKey}`)
 
               Column() {
                 ForEach(this.yearGroups, (group: YearGroup) => {
@@ -200,6 +254,35 @@ struct JobArchivePageEntry {
   }
 
   @Builder
+  StatItemWithGroups(groups: YearGroup[], label: string, type: string) {
+    Column({ space: 4 }) {
+      Text(this.calcCount(groups, type).toString()).fontSize(24).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
+      Text(label).fontSize(12).fontColor(AppColors.TEXT_SECONDARY)
+    }
+    .layoutWeight(1)
+    .padding({ top: 12, bottom: 12 })
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .shadow({ radius: 2, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 1 })
+  }
+
+  calcCount(groups: YearGroup[], type: string): number {
+    let count = 0;
+    groups.forEach(group => {
+      if (type === 'total') {
+        count += group.jobs.length;
+      } else if (type === 'offer') {
+        count += group.jobs.filter(j => j.status === JobStatus.OFFER).length;
+      } else if (type === 'rejected') {
+        count += group.jobs.filter(j => j.status === JobStatus.REJECTED).length;
+      } else if (type === 'inProgress') {
+        count += group.jobs.filter(j => j.status !== JobStatus.OFFER && j.status !== JobStatus.REJECTED).length;
+      }
+    });
+    return count;
+  }
+
+  @Builder
   JobRowBuilder(job: Job) {
     JobRowItem({
       job: job,
@@ -212,8 +295,8 @@ struct JobArchivePageEntry {
 @Component
 struct JobRowItem {
   @Prop job: Job;
-  onRestoreClick: (id: string) => void = () => {};
-  onDeleteClick: (id: string) => void = () => {};
+  onRestoreClick: (id: string) => Promise<void> = async () => {};
+  onDeleteClick: (id: string) => Promise<void> = async () => {};
   @State offsetX: number = 0;
   @State showingButtons: boolean = false;
   private btnWidth: number = 70;

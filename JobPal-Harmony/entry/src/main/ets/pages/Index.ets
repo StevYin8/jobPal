@@ -745,10 +745,8 @@ struct JobCard {
         Row({ space: 12 }) {
           // 面试类型图标
           Column() {
-            Image($r('sys.symbol.video_fill'))
-              .width(14)
-              .height(14)
-              .fillColor('#FFFFFF')
+            Text('🎥')
+              .fontSize(16)
           }
           .width(32)
           .height(32)
@@ -1567,10 +1565,8 @@ struct CalendarPage {
               ForEach(this.selectedDayInterviews, (interview: Interview) => {
                 Row({ space: 12 }) {
                   Column() {
-                    Image($r('sys.symbol.video_fill'))
-                      .width(14)
-                      .height(14)
-                      .fillColor('#FFFFFF')
+                    Text('🎥')
+                      .fontSize(16)
                   }
                   .width(32)
                   .height(32)
@@ -1697,10 +1693,8 @@ struct InterviewCard {
     Row({ space: 12 }) {
       // 面试类型图标
       Column() {
-        Image($r('sys.symbol.video_fill'))
-          .width(14)
-          .height(14)
-          .fillColor('#FFFFFF')
+        Text('🎥')
+          .fontSize(16)
       }
       .width(32)
       .height(32)
@@ -3464,6 +3458,7 @@ struct ProfilePage {
   @State isLoggedIn: boolean = false;
   @State nickname: string = '';
   @State jobIntentionSummary: string = '';
+  @State expectedPosition: string = '';  // 期望职位
   // 编辑弹窗相关状态
   @State editingName: string = '';
   
@@ -3509,6 +3504,7 @@ struct ProfilePage {
     this.isPro = dataManager.isPro;
     this.loadStats();
     this.jobIntentionSummary = this.getJobIntentionSummary();
+    this.expectedPosition = dataManager.jobIntention?.position || '';
   }
 
   loadStats(): void {
@@ -3590,42 +3586,46 @@ struct ProfilePage {
                   .padding({ left: 8, right: 8, top: 2, bottom: 2 })
                   .backgroundColor('rgba(255, 215, 0, 0.15)')
                   .borderRadius(10)
-                } else {
-                  Text('免费版')
-                    .fontSize(12)
-                    .fontColor(AppColors.TEXT_SECONDARY)
-                    .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-                    .backgroundColor(AppColors.BACKGROUND_SECONDARY)
-                    .borderRadius(10)
                 }
+                // else {
+                //   Text('免费版')
+                //     .fontSize(12)
+                //     .fontColor(AppColors.TEXT_SECONDARY)
+                //     .padding({ left: 8, right: 8, top: 2, bottom: 2 })
+                //     .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+                //     .borderRadius(10)
+                // }
               }
 
-              // 求职意向摘要
-              if (this.jobIntentionSummary) {
-                Text(this.jobIntentionSummary)
-                  .fontSize(15)
-                  .fontColor(AppColors.PRIMARY)
-                  .margin({ top: 4 })
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .onClick(() => {
-                    router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
-                  })
-              }
+              // 期望职位 - 始终显示
+              Text(this.expectedPosition || '添加你的职位')
+                .fontSize(15)
+                .fontColor(this.expectedPosition ? AppColors.TEXT_SECONDARY : AppColors.TEXT_TERTIARY)
+                .margin({ top: 4 })
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .onClick(() => {
+                  router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
+                })
             }
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
 
-            // 编辑按钮 - 单机版弹出编辑弹窗
-            Text('编辑')
+            // 编辑按钮 - 未登录时显示"去登录"并跳转到账号设置页面
+            Text(this.isLoggedIn ? '编辑' : '去登录')
               .fontSize(14)
-              .fontColor(AppColors.TEXT_SECONDARY)
+              .fontColor(this.isLoggedIn ? AppColors.TEXT_SECONDARY : '#007AFF')
               .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-              .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+              .backgroundColor(this.isLoggedIn ? AppColors.BACKGROUND_SECONDARY : '#E1F0FF')
               .borderRadius(14)
               .onClick(() => {
-                this.editingName = this.nickname || this.userName || '';
-                this.nameEditorController.open();
+                if (this.isLoggedIn) {
+                  this.editingName = this.nickname || this.userName || '';
+                  this.nameEditorController.open();
+                } else {
+                  // 未登录时跳转到账号设置页面
+                  router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+                }
               })
           }
           .width('100%')
@@ -3633,44 +3633,7 @@ struct ProfilePage {
           .backgroundColor(AppColors.BACKGROUND_CARD)
           .borderRadius(12)
 
-          // 求职记录统计 - iOS风格
-          Column() {
-            Row() {
-              Text('求职归档')
-                .fontSize(16)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(AppColors.TEXT_PRIMARY)
-
-              Blank()
-
-              Text('查看全部')
-                .fontSize(14)
-                .fontColor(AppColors.PRIMARY)
-                .onClick(() => {
-                  router.pushUrl({
-                    url: 'pages/profile/JobArchivePage'
-                  });
-                })
-            }
-            .width('100%')
-            .padding({ left: 16, right: 16, top: 16, bottom: 12 })
-
-            Row() {
-              this.StatItem(this.archiveTotal, '总计')
-              Divider().vertical(true).height(30).color('#E5E5EA')
-              this.StatItem(this.archiveOffer, '录用')
-              Divider().vertical(true).height(30).color('#E5E5EA')
-              this.StatItem(this.archiveRejected, '拒绝')
-            }
-            .width('100%')
-            .padding({ bottom: 16 })
-          }
-          .width('100%')
-          .backgroundColor(AppColors.BACKGROUND_CARD)
-          .borderRadius(12)
-          .margin({ top: 12 })
-
-          // 求职工具区域 - iOS风格（与iOS版本一致）
+          // 求职工具区域 - iOS风格
           Column() {
             Text('求职工具')
               .fontSize(13)
@@ -3681,32 +3644,38 @@ struct ProfilePage {
 
             Column() {
               this.SettingsRowWithSubtitle('MBTI 性格测评', '🧩', '#FF8C42', 'pages/mbti/MBTITestEntryPage', '发现适合你的职业方向')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRowWithSubtitle('求职意向设置', '🎯', '#34C759', 'pages/profile/JobIntentionPage', '设定你的求职目标')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRowWithSubtitle('简历管理', '📄', AppColors.PRIMARY, 'pages/profile/ResumeManagementPage', '管理你的简历')
+              Divider().color('#E5E5EA').margin({ left: 56 })
+              this.SettingsRowWithSubtitle('求职归档', '📦', '#AF52DE', 'pages/profile/JobArchivePage', '查看历史求职记录')
             }
             .backgroundColor(AppColors.BACKGROUND_CARD)
             .borderRadius(12)
           }
           .width('100%')
-          .margin({ top: 24 })
+          .margin({ top: 12 })
           .alignItems(HorizontalAlign.Start)
 
           // 订阅管理 - iOS风格（与iOS版本一致）
-          Column() {
-            Text('订阅管理')
-              .fontSize(13)
-              .fontColor(AppColors.TEXT_SECONDARY)
-              .fontWeight(FontWeight.Medium)
-              .padding({ left: 16, bottom: 8 })
-              .width('100%')
+          // Column() {
+          //   Text('订阅管理')
+          //     .fontSize(13)
+          //     .fontColor(AppColors.TEXT_SECONDARY)
+          //     .fontWeight(FontWeight.Medium)
+          //     .padding({ left: 16, bottom: 8 })
+          //     .width('100%')
 
-            Column() {
-              this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
-            }
-            .backgroundColor(AppColors.BACKGROUND_CARD)
-            .borderRadius(12)
-          }
-          .width('100%')
-          .margin({ top: 24 })
-          .alignItems(HorizontalAlign.Start)
+          //   Column() {
+          //     this.SettingsRow('升级订阅', '👑', '#FFD700', 'pages/profile/SubscriptionPage')
+          //   }
+          //   .backgroundColor(AppColors.BACKGROUND_CARD)
+          //   .borderRadius(12)
+          // }
+          // .width('100%')
+          // .margin({ top: 24 })
+          // .alignItems(HorizontalAlign.Start)
 
 
           // 设置区域 - iOS风格（与iOS版本一致）
@@ -3719,10 +3688,8 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              this.SettingsRow('账号设置', '👤', AppColors.PRIMARY, 'pages/profile/AccountSettingsPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('简历管理', '📄', AppColors.PRIMARY, 'pages/profile/ResumeManagementPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
+              //this.SettingsRow('账号设置', '👤', AppColors.PRIMARY, 'pages/profile/AccountSettingsPage')
+              //Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('数据导入/导出', '🔄', '#FF6B35', 'pages/profile/DataExportPage')
               Divider().color('#E5E5EA').margin({ left: 56 })
               //this.SettingsRow('语言设置', '🌐', '#5AC8FA', 'pages/profile/LanguageSettingsPage')
