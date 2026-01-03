@@ -13,11 +13,11 @@ export class Skill {
   }
 
   toJSON(): Record<string, Object> {
-    return {
-      name: this.name,
-      level: this.level,
-      category: this.category
-    };
+    const result: Record<string, Object> = {};
+    result['name'] = this.name;
+    result['level'] = this.level;
+    result['category'] = this.category;
+    return result;
   }
 
   static fromJSON(json: Record<string, Object>): Skill {
@@ -67,17 +67,18 @@ export class Education {
     return `${start} - ${this.endDate.replace('-', '.')}`;
   }
 
+
   toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      school: this.school,
-      major: this.major,
-      degree: this.degree,
-      start_date: this.startDate,
-      end_date: this.endDate,
-      is_current: this.isCurrent,
-      description: this.description
-    };
+    const result: Record<string, Object> = {};
+    result['id'] = this.id;
+    result['school'] = this.school;
+    result['major'] = this.major;
+    result['degree'] = this.degree;
+    result['start_date'] = this.startDate;
+    result['end_date'] = this.endDate;
+    result['is_current'] = this.isCurrent;
+    result['description'] = this.description;
+    return result;
   }
 
   static fromJSON(json: Record<string, Object>): Education {
@@ -122,16 +123,16 @@ export class Experience {
   }
 
   toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      company: this.company,
-      position: this.position,
-      start_date: this.startDate,
-      end_date: this.endDate,
-      is_current: this.isCurrent,
-      description: this.description,
-      achievements: this.achievements
-    };
+    const result: Record<string, Object> = {};
+    result['id'] = this.id;
+    result['company'] = this.company;
+    result['position'] = this.position;
+    result['start_date'] = this.startDate;
+    result['end_date'] = this.endDate;
+    result['is_current'] = this.isCurrent;
+    result['description'] = this.description;
+    result['achievements'] = this.achievements;
+    return result;
   }
 
   static fromJSON(json: Record<string, Object>): Experience {
@@ -147,6 +148,7 @@ export class Experience {
     return exp;
   }
 }
+
 
 // 项目经历
 export class Project {
@@ -176,17 +178,17 @@ export class Project {
   }
 
   toJSON(): Record<string, Object> {
-    return {
-      id: this.id,
-      name: this.name,
-      role: this.role,
-      start_date: this.startDate,
-      end_date: this.endDate,
-      description: this.description,
-      highlights: this.highlights,
-      tech_stack: this.techStack,
-      link: this.link
-    };
+    const result: Record<string, Object> = {};
+    result['id'] = this.id;
+    result['name'] = this.name;
+    result['role'] = this.role;
+    result['start_date'] = this.startDate;
+    result['end_date'] = this.endDate;
+    result['description'] = this.description;
+    result['highlights'] = this.highlights;
+    result['tech_stack'] = this.techStack;
+    result['link'] = this.link;
+    return result;
   }
 
   static fromJSON(json: Record<string, Object>): Project {
@@ -213,7 +215,7 @@ export class JobPreference {
   salaryMax: number = 0;
   customSalary: string = '';
   industries: string[] = [];
-  remotePreference: string = ''; // onsite, remote, hybrid
+  remotePreference: string = '';
   availableDate: string = '';
 
   getSalaryText(): string {
@@ -233,17 +235,17 @@ export class JobPreference {
   }
 
   toJSON(): Record<string, Object> {
-    return {
-      job_type: this.jobType,
-      work_cities: this.workCities,
-      position: this.position,
-      salary_min: this.salaryMin,
-      salary_max: this.salaryMax,
-      custom_salary: this.customSalary,
-      industries: this.industries,
-      remote_preference: this.remotePreference,
-      available_date: this.availableDate
-    };
+    const result: Record<string, Object> = {};
+    result['job_type'] = this.jobType;
+    result['work_cities'] = this.workCities;
+    result['position'] = this.position;
+    result['salary_min'] = this.salaryMin;
+    result['salary_max'] = this.salaryMax;
+    result['custom_salary'] = this.customSalary;
+    result['industries'] = this.industries;
+    result['remote_preference'] = this.remotePreference;
+    result['available_date'] = this.availableDate;
+    return result;
   }
 
   static fromJSON(json: Record<string, Object>): JobPreference {
@@ -261,72 +263,44 @@ export class JobPreference {
   }
 }
 
+
 // 完整职业档案
 export class CareerProfile {
-  // 基本信息
-  headline: string = ''; // 职业头衔
-  bio: string = ''; // 个人简介
-  location: string = ''; // 所在城市
+  headline: string = '';
+  bio: string = '';
+  location: string = '';
   yearsOfExperience: number = 0;
-
-  // 技能
   skills: Skill[] = [];
-
-  // 教育经历
   educations: Education[] = [];
-
-  // 工作经历
   experiences: Experience[] = [];
-
-  // 项目经历
   projects: Project[] = [];
-
-  // 求职意向
   jobPreference: JobPreference = new JobPreference();
-
-  // 其他
   languages: string[] = [];
   certifications: string[] = [];
   socialLinks: Map<string, string> = new Map();
-
-  // 元数据
   updatedAt: Date = new Date();
   completeness: number = 0;
 
-  // 计算完整度
   calculateCompleteness(): number {
     let score = 0;
-
-    // 基本信息 20分
     if (this.headline) score += 5;
     if (this.bio) score += 5;
     if (this.location) score += 5;
     if (this.yearsOfExperience > 0) score += 5;
-
-    // 技能 20分
     if (this.skills.length > 0) {
       score += Math.min(20, this.skills.length * 4);
     }
-
-    // 教育经历 15分
     if (this.educations.length > 0) score += 15;
-
-    // 工作经历 25分
     if (this.experiences.length > 0) {
       score += Math.min(25, this.experiences.length * 12);
     }
-
-    // 项目经历 10分
     if (this.projects.length > 0) {
       score += Math.min(10, this.projects.length * 5);
     }
-
-    // 求职意向 10分
     if (this.jobPreference.position) score += 3;
     if (this.jobPreference.workCities.length > 0) score += 3;
     if (this.jobPreference.salaryMin > 0 || this.jobPreference.salaryMax > 0) score += 2;
     if (this.jobPreference.jobType) score += 2;
-
     this.completeness = Math.min(score, 100);
     return this.completeness;
   }
@@ -337,53 +311,44 @@ export class CareerProfile {
       socialLinksObj[key] = value;
     });
 
-    return {
-      headline: this.headline,
-      bio: this.bio,
-      location: this.location,
-      years_of_experience: this.yearsOfExperience,
-      skills: this.skills.map(s => s.toJSON()),
-      educations: this.educations.map(e => e.toJSON()),
-      experiences: this.experiences.map(e => e.toJSON()),
-      projects: this.projects.map(p => p.toJSON()),
-      job_preference: this.jobPreference.toJSON(),
-      languages: this.languages,
-      certifications: this.certifications,
-      social_links: socialLinksObj,
-      updated_at: this.updatedAt.toISOString(),
-      completeness: this.completeness
-    };
+    const result: Record<string, Object> = {};
+    result['headline'] = this.headline;
+    result['bio'] = this.bio;
+    result['location'] = this.location;
+    result['years_of_experience'] = this.yearsOfExperience;
+    result['skills'] = this.skills.map(s => s.toJSON());
+    result['educations'] = this.educations.map(e => e.toJSON());
+    result['experiences'] = this.experiences.map(e => e.toJSON());
+    result['projects'] = this.projects.map(p => p.toJSON());
+    result['job_preference'] = this.jobPreference.toJSON();
+    result['languages'] = this.languages;
+    result['certifications'] = this.certifications;
+    result['social_links'] = socialLinksObj;
+    result['updated_at'] = this.updatedAt.toISOString();
+    result['completeness'] = this.completeness;
+    return result;
   }
+
 
   static fromJSON(json: Record<string, Object>): CareerProfile {
     const profile = new CareerProfile();
-
     profile.headline = json['headline'] as string || '';
     profile.bio = json['bio'] as string || '';
     profile.location = json['location'] as string || '';
     profile.yearsOfExperience = json['years_of_experience'] as number || 0;
 
-    // 技能
     if (json['skills'] && Array.isArray(json['skills'])) {
       profile.skills = (json['skills'] as Record<string, Object>[]).map(s => Skill.fromJSON(s));
     }
-
-    // 教育经历
     if (json['educations'] && Array.isArray(json['educations'])) {
       profile.educations = (json['educations'] as Record<string, Object>[]).map(e => Education.fromJSON(e));
     }
-
-    // 工作经历
     if (json['experiences'] && Array.isArray(json['experiences'])) {
       profile.experiences = (json['experiences'] as Record<string, Object>[]).map(e => Experience.fromJSON(e));
     }
-
-    // 项目经历
     if (json['projects'] && Array.isArray(json['projects'])) {
       profile.projects = (json['projects'] as Record<string, Object>[]).map(p => Project.fromJSON(p));
     }
-
-    // 求职意向
     if (json['job_preference']) {
       profile.jobPreference = JobPreference.fromJSON(json['job_preference'] as Record<string, Object>);
     }
@@ -391,7 +356,6 @@ export class CareerProfile {
     profile.languages = json['languages'] as string[] || [];
     profile.certifications = json['certifications'] as string[] || [];
 
-    // 社交链接
     if (json['social_links']) {
       const links = json['social_links'] as Record<string, string>;
       Object.keys(links).forEach(key => {
@@ -403,18 +367,9 @@ export class CareerProfile {
       profile.updatedAt = new Date(json['updated_at'] as string);
     }
     profile.completeness = json['completeness'] as number || 0;
-
     return profile;
   }
 }
-
-// 预设技能分类
-export const SKILL_CATEGORIES: Record<string, string> = {
-  'language': '编程语言',
-  'framework': '框架',
-  'tool': '工具',
-  'soft': '软技能'
-};
 
 // 预设技能列表
 export const PRESET_SKILLS: string[] = [
@@ -426,11 +381,22 @@ export const PRESET_SKILLS: string[] = [
   '项目管理', '团队协作', '沟通能力', '问题解决'
 ];
 
-// 学历选项
-export const DEGREE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'high_school', label: '高中' },
-  { value: 'associate', label: '大专' },
-  { value: 'bachelor', label: '本科' },
-  { value: 'master', label: '硕士' },
-  { value: 'phd', label: '博士' }
+// 学历选项类
+export class DegreeOption {
+  value: string = '';
+  label: string = '';
+
+  constructor(value: string, label: string) {
+    this.value = value;
+    this.label = label;
+  }
+}
+
+// 学历选项列表
+export const DEGREE_OPTIONS: DegreeOption[] = [
+  new DegreeOption('high_school', '高中'),
+  new DegreeOption('associate', '大专'),
+  new DegreeOption('bachelor', '本科'),
+  new DegreeOption('master', '硕士'),
+  new DegreeOption('phd', '博士')
 ];
