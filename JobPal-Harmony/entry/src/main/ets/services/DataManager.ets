@@ -6,6 +6,7 @@ import { Resume } from '../models/Resume';
 import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageStatus } from '../models/ChatMessage';
 import { MBTIResult, MBTIType, MBTIScores } from '../models/MBTIModel';
 import { JobIntention, JobIntentionDetail, JobType, SalaryRange } from '../models/JobIntention';
+import { CareerProfile } from '../models/CareerProfile';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -30,6 +31,7 @@ export class DataManager {
   private readonly USER_PHONE_KEY = 'userPhone';
   private readonly HUAWEI_OPEN_ID_KEY = 'huaweiOpenId';
   private readonly JOB_INTENTION_KEY = 'jobIntention';
+  private readonly CAREER_PROFILE_KEY = 'careerProfile';
   private readonly API_BASE_URL = 'http://120.55.96.42:8000/api';
 
   // 数据存储
@@ -50,6 +52,7 @@ export class DataManager {
   private _chatSessions: ChatSession[] = [];
   private _huaweiOpenId: string = '';
   private _jobIntention: JobIntention | null = null;
+  private _careerProfile: CareerProfile | null = null;
 
   private constructor() {}
 
@@ -133,6 +136,12 @@ export class DataManager {
       const intentionJson = await this.dataPreferences.get(this.JOB_INTENTION_KEY, '') as string;
       if (intentionJson) {
         this._jobIntention = JobIntention.fromJSON(JSON.parse(intentionJson) as Record<string, Object>);
+      }
+
+      // 加载职业档案
+      const profileJson = await this.dataPreferences.get(this.CAREER_PROFILE_KEY, '') as string;
+      if (profileJson) {
+        this._careerProfile = CareerProfile.fromJSON(JSON.parse(profileJson) as Record<string, Object>);
       }
 
       // 加载MBTI测试结果
@@ -535,6 +544,89 @@ export class DataManager {
     if (this.dataPreferences) {
       await this.dataPreferences.put(this.JOB_INTENTION_KEY, JSON.stringify(intention.toJSON()));
       await this.dataPreferences.flush();
+    }
+  }
+
+  // 获取职业档案
+  async getCareerProfile(): Promise<CareerProfile | null> {
+    return this._careerProfile;
+  }
+
+  // 设置职业档案
+  async setCareerProfile(profile: CareerProfile): Promise<void> {
+    profile.updatedAt = new Date();
+    profile.calculateCompleteness();
+    this._careerProfile = profile;
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.CAREER_PROFILE_KEY, JSON.stringify(profile.toJSON()));
+      await this.dataPreferences.flush();
+    }
+    // 同步到后端
+    await this.syncCareerProfile();
+  }
+
+  // 同步职业档案到后端
+  async syncCareerProfile(): Promise<boolean> {
+    if (!this._careerProfile) return false;
+    try {
+      const httpRequest = http.createHttp();
+      const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
+      const providerId = this._huaweiOpenId || this._anonymousId;
+
+      const payload: Record<string, Object> = {};
+      payload['profile'] = this._careerProfile.toJSON();
+
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/career-profile?provider_user_id=${providerId}&provider=${provider}`,
+        {
+          method: http.RequestMethod.PUT,
+          header: { 'Content-Type': 'application/json' },
+          extraData: JSON.stringify(payload),
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      httpRequest.destroy();
+      return response.responseCode === 200;
+    } catch (error) {
+      console.error('Sync career profile error:', JSON.stringify(error));
+      return false;
+    }
+  }
+
+  // 从后端加载职业档案
+  async loadCareerProfileFromServer(): Promise<boolean> {
+    try {
+      const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
+      const providerId = this._huaweiOpenId || this._anonymousId;
+
+      const httpRequest = http.createHttp();
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/career-profile?provider_user_id=${providerId}&provider=${provider}`,
+        {
+          method: http.RequestMethod.GET,
+          header: { 'Content-Type': 'application/json' },
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = JSON.parse(response.result as string) as Record<string, Object>;
+        if (result.profile) {
+          this._careerProfile = CareerProfile.fromJSON(result.profile as Record<string, Object>);
+          await this.dataPreferences?.put(this.CAREER_PROFILE_KEY, JSON.stringify(this._careerProfile.toJSON()));
+          await this.dataPreferences?.flush();
+        }
+        httpRequest.destroy();
+        return true;
+      }
+      httpRequest.destroy();
+      return false;
+    } catch (error) {
+      console.error('Load career profile from server error:', JSON.stringify(error));
+      return false;
     }
   }
 
