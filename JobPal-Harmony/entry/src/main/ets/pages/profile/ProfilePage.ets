@@ -1,21 +1,23 @@
 import { router } from '@kit.ArkUI';
 import { dataManager } from '../../services/DataManager';
 import { common } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
 import { AppColors } from '../../constants/Colors';
+import { Job, JobStatus } from '../../models/Job';
 
 @Entry
 @Component
 struct ProfilePageEntry {
   @State @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
+  @StorageLink('profileRefreshTrigger') @Watch('onProfileRefreshTriggerChange') profileRefreshTrigger: number = 0;
   @State userName: string = '';
   @State userTitle: string = '';
   @State isPro: boolean = false;
   @State jobCount: number = 0;
   @State resumeCount: number = 0;
   @State interviewCount: number = 0;
-  @State archivedCount: number = 0;
-  @State offerCount: number = 0;
-  @State rejectedCount: number = 0;
+  @State archivedJobs: Job[] = []; // 改为存储归档职位数组
+  @State archiveRefreshKey: number = 0; // 添加刷新 key
   @State showNameEditor: boolean = false;
   @State showProfileEditor: boolean = false;
   @State editingName: string = '';
@@ -23,19 +25,44 @@ struct ProfilePageEntry {
   @State aiUsageCount: number = 0;
   @State aiUsageLimit: number = 10;
   @State jobIntentionSummary: string = '';
+  @State isLoggedIn: boolean = false;
   @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
 
   async aboutToAppear(): Promise<void> {
+    await this.checkLoginStatus();
     this.loadData();
     await this.loadUserProfile();
   }
 
   async onPageShow(): Promise<void> {
+    // 每次页面显示时都刷新数据
+    await this.checkLoginStatus();
     await this.loadUserProfile();
     this.loadData();
   }
 
+  async checkLoginStatus(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      const authPrefs = await preferences.getPreferences(context, 'auth_settings');
+      this.isLoggedIn = await authPrefs.get('isLoggedIn', false) as boolean;
+    } catch (error) {
+      console.error('Check login status error:', JSON.stringify(error));
+      this.isLoggedIn = false;
+    }
+  }
+
+  onProfileRefreshTriggerChange(): void {
+    // 监听全局刷新触发器，当其他页面修改数据时自动刷新
+    console.info('ProfilePage: profileRefreshTrigger changed, reloading data...');
+    // 使用 animateTo 强制触发 UI 更新
+    animateTo({ duration: 0 }, () => {
+      this.loadData();
+    });
+  }
+
   onRefreshTriggerChange(): void {
+    console.info('ProfilePage: refreshTrigger changed, reloading data...');
     this.loadData();
   }
   
@@ -45,6 +72,7 @@ struct ProfilePageEntry {
   }
 
   loadData(): void {
+    console.info('ProfilePage: loadData called');
     this.userName = dataManager.userName || '求职者';
     this.userTitle = dataManager.userTitle || '';
     this.isPro = dataManager.isPro;
@@ -52,12 +80,14 @@ struct ProfilePageEntry {
     this.jobCount = jobs.length;
     this.resumeCount = dataManager.getResumes().length;
     this.interviewCount = dataManager.getAllInterviews().length;
-    // 统计归档职位 - 只统计 isArchived = true 的职位，与历史归档页面保持一致
+    
+    // 获取归档职位数组
     const allJobs = dataManager.getAllJobs();
-    const archivedJobs = allJobs.filter(j => j.isArchived);
-    this.archivedCount = archivedJobs.length;
-    this.offerCount = archivedJobs.filter(j => j.status === 'offer').length;
-    this.rejectedCount = archivedJobs.filter(j => j.status === 'rejected').length;
+    this.archivedJobs = allJobs.filter(j => j.isArchived);
+    this.archiveRefreshKey = Date.now(); // 更新刷新 key
+    
+    console.info(`ProfilePage: archivedJobs count=${this.archivedJobs.length}`);
+    
     // AI使用情况
     this.aiUsageCount = dataManager.getAIUsageCount();
     this.aiUsageLimit = dataManager.getAIUsageLimit();
@@ -100,23 +130,25 @@ struct ProfilePageEntry {
           // 用户信息卡片
           this.UserInfoCard()
 
-          // 求职记录统计
-          this.JobArchiveSection()
-
           // 统计信息
           this.StatsRow()
 
-          // 求职工具 - 与iOS保持一致
-          this.MenuSectionText('求职工具', [
-            { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' },
-            { title: '求职意向设置', iconText: '🎯', page: 'pages/profile/JobIntentionPage', subtitle: '设定你的求职目标' },
-            { title: '职位归档记录', iconText: '📦', page: 'pages/profile/JobArchivePage', subtitle: '查看历史求职记录' }
-          ])
+          // 求职意向区域
+          this.JobIntentionCard()
 
-          // 设置 - 与iOS保持一致的分组
+          // 求职工具
+          ForEach([this.archivedJobs], (jobs: Job[]) => {
+            this.MenuSectionText('求职工具', [
+              { title: 'MBTI 性格测评', iconText: '🧩', page: 'pages/mbti/MBTITestEntryPage', subtitle: '发现适合你的职业方向' },
+              { title: '求职意向设置', iconText: '🎯', page: 'pages/profile/JobIntentionPage', subtitle: '设定你的求职目标' },
+              { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage', subtitle: '管理你的简历' },
+              { title: '求职归档', iconText: '📦', page: 'pages/profile/JobArchivePage', subtitle: `共 ${jobs.length} 条记录` }
+            ])
+          }, () => `job-tools-${this.archiveRefreshKey}`)
+
+          // 设置
           this.MenuSectionText('设置', [
             { title: '账号设置', iconText: '👤', page: 'pages/profile/AccountSettingsPage' },
-            { title: '简历管理', iconText: '📄', page: 'pages/profile/ResumeManagementPage' },
             { title: '数据导入/导出', iconText: '🔄', page: 'pages/profile/DataExportPage', subtitle: 'iOS与鸿蒙数据互通' },
             { title: '语言设置', iconText: '🌐', page: 'pages/profile/LanguageSettingsPage' },
             { title: '外观设置', iconText: '🎨', page: 'pages/profile/AppearanceSettingsPage' },
@@ -208,18 +240,23 @@ struct ProfilePageEntry {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        // 编辑按钮 - iOS风格
-        Button('编辑')
+        // 编辑按钮 - iOS风格，未登录时显示"去登录"
+        Button(this.isLoggedIn ? '编辑' : '去登录')
           .height(28)
           .fontSize(14)
-          .fontColor(AppColors.TEXT_SECONDARY)
-          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+          .fontColor(this.isLoggedIn ? AppColors.TEXT_SECONDARY : '#007AFF')
+          .backgroundColor(this.isLoggedIn ? AppColors.BACKGROUND_TERTIARY : '#E1F0FF')
           .borderRadius(14)
           .padding({ left: 12, right: 12 })
           .onClick(() => {
-            this.editingName = this.userName;
-            this.editingTitle = this.userTitle;
-            this.showNameEditor = true;
+            if (this.isLoggedIn) {
+              this.editingName = this.userName;
+              this.editingTitle = this.userTitle;
+              this.showNameEditor = true;
+            } else {
+              // 未登录时跳转到账号设置页面
+              router.pushUrl({ url: 'pages/profile/AccountSettingsPage' });
+            }
           })
       }
       .width('100%')
@@ -274,78 +311,15 @@ struct ProfilePageEntry {
       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
       .backgroundColor('#FFF8DC')
       .borderRadius(10)
-    } else {
-      Text('免费版')
-        .fontSize(12)
-        .fontColor(AppColors.TEXT_SECONDARY)
-        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-        .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-        .borderRadius(10)
     }
-  }
-
-  // 求职记录统计区域
-  @Builder
-  JobArchiveSection() {
-    Column() {
-      Row() {
-        Text('求职记录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(AppColors.TEXT_PRIMARY)
-
-        Blank()
-
-        Text('查看全部')
-          .fontSize(14)
-          .fontColor('#007AFF')
-          .onClick(() => {
-            router.pushUrl({ url: 'pages/profile/JobArchivePage' });
-          })
-      }
-      .width('100%')
-      .margin({ bottom: 12 })
-
-      Row() {
-        this.ArchiveStatItem(this.archivedCount.toString(), '归档总数')
-
-        Divider()
-          .vertical(true)
-          .height(30)
-          .color(AppColors.SEPARATOR)
-
-        this.ArchiveStatItem(this.offerCount.toString(), '已录用')
-
-        Divider()
-          .vertical(true)
-          .height(30)
-          .color(AppColors.SEPARATOR)
-
-        this.ArchiveStatItem(this.rejectedCount.toString(), '已中止')
-      }
-      .width('100%')
-      .justifyContent(FlexAlign.SpaceAround)
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor(AppColors.BACKGROUND_CARD)
-    .borderRadius(16)
-    .margin({ bottom: 16 })
-  }
-
-  @Builder
-  ArchiveStatItem(value: string, label: string) {
-    Column() {
-      Text(value)
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(AppColors.TEXT_PRIMARY)
-
-      Text(label)
-        .fontSize(12)
-        .fontColor(AppColors.TEXT_SECONDARY)
-        .margin({ top: 4 })
-    }
+    // else {
+    //   Text('免费版')
+    //     .fontSize(12)
+    //     .fontColor(AppColors.TEXT_SECONDARY)
+    //     .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+    //     .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+    //     .borderRadius(10)
+    // }
   }
 
   @Builder
@@ -373,6 +347,63 @@ struct ProfilePageEntry {
     .borderRadius(16)
     .margin({ bottom: 16 })
     .justifyContent(FlexAlign.SpaceAround)
+  }
+
+  @Builder
+  JobIntentionCard() {
+    Column() {
+      Text('求职意向')
+        .fontSize(13)
+        .fontColor(AppColors.TEXT_TERTIARY)
+        .margin({ bottom: 8, left: 4 })
+
+      Column() {
+        Row() {
+          Column() {
+            Text('🎯')
+              .fontSize(16)
+          }
+          .width(32)
+          .height(32)
+          .backgroundColor('#E8F5E9')
+          .borderRadius(8)
+          .justifyContent(FlexAlign.Center)
+          .margin({ right: 12 })
+
+          Column() {
+            Text('期望职位')
+              .fontSize(16)
+              .fontColor(AppColors.TEXT_PRIMARY)
+
+            Text(dataManager.jobIntention?.position || '未设置')
+              .fontSize(13)
+              .fontColor(dataManager.jobIntention?.position ? '#007AFF' : AppColors.TEXT_SECONDARY)
+              .margin({ top: 2 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Image($r('sys.symbol.chevron_right'))
+            .width(14)
+            .height(14)
+            .fillColor('#C7C7CC')
+        }
+        .width('100%')
+        .height(60)
+        .padding({ left: 16, right: 16 })
+        .backgroundColor(AppColors.BACKGROUND_CARD)
+        .hitTestBehavior(HitTestMode.Block)
+        .onClick(() => {
+          router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
+        })
+      }
+      .width('100%')
+      .backgroundColor(AppColors.BACKGROUND_CARD)
+      .borderRadius(12)
+    }
+    .width('100%')
+    .margin({ bottom: 16 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder

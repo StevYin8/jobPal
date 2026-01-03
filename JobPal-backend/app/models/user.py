@@ -32,6 +32,7 @@ class User(Base):
     # Phone as ultimate unique identifier (for account merging)
     phone = Column(String(20), unique=True, nullable=True, index=True)
     phone_verified = Column(Boolean, default=False)
+    password_hash = Column(String(256), nullable=True)  # 密码哈希
 
     # User profile
     nickname = Column(String(64), nullable=True)

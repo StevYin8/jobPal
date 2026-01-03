@@ -210,14 +210,14 @@ export class DataManager {
 
   // ========== 职位相关操作 ==========
 
-  // 获取所有职位（不含归档）
+  // 获取所有职位（不含归档）- 返回副本以确保状态更新
   getJobs(): Job[] {
     return this._jobs.filter(j => !j.isArchived);
   }
 
-  // 获取所有职位（包含归档）
+  // 获取所有职位（包含归档）- 返回副本以确保状态更新
   getAllJobs(): Job[] {
-    return this._jobs;
+    return [...this._jobs];
   }
 
   // 获取归档职位

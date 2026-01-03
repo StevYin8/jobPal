@@ -94,6 +94,22 @@ class HuaweiLoginRequest(BaseModel):
     app_version: Optional[str] = Field(None, description="App版本号")
 
 
+class PhonePasswordLoginRequest(BaseModel):
+    """Request for phone + password login."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    password: str = Field(..., min_length=6, max_length=32, description="密码")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class PhonePasswordRegisterRequest(BaseModel):
+    """Request for phone + password registration."""
+    phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    password: str = Field(..., min_length=6, max_length=32, description="密码")
+    platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
 # Rebuild models to resolve forward references
 LoginResponse.model_rebuild()
 UserProfileResponse.model_rebuild()
