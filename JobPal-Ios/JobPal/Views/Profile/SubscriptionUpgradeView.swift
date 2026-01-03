@@ -4,7 +4,7 @@ import StoreKit
 struct SubscriptionUpgradeView: View {
     @EnvironmentObject var dataManager: DataManager
     @Environment(\.presentationMode) var presentationMode
-    @State private var selectedPlan: SubscriptionPlan = .lifetime
+    @State private var selectedPlan: SubscriptionPlan = .monthly
     @State private var showingPurchaseAlert = false
     @State private var showingCancelAlert = false
     @State private var showingRestoreAlert = false
@@ -23,6 +23,7 @@ struct SubscriptionUpgradeView: View {
     enum SubscriptionPlan: String, CaseIterable {
         case monthly
         case quarterly
+        case yearly
         case lifetime
         
         var displayName: String {
@@ -31,6 +32,8 @@ struct SubscriptionUpgradeView: View {
                 return "subscription.monthly".localized
             case .quarterly:
                 return "subscription.quarterly".localized
+            case .yearly:
+                return "subscription.yearly".localized
             case .lifetime:
                 return "subscription.lifetime".localized
             }
@@ -39,11 +42,13 @@ struct SubscriptionUpgradeView: View {
         var price: String {
             switch self {
             case .monthly:
-                return "¥8"
-            case .quarterly:
                 return "¥18"
+            case .quarterly:
+                return "¥38"
+            case .yearly:
+                return "¥128"
             case .lifetime:
-                return "¥28"
+                return "¥298"
             }
         }
         
@@ -52,9 +57,11 @@ struct SubscriptionUpgradeView: View {
             case .monthly:
                 return nil
             case .quarterly:
-                return "¥24"
+                return "¥54"
+            case .yearly:
+                return "¥216"
             case .lifetime:
-                return "¥96"
+                return "¥598"
             }
         }
         
@@ -63,7 +70,9 @@ struct SubscriptionUpgradeView: View {
             case .monthly:
                 return nil
             case .quarterly:
-                return "subscription.save".localized(with: "6")
+                return "subscription.save".localized(with: "16")
+            case .yearly:
+                return "subscription.save".localized(with: "88")
             case .lifetime:
                 return "subscription.limited.offer".localized
             }
@@ -75,6 +84,8 @@ struct SubscriptionUpgradeView: View {
                 return "subscription.per.month".localized
             case .quarterly:
                 return "subscription.per.3months".localized
+            case .yearly:
+                return "subscription.per.year".localized
             case .lifetime:
                 return "subscription.one.time".localized
             }
@@ -86,6 +97,8 @@ struct SubscriptionUpgradeView: View {
                 return "com.jobpal.monthly.pro"
             case .quarterly:
                 return "com.jobpal.quarterly.pro"
+            case .yearly:
+                return "com.jobpal.yearly.pro"
             case .lifetime:
                 return "com.jobpal.lifetime.pro"
             }
@@ -175,16 +188,30 @@ struct SubscriptionUpgradeView: View {
                             proValue: "subscription.data.export.supported".localized
                         )
                         
+                        FeatureComparisonRow(
+                            feature: "subscription.ai.assistant".localized,
+                            freeValue: "subscription.ai.limit".localized,
+                            proValue: "subscription.ai.unlimited".localized,
+                            isAIFeature: true
+                        )
+                        
+                        FeatureComparisonRow(
+                            feature: "subscription.ai.parsing".localized,
+                            freeValue: "subscription.ai.parsing.not.supported".localized,
+                            proValue: "subscription.ai.parsing.supported".localized,
+                            isLast: true,
+                            isAIFeature: true
+                        )
+                        
                     }
                     .background(Color.secondaryBackground)
                     .cornerRadius(12)
                 }
                 
-                // 订阅计划选择（终身会员不显示此部分）
-                if currentSubscriptionType != "lifetime_pro" {
+                // 订阅计划选择（只有已激活的终身会员才隐藏此部分）
+                if !(dataManager.isSubscriptionActive && currentSubscriptionType == "lifetime_pro") {
                     VStack(spacing: 12) {
                         Text("subscription.select.plan".localized)
-                        Text("选择订阅计划")
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundColor(Color.primaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -398,7 +425,7 @@ struct SubscriptionUpgradeView: View {
         guard let currentType = currentSubscriptionType else { return false }
         
         // 如果当前是终身会员，不允许切换到月度或季度
-        if currentType == "lifetime_pro" && (plan == .monthly || plan == .quarterly) {
+        if currentType == "lifetime_pro" && (plan == .monthly || plan == .quarterly || plan == .yearly) {
             return true
         }
         
@@ -447,7 +474,7 @@ struct SubscriptionUpgradeView: View {
     private var footerButtonsSection: some View {
         HStack(spacing: 0) {
             FooterButton(title: "subscription.renewal.agreement".localized) {
-                openURL("https://v0-stev-yin-portfolio.vercel.app/jobpal/subscription")
+                openURL("https://stevyin.tech/jobpal/subscription")
             }
             
             Text("|")
@@ -455,7 +482,7 @@ struct SubscriptionUpgradeView: View {
                 .font(.system(size: 12))
             
             FooterButton(title: "subscription.user.agreement".localized) {
-                openURL("https://v0-stev-yin-portfolio.vercel.app/jobpal/terms")
+                openURL("https://stevyin.tech/jobpal/terms")
             }
             
             Text("|")
@@ -463,7 +490,7 @@ struct SubscriptionUpgradeView: View {
                 .font(.system(size: 12))
             
             FooterButton(title: "subscription.privacy.policy".localized) {
-                openURL("https://v0-stev-yin-portfolio.vercel.app/jobpal/privacy")
+                openURL("https://stevyin.tech/jobpal/privacy")
             }
             
             Text("|")
@@ -524,6 +551,8 @@ struct SubscriptionUpgradeView: View {
                     success = await dataManager.storeKitManager.switchToMonthlyPro()
                 case .quarterly:
                     success = await dataManager.storeKitManager.switchToQuarterlyPro()
+                case .yearly:
+                    success = await dataManager.storeKitManager.switchToYearlyPro()
                 case .lifetime:
                     success = await dataManager.storeKitManager.upgradeToLifetimePro()
                 }
@@ -534,6 +563,8 @@ struct SubscriptionUpgradeView: View {
                     success = await dataManager.storeKitManager.purchaseMonthlyPro()
                 case .quarterly:
                     success = await dataManager.storeKitManager.purchaseQuarterlyPro()
+                case .yearly:
+                    success = await dataManager.storeKitManager.purchaseYearlyPro()
                 case .lifetime:
                     success = await dataManager.storeKitManager.purchaseLifetimePro()
                 }
@@ -591,14 +622,29 @@ struct FeatureComparisonRow: View {
     let proValue: String
     var isHighlighted: Bool = false
     var isLast: Bool = false
+    var isAIFeature: Bool = false
     
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(feature)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    Text(feature)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(Color.primaryText)
+                    
+                    if isAIFeature {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 12))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    gradient: Gradient(colors: [Color(hex: "667EEA"), Color(hex: "764BA2")]),
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 HStack(spacing: 20) {
                     Text(freeValue)
@@ -703,6 +749,8 @@ struct SubscriptionPlanRow: View {
             product = dataManager.storeKitManager.monthlyProProduct
         case .quarterly:
             product = dataManager.storeKitManager.quarterlyProProduct
+        case .yearly:
+            product = dataManager.storeKitManager.yearlyProProduct
         case .lifetime:
             product = dataManager.storeKitManager.lifetimeProProduct
         }
@@ -758,6 +806,8 @@ extension SubscriptionUpgradeView {
             return currentType == "monthly_pro"
         case .quarterly:
             return currentType == "quarterly_pro"
+        case .yearly:
+            return currentType == "yearly_pro"
         case .lifetime:
             return currentType == "lifetime_pro"
         }
@@ -803,6 +853,8 @@ extension SubscriptionUpgradeView {
                 success = await dataManager.storeKitManager.switchToMonthlyPro()
             case .quarterly:
                 success = await dataManager.storeKitManager.switchToQuarterlyPro()
+            case .yearly:
+                success = await dataManager.storeKitManager.switchToYearlyPro()
             case .lifetime:
                 // 终身订阅需要特殊处理：先付费激活，然后自动退款之前的订阅
                 success = await performLifetimeUpgradeWithRefund()

@@ -5,5 +5,10 @@ from app.api.routes.jd import router as jd_router
 from app.api.routes.interview import router as interview_router
 from app.api.routes.usage import router as usage_router
 from app.api.routes.stream import router as stream_router
+from app.api.routes.chat import router as chat_router
+from app.api.routes.auth import router as auth_router
+from app.api.routes.ocr import router as ocr_router
+from app.api.routes.sync import router as sync_router
+from app.api.routes.payment import router as payment_router
 
-__all__ = ["health_router", "resume_router", "jd_router", "interview_router", "usage_router", "stream_router"]
+__all__ = ["health_router", "resume_router", "jd_router", "interview_router", "usage_router", "stream_router", "chat_router", "auth_router", "ocr_router", "sync_router", "payment_router"]

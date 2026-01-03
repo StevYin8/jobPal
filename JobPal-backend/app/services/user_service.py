@@ -1,5 +1,6 @@
 """
-User service for managing anonymous users.
+User service for managing users.
+Supports multiple login providers: anonymous, huawei, apple, wechat, alipay, phone.
 """
 from datetime import datetime
 from typing import Optional
@@ -15,37 +16,43 @@ class UserService:
     
     def get_or_create_user(
         self,
-        anonymous_id: str,
+        provider_user_id: str,
+        provider: str = "anonymous",
         ip_address: Optional[str] = None,
-        platform: Optional[str] = None,
+        device_platform: Optional[str] = None,
         app_version: Optional[str] = None
     ) -> User:
         """
-        Get existing user by anonymous_id or create a new one.
+        Get existing user by provider + provider_user_id or create a new one.
         Also updates last_seen_at and other metadata.
         
         Args:
-            anonymous_id: UUID from iOS Keychain
+            provider_user_id: Unique ID from provider (open_id, device_uuid, phone, etc.)
+            provider: Login provider ('anonymous', 'huawei', 'apple', 'wechat', 'alipay', 'phone')
             ip_address: Client IP address
-            platform: Platform identifier ('ios')
+            device_platform: Platform identifier ('ios', 'harmony')
             app_version: App version string
         
         Returns:
             User instance
         """
-        user = self.db.query(User).filter(User.anonymous_id == anonymous_id).first()
+        user = self.db.query(User).filter(
+            User.provider == provider,
+            User.provider_user_id == provider_user_id
+        ).first()
         
         now = datetime.utcnow()
         
         if user is None:
             # Create new user
             user = User(
-                anonymous_id=anonymous_id,
+                provider=provider,
+                provider_user_id=provider_user_id,
                 created_at=now,
                 updated_at=now,
                 last_ip=ip_address,
                 last_seen_at=now,
-                platform=platform,
+                device_platform=device_platform,
                 app_version=app_version,
                 is_pro=False
             )
@@ -58,8 +65,8 @@ class UserService:
             user.updated_at = now
             if ip_address:
                 user.last_ip = ip_address
-            if platform:
-                user.platform = platform
+            if device_platform:
+                user.device_platform = device_platform
             if app_version:
                 user.app_version = app_version
             self.db.commit()
@@ -67,9 +74,12 @@ class UserService:
         
         return user
     
-    def get_user_by_anonymous_id(self, anonymous_id: str) -> Optional[User]:
-        """Get user by anonymous_id without creating."""
-        return self.db.query(User).filter(User.anonymous_id == anonymous_id).first()
+    def get_user_by_provider(self, provider: str, provider_user_id: str) -> Optional[User]:
+        """Get user by provider + provider_user_id without creating."""
+        return self.db.query(User).filter(
+            User.provider == provider,
+            User.provider_user_id == provider_user_id
+        ).first()
     
     def is_pro_user(self, user: User) -> bool:
         """

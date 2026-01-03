@@ -52,7 +52,7 @@ async def get_current_user(
     Get or create user from X-User-Id header.
     
     This dependency:
-    1. Extracts the anonymous user ID from header
+    1. Extracts the provider_user_id from header
     2. Gets or creates the user record
     3. Updates user metadata (IP, app version, last seen)
     
@@ -62,12 +62,13 @@ async def get_current_user(
     # Get client IP
     client_ip = request.client.host if request.client else None
     
-    # Get or create user
+    # Get or create user (default provider is 'anonymous')
     user_service = UserService(db)
     user = user_service.get_or_create_user(
-        anonymous_id=user_id,
+        provider_user_id=user_id,
+        provider="anonymous",
         ip_address=client_ip,
-        platform="ios",
+        device_platform="ios",
         app_version=app_version
     )
     

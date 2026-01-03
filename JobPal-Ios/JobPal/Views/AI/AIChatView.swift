@@ -1,0 +1,1251 @@
+//
+//  AIChatView.swift
+//  JobPal
+//
+//  AI Chat Assistant View - Modern Design
+//
+
+import SwiftUI
+import Combine
+
+struct AIChatView: View {
+    @EnvironmentObject var dataManager: DataManager
+    @ObservedObject var viewModel: AIChatViewModel
+    @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
+    @State private var showHelpAlert = false
+    @State private var showSubscriptionView = false
+    @State private var showClearConfirmation = false
+    @State private var showHistorySheet = false
+    @State private var showExportSuccess = false
+    @State private var showExportError = false
+    @State private var exportedPDFURL: URL?
+    @State private var showShareSheet = false
+    @State private var showPersonaSelection = false
+    @State private var showAddInterviewSheet = false
+    @State private var interviewInputText = ""
+    @State private var interviewInputImages: [UIImage] = []
+    @State private var interviewSelectedJob: Job? = nil
+    @FocusState private var isInputFocused: Bool
+    
+    // Support both external and internal ViewModel initialization
+    init(viewModel: AIChatViewModel? = nil) {
+        self._viewModel = ObservedObject(wrappedValue: viewModel ?? AIChatViewModel())
+    }
+    
+    // MARK: - Current Theme
+    private var currentTheme: AIThemeConfig {
+        viewModel.selectedPersona.themeConfig
+    }
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header with gradient
+            headerView
+            
+            // Scene shortcuts with modern pills
+            // 本期暂不提供此功能
+            // sceneShortcutsView
+            
+            // Messages list
+            messagesListView
+            
+            // Modern input area
+            inputAreaView
+        }
+        .background(
+            ZStack {
+                Color.background
+                // Subtle persona-themed background gradient
+                LinearGradient(
+                    colors: [
+                        currentTheme.primaryColor.opacity(0.03),
+                        Color.clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+            }
+        )
+        .environment(\.aiTheme, currentTheme)
+        .animation(.easeInOut(duration: currentTheme.transitionDuration), value: viewModel.selectedPersona)
+        .navigationBarHidden(true)
+        .onAppear {
+            viewModel.setDataManager(dataManager)
+            Task {
+                await viewModel.fetchUsageInfo()
+            }
+            // Check for pending JD match context
+            if navigationCoordinator.shouldProcessJDMatch,
+               let context = navigationCoordinator.pendingJDMatchContext {
+                viewModel.processJDMatchContext(context)
+                navigationCoordinator.clearPendingContext()
+            } else {
+                // 没有待处理的 JD 匹配，显示开场白
+                viewModel.onTabAppear()
+            }
+        }
+        .onChange(of: navigationCoordinator.shouldProcessJDMatch) { shouldProcess in
+            // Handle JD match context when navigated from JobDetailView
+            if shouldProcess, let context = navigationCoordinator.pendingJDMatchContext {
+                viewModel.processJDMatchContext(context)
+                navigationCoordinator.clearPendingContext()
+            }
+        }
+        .onDisappear {
+            // 离开页面时处理临时开场白并保存
+            viewModel.onTabDisappear()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            // App 进入后台时保存当前状态（继续后台输出）
+            viewModel.saveMessages()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+            // App 即将终止时保存
+            viewModel.saveMessages()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // App 回到前台时，如果流式已完成，保存消息
+            viewModel.saveMessages()
+        }
+        .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.help.message".localized)
+        }
+        .overlay {
+            if viewModel.showUpgradePrompt {
+                UpgradePromptView(
+                    title: "ai.upgrade.title".localized,
+                    message: "ai.upgrade.message".localized,
+                    onUpgrade: {
+                        viewModel.showUpgradePrompt = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            showSubscriptionView = true
+                        }
+                    },
+                    onCancel: {
+                        viewModel.showUpgradePrompt = false
+                    }
+                )
+            }
+        }
+        .sheet(isPresented: $showSubscriptionView) {
+            NavigationView {
+                SubscriptionUpgradeView()
+                    .environmentObject(dataManager)
+            }
+        }
+        .alert("ai.clear.confirm.title".localized, isPresented: $showClearConfirmation) {
+            Button("ai.clear.confirm.cancel".localized, role: .cancel) {}
+            Button("ai.clear.confirm.delete".localized, role: .destructive) {
+                viewModel.clearMessages()
+            }
+        } message: {
+            Text("ai.clear.confirm.message".localized)
+        }
+        .sheet(isPresented: $showHistorySheet) {
+            ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
+        }
+        .sheet(isPresented: $showPersonaSelection) {
+            AIPersonaSelectionView(viewModel: viewModel, isPresented: $showPersonaSelection)
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let url = exportedPDFURL {
+                ShareSheet(items: [url])
+            }
+        }
+        .sheet(isPresented: $showAddInterviewSheet) {
+            AddInterviewInputSheet(
+                resultText: $interviewInputText,
+                resultImages: $interviewInputImages,
+                resultJob: $interviewSelectedJob
+            ) {
+                handleAddInterviewSubmit()
+            }
+            .environmentObject(dataManager)
+        }
+        .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.success.message".localized)
+        }
+        .alert("ai.export.error.title".localized, isPresented: $showExportError) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.error.message".localized)
+        }
+    }
+    
+    // MARK: - Header View
+    
+    private var headerView: some View {
+        HStack(alignment: .center) {
+            // AI Avatar with themed gradient
+            ZStack {
+                Circle()
+                    .fill(currentTheme.avatarGradient)
+                    .frame(width: 36, height: 36)
+                
+                Image(systemName: viewModel.selectedPersona.icon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(.white)
+            }
+            .shadow(color: currentTheme.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
+            
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text("ai.title".localized)
+                        .font(currentTheme.headerTitleFont)
+                        .foregroundColor(.primaryText)
+                    
+                    // Current persona badge with emoji
+                    ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
+                }
+                
+                Text(viewModel.selectedPersona.displayName)
+                    .font(.system(size: 11, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.secondaryText)
+                    .lineLimit(1)
+            }
+            
+            Spacer()
+            
+            // Usage badge (for free users)
+            if !viewModel.isPro {
+                usageBadge
+            }
+            
+            // 聊天记录管理菜单
+            Menu {
+                Button {
+                    showPersonaSelection = true
+                } label: {
+                    Label("ai.persona.select".localized, systemImage: "person.crop.circle")
+                }
+                
+                Divider()
+                
+                Button {
+                    viewModel.startNewSession()
+                } label: {
+                    Label("ai.new.chat".localized, systemImage: "plus.bubble")
+                }
+                
+                Button {
+                    showHistorySheet = true
+                } label: {
+                    Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
+                }
+                
+                Divider()
+                
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
+                    Label("ai.clear.history".localized, systemImage: "trash")
+                }
+                
+                Divider()
+                
+                Button {
+                    showHelpAlert = true
+                } label: {
+                    Label("ai.help.title".localized, systemImage: "questionmark.circle")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 18))
+                    .foregroundColor(.secondaryText)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            ZStack {
+                Color.secondaryBackground
+                // Subtle themed header overlay
+                currentTheme.headerGradient
+            }
+            .shadow(color: currentTheme.primaryColor.opacity(0.08), radius: 6, x: 0, y: 2)
+        )
+    }
+    
+    // MARK: - Usage Badge
+    
+    private var usageBadge: some View {
+        Button {
+            if viewModel.hasReachedLimit {
+                viewModel.showUpgradePrompt = true
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: viewModel.hasReachedLimit ? "exclamationmark.circle.fill" : "sparkle")
+                    .font(.system(size: 10, weight: .medium))
+                
+                if viewModel.hasReachedLimit {
+                    Text("ai.upgrade.pro".localized)
+                        .font(.system(size: 11, weight: .medium))
+                } else if viewModel.isPro {
+                    Text("∞")
+                        .font(.system(size: 13, weight: .semibold))
+                } else {
+                    Text("\(viewModel.remainingCalls)")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(
+                Capsule()
+                    .fill(viewModel.hasReachedLimit ? Color.warning.opacity(0.15) : Color.primaryAccent.opacity(0.12))
+            )
+            .foregroundColor(viewModel.hasReachedLimit ? .warning : .primaryAccent)
+        }
+    }
+    
+    // MARK: - Scene Shortcuts
+    
+    private var sceneShortcutsView: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(ChatSceneType.allCases.filter { $0 != .general }) { scene in
+                    ThemedSceneButton(
+                        scene: scene,
+                        isSelected: viewModel.selectedScene == scene,
+                        theme: currentTheme
+                    ) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                            if scene == .addInterview {
+                                // 点击添加面试时弹出输入弹框
+                                showAddInterviewSheet = true
+                            } else {
+                                viewModel.selectScene(scene)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(Color.secondaryBackground.opacity(0.95))
+    }
+    
+    // MARK: - Add Interview Handler
+    
+    private func handleAddInterviewSubmit() {
+        guard let job = interviewSelectedJob else { return }
+        guard !interviewInputText.isEmpty || !interviewInputImages.isEmpty else { return }
+        
+        // 构建发送给 AI 的消息，包含关联职位信息
+        var message = "ai.add.interview.prompt".localized
+        message += "\n\n" + String(format: "ai.add.interview.job.info".localized, job.position, job.companyName)
+        
+        if !interviewInputText.isEmpty {
+            message += "\n\n" + "ai.add.interview.content".localized + "\n" + interviewInputText
+        }
+        
+        // 如果有图片，添加提示（当前版本不支持图片识别，但保留结构以便将来扩展）
+        if !interviewInputImages.isEmpty {
+            message += "\n\n" + String(format: "ai.add.interview.images.attached".localized, interviewInputImages.count)
+        }
+        
+        // 设置场景并发送消息
+        viewModel.selectedScene = .addInterview
+        viewModel.inputText = message
+        viewModel.sendMessage()
+        
+        // 清空输入
+        interviewInputText = ""
+        interviewInputImages = []
+        interviewSelectedJob = nil
+    }
+    
+    // MARK: - Messages List
+    
+    private var messagesListView: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    // Welcome message if empty
+                    if viewModel.messages.isEmpty {
+                        welcomeView
+                    }
+                    
+                    ForEach(viewModel.messages) { message in
+                        MessageBubbleWrapper(
+                            message: message,
+                            onRetry: {
+                                viewModel.retryMessage(message.id)
+                            },
+                            onExportPDF: { content in
+                                exportToPDF(content: content)
+                            },
+                            onSaveToResume: { content in
+                                saveToResume(content: content)
+                            }
+                        )
+                        .id(message.id)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 12)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: viewModel.messages.count) { _ in
+                withAnimation(.easeOut(duration: 0.3)) {
+                    if let lastMessage = viewModel.messages.last {
+                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                    }
+                }
+            }
+            .onChange(of: viewModel.messages.last?.content) { newValue in
+                // Only scroll when content actually changes significantly (throttled from ViewModel)
+                if let lastMessage = viewModel.messages.last,
+                   lastMessage.status == .streaming,
+                   newValue != nil {
+                    // Use withAnimation sparingly during streaming to reduce overhead
+                    proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Welcome View
+    
+    private var welcomeView: some View {
+        VStack(spacing: 20) {
+            // AI greeting bubble
+            HStack {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "hand.wave.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.primaryAccent)
+                        Text("ai.welcome.greeting".localized)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.primaryText)
+                    }
+                    
+                    Text("ai.welcome.description".localized)
+                        .font(.system(size: 14))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(4)
+                }
+                .padding(16)
+                .background(Color.tertiaryBackground)
+                .cornerRadius(16)
+                
+                Spacer(minLength: 40)
+            }
+            
+            // Quick action suggestions
+            VStack(spacing: 10) {
+                ForEach(quickSuggestions, id: \.self) { suggestion in
+                    Button {
+                        viewModel.inputText = suggestion
+                    } label: {
+                        HStack {
+                            Text(suggestion)
+                                .font(.system(size: 14))
+                                .foregroundColor(.primaryText)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            
+                            Spacer()
+                            
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.secondaryText)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.divider, lineWidth: 1)
+                        )
+                    }
+                }
+            }
+        }
+        .padding(.top, 20)
+    }
+    
+    private var quickSuggestions: [String] {
+        [
+            "ai.suggestion.resume".localized,
+            "ai.suggestion.interview".localized,
+            "ai.suggestion.jd".localized
+        ]
+    }
+    
+    // MARK: - Input Area
+    
+    private var inputAreaView: some View {
+        VStack(spacing: 0) {
+            // Selected scene indicator with theme
+            if let scene = viewModel.selectedScene {
+                HStack(spacing: 6) {
+                    Image(systemName: scene.icon)
+                        .font(.system(size: 11))
+                    Text(scene.displayName)
+                        .font(.system(size: 12, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
+                    
+                    Spacer()
+                    
+                    Button {
+                        withAnimation(.spring(response: 0.3)) {
+                            viewModel.selectedScene = nil
+                        }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondaryText)
+                    }
+                }
+                .foregroundColor(currentTheme.primaryColor)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(currentTheme.primaryColor.opacity(0.08))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            
+            Divider()
+            
+            HStack(alignment: .bottom, spacing: 10) {
+                // Modern text input with theme
+                ThemedInputField(
+                    text: $viewModel.inputText,
+                    placeholder: "ai.input.placeholder".localized,
+                    isFocused: _isInputFocused,
+                    isLoading: viewModel.isLoading,
+                    theme: currentTheme
+                )
+                
+                // Send/Stop button with themed gradient
+                Button {
+                    if viewModel.isLoading {
+                        viewModel.cancelStreaming()
+                    } else {
+                        viewModel.sendMessage()
+                        isInputFocused = false
+                    }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                viewModel.canSendMessage || viewModel.isLoading
+                                    ? LinearGradient(colors: currentTheme.avatarGradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    : LinearGradient(colors: [Color.tertiaryBackground, Color.tertiaryBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            )
+                            .frame(width: 36, height: 36)
+                        
+                        Image(systemName: viewModel.isLoading ? "stop.fill" : "arrow.up")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(viewModel.canSendMessage || viewModel.isLoading ? .white : .tertiaryText)
+                    }
+                    .shadow(
+                        color: viewModel.canSendMessage || viewModel.isLoading ? currentTheme.primaryColor.opacity(0.3) : Color.clear,
+                        radius: 4, x: 0, y: 2
+                    )
+                }
+                .disabled(!viewModel.canSendMessage && !viewModel.isLoading)
+                .animation(.spring(response: 0.3), value: viewModel.canSendMessage)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+        .background(Color.secondaryBackground)
+    }
+    
+    
+    // MARK: - PDF Export Methods
+    
+    private func exportToPDF(content: String) {
+        if let url = PDFExportService.shared.generatePDF(from: content, title: "AI_Resume_\(formattedDate())") {
+            exportedPDFURL = url
+            showShareSheet = true
+        } else {
+            showExportError = true
+        }
+    }
+    
+    private func saveToResume(content: String) {
+        let title = "AI简历_\(formattedDate())"
+        if let url = PDFExportService.shared.generatePDF(from: content, title: title) {
+            let fileSize = PDFExportService.shared.getFileSize(at: url)
+            let resume = Resume(
+                name: title,
+                lastUpdated: Date(),
+                fileType: "PDF",
+                fileSize: fileSize,
+                fileURL: url
+            )
+            dataManager.addResume(resume)
+            showExportSuccess = true
+        } else {
+            showExportError = true
+        }
+    }
+    
+    private func formattedDate() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd_HHmm"
+        return formatter.string(from: Date())
+    }
+}
+
+// MARK: - Share Sheet
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - Modern Scene Button
+
+struct ModernSceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let action: () -> Void
+    
+    @Environment(\.aiTheme) private var theme
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: scene.icon)
+                    .font(.system(size: 10, weight: .medium))
+                Text(scene.displayName)
+                    .font(.system(size: 12, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Group {
+                    if isSelected {
+                        LinearGradient(
+                            colors: theme.avatarGradientColors,
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    } else {
+                        Color.tertiaryBackground
+                    }
+                }
+            )
+            .foregroundColor(isSelected ? .white : .primaryText)
+            .cornerRadius(theme.buttonStyle.cornerRadius)
+            .shadow(color: isSelected ? theme.primaryColor.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Themed Scene Button
+
+struct ThemedSceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let theme: AIThemeConfig
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: scene.icon)
+                    .font(.system(size: 10, weight: .medium))
+                Text(scene.displayName)
+                    .font(.system(size: 12, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Group {
+                    if isSelected {
+                        LinearGradient(
+                            colors: theme.avatarGradientColors,
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    } else {
+                        Color.tertiaryBackground
+                    }
+                }
+            )
+            .foregroundColor(isSelected ? .white : .primaryText)
+            .cornerRadius(theme.buttonStyle.cornerRadius)
+            .shadow(color: isSelected ? theme.primaryColor.opacity(0.25) : Color.clear, radius: 3, x: 0, y: 1)
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Scale Button Style
+
+struct ScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Modern Message Bubble
+
+struct ModernMessageBubble: View {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    var onExportPDF: ((String) -> Void)?
+    var onSaveToResume: ((String) -> Void)?
+    
+    @Environment(\.aiTheme) private var theme
+    
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            if message.role == .user {
+                Spacer(minLength: 60)
+            } else {
+                // AI Avatar with themed gradient
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: theme.avatarGradientColors.map { $0.opacity(0.25) },
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 28, height: 28)
+                    
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(theme.primaryColor)
+                }
+            }
+            
+            VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 6) {
+                // Message content
+                if message.status == .streaming && message.content.isEmpty {
+                    // Modern loading indicator with theme
+                    HStack(spacing: 8) {
+                        ThemedLoadingDots(theme: theme)
+                        Text("ai.thinking".localized)
+                            .font(.system(size: 13, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                            .foregroundColor(theme.bubbleSecondaryTextColor)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(theme.bubbleBackgroundColor)
+                    .cornerRadius(theme.bubbleStyle.cornerRadius)
+                } else {
+                    // Message bubble with themed style for AI
+                    if message.role == .assistant {
+                        MarkdownTextView(message.content)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(theme.bubbleBackgroundColor)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                            )
+                            .cornerRadius(theme.bubbleStyle.cornerRadius)
+                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                            .shadow(
+                                color: theme.bubbleShadow,
+                                radius: theme.bubbleStyle.shadowRadius,
+                                x: 0,
+                                y: 2
+                            )
+                            .contextMenu {
+                                Button {
+                                    UIPasteboard.general.string = message.content
+                                } label: {
+                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
+                                }
+                                
+                                Button {
+                                    onExportPDF?(message.content)
+                                } label: {
+                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                                }
+                                
+                                Button {
+                                    onSaveToResume?(message.content)
+                                } label: {
+                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                                }
+                            }
+                    } else {
+                        // User message with themed primary color
+                        Text(message.content)
+                            .font(theme.messageFont)
+                            .foregroundColor(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(
+                                LinearGradient(
+                                    colors: theme.avatarGradientColors,
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .cornerRadius(theme.bubbleStyle.cornerRadius)
+                            .cornerRadius(theme.bubbleStyle.cornerRadius, corners: [.topLeft, .topRight, .bottomLeft])
+                    }
+                }
+                
+                // Status indicators
+                if case .failed(let errorMsg) = message.status {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 11))
+                        Text(errorMsg)
+                            .font(.system(size: 12))
+                        Button {
+                            onRetry()
+                        } label: {
+                            Text("ai.retry".localized)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(theme.primaryColor)
+                        }
+                    }
+                    .foregroundColor(.error)
+                    .padding(.top, 4)
+                }
+                
+                if message.status == .streaming && !message.content.isEmpty {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .scaleEffect(0.5)
+                            .tint(theme.primaryColor)
+                        Text("ai.generating".localized)
+                            .font(.system(size: 11, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                            .foregroundColor(.secondaryText)
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            
+            if message.role == .assistant {
+                Spacer(minLength: 20)
+            }
+        }
+    }
+}
+
+// MARK: - Corner Radius Extension
+
+extension View {
+    func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
+        clipShape(RoundedCorner(radius: radius, corners: corners))
+    }
+}
+
+struct RoundedCorner: Shape {
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(
+            roundedRect: rect,
+            byRoundingCorners: corners,
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+        return Path(path.cgPath)
+    }
+}
+
+// MARK: - Modern Input Field
+
+struct ModernInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    
+    @Environment(\.aiTheme) private var theme
+    
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                        .foregroundColor(.tertiaryText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                }
+                
+                TextEditor(text: $text)
+                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                    .focused($isFocused)
+                    .frame(minHeight: 36, maxHeight: 80)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .scrollContentBackground(.hidden)
+                    .disabled(isLoading)
+            }
+        }
+        .background(Color.tertiaryBackground)
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(isFocused ? theme.primaryColor.opacity(0.5) : Color.clear, lineWidth: 1.5)
+        )
+        .animation(.easeInOut(duration: 0.2), value: isFocused)
+    }
+}
+
+// MARK: - Themed Input Field
+
+struct ThemedInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    let theme: AIThemeConfig
+    
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                        .foregroundColor(.tertiaryText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                }
+                
+                TextEditor(text: $text)
+                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                    .focused($isFocused)
+                    .frame(minHeight: 36, maxHeight: 80)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .scrollContentBackground(.hidden)
+                    .disabled(isLoading)
+            }
+        }
+        .background(Color.tertiaryBackground)
+        .cornerRadius(20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(isFocused ? theme.primaryColor.opacity(0.5) : Color.clear, lineWidth: 1.5)
+        )
+        .animation(.easeInOut(duration: 0.2), value: isFocused)
+    }
+}
+
+// MARK: - Modern Loading Dots
+
+struct ModernLoadingDots: View {
+    @State private var animationPhase = 0
+    @State private var timerSubscription: AnyCancellable?
+    @Environment(\.aiTheme) private var theme
+    
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .fill(theme.primaryColor)
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(animationPhase == index ? 1.2 : 0.8)
+                    .opacity(animationPhase == index ? 1 : 0.4)
+            }
+        }
+        .onAppear {
+            // Start timer only when visible
+            timerSubscription = Timer.publish(every: 0.35, on: .main, in: .common)
+                .autoconnect()
+                .sink { _ in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        animationPhase = (animationPhase + 1) % 3
+                    }
+                }
+        }
+        .onDisappear {
+            // Stop timer when not visible to save resources
+            timerSubscription?.cancel()
+            timerSubscription = nil
+        }
+    }
+}
+
+// MARK: - Themed Loading Dots
+
+struct ThemedLoadingDots: View {
+    let theme: AIThemeConfig
+    @State private var animationPhase = 0
+    @State private var timerSubscription: AnyCancellable?
+    
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .fill(theme.primaryColor)
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(animationPhase == index ? 1.2 : 0.8)
+                    .opacity(animationPhase == index ? 1 : 0.4)
+            }
+        }
+        .onAppear {
+            // Start timer only when visible
+            timerSubscription = Timer.publish(every: 0.35, on: .main, in: .common)
+                .autoconnect()
+                .sink { _ in
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        animationPhase = (animationPhase + 1) % 3
+                    }
+                }
+        }
+        .onDisappear {
+            // Stop timer when not visible to save resources
+            timerSubscription?.cancel()
+            timerSubscription = nil
+        }
+    }
+}
+
+// MARK: - Themed Persona Badge
+
+struct ThemedPersonaBadge: View {
+    let persona: AIPersonaType
+    let theme: AIThemeConfig
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(theme.badgeIcon)
+                .font(.system(size: 10))
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(
+            Capsule()
+                .fill(theme.primaryColor.opacity(0.15))
+        )
+    }
+}
+
+// MARK: - Legacy Components (kept for compatibility)
+
+struct SceneButton: View {
+    let scene: ChatSceneType
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        ModernSceneButton(scene: scene, isSelected: isSelected, action: action)
+    }
+}
+
+struct MessageBubbleView: View {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    
+    var body: some View {
+        ModernMessageBubble(message: message, onRetry: onRetry)
+    }
+}
+
+// MARK: - Message Bubble Wrapper (Performance Optimized)
+
+/// A wrapper that uses Equatable to prevent unnecessary redraws
+/// This significantly improves scroll performance by only redrawing when message content actually changes
+struct MessageBubbleWrapper: View, Equatable {
+    let message: ChatMessage
+    let onRetry: () -> Void
+    var onExportPDF: ((String) -> Void)?
+    var onSaveToResume: ((String) -> Void)?
+    
+    static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
+        // Only compare message properties that affect rendering
+        lhs.message.id == rhs.message.id &&
+        lhs.message.content == rhs.message.content &&
+        lhs.message.status == rhs.message.status &&
+        lhs.message.role == rhs.message.role
+    }
+    
+    var body: some View {
+        ModernMessageBubble(
+            message: message,
+            onRetry: onRetry,
+            onExportPDF: onExportPDF,
+            onSaveToResume: onSaveToResume
+        )
+    }
+}
+
+struct MessageInputField: View {
+    @Binding var text: String
+    let placeholder: String
+    @FocusState var isFocused: Bool
+    let isLoading: Bool
+    
+    var body: some View {
+        ModernInputField(text: $text, placeholder: placeholder, isFocused: _isFocused, isLoading: isLoading)
+    }
+}
+
+struct LoadingDotsView: View {
+    var body: some View {
+        ModernLoadingDots()
+    }
+}
+
+// MARK: - Chat History Sheet
+
+struct ChatHistorySheet: View {
+    @ObservedObject var viewModel: AIChatViewModel
+    @Binding var isPresented: Bool
+    
+    var body: some View {
+        NavigationView {
+            Group {
+                if viewModel.sortedSessions.isEmpty {
+                    // 空状态
+                    VStack(spacing: 16) {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                            .font(.system(size: 50))
+                            .foregroundColor(.secondaryText)
+                        
+                        Text("ai.history.empty".localized)
+                            .font(.system(size: 16))
+                            .foregroundColor(.secondaryText)
+                        
+                        Text("ai.history.empty.hint".localized)
+                            .font(.system(size: 14))
+                            .foregroundColor(.tertiaryText)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 40)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List {
+                        ForEach(viewModel.sortedSessions) { session in
+                            ChatHistoryRow(session: session)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    viewModel.loadSession(session)
+                                    isPresented = false
+                                }
+                        }
+                        .onDelete { indexSet in
+                            for index in indexSet {
+                                let session = viewModel.sortedSessions[index]
+                                viewModel.deleteSession(session)
+                            }
+                        }
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("ai.history.title".localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("common.close".localized) {
+                        isPresented = false
+                    }
+                }
+                
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        viewModel.startNewSession()
+                        isPresented = false
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct ChatHistoryRow: View {
+    let session: ChatSession
+    
+    private var personaTheme: AIThemeConfig {
+        session.personaType.themeConfig
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(session.title.isEmpty ? "ai.history.untitled".localized : session.title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(.primaryText)
+                    .lineLimit(1)
+                
+                Spacer()
+                
+                Text(formatDate(session.updatedAt))
+                    .font(.system(size: 12))
+                    .foregroundColor(.tertiaryText)
+            }
+            
+            HStack(spacing: 8) {
+                // 人格标签
+                HStack(spacing: 4) {
+                    Text(personaTheme.badgeIcon)
+                        .font(.system(size: 10))
+                    Text(session.personaType.displayName)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(personaTheme.primaryColor)
+                }
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule()
+                        .fill(personaTheme.primaryColor.opacity(0.12))
+                )
+                
+                Text("\(session.messages.count) " + "ai.history.messages".localized)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                
+                Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12))
+                    .foregroundColor(.tertiaryText)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+    
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        let calendar = Calendar.current
+        
+        if calendar.isDateInToday(date) {
+            formatter.dateFormat = "HH:mm"
+        } else if calendar.isDateInYesterday(date) {
+            return "ai.history.yesterday".localized
+        } else {
+            formatter.dateFormat = "MM-dd"
+        }
+        
+        return formatter.string(from: date)
+    }
+}
+
+// MARK: - Preview
+
+struct AIChatView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationView {
+            AIChatView()
+                .environmentObject(DataManager())
+        }
+    }
+}

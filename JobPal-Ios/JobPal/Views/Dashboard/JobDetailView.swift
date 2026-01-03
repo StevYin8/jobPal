@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import PDFKit
 
 struct JobDetailView: View {
     @EnvironmentObject var dataManager: DataManager
@@ -29,8 +30,13 @@ struct JobDetailView: View {
     @State private var isAutoUpdatingStatus = false  // 标记是否正在自动更新状态
     
     // AI 功能相关
-    @State private var showingAIMatchView = false
+    @State private var showingResumeSelectionForMatch = false
     @State private var showingAIInterviewParseView = false
+    @State private var showingAIUpgradePrompt = false
+    @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
+    
+    // 简历缩略图
+    @State private var resumeThumbnail: UIImage? = nil
     
     // 从 dataManager 获取最新的 job 数据
     private var job: Job {
@@ -194,7 +200,17 @@ struct JobDetailView: View {
             .sheet(isPresented: $showingResumePreview) { resumePreviewSheet }
             .sheet(isPresented: $showingAddInterviewView) { addInterviewSheet }
             .sheet(isPresented: $showingSubscriptionUpgrade) { subscriptionSheet }
-            .sheet(isPresented: $showingAIMatchView) { JDMatchView(job: job).environmentObject(dataManager) }
+            .sheet(isPresented: $showingResumeSelectionForMatch) {
+                ResumeSelectionSheet(job: job) { resume, resumeText in
+                    // Navigate to AI chat with JD match context
+                    navigationCoordinator.navigateToAIChatWithJDMatch(
+                        job: job,
+                        resumeText: resumeText,
+                        resumeName: resume.name
+                    )
+                }
+                .environmentObject(dataManager)
+            }
             .sheet(isPresented: $showingAIInterviewParseView) { InterviewParseView(job: job).environmentObject(dataManager) }
             .overlay(upgradePromptOverlay)
             .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
@@ -240,6 +256,13 @@ struct JobDetailView: View {
                 message: "upgrade.prompt.message.interview".localized,
                 onUpgrade: { showingUpgradePrompt = false; showingSubscriptionUpgrade = true },
                 onCancel: { showingUpgradePrompt = false }
+            )
+        } else if showingAIUpgradePrompt {
+            UpgradePromptView(
+                title: "upgrade.prompt.title".localized,
+                message: "upgrade.prompt.message.ai".localized,
+                onUpgrade: { showingAIUpgradePrompt = false; showingSubscriptionUpgrade = true },
+                onCancel: { showingAIUpgradePrompt = false }
             )
         }
     }
@@ -287,7 +310,6 @@ struct JobDetailView: View {
                 progressSection
                 salarySection
                 locationSection
-                aiActionsSection
                 applicationResultSection
                 interviewRecordsSection
                 markInterviewCompletedButton
@@ -315,11 +337,51 @@ struct JobDetailView: View {
         if let resumeId = job.selectedResumeId {
             selectedResume = dataManager.getResume(byId: resumeId)
         } else if selectedResume == nil {
-            selectedResume = dataManager.getDefaultResume()
-            if let defaultResume = selectedResume {
+            // 优先选择默认简历，如果没有默认简历则选择第一个
+            if let defaultResume = dataManager.getDefaultResume() {
+                selectedResume = defaultResume
+            } else if let firstResume = dataManager.resumes.first {
+                selectedResume = firstResume
+            }
+            
+            // 如果选中了简历，更新职位的关联
+            if let resume = selectedResume {
                 var updatedJob = job
-                updatedJob.selectedResumeId = defaultResume.id
+                updatedJob.selectedResumeId = resume.id
                 dataManager.updateJob(updatedJob)
+            }
+        }
+    }
+    
+    private func loadResumeThumbnail() {
+        guard let resume = selectedResume,
+              let fileURL = resume.fileURL else { return }
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            var thumbnail: UIImage? = nil
+            
+            if fileURL.pathExtension.lowercased() == "pdf" {
+                // PDF 缩略图
+                if let pdfDocument = PDFDocument(url: fileURL),
+                   let pdfPage = pdfDocument.page(at: 0) {
+                    let pageRect = pdfPage.bounds(for: .mediaBox)
+                    let scale: CGFloat = 52.0 / pageRect.width
+                    let scaledSize = CGSize(width: 52, height: pageRect.height * scale)
+                    
+                    let renderer = UIGraphicsImageRenderer(size: scaledSize)
+                    thumbnail = renderer.image { context in
+                        UIColor.white.setFill()
+                        context.fill(CGRect(origin: .zero, size: scaledSize))
+                        
+                        context.cgContext.translateBy(x: 0, y: scaledSize.height)
+                        context.cgContext.scaleBy(x: scale, y: -scale)
+                        pdfPage.draw(with: .mediaBox, to: context.cgContext)
+                    }
+                }
+            }
+            
+            DispatchQueue.main.async {
+                self.resumeThumbnail = thumbnail
             }
         }
     }
@@ -351,6 +413,28 @@ struct JobDetailView: View {
                 }
                 
                 Spacer()
+                
+                // 简历匹配分析按钮
+                Button(action: {
+                    if dataManager.isSubscriptionActive {
+                        showingResumeSelectionForMatch = true
+                    } else {
+                        showingAIUpgradePrompt = true
+                    }
+                }) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 18))
+                        .foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .cornerRadius(10)
+                }
             }
             
             // 应用状态
@@ -462,82 +546,6 @@ struct JobDetailView: View {
         }
     }
     
-    // MARK: - AI Actions Section
-    private var aiActionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("AI 智能助手")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundColor(Color.primaryText)
-            
-            VStack(spacing: 12) {
-                // JD 匹配分析按钮
-                Button(action: { showingAIMatchView = true }) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "chart.bar.doc.horizontal")
-                            .font(.title3)
-                            .foregroundColor(.white)
-                            .frame(width: 36, height: 36)
-                            .background(Color.green)
-                            .cornerRadius(8)
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("简历匹配分析")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                                .foregroundColor(.primary)
-                            Text("分析简历与该职位的匹配度")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        Spacer()
-                        
-                        Image(systemName: "chevron.right")
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(12)
-                    .background(Color.tertiaryBackground)
-                    .cornerRadius(10)
-                }
-                .disabled(job.description == nil || job.description?.isEmpty == true)
-                .opacity(job.description == nil || job.description?.isEmpty == true ? 0.5 : 1)
-                
-                // 面试通知解析按钮
-                Button(action: { showingAIInterviewParseView = true }) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "text.magnifyingglass")
-                            .font(.title3)
-                            .foregroundColor(.white)
-                            .frame(width: 36, height: 36)
-                            .background(Color.purple)
-                            .cornerRadius(8)
-                        
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("解析面试通知")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                                .foregroundColor(.primary)
-                            Text("从邮件/消息自动创建面试记录")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        Spacer()
-                        
-                        Image(systemName: "chevron.right")
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(12)
-                    .background(Color.tertiaryBackground)
-                    .cornerRadius(10)
-                }
-            }
-        }
-        .padding()
-        .background(Color.secondaryBackground)
-        .cornerRadius(12)
-    }
-    
     private var progressSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
@@ -564,6 +572,9 @@ struct JobDetailView: View {
                     var updatedJob = job
                     updatedJob.selectedResumeId = newResume?.id
                     dataManager.updateJob(updatedJob)
+                    // 重新加载缩略图
+                    resumeThumbnail = nil
+                    loadResumeThumbnail()
                 }
         }
         .padding()
@@ -573,8 +584,8 @@ struct JobDetailView: View {
     
     @ViewBuilder
     private var applicationResultSection: some View {
-        // 更新申请结果区域 - 仅在已申请状态且未归档时显示
-        if !job.isArchived && (job.status == .applied || job.status == .wishlist) {
+        // 更新申请结果区域 - 仅在已申请状态且未归档时显示（意愿状态不显示）
+        if !job.isArchived && job.status == .applied {
             UpdateApplicationResultView(
                 job: job,
                 onAddInterview: {
@@ -760,20 +771,32 @@ struct JobDetailView: View {
     private var resumeContent: some View {
         if let resume = selectedResume {
             HStack(spacing: 16) {
+                // 简历缩略图
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(Color(hex: "E9F0FC"))
                         .frame(width: 52, height: 68)
                     
-                    VStack(spacing: 3) {
-                        Text(resume.fileType)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(Color(hex: "4A86E8"))
-                        
-                        Text(resume.fileSize)
-                            .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "4A86E8"))
+                    if let thumbnail = resumeThumbnail {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 52, height: 68)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    } else {
+                        VStack(spacing: 3) {
+                            Image(systemName: "doc.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                            
+                            Text(resume.fileType)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                        }
                     }
+                }
+                .onAppear {
+                    loadResumeThumbnail()
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {

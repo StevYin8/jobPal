@@ -307,7 +307,7 @@ struct UnifiedProgressTrackView: View {
                     
                     Text(getNodeLabel(for: index))
                         .font(.system(size: 12))
-                        .foregroundColor(index == currentIndex ? getNodeColor(for: index) : Color.gray)
+                        .foregroundColor(getNodeLabelColor(for: index))
                         .opacity(nodeEnabledOpacity(for: index)) // 设置不可选节点的透明度
                 }
             }
@@ -390,6 +390,40 @@ struct UnifiedProgressTrackView: View {
             
             dataManager.updateJob(updatedJob)
         }
+    }
+    
+    // 获取节点标签颜色
+    private func getNodeLabelColor(for index: Int) -> Color {
+        let node = progressNodes[index]
+        
+        // 当前节点使用节点颜色
+        if index == currentIndex {
+            return getNodeColor(for: index)
+        }
+        
+        // 面试节点特殊处理：已完成/有结果的面试显示对应颜色
+        if case .interview(_, let interview) = node {
+            // 有明确结果的面试
+            if interview.result != .none {
+                return getNodeColor(for: index)
+            }
+            // 已完成但没有结果
+            if interview.status == .completed {
+                return getNodeColor(for: index)
+            }
+            // 已安排/已改期的面试（在当前节点之前的）
+            if index < currentIndex && (interview.status == .scheduled || interview.status == .rescheduled) {
+                return getNodeColor(for: index)
+            }
+        }
+        
+        // 已通过的节点（在当前节点之前）
+        if index < currentIndex {
+            return getNodeColor(for: index)
+        }
+        
+        // 其他节点显示灰色
+        return Color.gray
     }
     
     // 获取节点颜色

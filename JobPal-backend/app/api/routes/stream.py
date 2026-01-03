@@ -3,6 +3,7 @@ Streaming API endpoints using Server-Sent Events (SSE).
 """
 import json
 from fastapi import APIRouter, Depends, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/ai/stream", tags=["Streaming"])
 
 def create_sse_message(data: dict, event: str = "message") -> str:
     """Create SSE formatted message."""
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    return f"event: {event}\ndata: {json.dumps(jsonable_encoder(data), ensure_ascii=False)}\n\n"
 
 
 async def stream_with_rate_limit(

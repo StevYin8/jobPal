@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // MARK: - API Configuration
 
@@ -104,16 +105,33 @@ struct ProjectItem: Decodable {
 
 // MARK: - JD Match Models
 
+/// 匹配分析模式
+enum JDMatchMode: String, Encodable {
+    case full = "full"     // 完整 JD 文本匹配
+    case url = "url"       // 通过 URL 获取 JD
+    case infer = "infer"   // 根据基本信息推断匹配
+}
+
 struct JDMatchRequest: Encodable {
     let resumeText: String
-    let jdText: String
+    let jdText: String?
+    let jdUrl: String?
     let jobTitle: String?
+    let companyName: String?
+    let location: String?
+    let salary: String?
+    let matchMode: JDMatchMode
     let outputLanguage: String
     
     enum CodingKeys: String, CodingKey {
         case resumeText = "resume_text"
         case jdText = "jd_text"
+        case jdUrl = "jd_url"
         case jobTitle = "job_title"
+        case companyName = "company_name"
+        case location
+        case salary
+        case matchMode = "match_mode"
         case outputLanguage = "output_language"
     }
 }
@@ -124,13 +142,18 @@ struct JDMatchResponse: Decodable {
     let highlights: [String]
     let gaps: [String]
     let suggestionsForResume: [String]
-    let suggestionsForDecision: [String]
+    private let _suggestionsForDecision: String
     let summary: String?
     
     enum CodingKeys: String, CodingKey {
         case score, level, highlights, gaps, summary
         case suggestionsForResume = "suggestions_for_resume"
-        case suggestionsForDecision = "suggestions_for_decision"
+        case _suggestionsForDecision = "suggestions_for_decision"
+    }
+    
+    /// 求职建议（转换为数组以便 UI 展示）
+    var suggestionsForDecision: [String] {
+        _suggestionsForDecision.isEmpty ? [] : [_suggestionsForDecision]
     }
 }
 
@@ -162,6 +185,7 @@ struct JDParseResponse: Decodable {
     let requirements: [String]?
     let tags: [String]?
     let rawTextCleaned: String?
+    let sourceUrl: String?
     let parsedSuccess: Bool
     
     enum CodingKeys: String, CodingKey {
@@ -176,6 +200,7 @@ struct JDParseResponse: Decodable {
         case employmentType = "employment_type"
         case responsibilities, requirements, tags
         case rawTextCleaned = "raw_text_cleaned"
+        case sourceUrl = "source_url"
         case parsedSuccess = "parsed_success"
     }
 }
@@ -362,16 +387,35 @@ class AIService {
     }
     
     /// JD 匹配分析
+    /// - Parameters:
+    ///   - resumeText: 简历文本
+    ///   - jdText: JD 文本（可选）
+    ///   - jdUrl: JD 链接（可选，用于 URL 模式）
+    ///   - jobTitle: 职位名称
+    ///   - companyName: 公司名称（用于推断模式）
+    ///   - location: 工作地点（用于推断模式）
+    ///   - salary: 薪资范围（用于推断模式）
+    ///   - matchMode: 匹配模式
     func matchJD(
         resumeText: String,
-        jdText: String,
+        jdText: String? = nil,
+        jdUrl: String? = nil,
         jobTitle: String? = nil,
+        companyName: String? = nil,
+        location: String? = nil,
+        salary: String? = nil,
+        matchMode: JDMatchMode = .full,
         outputLanguage: String = "zh"
     ) async throws -> JDMatchResponse {
         let requestBody = JDMatchRequest(
             resumeText: resumeText,
             jdText: jdText,
+            jdUrl: jdUrl,
             jobTitle: jobTitle,
+            companyName: companyName,
+            location: location,
+            salary: salary,
+            matchMode: matchMode,
             outputLanguage: outputLanguage
         )
         
@@ -379,7 +423,7 @@ class AIService {
         let request = createRequest(path: "/ai/jd/match", body: body)
         
         #if DEBUG
-        print("📤 Matching JD...")
+        print("📤 Matching JD (mode: \(matchMode.rawValue))...")
         #endif
         
         return try await performRequest(request)

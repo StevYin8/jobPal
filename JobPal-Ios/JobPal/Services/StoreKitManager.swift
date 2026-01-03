@@ -1,6 +1,10 @@
 import Foundation
 import StoreKit
 import Combine
+import os.log
+
+// 创建专用的日志记录器，用于在 Release 版本中也能查看日志
+private let storeKitLog = OSLog(subsystem: Bundle.main.bundleIdentifier ?? "com.stev.dev.JobPal", category: "StoreKit")
 
 @MainActor
 class StoreKitManager: NSObject, ObservableObject {
@@ -18,12 +22,14 @@ class StoreKitManager: NSObject, ObservableObject {
     static let lifetimeProProductID = "com.jobpal.lifetime.pro"
     static let monthlyProProductID = "com.jobpal.monthly.pro"
     static let quarterlyProProductID = "com.jobpal.quarterly.pro"
+    static let yearlyProProductID = "com.jobpal.yearly.pro"
     
     // 所有产品ID
     private let productIDs: Set<String> = [
         StoreKitManager.lifetimeProProductID,
         StoreKitManager.monthlyProProductID,
-        StoreKitManager.quarterlyProProductID
+        StoreKitManager.quarterlyProProductID,
+        StoreKitManager.yearlyProProductID
     ]
     
     // MARK: - Transaction Updates
@@ -31,6 +37,14 @@ class StoreKitManager: NSObject, ObservableObject {
     
     override init() {
         super.init()
+        
+        os_log("StoreKitManager 初始化", log: storeKitLog, type: .info)
+        os_log("配置的产品IDs: 终身=%{public}@, 月度=%{public}@, 季度=%{public}@, 年度=%{public}@", 
+               log: storeKitLog, type: .info,
+               StoreKitManager.lifetimeProProductID,
+               StoreKitManager.monthlyProProductID,
+               StoreKitManager.quarterlyProProductID,
+               StoreKitManager.yearlyProProductID)
         
         // 启动交易监听器
         updateListenerTask = listenForTransactions()
@@ -51,17 +65,29 @@ class StoreKitManager: NSObject, ObservableObject {
         isLoading = true
         errorMessage = nil
         
+        os_log("开始加载产品, 请求数量: %d", log: storeKitLog, type: .info, productIDs.count)
+        os_log("请求的产品IDs: %{public}@", log: storeKitLog, type: .info, productIDs.map { $0 }.joined(separator: ", "))
+        
         do {
             let products = try await Product.products(for: productIDs)
+            
+            // 检查缺失的产品
+            let loadedIDs = Set(products.map { $0.id })
+            let missingIDs = productIDs.subtracting(loadedIDs)
             
             await MainActor.run {
                 self.products = products.sorted { $0.displayPrice < $1.displayPrice }
                 self.isLoading = false
             }
             
-            print("成功加载 \(products.count) 个产品")
+            os_log("成功加载 %d/%d 个产品", log: storeKitLog, type: .info, products.count, productIDs.count)
             for product in products {
-                print("产品: \(product.displayName) - \(product.displayPrice)")
+                os_log("产品: %{public}@ - %{public}@ - %{public}@", log: storeKitLog, type: .info, 
+                       product.id, product.displayName, product.displayPrice)
+            }
+            
+            if !missingIDs.isEmpty {
+                os_log("未找到的产品: %{public}@", log: storeKitLog, type: .error, missingIDs.map { $0 }.joined(separator: ", "))
             }
             
         } catch {
@@ -69,7 +95,8 @@ class StoreKitManager: NSObject, ObservableObject {
                 self.errorMessage = "加载产品失败: \(error.localizedDescription)"
                 self.isLoading = false
             }
-            print("加载产品失败: \(error)")
+            os_log("加载产品失败: %{public}@", log: storeKitLog, type: .error, error.localizedDescription)
+            os_log("错误类型: %{public}@", log: storeKitLog, type: .error, String(describing: type(of: error)))
         }
     }
     
@@ -244,9 +271,14 @@ class StoreKitManager: NSObject, ObservableObject {
         purchasedProductIDs.contains(StoreKitManager.quarterlyProProductID)
     }
     
+    /// 检查是否已购买年度Pro版
+    var hasYearlyPro: Bool {
+        purchasedProductIDs.contains(StoreKitManager.yearlyProProductID)
+    }
+    
     /// 检查是否有任何Pro订阅
     var hasAnyProSubscription: Bool {
-        hasLifetimePro || hasMonthlyPro || hasQuarterlyPro
+        hasLifetimePro || hasMonthlyPro || hasQuarterlyPro || hasYearlyPro
     }
     
     /// 获取当前订阅类型（基于最新交易和订阅状态）
@@ -304,6 +336,8 @@ class StoreKitManager: NSObject, ObservableObject {
             return "monthly_pro"
         case StoreKitManager.quarterlyProProductID:
             return "quarterly_pro"
+        case StoreKitManager.yearlyProProductID:
+            return "yearly_pro"
         default:
             return nil
         }
@@ -321,11 +355,13 @@ class StoreKitManager: NSObject, ObservableObject {
         
         switch subscriptionType {
         case "lifetime_pro":
-            return "终身Pro版"
+            return "subscription.lifetime".localized
         case "monthly_pro":
-            return "月度Pro版"
+            return "subscription.monthly".localized
         case "quarterly_pro":
-            return "季度Pro版"
+            return "subscription.quarterly".localized
+        case "yearly_pro":
+            return "subscription.yearly".localized
         default:
             return subscriptionType
         }
@@ -334,11 +370,13 @@ class StoreKitManager: NSObject, ObservableObject {
     /// 获取当前订阅类型（同步版本，用于向后兼容）
     var currentSubscriptionType: String? {
         if hasLifetimePro {
-            return "终身Pro版"
+            return "subscription.lifetime".localized
+        } else if hasYearlyPro {
+            return "subscription.yearly".localized
         } else if hasQuarterlyPro {
-            return "季度Pro版"
+            return "subscription.quarterly".localized
         } else if hasMonthlyPro {
-            return "月度Pro版"
+            return "subscription.monthly".localized
         }
         return nil
     }
@@ -367,7 +405,8 @@ class StoreKitManager: NSObject, ObservableObject {
                 // 只处理自动续订订阅
                 if transaction.productType == .autoRenewable && 
                    (transaction.productID == StoreKitManager.monthlyProProductID || 
-                    transaction.productID == StoreKitManager.quarterlyProProductID) {
+                    transaction.productID == StoreKitManager.quarterlyProProductID ||
+                    transaction.productID == StoreKitManager.yearlyProProductID) {
                     
                     activeSubscriptions.append((
                         productID: transaction.productID,
@@ -389,11 +428,18 @@ class StoreKitManager: NSObject, ObservableObject {
             print("- 产品: \(sub.productID), 购买时间: \(sub.purchaseDate), 过期时间: \(sub.expirationDate?.description ?? "无")")
         }
         
-        // 按订阅级别排序：季度 > 月度，然后按购买时间排序
+        // 按订阅级别排序：年度 > 季度 > 月度，然后按购买时间排序
         let sortedSubscriptions = activeSubscriptions.sorted { sub1, sub2 in
-            // 首先按产品级别排序（季度优先于月度）
-            let level1 = sub1.productID == StoreKitManager.quarterlyProProductID ? 2 : 1
-            let level2 = sub2.productID == StoreKitManager.quarterlyProProductID ? 2 : 1
+            // 首先按产品级别排序（年度优先于季度优先于月度）
+            func subscriptionLevel(_ productID: String) -> Int {
+                switch productID {
+                case StoreKitManager.yearlyProProductID: return 3
+                case StoreKitManager.quarterlyProProductID: return 2
+                default: return 1
+                }
+            }
+            let level1 = subscriptionLevel(sub1.productID)
+            let level2 = subscriptionLevel(sub2.productID)
             
             if level1 != level2 {
                 return level1 > level2
@@ -417,6 +463,8 @@ class StoreKitManager: NSObject, ObservableObject {
             return Calendar.current.date(byAdding: .month, value: 1, to: activeSubscription.purchaseDate)
         case StoreKitManager.quarterlyProProductID:
             return Calendar.current.date(byAdding: .month, value: 3, to: activeSubscription.purchaseDate)
+        case StoreKitManager.yearlyProProductID:
+            return Calendar.current.date(byAdding: .year, value: 1, to: activeSubscription.purchaseDate)
         default:
             return nil
         }
@@ -435,6 +483,11 @@ class StoreKitManager: NSObject, ObservableObject {
     /// 获取季度Pro产品
     var quarterlyProProduct: Product? {
         products.first { $0.id == StoreKitManager.quarterlyProProductID }
+    }
+    
+    /// 获取年度Pro产品
+    var yearlyProProduct: Product? {
+        products.first { $0.id == StoreKitManager.yearlyProProductID }
     }
     
     /// 购买终身Pro版
@@ -464,6 +517,18 @@ class StoreKitManager: NSObject, ObservableObject {
     /// 购买季度Pro版
     func purchaseQuarterlyPro() async -> Bool {
         guard let product = quarterlyProProduct else {
+            await MainActor.run {
+                self.errorMessage = "产品未找到，请重新加载"
+            }
+            return false
+        }
+        
+        return await purchase(product)
+    }
+    
+    /// 购买年度Pro版
+    func purchaseYearlyPro() async -> Bool {
+        guard let product = yearlyProProduct else {
             await MainActor.run {
                 self.errorMessage = "产品未找到，请重新加载"
             }
@@ -525,23 +590,70 @@ class StoreKitManager: NSObject, ObservableObject {
     
     /// 切换到月度Pro版
     func switchToMonthlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到月度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
         guard let product = monthlyProProduct else {
+            print("❌ [StoreKit] 月度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
             await MainActor.run {
                 self.errorMessage = "月度产品未找到"
             }
             return false
         }
+        print("✅ [StoreKit] 找到月度产品: \(product.id)")
         return await switchSubscription(to: product)
     }
     
     /// 切换到季度Pro版
     func switchToQuarterlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到季度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
         guard let product = quarterlyProProduct else {
+            print("❌ [StoreKit] 季度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
             await MainActor.run {
                 self.errorMessage = "季度产品未找到"
             }
             return false
         }
+        print("✅ [StoreKit] 找到季度产品: \(product.id)")
+        return await switchSubscription(to: product)
+    }
+    
+    /// 切换到年度Pro版
+    func switchToYearlyPro() async -> Bool {
+        print("🔄 [StoreKit] 尝试切换到年度订阅")
+        print("🔄 [StoreKit] 当前已加载产品数量: \(products.count)")
+        
+        // 如果产品未加载，尝试重新加载
+        if products.isEmpty {
+            print("⚠️ [StoreKit] 产品列表为空，尝试重新加载...")
+            await loadProducts()
+        }
+        
+        guard let product = yearlyProProduct else {
+            print("❌ [StoreKit] 年度产品未找到!")
+            print("❌ [StoreKit] 已加载的产品IDs: \(products.map { $0.id })")
+            await MainActor.run {
+                self.errorMessage = "年度产品未找到"
+            }
+            return false
+        }
+        print("✅ [StoreKit] 找到年度产品: \(product.id)")
         return await switchSubscription(to: product)
     }
     
@@ -623,7 +735,7 @@ class StoreKitManager: NSObject, ObservableObject {
         }
     }
     
-    /// 只取消自动续订订阅（月度/季度），不包括终身订阅
+    /// 只取消自动续订订阅（月度/季度/年度），不包括终身订阅
     /// 用于终身订阅升级时自动退款之前的订阅
     func cancelSubscriptionSubscriptionsOnly() async -> Bool {
         do {
@@ -634,7 +746,8 @@ class StoreKitManager: NSObject, ObservableObject {
                 // 只处理自动续订订阅，排除终身订阅（非消耗性产品）
                 if transaction.productType == .autoRenewable &&
                    (transaction.productID == StoreKitManager.monthlyProProductID ||
-                    transaction.productID == StoreKitManager.quarterlyProProductID) {
+                    transaction.productID == StoreKitManager.quarterlyProProductID ||
+                    transaction.productID == StoreKitManager.yearlyProProductID) {
                     subscriptionTransactions.append(transaction)
                 }
             }

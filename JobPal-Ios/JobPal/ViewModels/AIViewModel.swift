@@ -68,20 +68,48 @@ class AIViewModel: ObservableObject {
     
     // MARK: - JD Match
     
-    /// 分析简历与 JD 的匹配度
+    /// 分析简历与 JD 的匹配度（多模式支持）
+    /// - Parameters:
+    ///   - resumeText: 简历文本
+    ///   - jdText: JD 文本（可选）
+    ///   - jdUrl: JD 链接（可选）
+    ///   - jobTitle: 职位名称
+    ///   - companyName: 公司名称
+    ///   - location: 工作地点
+    ///   - salary: 薪资范围
+    ///   - matchMode: 匹配模式
     func matchJD(
         resumeText: String,
-        jdText: String,
-        jobTitle: String? = nil
+        jdText: String? = nil,
+        jdUrl: String? = nil,
+        jobTitle: String? = nil,
+        companyName: String? = nil,
+        location: String? = nil,
+        salary: String? = nil,
+        matchMode: JDMatchMode = .full
     ) async {
         guard !resumeText.isEmpty else {
             showError(message: "请选择简历")
             return
         }
         
-        guard !jdText.isEmpty else {
-            showError(message: "职位描述为空")
-            return
+        // 根据模式验证必要参数
+        switch matchMode {
+        case .full:
+            guard let jd = jdText, !jd.isEmpty else {
+                showError(message: "职位描述为空")
+                return
+            }
+        case .url:
+            guard let url = jdUrl, !url.isEmpty else {
+                showError(message: "请提供职位链接")
+                return
+            }
+        case .infer:
+            guard let title = jobTitle, !title.isEmpty else {
+                showError(message: "请提供职位名称")
+                return
+            }
         }
         
         isLoading = true
@@ -91,7 +119,12 @@ class AIViewModel: ObservableObject {
             let response = try await aiService.matchJD(
                 resumeText: resumeText,
                 jdText: jdText,
-                jobTitle: jobTitle
+                jdUrl: jdUrl,
+                jobTitle: jobTitle,
+                companyName: companyName,
+                location: location,
+                salary: salary,
+                matchMode: matchMode
             )
             matchResult = response
         } catch let error as AIServiceError {
@@ -213,7 +246,12 @@ class AIViewModel: ObservableObject {
         if error.isRateLimitError {
             showRateLimitAlert = true
         } else {
-            showError(message: error.errorDescription ?? "未知错误")
+            // 简化错误消息
+            var message = error.errorDescription ?? "未知错误"
+            if message.contains("链接") || message.contains("URL") || message.contains("抓取") {
+                message = "无法获取链接内容，请直接粘贴 JD 文本"
+            }
+            showError(message: message)
         }
     }
     

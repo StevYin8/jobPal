@@ -1,0 +1,108 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "primary",
+      "value": "#0088FF"
+    },
+    {
+      "name": "primary_accent",
+      "value": "#007AFF"
+    },
+    {
+      "name": "background",
+      "value": "#F7F7F7"
+    },
+    {
+      "name": "secondary_background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "tertiary_background",
+      "value": "#F5F5F5"
+    },
+    {
+      "name": "primary_text",
+      "value": "#000000"
+    },
+    {
+      "name": "secondary_text",
+      "value": "#666666"
+    },
+    {
+      "name": "tertiary_text",
+      "value": "#999999"
+    },
+    {
+      "name": "divider",
+      "value": "#E5E5E5"
+    },
+    {
+      "name": "success",
+      "value": "#4CAF50"
+    },
+    {
+      "name": "error",
+      "value": "#F44336"
+    },
+    {
+      "name": "warning",
+      "value": "#FF9800"
+    },
+    {
+      "name": "status_wishlist",
+      "value": "#FF9500"
+    },
+    {
+      "name": "status_applied",
+      "value": "#5856D6"
+    },
+    {
+      "name": "status_interviewing",
+      "value": "#007AFF"
+    },
+    {
+      "name": "status_offer",
+      "value": "#34C759"
+    },
+    {
+      "name": "status_rejected",
+      "value": "#FF3B30"
+    },
+    {
+      "name": "persona_ice_queen",
+      "value": "#A9D6FF"
+    },
+    {
+      "name": "persona_sweet_girl",
+      "value": "#FFB7D5"
+    },
+    {
+      "name": "persona_eunuch",
+      "value": "#E7C45A"
+    },
+    {
+      "name": "persona_bestie",
+      "value": "#FFC48C"
+    },
+    {
+      "name": "persona_ceo",
+      "value": "#1C1C1E"
+    },
+    {
+      "name": "persona_puppy",
+      "value": "#C9B6FF"
+    },
+    {
+      "name": "persona_royal",
+      "value": "#D1A954"
+    },
+    {
+      "name": "persona_consultant",
+      "value": "#4A90E2"
+    }
+  ]
+}

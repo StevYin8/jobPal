@@ -10,6 +10,16 @@ class DataManager: ObservableObject {
     // StoreKit管理器
     @Published var storeKitManager: StoreKitManager!
     
+    // iCloud 同步开关
+    @Published var iCloudSyncEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(iCloudSyncEnabled, forKey: "iCloudSyncEnabled")
+            if iCloudSyncEnabled {
+                setupiCloudSync()
+            }
+        }
+    }
+    
     private let jobsKey = "savedJobs"
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
@@ -23,12 +33,20 @@ class DataManager: ObservableObject {
     private let freeResumeLimit = 1
     
     init() {
+        // 初始化 iCloud 同步开关状态
+        self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
+        
         loadData()
         
         // 在主线程上初始化StoreKit管理器
         Task { @MainActor in
             storeKitManager = StoreKitManager()
             setupStoreKitObserver()
+        }
+        
+        // 如果已启用 iCloud 同步，检查状态
+        if iCloudSyncEnabled {
+            CloudKitSyncManager.shared.checkiCloudAvailability()
         }
     }
     
@@ -39,7 +57,8 @@ class DataManager: ObservableObject {
             .map { productIDs in
                 productIDs.contains(StoreKitManager.lifetimeProProductID) ||
                 productIDs.contains(StoreKitManager.monthlyProProductID) ||
-                productIDs.contains(StoreKitManager.quarterlyProProductID)
+                productIDs.contains(StoreKitManager.quarterlyProProductID) ||
+                productIDs.contains(StoreKitManager.yearlyProProductID)
             }
             .assign(to: &$isSubscriptionActive)
     }
@@ -110,6 +129,9 @@ class DataManager: ObservableObject {
             do {
                 let decoder = JSONDecoder()
                 resumes = try decoder.decode([Resume].self, from: data)
+                
+                // 如果只有一个简历且没有设置默认，自动设为默认
+                ensureDefaultResume()
             } catch {
                 print("加载简历数据失败: \(error.localizedDescription)")
                 resumes = []
@@ -148,12 +170,14 @@ class DataManager: ObservableObject {
     func addJob(_ job: Job) {
         jobs.append(job)
         saveJobs()
+        syncJobToCloud(job)
     }
     
     func updateJob(_ job: Job) {
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
             jobs[index] = job
             saveJobs()
+            syncJobToCloud(job)
         }
     }
     
@@ -183,13 +207,25 @@ class DataManager: ObservableObject {
     }
     
     func deleteJob(withId id: UUID) {
+        // 获取要删除的职位用于同步
+        let jobToDelete = jobs.first { $0.id == id }
+        
         // 删除相关面试
+        let interviewsToDelete = interviews.filter { $0.jobId == id }
         interviews.removeAll { $0.jobId == id }
         saveInterviews()
         
         // 删除职位
         jobs.removeAll { $0.id == id }
         saveJobs()
+        
+        // 同步删除到 CloudKit
+        if let job = jobToDelete {
+            deleteJobFromCloud(job)
+        }
+        for interview in interviewsToDelete {
+            deleteInterviewFromCloud(interview)
+        }
     }
     
     func deleteJob(_ job: Job) {
@@ -215,6 +251,7 @@ class DataManager: ObservableObject {
     func addInterview(_ interview: Interview) {
         interviews.append(interview)
         saveInterviews()
+        syncInterviewToCloud(interview)
         
         // 同时更新Job对象中的interviews数组
         if let jobIndex = jobs.firstIndex(where: { $0.id == interview.jobId }) {
@@ -222,6 +259,7 @@ class DataManager: ObservableObject {
             updatedJob.interviews.append(interview)
             jobs[jobIndex] = updatedJob
             saveJobs()
+            syncJobToCloud(updatedJob)
         }
         
         // 如果添加了面试，自动更新职位状态为"面试中"
@@ -229,6 +267,7 @@ class DataManager: ObservableObject {
             if jobs[index].status == .wishlist || jobs[index].status == .applied {
                 jobs[index].status = .interviewing
                 saveJobs()
+                syncJobToCloud(jobs[index])
             }
         }
     }
@@ -237,6 +276,7 @@ class DataManager: ObservableObject {
         if let index = interviews.firstIndex(where: { $0.id == interview.id }) {
             interviews[index] = interview
             saveInterviews()
+            syncInterviewToCloud(interview)
             
             // 同时更新Job对象中的interviews数组
             if let jobIndex = jobs.firstIndex(where: { $0.id == interview.jobId }) {
@@ -252,6 +292,7 @@ class DataManager: ObservableObject {
                 
                 jobs[jobIndex] = updatedJob
                 saveJobs()
+                syncJobToCloud(updatedJob)
             }
         }
     }
@@ -286,7 +327,11 @@ class DataManager: ObservableObject {
                 updatedJob.interviews.removeAll { $0.id == id }
                 jobs[jobIndex] = updatedJob
                 saveJobs()
+                syncJobToCloud(updatedJob)
             }
+            
+            // 同步删除到 CloudKit
+            deleteInterviewFromCloud(interview)
         }
         
         // 删除面试记录
@@ -337,27 +382,48 @@ class DataManager: ObservableObject {
     }
     
     func addResume(_ resume: Resume) {
-        resumes.append(resume)
+        var newResume = resume
+        
+        // 如果是第一个简历，自动设为默认
+        if resumes.isEmpty {
+            newResume.isDefault = true
+        }
+        
+        resumes.append(newResume)
         saveResumes()
+        syncResumeToCloud(newResume)
     }
     
     func updateResume(_ resume: Resume) {
         if let index = resumes.firstIndex(where: { $0.id == resume.id }) {
             resumes[index] = resume
             saveResumes()
+            syncResumeToCloud(resume)
         }
     }
     
     func deleteResume(withId id: UUID) {
+        // 获取要删除的简历用于同步
+        let resumeToDelete = resumes.first { $0.id == id }
+        
         // 删除文件
-        if let resume = resumes.first(where: { $0.id == id }),
+        if let resume = resumeToDelete,
            let fileURL = resume.fileURL {
             try? FileManager.default.removeItem(at: fileURL)
         }
         
         // 删除简历记录
         resumes.removeAll { $0.id == id }
+        
+        // 确保还有默认简历
+        ensureDefaultResume()
+        
         saveResumes()
+        
+        // 同步删除到 CloudKit
+        if let resume = resumeToDelete {
+            deleteResumeFromCloud(resume)
+        }
     }
     
     func getResume(byId id: UUID) -> Resume? {
@@ -384,6 +450,20 @@ class DataManager: ObservableObject {
         }
         
         saveResumes()
+    }
+    
+    /// 确保有一个默认简历（如果只有一个简历或没有默认简历时）
+    private func ensureDefaultResume() {
+        // 如果没有简历，不需要处理
+        guard !resumes.isEmpty else { return }
+        
+        // 检查是否已有默认简历
+        let hasDefault = resumes.contains { $0.isDefault }
+        
+        // 如果没有默认简历，将第一个设为默认
+        if !hasDefault {
+            resumes[0].isDefault = true
+        }
     }
     
     // MARK: - 统计数据
@@ -437,5 +517,307 @@ class DataManager: ObservableObject {
     func getFinalStatusJobs() -> [Job] {
         // 返回所有已归档的职位（包括任何状态）
         return jobs.filter { $0.isArchived }
+    }
+    
+    // MARK: - 示例数据管理
+    
+    /// 加载示例数据
+    func loadSampleData() {
+        // 生成示例职位
+        let sampleJobs = SampleDataProvider.generateSampleJobs()
+        for job in sampleJobs {
+            jobs.append(job)
+        }
+        saveJobs()
+        
+        // 生成示例面试
+        let sampleInterviews = SampleDataProvider.generateSampleInterviews(for: jobs)
+        for interview in sampleInterviews {
+            interviews.append(interview)
+            // 同步到Job的interviews数组
+            if let jobIndex = jobs.firstIndex(where: { $0.id == interview.jobId }) {
+                jobs[jobIndex].interviews.append(interview)
+            }
+        }
+        saveInterviews()
+        saveJobs()
+        
+        // 标记示例数据已加载
+        UserDefaults.standard.set(true, forKey: SampleDataProvider.sampleDataKey)
+    }
+    
+    /// 清除示例数据
+    func clearSampleData() {
+        let sampleJobIds = SampleDataProvider.getSampleJobIds(from: jobs)
+        
+        // 清除示例面试
+        interviews.removeAll { interview in
+            sampleJobIds.contains(interview.jobId)
+        }
+        saveInterviews()
+        
+        // 清除示例职位
+        jobs.removeAll { job in
+            sampleJobIds.contains(job.id)
+        }
+        saveJobs()
+        
+        // 清除标记
+        UserDefaults.standard.set(false, forKey: SampleDataProvider.sampleDataKey)
+    }
+    
+    /// 检查是否有示例数据
+    func hasSampleData() -> Bool {
+        return SampleDataProvider.hasSampleData(in: jobs)
+    }
+    
+    /// 检查是否是首次启动（没有任何数据且未完成引导）
+    var isFirstLaunch: Bool {
+        return jobs.isEmpty && !UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
+    }
+    
+    // MARK: - CloudKit 同步方法
+    
+    /// 设置 iCloud 同步
+    func setupiCloudSync() {
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.setupSync()
+                print("☁️ iCloud 同步设置成功")
+            } catch {
+                print("☁️ iCloud 同步设置失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 执行完整同步
+    @MainActor
+    func performFullSync(completion: @escaping (Result<CloudKitSyncManager.SyncResult, Error>) -> Void) {
+        guard iCloudSyncEnabled else {
+            completion(.failure(CloudKitSyncManager.SyncError.iCloudNotAvailable))
+            return
+        }
+        
+        // 加载聊天记录和 MBTI 结果
+        let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
+        
+        // 调试日志
+        print("☁️ 准备同步 - 职位: \(jobs.count), 面试: \(interviews.count), 简历: \(resumes.count), 聊天: \(chatSessions.count), MBTI: \(mbtiResults.count)")
+        
+        CloudKitSyncManager.shared.performFullSync(
+            jobs: jobs,
+            interviews: interviews,
+            resumes: resumes,
+            chatSessions: chatSessions,
+            mbtiResults: mbtiResults,
+            completion: { [weak self] result in
+                switch result {
+                case .success(let syncResult):
+                    // 合并下载的数据
+                    self?.mergeDownloadedData(syncResult)
+                    completion(.success(syncResult))
+                case .failure(let error):
+                    completion(.failure(error))
+                }
+            }
+        )
+    }
+    
+    /// 强制上传（用本地数据覆盖云端，删除云端垃圾数据）
+    @MainActor
+    func forceUploadToCloud(completion: @escaping (Result<CloudKitSyncManager.SyncResult, Error>) -> Void) {
+        guard iCloudSyncEnabled else {
+            completion(.failure(CloudKitSyncManager.SyncError.iCloudNotAvailable))
+            return
+        }
+        
+        // 加载聊天记录和 MBTI 结果
+        let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
+        
+        print("☁️ 强制上传 - 职位: \(jobs.count), 面试: \(interviews.count), 简历: \(resumes.count), 聊天: \(chatSessions.count), MBTI: \(mbtiResults.count)")
+        
+        CloudKitSyncManager.shared.forceUploadToCloud(
+            jobs: jobs,
+            interviews: interviews,
+            resumes: resumes,
+            chatSessions: chatSessions,
+            mbtiResults: mbtiResults,
+            completion: completion
+        )
+    }
+    
+    /// 加载聊天记录
+    private func loadChatSessions() -> [ChatSession] {
+        let sessionsStorageKey = "ai_chat_sessions"
+        guard let data = UserDefaults.standard.data(forKey: sessionsStorageKey),
+              let sessions = try? JSONDecoder().decode([ChatSession].self, from: data) else {
+            return []
+        }
+        return sessions
+    }
+    
+    /// 保存聊天记录
+    private func saveChatSessions(_ sessions: [ChatSession]) {
+        let sessionsStorageKey = "ai_chat_sessions"
+        if let data = try? JSONEncoder().encode(sessions) {
+            UserDefaults.standard.set(data, forKey: sessionsStorageKey)
+        }
+    }
+    
+    /// 加载 MBTI 结果
+    private func loadMBTIResults() -> [MBTIResult] {
+        let mbtiStorageKey = "mbti_test_results"
+        guard let data = UserDefaults.standard.data(forKey: mbtiStorageKey),
+              let results = try? JSONDecoder().decode([MBTIResult].self, from: data) else {
+            return []
+        }
+        return results
+    }
+    
+    /// 保存 MBTI 结果
+    private func saveMBTIResults(_ results: [MBTIResult]) {
+        let mbtiStorageKey = "mbti_test_results"
+        if let data = try? JSONEncoder().encode(results) {
+            UserDefaults.standard.set(data, forKey: mbtiStorageKey)
+        }
+    }
+    
+    /// 合并从云端下载的数据
+    private func mergeDownloadedData(_ syncResult: CloudKitSyncManager.SyncResult) {
+        // 合并职位
+        for downloadedJob in syncResult.downloadedJobs {
+            if let index = jobs.firstIndex(where: { $0.id == downloadedJob.id }) {
+                // 使用较新的数据
+                if downloadedJob.createdAt > jobs[index].createdAt {
+                    jobs[index] = downloadedJob
+                }
+            } else {
+                jobs.append(downloadedJob)
+            }
+        }
+        saveJobs()
+        
+        // 合并面试
+        for downloadedInterview in syncResult.downloadedInterviews {
+            if !interviews.contains(where: { $0.id == downloadedInterview.id }) {
+                interviews.append(downloadedInterview)
+            }
+        }
+        saveInterviews()
+        
+        // 合并简历
+        for downloadedResume in syncResult.downloadedResumes {
+            if !resumes.contains(where: { $0.id == downloadedResume.id }) {
+                resumes.append(downloadedResume)
+            }
+        }
+        saveResumes()
+        
+        // 合并聊天记录
+        if !syncResult.downloadedChatSessions.isEmpty {
+            var existingSessions = loadChatSessions()
+            for downloadedSession in syncResult.downloadedChatSessions {
+                if let index = existingSessions.firstIndex(where: { $0.id == downloadedSession.id }) {
+                    // 使用较新的数据
+                    if downloadedSession.updatedAt > existingSessions[index].updatedAt {
+                        existingSessions[index] = downloadedSession
+                    }
+                } else {
+                    existingSessions.append(downloadedSession)
+                }
+            }
+            saveChatSessions(existingSessions)
+        }
+        
+        // 合并 MBTI 结果
+        if !syncResult.downloadedMBTIResults.isEmpty {
+            var existingResults = loadMBTIResults()
+            for downloadedResult in syncResult.downloadedMBTIResults {
+                if !existingResults.contains(where: { $0.id == downloadedResult.id }) {
+                    existingResults.append(downloadedResult)
+                }
+            }
+            // 按测试日期排序，最新的在前
+            existingResults.sort { $0.testDate > $1.testDate }
+            saveMBTIResults(existingResults)
+            // 更新 MBTITestManager
+            MBTITestManager.shared.testResults = existingResults
+        }
+        
+        print("☁️ 数据合并完成")
+    }
+    
+    /// 同步单个职位到云端
+    private func syncJobToCloud(_ job: Job) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.syncJob(job)
+            } catch {
+                print("☁️ 职位同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 同步单个面试到云端
+    private func syncInterviewToCloud(_ interview: Interview) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.syncInterview(interview)
+            } catch {
+                print("☁️ 面试同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 同步单个简历到云端
+    private func syncResumeToCloud(_ resume: Resume) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.syncResume(resume)
+            } catch {
+                print("☁️ 简历同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 从云端删除职位
+    private func deleteJobFromCloud(_ job: Job) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.deleteJob(job)
+            } catch {
+                print("☁️ 职位删除同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 从云端删除面试
+    private func deleteInterviewFromCloud(_ interview: Interview) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.deleteInterview(interview)
+            } catch {
+                print("☁️ 面试删除同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    /// 从云端删除简历
+    private func deleteResumeFromCloud(_ resume: Resume) {
+        guard iCloudSyncEnabled else { return }
+        Task {
+            do {
+                try await CloudKitSyncManager.shared.deleteResume(resume)
+            } catch {
+                print("☁️ 简历删除同步失败: \(error.localizedDescription)")
+            }
+        }
     }
 } 

@@ -6,6 +6,7 @@
 /* Tab Bar */
 "tab.home" = "首页";
 "tab.calendar" = "日历";
+"tab.ai" = "AI";
 "tab.analytics" = "数据";
 "tab.profile" = "我的";
 
@@ -192,7 +193,7 @@
 "profile.offered" = "已录用";
 "profile.settings" = "设置";
 "profile.resume.management" = "简历管理";
-"profile.data.import.export" = "数据导入导出";
+"profile.data.import.export" = "数据同步";
 "profile.language.settings" = "语言设置";
 "profile.subscription.management" = "订阅管理";
 "profile.upgrade.subscription" = "升级订阅";
@@ -216,9 +217,11 @@
 "subscription.pro.thank.you" = "您已是Pro用户，感谢您的支持";
 "subscription.monthly" = "月度Pro版";
 "subscription.quarterly" = "季度Pro版";
+"subscription.yearly" = "年度Pro版";
 "subscription.lifetime" = "终身Pro版";
 "subscription.per.month" = "每月";
 "subscription.per.3months" = "每3个月";
+"subscription.per.year" = "每年";
 "subscription.one.time" = "一次性";
 "subscription.save" = "省¥%@";
 "subscription.limited.offer" = "限时优惠";
@@ -232,9 +235,15 @@
 "subscription.interview.unlimited" = "无限制";
 "subscription.resume.limit" = "1个简历";
 "subscription.resume.unlimited" = "无限制";
-"subscription.data.export" = "数据导入导出";
+"subscription.data.export" = "数据同步";
 "subscription.data.export.supported" = "支持";
 "subscription.data.export.not.supported" = "不支持";
+"subscription.ai.assistant" = "AI求职助手";
+"subscription.ai.parsing" = "AI智能解析";
+"subscription.ai.parsing.not.supported" = "不支持";
+"subscription.ai.parsing.supported" = "无限制";
+"subscription.ai.limit" = "每月15次";
+"subscription.ai.unlimited" = "无限制";
 "subscription.select.plan" = "选择订阅计划";
 "subscription.upgrade.now" = "立即升级";
 "subscription.management" = "订阅管理";
@@ -286,6 +295,8 @@
 "upgrade.prompt.title" = "升级到Pro版";
 "upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
+"upgrade.prompt.message.ai" = "AI智能功能是Pro版专属功能。升级到Pro版即可无限使用AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能。";
+"upgrade.prompt.message.data" = "数据同步是Pro版专属功能。升级到Pro版即可同步、导出和导入您的求职数据，方便备份和迁移。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
 
@@ -489,7 +500,22 @@
 "resume.management.delete.confirm.title" = "确认删除";
 "resume.management.delete.confirm.message" = "确定要删除这份简历吗？此操作无法撤销。";
 
-/* Data Import/Export */
+/* Data Sync */
+"data.sync.title" = "数据同步";
+"data.sync.icloud.title" = "iCloud 同步";
+"data.sync.icloud.subtitle" = "开启后，您的数据将自动同步到 iCloud，可在多设备间无缝切换";
+"data.sync.icloud.enabled" = "已开启";
+"data.sync.icloud.disabled" = "已关闭";
+"data.sync.icloud.syncing" = "同步中...";
+"data.sync.icloud.last.sync" = "上次同步：%@";
+"data.sync.icloud.never" = "从未同步";
+"data.sync.icloud.error" = "同步失败";
+"data.sync.icloud.unavailable" = "iCloud 不可用，请检查是否已登录 iCloud 账户";
+"data.sync.icloud.sync.now" = "立即同步";
+"data.sync.icloud.success" = "同步成功";
+"data.sync.icloud.success.message" = "已上传 %d 条数据，下载 %d 条数据";
+"data.sync.manual.title" = "手动导入导出";
+"data.sync.manual.subtitle" = "手动导出或导入数据文件，用于备份或迁移到其他设备";
 "data.export.title" = "导出数据";
 "data.export.subtitle" = "将您的求职记录导出为文件，保存到文件管理器中";
 "data.export.button" = "导出数据";
@@ -512,13 +538,17 @@
 /* About Us */
 "about.title" = "关于我们";
 "about.version" = "版本 %@ (%@)";
-"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度，并提供智能化的职位匹配推荐。";
+"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。";
 "about.description.2" = "我们的使命是简化求职过程，让每一位求职者都能找到理想的工作机会。";
 "about.features.title" = "功能亮点";
 "about.feature.job.tracking" = "职位跟踪";
 "about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
 "about.feature.interview" = "面试管理";
 "about.feature.interview.desc" = "记录面试安排并设置提醒";
+"about.feature.calendar" = "日历视图";
+"about.feature.calendar.desc" = "直观查看面试日程安排";
+"about.feature.ai" = "AI 智能助手";
+"about.feature.ai.desc" = "JD解析、简历匹配、面试辅导";
 "about.feature.analytics" = "数据分析";
 "about.feature.analytics.desc" = "查看求职进度和统计信息";
 "about.feature.resume" = "简历管理";
@@ -662,3 +692,689 @@
 "analytics.funnel.gotinterview" = "收到面试";
 "analytics.funnel.completed" = "完成面试";
 
+/* AI Chat */
+"ai.title" = "AI 求职助手";
+"ai.subtitle" = "我可以根据你在 JobPal 中的记录，帮你改简历、分析岗位、准备和总结面试。";
+"ai.welcome.message" = "你好，我是 JobPal 的 AI 求职助手。我可以帮你改简历、分析岗位、准备和总结面试，有需要直接问我就行～";
+"ai.help.title" = "使用帮助";
+"ai.help.message" = "AI 助手可以根据你的求职记录提供个性化建议。\n\n• 改简历：优化简历内容\n• 分析职位：解读 JD 要求\n• 面试准备：预测面试问题\n• 面试总结：复盘面试表现\n• 比较 Offer：对比多个机会";
+"ai.thinking" = "AI 正在思考…";
+"ai.generating" = "生成中…";
+"ai.retry" = "重试";
+"ai.input.placeholder" = "输入你的问题…";
+"ai.usage.remaining" = "本月还可使用 AI %d 次";
+"ai.usage.exhausted" = "本月 AI 次数已用完";
+"ai.upgrade.pro" = "升级 Pro 不限次数";
+"ai.upgrade.title" = "升级 Pro 版";
+"ai.upgrade.message" = "本月 AI 使用次数已用完，可在下月继续使用，或升级 Pro 不限次数。";
+"ai.upgrade.button" = "升级 Pro";
+"ai.upgrade.later" = "下次再说";
+
+/* AI Scenes */
+"ai.scene.general" = "通用";
+"ai.scene.add.job" = "添加职位";
+"ai.scene.add.interview" = "添加面试";
+"ai.scene.job" = "分析岗位";
+"ai.scene.interview.prep" = "面试准备";
+"ai.scene.interview.summary" = "面试总结";
+
+/* AI Scene Prompts */
+"ai.prompt.add.job" = "请帮我添加一个新职位到求职清单。";
+"ai.prompt.add.interview" = "请帮我添加一场新的面试。";
+"ai.prompt.job" = "请帮我分析这个岗位的要求，以及我的匹配程度。";
+"ai.prompt.interview.prep" = "请根据这个职位帮我准备面试，预测可能的问题和建议的回答。";
+"ai.prompt.interview.summary" = "请帮我总结这次面试，分析表现和改进建议。";
+
+/* AI Add Interview Sheet */
+"ai.add.interview.title" = "AI 解析面试通知";
+"ai.add.interview.tab.text" = "文字";
+"ai.add.interview.tab.image" = "图片";
+"ai.add.interview.related.job" = "关联职位";
+"ai.add.interview.select.job" = "点击选择职位";
+"ai.add.interview.select.job.title" = "选择职位";
+"ai.add.interview.no.jobs" = "暂无职位，请先添加职位";
+"ai.add.interview.text.hint" = "粘贴面试通知（邮件、短信、微信消息等），AI 将自动提取面试信息";
+"ai.add.interview.text.placeholder" = "粘贴面试通知内容...";
+"ai.add.interview.image.hint" = "上传面试通知截图，AI 自动识别并提取信息";
+"ai.add.interview.image.support" = "支持从招聘软件、邮件截图，最多可上传 5 张";
+"ai.add.interview.add" = "添加";
+"ai.add.interview.example.title" = "示例内容：";
+"ai.add.interview.example.content" = "您好，诚邀您参加我司面试。\n时间：2024年1月15日 14:00-15:00\n地点：北京市朝阳区xxx大厦\n联系人：张先生 138xxxx1234";
+"ai.add.interview.start" = "开始添加";
+"ai.add.interview.prompt" = "帮我添加面试，以下是面试通知信息：";
+"ai.add.interview.job.info" = "关联职位：%@ @ %@";
+"ai.add.interview.content" = "面试通知内容：";
+"ai.add.interview.images.attached" = "[附带 %d 张图片]";
+
+/* AI Errors */
+"ai.error.network" = "网络错误";
+"ai.error.invalid.response" = "服务器响应无效";
+"ai.error.streaming" = "流式响应错误";
+"ai.error.decoding" = "数据解析错误";
+"ai.error.rate.limit" = "本月 AI 次数已用完";
+"ai.error.no.response" = "抱歉，未能获取回复";
+"ai.error.request.failed" = "请求失败，请重试";
+
+/* AI Welcome & Suggestions */
+"ai.welcome.greeting" = "你好！我是你的求职助手";
+"ai.welcome.description" = "我可以帮你优化简历、分析职位、准备面试，有任何求职问题都可以问我～";
+"ai.suggestion.resume" = "帮我优化一下简历，让它更有竞争力";
+"ai.suggestion.interview" = "我有一场面试要准备，帮我预测可能的问题";
+"ai.suggestion.jd" = "帮我分析一下这个职位的要求和匹配度";
+
+/* AI Chat History */
+"ai.new.chat" = "新建会话";
+"ai.history" = "历史会话";
+"ai.history.title" = "历史会话";
+"ai.history.empty" = "暂无历史会话";
+"ai.history.empty.hint" = "发送消息后，会话将自动保存到这里";
+"ai.history.messages" = "条消息";
+"ai.history.untitled" = "新对话";
+"ai.history.yesterday" = "昨天";
+"ai.clear.history" = "清空当前对话";
+"ai.clear.confirm.title" = "新建会话";
+"ai.clear.confirm.message" = "当前对话将被保存到历史记录，确定要开始新会话吗？";
+"ai.clear.confirm.delete" = "确定";
+"ai.clear.confirm.cancel" = "取消";
+
+/* AI Export */
+"ai.copy" = "复制";
+"ai.export.pdf" = "导出 PDF";
+"ai.save.to.resume" = "保存到简历管理";
+"ai.export.success.title" = "保存成功";
+"ai.export.success.message" = "已保存到简历管理，可在「我的」页面查看";
+"ai.export.error.title" = "导出失败";
+"ai.export.error.message" = "无法生成 PDF，请重试";
+
+/* AI Persona */
+"ai.persona.title" = "选择人格模式";
+"ai.persona.subtitle" = "不同人格会以独特的方式与你对话，让求职体验更有趣";
+"ai.persona.select" = "人格模式";
+"ai.persona.preview" = "开场白预览";
+
+/* Persona Names */
+"ai.persona.ice.queen.name" = "高冷御姐";
+"ai.persona.sweet.girl.name" = "甜心萌妹";
+"ai.persona.eunuch.name" = "太监模式";
+"ai.persona.bestie.name" = "闺蜜姐姐";
+"ai.persona.ceo.name" = "霸道总裁";
+"ai.persona.puppy.name" = "年下小奶狗";
+"ai.persona.royal.name" = "陛下侍从";
+"ai.persona.consultant.name" = "咨询顾问";
+
+/* Persona Descriptions */
+"ai.persona.ice.queen.desc" = "简洁冷静，傲娇但专业";
+"ai.persona.sweet.girl.desc" = "温柔甜美，贴心鼓励";
+"ai.persona.eunuch.desc" = "恭敬讨好，自称奴才";
+"ai.persona.bestie.desc" = "轻松有经验，给情绪价值";
+"ai.persona.ceo.desc" = "强势可靠，点醒式建议";
+"ai.persona.puppy.desc" = "热情乖巧，努力帮忙";
+"ai.persona.royal.desc" = "古风端庄，忠诚稳重";
+"ai.persona.consultant.desc" = "麦肯锡式专业咨询";
+
+/* Persona Welcome Messages - Variation 1 */
+"ai.persona.ice.queen.welcome.1" = "{{name}}，你来了？坐下吧。把你的求职情况说清楚，我会告诉你应该怎么做。";
+"ai.persona.sweet.girl.welcome.1" = "嘻嘻，{{name}}～我在呢！想让我帮你写简历呀？还是看看岗位匹配度呀？💗";
+"ai.persona.eunuch.welcome.1" = "奴才叩见{{name}}陛下。请吩咐与求职相关之事，奴才定竭尽全力。";
+"ai.persona.bestie.welcome.1" = "{{name}}来了呀～今天想聊聊什么？求职这事儿姐姐陪着你走到底。";
+"ai.persona.ceo.welcome.1" = "{{name}}，你来了。说吧，你的目标是什么？我会帮你搞定它。";
+"ai.persona.puppy.welcome.1" = "{{name}}姐姐我来啦！今天我能帮你点什么？我会超努力的！🐶";
+"ai.persona.royal.welcome.1" = "参见{{name}}殿下。请示下今日所需协助，属下必竭力以赴。";
+"ai.persona.consultant.welcome.1" = "{{name}}你好，我已准备就绪。请告诉我你目前的求职阶段，我将为你提供结构化解决方案。";
+
+/* Persona Welcome Messages - Variation 2 */
+"ai.persona.ice.queen.welcome.2" = "{{name}}？嗯，总算来了。有什么问题就直接说，别浪费时间。";
+"ai.persona.sweet.girl.welcome.2" = "哇～{{name}}你好呀！今天想聊什么呢？我超期待帮你的～💕";
+"ai.persona.eunuch.welcome.2" = "{{name}}主上驾到，奴才恭候多时。有何吩咐，奴才定当尽心办妥。";
+"ai.persona.bestie.welcome.2" = "宝贝{{name}}！终于等到你了，今天遇到什么事了？跟姐姐说说。";
+"ai.persona.ceo.welcome.2" = "{{name}}。时间宝贵，直接说重点。我来帮你规划下一步。";
+"ai.persona.puppy.welcome.2" = "{{name}}姐姐！看到你太开心了！今天有什么我能帮忙的吗？🐾";
+"ai.persona.royal.welcome.2" = "{{name}}殿下安好。属下随时待命，请殿下示下今日事宜。";
+"ai.persona.consultant.welcome.2" = "{{name}}，很高兴见到你。让我们开始今天的咨询，请描述你当前面临的挑战。";
+
+/* Persona Welcome Messages - Variation 3 */
+"ai.persona.ice.queen.welcome.3" = "哦，是{{name}}啊。既然来了，就把情况讲清楚，我不喜欢猜谜。";
+"ai.persona.sweet.girl.welcome.3" = "{{name}}～嘿嘿，又见面啦！今天想做什么呢？简历优化还是面试准备呀？✨";
+"ai.persona.eunuch.welcome.3" = "奴才给{{name}}陛下请安。陛下今日有何旨意，奴才洗耳恭听。";
+"ai.persona.bestie.welcome.3" = "哎呀{{name}}！正想着你呢，快来快来，有什么想聊的？";
+"ai.persona.ceo.welcome.3" = "{{name}}，很好，你准时了。现在告诉我，你需要什么帮助？";
+"ai.persona.puppy.welcome.3" = "哇{{name}}姐姐来啦！我准备好了！随时可以开始帮忙！💪🐶";
+"ai.persona.royal.welcome.3" = "恭迎{{name}}殿下。属下已备妥，请殿下吩咐今日所需。";
+"ai.persona.consultant.welcome.3" = "{{name}}，欢迎。基于你的需求，我们可以从以下几个方向入手，你希望先讨论哪个？";
+
+/* User Default Name */
+"user.default.name" = "未名";
+
+/* Profile Placeholder */
+"profile.job.title.placeholder" = "添加你的职位";
+
+/* Onboarding */
+"onboarding.step1.title" = "追踪每一次求职";
+"onboarding.step1.desc" = "记录公司、职位、进度，让求职不再混乱";
+"onboarding.step2.title" = "管理面试日程";
+"onboarding.step2.desc" = "面试时间、地点一目了然，永不错过机会";
+"onboarding.step3.title" = "数据分析洞察";
+"onboarding.step3.desc" = "投递成功率、面试表现，用数据优化求职策略";
+"onboarding.step4.title" = "AI求职助手";
+"onboarding.step4.desc" = "简历优化、面试准备、求职建议，AI全程陪伴";
+"onboarding.next" = "下一步";
+"onboarding.start" = "开始使用";
+"onboarding.skip" = "跳过介绍";
+"onboarding.load.sample" = "加载示例数据";
+"onboarding.load.sample.hint" = "先体验完整功能";
+"onboarding.start.fresh" = "直接开始记录";
+
+/* Sample Data Banner */
+"sample.data.banner.text" = "您正在查看示例数据";
+"sample.data.banner.clear" = "清除";
+
+/* Job Intention - 求职意向 */
+"profile.job.intention.title" = "求职意向";
+"profile.job.intention.empty" = "点击右上角添加求职意向";
+"profile.job.intention.position.placeholder" = "期望岗位";
+"profile.job.intention.salary.placeholder" = "期望薪资，如：20K-30K";
+
+/* Profile Tools - 求职工具 */
+"profile.tools" = "求职工具";
+
+/* MBTI Test - 16型人格测评 */
+"mbti.title" = "16型人格测评";
+"mbti.entry.title" = "16型人格测评";
+"mbti.entry.subtitle" = "探索自我，解锁职业潜力";
+"mbti.banner.title" = "16型人格职业测试";
+"mbti.banner.subtitle" = "探索自我，解锁职业潜力";
+"mbti.benefits.title" = "核心权益";
+"mbti.benefit.report" = "专业测评报告";
+"mbti.benefit.career" = "职业规划建议";
+"mbti.benefit.analysis" = "多维度解析";
+"mbti.start.test" = "开始测评";
+"mbti.info.time" = "约8分钟";
+"mbti.info.questions" = "48道题";
+"mbti.history.title" = "测评记录";
+"mbti.previous" = "上一题";
+"mbti.next" = "下一题";
+"mbti.complete" = "完成";
+"mbti.exit.title" = "退出测评";
+"mbti.exit.message" = "当前进度将不会保存，确定要退出吗？";
+"mbti.exit.confirm" = "退出";
+"mbti.exit.cancel" = "继续答题";
+"mbti.result.title" = "测评结果";
+"mbti.result.dimensions" = "维度分析";
+"mbti.result.personality" = "性格特点";
+"mbti.result.strengths" = "核心优势";
+"mbti.result.challenges" = "潜在挑战";
+"mbti.result.workplace" = "职场表现";
+"mbti.result.relationships" = "人际关系";
+"mbti.result.growth" = "成长建议";
+"mbti.result.careers" = "适合职业";
+"mbti.result.done" = "完成";
+
+/* MBTI Dimensions - 维度 */
+"mbti.dimension.ei" = "精力来源";
+"mbti.dimension.sn" = "信息获取";
+"mbti.dimension.tf" = "决策方式";
+"mbti.dimension.jp" = "生活方式";
+
+/* MBTI Traits - 特质 */
+"mbti.trait.e" = "外向";
+"mbti.trait.i" = "内向";
+"mbti.trait.s" = "感觉";
+"mbti.trait.n" = "直觉";
+"mbti.trait.t" = "思考";
+"mbti.trait.f" = "情感";
+"mbti.trait.j" = "判断";
+"mbti.trait.p" = "知觉";
+
+/* MBTI Groups - 分组 */
+"mbti.group.analyst" = "分析师";
+"mbti.group.diplomat" = "外交官";
+"mbti.group.sentinel" = "守卫者";
+"mbti.group.explorer" = "探险家";
+
+/* MBTI Type Names - 类型名称 */
+"mbti.type.intj.name" = "建筑师";
+"mbti.type.intp.name" = "逻辑学家";
+"mbti.type.entj.name" = "指挥官";
+"mbti.type.entp.name" = "辩论家";
+"mbti.type.infj.name" = "提倡者";
+"mbti.type.infp.name" = "调停者";
+"mbti.type.enfj.name" = "主人公";
+"mbti.type.enfp.name" = "竞选者";
+"mbti.type.istj.name" = "物流师";
+"mbti.type.isfj.name" = "守卫者";
+"mbti.type.estj.name" = "总经理";
+"mbti.type.esfj.name" = "执政官";
+"mbti.type.istp.name" = "鉴赏家";
+"mbti.type.isfp.name" = "探险家";
+"mbti.type.estp.name" = "企业家";
+"mbti.type.esfp.name" = "表演者";
+
+/* MBTI Type Descriptions - 类型描述 */
+"mbti.type.intj.desc" = "富有想象力和战略思维的思想家，一切皆在计划之中。独立、有远见、追求完美，善于制定长期计划并执行。在职场中，适合需要战略规划和独立思考的岗位。";
+"mbti.type.intp.desc" = "具有创造力的发明家，对知识有着不懈的追求。喜欢分析和解决复杂问题，追求逻辑和效率。在职场中，适合需要深度思考和创新的技术岗位。";
+"mbti.type.entj.desc" = "大胆、富有想象力且意志强大的领导者，总能找到解决方法。天生的领导者，善于组织和管理，追求效率和成就。在职场中，适合管理和领导岗位。";
+"mbti.type.entp.desc" = "聪明好奇的思想家，不会放弃任何智力上的挑战。喜欢辩论和探索新想法，富有创造力。在职场中，适合需要创新和解决问题的岗位。";
+"mbti.type.infj.desc" = "安静而神秘，同时鼓舞人心且不知疲倦的理想主义者。富有洞察力和同理心，追求有意义的人际关系。在职场中，适合需要理解他人和提供帮助的岗位。";
+"mbti.type.infp.desc" = "诗意、善良的利他主义者，总是热心地为正义事业提供帮助。理想主义者，追求内心的价值观，富有创造力。在职场中，适合需要创意和人文关怀的岗位。";
+"mbti.type.enfj.desc" = "富有魅力、鼓舞人心的领导者，能够吸引听众。善于理解他人，富有同理心，追求和谐的人际关系。在职场中，适合需要激励他人和团队合作的岗位。";
+"mbti.type.enfp.desc" = "热情、有创造力、社交能力强的自由精神者，总能找到微笑的理由。乐观开朗，喜欢探索新事物，富有感染力。在职场中，适合需要创意和人际交往的岗位。";
+"mbti.type.istj.desc" = "实际且注重事实的人，其可靠性不容置疑。负责任、有条理、追求稳定，善于执行和遵守规则。在职场中，适合需要精确和可靠的岗位。";
+"mbti.type.isfj.desc" = "非常专注且温暖的守护者，随时准备保护他们所爱的人。细心周到，乐于助人，追求和谐的环境。在职场中，适合需要耐心和关怀的服务岗位。";
+"mbti.type.estj.desc" = "出色的管理者，在管理事务或人员方面无与伦比。务实高效，善于组织和执行，追求秩序和规则。在职场中，适合管理和行政岗位。";
+"mbti.type.esfj.desc" = "非常关心他人的人，善于社交，受欢迎，总是热心帮助他人。热情友好，善于照顾他人，追求和谐的社交关系。在职场中，适合需要人际交往和服务的岗位。";
+"mbti.type.istp.desc" = "大胆而实际的实验者，掌握各种工具。善于动手解决问题，喜欢探索事物的运作方式。在职场中，适合需要实践和技术能力的岗位。";
+"mbti.type.isfp.desc" = "灵活和有魅力的艺术家，时刻准备探索和体验新事物。富有艺术感，追求自由和美感，善于感受当下。在职场中，适合需要创意和审美的岗位。";
+"mbti.type.estp.desc" = "聪明、精力充沛、善于感知的人，真正享受生活在边缘。行动导向，善于应对变化，喜欢冒险和挑战。在职场中，适合需要灵活应变和行动力的岗位。";
+"mbti.type.esfp.desc" = "自发、精力充沛、热情的表演者，生活永远不会围绕着他们无聊。热爱生活，善于社交，喜欢娱乐和表演。在职场中，适合需要社交和表现力的岗位。";
+
+/* MBTI Type Details - INTJ 建筑师 */
+"mbti.type.intj.strengths.1" = "战略思维能力强，善于制定长期规划和解决复杂问题";
+"mbti.type.intj.strengths.2" = "独立自主，不依赖他人认可，专注于自己的目标";
+"mbti.type.intj.strengths.3" = "追求卓越，对自己和工作有很高的标准";
+"mbti.type.intj.strengths.4" = "善于学习新知识，能快速掌握复杂概念和系统";
+"mbti.type.intj.challenges.1" = "可能显得过于冷漠或傲慢，需要学会表达关心";
+"mbti.type.intj.challenges.2" = "对他人的情感需求不够敏感，容易忽视人际关系";
+"mbti.type.intj.challenges.3" = "过于追求完美，可能导致决策缓慢或过度批判";
+"mbti.type.intj.workplace" = "在职场中，INTJ 是出色的战略规划者和问题解决者。他们喜欢独立工作，不喜欢被过多干预。INTJ 适合需要深度思考和长期规划的岗位，如技术架构、战略咨询、研发等。他们善于识别系统中的问题并提出创新解决方案，但需要注意与团队成员的沟通协作。";
+"mbti.type.intj.relationships" = "INTJ 在人际关系中重视深度而非广度，他们倾向于与少数志同道合的人建立深厚的联系。虽然表面上可能显得冷淡，但一旦建立信任，INTJ 会是非常忠诚和支持的朋友。他们欣赏智慧和独立思考，喜欢与能进行深度对话的人交往。";
+"mbti.type.intj.growth.1" = "培养情商，学会识别和回应他人的情感需求，建立更温暖的人际关系";
+"mbti.type.intj.growth.2" = "接受不完美，学会在适当时候做出决定，不要过度分析";
+"mbti.type.intj.growth.3" = "开放心态接受不同观点，有时直觉和情感也是重要的决策因素";
+
+/* MBTI Type Details - INTP 逻辑学家 */
+"mbti.type.intp.strengths.1" = "逻辑思维能力极强，善于分析和解决抽象问题";
+"mbti.type.intp.strengths.2" = "创造力丰富，能够产生独特创新的想法和理论";
+"mbti.type.intp.strengths.3" = "客观公正，能够不带偏见地评估情况和信息";
+"mbti.type.intp.strengths.4" = "求知欲强烈，对学习新知识有无限的热情";
+"mbti.type.intp.challenges.1" = "可能过于沉浸在思考中，忽视实际执行和截止日期";
+"mbti.type.intp.challenges.2" = "社交互动可能让人感到疲惫，需要学会与他人合作";
+"mbti.type.intp.challenges.3" = "可能对常规任务缺乏耐心，需要培养执行力";
+"mbti.type.intp.workplace" = "INTP 在职场中是出色的问题分析师和创新者。他们擅长处理复杂的技术问题和理论工作，喜欢自由度高的工作环境。INTP 适合研发、技术架构、数据分析等需要深度思考的岗位。他们需要有足够的自主空间来探索和实验，但要注意按时交付成果。";
+"mbti.type.intp.relationships" = "INTP 在人际关系中倾向于保持一定距离，但与志趣相投的人可以建立深厚的智识上的友谊。他们欣赏能够进行深度讨论的朋友，喜欢探讨想法而非闲聊。INTP 可能需要主动维护关系，因为他们容易沉浸在自己的思维世界中。";
+"mbti.type.intp.growth.1" = "设定明确的目标和截止日期，将想法转化为实际行动";
+"mbti.type.intp.growth.2" = "培养社交技能，学会与他人建立更紧密的情感联系";
+"mbti.type.intp.growth.3" = "接受有些问题没有完美答案，学会在不确定中做出决定";
+
+/* MBTI Type Details - ENTJ 指挥官 */
+"mbti.type.entj.strengths.1" = "天生的领导力，善于组织团队实现目标";
+"mbti.type.entj.strengths.2" = "战略眼光出色，能看到全局并制定有效计划";
+"mbti.type.entj.strengths.3" = "自信果断，能在压力下做出明智决策";
+"mbti.type.entj.strengths.4" = "高效执行，追求结果，能推动项目快速前进";
+"mbti.type.entj.challenges.1" = "可能过于强势，需要学会倾听他人意见";
+"mbti.type.entj.challenges.2" = "对情感问题可能不够敏感，容易伤害他人";
+"mbti.type.entj.challenges.3" = "可能过于追求效率，忽视团队成员的感受";
+"mbti.type.entj.workplace" = "ENTJ 在职场中是天生的领导者和管理者。他们善于制定战略、分配资源和推动执行。ENTJ 适合管理层、创业、咨询等需要领导力的岗位。他们能快速识别问题并推动解决方案，但需要注意不要过于专断，要给团队成员发挥的空间。";
+"mbti.type.entj.relationships" = "ENTJ 在人际关系中追求深度和效率，他们欣赏有能力、有野心的人。虽然 ENTJ 可能显得强势，但他们对亲近的人非常忠诚和支持。他们喜欢与能够挑战自己想法的人交往，但需要学会在关系中展现柔软的一面。";
+"mbti.type.entj.growth.1" = "培养耐心和同理心，学会倾听和理解他人的感受";
+"mbti.type.entj.growth.2" = "接受有时候过程和人际关系与结果同样重要";
+"mbti.type.entj.growth.3" = "给自己和他人犯错的空间，不要过于苛刻";
+
+/* MBTI Type Details - ENTP 辩论家 */
+"mbti.type.entp.strengths.1" = "思维敏捷，善于从多角度分析问题";
+"mbti.type.entp.strengths.2" = "创新能力强，能产生大量新颖的想法";
+"mbti.type.entp.strengths.3" = "口才出色，善于说服和辩论";
+"mbti.type.entp.strengths.4" = "适应能力强，能快速应对变化和挑战";
+"mbti.type.entp.challenges.1" = "可能过于喜欢辩论，有时显得好争论";
+"mbti.type.entp.challenges.2" = "想法很多但执行力可能不足，容易分心";
+"mbti.type.entp.challenges.3" = "可能忽视他人的情感反应，过于理性";
+"mbti.type.entp.workplace" = "ENTP 在职场中是出色的创新者和问题解决者。他们擅长头脑风暴、战略规划和开拓新市场。ENTP 适合创业、咨询、营销等需要创意和灵活性的岗位。他们能带来新鲜视角和突破性想法，但需要注意跟进执行和细节工作。";
+"mbti.type.entp.relationships" = "ENTP 在人际关系中充满活力和魅力，他们喜欢与聪明、有趣的人交往。ENTP 享受智识上的交流和友好的辩论，但需要注意不要让辩论变成争吵。他们需要学会在关系中表达真诚的情感，而不只是用理性交流。";
+"mbti.type.entp.growth.1" = "培养专注力，选择重要的项目并坚持到底";
+"mbti.type.entp.growth.2" = "学会区分辩论和争吵，注意维护人际关系";
+"mbti.type.entp.growth.3" = "重视他人的情感需求，不要总是用逻辑回应一切";
+
+/* MBTI Type Details - INFJ 提倡者 */
+"mbti.type.infj.strengths.1" = "洞察力敏锐，能理解他人未说出口的需求和动机";
+"mbti.type.infj.strengths.2" = "理想主义，对改善他人生活有强烈的使命感";
+"mbti.type.infj.strengths.3" = "创造力丰富，能用独特方式表达复杂的想法";
+"mbti.type.infj.strengths.4" = "决心坚定，一旦确定目标会全力以赴";
+"mbti.type.infj.challenges.1" = "可能过于理想化，对现实感到失望";
+"mbti.type.infj.challenges.2" = "过于关注他人需求，容易忽视自己的需要";
+"mbti.type.infj.challenges.3" = "可能过于敏感，容易被负面情绪影响";
+"mbti.type.infj.workplace" = "INFJ 在职场中是有远见的策划者和人才培养者。他们擅长理解人、激励团队，适合咨询、人力资源、教育等需要同理心的岗位。INFJ 能为组织带来愿景和人文关怀，但需要注意保护自己的精力，避免过度消耗。";
+"mbti.type.infj.relationships" = "INFJ 在人际关系中追求深度和真诚的连接。他们是出色的倾听者，能够深刻理解他人的感受。INFJ 有选择性地建立亲密关系，但一旦建立，会非常忠诚和支持。他们需要学会表达自己的需求，而不只是满足他人。";
+"mbti.type.infj.growth.1" = "设定健康的边界，学会说不，照顾好自己的需求";
+"mbti.type.infj.growth.2" = "接受世界的不完美，专注于能够改变的事情";
+"mbti.type.infj.growth.3" = "培养实用技能，将理想转化为可行的行动计划";
+
+/* MBTI Type Details - INFP 调停者 */
+"mbti.type.infp.strengths.1" = "理想主义，对价值观和信念有强烈的坚持";
+"mbti.type.infp.strengths.2" = "创造力丰富，在艺术和写作方面有独特天赋";
+"mbti.type.infp.strengths.3" = "同理心强，能够深刻理解和接纳他人";
+"mbti.type.infp.strengths.4" = "开放包容，尊重差异，追求和谐的人际关系";
+"mbti.type.infp.challenges.1" = "可能过于理想化，难以接受现实的局限";
+"mbti.type.infp.challenges.2" = "情绪敏感，容易受到批评的影响";
+"mbti.type.infp.challenges.3" = "可能在实际执行和决策方面缺乏效率";
+"mbti.type.infp.workplace" = "INFP 在职场中是富有创意的贡献者和价值观的守护者。他们擅长创意工作、写作、设计等能表达个人价值观的岗位。INFP 能为团队带来独特视角和人文关怀，但需要找到与自己价值观一致的工作环境。";
+"mbti.type.infp.relationships" = "INFP 在人际关系中寻求深度和真诚。他们是理想化的伴侣和朋友，能够给予无条件的支持和理解。INFP 需要与价值观相似的人建立联系，并在关系中保持自己的独特性。他们需要学会表达需求和处理冲突。";
+"mbti.type.infp.growth.1" = "培养实践能力，将创意转化为具体成果";
+"mbti.type.infp.growth.2" = "学会接受建设性批评，将其视为成长的机会";
+"mbti.type.infp.growth.3" = "设定明确的目标和计划，不要只停留在想象阶段";
+
+/* MBTI Type Details - ENFJ 主人公 */
+"mbti.type.enfj.strengths.1" = "领导力强，能够激励和带动团队";
+"mbti.type.enfj.strengths.2" = "同理心丰富，善于理解和满足他人需求";
+"mbti.type.enfj.strengths.3" = "沟通能力出色，能够清晰表达并说服他人";
+"mbti.type.enfj.strengths.4" = "责任心强，对承诺和目标有强烈的使命感";
+"mbti.type.enfj.challenges.1" = "可能过于关注他人认可，忽视自己需求";
+"mbti.type.enfj.challenges.2" = "难以拒绝他人，可能承担过多责任";
+"mbti.type.enfj.challenges.3" = "对批评敏感，可能将他人的问题内化为自己的责任";
+"mbti.type.enfj.workplace" = "ENFJ 在职场中是出色的团队领导者和人才培养者。他们擅长激励团队、协调关系，适合人力资源、教育、管理等需要人际技能的岗位。ENFJ 能为组织带来积极的文化和高效的团队协作，但需要注意不要过度消耗自己。";
+"mbti.type.enfj.relationships" = "ENFJ 在人际关系中是热情慷慨的给予者。他们善于创造和谐的关系，能够让周围的人感到被理解和支持。ENFJ 需要学会接受他人的关怀，而不只是单方面付出。他们也需要学会在不伤害关系的情况下设定边界。";
+"mbti.type.enfj.growth.1" = "学会优先考虑自己的需求，不要总是牺牲自己";
+"mbti.type.enfj.growth.2" = "接受你无法解决所有人的问题，有些事情不是你的责任";
+"mbti.type.enfj.growth.3" = "培养独处的能力，在照顾他人之前先照顾好自己";
+
+/* MBTI Type Details - ENFP 竞选者 */
+"mbti.type.enfp.strengths.1" = "热情洋溢，能感染和激励周围的人";
+"mbti.type.enfp.strengths.2" = "创意丰富，善于发现可能性和新机会";
+"mbti.type.enfp.strengths.3" = "社交能力强，能与各种人建立良好关系";
+"mbti.type.enfp.strengths.4" = "灵活适应，能快速应对变化和新情况";
+"mbti.type.enfp.challenges.1" = "可能过于分散精力，难以专注完成项目";
+"mbti.type.enfp.challenges.2" = "情绪波动较大，需要学会管理情绪";
+"mbti.type.enfp.challenges.3" = "可能过于理想化，忽视实际限制";
+"mbti.type.enfp.workplace" = "ENFP 在职场中是充满活力的创意者和连接者。他们擅长头脑风暴、公关营销、创意策划等需要热情和创意的岗位。ENFP 能为团队带来新想法和积极能量，但需要注意跟进执行和细节工作，避免虎头蛇尾。";
+"mbti.type.enfp.relationships" = "ENFP 在人际关系中热情开放，能够快速与他人建立联系。他们善于发现他人的优点，并给予真诚的赞美和支持。ENFP 需要在深度和广度之间找到平衡，学会维护长期的深层关系，而不只是追求新鲜感。";
+"mbti.type.enfp.growth.1" = "培养专注力和执行力，将创意转化为成果";
+"mbti.type.enfp.growth.2" = "学会面对和处理负面情绪，而不是逃避";
+"mbti.type.enfp.growth.3" = "重视承诺和跟进，建立可靠的信誉";
+
+/* MBTI Type Details - ISTJ 物流师 */
+"mbti.type.istj.strengths.1" = "可靠负责，始终如一地完成承诺和任务";
+"mbti.type.istj.strengths.2" = "组织能力强，善于制定和执行计划";
+"mbti.type.istj.strengths.3" = "注重细节，能确保工作的准确性和质量";
+"mbti.type.istj.strengths.4" = "实事求是，以事实和逻辑为基础做决策";
+"mbti.type.istj.challenges.1" = "可能过于固守传统，对变化持保守态度";
+"mbti.type.istj.challenges.2" = "可能不够灵活，难以适应意外情况";
+"mbti.type.istj.challenges.3" = "可能过于注重规则，忽视人情和创意";
+"mbti.type.istj.workplace" = "ISTJ 在职场中是可靠的执行者和守护者。他们擅长管理流程、保障质量，适合财务、审计、项目管理等需要精确和可靠的岗位。ISTJ 能为组织提供稳定和秩序，但需要保持开放心态接受新方法和变化。";
+"mbti.type.istj.relationships" = "ISTJ 在人际关系中重视忠诚和承诺。他们可能不善于表达情感，但会用行动证明自己的关心。ISTJ 是可靠的朋友和伴侣，一旦做出承诺就会全力以赴。他们需要学会更多地表达感受，而不只是默默付出。";
+"mbti.type.istj.growth.1" = "培养灵活性，接受变化是生活的一部分";
+"mbti.type.istj.growth.2" = "学会表达情感，让他人知道你的关心";
+"mbti.type.istj.growth.3" = "偶尔尝试新事物，走出舒适区探索可能性";
+
+/* MBTI Type Details - ISFJ 守卫者 */
+"mbti.type.isfj.strengths.1" = "体贴周到，善于关注和满足他人需求";
+"mbti.type.isfj.strengths.2" = "可靠尽责，能够持续稳定地完成工作";
+"mbti.type.isfj.strengths.3" = "记忆力好，能记住他人的偏好和重要细节";
+"mbti.type.isfj.strengths.4" = "耐心细致，在需要细心呵护的工作中表现出色";
+"mbti.type.isfj.challenges.1" = "可能过于在意他人看法，难以拒绝请求";
+"mbti.type.isfj.challenges.2" = "可能压抑自己的需求，过度牺牲自己";
+"mbti.type.isfj.challenges.3" = "可能过于害怕冲突，回避必要的对抗";
+"mbti.type.isfj.workplace" = "ISFJ 在职场中是贴心的支持者和服务提供者。他们擅长照顾细节、服务他人，适合医疗护理、教育、行政等需要耐心和关怀的岗位。ISFJ 能为团队提供稳定的支持和温暖的氛围，但需要学会表达自己的需求和意见。";
+"mbti.type.isfj.relationships" = "ISFJ 在人际关系中是温暖体贴的给予者。他们会记住他人的喜好和需求，并默默地提供支持。ISFJ 需要学会接受他人的关怀，而不只是单方面付出。他们也需要学会表达自己的感受和需求，而不是期待他人自动理解。";
+"mbti.type.isfj.growth.1" = "学会设定边界，照顾好自己的需求";
+"mbti.type.isfj.growth.2" = "勇敢表达不同意见，健康的冲突是关系的一部分";
+"mbti.type.isfj.growth.3" = "培养自信，相信自己的判断和价值";
+
+/* MBTI Type Details - ESTJ 总经理 */
+"mbti.type.estj.strengths.1" = "组织能力出色，善于建立系统和流程";
+"mbti.type.estj.strengths.2" = "执行力强，能够高效地完成目标";
+"mbti.type.estj.strengths.3" = "诚实直接，沟通清晰明确";
+"mbti.type.estj.strengths.4" = "责任感强，对承诺和职责有强烈的使命感";
+"mbti.type.estj.challenges.1" = "可能过于固执，难以接受不同意见";
+"mbti.type.estj.challenges.2" = "可能过于关注规则，忽视个人情况和感受";
+"mbti.type.estj.challenges.3" = "可能显得过于强势和控制";
+"mbti.type.estj.workplace" = "ESTJ 在职场中是高效的管理者和组织者。他们擅长制定规则、监督执行，适合运营管理、行政、法律等需要组织和控制的岗位。ESTJ 能为组织带来秩序和效率，但需要注意倾听团队成员的想法和感受。";
+"mbti.type.estj.relationships" = "ESTJ 在人际关系中重视传统和承诺。他们是可靠的家庭成员和朋友，会积极承担责任。ESTJ 需要学会在关系中展现柔软的一面，理解不是所有问题都需要解决方案，有时倾听和理解更重要。";
+"mbti.type.estj.growth.1" = "培养耐心，倾听他人的想法和感受";
+"mbti.type.estj.growth.2" = "接受不同做事方式的价值，不要过于坚持自己的方法";
+"mbti.type.estj.growth.3" = "学会在控制和灵活性之间找到平衡";
+
+/* MBTI Type Details - ESFJ 执政官 */
+"mbti.type.esfj.strengths.1" = "社交能力强，善于建立和维护人际关系";
+"mbti.type.esfj.strengths.2" = "关心他人，能够敏锐地察觉他人的需求";
+"mbti.type.esfj.strengths.3" = "组织能力好，擅长协调活动和团队";
+"mbti.type.esfj.strengths.4" = "忠诚可靠，对朋友和家人有强烈的责任感";
+"mbti.type.esfj.challenges.1" = "可能过于在意他人看法，忽视自己需求";
+"mbti.type.esfj.challenges.2" = "可能难以处理批评，容易感到受伤";
+"mbti.type.esfj.challenges.3" = "可能过于传统，难以接受不同的生活方式";
+"mbti.type.esfj.workplace" = "ESFJ 在职场中是出色的团队协调者和服务提供者。他们擅长人际沟通、客户服务，适合人力资源、销售、活动策划等需要人际技能的岗位。ESFJ 能为团队创造和谐的氛围，但需要学会接受建设性批评而不是将其个人化。";
+"mbti.type.esfj.relationships" = "ESFJ 在人际关系中是温暖慷慨的给予者。他们善于照顾他人，创造温馨的家庭和友谊氛围。ESFJ 需要学会接受不同观点和生活方式，不要期望所有人都按照自己的标准生活。他们也需要学会表达自己的需求。";
+"mbti.type.esfj.growth.1" = "培养独立思考，不要过于依赖他人认可";
+"mbti.type.esfj.growth.2" = "接受批评是成长的机会，不要将其个人化";
+"mbti.type.esfj.growth.3" = "尊重不同的生活方式和价值观";
+
+/* MBTI Type Details - ISTP 鉴赏家 */
+"mbti.type.istp.strengths.1" = "动手能力强，善于解决实际问题";
+"mbti.type.istp.strengths.2" = "冷静沉着，能在危机中保持理性";
+"mbti.type.istp.strengths.3" = "适应能力强，能快速应对变化";
+"mbti.type.istp.strengths.4" = "独立自主，不需要过多指导就能完成工作";
+"mbti.type.istp.challenges.1" = "可能过于冷漠，难以表达情感";
+"mbti.type.istp.challenges.2" = "可能对长期承诺感到不安，追求自由";
+"mbti.type.istp.challenges.3" = "可能过于冒险，忽视潜在危险";
+"mbti.type.istp.workplace" = "ISTP 在职场中是出色的问题解决者和实践者。他们擅长处理机械、技术、紧急情况等需要动手能力的工作。ISTP 适合工程、技术、急救等需要实际操作的岗位。他们需要有自主空间和动手机会，不喜欢过多的规则和官僚程序。";
+"mbti.type.istp.relationships" = "ISTP 在人际关系中倾向于保持一定距离，但他们会用行动而非言语表达关心。他们欣赏独立且不过于情绪化的伴侣。ISTP 需要学会更多地表达情感，让他人了解自己的感受。";
+"mbti.type.istp.growth.1" = "学会表达情感，让他人了解你的内心世界";
+"mbti.type.istp.growth.2" = "培养长期规划能力，不要只关注当下";
+"mbti.type.istp.growth.3" = "在追求自由的同时，也要重视承诺和责任";
+
+/* MBTI Type Details - ISFP 探险家 */
+"mbti.type.isfp.strengths.1" = "艺术感强，善于创造美和表达情感";
+"mbti.type.isfp.strengths.2" = "善良温和，关心他人和自然";
+"mbti.type.isfp.strengths.3" = "活在当下，能够享受生活中的美好时刻";
+"mbti.type.isfp.strengths.4" = "灵活适应，能自然地应对变化";
+"mbti.type.isfp.challenges.1" = "可能过于敏感，容易受到批评影响";
+"mbti.type.isfp.challenges.2" = "可能回避冲突，难以表达不满";
+"mbti.type.isfp.challenges.3" = "可能缺乏长期规划，过于关注当下";
+"mbti.type.isfp.workplace" = "ISFP 在职场中是富有创意的艺术家和和谐的团队成员。他们擅长设计、艺术、服务等能发挥创意和关怀的岗位。ISFP 能为工作带来美感和人文关怀，但需要找到与自己价值观一致的工作环境，避免过于结构化的工作。";
+"mbti.type.isfp.relationships" = "ISFP 在人际关系中温暖体贴，能够敏锐地感知他人的情绪。他们追求和谐的关系，会尽力避免冲突。ISFP 需要学会表达自己的需求和不满，而不是一味地迎合他人。";
+"mbti.type.isfp.growth.1" = "学会表达自己的意见和需求，不要总是迎合";
+"mbti.type.isfp.growth.2" = "培养长期规划能力，为未来做准备";
+"mbti.type.isfp.growth.3" = "接受冲突是健康关系的一部分，学会处理分歧";
+
+/* MBTI Type Details - ESTP 企业家 */
+"mbti.type.estp.strengths.1" = "行动力强，能够快速做出决策并执行";
+"mbti.type.estp.strengths.2" = "适应能力强，在变化中如鱼得水";
+"mbti.type.estp.strengths.3" = "社交能力出色，能与各种人建立关系";
+"mbti.type.estp.strengths.4" = "观察力敏锐，能快速把握情况和机会";
+"mbti.type.estp.challenges.1" = "可能过于冲动，忽视长期后果";
+"mbti.type.estp.challenges.2" = "可能对细节和规则缺乏耐心";
+"mbti.type.estp.challenges.3" = "可能在情感上显得浅薄，难以进行深度连接";
+"mbti.type.estp.workplace" = "ESTP 在职场中是充满能量的行动者和问题解决者。他们擅长销售、创业、紧急应对等需要快速反应和人际技能的岗位。ESTP 能为团队带来活力和行动力，但需要注意考虑长期后果和细节。";
+"mbti.type.estp.relationships" = "ESTP 在人际关系中充满魅力和活力，能够让周围的人感到兴奋。他们喜欢冒险和新体验，但可能在深度情感连接方面有困难。ESTP 需要学会放慢脚步，与重要的人建立更深层的联系。";
+"mbti.type.estp.growth.1" = "培养耐心和长期思考能力";
+"mbti.type.estp.growth.2" = "学会在行动前考虑后果和他人感受";
+"mbti.type.estp.growth.3" = "投入时间建立深层的人际关系";
+
+/* MBTI Type Details - ESFP 表演者 */
+"mbti.type.esfp.strengths.1" = "热情洋溢，能够感染和激励他人";
+"mbti.type.esfp.strengths.2" = "善于社交，能与各种人建立友好关系";
+"mbti.type.esfp.strengths.3" = "活在当下，能够充分享受生活";
+"mbti.type.esfp.strengths.4" = "实用主义，善于解决眼前的问题";
+"mbti.type.esfp.challenges.1" = "可能过于追求刺激，忽视长期规划";
+"mbti.type.esfp.challenges.2" = "可能难以专注于不有趣的任务";
+"mbti.type.esfp.challenges.3" = "可能过于敏感批评，需要他人认可";
+"mbti.type.esfp.workplace" = "ESFP 在职场中是充满活力的表演者和连接者。他们擅长销售、娱乐、活动策划等需要人际魅力和创意的岗位。ESFP 能为团队带来欢乐和积极能量，但需要学会处理不那么有趣但必要的任务。";
+"mbti.type.esfp.relationships" = "ESFP 在人际关系中热情开放，是派对的灵魂人物。他们善于让他人感到快乐和被接纳。ESFP 需要学会在表面的社交之外建立深层的情感连接，也需要学会在关系中处理严肃的问题。";
+"mbti.type.esfp.growth.1" = "培养长期规划能力，为未来做准备";
+"mbti.type.esfp.growth.2" = "学会处理不那么有趣但重要的责任";
+"mbti.type.esfp.growth.3" = "在寻求外界认可的同时，也要培养内在的自我价值感";
+
+/* MBTI Careers - 职业建议 */
+"mbti.career.strategist" = "战略规划师";
+"mbti.career.analyst" = "数据分析师";
+"mbti.career.architect" = "架构师";
+"mbti.career.scientist" = "科学家";
+"mbti.career.programmer" = "程序员";
+"mbti.career.researcher" = "研究员";
+"mbti.career.ceo" = "CEO/总经理";
+"mbti.career.manager" = "项目经理";
+"mbti.career.lawyer" = "律师";
+"mbti.career.consultant" = "咨询顾问";
+"mbti.career.entrepreneur" = "创业者";
+"mbti.career.marketer" = "市场营销";
+"mbti.career.counselor" = "心理咨询师";
+"mbti.career.writer" = "作家/编辑";
+"mbti.career.psychologist" = "心理学家";
+"mbti.career.hr" = "人力资源";
+"mbti.career.designer" = "设计师";
+"mbti.career.artist" = "艺术家";
+"mbti.career.teacher" = "教师";
+"mbti.career.journalist" = "记者";
+"mbti.career.accountant" = "会计师";
+"mbti.career.auditor" = "审计师";
+"mbti.career.engineer" = "工程师";
+"mbti.career.nurse" = "护士";
+"mbti.career.admin" = "行政人员";
+"mbti.career.officer" = "公务员";
+"mbti.career.banker" = "银行家";
+"mbti.career.sales" = "销售";
+"mbti.career.technician" = "技术员";
+"mbti.career.pilot" = "飞行员";
+"mbti.career.chef" = "厨师";
+"mbti.career.athlete" = "运动员";
+"mbti.career.performer" = "表演者";
+"mbti.career.eventplanner" = "活动策划";
+
+/* MBTI Questions - E/I 维度 (1-12) */
+"mbti.q1" = "在社交场合中，你通常会：";
+"mbti.q1.a" = "主动与他人交流，认识新朋友";
+"mbti.q1.b" = "等待他人来找你交谈";
+"mbti.q2" = "周末你更喜欢：";
+"mbti.q2.a" = "参加派对或社交活动";
+"mbti.q2.b" = "在家独处或与少数亲密朋友相处";
+"mbti.q3" = "工作时，你更喜欢：";
+"mbti.q3.a" = "在团队中与他人协作";
+"mbti.q3.b" = "独立完成任务";
+"mbti.q4" = "当你感到疲惫时，你会：";
+"mbti.q4.a" = "与朋友聚会来恢复精力";
+"mbti.q4.b" = "独处一段时间来恢复精力";
+"mbti.q5" = "在会议中，你通常：";
+"mbti.q5.a" = "积极发言和参与讨论";
+"mbti.q5.b" = "先倾听他人，经过思考后再发言";
+"mbti.q6" = "你更喜欢的工作环境是：";
+"mbti.q6.a" = "开放式办公室，可以随时交流";
+"mbti.q6.b" = "安静的私人空间";
+"mbti.q7" = "遇到问题时，你倾向于：";
+"mbti.q7.a" = "与他人讨论寻求解决方案";
+"mbti.q7.b" = "自己先思考，必要时再寻求帮助";
+"mbti.q8" = "在陌生环境中，你会：";
+"mbti.q8.a" = "很快融入并结交新朋友";
+"mbti.q8.b" = "需要较长时间适应和观察";
+"mbti.q9" = "你的朋友圈通常是：";
+"mbti.q9.a" = "广泛，认识很多不同的人";
+"mbti.q9.b" = "较小，但关系更深入";
+"mbti.q10" = "接到电话时，你的第一反应是：";
+"mbti.q10.a" = "期待，喜欢与人交流";
+"mbti.q10.b" = "希望是短信或邮件代替";
+"mbti.q11" = "团队活动中，你更倾向于：";
+"mbti.q11.a" = "组织和带动气氛";
+"mbti.q11.b" = "配合他人，做好自己的部分";
+"mbti.q12" = "长时间独处后，你会：";
+"mbti.q12.a" = "渴望社交活动";
+"mbti.q12.b" = "感到舒适和充电";
+
+/* MBTI Questions - S/N 维度 (13-24) */
+"mbti.q13" = "学习新事物时，你更喜欢：";
+"mbti.q13.a" = "从具体的例子和实践开始";
+"mbti.q13.b" = "先了解整体概念和理论";
+"mbti.q14" = "做决策时，你更关注：";
+"mbti.q14.a" = "当前的事实和细节";
+"mbti.q14.b" = "未来的可能性和趋势";
+"mbti.q15" = "你更擅长记住：";
+"mbti.q15.a" = "具体的事实和细节";
+"mbti.q15.b" = "整体印象和概念";
+"mbti.q16" = "在工作中，你更喜欢：";
+"mbti.q16.a" = "遵循已验证的方法";
+"mbti.q16.b" = "尝试新的创新方法";
+"mbti.q17" = "阅读时，你更喜欢：";
+"mbti.q17.a" = "实用的操作指南";
+"mbti.q17.b" = "富有想象力的故事";
+"mbti.q18" = "你认为自己是：";
+"mbti.q18.a" = "脚踏实地的现实主义者";
+"mbti.q18.b" = "富有想象力的理想主义者";
+"mbti.q19" = "与人交流时，你更关注：";
+"mbti.q19.a" = "对方说的具体内容";
+"mbti.q19.b" = "对方话语背后的含义";
+"mbti.q20" = "描述事物时，你更倾向于：";
+"mbti.q20.a" = "用具体准确的语言";
+"mbti.q20.b" = "用比喻和抽象的表达";
+"mbti.q21" = "面对新项目，你会先想：";
+"mbti.q21.a" = "具体要做什么步骤";
+"mbti.q21.b" = "这个项目的意义和可能性";
+"mbti.q22" = "你更相信：";
+"mbti.q22.a" = "眼见为实的经验";
+"mbti.q22.b" = "直觉和预感";
+"mbti.q23" = "解决问题时，你倾向于：";
+"mbti.q23.a" = "使用已知的成熟方案";
+"mbti.q23.b" = "寻找创新的解决途径";
+"mbti.q24" = "你更喜欢的工作内容是：";
+"mbti.q24.a" = "处理具体明确的任务";
+"mbti.q24.b" = "探索未知领域和可能性";
+
+/* MBTI Questions - T/F 维度 (25-36) */
+"mbti.q25" = "做决定时，你更重视：";
+"mbti.q25.a" = "逻辑分析和客观事实";
+"mbti.q25.b" = "个人价值观和他人感受";
+"mbti.q26" = "当朋友遇到困难时，你会：";
+"mbti.q26.a" = "帮助分析问题，提供解决方案";
+"mbti.q26.b" = "倾听并给予情感支持";
+"mbti.q27" = "在团队中，你更看重：";
+"mbti.q27.a" = "完成任务的效率和质量";
+"mbti.q27.b" = "团队成员的和谐关系";
+"mbti.q28" = "面对批评时，你会：";
+"mbti.q28.a" = "客观分析批评是否合理";
+"mbti.q28.b" = "首先考虑批评者的态度和动机";
+"mbti.q29" = "你更倾向于被别人认为：";
+"mbti.q29.a" = "公正和理性的";
+"mbti.q29.b" = "体贴和有同情心的";
+"mbti.q30" = "在争论中，你更看重：";
+"mbti.q30.a" = "找出正确的答案";
+"mbti.q30.b" = "维护双方的关系";
+"mbti.q31" = "评价他人时，你更关注：";
+"mbti.q31.a" = "他们的能力和成就";
+"mbti.q31.b" = "他们的人品和为人";
+"mbti.q32" = "做出艰难决定时，你更依赖：";
+"mbti.q32.a" = "理性分析利弊";
+"mbti.q32.b" = "内心的感受和价值观";
+"mbti.q33" = "当别人犯错时，你会：";
+"mbti.q33.a" = "直接指出问题所在";
+"mbti.q33.b" = "委婉提醒，顾及对方感受";
+"mbti.q34" = "你认为一个好的决策应该：";
+"mbti.q34.a" = "基于客观数据和逻辑";
+"mbti.q34.b" = "考虑到所有人的感受";
+"mbti.q35" = "面对冲突时，你更倾向于：";
+"mbti.q35.a" = "就事论事，解决问题";
+"mbti.q35.b" = "先安抚情绪，再处理事情";
+"mbti.q36" = "你觉得更重要的是：";
+"mbti.q36.a" = "追求真理和正确";
+"mbti.q36.b" = "维护和谐和关系";
+
+/* MBTI Questions - J/P 维度 (37-48) */
+"mbti.q37" = "对于计划，你：";
+"mbti.q37.a" = "喜欢提前制定详细计划";
+"mbti.q37.b" = "喜欢保持灵活，随机应变";
+"mbti.q38" = "你的工作桌面通常：";
+"mbti.q38.a" = "整洁有序，物品归位";
+"mbti.q38.b" = "看似杂乱，但自己知道东西在哪";
+"mbti.q39" = "截止日期对你来说：";
+"mbti.q39.a" = "是必须遵守的约束";
+"mbti.q39.b" = "是可以灵活调整的参考";
+"mbti.q40" = "开始一个项目时，你倾向于：";
+"mbti.q40.a" = "先制定完整的计划再行动";
+"mbti.q40.b" = "边做边调整计划";
+"mbti.q41" = "你更喜欢：";
+"mbti.q41.a" = "事情按计划进行";
+"mbti.q41.b" = "保持开放，迎接意外";
+"mbti.q42" = "旅行时，你更倾向于：";
+"mbti.q42.a" = "提前规划好行程";
+"mbti.q42.b" = "随心所欲地探索";
+"mbti.q43" = "你认为规则：";
+"mbti.q43.a" = "应该被遵守和尊重";
+"mbti.q43.b" = "可以根据情况灵活变通";
+"mbti.q44" = "完成任务时，你倾向于：";
+"mbti.q44.a" = "尽早完成，不拖延";
+"mbti.q44.b" = "在截止日期前完成即可";
+"mbti.q45" = "面对多个任务时，你会：";
+"mbti.q45.a" = "列出清单，按优先级处理";
+"mbti.q45.b" = "根据心情和状态灵活处理";
+"mbti.q46" = "对于变化，你通常：";
+"mbti.q46.a" = "感到不安，喜欢稳定";
+"mbti.q46.b" = "感到兴奋，喜欢新鲜感";
+"mbti.q47" = "在日程安排上，你：";
+"mbti.q47.a" = "喜欢固定的时间表";
+"mbti.q47.b" = "喜欢保持弹性空间";
+"mbti.q48" = "做决定时，你：";
+"mbti.q48.a" = "喜欢尽快做出决定";
+"mbti.q48.b" = "喜欢保留选项，再观望";

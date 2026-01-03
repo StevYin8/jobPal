@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import MobileCoreServices
 import QuickLook
 import WebKit
+import PDFKit
 
 
 
@@ -10,7 +11,6 @@ struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
     
     @State private var isAddingResume = false
-    @State private var showingActionSheet = false
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -59,10 +59,28 @@ struct ResumeManagementView: View {
                     // 简历列表
                     VStack(spacing: 0) {
                         ForEach(dataManager.resumes) { resume in
-                            ResumeRow(resume: resume) {
-                                selectedResume = resume
-                                showingActionSheet = true
-                            }
+                            ResumeRow(
+                                resume: resume,
+                                onPreview: {
+                                    selectedResume = resume
+                                    if let fileURL = resume.fileURL {
+                                        previewURL = fileURL
+                                        showPreview = true
+                                    } else {
+                                        showNoFileAlert = true
+                                    }
+                                },
+                                onEdit: {
+                                    selectedResume = resume
+                                    isAddingResume = true
+                                },
+                                onSetDefault: {
+                                    dataManager.setDefaultResume(id: resume.id)
+                                },
+                                onDelete: {
+                                    dataManager.deleteResume(withId: resume.id)
+                                }
+                            )
                             
                             if dataManager.resumes.last?.id != resume.id {
                                 Divider()
@@ -174,51 +192,6 @@ struct ResumeManagementView: View {
                         }
                     )
                 }
-            }
-            .confirmationDialog(
-                selectedResume?.name ?? "",
-                isPresented: $showingActionSheet,
-                titleVisibility: .visible
-            ) {
-                Button("resume.management.preview".localized) {
-                    // 处理预览操作
-                    if let resume = selectedResume, let fileURL = resume.fileURL {
-                        // 先检查文件是否存在
-                        if FileManager.default.fileExists(atPath: fileURL.path) {
-                            previewURL = fileURL
-                            showPreview = true
-                        } else {
-                            // 文件不存在，也打开预览页面显示错误信息和操作选项
-                            previewURL = fileURL
-                            showPreview = true
-                        }
-                    } else {
-                        // 显示提示，需要先上传文件
-                        showNoFileAlert = true
-                    }
-                }
-                
-                Button("resume.management.edit".localized) {
-                    // 处理编辑操作
-                    if let _ = selectedResume {
-                        isAddingResume = true
-                    }
-                }
-                
-                Button("resume.management.set.default".localized) {
-                    // 处理设为默认操作
-                    if let selected = selectedResume {
-                        dataManager.setDefaultResume(id: selected.id)
-                    }
-                }
-                
-                Button("resume.management.delete".localized, role: .destructive) {
-                    if let selected = selectedResume {
-                        dataManager.deleteResume(withId: selected.id)
-                    }
-                }
-                
-                Button(LocalizedStrings.commonCancel.localized, role: .cancel) { }
             }
             .alert(isPresented: $showNoFileAlert) {
                 Alert(
@@ -430,26 +403,43 @@ struct QuickLookPreview: UIViewControllerRepresentable {
 
 struct ResumeRow: View {
     var resume: Resume
-    var onTap: () -> Void
+    var onPreview: () -> Void
+    var onEdit: () -> Void
+    var onSetDefault: () -> Void
+    var onDelete: () -> Void
+    
+    @State private var thumbnailImage: UIImage? = nil
     
     var body: some View {
-        Button(action: onTap) {
+        HStack(spacing: 16) {
+            // 可点击区域：缩略图 + 文件信息
             HStack(spacing: 16) {
-                // 文件图标
+                // 文件缩略图
                 ZStack {
                     RoundedRectangle(cornerRadius: 8)
                         .fill(Color(hex: "E9F0FC"))
                         .frame(width: 52, height: 68)
                     
-                    VStack(spacing: 3) {
-                        Text(resume.fileType)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(Color(hex: "4A86E8"))
-                        
-                        Text(resume.fileSize)
-                            .font(.system(size: 10))
-                            .foregroundColor(Color(hex: "4A86E8"))
+                    if let thumbnail = thumbnailImage {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                            .frame(width: 52, height: 68)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    } else {
+                        VStack(spacing: 3) {
+                            Image(systemName: "doc.fill")
+                                .font(.system(size: 20))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                            
+                            Text(resume.fileType)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(Color(hex: "4A86E8"))
+                        }
                     }
+                }
+                .onAppear {
+                    loadThumbnail()
                 }
                 
                 // 文件信息
@@ -474,18 +464,43 @@ struct ResumeRow: View {
                         .font(.system(size: 13))
                         .foregroundColor(Color.secondaryText)
                 }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onPreview()
+            }
+            
+            Spacer()
+            
+            Menu {
+                Button(action: onPreview) {
+                    Label("resume.management.preview".localized, systemImage: "eye")
+                }
                 
-                Spacer()
+                Button(action: onEdit) {
+                    Label("resume.management.edit".localized, systemImage: "pencil")
+                }
                 
+                Button(action: onSetDefault) {
+                    Label("resume.management.set.default".localized, systemImage: "checkmark.circle")
+                }
+                
+                Divider()
+                
+                Button(role: .destructive, action: onDelete) {
+                    Label("resume.management.delete".localized, systemImage: "trash")
+                }
+            } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18))
                     .foregroundColor(Color(hex: "8E8E93"))
                     .rotationEffect(.degrees(90))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 16)
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
     }
     
     func formatDate(_ date: Date) -> String {
@@ -496,6 +511,38 @@ struct ResumeRow: View {
             formatter.dateFormat = "MMM dd, yyyy"
         }
         return formatter.string(from: date)
+    }
+    
+    private func loadThumbnail() {
+        guard let fileURL = resume.fileURL else { return }
+        
+        DispatchQueue.global(qos: .userInitiated).async {
+            var thumbnail: UIImage? = nil
+            
+            if fileURL.pathExtension.lowercased() == "pdf" {
+                // PDF 缩略图
+                if let pdfDocument = PDFDocument(url: fileURL),
+                   let pdfPage = pdfDocument.page(at: 0) {
+                    let pageRect = pdfPage.bounds(for: .mediaBox)
+                    let scale: CGFloat = 52.0 / pageRect.width
+                    let scaledSize = CGSize(width: 52, height: pageRect.height * scale)
+                    
+                    let renderer = UIGraphicsImageRenderer(size: scaledSize)
+                    thumbnail = renderer.image { context in
+                        UIColor.white.setFill()
+                        context.fill(CGRect(origin: .zero, size: scaledSize))
+                        
+                        context.cgContext.translateBy(x: 0, y: scaledSize.height)
+                        context.cgContext.scaleBy(x: scale, y: -scale)
+                        pdfPage.draw(with: .mediaBox, to: context.cgContext)
+                    }
+                }
+            }
+            
+            DispatchQueue.main.async {
+                self.thumbnailImage = thumbnail
+            }
+        }
     }
 }
 
@@ -689,28 +736,6 @@ struct DocumentPicker: UIViewControllerRepresentable {
             let fileExtension = url.pathExtension.uppercased()
             parent.selectedFileType = fileExtension
             
-            // 获取文件大小
-            do {
-                let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-                if let fileSize = attributes[.size] as? Int64 {
-                    // 格式化文件大小
-                    if fileSize < 1024 {
-                        parent.selectedFileSize = "\(fileSize) B"
-                    } else if fileSize < 1024 * 1024 {
-                        let sizeInKB = Double(fileSize) / 1024.0
-                        parent.selectedFileSize = String(format: "%.1f KB", sizeInKB)
-                    } else {
-                        let sizeInMB = Double(fileSize) / (1024.0 * 1024.0)
-                        parent.selectedFileSize = String(format: "%.1f MB", sizeInMB)
-                    }
-                } else {
-                    parent.selectedFileSize = "1.0 MB"
-                }
-            } catch {
-                print("Error getting file size: \(error)")
-                parent.selectedFileSize = "1.0 MB"
-            }
-            
             // 复制文件到应用沙盒中
             do {
                 let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -737,6 +762,10 @@ struct DocumentPicker: UIViewControllerRepresentable {
                 // 将文件内容写入应用沙盒
                 try fileData.write(to: destinationURL)
                 
+                // 从复制后的文件获取准确的文件大小
+                let fileSize = Int64(fileData.count)
+                parent.selectedFileSize = formatFileSize(fileSize)
+                
                 // 更新选择的URL为复制后的目标URL
                 parent.selectedFileURL = destinationURL
                 parent.savedFileURL = destinationURL
@@ -748,10 +777,23 @@ struct DocumentPicker: UIViewControllerRepresentable {
                 print("Error copying file to app directory: \(error)")
                 // 如果复制失败，至少保存原始URL
                 parent.savedFileURL = url
+                parent.selectedFileSize = "未知"
                 
                 // 获取文件名（不含后缀）作为简历名称
                 let fileName = url.deletingPathExtension().lastPathComponent
                 NotificationCenter.default.post(name: NSNotification.Name("ResumeFileSelected"), object: nil, userInfo: ["fileName": fileName])
+            }
+        }
+        
+        private func formatFileSize(_ size: Int64) -> String {
+            if size < 1024 {
+                return "\(size) B"
+            } else if size < 1024 * 1024 {
+                let sizeInKB = Double(size) / 1024.0
+                return String(format: "%.1f KB", sizeInKB)
+            } else {
+                let sizeInMB = Double(size) / (1024.0 * 1024.0)
+                return String(format: "%.1f MB", sizeInMB)
             }
         }
     }

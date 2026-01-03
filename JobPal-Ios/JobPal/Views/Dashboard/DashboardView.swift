@@ -60,11 +60,21 @@ struct DashboardView: View {
                 .ignoresSafeArea(.all, edges: .bottom)
             
             VStack(spacing: 0) {
+                // 示例数据横幅
+                if dataManager.hasSampleData() {
+                    SampleDataBanner(onClear: {
+                        withAnimation {
+                            dataManager.clearSampleData()
+                        }
+                    })
+                    .padding(.top, 8)
+                }
+                
                 // 搜索栏
                 SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .padding(.top, 8)
+                    .padding(.top, dataManager.hasSampleData() ? 0 : 8)
                 
                 // 过滤标签
                 ScrollView(.horizontal, showsIndicators: false) {

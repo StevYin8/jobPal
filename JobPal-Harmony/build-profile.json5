@@ -1,0 +1,83 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.p12",
+          "storePassword": "0000001BD0B7B98D43C1372F48285DD260E364830398A74E96619F8EE3E6BB404D2CA966D980440A829986",
+          "keyAlias": "jobpalDebugKey",
+          "keyPassword": "0000001BFDE7049826AAE8C5EB5E31AC2F3588B43BCED5A45F1A6F1689E5FE5CA1C371EAE0D3876BB8516F",
+          "signAlg": "SHA256withECDSA",
+          "profile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debugDebug.p7b",
+          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.cer"
+        }
+      },
+      {
+        "name": "release",
+        "type": "HarmonyOS",
+        "material": {
+          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.p12",
+          "storePassword": "0000001C4A83D9A7BD7066F4DEB9D3A79E078AE1089A5B7087AF6F78B311E97E7D5BC71FA111C09A22337D6D",
+          "keyAlias": "jobpalReleaseKey",
+          "keyPassword": "0000001C1A86C53540A3B7267ADB5C1333A540B91C8004522DA3FB301652686D3FC4E5F1E81F70014FDA98DD",
+          "signAlg": "SHA256withECDSA",
+          "profile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_newRelease.p7b",
+          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.cer"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        },
+        "targetSdkVersion": "6.0.1(21)"
+      },
+      {
+        "name": "release",
+        "signingConfig": "release",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        },
+        "targetSdkVersion": "6.0.1(21)"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default",
+            "release"
+          ]
+        }
+      ]
+    }
+  ]
+}
