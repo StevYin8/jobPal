@@ -12,6 +12,10 @@ struct EducationPageEntry {
   @State editingEducation: Education = new Education();
   @State isEditing: boolean = false;
   @State isSaving: boolean = false;
+  @State showStartDatePicker: boolean = false;
+  @State showEndDatePicker: boolean = false;
+  @State tempYear: number = new Date().getFullYear();
+  @State tempMonth: number = new Date().getMonth() + 1;
 
   private profile: CareerProfile = new CareerProfile();
 
@@ -62,11 +66,68 @@ struct EducationPageEntry {
     if (education) {
       this.editingEducation = education;
       this.isEditing = true;
+      // 解析已有日期
+      if (education.startDate) {
+        const parts = education.startDate.split('-');
+        if (parts.length >= 2) {
+          this.tempYear = parseInt(parts[0]);
+          this.tempMonth = parseInt(parts[1]);
+        }
+      }
     } else {
       this.editingEducation = new Education();
       this.isEditing = false;
+      this.tempYear = new Date().getFullYear();
+      this.tempMonth = new Date().getMonth() + 1;
     }
     this.showAddSheet = true;
+  }
+
+  openStartDatePicker(): void {
+    if (this.editingEducation.startDate) {
+      const parts = this.editingEducation.startDate.split('-');
+      if (parts.length >= 2) {
+        this.tempYear = parseInt(parts[0]);
+        this.tempMonth = parseInt(parts[1]);
+      }
+    } else {
+      this.tempYear = new Date().getFullYear();
+      this.tempMonth = new Date().getMonth() + 1;
+    }
+    this.showStartDatePicker = true;
+  }
+
+  openEndDatePicker(): void {
+    if (this.editingEducation.endDate) {
+      const parts = this.editingEducation.endDate.split('-');
+      if (parts.length >= 2) {
+        this.tempYear = parseInt(parts[0]);
+        this.tempMonth = parseInt(parts[1]);
+      }
+    } else {
+      this.tempYear = new Date().getFullYear();
+      this.tempMonth = new Date().getMonth() + 1;
+    }
+    this.showEndDatePicker = true;
+  }
+
+  confirmStartDate(): void {
+    this.editingEducation.startDate = `${this.tempYear}-${this.tempMonth.toString().padStart(2, '0')}`;
+    this.showStartDatePicker = false;
+  }
+
+  confirmEndDate(): void {
+    this.editingEducation.endDate = `${this.tempYear}-${this.tempMonth.toString().padStart(2, '0')}`;
+    this.showEndDatePicker = false;
+  }
+
+  formatDateDisplay(dateStr: string): string {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-');
+    if (parts.length >= 2) {
+      return `${parts[0]}年${parseInt(parts[1])}月`;
+    }
+    return dateStr;
   }
 
   build() {
@@ -140,6 +201,18 @@ struct EducationPageEntry {
         if (this.showAddSheet) {
           this.AddSheetOverlay()
           this.AddSheetContent()
+        }
+
+        // 开始时间选择器
+        if (this.showStartDatePicker) {
+          this.DatePickerOverlay(() => { this.showStartDatePicker = false; })
+          this.DatePickerContent('选择开始时间', () => { this.confirmStartDate(); })
+        }
+
+        // 结束时间选择器
+        if (this.showEndDatePicker) {
+          this.DatePickerOverlay(() => { this.showEndDatePicker = false; })
+          this.DatePickerContent('选择结束时间', () => { this.confirmEndDate(); })
         }
       }
     }
@@ -294,15 +367,25 @@ struct EducationPageEntry {
                 .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ bottom: 8 })
 
-              TextInput({ text: this.editingEducation.startDate, placeholder: 'YYYY-MM' })
-                .width('100%')
-                .height(44)
-                .fontSize(15)
-                .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-                .borderRadius(10)
-                .onChange((value: string) => {
-                  this.editingEducation.startDate = value;
-                })
+              Row() {
+                Text(this.editingEducation.startDate ? this.formatDateDisplay(this.editingEducation.startDate) : '请选择')
+                  .fontSize(15)
+                  .fontColor(this.editingEducation.startDate ? AppColors.TEXT_PRIMARY : AppColors.TEXT_TERTIARY)
+                  .layoutWeight(1)
+
+                Image($r('sys.symbol.calendar'))
+                  .width(18)
+                  .height(18)
+                  .fillColor(AppColors.TEXT_TERTIARY)
+              }
+              .width('100%')
+              .height(44)
+              .padding({ left: 12, right: 12 })
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(10)
+              .onClick(() => {
+                this.openStartDatePicker();
+              })
             }
             .layoutWeight(1)
 
@@ -314,19 +397,29 @@ struct EducationPageEntry {
                 .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ bottom: 8 })
 
-              TextInput({
-                text: this.editingEducation.isCurrent ? '' : this.editingEducation.endDate,
-                placeholder: this.editingEducation.isCurrent ? '至今' : 'YYYY-MM'
+              Row() {
+                Text(this.editingEducation.isCurrent ? '至今' :
+                  (this.editingEducation.endDate ? this.formatDateDisplay(this.editingEducation.endDate) : '请选择'))
+                  .fontSize(15)
+                  .fontColor(this.editingEducation.isCurrent || this.editingEducation.endDate ? AppColors.TEXT_PRIMARY : AppColors.TEXT_TERTIARY)
+                  .layoutWeight(1)
+
+                Image($r('sys.symbol.calendar'))
+                  .width(18)
+                  .height(18)
+                  .fillColor(AppColors.TEXT_TERTIARY)
+              }
+              .width('100%')
+              .height(44)
+              .padding({ left: 12, right: 12 })
+              .backgroundColor(this.editingEducation.isCurrent ? '#F5F5F5' : AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(10)
+              .enabled(!this.editingEducation.isCurrent)
+              .onClick(() => {
+                if (!this.editingEducation.isCurrent) {
+                  this.openEndDatePicker();
+                }
               })
-                .width('100%')
-                .height(44)
-                .fontSize(15)
-                .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-                .borderRadius(10)
-                .enabled(!this.editingEducation.isCurrent)
-                .onChange((value: string) => {
-                  this.editingEducation.endDate = value;
-                })
             }
             .layoutWeight(1)
           }
@@ -398,5 +491,136 @@ struct EducationPageEntry {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .margin({ bottom: 16 })
+  }
+
+  @Builder
+  DatePickerOverlay(onClose: () => void) {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor('rgba(0, 0, 0, 0.5)')
+      .onClick(() => {
+        onClose();
+      })
+  }
+
+  @Builder
+  DatePickerContent(title: string, onConfirm: () => void) {
+    Column() {
+      // 标题栏
+      Row() {
+        Text('取消')
+          .fontSize(16)
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .onClick(() => {
+            this.showStartDatePicker = false;
+            this.showEndDatePicker = false;
+          })
+
+        Text(title)
+          .fontSize(17)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+
+        Text('确定')
+          .fontSize(16)
+          .fontColor(AppColors.PRIMARY)
+          .fontWeight(FontWeight.Medium)
+          .onClick(() => {
+            onConfirm();
+          })
+      }
+      .width('100%')
+      .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+      .borderWidth({ bottom: 0.5 })
+      .borderColor('#E0E0E0')
+
+      // 年月选择器
+      Row() {
+        // 年份选择
+        Column() {
+          Text('年')
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ bottom: 8 })
+
+          List() {
+            ForEach(this.getYearList(), (year: number) => {
+              ListItem() {
+                Text(`${year}`)
+                  .fontSize(this.tempYear === year ? 18 : 16)
+                  .fontColor(this.tempYear === year ? AppColors.PRIMARY : AppColors.TEXT_PRIMARY)
+                  .fontWeight(this.tempYear === year ? FontWeight.Medium : FontWeight.Normal)
+                  .width('100%')
+                  .height(44)
+                  .textAlign(TextAlign.Center)
+                  .backgroundColor(this.tempYear === year ? '#F0F7FF' : Color.Transparent)
+                  .borderRadius(8)
+                  .onClick(() => {
+                    this.tempYear = year;
+                  })
+              }
+            })
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+        }
+        .layoutWeight(1)
+        .height('100%')
+
+        // 月份选择
+        Column() {
+          Text('月')
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ bottom: 8 })
+
+          List() {
+            ForEach([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], (month: number) => {
+              ListItem() {
+                Text(`${month}月`)
+                  .fontSize(this.tempMonth === month ? 18 : 16)
+                  .fontColor(this.tempMonth === month ? AppColors.PRIMARY : AppColors.TEXT_PRIMARY)
+                  .fontWeight(this.tempMonth === month ? FontWeight.Medium : FontWeight.Normal)
+                  .width('100%')
+                  .height(44)
+                  .textAlign(TextAlign.Center)
+                  .backgroundColor(this.tempMonth === month ? '#F0F7FF' : Color.Transparent)
+                  .borderRadius(8)
+                  .onClick(() => {
+                    this.tempMonth = month;
+                  })
+              }
+            })
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+        }
+        .layoutWeight(1)
+        .height('100%')
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .padding({ left: 20, right: 20, top: 16 })
+    }
+    .width('100%')
+    .height('45%')
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius({ topLeft: 20, topRight: 20 })
+    .shadow({ radius: 20, color: 'rgba(0, 0, 0, 0.1)', offsetY: -2 })
+    .position({ x: 0, y: '55%' })
+  }
+
+  getYearList(): number[] {
+    const currentYear = new Date().getFullYear();
+    const years: number[] = [];
+    for (let i = currentYear + 5; i >= 1970; i--) {
+      years.push(i);
+    }
+    return years;
   }
 }

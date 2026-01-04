@@ -1,5 +1,6 @@
 """
 Career Profile schemas for comprehensive user career information.
+Note: Job preferences/intentions are now managed separately via JobIntention model.
 """
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -50,8 +51,10 @@ class Project(BaseModel):
     link: Optional[str] = Field(None, description="项目链接")
 
 
+# JobPreference 已移至独立的 job_intention 模块
+# 保留此类仅用于向后兼容，新代码请使用 JobIntention
 class JobPreference(BaseModel):
-    """求职意向（扩展现有的JobIntentionDetail）"""
+    """求职意向（已废弃，请使用独立的 JobIntention 模块）"""
     job_type: Optional[str] = Field(None, description="求职类型: full_time, part_time, internship, freelance")
     work_cities: Optional[list[str]] = Field(None, description="工作城市列表")
     position: Optional[str] = Field(None, description="期望职位")
@@ -64,8 +67,8 @@ class JobPreference(BaseModel):
 
 
 class CareerProfile(BaseModel):
-    """完整的职业档案"""
-    # 基本信息（扩展User表已有字段）
+    """完整的职业档案（不含求职意向，求职意向已独立管理）"""
+    # 基本信息
     headline: Optional[str] = Field(None, max_length=128, description="职业头衔/一句话介绍")
     bio: Optional[str] = Field(None, max_length=1000, description="个人简介")
     location: Optional[str] = Field(None, description="所在城市")
@@ -83,8 +86,9 @@ class CareerProfile(BaseModel):
     # 项目经历
     projects: Optional[list[Project]] = Field(default=[], description="项目经历")
     
-    # 求职意向
-    job_preference: Optional[JobPreference] = Field(None, description="求职意向")
+    # 求职意向 - 已废弃，保留仅为向后兼容
+    # 新代码请使用独立的 /job-intention API
+    job_preference: Optional[JobPreference] = Field(None, description="[已废弃] 求职意向，请使用独立的 JobIntention API")
     
     # 其他
     languages: Optional[list[str]] = Field(None, description="语言能力")

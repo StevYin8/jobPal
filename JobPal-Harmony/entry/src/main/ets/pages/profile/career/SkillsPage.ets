@@ -2,6 +2,7 @@ import { router } from '@kit.ArkUI';
 import { AppColors } from '../../../constants/Colors';
 import { dataManager } from '../../../services/DataManager';
 import { CareerProfile, Skill, PRESET_SKILLS } from '../../../models/CareerProfile';
+import { getSkillsByPosition } from '../../../models/JobCategories';
 
 @Entry
 @Component
@@ -12,6 +13,8 @@ struct SkillsPageEntry {
   @State isSaving: boolean = false;
   @State showLevelSheet: boolean = false;
   @State editingSkillIndex: number = -1;
+  @State recommendedSkills: string[] = [];
+  @State currentPosition: string = '';
 
   private profile: CareerProfile = new CareerProfile();
 
@@ -26,6 +29,15 @@ struct SkillsPageEntry {
     if (saved) {
       this.profile = saved;
       this.skills = saved.skills.slice();
+      this.currentPosition = saved.headline;
+      // 根据职位获取推荐技能
+      if (saved.headline && saved.headline.length > 0) {
+        this.recommendedSkills = getSkillsByPosition(saved.headline);
+      } else {
+        this.recommendedSkills = PRESET_SKILLS;
+      }
+    } else {
+      this.recommendedSkills = PRESET_SKILLS;
     }
   }
 
@@ -81,11 +93,6 @@ struct SkillsPageEntry {
                         Text(skill.name)
                           .fontSize(14)
                           .fontColor('#FFFFFF')
-
-                        Text(this.getLevelText(skill.level))
-                          .fontSize(11)
-                          .fontColor('rgba(255,255,255,0.8)')
-                          .margin({ left: 4 })
                           .onClick(() => {
                             this.editingSkillIndex = index;
                             this.showLevelSheet = true;
@@ -103,7 +110,7 @@ struct SkillsPageEntry {
                       .backgroundColor(AppColors.PRIMARY)
                       .borderRadius(18)
                       .padding({ left: 14, right: 10, top: 7, bottom: 7 })
-                      .margin({ right: 8, bottom: 8 })
+                      .margin({ right: 4, bottom: 8 })
                     })
                   }
                 }
@@ -160,14 +167,30 @@ struct SkillsPageEntry {
 
               // 推荐技能
               Column() {
-                Text('推荐技能')
-                  .fontSize(14)
-                  .fontColor(AppColors.TEXT_SECONDARY)
-                  .margin({ bottom: 12 })
-                  .width('100%')
+                Row() {
+                  Text('推荐技能')
+                    .fontSize(14)
+                    .fontColor(AppColors.TEXT_SECONDARY)
+
+                  if (this.currentPosition.length > 0) {
+                    Text(`（${this.currentPosition}）`)
+                      .fontSize(12)
+                      .fontColor(AppColors.TEXT_TERTIARY)
+                      .margin({ left: 4 })
+                  }
+                }
+                .width('100%')
+                .margin({ bottom: 12 })
+
+                if (this.currentPosition.length === 0) {
+                  Text('请先在基本信息中选择职业头衔，获取更精准的技能推荐')
+                    .fontSize(12)
+                    .fontColor(AppColors.TEXT_TERTIARY)
+                    .margin({ bottom: 12 })
+                }
 
                 Flex({ wrap: FlexWrap.Wrap }) {
-                  ForEach(PRESET_SKILLS, (skillName: string) => {
+                  ForEach(this.recommendedSkills, (skillName: string) => {
                     Text(skillName)
                       .fontSize(14)
                       .fontColor(this.skills.some(s => s.name === skillName) ? '#FFFFFF' : AppColors.TEXT_PRIMARY)
