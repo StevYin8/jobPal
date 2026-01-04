@@ -21,7 +21,7 @@ router = APIRouter(prefix="/career-profile", tags=["Career Profile"])
 
 
 def calculate_completeness(profile: CareerProfile) -> int:
-    """计算档案完整度"""
+    """计算档案完整度（不含求职意向，求职意向已独立管理）"""
     score = 0
     total = 100
     
@@ -39,29 +39,17 @@ def calculate_completeness(profile: CareerProfile) -> int:
     if profile.skills and len(profile.skills) > 0:
         score += min(20, len(profile.skills) * 4)
     
-    # 教育经历 15分
+    # 教育经历 20分
     if profile.educations and len(profile.educations) > 0:
-        score += 15
+        score += 20
     
-    # 工作经历 25分
+    # 工作经历 30分
     if profile.experiences and len(profile.experiences) > 0:
-        score += min(25, len(profile.experiences) * 12)
+        score += min(30, len(profile.experiences) * 15)
     
     # 项目经历 10分
     if profile.projects and len(profile.projects) > 0:
         score += min(10, len(profile.projects) * 5)
-    
-    # 求职意向 10分
-    if profile.job_preference:
-        pref = profile.job_preference
-        if pref.position:
-            score += 3
-        if pref.work_cities and len(pref.work_cities) > 0:
-            score += 3
-        if pref.salary_min or pref.salary_max:
-            score += 2
-        if pref.job_type:
-            score += 2
     
     return min(score, total)
 

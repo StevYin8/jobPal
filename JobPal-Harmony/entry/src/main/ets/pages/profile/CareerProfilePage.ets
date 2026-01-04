@@ -1,7 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
-import { CareerProfile, Skill, Education, Experience, Project, JobPreference } from '../../models/CareerProfile';
+import { CareerProfile, Skill, Education, Experience, Project } from '../../models/CareerProfile';
 
 @Entry
 @Component
@@ -14,6 +14,11 @@ struct CareerProfilePageEntry {
   onThemeChange(): void {}
 
   aboutToAppear(): void {
+    this.loadProfile();
+  }
+
+  onPageShow(): void {
+    // 每次页面显示时重新加载数据，确保完整度更新
     this.loadProfile();
   }
 
@@ -50,34 +55,19 @@ struct CareerProfilePageEntry {
             this.CompletenessCard()
 
             // 基本信息
-            this.SectionCard('基本信息', '📝', () => {
-              router.pushUrl({ url: 'pages/profile/career/BasicInfoPage' });
-            })
+            this.BasicInfoSection()
 
             // 技能
-            this.SectionCard('专业技能', '💡', () => {
-              router.pushUrl({ url: 'pages/profile/career/SkillsPage' });
-            }, this.profile.skills.length > 0 ? `${this.profile.skills.length}项技能` : undefined)
+            this.SkillsSection()
 
             // 教育经历
-            this.SectionCard('教育经历', '🎓', () => {
-              router.pushUrl({ url: 'pages/profile/career/EducationPage' });
-            }, this.profile.educations.length > 0 ? `${this.profile.educations.length}段经历` : undefined)
+            this.EducationSection()
 
             // 工作经历
-            this.SectionCard('工作经历', '💼', () => {
-              router.pushUrl({ url: 'pages/profile/career/ExperiencePage' });
-            }, this.profile.experiences.length > 0 ? `${this.profile.experiences.length}段经历` : undefined)
+            this.ExperienceSection()
 
             // 项目经历
-            this.SectionCard('项目经历', '🚀', () => {
-              router.pushUrl({ url: 'pages/profile/career/ProjectPage' });
-            }, this.profile.projects.length > 0 ? `${this.profile.projects.length}个项目` : undefined)
-
-            // 求职意向
-            this.SectionCard('求职意向', '🎯', () => {
-              router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
-            }, this.profile.jobPreference.position || undefined)
+            this.ProjectSection()
 
             // 底部间距
             Column().height(40)
@@ -209,5 +199,408 @@ struct CareerProfilePageEntry {
     .borderRadius(12)
     .margin({ bottom: 12 })
     .onClick(onClick)
+  }
+
+  // 基本信息板块
+  @Builder
+  BasicInfoSection() {
+    Column() {
+      Row() {
+        Text('📝')
+          .fontSize(24)
+          .margin({ right: 12 })
+
+        Text('基本信息')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(16)
+          .height(16)
+          .fillColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+      .onClick(() => {
+        router.pushUrl({ url: 'pages/profile/career/BasicInfoPage' });
+      })
+
+      // 内容预览
+      if (this.profile.headline || this.profile.location || this.profile.yearsOfExperience > 0) {
+        Column() {
+          if (this.profile.headline) {
+            Row() {
+              Text('职业头衔')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_TERTIARY)
+                .width(70)
+              Text(this.profile.headline)
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_PRIMARY)
+                .layoutWeight(1)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .width('100%')
+            .margin({ top: 12 })
+          }
+
+          if (this.profile.location) {
+            Row() {
+              Text('所在城市')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_TERTIARY)
+                .width(70)
+              Text(this.profile.location)
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_PRIMARY)
+            }
+            .width('100%')
+            .margin({ top: 8 })
+          }
+
+          if (this.profile.yearsOfExperience > 0) {
+            Row() {
+              Text('工作年限')
+                .fontSize(13)
+                .fontColor(AppColors.TEXT_TERTIARY)
+                .width(70)
+              Text(this.profile.yearsOfExperience >= 20 ? '20年+' : `${this.profile.yearsOfExperience}年`)
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_PRIMARY)
+            }
+            .width('100%')
+            .margin({ top: 8 })
+          }
+        }
+        .width('100%')
+        .padding({ top: 4 })
+      } else {
+        Text('点击填写基本信息')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_TERTIARY)
+          .margin({ top: 12 })
+      }
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+  }
+
+  // 技能板块
+  @Builder
+  SkillsSection() {
+    Column() {
+      Row() {
+        Text('💡')
+          .fontSize(24)
+          .margin({ right: 12 })
+
+        Text('专业技能')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+
+        if (this.profile.skills.length > 0) {
+          Text(`${this.profile.skills.length}项`)
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ right: 8 })
+        }
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(16)
+          .height(16)
+          .fillColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+      .onClick(() => {
+        router.pushUrl({ url: 'pages/profile/career/SkillsPage' });
+      })
+
+      // 技能标签预览
+      if (this.profile.skills.length > 0) {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.profile.skills.slice(0, 6), (skill: Skill) => {
+            Text(skill.name)
+              .fontSize(12)
+              .fontColor(AppColors.PRIMARY)
+              .backgroundColor('#E8F4FD')
+              .borderRadius(12)
+              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+              .margin({ right: 6, top: 8 })
+          })
+          if (this.profile.skills.length > 6) {
+            Text(`+${this.profile.skills.length - 6}`)
+              .fontSize(12)
+              .fontColor(AppColors.TEXT_TERTIARY)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(12)
+              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+              .margin({ top: 8 })
+          }
+        }
+        .width('100%')
+      } else {
+        Text('点击添加专业技能')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_TERTIARY)
+          .margin({ top: 12 })
+      }
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+  }
+
+  // 教育经历板块
+  @Builder
+  EducationSection() {
+    Column() {
+      Row() {
+        Text('🎓')
+          .fontSize(24)
+          .margin({ right: 12 })
+
+        Text('教育经历')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+
+        if (this.profile.educations.length > 0) {
+          Text(`${this.profile.educations.length}段`)
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ right: 8 })
+        }
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(16)
+          .height(16)
+          .fillColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+
+      // 教育经历预览
+      if (this.profile.educations.length > 0) {
+        Column() {
+          ForEach(this.profile.educations.slice(0, 2), (edu: Education) => {
+            Row() {
+              Column() {
+                Text(edu.school)
+                  .fontSize(14)
+                  .fontColor(AppColors.TEXT_PRIMARY)
+                  .fontWeight(FontWeight.Medium)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                Row() {
+                  if (edu.major) {
+                    Text(edu.major)
+                      .fontSize(12)
+                      .fontColor(AppColors.TEXT_SECONDARY)
+                  }
+                  if (edu.degree) {
+                    Text(` · ${edu.getDegreeText()}`)
+                      .fontSize(12)
+                      .fontColor(AppColors.TEXT_SECONDARY)
+                  }
+                }
+                .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+
+              Text(edu.getDateRangeText())
+                .fontSize(11)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+            .width('100%')
+            .padding({ top: 10, bottom: 10 })
+            .borderWidth({ bottom: 0.5 })
+            .borderColor('#F0F0F0')
+          })
+        }
+        .width('100%')
+      } else {
+        Text('点击添加教育经历')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_TERTIARY)
+          .margin({ top: 12 })
+      }
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/profile/career/EducationPage' });
+    })
+  }
+
+  // 工作经历板块
+  @Builder
+  ExperienceSection() {
+    Column() {
+      Row() {
+        Text('💼')
+          .fontSize(24)
+          .margin({ right: 12 })
+
+        Text('工作经历')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+
+        if (this.profile.experiences.length > 0) {
+          Text(`${this.profile.experiences.length}段`)
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ right: 8 })
+        }
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(16)
+          .height(16)
+          .fillColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+
+      // 工作经历预览
+      if (this.profile.experiences.length > 0) {
+        Column() {
+          ForEach(this.profile.experiences.slice(0, 2), (exp: Experience) => {
+            Row() {
+              Column() {
+                Text(exp.company)
+                  .fontSize(14)
+                  .fontColor(AppColors.TEXT_PRIMARY)
+                  .fontWeight(FontWeight.Medium)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                Text(exp.position)
+                  .fontSize(12)
+                  .fontColor(AppColors.TEXT_SECONDARY)
+                  .margin({ top: 2 })
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+
+              Text(exp.getDateRangeText())
+                .fontSize(11)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+            .width('100%')
+            .padding({ top: 10, bottom: 10 })
+            .borderWidth({ bottom: 0.5 })
+            .borderColor('#F0F0F0')
+          })
+        }
+        .width('100%')
+      } else {
+        Text('点击添加工作经历')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_TERTIARY)
+          .margin({ top: 12 })
+      }
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/profile/career/ExperiencePage' });
+    })
+  }
+
+  // 项目经历板块
+  @Builder
+  ProjectSection() {
+    Column() {
+      Row() {
+        Text('🚀')
+          .fontSize(24)
+          .margin({ right: 12 })
+
+        Text('项目经历')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppColors.TEXT_PRIMARY)
+          .layoutWeight(1)
+
+        if (this.profile.projects.length > 0) {
+          Text(`${this.profile.projects.length}个`)
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .margin({ right: 8 })
+        }
+
+        Image($r('sys.symbol.chevron_right'))
+          .width(16)
+          .height(16)
+          .fillColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+
+      // 项目经历预览
+      if (this.profile.projects.length > 0) {
+        Column() {
+          ForEach(this.profile.projects.slice(0, 2), (proj: Project) => {
+            Row() {
+              Column() {
+                Text(proj.name)
+                  .fontSize(14)
+                  .fontColor(AppColors.TEXT_PRIMARY)
+                  .fontWeight(FontWeight.Medium)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+                if (proj.role) {
+                  Text(proj.role)
+                    .fontSize(12)
+                    .fontColor(AppColors.TEXT_SECONDARY)
+                    .margin({ top: 2 })
+                }
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+
+              Text(proj.getDateRangeText())
+                .fontSize(11)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+            .width('100%')
+            .padding({ top: 10, bottom: 10 })
+            .borderWidth({ bottom: 0.5 })
+            .borderColor('#F0F0F0')
+          })
+        }
+        .width('100%')
+      } else {
+        Text('点击添加项目经历')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_TERTIARY)
+          .margin({ top: 12 })
+      }
+    }
+    .width('100%')
+    .padding(16)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(12)
+    .margin({ bottom: 12 })
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/profile/career/ProjectPage' });
+    })
   }
 }
