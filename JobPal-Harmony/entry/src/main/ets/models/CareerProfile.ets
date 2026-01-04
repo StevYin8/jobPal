@@ -206,65 +206,12 @@ export class Project {
   }
 }
 
-// 求职意向
-export class JobPreference {
-  jobType: string = 'full_time';
-  workCities: string[] = [];
-  position: string = '';
-  salaryMin: number = 0;
-  salaryMax: number = 0;
-  customSalary: string = '';
-  industries: string[] = [];
-  remotePreference: string = '';
-  availableDate: string = '';
-
-  getSalaryText(): string {
-    if (this.customSalary) return this.customSalary;
-    if (this.salaryMin === 0 && this.salaryMax === 0) return '面议';
-    return `${this.salaryMin}-${this.salaryMax}K`;
-  }
-
-  getJobTypeText(): string {
-    switch (this.jobType) {
-      case 'full_time': return '全职';
-      case 'part_time': return '兼职';
-      case 'internship': return '实习';
-      case 'freelance': return '自由职业';
-      default: return '全职';
-    }
-  }
-
-  toJSON(): Record<string, Object> {
-    const result: Record<string, Object> = {};
-    result['job_type'] = this.jobType;
-    result['work_cities'] = this.workCities;
-    result['position'] = this.position;
-    result['salary_min'] = this.salaryMin;
-    result['salary_max'] = this.salaryMax;
-    result['custom_salary'] = this.customSalary;
-    result['industries'] = this.industries;
-    result['remote_preference'] = this.remotePreference;
-    result['available_date'] = this.availableDate;
-    return result;
-  }
-
-  static fromJSON(json: Record<string, Object>): JobPreference {
-    const pref = new JobPreference();
-    pref.jobType = json['job_type'] as string || 'full_time';
-    pref.workCities = json['work_cities'] as string[] || [];
-    pref.position = json['position'] as string || '';
-    pref.salaryMin = json['salary_min'] as number || 0;
-    pref.salaryMax = json['salary_max'] as number || 0;
-    pref.customSalary = json['custom_salary'] as string || '';
-    pref.industries = json['industries'] as string[] || [];
-    pref.remotePreference = json['remote_preference'] as string || '';
-    pref.availableDate = json['available_date'] as string || '';
-    return pref;
-  }
-}
+// 注意：求职意向已独立为 JobIntention 模块，不再包含在 CareerProfile 中
+// 请使用 JobIntention.ets 中的模型
 
 
 // 完整职业档案
+// 注意：求职意向(JobPreference)已独立为单独模块，不再包含在职业档案中
 export class CareerProfile {
   headline: string = '';
   bio: string = '';
@@ -274,7 +221,6 @@ export class CareerProfile {
   educations: Education[] = [];
   experiences: Experience[] = [];
   projects: Project[] = [];
-  jobPreference: JobPreference = new JobPreference();
   languages: string[] = [];
   certifications: string[] = [];
   socialLinks: Map<string, string> = new Map();
@@ -283,24 +229,25 @@ export class CareerProfile {
 
   calculateCompleteness(): number {
     let score = 0;
+    // 基本信息 20分
     if (this.headline) score += 5;
     if (this.bio) score += 5;
     if (this.location) score += 5;
     if (this.yearsOfExperience > 0) score += 5;
+    // 技能 20分
     if (this.skills.length > 0) {
       score += Math.min(20, this.skills.length * 4);
     }
-    if (this.educations.length > 0) score += 15;
+    // 教育经历 20分
+    if (this.educations.length > 0) score += 20;
+    // 工作经历 30分
     if (this.experiences.length > 0) {
-      score += Math.min(25, this.experiences.length * 12);
+      score += Math.min(30, this.experiences.length * 15);
     }
+    // 项目经历 10分
     if (this.projects.length > 0) {
       score += Math.min(10, this.projects.length * 5);
     }
-    if (this.jobPreference.position) score += 3;
-    if (this.jobPreference.workCities.length > 0) score += 3;
-    if (this.jobPreference.salaryMin > 0 || this.jobPreference.salaryMax > 0) score += 2;
-    if (this.jobPreference.jobType) score += 2;
     this.completeness = Math.min(score, 100);
     return this.completeness;
   }
@@ -320,7 +267,6 @@ export class CareerProfile {
     result['educations'] = this.educations.map(e => e.toJSON());
     result['experiences'] = this.experiences.map(e => e.toJSON());
     result['projects'] = this.projects.map(p => p.toJSON());
-    result['job_preference'] = this.jobPreference.toJSON();
     result['languages'] = this.languages;
     result['certifications'] = this.certifications;
     result['social_links'] = socialLinksObj;
@@ -348,9 +294,6 @@ export class CareerProfile {
     }
     if (json['projects'] && Array.isArray(json['projects'])) {
       profile.projects = (json['projects'] as Record<string, Object>[]).map(p => Project.fromJSON(p));
-    }
-    if (json['job_preference']) {
-      profile.jobPreference = JobPreference.fromJSON(json['job_preference'] as Record<string, Object>);
     }
 
     profile.languages = json['languages'] as string[] || [];
