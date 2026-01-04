@@ -1,21 +1,19 @@
 """add career_profile_data column
 
-Revision ID: add_career_profile
-Revises: 
-Create Date: 2026-01-03
+Revision ID: 20260104_000001
+Revises: 20260103_000001
+Create Date: 2026-01-04
 
 """
-from typing import Sequence, Union
-
 from alembic import op
 import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'add_career_profile'
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision = '20260104_000001'
+down_revision = '20260103_000001'
+branch_labels = None
+depends_on = None
 
 
 def upgrade() -> None:
