@@ -106,16 +106,16 @@ class SmsService:
     
     async def _send_via_aliyun(self, phone: str) -> dict:
         """
-        调用阿里云短信服务 SendSms API
+        调用阿里云短信认证服务 SendSmsVerifyCode API
         使用官方赠送的签名和模板
         
         环境变量配置:
         - ALIYUN_ACCESS_KEY_ID: AccessKey ID
         - ALIYUN_ACCESS_KEY_SECRET: AccessKey Secret
-        - ALIYUN_SMS_SIGN_NAME: 签名名称（如"阿里云短信测试"）
-        - ALIYUN_SMS_TEMPLATE_CODE: 模板CODE（如"SMS_154950909"）
+        - ALIYUN_SMS_SIGN_NAME: 签名名称（如"速通互联验证码"）
+        - ALIYUN_SMS_TEMPLATE_CODE: 模板CODE（如"100001"）
         
-        官方测试模板内容: 您的验证码${code}，该验证码5分钟内有效，请勿泄漏于他人！
+        赠送模板内容: 您的验证码为${code}。尊敬的客户，以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
         """
         access_key_id = settings.aliyun_access_key_id
         access_key_secret = settings.aliyun_access_key_secret
@@ -126,21 +126,22 @@ class SmsService:
             logger.error("阿里云AccessKey未配置")
             return {"success": False, "message": "SMS服务未配置"}
         
-        # 生成验证码
-        code = self._generate_code()
-        
-        # 构建请求参数 - 使用标准 SendSms API
+        # 构建请求参数 - 使用短信认证服务 SendSmsVerifyCode API
         timestamp = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
         nonce = str(uuid.uuid4())
         
         params = {
             "AccessKeyId": access_key_id,
-            "Action": "SendSms",
+            "Action": "SendSmsVerifyCode",
             "Format": "JSON",
-            "PhoneNumbers": phone,
+            "PhoneNumber": phone,  # 注意：短信认证服务用 PhoneNumber（单数）
             "SignName": sign_name,
             "TemplateCode": template_code,
-            "TemplateParam": json.dumps({"code": code}, separators=(',', ':')),
+            "TemplateParam": json.dumps({"code": "##code##", "min": str(self.CODE_EXPIRE_MINUTES)}, separators=(',', ':')),
+            "CodeLength": self.CODE_LENGTH,
+            "ValidTime": self.CODE_EXPIRE_MINUTES * 60,  # 转换为秒
+            "Interval": self.RATE_LIMIT_SECONDS,
+            "ReturnVerifyCode": "true",  # 返回验证码
             "SignatureMethod": "HMAC-SHA1",
             "SignatureNonce": nonce,
             "SignatureVersion": "1.0",
@@ -164,9 +165,11 @@ class SmsService:
                 logger.info(f"Aliyun SMS response: {result}")
                 
                 if result.get("Code") == "OK":
+                    # 短信认证服务会返回验证码
+                    verify_code = result.get("VerifyCode")
                     return {
                         "success": True,
-                        "code": code,
+                        "code": verify_code,
                         "biz_id": result.get("BizId")
                     }
                 else:
