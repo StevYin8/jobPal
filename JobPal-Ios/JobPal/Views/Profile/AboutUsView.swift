@@ -111,12 +111,12 @@ struct AboutUsView: View {
                     
                     VStack(alignment: .leading, spacing: 0) {
                         Button(action: {
-                            openEmailApp("contact@stevyin.tech")
+                            openEmailApp("contact@stevyin.com")
                         }) {
                         compactContactRow(
                             icon: "envelope",
                             title: "about.contact.email".localized,
-                            value: "contact@stevyin.tech"
+                            value: "contact@stevyin.com"
                         )
                         }
                         .buttonStyle(PlainButtonStyle())

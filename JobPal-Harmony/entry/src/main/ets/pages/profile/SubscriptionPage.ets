@@ -171,7 +171,7 @@ struct SubscriptionPageEntry {
               .fontColor('#007AFF')
               .decoration({ type: TextDecorationType.Underline })
               .onClick(() => {
-                this.openUrl('https://stevyin.tech/jobpal/terms');
+                this.openUrl('https://stevyin.com/jobpal/terms');
               })
             
             Text('和')
@@ -183,7 +183,7 @@ struct SubscriptionPageEntry {
               .fontColor('#007AFF')
               .decoration({ type: TextDecorationType.Underline })
               .onClick(() => {
-                this.openUrl('https://stevyin.tech/jobpal/privacy');
+                this.openUrl('https://stevyin.com/jobpal/privacy');
               })
           }
           .margin({ top: 8, bottom: 40 })

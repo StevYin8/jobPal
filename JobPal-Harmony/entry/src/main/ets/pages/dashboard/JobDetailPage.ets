@@ -26,7 +26,6 @@ struct JobDetailPageEntry {
   @State job: Job | null = null;
   @State showStatusPicker: boolean = false;
   @State showDeleteDialog: boolean = false;
-  @State showMapSheet: boolean = false;
   @State showResultConfirmDialog: boolean = false;
   @State pendingResult: InterviewResult = InterviewResult.NONE;
   @State showResumePickerSheet: boolean = false;
@@ -101,28 +100,28 @@ struct JobDetailPageEntry {
                 .margin({ left: 16 })
                 .layoutWeight(1)
 
-                // TODO: 下个版本恢复 AI分析按钮 - 简历匹配分析
-                // Column() {
-                //   Text('✨')
-                //     .fontSize(20)
-                // }
-                // .width(44)
-                // .height(44)
-                // .linearGradient({
-                //   direction: GradientDirection.RightBottom,
-                //   colors: [['#A78BFA', 0], ['#EC4899', 1]]
-                // })
-                // .borderRadius(12)
-                // .justifyContent(FlexAlign.Center)
-                // .onClick(() => {
-                //   router.pushUrl({
-                //     url: 'pages/ai/JDMatchPage',
-                //     params: {
-                //       jobId: this.job?.id,
-                //       jobDescription: this.job?.description || ''
-                //     }
-                //   });
-                // })
+                // AI分析按钮 - 简历匹配分析
+                Column() {
+                  Text('✨')
+                    .fontSize(20)
+                }
+                .width(44)
+                .height(44)
+                .linearGradient({
+                  direction: GradientDirection.RightBottom,
+                  colors: [['#A78BFA', 0], ['#EC4899', 1]]
+                })
+                .borderRadius(12)
+                .justifyContent(FlexAlign.Center)
+                .onClick(() => {
+                  router.pushUrl({
+                    url: 'pages/ai/JDMatchPage',
+                    params: {
+                      jobId: this.job?.id,
+                      jobDescription: this.job?.description || ''
+                    }
+                  });
+                })
               }
               .width('100%')
 
@@ -216,7 +215,7 @@ struct JobDetailPageEntry {
                         .fontColor('#007AFF')
                     }
                     .onClick(() => {
-                      this.showMapSheet = true;
+                      this.openNavigation();
                     })
                   }
                 }
@@ -632,10 +631,6 @@ struct JobDetailPageEntry {
     })
     .bindSheet($$this.showDeleteDialog, this.DeleteConfirmSheet(), {
       height: 200,
-      showClose: true
-    })
-    .bindSheet($$this.showMapSheet, this.MapSelectionSheet(), {
-      height: 280,
       showClose: true
     })
     .bindSheet($$this.showResultConfirmDialog, this.ResultConfirmSheet(), {
@@ -1135,137 +1130,43 @@ struct JobDetailPageEntry {
 
   @Builder
   MapSelectionSheet() {
-    Column() {
-      Text('选择地图')
-        .fontSize(18)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ top: 20, bottom: 20 })
-
-      Column({ space: 12 }) {
-        Button('华为地图')
-          .width('90%')
-          .height(50)
-          .fontSize(16)
-          .fontColor('#FFFFFF')
-          .backgroundColor('#C7000B')
-          .borderRadius(25)
-          .onClick(() => {
-            this.showMapSheet = false;
-            setTimeout(() => {
-              this.openPetalMap();
-            }, 300);
-          })
-
-        Button('高德地图')
-          .width('90%')
-          .height(50)
-          .fontSize(16)
-          .fontColor('#FFFFFF')
-          .backgroundColor('#007AFF')
-          .borderRadius(25)
-          .onClick(() => {
-            this.showMapSheet = false;
-            setTimeout(() => {
-              this.openAmap();
-            }, 300);
-          })
-
-        Button('百度地图')
-          .width('90%')
-          .height(50)
-          .fontSize(16)
-          .fontColor('#FFFFFF')
-          .backgroundColor('#3385FF')
-          .borderRadius(25)
-          .onClick(() => {
-            this.showMapSheet = false;
-            setTimeout(() => {
-              this.openBaiduMap();
-            }, 300);
-          })
-
-        Button('取消')
-          .width('90%')
-          .height(50)
-          .fontSize(16)
-          .fontColor(AppColors.TEXT_SECONDARY)
-          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-          .borderRadius(25)
-          .onClick(() => {
-            this.showMapSheet = false;
-          })
-      }
-    }
-    .width('100%')
+    // 保留空实现，避免编译错误
+    Column() {}
   }
 
-  // 打开华为花瓣地图
-  openPetalMap(): void {
+  // 打开导航 - 使用系统导航面板
+  openNavigation(): void {
     if (this.job?.location) {
       const context = getContext(this) as common.UIAbilityContext;
       const address = this.job.location;
-      // 使用隐式Want打开地图
-      const want: Want = {
-        action: 'ohos.want.action.viewData',
-        entities: ['entity.system.browsable'],
-        uri: `https://maps.huawei.com/search?q=${encodeURIComponent(address)}`,
+      
+      // 使用 startAbilityByType 启动导航应用（地点搜索模式）
+      const wantParam: Record<string, Object> = {
+        'sceneType': 3, // 3 表示地点搜索
+        'destinationName': address
       };
-      context.startAbility(want).then(() => {
-        console.info('Open Petal Map success');
-      }).catch((err: BusinessError) => {
-        console.error('Failed to open Petal Map:', JSON.stringify(err));
-        this.showMapNotInstalledTip('华为地图');
+      
+      const abilityStartCallback: common.AbilityStartCallback = {
+        onError: (code: number, name: string, message: string) => {
+          console.error(`Navigation onError code ${code} name: ${name} message: ${message}`);
+          promptAction.showToast({
+            message: '打开导航失败，请确认已安装地图应用',
+            duration: 2000
+          });
+        },
+        onResult: (result) => {
+          console.info(`Navigation onResult: ${JSON.stringify(result)}`);
+        }
+      };
+      
+      context.startAbilityByType('navigation', wantParam, abilityStartCallback, (err) => {
+        if (err) {
+          console.error(`startAbilityByType fail: ${JSON.stringify(err)}`);
+        } else {
+          console.info('startAbilityByType navigation success');
+        }
       });
     }
-  }
-
-  // 打开高德地图
-  openAmap(): void {
-    if (this.job?.location) {
-      const context = getContext(this) as common.UIAbilityContext;
-      const address = this.job.location;
-      // 使用隐式Want通过网页版打开
-      const want: Want = {
-        action: 'ohos.want.action.viewData',
-        entities: ['entity.system.browsable'],
-        uri: `https://uri.amap.com/navigation?to=0,0,${encodeURIComponent(address)}&mode=car&callnative=1`,
-      };
-      context.startAbility(want).then(() => {
-        console.info('Open Amap success');
-      }).catch((err: BusinessError) => {
-        console.error('Failed to open Amap:', JSON.stringify(err));
-        this.showMapNotInstalledTip('高德地图');
-      });
-    }
-  }
-
-  // 打开百度地图
-  openBaiduMap(): void {
-    if (this.job?.location) {
-      const context = getContext(this) as common.UIAbilityContext;
-      const address = this.job.location;
-      // 使用隐式Want通过网页版打开
-      const want: Want = {
-        action: 'ohos.want.action.viewData',
-        entities: ['entity.system.browsable'],
-        uri: `https://api.map.baidu.com/direction?destination=${encodeURIComponent(address)}&mode=driving&output=html`,
-      };
-      context.startAbility(want).then(() => {
-        console.info('Open Baidu Map success');
-      }).catch((err: BusinessError) => {
-        console.error('Failed to open Baidu Map:', JSON.stringify(err));
-        this.showMapNotInstalledTip('百度地图');
-      });
-    }
-  }
-
-  // 显示地图未安装提示
-  showMapNotInstalledTip(mapName: string): void {
-    promptAction.showToast({
-      message: `打开${mapName}失败，请检查网络或安装对应应用`,
-      duration: 2000
-    });
   }
 
   formatDate(date: Date): string {

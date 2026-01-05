@@ -163,7 +163,7 @@ struct ProfileView: View {
                                 .padding(.bottom, 8)
                             
                             Button(action: {
-                                openURL("https://stevyin.tech/jobpal/privacy")
+                                openURL("https://stevyin.com/jobpal/privacy")
                             }) {
                                 SettingsRow(
                                     icon: "lock.shield",
@@ -174,7 +174,7 @@ struct ProfileView: View {
                             .buttonStyle(PlainButtonStyle())
                             
                             Button(action: {
-                                openURL("https://stevyin.tech/jobpal/terms")
+                                openURL("https://stevyin.com/jobpal/terms")
                             }) {
                                 SettingsRow(
                                     icon: "doc.text.below.ecg",
