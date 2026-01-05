@@ -3907,9 +3907,9 @@ struct ProfilePage {
       if (page && page.length > 0) {
         router.pushUrl({ url: page });
       } else if (title === '隐私政策') {
-        this.openUrl('https://stevyin.tech/jobpal/privacy');
+        this.openUrl('https://stevyin.com/jobpal/privacy');
       } else if (title === '用户协议') {
-        this.openUrl('https://stevyin.tech/jobpal/terms');
+        this.openUrl('https://stevyin.com/jobpal/terms');
       }
     })
   }
@@ -4289,7 +4289,7 @@ struct OnboardingOverlay {
   openPrivacyPolicy(): void {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      context.openLink('https://stevyin.tech/jobpal/privacy', {
+      context.openLink('https://stevyin.com/jobpal/privacy', {
         appLinkingOnly: false
       });
     } catch (error) {
@@ -4300,7 +4300,7 @@ struct OnboardingOverlay {
         ctx.startAbility({
           action: 'ohos.want.action.viewData',
           entities: ['entity.system.browsable'],
-          uri: 'https://stevyin.tech/jobpal/privacy'
+          uri: 'https://stevyin.com/jobpal/privacy'
         });
       } catch (e) {
         console.error('Start browser error:', JSON.stringify(e));
@@ -4353,7 +4353,7 @@ struct PrivacyPolicyDialog {
                 .fontWeight(FontWeight.Medium)
                 .decoration({ type: TextDecorationType.Underline, color: AppColors.PRIMARY })
                 .onClick(() => {
-                  this.openLink('https://stevyin.tech/jobpal/privacy');
+                  this.openLink('https://stevyin.com/jobpal/privacy');
                 })
 
               Text(' 和 ')
@@ -4366,7 +4366,7 @@ struct PrivacyPolicyDialog {
                 .fontWeight(FontWeight.Medium)
                 .decoration({ type: TextDecorationType.Underline, color: AppColors.PRIMARY })
                 .onClick(() => {
-                  this.openLink('https://stevyin.tech/jobpal/terms');
+                  this.openLink('https://stevyin.com/jobpal/terms');
                 })
             }
             .margin({ top: 4, bottom: 12 })

@@ -22,13 +22,13 @@ struct SampleDataProvider {
         let calendar = Calendar.current
         
         return [
-            // 1. 互联网/科技 - 面试中
+            // 1. 互联网/科技 - 面试中（12天前投递）
             Job(
                 companyName: "字节跳动",
                 position: "产品经理",
                 status: .interviewing,
                 interviews: [],
-                applicationDate: calendar.date(byAdding: .day, value: -10, to: now),
+                applicationDate: calendar.date(byAdding: .day, value: -12, to: now),
                 salary: "30-50K·16薪",
                 location: "北京·海淀区",
                 description: "负责抖音电商产品线，3-5年产品经验，熟悉电商业务流程",
@@ -37,13 +37,13 @@ struct SampleDataProvider {
                 contactEmail: "hr@bytedance.com"
             ),
             
-            // 2. 金融/银行 - 已投递
+            // 2. 金融/银行 - 已投递（3天前投递）
             Job(
                 companyName: "招商银行",
                 position: "数据分析师",
                 status: .applied,
                 interviews: [],
-                applicationDate: calendar.date(byAdding: .day, value: -5, to: now),
+                applicationDate: calendar.date(byAdding: .day, value: -3, to: now),
                 salary: "25-40K",
                 location: "深圳·福田区",
                 description: "金融数据建模与风控分析，需要SQL和Python技能",
@@ -62,13 +62,13 @@ struct SampleDataProvider {
                 notes: "内推渠道，下周投递简历"
             ),
             
-            // 4. 教育 - 已获Offer
+            // 4. 教育 - 已获Offer（14天前投递）
             Job(
                 companyName: "新东方",
                 position: "英语培训师",
                 status: .offer,
                 interviews: [],
-                applicationDate: calendar.date(byAdding: .day, value: -20, to: now),
+                applicationDate: calendar.date(byAdding: .day, value: -14, to: now),
                 salary: "15-25K",
                 location: "广州·天河区",
                 description: "成人英语口语培训，需要英语专业八级或雅思7.5+",
@@ -76,13 +76,13 @@ struct SampleDataProvider {
                 statusUpdatedAt: calendar.date(byAdding: .day, value: -2, to: now)
             ),
             
-            // 5. 市场营销 - 被拒
+            // 5. 市场营销 - 被拒（10天前投递）
             Job(
                 companyName: "宝洁",
                 position: "品牌经理",
                 status: .rejected,
                 interviews: [],
-                applicationDate: calendar.date(byAdding: .day, value: -15, to: now),
+                applicationDate: calendar.date(byAdding: .day, value: -10, to: now),
                 salary: "35-50K",
                 location: "广州·天河区",
                 description: "日化品牌营销策划，需要3年以上品牌管理经验",
@@ -90,13 +90,13 @@ struct SampleDataProvider {
                 statusUpdatedAt: calendar.date(byAdding: .day, value: -3, to: now)
             ),
             
-            // 6. 设计/汽车 - 面试中
+            // 6. 设计/汽车 - 面试中（8天前投递）
             Job(
                 companyName: "蔚来汽车",
                 position: "UI/UX设计师",
                 status: .interviewing,
                 interviews: [],
-                applicationDate: calendar.date(byAdding: .day, value: -7, to: now),
+                applicationDate: calendar.date(byAdding: .day, value: -8, to: now),
                 salary: "25-40K",
                 location: "上海·嘉定区",
                 description: "车载交互界面设计，需要熟悉Figma和车载HMI设计规范",
@@ -194,14 +194,14 @@ struct SampleDataProvider {
         let calendar = Calendar.current
         var interviews: [Interview] = []
         
-        // 为"字节跳动"添加面试
+        // 为"字节跳动"添加面试（一面5天前已完成，二面3天后）
         if let bytedanceJob = jobs.first(where: { $0.companyName == "字节跳动" }) {
-            // 已完成的一面
+            // 已完成的一面（5天前）
             interviews.append(Interview(
                 jobId: bytedanceJob.id,
                 companyName: bytedanceJob.companyName,
                 jobTitle: bytedanceJob.position,
-                date: calendar.date(byAdding: .day, value: -3, to: now)!,
+                date: calendar.date(byAdding: .day, value: -5, to: now)!,
                 startTime: "14:00",
                 endTime: "15:00",
                 location: "视频面试 - 飞书会议",
@@ -213,12 +213,12 @@ struct SampleDataProvider {
                 feedback: "整体表现不错，逻辑清晰，等待二面通知"
             ))
             
-            // 即将到来的二面
+            // 即将到来的二面（3天后）
             interviews.append(Interview(
                 jobId: bytedanceJob.id,
                 companyName: bytedanceJob.companyName,
                 jobTitle: bytedanceJob.position,
-                date: calendar.date(byAdding: .day, value: 2, to: now)!,
+                date: calendar.date(byAdding: .day, value: 3, to: now)!,
                 startTime: "10:00",
                 endTime: "11:30",
                 location: "北京字节跳动总部 - 方恒时尚中心B座",
@@ -229,13 +229,13 @@ struct SampleDataProvider {
             ))
         }
         
-        // 为"蔚来汽车"添加面试
+        // 为"蔚来汽车"添加面试（7天后）
         if let nioJob = jobs.first(where: { $0.companyName == "蔚来汽车" }) {
             interviews.append(Interview(
                 jobId: nioJob.id,
                 companyName: nioJob.companyName,
                 jobTitle: nioJob.position,
-                date: calendar.date(byAdding: .day, value: 4, to: now)!,
+                date: calendar.date(byAdding: .day, value: 7, to: now)!,
                 startTime: "15:00",
                 endTime: "16:00",
                 location: "腾讯会议 - 会议号稍后发送",
@@ -246,13 +246,13 @@ struct SampleDataProvider {
             ))
         }
         
-        // 为"宝洁"添加已完成的面试（用于展示被拒状态）
+        // 为"宝洁"添加已完成的面试（6天前）
         if let pgJob = jobs.first(where: { $0.companyName == "宝洁" }) {
             interviews.append(Interview(
                 jobId: pgJob.id,
                 companyName: pgJob.companyName,
                 jobTitle: pgJob.position,
-                date: calendar.date(byAdding: .day, value: -5, to: now)!,
+                date: calendar.date(byAdding: .day, value: -6, to: now)!,
                 startTime: "14:00",
                 endTime: "15:30",
                 location: "广州宝洁总部 - 珠江新城",
@@ -262,6 +262,42 @@ struct SampleDataProvider {
                 notes: "与VP聊了品牌战略和职业规划",
                 result: .failure,
                 feedback: "行业经验不足，建议先积累快消行业经验"
+            ))
+        }
+        
+        // 为"招商银行"添加即将到来的面试（10天后）
+        if let cmbJob = jobs.first(where: { $0.companyName == "招商银行" }) {
+            interviews.append(Interview(
+                jobId: cmbJob.id,
+                companyName: cmbJob.companyName,
+                jobTitle: cmbJob.position,
+                date: calendar.date(byAdding: .day, value: 10, to: now)!,
+                startTime: "09:30",
+                endTime: "10:30",
+                location: "深圳招商银行大厦",
+                type: .onsite,
+                status: .scheduled,
+                customTypeName: "一面（技术面）",
+                notes: "准备SQL和Python相关的技术问题"
+            ))
+        }
+        
+        // 为"新东方"添加已完成的面试（2天前）
+        if let xdfJob = jobs.first(where: { $0.companyName == "新东方" }) {
+            interviews.append(Interview(
+                jobId: xdfJob.id,
+                companyName: xdfJob.companyName,
+                jobTitle: xdfJob.position,
+                date: calendar.date(byAdding: .day, value: -2, to: now)!,
+                startTime: "11:00",
+                endTime: "12:00",
+                location: "广州新东方学校 - 天河校区",
+                type: .onsite,
+                status: .completed,
+                customTypeName: "HR终面",
+                notes: "谈薪资和入职时间",
+                result: .success,
+                feedback: "面试顺利，已发放Offer"
             ))
         }
         

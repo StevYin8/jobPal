@@ -17,6 +17,10 @@
       "value": "jobpal求职记"
     },
     {
+      "name": "start_ability_reason",
+      "value": "用于打开地图应用进行导航"
+    },
+    {
       "name": "tab_home",
       "value": "首页"
     },

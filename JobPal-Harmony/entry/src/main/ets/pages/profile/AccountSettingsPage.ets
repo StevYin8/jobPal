@@ -37,10 +37,15 @@ struct AccountSettingsPageEntry {
   @State passwordInput: string = '';
   @State passwordConfirmInput: string = '';
   @State isRegisterMode: boolean = false;
+  @State isCodeMode: boolean = true; // true=验证码登录, false=密码登录
+  @State verificationCode: string = '';
+  @State countdown: number = 0;
   // 注册额外字段
   @State registerUsername: string = '';
   @State registerNickname: string = '';
   @State registerEmail: string = '';
+  
+  private countdownTimer: number = -1;
 
   private authPrefs: preferences.Preferences | null = null;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
@@ -82,6 +87,21 @@ struct AccountSettingsPageEntry {
     if (!this.isLoggedIn) {
       this.getQuickLoginAnonymousPhone();
     }
+  }
+
+  aboutToDisappear(): void {
+    if (this.countdownTimer !== -1) {
+      clearInterval(this.countdownTimer);
+    }
+  }
+
+  onBackPress(): boolean {
+    // 拦截系统返回按钮
+    if (this.showPhoneLogin) {
+      this.handleBackButton();
+      return true; // 阻止默认返回行为
+    }
+    return false; // 允许默认返回行为
   }
 
   async onPageShow(): Promise<void> {
@@ -412,7 +432,7 @@ struct AccountSettingsPageEntry {
                     .fontSize(12)
                     .fontColor('#007AFF')
                     .onClick(() => {
-                      this.openUrl('https://stevyin.tech/jobpal/terms');
+                      this.openUrl('https://stevyin.com/jobpal/terms');
                     })
 
                   Text('和')
@@ -423,7 +443,7 @@ struct AccountSettingsPageEntry {
                     .fontSize(12)
                     .fontColor('#007AFF')
                     .onClick(() => {
-                      this.openUrl('https://stevyin.tech/jobpal/privacy');
+                      this.openUrl('https://stevyin.com/jobpal/privacy');
                     })
                 }
                 .width('100%')
@@ -534,11 +554,225 @@ struct AccountSettingsPageEntry {
     .navBarWidth('100%')
   }
 
+  // 自定义返回按钮处理
+  handleBackButton(): void {
+    if (this.showPhoneLogin) {
+      if (this.isRegisterMode) {
+        // 注册页面返回到登录页面（保持之前的登录方式）
+        this.isRegisterMode = false;
+        this.errorMessage = '';
+        this.registerUsername = '';
+        this.registerNickname = '';
+        this.registerEmail = '';
+        this.passwordConfirmInput = '';
+      } else {
+        // 登录页面返回到账号设置首页
+        this.showPhoneLogin = false;
+        this.errorMessage = '';
+        this.phoneInput = '';
+        this.passwordInput = '';
+        this.verificationCode = '';
+        this.isCodeMode = true; // 重置为验证码模式
+        if (this.countdownTimer !== -1) {
+          clearInterval(this.countdownTimer);
+          this.countdownTimer = -1;
+          this.countdown = 0;
+        }
+      }
+    }
+  }
+
   getNavigationTitle(): string {
     if (this.showPhoneLogin) {
-      return this.isRegisterMode ? '注册账号' : '手机号登录';
+      if (this.isRegisterMode) {
+        return '注册账号';
+      }
+      return this.isCodeMode ? '验证码登录' : '密码登录';
     }
     return '账号设置';
+  }
+
+  // 发送验证码
+  async sendVerificationCode(): Promise<void> {
+    // 验证手机号格式
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
+      this.errorMessage = '请输入正确的手机号';
+      return;
+    }
+
+    if (this.countdown > 0) {
+      return;
+    }
+
+    this.isLoggingIn = true;
+    this.errorMessage = '';
+
+    try {
+      const httpRequest = http.createHttp();
+      const response = await httpRequest.request(
+        `${this.API_BASE}/auth/send-code`,
+        {
+          method: http.RequestMethod.POST,
+          header: { 'Content-Type': 'application/json' },
+          extraData: JSON.stringify({ phone: this.phoneInput }),
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = JSON.parse(response.result as string) as SendCodeResponse;
+        if (result.success) {
+          this.startCountdown();
+          // 显示成功提示
+          this.errorMessage = '';
+        } else {
+          this.errorMessage = result.message || '发送失败';
+        }
+      } else if (response.responseCode === 429) {
+        const result = JSON.parse(response.result as string) as ErrorResponse;
+        this.errorMessage = result.detail || '请求过于频繁';
+      } else {
+        this.errorMessage = '发送失败，请稍后重试';
+      }
+      httpRequest.destroy();
+    } catch (error) {
+      this.errorMessage = '网络错误，请检查网络连接';
+    } finally {
+      this.isLoggingIn = false;
+    }
+  }
+
+  // 开始倒计时
+  startCountdown(): void {
+    this.countdown = 60;
+    this.countdownTimer = setInterval(() => {
+      this.countdown--;
+      if (this.countdown <= 0) {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = -1;
+      }
+    }, 1000);
+  }
+
+  // 验证码登录
+  async loginWithCode(): Promise<void> {
+    // 验证手机号格式
+    const phoneRegex = /^1[3-9]\d{9}$/;
+    if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
+      this.errorMessage = '请输入正确的手机号';
+      return;
+    }
+
+    if (!this.verificationCode || this.verificationCode.length !== 6) {
+      this.errorMessage = '请输入6位验证码';
+      return;
+    }
+
+    this.isLoggingIn = true;
+    this.errorMessage = '';
+
+    try {
+      const httpRequest = http.createHttp();
+      const response = await httpRequest.request(
+        `${this.API_BASE}/auth/login`,
+        {
+          method: http.RequestMethod.POST,
+          header: { 'Content-Type': 'application/json' },
+          extraData: JSON.stringify({
+            phone: this.phoneInput,
+            code: this.verificationCode,
+            platform: 'harmony',
+            app_version: '1.0.0'
+          }),
+          connectTimeout: 30000,
+          readTimeout: 30000
+        }
+      );
+
+      if (response.responseCode === 200) {
+        const result = JSON.parse(response.result as string) as LoginResult;
+        await this.handleLoginSuccess(result);
+      } else {
+        const errorResult = JSON.parse(response.result as string) as ErrorResponse;
+        this.errorMessage = errorResult.detail || '登录失败，请重试';
+      }
+      httpRequest.destroy();
+    } catch (error) {
+      this.errorMessage = '网络错误，请检查网络连接';
+    } finally {
+      this.isLoggingIn = false;
+    }
+  }
+
+  // 处理登录成功
+  async handleLoginSuccess(result: LoginResult): Promise<void> {
+    this.isLoggedIn = true;
+
+    // 保存登录状态
+    if (this.authPrefs) {
+      await this.authPrefs.put('isLoggedIn', true);
+      await this.authPrefs.put('token', result.token);
+      await this.authPrefs.put('phone', result.phone);
+      await this.authPrefs.flush();
+    }
+
+    // 更新 dataManager
+    if (result.nickname) {
+      await dataManager.setUserName(result.nickname);
+      this.userName = result.nickname;
+    }
+    if (result.phone) {
+      await dataManager.setUserPhone(result.phone);
+      this.phone = result.phone;
+    }
+
+    // 保存会员状态
+    await dataManager.setIsPro(result.is_pro);
+    this.isPro = result.is_pro;
+
+    // 解析求职意向详情
+    if (result.job_intention_detail) {
+      const detail = result.job_intention_detail as Record<string, Object>;
+      const intention = dataManager.jobIntention ?? new JobIntention();
+      if (detail.job_type) {
+        intention.jobType = detail.job_type as JobType;
+      }
+      if (detail.work_cities) {
+        intention.workCities = (detail.work_cities as string[]).slice();
+      }
+      if (detail.position !== undefined && detail.position !== null) {
+        intention.position = detail.position as string;
+      }
+      intention.salaryRange = new SalaryRange((detail.salary_min as number) ?? 0, (detail.salary_max as number) ?? 0);
+      intention.customSalary = (detail.custom_salary as string) ?? '';
+      intention.industry = (detail.industry as string) ?? '';
+      intention.customIndustry = (detail.custom_industry as string) ?? '';
+      if (detail.industries) {
+        intention.industries = (detail.industries as string[]).slice();
+      }
+      intention.updatedAt = new Date();
+      await dataManager.setJobIntention(intention);
+    }
+
+    // 重置状态
+    this.showPhoneLogin = false;
+    this.phoneInput = '';
+    this.passwordInput = '';
+    this.passwordConfirmInput = '';
+    this.verificationCode = '';
+    this.registerUsername = '';
+    this.registerNickname = '';
+    this.registerEmail = '';
+    this.isRegisterMode = false;
+    this.isCodeMode = true;
+
+    await this.loadUserData();
+
+    // 触发全局刷新
+    const trigger = AppStorage.get<number>('profileRefreshTrigger') || 0;
+    AppStorage.setOrCreate('profileRefreshTrigger', trigger + 1);
   }
 
   @Builder
@@ -642,36 +876,81 @@ struct AccountSettingsPageEntry {
         .alignItems(HorizontalAlign.Start)
         .margin({ top: 16 })
 
-        // 密码输入
-        Column() {
-          Row() {
-            Text('密码')
-              .fontSize(14)
-              .fontColor(AppColors.TEXT_SECONDARY)
-            if (this.isRegisterMode) {
-              Text('（必填）')
-                .fontSize(12)
-                .fontColor('#FF3B30')
+        // 验证码或密码输入
+        if (!this.isRegisterMode && this.isCodeMode) {
+          // 验证码输入
+          Column() {
+            Row() {
+              Text('验证码')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
             }
-          }
-          .margin({ bottom: 8 })
+            .margin({ bottom: 8 })
 
-          TextInput({ placeholder: this.isRegisterMode ? '请设置6-32位密码' : '请输入密码', text: this.passwordInput })
+            Row() {
+              TextInput({ placeholder: '请输入6位验证码', text: this.verificationCode })
+                .layoutWeight(1)
+                .height(48)
+                .fontSize(16)
+                .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+                .borderRadius(12)
+                .padding({ left: 16, right: 16 })
+                .type(InputType.Number)
+                .maxLength(6)
+                .onChange((value: string) => {
+                  this.verificationCode = value;
+                })
+
+              Button(this.countdown > 0 ? `${this.countdown}秒` : '获取验证码')
+                .height(48)
+                .fontSize(14)
+                .fontColor(this.countdown > 0 ? AppColors.TEXT_DISABLED : '#007AFF')
+                .backgroundColor(this.countdown > 0 ? AppColors.BACKGROUND_TERTIARY : '#E1F0FF')
+                .borderRadius(12)
+                .margin({ left: 8 })
+                .padding({ left: 16, right: 16 })
+                .enabled(this.countdown === 0 && !this.isLoggingIn)
+                .onClick(() => {
+                  this.sendVerificationCode();
+                })
+            }
             .width('100%')
-            .height(48)
-            .fontSize(16)
-            .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-            .borderRadius(12)
-            .padding({ left: 16, right: 16 })
-            .type(InputType.Password)
-            .maxLength(32)
-            .onChange((value: string) => {
-              this.passwordInput = value;
-            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 16 })
+        } else {
+          // 密码输入
+          Column() {
+            Row() {
+              Text('密码')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
+              if (this.isRegisterMode) {
+                Text('（必填）')
+                  .fontSize(12)
+                  .fontColor('#FF3B30')
+              }
+            }
+            .margin({ bottom: 8 })
+
+            TextInput({ placeholder: this.isRegisterMode ? '请设置6-32位密码' : '请输入密码', text: this.passwordInput })
+              .width('100%')
+              .height(48)
+              .fontSize(16)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(12)
+              .padding({ left: 16, right: 16 })
+              .type(InputType.Password)
+              .maxLength(32)
+              .onChange((value: string) => {
+                this.passwordInput = value;
+              })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .margin({ top: 16 })
         }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ top: 16 })
 
         // 确认密码（仅注册模式）
         if (this.isRegisterMode) {
@@ -715,8 +994,32 @@ struct AccountSettingsPageEntry {
           .margin({ top: 32 })
           .enabled(!this.isLoggingIn)
           .onClick(() => {
-            this.handlePhoneLogin();
+            if (this.isRegisterMode) {
+              this.handlePhoneLogin();
+            } else if (this.isCodeMode) {
+              this.loginWithCode();
+            } else {
+              this.handlePhoneLogin();
+            }
           })
+
+        // 切换验证码/密码登录（仅登录模式）
+        if (!this.isRegisterMode) {
+          Row() {
+            Text(this.isCodeMode ? '使用密码登录' : '使用验证码登录')
+              .fontSize(14)
+              .fontColor('#007AFF')
+              .onClick(() => {
+                this.isCodeMode = !this.isCodeMode;
+                this.errorMessage = '';
+                this.verificationCode = '';
+                this.passwordInput = '';
+              })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
+          .margin({ top: 16 })
+        }
 
         // 切换登录/注册
         Row() {
@@ -735,6 +1038,10 @@ struct AccountSettingsPageEntry {
                 this.registerNickname = '';
                 this.registerEmail = '';
                 this.passwordConfirmInput = '';
+                this.isCodeMode = true; // 切回登录时默认使用验证码
+              } else {
+                this.isCodeMode = false; // 注册时使用密码
+                this.verificationCode = '';
               }
             })
         }
@@ -1075,4 +1382,14 @@ interface JobIntentionDetailResponse {
   custom_salary?: string;
   industry?: string;
   custom_industry?: string;
+}
+
+interface SendCodeResponse {
+  success: boolean;
+  message: string;
+  expires_in?: number;
+}
+
+interface ErrorResponse {
+  detail: string;
 }

@@ -474,7 +474,7 @@ struct SubscriptionUpgradeView: View {
     private var footerButtonsSection: some View {
         HStack(spacing: 0) {
             FooterButton(title: "subscription.renewal.agreement".localized) {
-                openURL("https://stevyin.tech/jobpal/subscription")
+                openURL("https://stevyin.com/jobpal/subscription")
             }
             
             Text("|")
@@ -482,7 +482,7 @@ struct SubscriptionUpgradeView: View {
                 .font(.system(size: 12))
             
             FooterButton(title: "subscription.user.agreement".localized) {
-                openURL("https://stevyin.tech/jobpal/terms")
+                openURL("https://stevyin.com/jobpal/terms")
             }
             
             Text("|")
@@ -490,7 +490,7 @@ struct SubscriptionUpgradeView: View {
                 .font(.system(size: 12))
             
             FooterButton(title: "subscription.privacy.policy".localized) {
-                openURL("https://stevyin.tech/jobpal/privacy")
+                openURL("https://stevyin.com/jobpal/privacy")
             }
             
             Text("|")
