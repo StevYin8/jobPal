@@ -1207,9 +1207,9 @@ export class DataManager {
   async loadSampleData(): Promise<void> {
     const now = new Date();
 
-    // 生成示例职位
+    // 生成示例职位（时间分布在前后15天内）
     const sampleJobs: Job[] = [
-      // 1. 互联网/科技 - 面试中
+      // 1. 互联网/科技 - 面试中（12天前投递）
       new Job(
         '字节跳动',
         '产品经理',
@@ -1217,7 +1217,7 @@ export class DataManager {
         undefined,
         JobStatus.INTERVIEWING,
         [],
-        new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 12 * 24 * 60 * 60 * 1000),
         '北京·海淀区',
         '负责抖音电商产品线，3-5年产品经验，熟悉电商业务流程',
         'HR态度很好，流程约3轮面试',
@@ -1225,7 +1225,7 @@ export class DataManager {
         'hr@bytedance.com'
       ),
 
-      // 2. 金融/银行 - 已投递
+      // 2. 金融/银行 - 已投递（3天前投递）
       new Job(
         '招商银行',
         '数据分析师',
@@ -1233,7 +1233,7 @@ export class DataManager {
         undefined,
         JobStatus.APPLIED,
         [],
-        new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
         '深圳·福田区',
         '金融数据建模与风控分析，需要SQL和Python技能',
         '需要CFA或FRM证书优先'
@@ -1253,7 +1253,7 @@ export class DataManager {
         '内推渠道，下周投递简历'
       ),
 
-      // 4. 教育 - 已获Offer
+      // 4. 教育 - 已获Offer（14天前投递）
       new Job(
         '新东方',
         '英语培训师',
@@ -1261,13 +1261,13 @@ export class DataManager {
         undefined,
         JobStatus.OFFER,
         [],
-        new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000),
         '广州·天河区',
         '成人英语口语培训，需要英语专业八级或雅思7.5+',
         'Offer已发，正在考虑中，需要一周内答复'
       ),
 
-      // 5. 市场营销 - 被拒
+      // 5. 市场营销 - 被拒（10天前投递）
       new Job(
         '宝洁',
         '品牌经理',
@@ -1275,13 +1275,13 @@ export class DataManager {
         undefined,
         JobStatus.REJECTED,
         [],
-        new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000),
         '广州·天河区',
         '日化品牌营销策划，需要3年以上品牌管理经验',
         '终面后被拒，反馈说行业经验不足，下次可以多准备案例'
       ),
 
-      // 6. 设计/汽车 - 面试中
+      // 6. 设计/汽车 - 面试中（8天前投递）
       new Job(
         '蔚来汽车',
         'UI/UX设计师',
@@ -1289,7 +1289,7 @@ export class DataManager {
         undefined,
         JobStatus.INTERVIEWING,
         [],
-        new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000),
         '上海·嘉定区',
         '车载交互界面设计，需要熟悉Figma和车载HMI设计规范',
         '已完成作品集评审，等待设计主管面试'
@@ -1384,15 +1384,15 @@ export class DataManager {
       this._jobs.push(job);
     }
 
-    // 为字节跳动添加面试
+    // 为字节跳动添加面试（一面已完成在5天前，二面在3天后）
     const bytedanceJob = this._jobs.find(j => j.companyName === '字节跳动');
     if (bytedanceJob) {
-      // 已完成的一面
+      // 已完成的一面（5天前）
       const interview1 = new Interview(
         bytedanceJob.id,
         bytedanceJob.companyName,
         bytedanceJob.position,
-        new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
         '14:00',
         '15:00',
         '视频面试 - 飞书会议',
@@ -1405,12 +1405,12 @@ export class DataManager {
       interview1.feedback = '整体表现不错，逻辑清晰，等待二面通知';
       bytedanceJob.interviews.push(interview1);
 
-      // 即将到来的二面
+      // 即将到来的二面（3天后）
       const interview2 = new Interview(
         bytedanceJob.id,
         bytedanceJob.companyName,
         bytedanceJob.position,
-        new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
         '10:00',
         '11:30',
         '北京字节跳动总部 - 方恒时尚中心B座',
@@ -1421,14 +1421,14 @@ export class DataManager {
       bytedanceJob.interviews.push(interview2);
     }
 
-    // 为蔚来汽车添加面试
+    // 为蔚来汽车添加面试（7天后）
     const nioJob = this._jobs.find(j => j.companyName === '蔚来汽车');
     if (nioJob) {
       const interview = new Interview(
         nioJob.id,
         nioJob.companyName,
         nioJob.position,
-        new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
         '15:00',
         '16:00',
         '腾讯会议 - 会议号稍后发送',
@@ -1439,14 +1439,14 @@ export class DataManager {
       nioJob.interviews.push(interview);
     }
 
-    // 为宝洁添加已完成的面试
+    // 为宝洁添加已完成的面试（6天前）
     const pgJob = this._jobs.find(j => j.companyName === '宝洁');
     if (pgJob) {
       const interview = new Interview(
         pgJob.id,
         pgJob.companyName,
         pgJob.position,
-        new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
+        new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000),
         '14:00',
         '15:30',
         '广州宝洁总部 - 珠江新城',
@@ -1458,6 +1458,45 @@ export class DataManager {
       interview.result = InterviewResult.FAILURE;
       interview.feedback = '行业经验不足，建议先积累快消行业经验';
       pgJob.interviews.push(interview);
+    }
+
+    // 为招商银行添加即将到来的面试（10天后）
+    const cmbJob = this._jobs.find(j => j.companyName === '招商银行');
+    if (cmbJob) {
+      const interview = new Interview(
+        cmbJob.id,
+        cmbJob.companyName,
+        cmbJob.position,
+        new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000),
+        '09:30',
+        '10:30',
+        '深圳招商银行大厦',
+        InterviewType.ONSITE,
+        '一面（技术面）',
+        '准备SQL和Python相关的技术问题'
+      );
+      cmbJob.interviews.push(interview);
+    }
+
+    // 为新东方添加已完成的面试（2天前）
+    const xdfJob = this._jobs.find(j => j.companyName === '新东方');
+    if (xdfJob) {
+      const interview = new Interview(
+        xdfJob.id,
+        xdfJob.companyName,
+        xdfJob.position,
+        new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+        '11:00',
+        '12:00',
+        '广州新东方学校 - 天河校区',
+        InterviewType.ONSITE,
+        'HR终面',
+        '谈薪资和入职时间'
+      );
+      interview.status = InterviewStatus.COMPLETED;
+      interview.result = InterviewResult.SUCCESS;
+      interview.feedback = '面试顺利，已发放Offer';
+      xdfJob.interviews.push(interview);
     }
 
     await this.saveJobs();

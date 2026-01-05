@@ -40,6 +40,12 @@
       {
         "name": "ohos.permission.GET_NETWORK_INFO"
       }
+    ],
+    "querySchemes": [
+      "petalmaps",
+      "amapuri",
+      "baidumap",
+      "https"
     ]
   }
 }
