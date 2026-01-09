@@ -915,6 +915,12 @@ struct AccountSettingsPageEntry {
                 })
             }
             .width('100%')
+
+            // 未注册自动注册提示
+            Text('未注册的手机号验证后将自动创建账号')
+              .fontSize(12)
+              .fontColor(AppColors.TEXT_TERTIARY)
+              .margin({ top: 8 })
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)

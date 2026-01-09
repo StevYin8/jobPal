@@ -84,10 +84,34 @@ struct AboutPageEntry {
           .margin({ bottom: 16 })
           .alignItems(HorizontalAlign.Start)
 
+          // 联系我们
+          Column() {
+            this.LinkItem('联系我们（小红书私信）', () => {
+              this.openXiaohongshu();
+            })
+          }
+          .width('100%')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
+          .borderRadius(12)
+          .margin({ bottom: 16 })
 
+          // 服务条款
+          Column() {
+            this.LinkItem('隐私政策', () => {
+              this.openUrl('https://stevyin.com/jobpal/privacy');
+            })
+            Divider().color('#E5E5EA').margin({ left: 16 })
+            this.LinkItem('用户协议', () => {
+              this.openUrl('https://stevyin.com/jobpal/terms');
+            })
+          }
+          .width('100%')
+          .backgroundColor(AppColors.BACKGROUND_CARD)
+          .borderRadius(12)
+          .margin({ bottom: 16 })
 
           // 版权信息
-          Text('© 2024 JobPal 求职记. All rights reserved.')
+          Text('© 2026 JobPal 求职记. All rights reserved.')
             .fontSize(12)
             .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ bottom: 40 })
@@ -153,6 +177,32 @@ struct AboutPageEntry {
     .height(50)
     .padding({ left: 16, right: 16 })
     .onClick(onClick)
+  }
+
+  // 打开小红书
+  openXiaohongshu(): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink('https://www.xiaohongshu.com/user/profile/5f128dcf00000000010053d8?xsec_token=YBBAZr5TpADz0Bp4-jdYindsiJZXjVDQ4UswwsjOGXIYY=&xsec_source=app_share&xhsshare=CopyLink&appuid=5f128dcf00000000010053d8&apptime=1751873555&share_id=8f5c92dbf13d43b594db3da0045bac93', {
+        appLinkingOnly: false
+      });
+    } catch (error) {
+      console.error('Open Xiaohongshu error:', JSON.stringify(error));
+      try {
+        const ctx = getContext(this) as common.UIAbilityContext;
+        ctx.startAbility({
+          action: 'ohos.want.action.viewData',
+          entities: ['entity.system.browsable'],
+          uri: 'https://www.xiaohongshu.com/user/profile/5f128dcf00000000010053d8?xsec_token=YBBAZr5TpADz0Bp4-jdYindsiJZXjVDQ4UswwsjOGXIYY=&xsec_source=app_share&xhsshare=CopyLink&appuid=5f128dcf00000000010053d8&apptime=1751873555&share_id=8f5c92dbf13d43b594db3da0045bac93'
+        });
+      } catch (e) {
+        console.error('Start browser error:', JSON.stringify(e));
+        promptAction.showToast({
+          message: '无法打开小红书',
+          duration: 2000
+        });
+      }
+    }
   }
 
   // 打开外部URL

@@ -3640,10 +3640,10 @@ struct ProfilePage {
                 .width('100%')
                 .margin({ top: 16 })
 
-                // 标签行
+                // 标签行 - 使用 Flex 自动换行，显示所有标签
                 Flex({ wrap: FlexWrap.Wrap }) {
-                  // 城市标签
-                  ForEach(this.workCities.slice(0, 2), (city: string) => {
+                  // 城市标签 - 显示所有城市
+                  ForEach(this.workCities, (city: string) => {
                     Text(city)
                       .fontSize(12)
                       .fontColor('#5856D6')
@@ -3652,15 +3652,6 @@ struct ProfilePage {
                       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                       .margin({ right: 8, top: 10 })
                   })
-                  if (this.workCities.length > 2) {
-                    Text(`+${this.workCities.length - 2}`)
-                      .fontSize(12)
-                      .fontColor(AppColors.TEXT_TERTIARY)
-                      .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-                      .borderRadius(12)
-                      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-                      .margin({ right: 8, top: 10 })
-                  }
 
                   // 薪资标签
                   if (this.salaryText) {
@@ -3673,17 +3664,6 @@ struct ProfilePage {
                       .margin({ right: 8, top: 10 })
                   }
 
-                  // 行业标签
-                  ForEach(this.industries.slice(0, 1), (industry: string) => {
-                    Text(industry)
-                      .fontSize(12)
-                      .fontColor('#FF9500')
-                      .backgroundColor('rgba(255, 149, 0, 0.1)')
-                      .borderRadius(12)
-                      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-                      .margin({ right: 8, top: 10 })
-                  })
-
                   // 求职类型标签
                   if (this.jobTypeText) {
                     Text(this.jobTypeText)
@@ -3692,8 +3672,19 @@ struct ProfilePage {
                       .backgroundColor('rgba(0, 122, 255, 0.1)')
                       .borderRadius(12)
                       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-                      .margin({ top: 10 })
+                      .margin({ right: 8, top: 10 })
                   }
+
+                  // 行业标签 - 显示所有行业
+                  ForEach(this.industries, (industry: string) => {
+                    Text(industry)
+                      .fontSize(12)
+                      .fontColor('#FF9500')
+                      .backgroundColor('rgba(255, 149, 0, 0.1)')
+                      .borderRadius(12)
+                      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                      .margin({ right: 8, top: 10 })
+                  })
                 }
                 .width('100%')
               }
@@ -3816,9 +3807,9 @@ struct ProfilePage {
           .alignItems(HorizontalAlign.Start)
 
          
-          // 服务条款 - iOS风格（与iOS版本一致）
+          // 关于 - iOS风格
           Column() {
-            Text('服务条款')
+            Text('关于')
               .fontSize(13)
               .fontColor(AppColors.TEXT_SECONDARY)
               .fontWeight(FontWeight.Medium)
@@ -3826,12 +3817,6 @@ struct ProfilePage {
               .width('100%')
 
             Column() {
-              this.SettingsRow('帮助与反馈', '❓', AppColors.PRIMARY, 'pages/profile/HelpFeedbackPage')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('隐私政策', '🔒', '#34C759', '')
-              Divider().color('#E5E5EA').margin({ left: 56 })
-              this.SettingsRow('用户协议', '📃', '#FF9500', '')
-              Divider().color('#E5E5EA').margin({ left: 56 })
               this.SettingsRow('关于我们', 'ℹ️', AppColors.TEXT_SECONDARY, 'pages/profile/AboutPage')
             }
             .backgroundColor(AppColors.BACKGROUND_CARD)
