@@ -137,7 +137,6 @@ class SmsService:
             "PhoneNumber": phone,
             "SignName": sign_name,
             "TemplateCode": template_code,
-            "TemplateParam": json.dumps({"min": str(self.CODE_EXPIRE_MINUTES)}, separators=(',', ':')),
             "CodeLength": str(self.CODE_LENGTH),
             "CodeType": "1",  # 纯数字验证码
             "ValidTime": str(self.CODE_EXPIRE_MINUTES * 60),
