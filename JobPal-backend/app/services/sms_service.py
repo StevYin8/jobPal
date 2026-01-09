@@ -33,8 +33,8 @@ class SmsService:
     CODE_EXPIRE_MINUTES = 5
     RATE_LIMIT_SECONDS = 60  # 1分钟内只能发送一次
     
-    # 阿里云短信服务API端点
-    ALIYUN_API_ENDPOINT = "https://dysmsapi.aliyuncs.com/"
+    # 阿里云号码认证服务API端点
+    ALIYUN_API_ENDPOINT = "https://dypnsapi.aliyuncs.com/"
     ALIYUN_API_VERSION = "2017-05-25"
     
     def __init__(self, db: Session):
@@ -138,9 +138,11 @@ class SmsService:
             "SignName": sign_name,
             "TemplateCode": template_code,
             "TemplateParam": json.dumps({"code": "##code##", "min": str(self.CODE_EXPIRE_MINUTES)}, separators=(',', ':')),
-            "CodeLength": self.CODE_LENGTH,
-            "ValidTime": self.CODE_EXPIRE_MINUTES * 60,  # 转换为秒
-            "Interval": self.RATE_LIMIT_SECONDS,
+            "CodeLength": str(self.CODE_LENGTH),  # long 类型，转字符串
+            "CodeType": "1",  # 纯数字验证码
+            "ValidTime": str(self.CODE_EXPIRE_MINUTES * 60),  # 转换为秒，long 类型
+            "Interval": str(self.RATE_LIMIT_SECONDS),  # long 类型
+            "DuplicatePolicy": "1",  # 覆盖旧验证码
             "ReturnVerifyCode": "true",  # 返回验证码
             "SignatureMethod": "HMAC-SHA1",
             "SignatureNonce": nonce,
@@ -165,12 +167,13 @@ class SmsService:
                 logger.info(f"Aliyun SMS response: {result}")
                 
                 if result.get("Code") == "OK":
-                    # 短信认证服务会返回验证码
-                    verify_code = result.get("VerifyCode")
+                    # 短信认证服务返回验证码在 Model 对象中
+                    model = result.get("Model", {})
+                    verify_code = model.get("VerifyCode")
                     return {
                         "success": True,
-                        "code": verify_code,
-                        "biz_id": result.get("BizId")
+                        "code": str(verify_code) if verify_code else None,
+                        "biz_id": model.get("BizId")
                     }
                 else:
                     error_msg = result.get("Message", "发送失败")
