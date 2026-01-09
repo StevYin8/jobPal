@@ -1,7 +1,7 @@
 """
 SMS service for sending verification codes.
-使用阿里云短信服务 SendSms API
-官方文档: https://help.aliyun.com/document_detail/419273.html
+使用阿里云号码认证服务 SendSmsVerifyCode API（个人账号可用赠送签名和模板）
+官方文档: https://help.aliyun.com/document_detail/China
 """
 import os
 import json
@@ -26,15 +26,15 @@ settings = get_settings()
 class SmsService:
     """
     SMS verification code service.
-    使用阿里云短信服务 SendSms API
+    使用阿里云号码认证服务，使用官方赠送的签名和模板。
     """
     
     CODE_LENGTH = 6
     CODE_EXPIRE_MINUTES = 5
     RATE_LIMIT_SECONDS = 60  # 1分钟内只能发送一次
     
-    # 阿里云短信服务API端点
-    ALIYUN_API_ENDPOINT = "https://dysmsapi.aliyuncs.com/"
+    # 阿里云号码认证服务API端点（注意：不是 dysmsapi）
+    ALIYUN_API_ENDPOINT = "https://dypnsapi.aliyuncs.com/"
     ALIYUN_API_VERSION = "2017-05-25"
     
     def __init__(self, db: Session):
@@ -106,38 +106,37 @@ class SmsService:
     
     async def _send_via_aliyun(self, phone: str) -> dict:
         """
-        调用阿里云短信服务 SendSms API
+        调用阿里云号码认证服务 SendSmsVerifyCode API
+        使用官方赠送的签名和模板（个人账号可用）
         
         环境变量配置:
         - ALIYUN_ACCESS_KEY_ID: AccessKey ID
         - ALIYUN_ACCESS_KEY_SECRET: AccessKey Secret
-        - ALIYUN_SMS_SIGN_NAME: 签名名称
-        - ALIYUN_SMS_TEMPLATE_CODE: 模板CODE
+        
+        赠送模板内容: 您的验证码为${code}，该验证码${min}分钟内有效，请勿泄漏于他人！
         """
         access_key_id = settings.aliyun_access_key_id
         access_key_secret = settings.aliyun_access_key_secret
-        sign_name = settings.aliyun_sms_sign_name
-        template_code = settings.aliyun_sms_template_code
         
         if not access_key_id or not access_key_secret:
             logger.error("阿里云AccessKey未配置")
             return {"success": False, "message": "SMS服务未配置"}
         
-        # 生成验证码
-        code = self._generate_code()
-        
-        # 构建请求参数 - 使用短信服务 SendSms API
+        # 构建请求参数 - 使用号码认证服务 SendSmsVerifyCode API
         timestamp = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
         nonce = str(uuid.uuid4())
         
         params = {
             "AccessKeyId": access_key_id,
-            "Action": "SendSms",
+            "Action": "SendSmsVerifyCode",
             "Format": "JSON",
-            "PhoneNumbers": phone,
-            "SignName": sign_name,
-            "TemplateCode": template_code,
-            "TemplateParam": json.dumps({"code": code}, separators=(',', ':')),
+            "PhoneNumber": phone,
+            "CodeLength": str(self.CODE_LENGTH),
+            "CodeType": "1",  # 纯数字验证码
+            "ValidTime": str(self.CODE_EXPIRE_MINUTES * 60),
+            "Interval": str(self.RATE_LIMIT_SECONDS),
+            "DuplicatePolicy": "1",  # 覆盖旧验证码
+            "ReturnVerifyCode": "true",  # 返回验证码
             "SignatureMethod": "HMAC-SHA1",
             "SignatureNonce": nonce,
             "SignatureVersion": "1.0",
@@ -161,10 +160,12 @@ class SmsService:
                 logger.info(f"Aliyun SMS response: {result}")
                 
                 if result.get("Code") == "OK":
+                    model = result.get("Model", {})
+                    verify_code = model.get("VerifyCode")
                     return {
                         "success": True,
-                        "code": code,
-                        "biz_id": result.get("BizId")
+                        "code": str(verify_code) if verify_code else None,
+                        "biz_id": model.get("BizId")
                     }
                 else:
                     error_msg = result.get("Message", "发送失败")
