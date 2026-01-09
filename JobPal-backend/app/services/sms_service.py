@@ -112,11 +112,15 @@ class SmsService:
         环境变量配置:
         - ALIYUN_ACCESS_KEY_ID: AccessKey ID
         - ALIYUN_ACCESS_KEY_SECRET: AccessKey Secret
+        - ALIYUN_SMS_SIGN_NAME: 赠送签名名称
+        - ALIYUN_SMS_TEMPLATE_CODE: 赠送模板CODE
         
-        赠送模板内容: 您的验证码为${code}，该验证码${min}分钟内有效，请勿泄漏于他人！
+        赠送模板内容: 您的验证码为${code}。尊敬的客户，以上验证码${min}分钟内有效，请注意保密，切勿告知他人。
         """
         access_key_id = settings.aliyun_access_key_id
         access_key_secret = settings.aliyun_access_key_secret
+        sign_name = settings.aliyun_sms_sign_name
+        template_code = settings.aliyun_sms_template_code
         
         if not access_key_id or not access_key_secret:
             logger.error("阿里云AccessKey未配置")
@@ -131,6 +135,9 @@ class SmsService:
             "Action": "SendSmsVerifyCode",
             "Format": "JSON",
             "PhoneNumber": phone,
+            "SignName": sign_name,
+            "TemplateCode": template_code,
+            "TemplateParam": json.dumps({"min": str(self.CODE_EXPIRE_MINUTES)}, separators=(',', ':')),
             "CodeLength": str(self.CODE_LENGTH),
             "CodeType": "1",  # 纯数字验证码
             "ValidTime": str(self.CODE_EXPIRE_MINUTES * 60),
