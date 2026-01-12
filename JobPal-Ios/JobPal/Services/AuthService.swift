@@ -453,6 +453,120 @@ class AuthService: ObservableObject {
             throw AuthError.serverError("修改密码失败")
         }
     }
+    
+    // MARK: - Update Nickname
+    func updateNickname(_ newNickname: String) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/user/profile")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = ["nickname": newNickname]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新用户名失败")
+        }
+        
+        await MainActor.run {
+            self.nickname = newNickname
+            UserProfileManager.shared.userName = newNickname
+        }
+    }
+    
+    // MARK: - Update Email
+    func updateEmail(_ newEmail: String?) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/user/profile")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = ["email": newEmail ?? ""]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新邮箱失败")
+        }
+        
+        await MainActor.run {
+            self.email = newEmail
+        }
+    }
+    
+    // MARK: - Update Phone
+    func updatePhone(newPhone: String, code: String) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        guard isValidPhone(newPhone) else {
+            throw AuthError.invalidPhone
+        }
+        
+        guard code.count == 6 else {
+            throw AuthError.invalidCode
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/update-phone")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = [
+            "new_phone": newPhone,
+            "code": code
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新手机号失败")
+        }
+        
+        await MainActor.run {
+            self.phone = newPhone
+        }
+    }
 }
 
 // MARK: - Error Types

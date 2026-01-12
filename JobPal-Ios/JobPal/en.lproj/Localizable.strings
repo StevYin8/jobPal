@@ -1638,3 +1638,26 @@
 "change.password.submit" = "Change Password";
 "change.password.success.title" = "Success";
 "change.password.success.message" = "Your password has been changed successfully. Please use your new password next time you log in.";
+
+/* Edit Field */
+"edit.username.title" = "Edit Username";
+"edit.username.placeholder" = "Enter username";
+"edit.username.hint" = "Username will be displayed on your profile";
+"edit.username.empty.error" = "Username cannot be empty";
+
+"edit.email.title" = "Edit Email";
+"edit.email.placeholder" = "Enter email address";
+"edit.email.hint" = "Email is used to receive job-related notifications";
+"edit.email.format.error" = "Please enter a valid email address";
+
+"edit.phone.title" = "Change Phone Number";
+"edit.phone.new" = "New Phone Number";
+"edit.phone.placeholder" = "Enter new phone number";
+"edit.phone.code" = "Verification Code";
+"edit.phone.code.placeholder" = "Enter 6-digit code";
+"edit.phone.send.code" = "Send Code";
+"edit.phone.hint" = "Verification required for new phone number";
+"edit.phone.invalid" = "Please enter a valid phone number";
+"edit.phone.code.invalid" = "Please enter 6-digit verification code";
+"edit.phone.success.title" = "Success";
+"edit.phone.success.message" = "Phone number has been changed successfully";
