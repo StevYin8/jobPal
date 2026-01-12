@@ -44,6 +44,8 @@ struct AccountSettingsPageEntry {
   @State registerUsername: string = '';
   @State registerNickname: string = '';
   @State registerEmail: string = '';
+  // 手机号登录协议勾选状态
+  @State isPhoneAgreementChecked: boolean = false;
   
   private countdownTimer: number = -1;
 
@@ -573,6 +575,7 @@ struct AccountSettingsPageEntry {
         this.passwordInput = '';
         this.verificationCode = '';
         this.isCodeMode = true; // 重置为验证码模式
+        this.isPhoneAgreementChecked = false; // 重置协议勾选状态
         if (this.countdownTimer !== -1) {
           clearInterval(this.countdownTimer);
           this.countdownTimer = -1;
@@ -658,6 +661,12 @@ struct AccountSettingsPageEntry {
 
   // 验证码登录
   async loginWithCode(): Promise<void> {
+    // 校验是否已勾选协议
+    if (!this.isPhoneAgreementChecked) {
+      this.errorMessage = '请先阅读并同意用户协议和隐私政策';
+      return;
+    }
+
     // 验证手机号格式
     const phoneRegex = /^1[3-9]\d{9}$/;
     if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
@@ -1052,8 +1061,51 @@ struct AccountSettingsPageEntry {
             })
         }
         .margin({ top: 20 })
+
+        // 用户协议和隐私政策勾选（仅登录模式显示）
+        if (!this.isRegisterMode) {
+          Blank()
+
+          Row() {
+            Checkbox()
+              .select(this.isPhoneAgreementChecked)
+              .selectedColor('#007AFF')
+              .onChange((value: boolean) => {
+                this.isPhoneAgreementChecked = value;
+              })
+              .width(16)
+              .height(16)
+
+            Text('我已阅读并同意')
+              .fontSize(12)
+              .fontColor(AppColors.TEXT_TERTIARY)
+              .margin({ left: 8 })
+
+            Text('《用户协议》')
+              .fontSize(12)
+              .fontColor('#007AFF')
+              .onClick(() => {
+                this.openUrl('https://stevyin.com/jobpal/terms');
+              })
+
+            Text('和')
+              .fontSize(12)
+              .fontColor(AppColors.TEXT_TERTIARY)
+
+            Text('《隐私政策》')
+              .fontSize(12)
+              .fontColor('#007AFF')
+              .onClick(() => {
+                this.openUrl('https://stevyin.com/jobpal/privacy');
+              })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.Center)
+          .margin({ bottom: 40 })
+        }
       }
       .width('100%')
+      .height('100%')
       .padding({ left: 24, right: 24 })
     }
     .width('100%')
@@ -1061,6 +1113,12 @@ struct AccountSettingsPageEntry {
   }
 
   async handlePhoneLogin(): Promise<void> {
+    // 登录模式下校验是否已勾选协议（注册模式不需要）
+    if (!this.isRegisterMode && !this.isPhoneAgreementChecked) {
+      this.errorMessage = '请先阅读并同意用户协议和隐私政策';
+      return;
+    }
+
     // 验证手机号格式
     const phoneRegex = /^1[3-9]\d{9}$/;
     if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
