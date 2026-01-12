@@ -1355,7 +1355,13 @@ struct EditFieldView: View {
             let body = ["email": email]
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             
-            let (_, _) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await URLSession.shared.data(for: request)
+            
+            if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+                await MainActor.run {
+                    authService.email = email
+                }
+            }
         }
     }
 }

@@ -1636,3 +1636,26 @@
 "change.password.submit" = "确认修改";
 "change.password.success.title" = "修改成功";
 "change.password.success.message" = "密码已成功修改，下次登录请使用新密码。";
+
+/* Edit Field */
+"edit.username.title" = "修改用户名";
+"edit.username.placeholder" = "请输入用户名";
+"edit.username.hint" = "用户名将显示在您的个人主页";
+"edit.username.empty.error" = "用户名不能为空";
+
+"edit.email.title" = "修改邮箱";
+"edit.email.placeholder" = "请输入邮箱地址";
+"edit.email.hint" = "邮箱用于接收求职相关通知";
+"edit.email.format.error" = "请输入正确的邮箱格式";
+
+"edit.phone.title" = "修改手机号";
+"edit.phone.new" = "新手机号";
+"edit.phone.placeholder" = "请输入新手机号";
+"edit.phone.code" = "验证码";
+"edit.phone.code.placeholder" = "请输入6位验证码";
+"edit.phone.send.code" = "获取验证码";
+"edit.phone.hint" = "修改手机号需要验证新手机号";
+"edit.phone.invalid" = "请输入正确的手机号";
+"edit.phone.code.invalid" = "请输入6位验证码";
+"edit.phone.success.title" = "修改成功";
+"edit.phone.success.message" = "手机号已成功修改";
