@@ -365,10 +365,9 @@ class AuthService: ObservableObject {
         self.email = result.email
         self.isPro = result.is_pro
         
-        // 更新 UserProfileManager
-        if let nickname = result.nickname {
-            UserProfileManager.shared.userName = nickname
-        }
+        // 更新 UserProfileManager - 先清空再设置新值
+        UserProfileManager.shared.userName = result.nickname ?? ""
+        UserProfileManager.shared.userTitle = ""
         
         // 处理求职意向 - 从登录响应中获取
         if let intentionDetail = result.job_intention_detail {
@@ -384,6 +383,9 @@ class AuthService: ObservableObject {
             )
             // 直接设置，不触发同步（因为数据来自服务器）
             UserProfileManager.shared.jobIntention = intention
+        } else {
+            // 如果服务器没有求职意向数据，清空本地
+            UserProfileManager.shared.jobIntention = nil
         }
         
         self.errorMessage = nil
@@ -404,6 +406,9 @@ class AuthService: ObservableObject {
         appleUserId = nil
         isPro = false
         errorMessage = nil
+        
+        // 清空 UserProfileManager 的缓存
+        UserProfileManager.shared.reset()
         
         // 发送登出通知
         NotificationCenter.default.post(name: .userDidLogout, object: nil)
