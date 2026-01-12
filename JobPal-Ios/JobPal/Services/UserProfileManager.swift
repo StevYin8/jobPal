@@ -14,7 +14,11 @@ class UserProfileManager: ObservableObject {
     
     private let userNameKey = "user_profile_name"
     private let userTitleKey = "user_profile_title"
-    private let jobIntentionsKey = "user_job_intentions"
+    private let jobIntentionKey = "user_job_intention_v2"  // 新版本 key
+    private let legacyJobIntentionsKey = "user_job_intentions"  // 旧版本 key
+    
+    // MARK: - API Configuration
+    private let apiBase = "http://120.55.96.42:8000/api"
     
     // MARK: - Published Properties
     
@@ -30,11 +34,13 @@ class UserProfileManager: ObservableObject {
         }
     }
     
-    @Published var jobIntentions: [JobIntention] {
+    @Published var jobIntention: JobIntention? {
         didSet {
-            saveJobIntentions()
+            saveJobIntentionToLocal()
         }
     }
+    
+    @Published var isSyncing: Bool = false
     
     // MARK: - Computed Properties
     
@@ -54,14 +60,26 @@ class UserProfileManager: ObservableObject {
         "user.default.name".localized
     }
     
-    /// 获取有效的求职意向（岗位名称不为空的）
-    var validJobIntentions: [JobIntention] {
-        jobIntentions.filter { $0.isValid }
+    /// 是否有求职意向
+    var hasJobIntention: Bool {
+        guard let intention = jobIntention else { return false }
+        return intention.hasAnyContent
     }
     
-    /// 是否有求职意向
+    // 兼容旧版本的属性
+    var jobIntentions: [JobIntention] {
+        if let intention = jobIntention, intention.isValid {
+            return [intention]
+        }
+        return []
+    }
+    
+    var validJobIntentions: [JobIntention] {
+        jobIntentions
+    }
+    
     var hasJobIntentions: Bool {
-        !validJobIntentions.isEmpty
+        hasJobIntention
     }
     
     // MARK: - Initialization
@@ -69,8 +87,8 @@ class UserProfileManager: ObservableObject {
     private init() {
         self.userName = UserDefaults.standard.string(forKey: userNameKey) ?? ""
         self.userTitle = UserDefaults.standard.string(forKey: userTitleKey) ?? ""
-        self.jobIntentions = []
-        self.jobIntentions = loadJobIntentions()
+        self.jobIntention = nil
+        self.jobIntention = loadJobIntention()
     }
     
     // MARK: - Public Methods
@@ -83,53 +101,239 @@ class UserProfileManager: ObservableObject {
     func updateProfile(name: String, title: String, intentions: [JobIntention]) {
         self.userName = name
         self.userTitle = title
-        self.jobIntentions = intentions.filter { $0.isValid }
-    }
-    
-    /// 添加求职意向
-    func addJobIntention(_ intention: JobIntention) {
-        if intention.isValid {
-            jobIntentions.append(intention)
+        // 兼容旧版本：取第一个有效的意向
+        if let first = intentions.first(where: { $0.isValid }) {
+            self.jobIntention = first
         }
     }
     
-    /// 删除求职意向
+    /// 设置求职意向（本地保存 + 服务器同步）
+    func setJobIntention(_ intention: JobIntention) {
+        self.jobIntention = intention
+        // 如果已登录，同步到服务器
+        if AuthService.shared.isLoggedIn {
+            Task {
+                await syncJobIntentionToServer()
+            }
+        }
+    }
+    
+    /// 清除求职意向
+    func clearJobIntention() {
+        self.jobIntention = nil
+        // 如果已登录，同步到服务器
+        if AuthService.shared.isLoggedIn {
+            Task {
+                await syncJobIntentionToServer()
+            }
+        }
+    }
+    
+    // 兼容旧版本的方法
+    func addJobIntention(_ intention: JobIntention) {
+        if intention.isValid {
+            self.jobIntention = intention
+        }
+    }
+    
     func removeJobIntention(at index: Int) {
-        guard index >= 0 && index < jobIntentions.count else { return }
-        jobIntentions.remove(at: index)
+        if index == 0 {
+            self.jobIntention = nil
+        }
     }
     
-    /// 删除求职意向
     func removeJobIntention(_ intention: JobIntention) {
-        jobIntentions.removeAll { $0.id == intention.id }
+        if jobIntention?.id == intention.id {
+            self.jobIntention = nil
+        }
     }
     
-    /// 更新求职意向
     func updateJobIntention(_ intention: JobIntention) {
-        if let index = jobIntentions.firstIndex(where: { $0.id == intention.id }) {
-            jobIntentions[index] = intention
+        if jobIntention?.id == intention.id {
+            self.jobIntention = intention
         }
     }
     
     func reset() {
         userName = ""
         userTitle = ""
-        jobIntentions = []
+        jobIntention = nil
+    }
+    
+    // MARK: - Server Sync Methods
+    
+    /// 同步求职意向到服务器
+    @MainActor
+    func syncJobIntentionToServer() async {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            return
+        }
+        
+        isSyncing = true
+        defer { isSyncing = false }
+        
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/job-intention")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 15
+            
+            var body: [String: Any] = [:]
+            
+            if let intention = jobIntention {
+                body["job_type"] = intention.jobType.rawValue
+                body["work_cities"] = intention.workCities
+                body["position"] = intention.position
+                body["salary_min"] = intention.salaryRange.min
+                body["salary_max"] = intention.salaryRange.max
+                body["industries"] = intention.industries
+            } else {
+                // 清空求职意向
+                body["job_type"] = "full_time"
+                body["work_cities"] = [String]()
+                body["position"] = ""
+                body["salary_min"] = 0
+                body["salary_max"] = 0
+                body["industries"] = [String]()
+            }
+            
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            
+            let (_, response) = try await URLSession.shared.data(for: request)
+            
+            if let httpResponse = response as? HTTPURLResponse {
+                if httpResponse.statusCode == 200 {
+                    print("[UserProfileManager] 求职意向同步成功")
+                } else {
+                    print("[UserProfileManager] 求职意向同步失败: HTTP \(httpResponse.statusCode)")
+                }
+            }
+        } catch {
+            print("[UserProfileManager] 求职意向同步错误: \(error.localizedDescription)")
+        }
+    }
+    
+    /// 从服务器加载求职意向
+    @MainActor
+    func loadJobIntentionFromServer() async {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            return
+        }
+        
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/job-intention")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 15
+            
+            let (data, response) = try await URLSession.shared.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                return
+            }
+            
+            let serverIntention = try JSONDecoder().decode(ServerJobIntention.self, from: data)
+            
+            // 更新本地数据
+            let intention = JobIntention(
+                id: jobIntention?.id ?? UUID(),
+                jobType: JobType(rawValue: serverIntention.job_type ?? "full_time") ?? .fullTime,
+                workCities: serverIntention.work_cities ?? [],
+                position: serverIntention.position ?? "",
+                salaryRange: SalaryRange(
+                    min: serverIntention.salary_min ?? 0,
+                    max: serverIntention.salary_max ?? 0
+                ),
+                industries: serverIntention.industries ?? [],
+                createdAt: jobIntention?.createdAt ?? Date(),
+                updatedAt: Date()
+            )
+            
+            // 只有服务器有内容时才更新
+            if intention.hasAnyContent {
+                self.jobIntention = intention
+            }
+            
+            print("[UserProfileManager] 从服务器加载求职意向成功")
+        } catch {
+            print("[UserProfileManager] 从服务器加载求职意向失败: \(error.localizedDescription)")
+        }
     }
     
     // MARK: - Private Methods
     
-    private func saveJobIntentions() {
-        if let data = try? JSONEncoder().encode(jobIntentions) {
-            UserDefaults.standard.set(data, forKey: jobIntentionsKey)
+    private func saveJobIntentionToLocal() {
+        if let intention = jobIntention,
+           let data = try? JSONEncoder().encode(intention) {
+            UserDefaults.standard.set(data, forKey: jobIntentionKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: jobIntentionKey)
         }
     }
     
-    private func loadJobIntentions() -> [JobIntention] {
-        guard let data = UserDefaults.standard.data(forKey: jobIntentionsKey),
-              let intentions = try? JSONDecoder().decode([JobIntention].self, from: data) else {
-            return []
+    private func loadJobIntention() -> JobIntention? {
+        // 先尝试加载新版本数据
+        if let data = UserDefaults.standard.data(forKey: jobIntentionKey),
+           let intention = try? JSONDecoder().decode(JobIntention.self, from: data) {
+            return intention
         }
-        return intentions
+        
+        // 尝试迁移旧版本数据
+        if let legacyData = UserDefaults.standard.data(forKey: legacyJobIntentionsKey),
+           let legacyIntentions = try? JSONDecoder().decode([LegacyJobIntention].self, from: legacyData),
+           let first = legacyIntentions.first {
+            // 迁移旧数据到新格式
+            let newIntention = JobIntention(
+                id: first.id,
+                position: first.position,
+                salaryRange: parseLegacySalary(first.expectedSalary),
+                createdAt: first.createdAt
+            )
+            // 保存迁移后的数据
+            if let data = try? JSONEncoder().encode(newIntention) {
+                UserDefaults.standard.set(data, forKey: jobIntentionKey)
+            }
+            return newIntention
+        }
+        
+        return nil
     }
+    
+    private func parseLegacySalary(_ salary: String) -> SalaryRange {
+        // 尝试解析旧格式的薪资字符串，如 "10-15K"
+        let cleaned = salary.replacingOccurrences(of: "K", with: "")
+            .replacingOccurrences(of: "k", with: "")
+        let parts = cleaned.split(separator: "-")
+        if parts.count == 2,
+           let min = Int(parts[0]),
+           let max = Int(parts[1]) {
+            return SalaryRange(min: min, max: max)
+        }
+        return SalaryRange()
+    }
+}
+
+// 旧版本的 JobIntention 结构，用于数据迁移
+private struct LegacyJobIntention: Codable {
+    var id: UUID
+    var position: String
+    var expectedSalary: String
+    var createdAt: Date
+}
+
+// 服务器返回的求职意向结构
+struct ServerJobIntention: Codable {
+    let job_type: String?
+    let work_cities: [String]?
+    let position: String?
+    let salary_min: Int?
+    let salary_max: Int?
+    let custom_salary: String?
+    let industries: [String]?
 }
