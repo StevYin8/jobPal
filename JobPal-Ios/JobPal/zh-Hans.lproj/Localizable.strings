@@ -538,25 +538,28 @@
 /* About Us */
 "about.title" = "关于我们";
 "about.version" = "版本 %@ (%@)";
-"about.description.1" = "JobPal 是您的求职伙伴，帮助您轻松管理求职流程、跟踪申请进度。内置 AI 助手支持 JD 智能解析、简历匹配分析和面试辅导，让求职更高效。";
-"about.description.2" = "我们的使命是简化求职过程，让每一位求职者都能找到理想的工作机会。";
+"about.description.1" = "JobPal 求职记是一款 AI 驱动的一体化职业道路规划平台。我们不仅帮助您管理求职流程，更通过智能 AI 技术为您的职业发展提供全方位支持。";
+"about.description.2" = "从职位匹配、简历优化、面试准备到 offer 谈判，AI 助手全程陪伴，让求职不再迷茫。";
+"about.description.3" = "我们的使命是用 AI 简化求职过程，让每一位求职者都能高效找到理想的工作机会，开启精彩的职业旅程。";
 "about.features.title" = "功能亮点";
+"about.feature.ai" = "AI 智能助手";
+"about.feature.ai.desc" = "多角色 AI 顾问，提供专业求职建议";
+"about.feature.jd.match" = "JD 智能匹配";
+"about.feature.jd.match.desc" = "AI 解析职位要求，精准匹配度分析";
 "about.feature.job.tracking" = "职位跟踪";
 "about.feature.job.tracking.desc" = "轻松管理申请过的所有职位";
 "about.feature.interview" = "面试管理";
 "about.feature.interview.desc" = "记录面试安排并设置提醒";
-"about.feature.calendar" = "日历视图";
-"about.feature.calendar.desc" = "直观查看面试日程安排";
-"about.feature.ai" = "AI 智能助手";
-"about.feature.ai.desc" = "JD解析、简历匹配、面试辅导";
-"about.feature.analytics" = "数据分析";
-"about.feature.analytics.desc" = "查看求职进度和统计信息";
+"about.feature.analytics" = "数据可视化";
+"about.feature.analytics.desc" = "直观展示求职进度和趋势";
 "about.feature.resume" = "简历管理";
-"about.feature.resume.desc" = "上传并管理多份简历";
+"about.feature.resume.desc" = "多版本简历轻松切换";
+"about.feature.cross.platform" = "跨平台数据互联";
+"about.feature.cross.platform.desc" = "iOS与鸿蒙数据完全互通";
 "about.contact.title" = "联系我们";
 "about.contact.email" = "电子邮件";
 "about.contact.xiaohongshu" = "开发者小红书";
-"about.copyright" = "© 2025 JobPal. 保留所有权利。";
+"about.copyright" = "© 2026 JobPal. 保留所有权利。";
 "about.email.alert" = "邮件";
 "about.email.copied" = "无法打开邮件应用，已将邮箱地址复制到剪贴板：%@";
 "about.email.no.app" = "设备未配置邮件应用，已将邮箱地址复制到剪贴板：%@";
@@ -584,6 +587,9 @@
 "jobarchive.delete.message" = "确定要删除此职位吗？此操作无法撤销。";
 "dashboard.archive" = "归档";
 "profile.job.archive" = "历史档案";
+"profile.job.archive.tool" = "求职归档";
+"profile.job.archive.subtitle" = "查看历史求职记录";
+"profile.resume.subtitle" = "管理你的简历";
 "dashboard.archive.status.select.title" = "选择状态";
 "dashboard.archive.status.select.message" = "归档前，请选择此职位的最终状态：";
 "dashboard.archive.confirm.title" = "确认归档";
@@ -1378,3 +1384,255 @@
 "mbti.q48" = "做决定时，你：";
 "mbti.q48.a" = "喜欢尽快做出决定";
 "mbti.q48.b" = "喜欢保留选项，再观望";
+
+/* Career Profile - 职业档案 */
+"career.profile.title" = "职业档案";
+"career.profile.subtitle" = "完善你的职业背景信息";
+
+/* Career Profile - Completeness */
+"career.completeness.title" = "档案完整度";
+"career.tip.excellent" = "档案已经很完善了，继续保持！";
+"career.tip.add_skills" = "添加技能标签，让 AI 更好地匹配职位";
+"career.tip.add_experience" = "添加工作经历，提升简历竞争力";
+"career.tip.add_education" = "添加教育经历，完善个人背景";
+"career.tip.add_headline" = "填写职业头衔，让招聘者快速了解你";
+"career.tip.continue" = "继续完善档案，获得更精准的职位推荐";
+
+/* Career Profile - Basic Info */
+"career.basic_info.title" = "基本信息";
+"career.basic_info.empty" = "点击填写基本信息";
+"career.basic_info.headline" = "职业头衔";
+"career.basic_info.headline_placeholder" = "如：前端工程师";
+"career.basic_info.location" = "所在城市";
+"career.basic_info.location_placeholder" = "如：北京";
+"career.basic_info.years" = "工作年限";
+"career.basic_info.years_unit" = "年";
+"career.basic_info.fresh" = "应届";
+"career.basic_info.bio" = "个人简介";
+"career.basic_info.bio_placeholder" = "简单介绍一下自己，让招聘者更了解你...";
+
+/* Career Profile - Skills */
+"career.skills.title" = "专业技能";
+"career.skills.empty" = "点击添加专业技能";
+"career.skills.count_unit" = "项";
+"career.skills.added" = "已添加技能";
+"career.skills.add" = "添加技能";
+"career.skills.input_placeholder" = "输入技能名称";
+"career.skills.recommended" = "推荐技能";
+"career.skills.select_level" = "选择熟练度";
+"career.skill.level.beginner" = "了解";
+"career.skill.level.familiar" = "熟悉";
+"career.skill.level.proficient" = "掌握";
+"career.skill.level.expert" = "精通";
+"career.skill.level.master" = "专家";
+
+/* Career Profile - Education */
+"career.education.title" = "教育经历";
+"career.education.empty" = "点击添加教育经历";
+"career.education.count_unit" = "段";
+"career.education.empty_title" = "暂无教育经历";
+"career.education.empty_subtitle" = "添加你的教育背景";
+"career.education.add" = "添加教育经历";
+"career.education.edit" = "编辑教育经历";
+"career.education.school" = "学校名称";
+"career.education.school_placeholder" = "请输入学校名称";
+"career.education.major" = "专业";
+"career.education.major_placeholder" = "请输入专业";
+"career.education.degree" = "学历";
+"career.education.is_current" = "目前在读";
+"career.degree.high_school" = "高中";
+"career.degree.associate" = "大专";
+"career.degree.bachelor" = "本科";
+"career.degree.master" = "硕士";
+"career.degree.phd" = "博士";
+
+/* Career Profile - Experience */
+"career.experience.title" = "工作经历";
+"career.experience.empty" = "点击添加工作经历";
+"career.experience.count_unit" = "段";
+"career.experience.empty_title" = "暂无工作经历";
+"career.experience.empty_subtitle" = "添加你的工作经验";
+"career.experience.add" = "添加工作经历";
+"career.experience.edit" = "编辑工作经历";
+"career.experience.company" = "公司名称";
+"career.experience.company_placeholder" = "请输入公司名称";
+"career.experience.position" = "职位";
+"career.experience.position_placeholder" = "请输入职位";
+"career.experience.is_current" = "目前在职";
+"career.experience.description" = "工作描述";
+"career.experience.achievements" = "主要成就";
+"career.experience.achievement_placeholder" = "添加一项成就";
+
+/* Career Profile - Project */
+"career.project.title" = "项目经历";
+"career.project.empty" = "点击添加项目经历";
+"career.project.count_unit" = "个";
+"career.project.empty_title" = "暂无项目经历";
+"career.project.empty_subtitle" = "添加你参与的项目";
+"career.project.add" = "添加项目经历";
+"career.project.edit" = "编辑项目经历";
+"career.project.name" = "项目名称";
+"career.project.name_placeholder" = "请输入项目名称";
+"career.project.role" = "担任角色";
+"career.project.role_placeholder" = "如：前端负责人";
+"career.project.description" = "项目描述";
+"career.project.tech_stack" = "技术栈";
+"career.project.tech_placeholder" = "添加技术";
+"career.project.highlights" = "项目亮点";
+"career.project.highlight_placeholder" = "添加亮点";
+"career.project.link" = "项目链接";
+
+/* Career Profile - Date */
+"career.date.start" = "开始时间";
+"career.date.end" = "结束时间";
+"career.date.select" = "请选择";
+"career.date.select_start" = "选择开始时间";
+"career.date.select_end" = "选择结束时间";
+"career.date.present" = "至今";
+"career.date.month" = "月";
+
+/* Common */
+"common.saving" = "保存中...";
+
+/* Job Intention - 求职意向 */
+"job.intention.card.title" = "求职名片";
+"job.intention.position" = "期望职位";
+"job.intention.position.placeholder" = "如：高级前端工程师";
+"job.intention.position.unset" = "未设置职位";
+"job.intention.cities" = "工作城市";
+"job.intention.max.cities" = "最多3个";
+"job.intention.add.city" = "添加城市";
+"job.intention.salary" = "期望薪资";
+"job.intention.industry" = "期望行业";
+"job.intention.max.industries" = "最多2个";
+"job.intention.add.industry" = "添加行业";
+"job.intention.type" = "求职类型";
+"job.intention.preview.hint" = "完善下方信息，预览你的求职名片";
+"job.intention.setup.title" = "设置你的求职意向";
+"job.intention.setup.subtitle" = "告诉我们你想找什么工作，AI 将为你提供更精准的建议";
+"job.intention.select.cities" = "选择工作城市";
+"job.intention.city.input.placeholder" = "输入其他城市";
+"job.intention.add" = "添加";
+"job.intention.selected.cities" = "已选城市";
+"job.intention.popular.cities" = "热门城市";
+"job.intention.confirm" = "确定";
+"job.intention.select.industries" = "选择期望行业";
+"job.intention.industry.input.placeholder" = "输入其他行业";
+"job.intention.selected.industries" = "已选行业";
+"job.intention.popular.industries" = "热门行业";
+"job.salary.negotiable" = "面议";
+"job.type.fulltime" = "全职";
+"job.type.parttime" = "兼职";
+"job.type.internship" = "实习";
+"job.type.freelance" = "自由职业";
+"profile.save.button" = "保存";
+
+
+/* Login */
+"login.welcome.title" = "登录后更精彩";
+"login.or" = "或";
+"login.phone.button" = "手机号登录";
+"login.loading" = "登录中...";
+"login.button" = "登录";
+"login.status.logged.in" = "已登录";
+"login.agreement.prefix" = "我已阅读并同意";
+"login.user.agreement" = "《用户协议》";
+"login.agreement.and" = "和";
+"login.privacy.policy" = "《隐私政策》";
+"login.agreement.required.title" = "提示";
+"login.agreement.required.message" = "请先阅读并同意用户协议和隐私政策";
+"login.phone" = "手机号";
+"login.phone.placeholder" = "请输入手机号";
+"login.code" = "验证码";
+"login.code.placeholder" = "请输入6位验证码";
+"login.send.code" = "获取验证码";
+"login.auto.register.hint" = "未注册的手机号验证后将自动创建账号";
+"login.password" = "密码";
+"login.password.placeholder" = "请输入密码";
+"login.password.set.placeholder" = "请设置6-32位密码";
+"login.password.confirm" = "确认密码";
+"login.password.confirm.placeholder" = "请再次输入密码";
+"login.nickname" = "昵称";
+"login.nickname.placeholder" = "请输入昵称";
+"login.email" = "邮箱";
+"login.email.placeholder" = "请输入邮箱";
+"login.optional" = "（选填）";
+"login.required" = "（必填）";
+"login.submit.button" = "登录";
+"login.register.button" = "注册";
+"login.processing" = "处理中...";
+"login.use.password" = "使用密码登录";
+"login.use.code" = "使用验证码登录";
+"login.has.account" = "已有账号？";
+"login.no.account" = "没有账号？";
+"login.go.login" = "去登录";
+"login.go.register" = "去注册";
+"login.code.title" = "验证码登录";
+"login.password.title" = "密码登录";
+"login.register.title" = "注册账号";
+"login.error.invalid.phone" = "请输入正确的手机号";
+"login.error.invalid.code" = "请输入6位验证码";
+"login.error.invalid.password" = "密码至少6位";
+"login.error.network" = "网络错误，请检查网络连接";
+"login.error.rate.limited" = "请求过于频繁，请稍后重试";
+"login.error.send.code.failed" = "发送验证码失败，请重试";
+"login.error.login.failed" = "登录失败，请重试";
+"login.error.register.failed" = "注册失败，请重试";
+"login.error.phone.registered" = "该手机号已注册，请直接登录";
+"login.error.apple.failed" = "Apple登录失败，请重试";
+"login.error.password.mismatch" = "两次输入的密码不一致";
+"login.logout" = "退出登录";
+"login.logout.confirm.title" = "确认退出";
+"login.logout.confirm.message" = "确定要退出登录吗？";
+
+"profile.complete.info.hint" = "完善个人信息有助于获得更精准的求职推荐";
+
+
+/* Profile - Account Settings */
+"profile.account.settings" = "账号设置";
+"profile.basic.info" = "基本信息";
+"profile.contact.info" = "联系方式";
+"profile.username" = "用户名";
+"profile.phone" = "手机号";
+"profile.email" = "邮箱";
+"profile.not.set" = "未设置";
+"profile.username.placeholder" = "请输入用户名";
+"profile.phone.placeholder" = "请输入手机号";
+"profile.email.placeholder" = "请输入邮箱";
+"profile.phone.cannot.edit" = "手机号暂不支持修改";
+"profile.field.empty.error" = "内容不能为空";
+"profile.email.invalid" = "邮箱格式不正确";
+"profile.tools" = "求职工具";
+
+
+/* Account Settings */
+"account.settings.title" = "账号设置";
+"account.settings.basic.info" = "基本信息";
+"account.settings.contact.info" = "联系方式";
+"account.settings.security" = "安全设置";
+"account.settings.username" = "用户名";
+"account.settings.phone" = "手机号";
+"account.settings.email" = "邮箱";
+"account.settings.not.set" = "未设置";
+"account.settings.change.password" = "修改密码";
+
+/* Change Password */
+"change.password.title" = "修改密码";
+"change.password.hint" = "修改密码需要先验证手机号，验证码将发送到您绑定的手机。";
+"change.password.verification.code" = "验证码";
+"change.password.enter.code" = "请输入6位验证码";
+"change.password.send.code" = "获取验证码";
+"change.password.new.password" = "新密码";
+"change.password.enter.new" = "请输入新密码";
+"change.password.confirm.password" = "确认密码";
+"change.password.enter.confirm" = "请再次输入新密码";
+"change.password.requirements" = "密码要求";
+"change.password.req.length" = "至少8位字符";
+"change.password.req.uppercase" = "至少包含一个大写字母";
+"change.password.req.number" = "至少包含一个数字";
+"change.password.req.special" = "至少包含一个特殊字符（如 !@#$%^&*）";
+"change.password.match" = "密码匹配";
+"change.password.not.match" = "两次输入的密码不一致";
+"change.password.submit" = "确认修改";
+"change.password.success.title" = "修改成功";
+"change.password.success.message" = "密码已成功修改，下次登录请使用新密码。";
