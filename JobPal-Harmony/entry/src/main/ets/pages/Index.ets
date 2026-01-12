@@ -3476,14 +3476,14 @@ struct ProfilePage {
     customStyle: true
   });
 
-  aboutToAppear(): void {
+  async aboutToAppear(): Promise<void> {
+    await this.loadAuthState();
     this.loadData();
-    this.loadAuthState();
   }
 
-  onRefreshChange(): void {
+  async onRefreshChange(): Promise<void> {
+    await this.loadAuthState();
     this.loadData();
-    this.loadAuthState();
   }
 
   onStorageRefresh(): void {
@@ -3496,17 +3496,33 @@ struct ProfilePage {
       const context = getContext(this) as common.UIAbilityContext;
       const authPrefs = await preferences.getPreferences(context, 'auth_settings');
       this.isLoggedIn = await authPrefs.get('isLoggedIn', false) as boolean;
-      this.nickname = await authPrefs.get('nickname', '') as string;
+      // 只有登录状态才读取nickname
+      if (this.isLoggedIn) {
+        this.nickname = await authPrefs.get('nickname', '') as string;
+      } else {
+        this.nickname = '';
+      }
     } catch (error) {
       console.error('Load auth state error:', JSON.stringify(error));
     }
   }
 
   loadData(): void {
-    this.userName = dataManager.userName || '求职者';
-    this.isPro = dataManager.isPro;
+    // 未登录时不显示缓存数据
+    if (this.isLoggedIn) {
+      this.userName = dataManager.userName || '求职者';
+      this.isPro = dataManager.isPro;
+      this.loadJobIntention();
+    } else {
+      this.userName = '求职者';
+      this.isPro = false;
+      this.expectedPosition = '';
+      this.workCities = [];
+      this.industries = [];
+      this.jobTypeText = '';
+      this.salaryText = '';
+    }
     this.loadStats();
-    this.loadJobIntention();
   }
 
   loadJobIntention(): void {
