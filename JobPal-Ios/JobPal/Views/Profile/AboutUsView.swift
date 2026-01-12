@@ -42,6 +42,10 @@ struct AboutUsView: View {
                     Text("about.description.2".localized)
                         .foregroundColor(Color.primaryText)
                         .lineSpacing(6)
+                    
+                    Text("about.description.3".localized)
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(6)
                 }
                 .padding(16)
                 .background(Color.secondaryBackground)
@@ -55,6 +59,24 @@ struct AboutUsView: View {
                         .padding(.horizontal, 16)
                     
                     VStack(alignment: .leading, spacing: 0) {
+                        compactFeatureRow(
+                            icon: "sparkles",
+                            color: Color(hex: "5856D6"),
+                            title: "about.feature.ai".localized,
+                            description: "about.feature.ai.desc".localized
+                        )
+                        
+                        Divider()
+                        
+                        compactFeatureRow(
+                            icon: "target",
+                            color: Color(hex: "007AFF"),
+                            title: "about.feature.jd.match".localized,
+                            description: "about.feature.jd.match.desc".localized
+                        )
+                        
+                        Divider()
+                        
                         compactFeatureRow(
                             icon: "list.bullet.clipboard",
                             color: Color(hex: "007AFF"),
@@ -74,15 +96,6 @@ struct AboutUsView: View {
                         Divider()
                         
                         compactFeatureRow(
-                            icon: "sparkles",
-                            color: Color(hex: "5856D6"),
-                            title: "about.feature.ai".localized,
-                            description: "about.feature.ai.desc".localized
-                        )
-                        
-                        Divider()
-                        
-                        compactFeatureRow(
                             icon: "chart.bar",
                             color: Color(hex: "34C759"),
                             title: "about.feature.analytics".localized,
@@ -96,6 +109,15 @@ struct AboutUsView: View {
                             color: Color(hex: "AF52DE"),
                             title: "about.feature.resume".localized,
                             description: "about.feature.resume.desc".localized
+                        )
+                        
+                        Divider()
+                        
+                        compactFeatureRow(
+                            icon: "arrow.triangle.2.circlepath",
+                            color: Color(hex: "FF6B35"),
+                            title: "about.feature.cross.platform".localized,
+                            description: "about.feature.cross.platform.desc".localized
                         )
                     }
                     .background(Color.secondaryBackground)

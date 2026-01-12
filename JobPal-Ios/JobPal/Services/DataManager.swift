@@ -6,6 +6,7 @@ class DataManager: ObservableObject {
     @Published var interviews: [Interview] = []
     @Published var resumes: [Resume] = []
     @Published var isSubscriptionActive: Bool = false
+    @Published var isSyncingFromServer: Bool = false
     
     // StoreKit管理器
     @Published var storeKitManager: StoreKitManager!
@@ -24,6 +25,7 @@ class DataManager: ObservableObject {
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
     private let subscriptionKey = "subscriptionActive"
+    private let apiBase = "http://120.55.96.42:8000/api"
     
     // 免费版本的职位数量限制
     private let freeJobLimit = 3
@@ -31,6 +33,8 @@ class DataManager: ObservableObject {
     private let freeInterviewLimit = 2
     // 免费版简历数量限制
     private let freeResumeLimit = 1
+    
+    private var cancellables = Set<AnyCancellable>()
     
     init() {
         // 初始化 iCloud 同步开关状态
@@ -48,6 +52,25 @@ class DataManager: ObservableObject {
         if iCloudSyncEnabled {
             CloudKitSyncManager.shared.checkiCloudAvailability()
         }
+        
+        // 监听登录通知
+        setupLoginObserver()
+    }
+    
+    private func setupLoginObserver() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleUserLogin),
+            name: .userDidLogin,
+            object: nil
+        )
+    }
+    
+    @objc private func handleUserLogin() {
+        // 登录成功后从服务器加载数据
+        Task {
+            await loadDataFromServer()
+        }
     }
     
     @MainActor
@@ -61,6 +84,97 @@ class DataManager: ObservableObject {
                 productIDs.contains(StoreKitManager.yearlyProProductID)
             }
             .assign(to: &$isSubscriptionActive)
+    }
+    
+    // MARK: - Server Sync
+    
+    /// 从服务器加载数据
+    @MainActor
+    func loadDataFromServer() async {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            return
+        }
+        
+        isSyncingFromServer = true
+        defer { isSyncingFromServer = false }
+        
+        do {
+            let url = URL(string: "\(apiBase)/sync/download")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 30
+            
+            let (data, response) = try await URLSession.shared.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                print("[DataManager] 从服务器加载数据失败: HTTP 错误")
+                return
+            }
+            
+            let syncData = try JSONDecoder().decode(SyncDataResponse.self, from: data)
+            
+            // 合并服务器数据到本地
+            if !syncData.jobs.isEmpty {
+                mergeJobsFromServer(syncData.jobs)
+            }
+            
+            print("[DataManager] 从服务器加载数据成功: \(syncData.jobs.count) 个职位")
+        } catch {
+            print("[DataManager] 从服务器加载数据错误: \(error.localizedDescription)")
+        }
+    }
+    
+    /// 上传数据到服务器
+    @MainActor
+    func uploadDataToServer() async {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            return
+        }
+        
+        do {
+            let url = URL(string: "\(apiBase)/sync/upload")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 30
+            
+            let syncData = SyncDataUpload(
+                jobs: jobs.map { $0.toSyncDict() },
+                resumes: [],
+                mbtiResults: [],
+                savedJobIds: [],
+                settings: [:],
+                syncTime: ISO8601DateFormatter().string(from: Date())
+            )
+            
+            request.httpBody = try JSONEncoder().encode(syncData)
+            
+            let (_, response) = try await URLSession.shared.data(for: request)
+            
+            if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+                print("[DataManager] 数据上传到服务器成功")
+            }
+        } catch {
+            print("[DataManager] 数据上传到服务器错误: \(error.localizedDescription)")
+        }
+    }
+    
+    private func mergeJobsFromServer(_ serverJobs: [[String: Any]]) {
+        // 将服务器数据转换为 Job 对象并合并
+        for jobDict in serverJobs {
+            if let job = Job.fromSyncDict(jobDict) {
+                // 检查本地是否已存在
+                if !jobs.contains(where: { $0.id == job.id }) {
+                    jobs.append(job)
+                }
+            }
+        }
+        saveJobs()
     }
     
     // MARK: - 数据持久化
@@ -821,3 +935,272 @@ class DataManager: ObservableObject {
         }
     }
 } 
+
+
+// MARK: - Sync Data Models
+
+struct SyncDataResponse: Codable {
+    let jobs: [[String: Any]]
+    let resumes: [[String: Any]]
+    let mbtiResults: [[String: Any]]
+    let savedJobIds: [String]
+    let settings: [String: Any]
+    let syncTime: String?
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // 解析 jobs 数组
+        if let jobsArray = try? container.decode([[String: AnyCodable]].self, forKey: .jobs) {
+            jobs = jobsArray.map { dict in
+                var result: [String: Any] = [:]
+                for (key, value) in dict {
+                    result[key] = value.value
+                }
+                return result
+            }
+        } else {
+            jobs = []
+        }
+        
+        // 解析 resumes 数组
+        if let resumesArray = try? container.decode([[String: AnyCodable]].self, forKey: .resumes) {
+            resumes = resumesArray.map { dict in
+                var result: [String: Any] = [:]
+                for (key, value) in dict {
+                    result[key] = value.value
+                }
+                return result
+            }
+        } else {
+            resumes = []
+        }
+        
+        // 解析 mbtiResults 数组
+        if let mbtiArray = try? container.decode([[String: AnyCodable]].self, forKey: .mbtiResults) {
+            mbtiResults = mbtiArray.map { dict in
+                var result: [String: Any] = [:]
+                for (key, value) in dict {
+                    result[key] = value.value
+                }
+                return result
+            }
+        } else {
+            mbtiResults = []
+        }
+        
+        savedJobIds = (try? container.decode([String].self, forKey: .savedJobIds)) ?? []
+        
+        // 解析 settings
+        if let settingsDict = try? container.decode([String: AnyCodable].self, forKey: .settings) {
+            var result: [String: Any] = [:]
+            for (key, value) in settingsDict {
+                result[key] = value.value
+            }
+            settings = result
+        } else {
+            settings = [:]
+        }
+        
+        syncTime = try? container.decode(String.self, forKey: .syncTime)
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        // 不需要编码
+    }
+    
+    enum CodingKeys: String, CodingKey {
+        case jobs, resumes, mbtiResults, savedJobIds, settings, syncTime
+    }
+}
+
+struct SyncDataUpload: Encodable {
+    let jobs: [[String: Any]]
+    let resumes: [[String: Any]]
+    let mbtiResults: [[String: Any]]
+    let savedJobIds: [String]
+    let settings: [String: Any]
+    let syncTime: String
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        
+        // 转换 jobs
+        let jobsCodable = jobs.map { dict -> [String: AnyCodable] in
+            var result: [String: AnyCodable] = [:]
+            for (key, value) in dict {
+                result[key] = AnyCodable(value)
+            }
+            return result
+        }
+        try container.encode(jobsCodable, forKey: .jobs)
+        
+        // 转换 resumes
+        let resumesCodable = resumes.map { dict -> [String: AnyCodable] in
+            var result: [String: AnyCodable] = [:]
+            for (key, value) in dict {
+                result[key] = AnyCodable(value)
+            }
+            return result
+        }
+        try container.encode(resumesCodable, forKey: .resumes)
+        
+        // 转换 mbtiResults
+        let mbtiCodable = mbtiResults.map { dict -> [String: AnyCodable] in
+            var result: [String: AnyCodable] = [:]
+            for (key, value) in dict {
+                result[key] = AnyCodable(value)
+            }
+            return result
+        }
+        try container.encode(mbtiCodable, forKey: .mbtiResults)
+        
+        try container.encode(savedJobIds, forKey: .savedJobIds)
+        
+        // 转换 settings
+        var settingsCodable: [String: AnyCodable] = [:]
+        for (key, value) in settings {
+            settingsCodable[key] = AnyCodable(value)
+        }
+        try container.encode(settingsCodable, forKey: .settings)
+        
+        try container.encode(syncTime, forKey: .syncTime)
+    }
+    
+    enum CodingKeys: String, CodingKey {
+        case jobs, resumes, mbtiResults, savedJobIds, settings, syncTime
+    }
+}
+
+// AnyCodable 用于处理动态类型
+struct AnyCodable: Codable {
+    let value: Any
+    
+    init(_ value: Any) {
+        self.value = value
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        
+        if let intValue = try? container.decode(Int.self) {
+            value = intValue
+        } else if let doubleValue = try? container.decode(Double.self) {
+            value = doubleValue
+        } else if let boolValue = try? container.decode(Bool.self) {
+            value = boolValue
+        } else if let stringValue = try? container.decode(String.self) {
+            value = stringValue
+        } else if let arrayValue = try? container.decode([AnyCodable].self) {
+            value = arrayValue.map { $0.value }
+        } else if let dictValue = try? container.decode([String: AnyCodable].self) {
+            var result: [String: Any] = [:]
+            for (key, val) in dictValue {
+                result[key] = val.value
+            }
+            value = result
+        } else {
+            value = NSNull()
+        }
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        
+        switch value {
+        case let intValue as Int:
+            try container.encode(intValue)
+        case let doubleValue as Double:
+            try container.encode(doubleValue)
+        case let boolValue as Bool:
+            try container.encode(boolValue)
+        case let stringValue as String:
+            try container.encode(stringValue)
+        case let arrayValue as [Any]:
+            let codableArray = arrayValue.map { AnyCodable($0) }
+            try container.encode(codableArray)
+        case let dictValue as [String: Any]:
+            var codableDict: [String: AnyCodable] = [:]
+            for (key, val) in dictValue {
+                codableDict[key] = AnyCodable(val)
+            }
+            try container.encode(codableDict)
+        default:
+            try container.encodeNil()
+        }
+    }
+}
+
+// MARK: - Job Sync Extension
+extension Job {
+    func toSyncDict() -> [String: Any] {
+        var dict: [String: Any] = [
+            "id": id.uuidString,
+            "companyName": companyName,
+            "position": position,
+            "status": status.rawValue,
+            "salary": salary,
+            "isArchived": isArchived,
+            "isPinned": isPinned
+        ]
+        
+        if let notes = notes {
+            dict["notes"] = notes
+        }
+        if let applicationDate = applicationDate {
+            dict["applicationDate"] = ISO8601DateFormatter().string(from: applicationDate)
+        }
+        if let desc = description {
+            dict["description"] = desc
+        }
+        if let url = jobUrl {
+            dict["jobUrl"] = url
+        }
+        if let location = location {
+            dict["location"] = location
+        }
+        
+        dict["createdAt"] = ISO8601DateFormatter().string(from: createdAt)
+        
+        return dict
+    }
+    
+    static func fromSyncDict(_ dict: [String: Any]) -> Job? {
+        guard let idString = dict["id"] as? String,
+              let id = UUID(uuidString: idString),
+              let companyName = dict["companyName"] as? String,
+              let position = dict["position"] as? String,
+              let statusRaw = dict["status"] as? String,
+              let status = JobStatus(rawValue: statusRaw) else {
+            return nil
+        }
+        
+        let salary = dict["salary"] as? String ?? ""
+        
+        var job = Job(
+            id: id,
+            companyName: companyName,
+            position: position,
+            status: status,
+            salary: salary
+        )
+        
+        job.notes = dict["notes"] as? String
+        job.description = dict["description"] as? String
+        job.jobUrl = dict["jobUrl"] as? String
+        job.location = dict["location"] as? String
+        job.isArchived = dict["isArchived"] as? Bool ?? false
+        job.isPinned = dict["isPinned"] as? Bool ?? false
+        
+        if let dateString = dict["applicationDate"] as? String {
+            job.applicationDate = ISO8601DateFormatter().date(from: dateString)
+        }
+        
+        if let createdString = dict["createdAt"] as? String,
+           let createdDate = ISO8601DateFormatter().date(from: createdString) {
+            job.createdAt = createdDate
+        }
+        
+        return job
+    }
+}

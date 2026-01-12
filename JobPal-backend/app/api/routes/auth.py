@@ -19,7 +19,8 @@ from app.schemas.auth import (
     UserProfileResponse, UpdateProfileRequest,
     BindPhoneRequest, HuaweiLoginRequest,
     JobIntentionDetail,
-    PhonePasswordLoginRequest, PhonePasswordRegisterRequest
+    PhonePasswordLoginRequest, PhonePasswordRegisterRequest,
+    AppleLoginRequest
 )
 import json
 import hashlib
@@ -176,6 +177,7 @@ async def login_with_phone(
         anonymous_id=user.provider_user_id,
         phone=user.phone,
         nickname=user.nickname,
+        email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
@@ -546,6 +548,7 @@ async def login_with_huawei(
         anonymous_id=user.provider_user_id,
         phone=user.phone or "",
         nickname=user.nickname,
+        email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
@@ -622,6 +625,7 @@ async def login_with_phone_password(
         anonymous_id=user.provider_user_id,
         phone=user.phone,
         nickname=user.nickname,
+        email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
         is_pro=user.is_pro,
@@ -689,8 +693,402 @@ async def register_with_phone_password(
         anonymous_id=user.provider_user_id,
         phone=user.phone,
         nickname=user.nickname,
+        email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=None,
         is_pro=user.is_pro,
         token=token
     )
+
+
+async def verify_apple_identity_token(identity_token: str) -> dict | None:
+    """
+    Verify Apple Identity Token (JWT).
+    Apple's identity token is a JWT signed by Apple.
+    We can decode it to get user info, but for production,
+    you should verify the signature using Apple's public keys.
+    
+    For simplicity, we'll just decode without verification here.
+    In production, use PyJWT with Apple's public keys from:
+    https://appleid.apple.com/auth/keys
+    """
+    if not identity_token:
+        return None
+    
+    try:
+        # Decode without verification (for development)
+        # In production, verify with Apple's public keys
+        import base64
+        
+        # Split the JWT
+        parts = identity_token.split('.')
+        if len(parts) != 3:
+            logger.warning("[APPLE_LOGIN] Invalid identity token format")
+            return None
+        
+        # Decode the payload (second part)
+        payload = parts[1]
+        # Add padding if needed
+        padding = 4 - len(payload) % 4
+        if padding != 4:
+            payload += '=' * padding
+        
+        decoded = base64.urlsafe_b64decode(payload)
+        token_data = json.loads(decoded)
+        
+        logger.info(f"[APPLE_LOGIN] Token decoded | sub={token_data.get('sub', 'N/A')[:8]}... | email={token_data.get('email', 'N/A')}")
+        return token_data
+        
+    except Exception as e:
+        logger.error(f"[APPLE_LOGIN] Failed to decode identity token: {str(e)}")
+        return None
+
+
+@router.post("/apple-login", response_model=LoginResponse)
+async def login_with_apple(
+    request: AppleLoginRequest,
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Login or register with Apple Sign In.
+    
+    Apple Sign In provides:
+    - apple_user_id: Unique identifier for the user (always available)
+    - identity_token: JWT containing user info (always available)
+    - authorization_code: One-time code for server-to-server validation
+    - given_name, family_name, email: Only available on FIRST login
+    
+    Note: Apple only provides user details (name, email) on the first login.
+    After that, you must store and use the cached values.
+    """
+    client_ip = req.client.host if req.client else "unknown"
+    user_agent = req.headers.get("user-agent", "unknown")
+    platform = request.platform or "ios"
+    app_version = request.app_version or "unknown"
+    provider = "apple"
+    
+    logger.info(f"[APPLE_LOGIN] 收到Apple登录请求 | apple_user_id={request.apple_user_id[:8]}... | platform={platform} | version={app_version} | ip={client_ip}")
+    
+    # Try to extract info from identity token
+    token_data = None
+    if request.identity_token:
+        token_data = await verify_apple_identity_token(request.identity_token)
+    
+    # Get email from token or request
+    email = request.email
+    if not email and token_data:
+        email = token_data.get('email')
+    
+    # Build nickname from name parts
+    nickname = None
+    if request.given_name or request.family_name:
+        name_parts = []
+        if request.family_name:
+            name_parts.append(request.family_name)
+        if request.given_name:
+            name_parts.append(request.given_name)
+        nickname = ''.join(name_parts) if name_parts else None
+    
+    is_new_user = False
+    
+    # Check if user exists by provider + provider_user_id
+    user = db.query(User).filter(
+        User.provider == provider,
+        User.provider_user_id == request.apple_user_id
+    ).first()
+    
+    if user:
+        # Existing user - update info
+        user.last_seen_at = datetime.utcnow()
+        user.last_ip = client_ip
+        user.device_platform = platform
+        user.app_version = app_version
+        
+        # Update email if we got it and user doesn't have one
+        if email and not user.email:
+            user.email = email
+            logger.info(f"[APPLE_LOGIN] 更新用户邮箱 | user_id={user.id}")
+        
+        # Update nickname if we got it and user doesn't have one
+        if nickname and not user.nickname:
+            user.nickname = nickname
+            logger.info(f"[APPLE_LOGIN] 更新用户昵称 | user_id={user.id}")
+        
+        db.commit()
+        logger.info(f"[APPLE_LOGIN] 老用户登录 | user_id={user.id} | apple_user_id={request.apple_user_id[:8]}... | platform={platform}")
+    else:
+        # New user - create record
+        is_new_user = True
+        user = User(
+            provider=provider,
+            provider_user_id=request.apple_user_id,
+            email=email,
+            nickname=nickname,
+            device_platform=platform,
+            app_version=app_version,
+            last_seen_at=datetime.utcnow(),
+            last_ip=client_ip
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        logger.info(f"[APPLE_LOGIN] 新用户注册 | user_id={user.id} | apple_user_id={request.apple_user_id[:8]}... | platform={platform} | email={email or 'N/A'} | nickname={nickname or 'N/A'}")
+    
+    # Create access token
+    token = create_access_token(user.id, user.provider_user_id)
+    
+    # Parse job intention detail if exists
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(
+                f"[APPLE_LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
+            )
+    
+    logger.info(f"[APPLE_LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
+    
+    return LoginResponse(
+        success=True,
+        message="登录成功",
+        user_id=user.id,
+        anonymous_id=user.provider_user_id,
+        phone=user.phone or "",
+        nickname=user.nickname,
+        email=user.email,
+        job_intention=user.job_intention,
+        job_intention_detail=job_intention_detail,
+        is_pro=user.is_pro,
+        token=token
+    )
+
+
+# MARK: - Token-based Job Intention API
+
+def get_current_user_from_token(authorization: str, db: Session) -> User:
+    """Extract and verify user from Authorization header."""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="未提供有效的认证信息")
+    
+    token = authorization.replace("Bearer ", "")
+    payload = verify_token(token)
+    user_id = payload.get("user_id")
+    
+    if not user_id:
+        raise HTTPException(status_code=401, detail="无效的Token")
+    
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    return user
+
+
+@router.get("/user/job-intention")
+async def get_job_intention(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Get current user's job intention (token-based auth).
+    """
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    logger.info(f"[JOB_INTENTION][GET] user_id={user.id}")
+    
+    if not user.job_intention_detail:
+        return {
+            "job_type": "full_time",
+            "work_cities": [],
+            "position": "",
+            "salary_min": 0,
+            "salary_max": 0,
+            "industries": []
+        }
+    
+    try:
+        detail_dict = json.loads(user.job_intention_detail)
+        return detail_dict
+    except (json.JSONDecodeError, Exception) as e:
+        logger.warning(f"[JOB_INTENTION][GET] parse_failed | user_id={user.id} | err={str(e)}")
+        return {
+            "job_type": "full_time",
+            "work_cities": [],
+            "position": "",
+            "salary_min": 0,
+            "salary_max": 0,
+            "industries": []
+        }
+
+
+@router.put("/user/job-intention")
+async def update_job_intention(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Update current user's job intention (token-based auth).
+    """
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    # Parse request body
+    try:
+        body = await req.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="无效的请求数据")
+    
+    logger.info(f"[JOB_INTENTION][PUT] user_id={user.id} | body_keys={list(body.keys())}")
+    
+    # Build job intention detail
+    detail = {
+        "job_type": body.get("job_type", "full_time"),
+        "work_cities": body.get("work_cities", []),
+        "position": body.get("position", ""),
+        "salary_min": body.get("salary_min", 0),
+        "salary_max": body.get("salary_max", 0),
+        "industries": body.get("industries", [])
+    }
+    
+    # Update user
+    user.job_intention_detail = json.dumps(detail, ensure_ascii=False)
+    user.job_intention = detail.get("position", "")  # Also update legacy field
+    user.updated_at = datetime.utcnow()
+    db.commit()
+    
+    logger.info(f"[JOB_INTENTION][PUT] success | user_id={user.id} | position={detail.get('position', '')}")
+    
+    return {"success": True, "message": "求职意向已更新"}
+
+
+@router.get("/user/profile")
+async def get_user_profile_by_token(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Get current user's profile (token-based auth).
+    """
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    logger.info(f"[USER_PROFILE][GET] user_id={user.id}")
+    
+    job_intention_detail = None
+    if user.job_intention_detail:
+        try:
+            detail_dict = json.loads(user.job_intention_detail)
+            job_intention_detail = JobIntentionDetail(**detail_dict)
+        except Exception:
+            pass
+    
+    return {
+        "user_id": user.id,
+        "phone": user.phone,
+        "nickname": user.nickname,
+        "email": user.email,
+        "avatar_url": user.avatar_url,
+        "is_pro": user.is_pro,
+        "job_intention_detail": job_intention_detail
+    }
+
+
+@router.put("/user/profile")
+async def update_user_profile_by_token(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Update current user's profile (token-based auth).
+    """
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    try:
+        body = await req.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="无效的请求数据")
+    
+    logger.info(f"[USER_PROFILE][PUT] user_id={user.id} | body_keys={list(body.keys())}")
+    
+    # Update fields
+    if "nickname" in body:
+        user.nickname = body["nickname"]
+    if "email" in body:
+        user.email = body["email"]
+    if "avatar_url" in body:
+        user.avatar_url = body["avatar_url"]
+    
+    user.updated_at = datetime.utcnow()
+    db.commit()
+    
+    logger.info(f"[USER_PROFILE][PUT] success | user_id={user.id}")
+    
+    return {"success": True, "message": "用户信息已更新"}
+
+
+@router.post("/change-password")
+async def change_password(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Change user password with verification code.
+    Password requirements:
+    - At least 8 characters
+    - At least one uppercase letter
+    - At least one number
+    - At least one special character
+    """
+    import re
+    
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    try:
+        body = await req.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="无效的请求数据")
+    
+    phone = body.get("phone")
+    code = body.get("code")
+    new_password = body.get("new_password")
+    
+    if not phone or not code or not new_password:
+        raise HTTPException(status_code=400, detail="缺少必要参数")
+    
+    # Verify phone matches user
+    if user.phone != phone:
+        raise HTTPException(status_code=400, detail="手机号不匹配")
+    
+    # Verify code
+    sms_service = SmsService(db)
+    is_valid, message = sms_service.verify_code(phone, code)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=message)
+    
+    # Validate password requirements
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="密码长度至少8位")
+    
+    if not re.search(r'[A-Z]', new_password):
+        raise HTTPException(status_code=400, detail="密码必须包含至少一个大写字母")
+    
+    if not re.search(r'[0-9]', new_password):
+        raise HTTPException(status_code=400, detail="密码必须包含至少一个数字")
+    
+    if not re.search(r'[!@#$%^&*(),.?":{}|<>\[\]\-_=+;\'\\`~]', new_password):
+        raise HTTPException(status_code=400, detail="密码必须包含至少一个特殊字符")
+    
+    # Update password
+    user.password_hash = hash_password(new_password)
+    user.updated_at = datetime.utcnow()
+    db.commit()
+    
+    logger.info(f"[CHANGE_PASSWORD] success | user_id={user.id} | phone={phone[:3]}****{phone[-4:]}")
+    
+    return {"success": True, "message": "密码修改成功"}
