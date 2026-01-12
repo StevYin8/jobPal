@@ -34,6 +34,7 @@ class LoginResponse(BaseModel):
     anonymous_id: str
     phone: str
     nickname: Optional[str] = None
+    email: Optional[str] = None
     job_intention: Optional[str] = None
     job_intention_detail: Optional['JobIntentionDetail'] = None
     is_pro: bool = False
@@ -50,6 +51,17 @@ class JobIntentionDetail(BaseModel):
     custom_salary: Optional[str] = Field(None, description="自定义薪资")
     industry: Optional[str] = Field(None, description="期望行业")
     custom_industry: Optional[str] = Field(None, description="自定义行业")
+    industries: Optional[list[str]] = Field(None, description="期望行业列表")
+
+
+class UpdateJobIntentionRequest(BaseModel):
+    """Request to update job intention via token auth."""
+    job_type: Optional[str] = Field(None, description="求职类型: full_time, part_time, internship, freelance")
+    work_cities: Optional[list[str]] = Field(None, description="工作城市列表")
+    position: Optional[str] = Field(None, description="期望职位")
+    salary_min: Optional[int] = Field(None, description="最低薪资(K)")
+    salary_max: Optional[int] = Field(None, description="最高薪资(K)")
+    industries: Optional[list[str]] = Field(None, description="期望行业列表")
 
 
 class UserProfileResponse(BaseModel):
@@ -110,6 +122,18 @@ class PhonePasswordRegisterRequest(BaseModel):
     nickname: Optional[str] = Field(None, max_length=64, description="昵称（选填）")
     email: Optional[str] = Field(None, max_length=128, description="邮箱（选填）")
     platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
+    app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class AppleLoginRequest(BaseModel):
+    """Request for Apple Sign In."""
+    apple_user_id: str = Field(..., description="Apple User ID (unique identifier)")
+    identity_token: Optional[str] = Field(None, description="Apple Identity Token (JWT)")
+    authorization_code: Optional[str] = Field(None, description="Apple Authorization Code")
+    given_name: Optional[str] = Field(None, max_length=64, description="用户名字（仅首次登录时有值）")
+    family_name: Optional[str] = Field(None, max_length=64, description="用户姓氏（仅首次登录时有值）")
+    email: Optional[str] = Field(None, max_length=128, description="用户邮箱（仅首次登录时有值）")
+    platform: Optional[str] = Field(None, description="登录平台: ios")
     app_version: Optional[str] = Field(None, description="App版本号")
 
 

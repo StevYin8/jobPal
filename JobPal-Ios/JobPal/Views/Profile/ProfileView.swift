@@ -1,11 +1,15 @@
 import SwiftUI
+import AuthenticationServices
 
 struct ProfileView: View {
     @EnvironmentObject var dataManager: DataManager
 //    @EnvironmentObject var themeManager: ThemeManager
     @ObservedObject private var profileManager = UserProfileManager.shared
+    @ObservedObject private var authService = AuthService.shared
     
     @State private var showingEditProfile = false
+    @State private var showingLogin = false
+    @State private var showingLogoutAlert = false
     
     // 求职记录统计数据
     @State private var appliedCount = 0
@@ -33,9 +37,6 @@ struct ProfileView: View {
                     // 用户信息模块
                     userInfoSection
                     
-                    // 求职记录模块 - 修改为新的样式
-                    jobRecordSection
-                    
                     // 求职工具区域
                     VStack(spacing: 5) {
                         Text("profile.tools".localized)
@@ -45,12 +46,42 @@ struct ProfileView: View {
                             .padding(.horizontal, 8)
                             .padding(.bottom, 8)
                         
+                        NavigationLink(destination: CareerProfileView()) {
+                            SettingsRowWithSubtitle(
+                                icon: "person.text.rectangle",
+                                iconColor: Color(hex: "007AFF"),
+                                title: "career.profile.title".localized,
+                                subtitle: "career.profile.subtitle".localized
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        
                         NavigationLink(destination: MBTITestEntryView()) {
                             SettingsRowWithSubtitle(
                                 icon: "puzzlepiece.extension",
                                 iconColor: Color(hex: "FF8C42"),
                                 title: "mbti.entry.title".localized,
                                 subtitle: "mbti.entry.subtitle".localized
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        
+                        NavigationLink(destination: ResumeManagementView()) {
+                            SettingsRowWithSubtitle(
+                                icon: "doc.text",
+                                iconColor: Color.secondaryAccent,
+                                title: LocalizedStrings.profileResumeManagement.localized,
+                                subtitle: "profile.resume.subtitle".localized
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        
+                        NavigationLink(destination: JobArchiveView().environmentObject(dataManager)) {
+                            SettingsRowWithSubtitle(
+                                icon: "archivebox",
+                                iconColor: Color(hex: "AF52DE"),
+                                title: "profile.job.archive.tool".localized,
+                                subtitle: "profile.job.archive.subtitle".localized
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
@@ -65,15 +96,6 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 8)
                             .padding(.bottom, 8)
-                        
-                        NavigationLink(destination: ResumeManagementView()) {
-                            SettingsRow(
-                                icon: "doc.text",
-                                iconColor: Color.secondaryAccent,
-                                title: LocalizedStrings.profileResumeManagement.localized
-                            )
-                        }
-                        .buttonStyle(PlainButtonStyle())
                         
                         NavigationLink(destination: DataImportExportView().environmentObject(dataManager)) {
                             SettingsRow(
@@ -195,6 +217,11 @@ struct ProfileView: View {
                     }
                     .padding(.vertical, 8)
                     .padding(.top, 8)
+                    
+                    // 退出登录按钮（仅登录后显示）
+                    if authService.isLoggedIn {
+                        logoutSection
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
@@ -203,6 +230,9 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $showingEditProfile) {
             EditProfileView()
+        }
+        .sheet(isPresented: $showingLogin) {
+            LoginView()
         }
         .onAppear {
             updateJobStatistics()
@@ -224,76 +254,237 @@ struct ProfileView: View {
     // 用户信息部分
     private var userInfoSection: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 16) {
-                // 用户头像
-                ZStack {
-                    Circle()
-                        .fill(Color(hex: "E1F0FF"))
-                        .frame(width: 80, height: 80)
-                    
-                    Text(String(profileManager.displayName.prefix(1)))
-                        .font(.system(size: 36, weight: .medium))
-                        .foregroundColor(Color.secondaryAccent)
-                }
-                .overlay(
-                    Circle()
-                        .stroke(Color(hex: "C7E2FF"), lineWidth: 2)
-                )
-                
-                // 用户信息
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text(profileManager.displayName)
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(Color.primaryText)
-                        
-                        // 版本标签
-                        UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
+            // 用户名片卡
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
+                    // 用户头像 - 点击进入账号设置
+                    if authService.isLoggedIn {
+                        NavigationLink(destination: AccountSettingsView()) {
+                            ZStack {
+                                Circle()
+                                    .fill(Color(hex: "E1F0FF"))
+                                    .frame(width: 56, height: 56)
+                                
+                                Text(String(displayName.prefix(1)))
+                                    .font(.system(size: 28, weight: .medium))
+                                    .foregroundColor(Color.secondaryAccent)
+                            }
+                            .overlay(
+                                Circle()
+                                    .stroke(Color(hex: "C7E2FF"), lineWidth: 2)
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    } else {
+                        ZStack {
+                            Circle()
+                                .fill(Color(hex: "E1F0FF"))
+                                .frame(width: 56, height: 56)
+                            
+                            Text(String(displayName.prefix(1)))
+                                .font(.system(size: 28, weight: .medium))
+                                .foregroundColor(Color.secondaryAccent)
+                        }
+                        .overlay(
+                            Circle()
+                                .stroke(Color(hex: "C7E2FF"), lineWidth: 2)
+                        )
                     }
                     
-                    Text(profileManager.userTitle.isEmpty ? "profile.job.title.placeholder".localized : profileManager.userTitle)
-                        .font(.system(size: 15))
-                        .foregroundColor(Color.secondaryText)
-                }
-                
-                Spacer()
-                
-                // 编辑按钮
-                Button(action: {
-                    showingEditProfile = true
-                }) {
-                    Text(LocalizedStrings.profileEdit.localized)
-                        .font(.system(size: 14))
-                        .foregroundColor(Color.tertiaryText)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(Color.tertiaryBackground)
-                        .cornerRadius(16)
-                }
-            }
-            
-            // 求职意向展示
-            if profileManager.hasJobIntentions {
-                Divider()
-                    .padding(.horizontal, 4)
-                
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("profile.job.intention.title".localized)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(Color.secondaryText)
+                    // 用户信息 - 点击进入账号设置
+                    if authService.isLoggedIn {
+                        NavigationLink(destination: AccountSettingsView()) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 8) {
+                                    Text(displayName)
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundColor(Color.primaryText)
+                                    
+                                    // 版本标签
+                                    UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
+                                }
+                                
+                                Text("login.status.logged.in".localized)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color(hex: "34C759"))
+                            }
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) {
+                                Text(displayName)
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundColor(Color.primaryText)
+                                
+                                // 版本标签
+                                UserVersionTag(isSubscriptionActive: dataManager.isSubscriptionActive)
+                            }
+                        }
+                    }
                     
-                    JobIntentionFlowLayout(spacing: 8) {
-                        ForEach(profileManager.validJobIntentions) { intention in
-                            JobIntentionTagView(intention: intention)
+                    Spacer()
+                    
+                    // 编辑按钮或登录按钮
+                    if authService.isLoggedIn {
+                        NavigationLink(destination: AccountSettingsView()) {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 20))
+                                .foregroundColor(Color.tertiaryText)
+                                .padding(8)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    } else {
+                        Button(action: {
+                            showingLogin = true
+                        }) {
+                            Text("login.button".localized)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 6)
+                                .background(Color(hex: "007AFF"))
+                                .cornerRadius(16)
                         }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                // 求职意向区域 - 与鸿蒙版本保持一致
+                jobIntentionSection
+            }
+            .padding(16)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+        }
+    }
+    
+    // 显示名称
+    private var displayName: String {
+        if authService.isLoggedIn {
+            return authService.displayName
+        }
+        return profileManager.displayName
+    }
+    
+    // 求职意向区域 - 与鸿蒙版本保持一致
+    @State private var showJobIntentionEdit = false
+    
+    private var jobIntentionSection: some View {
+        Group {
+            if profileManager.hasJobIntention, let intention = profileManager.jobIntention {
+                // 已设置求职意向 - 显示名片，点击可编辑
+                NavigationLink(destination: JobIntentionEditView()) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // 期望职位 - 大字醒目
+                        HStack(spacing: 8) {
+                            Text("🎯")
+                                .font(.system(size: 20))
+                            
+                            Text(intention.position.isEmpty ? "job.intention.position.unset".localized : intention.position)
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundColor(intention.position.isEmpty ? Color.tertiaryText : Color.primaryText)
+                                .lineLimit(1)
+                            
+                            Spacer()
+                            
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14))
+                                .foregroundColor(Color.tertiaryText)
+                        }
+                        .padding(.top, 16)
+                        
+                        // 标签行 - 使用 FlowLayout 自动换行
+                        if hasJobIntentionTags(intention) {
+                            JobIntentionTagsFlowLayout(spacing: 8) {
+                                // 城市标签
+                                ForEach(intention.workCities, id: \.self) { city in
+                                    JobIntentionTag(text: city, color: Color(hex: "5856D6"))
+                                }
+                                
+                                // 薪资标签
+                                JobIntentionTag(text: intention.salaryRange.displayText, color: Color(hex: "34C759"))
+                                
+                                // 求职类型标签
+                                JobIntentionTag(text: intention.jobType.displayName, color: Color(hex: "007AFF"))
+                                
+                                // 行业标签
+                                ForEach(intention.industries, id: \.self) { industry in
+                                    JobIntentionTag(text: industry, color: Color(hex: "FF9500"))
+                                }
+                            }
+                            .padding(.top, 10)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PlainButtonStyle())
+            } else {
+                // 未设置求职意向 - 显示引导
+                NavigationLink(destination: JobIntentionEditView()) {
+                    HStack(spacing: 12) {
+                        Text("🎯")
+                            .font(.system(size: 24))
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("job.intention.setup.title".localized)
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundColor(Color.primaryText)
+                            
+                            Text("job.intention.setup.subtitle".localized)
+                                .font(.system(size: 13))
+                                .foregroundColor(Color.tertiaryText)
+                        }
+                        
+                        Spacer()
+                        
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.tertiaryText)
+                    }
+                    .padding(.top, 16)
+                }
+                .buttonStyle(PlainButtonStyle())
             }
         }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(12)
+    }
+    
+    private func hasJobIntentionTags(_ intention: JobIntention) -> Bool {
+        !intention.workCities.isEmpty || 
+        intention.salaryRange.min > 0 || 
+        intention.salaryRange.max > 0 || 
+        !intention.industries.isEmpty
+    }
+    
+    // 退出登录区域
+    private var logoutSection: some View {
+        VStack(spacing: 0) {
+            Button(action: {
+                showingLogoutAlert = true
+            }) {
+                Text("login.logout".localized)
+                    .font(.system(size: 16))
+                    .foregroundColor(Color(hex: "FF3B30"))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(Color.secondaryBackground)
+                    .cornerRadius(12)
+            }
+            
+            Text("profile.complete.info.hint".localized)
+                .font(.system(size: 12))
+                .foregroundColor(Color.tertiaryText)
+                .padding(.top, 16)
+        }
+        .padding(.vertical, 8)
+        .alert("login.logout.confirm.title".localized, isPresented: $showingLogoutAlert) {
+            Button("common.cancel".localized, role: .cancel) { }
+            Button("login.logout".localized, role: .destructive) {
+                authService.logout()
+            }
+        } message: {
+            Text("login.logout.confirm.message".localized)
+        }
     }
     
     // 求职记录部分 - 重新设计
@@ -734,111 +925,438 @@ struct SettingsRowWithSubtitle: View {
 struct EditProfileView: View {
     @Environment(\.presentationMode) var presentationMode
     @ObservedObject private var profileManager = UserProfileManager.shared
-    
-    @State private var tempUserName: String = ""
-    @State private var tempUserTitle: String = ""
-    @State private var tempJobIntentions: [JobIntention] = []
+    @ObservedObject private var authService = AuthService.shared
     
     var body: some View {
         NavigationView {
-            Form {
-                Section(header: Text(LocalizedStrings.profilePersonalInfo.localized)) {
-                    TextField(LocalizedStrings.profileName.localized, text: $tempUserName)
-                    TextField(LocalizedStrings.profileJobTitle.localized, text: $tempUserTitle)
-                }
+            ZStack {
+                Color(UIColor.systemGroupedBackground)
+                    .ignoresSafeArea()
                 
-                // 求职意向部分
-                Section(header: jobIntentionHeader) {
-                    if tempJobIntentions.isEmpty {
-                        Text("profile.job.intention.empty".localized)
-                            .foregroundColor(Color.secondaryText)
-                            .font(.system(size: 14))
-                    } else {
-                        ForEach($tempJobIntentions) { $intention in
-                            JobIntentionRowView(
-                                intention: $intention,
-                                onDelete: {
-                                    withAnimation {
-                                        tempJobIntentions.removeAll { $0.id == intention.id }
-                                    }
-                                }
-                            )
+                ScrollView {
+                    VStack(spacing: 16) {
+                        // 头像和登录状态
+                        userHeaderSection
+                        
+                        // 基本信息
+                        basicInfoSection
+                        
+                        // 联系方式
+                        contactInfoSection
+                        
+                        // 退出登录按钮
+                        if authService.isLoggedIn {
+                            logoutButton
                         }
+                        
+                        // 提示文字
+                        Text("profile.complete.info.hint".localized)
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.tertiaryText)
+                            .padding(.top, 8)
                     }
-                }
-                
-                Section {
-                    Button(LocalizedStrings.profileSaveButton.localized) {
-                        // 过滤掉无效的意向
-                        let validIntentions = tempJobIntentions.filter { $0.isValid }
-                        profileManager.updateProfile(name: tempUserName, title: tempUserTitle, intentions: validIntentions)
-                        presentationMode.wrappedValue.dismiss()
-                    }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .foregroundColor(Color(hex: "007AFF"))
+                    .padding(16)
+                    .padding(.bottom, 40)
                 }
             }
-            .navigationBarTitle(LocalizedStrings.profileEditProfile.localized, displayMode: .inline)
+            .navigationBarTitle("profile.account.settings".localized, displayMode: .inline)
             .navigationBarItems(
-                leading: Button(LocalizedStrings.profileCancelButton.localized) {
+                leading: Button(action: {
                     presentationMode.wrappedValue.dismiss()
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(Color.primaryText)
                 }
             )
-            .onAppear {
-                tempUserName = profileManager.userName
-                tempUserTitle = profileManager.userTitle
-                tempJobIntentions = profileManager.jobIntentions
-            }
         }
     }
     
-    // 求职意向标题栏（包含添加按钮）
-    private var jobIntentionHeader: some View {
-        HStack {
-            Text("profile.job.intention.title".localized)
-            Spacer()
-            Button(action: {
-                withAnimation {
-                    tempJobIntentions.append(JobIntention.empty())
+    // MARK: - User Header Section
+    private var userHeaderSection: some View {
+        VStack(spacing: 12) {
+            // 头像
+            ZStack {
+                Circle()
+                    .fill(Color(hex: "007AFF"))
+                    .frame(width: 70, height: 70)
+                
+                Text(displayInitial)
+                    .font(.system(size: 32, weight: .medium))
+                    .foregroundColor(.white)
+            }
+            
+            // 用户名
+            Text(displayName)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundColor(Color.primaryText)
+            
+            // 登录状态
+            if authService.isLoggedIn {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12))
+                    Text("login.status.logged.in".localized)
+                        .font(.system(size: 13))
                 }
-            }) {
-                Image(systemName: "plus.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(Color.primaryAccent)
+                .foregroundColor(Color(hex: "34C759"))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Color(hex: "34C759").opacity(0.1))
+                .cornerRadius(4)
             }
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 20)
+        .background(Color(UIColor.systemBackground))
+        .cornerRadius(12)
+    }
+    
+    // MARK: - Basic Info Section
+    private var basicInfoSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("profile.basic.info".localized)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 8)
+            
+            VStack(spacing: 0) {
+                // 用户名
+                NavigationLink(destination: EditFieldView(
+                    title: "profile.username".localized,
+                    field: .username,
+                    value: authService.nickname ?? profileManager.userName
+                )) {
+                    SettingItemRow(
+                        title: "profile.username".localized,
+                        value: authService.nickname ?? profileManager.userName
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            .background(Color(UIColor.systemBackground))
+            .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - Contact Info Section
+    private var contactInfoSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("profile.contact.info".localized)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 8)
+            
+            VStack(spacing: 0) {
+                // 手机号
+                NavigationLink(destination: EditFieldView(
+                    title: "profile.phone".localized,
+                    field: .phone,
+                    value: authService.phone ?? ""
+                )) {
+                    SettingItemRow(
+                        title: "profile.phone".localized,
+                        value: formatPhone(authService.phone)
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+                
+                Divider()
+                    .padding(.leading, 16)
+                
+                // 邮箱
+                NavigationLink(destination: EditFieldView(
+                    title: "profile.email".localized,
+                    field: .email,
+                    value: ""  // TODO: 从服务器获取
+                )) {
+                    SettingItemRow(
+                        title: "profile.email".localized,
+                        value: "profile.not.set".localized
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            .background(Color(UIColor.systemBackground))
+            .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - Logout Button
+    private var logoutButton: some View {
+        Button(action: {
+            authService.logout()
+            presentationMode.wrappedValue.dismiss()
+        }) {
+            Text("login.logout".localized)
+                .font(.system(size: 16))
+                .foregroundColor(Color(hex: "FF3B30"))
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(Color(UIColor.systemBackground))
+                .cornerRadius(12)
+        }
+        .padding(.top, 8)
+    }
+    
+    // MARK: - Helpers
+    private var displayName: String {
+        if let nickname = authService.nickname, !nickname.isEmpty {
+            return nickname
+        }
+        if !profileManager.userName.isEmpty {
+            return profileManager.userName
+        }
+        return "user.default.name".localized
+    }
+    
+    private var displayInitial: String {
+        let name = displayName
+        if let first = name.first {
+            return String(first).uppercased()
+        }
+        return "👤"
+    }
+    
+    private func formatPhone(_ phone: String?) -> String {
+        guard let phone = phone, phone.count == 11 else {
+            return "profile.not.set".localized
+        }
+        let start = phone.prefix(3)
+        let end = phone.suffix(4)
+        return "\(start)****\(end)"
     }
 }
 
-// 求职意向行组件
-struct JobIntentionRowView: View {
-    @Binding var intention: JobIntention
-    var onDelete: () -> Void
+// MARK: - Setting Item Row
+struct SettingItemRow: View {
+    let title: String
+    let value: String
     
     var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                TextField("profile.job.intention.position.placeholder".localized, text: $intention.position)
-                    .font(.system(size: 16))
+        HStack {
+            Text(title)
+                .font(.system(size: 16))
+                .foregroundColor(Color.primaryText)
+                .frame(width: 80, alignment: .leading)
+            
+            Spacer()
+            
+            Text(value.isEmpty ? "profile.not.set".localized : value)
+                .font(.system(size: 16))
+                .foregroundColor(value.isEmpty || value == "profile.not.set".localized ? Color.tertiaryText : Color.primaryText)
+                .lineLimit(1)
+            
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14))
+                .foregroundColor(Color.tertiaryText)
+                .padding(.leading, 8)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+    }
+}
+
+// MARK: - Edit Field View
+enum EditFieldType {
+    case username
+    case phone
+    case email
+}
+
+struct EditFieldView: View {
+    @Environment(\.presentationMode) var presentationMode
+    @ObservedObject private var authService = AuthService.shared
+    @ObservedObject private var profileManager = UserProfileManager.shared
+    
+    let title: String
+    let field: EditFieldType
+    @State private var inputValue: String
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+    
+    init(title: String, field: EditFieldType, value: String) {
+        self.title = title
+        self.field = field
+        self._inputValue = State(initialValue: value)
+    }
+    
+    var body: some View {
+        ZStack {
+            Color(UIColor.systemGroupedBackground)
+                .ignoresSafeArea()
+            
+            VStack(spacing: 16) {
+                // 输入框
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                    
+                    TextField(placeholderText, text: $inputValue)
+                        .font(.system(size: 16))
+                        .padding(16)
+                        .background(Color(UIColor.systemBackground))
+                        .cornerRadius(12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color(UIColor.separator), lineWidth: 1)
+                        )
+                        .keyboardType(keyboardType)
+                        .autocapitalization(field == .email ? .none : .words)
+                        .disabled(field == .phone) // 手机号不可编辑
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
                 
-                Button(action: onDelete) {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundColor(Color.error)
+                // 错误信息
+                if let error = errorMessage {
+                    Text(error)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color(hex: "FF3B30"))
+                        .padding(.horizontal, 16)
+                }
+                
+                // 提示信息
+                if field == .phone {
+                    Text("profile.phone.cannot.edit".localized)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.tertiaryText)
+                        .padding(.horizontal, 16)
+                }
+                
+                Spacer()
+                
+                // 保存按钮
+                if field != .phone {
+                    Button(action: saveField) {
+                        HStack {
+                            if isSaving {
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                    .scaleEffect(0.8)
+                            }
+                            Text("profile.save.button".localized)
+                                .font(.system(size: 16, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(isSaving ? Color.gray : Color(hex: "007AFF"))
+                        .cornerRadius(12)
+                    }
+                    .disabled(isSaving)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 34)
                 }
             }
-            
-            HStack {
-                Image(systemName: "yensign.circle")
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
+        }
+        .navigationBarTitle(title, displayMode: .inline)
+    }
+    
+    private var placeholderText: String {
+        switch field {
+        case .username:
+            return "profile.username.placeholder".localized
+        case .phone:
+            return "profile.phone.placeholder".localized
+        case .email:
+            return "profile.email.placeholder".localized
+        }
+    }
+    
+    private var keyboardType: UIKeyboardType {
+        switch field {
+        case .username:
+            return .default
+        case .phone:
+            return .phonePad
+        case .email:
+            return .emailAddress
+        }
+    }
+    
+    private func saveField() {
+        guard !inputValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "profile.field.empty.error".localized
+            return
+        }
+        
+        isSaving = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                switch field {
+                case .username:
+                    try await updateUsername(inputValue)
+                case .email:
+                    try await updateEmail(inputValue)
+                case .phone:
+                    break // 手机号不可编辑
+                }
                 
-                TextField("profile.job.intention.salary.placeholder".localized, text: $intention.expectedSalary)
-                    .font(.system(size: 14))
-                    .foregroundColor(Color.secondaryText)
+                await MainActor.run {
+                    isSaving = false
+                    presentationMode.wrappedValue.dismiss()
+                }
+            } catch {
+                await MainActor.run {
+                    isSaving = false
+                    errorMessage = error.localizedDescription
+                }
             }
         }
-        .padding(.vertical, 4)
+    }
+    
+    private func updateUsername(_ name: String) async throws {
+        // 更新本地
+        profileManager.userName = name
+        
+        // 如果已登录，同步到服务器
+        if authService.isLoggedIn, let token = authService.token {
+            let url = URL(string: "http://120.55.96.42:8000/api/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            
+            let body = ["nickname": name]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            
+            let (_, response) = try await URLSession.shared.data(for: request)
+            
+            if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+                await MainActor.run {
+                    authService.nickname = name
+                }
+            }
+        }
+    }
+    
+    private func updateEmail(_ email: String) async throws {
+        // 验证邮箱格式
+        let emailRegex = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,64}"
+        let emailPredicate = NSPredicate(format: "SELF MATCHES %@", emailRegex)
+        guard emailPredicate.evaluate(with: email) else {
+            throw NSError(domain: "", code: 0, userInfo: [NSLocalizedDescriptionKey: "profile.email.invalid".localized])
+        }
+        
+        // 如果已登录，同步到服务器
+        if authService.isLoggedIn, let token = authService.token {
+            let url = URL(string: "http://120.55.96.42:8000/api/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            
+            let body = ["email": email]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            
+            let (_, _) = try await URLSession.shared.data(for: request)
+        }
     }
 }
 
@@ -880,7 +1398,75 @@ struct UserVersionTag: View {
     }
 }
 
-// 求职意向标签展示组件
+// 求职意向标签组件 - 与鸿蒙版本保持一致
+struct JobIntentionTag: View {
+    let text: String
+    let color: Color
+    
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundColor(color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(color.opacity(0.1))
+            .cornerRadius(12)
+    }
+}
+
+// 求职意向标签流式布局
+struct JobIntentionTagsFlowLayout: Layout {
+    var spacing: CGFloat = 8
+    
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let result = arrangeSubviews(proposal: proposal, subviews: subviews)
+        return result.size
+    }
+    
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrangeSubviews(proposal: proposal, subviews: subviews)
+        
+        for (index, subview) in subviews.enumerated() {
+            if index < result.positions.count {
+                subview.place(at: CGPoint(x: bounds.minX + result.positions[index].x,
+                                          y: bounds.minY + result.positions[index].y),
+                              proposal: .unspecified)
+            }
+        }
+    }
+    
+    private func arrangeSubviews(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, positions: [CGPoint]) {
+        let maxWidth = proposal.width ?? .infinity
+        var positions: [CGPoint] = []
+        var currentX: CGFloat = 0
+        var currentY: CGFloat = 0
+        var lineHeight: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        var totalWidth: CGFloat = 0
+        
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            
+            if currentX + size.width > maxWidth && currentX > 0 {
+                currentX = 0
+                currentY += lineHeight + spacing
+                lineHeight = 0
+            }
+            
+            positions.append(CGPoint(x: currentX, y: currentY))
+            
+            lineHeight = max(lineHeight, size.height)
+            currentX += size.width + spacing
+            totalWidth = max(totalWidth, currentX - spacing)
+        }
+        
+        totalHeight = currentY + lineHeight
+        
+        return (CGSize(width: totalWidth, height: totalHeight), positions)
+    }
+}
+
+// 兼容旧版本的求职意向标签展示组件
 struct JobIntentionTagView: View {
     let intention: JobIntention
     

@@ -538,25 +538,28 @@
 /* About Us */
 "about.title" = "About Us";
 "about.version" = "Version %@ (%@)";
-"about.description.1" = "JobPal is your job search companion, helping you easily manage the job search process and track application progress. Built-in AI assistant supports JD parsing, resume matching analysis, and interview coaching for a more efficient job search.";
-"about.description.2" = "Our mission is to simplify the job search process, so that every job seeker can find their ideal job opportunity.";
+"about.description.1" = "JobPal is an AI-powered all-in-one career path planning platform. We not only help you manage your job search process, but also provide comprehensive support for your career development through intelligent AI technology.";
+"about.description.2" = "From job matching, resume optimization, interview preparation to offer negotiation, AI assistant accompanies you throughout the journey, making job hunting no longer confusing.";
+"about.description.3" = "Our mission is to simplify the job search process with AI, so that every job seeker can efficiently find their ideal job opportunity and start an exciting career journey.";
 "about.features.title" = "Key Features";
+"about.feature.ai" = "AI Smart Assistant";
+"about.feature.ai.desc" = "Multi-role AI advisor, providing professional job search advice";
+"about.feature.jd.match" = "JD Smart Matching";
+"about.feature.jd.match.desc" = "AI parses job requirements, precise matching analysis";
 "about.feature.job.tracking" = "Job Tracking";
 "about.feature.job.tracking.desc" = "Easily manage all applied positions";
 "about.feature.interview" = "Interview Management";
 "about.feature.interview.desc" = "Record interview schedules and set reminders";
-"about.feature.calendar" = "Calendar View";
-"about.feature.calendar.desc" = "Visualize your interview schedule";
-"about.feature.ai" = "AI Assistant";
-"about.feature.ai.desc" = "JD parsing, resume matching, interview coaching";
-"about.feature.analytics" = "Data Analytics";
-"about.feature.analytics.desc" = "View job search progress and statistics";
+"about.feature.analytics" = "Data Visualization";
+"about.feature.analytics.desc" = "Intuitively display job search progress and trends";
 "about.feature.resume" = "Resume Management";
-"about.feature.resume.desc" = "Upload and manage multiple resumes";
+"about.feature.resume.desc" = "Easily switch between multiple resume versions";
+"about.feature.cross.platform" = "Cross-Platform Data Sync";
+"about.feature.cross.platform.desc" = "iOS and HarmonyOS data fully interoperable";
 "about.contact.title" = "Contact Us";
 "about.contact.email" = "Email";
 "about.contact.xiaohongshu" = "Developer on Xiaohongshu";
-"about.copyright" = "© 2025 JobPal. All rights reserved.";
+"about.copyright" = "© 2026 JobPal. All rights reserved.";
 "about.email.alert" = "Email";
 "about.email.copied" = "Unable to open email app, email address copied to clipboard: %@";
 "about.email.no.app" = "Email app not configured, email address copied to clipboard: %@";
@@ -584,6 +587,9 @@
 "jobarchive.delete.message" = "Are you sure you want to delete this job? This action cannot be undone.";
 "dashboard.archive" = "Archive";
 "profile.job.archive" = "History Archive";
+"profile.job.archive.tool" = "Job Archive";
+"profile.job.archive.subtitle" = "View historical job records";
+"profile.resume.subtitle" = "Manage your resumes";
 "dashboard.archive.status.select.title" = "Select Status";
 "dashboard.archive.status.select.message" = "Please select the final status for this job before archiving:";
 "dashboard.archive.confirm.title" = "Confirm Archive";
@@ -1380,3 +1386,255 @@
 "mbti.q48" = "When making decisions, you:";
 "mbti.q48.a" = "Like to decide quickly";
 "mbti.q48.b" = "Prefer to keep options open and wait";
+
+/* Career Profile */
+"career.profile.title" = "Career Profile";
+"career.profile.subtitle" = "Complete your career background";
+
+/* Career Profile - Completeness */
+"career.completeness.title" = "Profile Completeness";
+"career.tip.excellent" = "Your profile is well completed, keep it up!";
+"career.tip.add_skills" = "Add skills to help AI match better positions";
+"career.tip.add_experience" = "Add work experience to boost your resume";
+"career.tip.add_education" = "Add education to complete your background";
+"career.tip.add_headline" = "Add a headline to let recruiters know you quickly";
+"career.tip.continue" = "Continue completing your profile for better recommendations";
+
+/* Career Profile - Basic Info */
+"career.basic_info.title" = "Basic Info";
+"career.basic_info.empty" = "Tap to fill in basic info";
+"career.basic_info.headline" = "Job Title";
+"career.basic_info.headline_placeholder" = "e.g. Frontend Engineer";
+"career.basic_info.location" = "Location";
+"career.basic_info.location_placeholder" = "e.g. New York";
+"career.basic_info.years" = "Years of Experience";
+"career.basic_info.years_unit" = "years";
+"career.basic_info.fresh" = "Fresh Graduate";
+"career.basic_info.bio" = "Bio";
+"career.basic_info.bio_placeholder" = "Introduce yourself briefly...";
+
+/* Career Profile - Skills */
+"career.skills.title" = "Skills";
+"career.skills.empty" = "Tap to add skills";
+"career.skills.count_unit" = " skills";
+"career.skills.added" = "Added Skills";
+"career.skills.add" = "Add Skill";
+"career.skills.input_placeholder" = "Enter skill name";
+"career.skills.recommended" = "Recommended Skills";
+"career.skills.select_level" = "Select Proficiency";
+"career.skill.level.beginner" = "Beginner";
+"career.skill.level.familiar" = "Familiar";
+"career.skill.level.proficient" = "Proficient";
+"career.skill.level.expert" = "Expert";
+"career.skill.level.master" = "Master";
+
+/* Career Profile - Education */
+"career.education.title" = "Education";
+"career.education.empty" = "Tap to add education";
+"career.education.count_unit" = " entries";
+"career.education.empty_title" = "No Education Yet";
+"career.education.empty_subtitle" = "Add your education background";
+"career.education.add" = "Add Education";
+"career.education.edit" = "Edit Education";
+"career.education.school" = "School Name";
+"career.education.school_placeholder" = "Enter school name";
+"career.education.major" = "Major";
+"career.education.major_placeholder" = "Enter major";
+"career.education.degree" = "Degree";
+"career.education.is_current" = "Currently Studying";
+"career.degree.high_school" = "High School";
+"career.degree.associate" = "Associate";
+"career.degree.bachelor" = "Bachelor";
+"career.degree.master" = "Master";
+"career.degree.phd" = "PhD";
+
+/* Career Profile - Experience */
+"career.experience.title" = "Work Experience";
+"career.experience.empty" = "Tap to add experience";
+"career.experience.count_unit" = " entries";
+"career.experience.empty_title" = "No Experience Yet";
+"career.experience.empty_subtitle" = "Add your work experience";
+"career.experience.add" = "Add Experience";
+"career.experience.edit" = "Edit Experience";
+"career.experience.company" = "Company Name";
+"career.experience.company_placeholder" = "Enter company name";
+"career.experience.position" = "Position";
+"career.experience.position_placeholder" = "Enter position";
+"career.experience.is_current" = "Currently Working";
+"career.experience.description" = "Job Description";
+"career.experience.achievements" = "Key Achievements";
+"career.experience.achievement_placeholder" = "Add an achievement";
+
+/* Career Profile - Project */
+"career.project.title" = "Projects";
+"career.project.empty" = "Tap to add projects";
+"career.project.count_unit" = " projects";
+"career.project.empty_title" = "No Projects Yet";
+"career.project.empty_subtitle" = "Add your project experience";
+"career.project.add" = "Add Project";
+"career.project.edit" = "Edit Project";
+"career.project.name" = "Project Name";
+"career.project.name_placeholder" = "Enter project name";
+"career.project.role" = "Role";
+"career.project.role_placeholder" = "e.g. Frontend Lead";
+"career.project.description" = "Project Description";
+"career.project.tech_stack" = "Tech Stack";
+"career.project.tech_placeholder" = "Add technology";
+"career.project.highlights" = "Highlights";
+"career.project.highlight_placeholder" = "Add highlight";
+"career.project.link" = "Project Link";
+
+/* Career Profile - Date */
+"career.date.start" = "Start Date";
+"career.date.end" = "End Date";
+"career.date.select" = "Select";
+"career.date.select_start" = "Select Start Date";
+"career.date.select_end" = "Select End Date";
+"career.date.present" = "Present";
+"career.date.month" = "";
+
+/* Common */
+"common.saving" = "Saving...";
+
+/* Job Intention */
+"job.intention.card.title" = "Job Card";
+"job.intention.position" = "Desired Position";
+"job.intention.position.placeholder" = "e.g. Senior Frontend Engineer";
+"job.intention.position.unset" = "Position not set";
+"job.intention.cities" = "Work Cities";
+"job.intention.max.cities" = "Max 3";
+"job.intention.add.city" = "Add City";
+"job.intention.salary" = "Expected Salary";
+"job.intention.industry" = "Preferred Industry";
+"job.intention.max.industries" = "Max 2";
+"job.intention.add.industry" = "Add Industry";
+"job.intention.type" = "Job Type";
+"job.intention.preview.hint" = "Fill in the info below to preview your job card";
+"job.intention.setup.title" = "Set Your Job Intention";
+"job.intention.setup.subtitle" = "Tell us what job you're looking for, AI will provide more accurate suggestions";
+"job.intention.select.cities" = "Select Work Cities";
+"job.intention.city.input.placeholder" = "Enter other city";
+"job.intention.add" = "Add";
+"job.intention.selected.cities" = "Selected Cities";
+"job.intention.popular.cities" = "Popular Cities";
+"job.intention.confirm" = "Confirm";
+"job.intention.select.industries" = "Select Industries";
+"job.intention.industry.input.placeholder" = "Enter other industry";
+"job.intention.selected.industries" = "Selected Industries";
+"job.intention.popular.industries" = "Popular Industries";
+"job.salary.negotiable" = "Negotiable";
+"job.type.fulltime" = "Full-time";
+"job.type.parttime" = "Part-time";
+"job.type.internship" = "Internship";
+"job.type.freelance" = "Freelance";
+"profile.save.button" = "Save";
+
+
+/* Login */
+"login.welcome.title" = "Sign in for more features";
+"login.or" = "or";
+"login.phone.button" = "Sign in with Phone";
+"login.loading" = "Signing in...";
+"login.button" = "Sign In";
+"login.status.logged.in" = "Signed in";
+"login.agreement.prefix" = "I have read and agree to the ";
+"login.user.agreement" = "User Agreement";
+"login.agreement.and" = " and ";
+"login.privacy.policy" = "Privacy Policy";
+"login.agreement.required.title" = "Notice";
+"login.agreement.required.message" = "Please read and agree to the User Agreement and Privacy Policy first";
+"login.phone" = "Phone Number";
+"login.phone.placeholder" = "Enter phone number";
+"login.code" = "Verification Code";
+"login.code.placeholder" = "Enter 6-digit code";
+"login.send.code" = "Get Code";
+"login.auto.register.hint" = "Unregistered phone numbers will be automatically registered after verification";
+"login.password" = "Password";
+"login.password.placeholder" = "Enter password";
+"login.password.set.placeholder" = "Set 6-32 character password";
+"login.password.confirm" = "Confirm Password";
+"login.password.confirm.placeholder" = "Enter password again";
+"login.nickname" = "Nickname";
+"login.nickname.placeholder" = "Enter nickname";
+"login.email" = "Email";
+"login.email.placeholder" = "Enter email";
+"login.optional" = " (Optional)";
+"login.required" = " (Required)";
+"login.submit.button" = "Sign In";
+"login.register.button" = "Register";
+"login.processing" = "Processing...";
+"login.use.password" = "Sign in with password";
+"login.use.code" = "Sign in with code";
+"login.has.account" = "Already have an account? ";
+"login.no.account" = "Don't have an account? ";
+"login.go.login" = "Sign In";
+"login.go.register" = "Register";
+"login.code.title" = "Code Sign In";
+"login.password.title" = "Password Sign In";
+"login.register.title" = "Register";
+"login.error.invalid.phone" = "Please enter a valid phone number";
+"login.error.invalid.code" = "Please enter a 6-digit verification code";
+"login.error.invalid.password" = "Password must be at least 6 characters";
+"login.error.network" = "Network error, please check your connection";
+"login.error.rate.limited" = "Too many requests, please try again later";
+"login.error.send.code.failed" = "Failed to send verification code, please try again";
+"login.error.login.failed" = "Sign in failed, please try again";
+"login.error.register.failed" = "Registration failed, please try again";
+"login.error.phone.registered" = "This phone number is already registered, please sign in";
+"login.error.apple.failed" = "Apple Sign In failed, please try again";
+"login.error.password.mismatch" = "Passwords do not match";
+"login.logout" = "Sign Out";
+"login.logout.confirm.title" = "Confirm Sign Out";
+"login.logout.confirm.message" = "Are you sure you want to sign out?";
+
+"profile.complete.info.hint" = "Complete your profile for better job recommendations";
+
+
+/* Profile - Account Settings */
+"profile.account.settings" = "Account Settings";
+"profile.basic.info" = "Basic Info";
+"profile.contact.info" = "Contact Info";
+"profile.username" = "Username";
+"profile.phone" = "Phone";
+"profile.email" = "Email";
+"profile.not.set" = "Not Set";
+"profile.username.placeholder" = "Enter username";
+"profile.phone.placeholder" = "Enter phone number";
+"profile.email.placeholder" = "Enter email";
+"profile.phone.cannot.edit" = "Phone number cannot be changed";
+"profile.field.empty.error" = "Field cannot be empty";
+"profile.email.invalid" = "Invalid email format";
+"profile.tools" = "Job Tools";
+
+
+/* Account Settings */
+"account.settings.title" = "Account Settings";
+"account.settings.basic.info" = "Basic Information";
+"account.settings.contact.info" = "Contact Information";
+"account.settings.security" = "Security";
+"account.settings.username" = "Username";
+"account.settings.phone" = "Phone";
+"account.settings.email" = "Email";
+"account.settings.not.set" = "Not Set";
+"account.settings.change.password" = "Change Password";
+
+/* Change Password */
+"change.password.title" = "Change Password";
+"change.password.hint" = "To change your password, please verify your phone number first. A verification code will be sent to your registered phone.";
+"change.password.verification.code" = "Verification Code";
+"change.password.enter.code" = "Enter 6-digit code";
+"change.password.send.code" = "Send Code";
+"change.password.new.password" = "New Password";
+"change.password.enter.new" = "Enter new password";
+"change.password.confirm.password" = "Confirm Password";
+"change.password.enter.confirm" = "Re-enter new password";
+"change.password.requirements" = "Password Requirements";
+"change.password.req.length" = "At least 8 characters";
+"change.password.req.uppercase" = "At least one uppercase letter";
+"change.password.req.number" = "At least one number";
+"change.password.req.special" = "At least one special character (e.g. !@#$%^&*)";
+"change.password.match" = "Passwords match";
+"change.password.not.match" = "Passwords do not match";
+"change.password.submit" = "Change Password";
+"change.password.success.title" = "Success";
+"change.password.success.message" = "Your password has been changed successfully. Please use your new password next time you log in.";
