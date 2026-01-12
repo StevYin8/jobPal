@@ -1092,3 +1092,67 @@ async def change_password(
     logger.info(f"[CHANGE_PASSWORD] success | user_id={user.id} | phone={phone[:3]}****{phone[-4:]}")
     
     return {"success": True, "message": "密码修改成功"}
+
+
+@router.post("/update-phone")
+async def update_phone(
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """
+    Update user phone number with verification code.
+    Requires:
+    - new_phone: The new phone number
+    - code: Verification code sent to the new phone
+    """
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    
+    try:
+        body = await req.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="无效的请求数据")
+    
+    new_phone = body.get("new_phone")
+    code = body.get("code")
+    
+    if not new_phone or not code:
+        raise HTTPException(status_code=400, detail="缺少必要参数")
+    
+    # Validate phone format
+    import re
+    phone_regex = r'^1[3-9]\d{9}$'
+    if not re.match(phone_regex, new_phone):
+        raise HTTPException(status_code=400, detail="手机号格式不正确")
+    
+    # Check if new phone is same as current
+    if user.phone == new_phone:
+        raise HTTPException(status_code=400, detail="新手机号与当前手机号相同")
+    
+    # Check if new phone already used by another user
+    existing_user = db.query(User).filter(User.phone == new_phone).first()
+    if existing_user and existing_user.id != user.id:
+        raise HTTPException(status_code=400, detail="该手机号已被其他账号使用")
+    
+    # Verify code
+    sms_service = SmsService(db)
+    is_valid, message = sms_service.verify_code(new_phone, code)
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=message)
+    
+    old_phone = user.phone
+    
+    # Update phone
+    user.phone = new_phone
+    user.phone_verified = True
+    user.updated_at = datetime.utcnow()
+    
+    # If user was registered with phone as provider, update provider_user_id too
+    if user.provider == 'phone':
+        user.provider_user_id = new_phone
+    
+    db.commit()
+    
+    logger.info(f"[UPDATE_PHONE] success | user_id={user.id} | old_phone={old_phone[:3] if old_phone else 'N/A'}****{old_phone[-4:] if old_phone else 'N/A'} | new_phone={new_phone[:3]}****{new_phone[-4:]}")
+    
+    return {"success": True, "message": "手机号修改成功"}
