@@ -8,11 +8,23 @@ from app.config import get_settings
 settings = get_settings()
 
 # Create engine with connection pool settings
+# Optimized for Aliyun RDS MySQL with better timeout handling
 engine = create_engine(
     settings.db_url,
-    pool_pre_ping=True,
-    pool_recycle=3600,
-    echo=settings.log_level == "debug"
+    pool_pre_ping=True,  # Test connections before using them (critical for RDS)
+    pool_recycle=1800,    # Recycle connections after 30 minutes (shorter for RDS)
+    pool_size=3,          # Smaller pool size for RDS
+    max_overflow=5,       # Reduced overflow connections
+    pool_timeout=60,      # Longer timeout for getting connection from pool
+    echo=settings.log_level == "debug",
+    connect_args={
+        "connect_timeout": 20,  # Increased connection timeout
+        "read_timeout": 60,     # Increased read timeout for slow queries
+        "write_timeout": 60,     # Increased write timeout
+        "charset": "utf8mb4",   # Use utf8mb4 for full Unicode support
+        "autocommit": False,    # Explicit autocommit control
+        "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO",
+    }
 )
 
 # Session factory
@@ -29,3 +41,38 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+class DBSessionContext:
+    """Context manager for database sessions in synchronous code."""
+    
+    def __init__(self):
+        self.db = None
+    
+    def __enter__(self):
+        # pool_pre_ping=True will automatically test connections before using them
+        # No need to manually test here
+        self.db = SessionLocal()
+        return self.db
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.db:
+            try:
+                if exc_type:
+                    self.db.rollback()
+                self.db.close()
+            except:
+                pass
+        return False
+
+
+def get_db_sync():
+    """
+    Synchronous context manager to get database session.
+    Use this in non-async contexts (like scrapers).
+    
+    Usage:
+        with get_db_sync() as db:
+            # use db here
+    """
+    return DBSessionContext()

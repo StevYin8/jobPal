@@ -1659,3 +1659,7 @@
 "edit.phone.code.invalid" = "请输入6位验证码";
 "edit.phone.success.title" = "修改成功";
 "edit.phone.success.message" = "手机号已成功修改";
+
+/* AI Login Required */
+"ai.login.required.title" = "请先登录";
+"ai.login.required.message" = "登录后即可使用 AI 助手功能，获得智能求职建议和简历优化服务";
