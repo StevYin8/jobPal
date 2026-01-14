@@ -37,7 +37,7 @@ class JobScrapeScheduler:
     
     _instance: Optional['JobScrapeScheduler'] = None
     
-    def __new__(cls):
+    def __new__(cls, *args, **kwargs):
         """Singleton pattern to ensure only one scheduler instance."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
