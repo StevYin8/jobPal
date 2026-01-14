@@ -18,6 +18,9 @@ from loguru import logger
 from app.database import SessionLocal
 from app.services.scraper.pipeline import ScraperPipeline
 
+# Import sources at module level to ensure they're registered
+from app.services.scraper.sources import *  # noqa
+
 
 class JobScrapeScheduler:
     """
@@ -160,9 +163,6 @@ class JobScrapeScheduler:
         db = SessionLocal()
         try:
             pipeline = ScraperPipeline(db, proxy_url=self.proxy_url)
-            
-            # Import sources to ensure they're registered
-            from app.services.scraper.sources import *  # noqa
             
             # Use incremental mode for daily scheduled runs
             results = await pipeline.run_all_scrapers(
