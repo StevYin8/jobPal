@@ -20,9 +20,14 @@ class JobBase(BaseModel):
     salary_months: Optional[int] = Field(12, description="年薪月数", ge=1, le=24)
     salary_raw: Optional[str] = Field(None, description="原始薪资文本")
     
-    description: Optional[str] = Field(None, description="职位描述")
+    description: Optional[str] = Field(None, description="职位描述（原始JD全文）")
     requirements: Optional[str] = Field(None, description="任职要求")
     benefits: Optional[str] = Field(None, description="福利待遇")
+    
+    # JD 结构化字段
+    company_intro: Optional[str] = Field(None, description="公司简介")
+    job_requirements: Optional[str] = Field(None, description="求职/申请要求")
+    job_responsibilities: Optional[str] = Field(None, description="岗位工作内容")
     
     company_size: Optional[str] = Field(None, description="公司规模")
     company_industry: Optional[str] = Field(None, description="公司行业")

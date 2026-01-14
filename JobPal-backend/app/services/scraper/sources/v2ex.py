@@ -849,7 +849,8 @@ class V2EXScraper(BaseScraper):
         max_pages: int = 10,
         days_limit: int = 30,
         save_to_db: bool = False,
-        on_job_fetched: Optional[callable] = None
+        on_job_fetched: Optional[callable] = None,
+        batch_size: int = 5
     ) -> List[JobItem]:
         """
         完整爬取流程：
@@ -857,18 +858,20 @@ class V2EXScraper(BaseScraper):
         2. 数据库查重（source + source_id）→ 跳过已存在
         3. 获取详情页（JD）
         4. 如果关键信息缺失（公司/岗位），调用 LLM（标题+JD，带缓存）
-        5. 保存数据库
+        5. 批量保存数据库（每 batch_size 条保存一次）
         
         Args:
             max_pages: 最大爬取页数
             days_limit: 只抓取最近N天的职位
             save_to_db: 是否保存到数据库
             on_job_fetched: 每获取一个职位后的回调函数
+            batch_size: 批量写入数据库的大小（默认5条）
         
         Returns:
             List of JobItem with full details (including JD)
         """
         all_jobs = []
+        pending_batch = []  # 待写入的批次
         seen_urls = set()
         seen_title_fingerprints = set()
         # Use UTC time to avoid timezone issues
@@ -1012,7 +1015,20 @@ class V2EXScraper(BaseScraper):
                                     detail = self._merge_llm_result(detail, llm_result)
                             
                             all_jobs.append(detail)
+                            pending_batch.append(detail)
                             page_job_count += 1
+                            
+                            # 批量写入数据库（每 batch_size 条）
+                            if save_to_db and len(pending_batch) >= batch_size:
+                                logger.info(f"Batch size reached ({batch_size}), saving to database...")
+                                saved_count = await self._save_jobs_to_db(pending_batch)
+                                stats["saved"] += saved_count
+                                # 更新已存在的 source_ids，避免重复检查
+                                for job in pending_batch:
+                                    if job.source_id:
+                                        existing_source_ids.add(job.source_id)
+                                pending_batch.clear()
+                                logger.info(f"Batch saved: {saved_count} jobs (total saved: {stats['saved']})")
                             
                             # 回调通知
                             if on_job_fetched:
@@ -1045,9 +1061,17 @@ class V2EXScraper(BaseScraper):
             # 页面间隔
             await asyncio.sleep(2.0)
         
-        # === 阶段5: 内容去重 + 保存 ===
+        # === 阶段5: 内容去重 + 保存剩余批次 ===
         logger.info("Deduplicating by content fingerprint...")
         all_jobs = self._deduplicate_jobs_by_content(all_jobs)
+        
+        # 保存剩余的批次（不足 batch_size 的部分）
+        if save_to_db and pending_batch:
+            logger.info(f"Saving remaining batch ({len(pending_batch)} jobs)...")
+            saved_count = await self._save_jobs_to_db(pending_batch)
+            stats["saved"] += saved_count
+            pending_batch.clear()
+            logger.info(f"Remaining batch saved: {saved_count} jobs")
         
         # 统计输出
         logger.info(f"""
@@ -1059,13 +1083,8 @@ Scrape completed:
   - Detail fetch failed: {stats['detail_failed']}
   - LLM calls: {stats['llm_called']} (cache hits: {stats['llm_cache_hit']})
   - Final unique jobs: {len(all_jobs)}
+  - Total saved to DB: {stats['saved']}
 """)
-        
-        # 保存到数据库
-        if save_to_db and all_jobs:
-            saved_count = await self._save_jobs_to_db(all_jobs)
-            stats["saved"] = saved_count
-            logger.info(f"Saved {saved_count} new jobs to database")
         
         return all_jobs
     
@@ -1231,15 +1250,23 @@ Scrape completed:
                         url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
                         job_data['url_hash'] = url_hash
                         
-                        # Convert JSON fields
+                        # Convert JSON fields (handle None and empty lists)
                         if job_data.get('tags'):
                             job_data['tags'] = json.dumps(job_data['tags'], ensure_ascii=False)
+                        else:
+                            job_data['tags'] = None
+                        
                         if job_data.get('skills'):
                             job_data['skills'] = json.dumps(job_data['skills'], ensure_ascii=False)
+                        else:
+                            job_data['skills'] = None
                         
                         # Set defaults for required fields
                         if not job_data.get('job_type'):
                             job_data['job_type'] = 'full-time'
+                        
+                        # Ensure is_remote is boolean (0 or 1 for MySQL)
+                        job_data['is_remote'] = 1 if job_data.get('is_remote') else 0
                         
                         # Build INSERT statement with all required fields
                         columns = [
@@ -1252,12 +1279,27 @@ Scrape completed:
                             'publisher_name', 'publisher_title', 'pub_date'
                         ]
                         
-                        placeholders = ', '.join(['%s'] * len(columns))
-                        column_names = ', '.join(columns)
-                        values = tuple(job_data.get(col) for col in columns)
+                        # Filter out columns with None values to avoid SQL syntax errors
+                        # Build dynamic INSERT with only non-None values
+                        insert_columns = []
+                        insert_values = []
+                        
+                        for col in columns:
+                            value = job_data.get(col)
+                            # Always include required fields even if None
+                            if col in ['title', 'company', 'url', 'source', 'url_hash', 'job_type']:
+                                insert_columns.append(col)
+                                insert_values.append(value)
+                            # For optional fields, only include if not None
+                            elif value is not None:
+                                insert_columns.append(col)
+                                insert_values.append(value)
+                        
+                        placeholders = ', '.join(['%s'] * len(insert_columns))
+                        column_names = ', '.join(insert_columns)
                         
                         insert_sql = f"INSERT INTO jobs ({column_names}) VALUES ({placeholders})"
-                        cursor.execute(insert_sql, values)
+                        cursor.execute(insert_sql, tuple(insert_values))
                         conn.commit()
                         saved += 1
                         logger.info(f"Saved: {job.title[:40]}... (total: {saved}/{len(jobs)})")
@@ -1283,7 +1325,30 @@ Scrape completed:
                             conn.close()
                         except:
                             pass
-                    logger.error(f"Error saving job {job.source_id}: {type(e).__name__}: {e}")
+                    
+                    # Log detailed error information for debugging
+                    error_details = {
+                        'source_id': job.source_id,
+                        'title': job.title[:50] if job.title else 'N/A',
+                        'error_type': type(e).__name__,
+                        'error_message': str(e)
+                    }
+                    
+                    # For SQL errors, try to log the problematic data
+                    if 'ProgrammingError' in str(type(e)) or 'SQL' in str(e):
+                        try:
+                            job_data_sample = {
+                                'title': job.title[:30] if job.title else None,
+                                'company': job.company,
+                                'tags': job.tags,
+                                'skills': job.skills,
+                                'is_remote': job.is_remote,
+                            }
+                            error_details['job_data_sample'] = job_data_sample
+                        except:
+                            pass
+                    
+                    logger.error(f"Error saving job {job.source_id}: {type(e).__name__}: {e}", extra=error_details)
                     break  # Other error, skip this job
                 finally:
                     if conn:

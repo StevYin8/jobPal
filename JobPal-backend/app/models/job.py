@@ -38,9 +38,14 @@ class Job(Base):
     salary_raw = Column(String(100), nullable=True, comment="原始薪资文本(如15-25k·14薪)")
     
     # === 职位详情 ===
-    description = Column(Text, nullable=True, comment="职位描述(JD)")
+    description = Column(Text, nullable=True, comment="职位描述(原始JD全文)")
     requirements = Column(Text, nullable=True, comment="任职要求")
     benefits = Column(Text, nullable=True, comment="福利待遇")
+    
+    # === JD 结构化字段（从 description 提炼）===
+    company_intro = Column(Text, nullable=True, comment="公司简介")
+    job_requirements = Column(Text, nullable=True, comment="求职/申请要求")
+    job_responsibilities = Column(Text, nullable=True, comment="岗位工作内容/职责")
     
     # === 公司信息 ===
     company_size = Column(String(50), nullable=True, comment="公司规模(如100-499人)")
@@ -110,6 +115,9 @@ class Job(Base):
             "description": self.description,
             "requirements": self.requirements,
             "benefits": self.benefits,
+            "company_intro": self.company_intro,
+            "job_requirements": self.job_requirements,
+            "job_responsibilities": self.job_responsibilities,
             "company_size": self.company_size,
             "company_industry": self.company_industry,
             "company_stage": self.company_stage,

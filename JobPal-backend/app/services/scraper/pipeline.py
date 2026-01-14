@@ -16,6 +16,7 @@ from loguru import logger
 from app.services.scraper.base import BaseScraper, JobItem
 from app.services.scraper.factory import ScraperFactory
 from app.services.job_service import JobService, ScrapeLogService
+from app.services.jd_parser import get_jd_parser
 from app.models.job import Job
 from app.schemas.job import JobCreate
 
@@ -29,16 +30,19 @@ class ScraperPipeline:
         result = await pipeline.run_scraper("v2ex", max_pages=5)
     """
     
-    def __init__(self, db: Session, proxy_url: Optional[str] = None):
+    def __init__(self, db: Session, proxy_url: Optional[str] = None, parse_jd: bool = True):
         """
         Initialize pipeline.
         
         Args:
             db: SQLAlchemy database session
             proxy_url: Optional proxy URL for scrapers
+            parse_jd: Whether to parse JD into structured parts (default: True)
         """
         self.db = db
         self.proxy_url = proxy_url
+        self.parse_jd = parse_jd
+        self.jd_parser = get_jd_parser() if parse_jd else None
     
     async def run_scraper(
         self,
@@ -49,6 +53,7 @@ class ScraperPipeline:
         fetch_details: bool = False,
         max_days: int = 30,
         incremental: bool = True,
+        parse_jd: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """
         Run a scraper and store results in database.
@@ -61,9 +66,38 @@ class ScraperPipeline:
             fetch_details: Whether to fetch detailed job info
             max_days: Only keep jobs from last N days
             incremental: If True, use smart incremental scraping based on last scrape time
+            parse_jd: Override instance-level parse_jd setting (optional)
             
         Returns:
             dict: Scrape statistics
+        """
+        # Override parse_jd if specified
+        original_parse_jd = self.parse_jd
+        if parse_jd is not None:
+            self.parse_jd = parse_jd
+            if parse_jd and not self.jd_parser:
+                self.jd_parser = get_jd_parser()
+        
+        try:
+            return await self._run_scraper_internal(
+                source, keyword, city, max_pages, fetch_details, max_days, incremental
+            )
+        finally:
+            # Restore original setting
+            self.parse_jd = original_parse_jd
+    
+    async def _run_scraper_internal(
+        self,
+        source: str,
+        keyword: Optional[str] = None,
+        city: Optional[str] = None,
+        max_pages: int = 10,
+        fetch_details: bool = False,
+        max_days: int = 30,
+        incremental: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Internal method for running scraper.
         """
         # Create log entry
         log = ScrapeLogService.create_log(
@@ -194,7 +228,26 @@ class ScraperPipeline:
             job_creates = []
             for job in all_jobs:
                 try:
-                    job_create = JobCreate(**job.to_dict())
+                    job_dict = job.to_dict()
+                    
+                    # Parse JD if enabled and description exists
+                    if self.parse_jd and self.jd_parser and job_dict.get("description"):
+                        logger.debug(f"Parsing JD for: {job_dict.get('title', 'Unknown')}")
+                        parse_result = self.jd_parser.parse_jd(
+                            jd_text=job_dict["description"],
+                            title=job_dict.get("title")
+                        )
+                        
+                        # Add parsed fields to job dict
+                        if parse_result.get("parse_success"):
+                            job_dict["company_intro"] = parse_result.get("company_intro")
+                            job_dict["job_requirements"] = parse_result.get("job_requirements")
+                            job_dict["job_responsibilities"] = parse_result.get("job_responsibilities")
+                            logger.debug(f"JD parsed successfully for: {job_dict.get('title')}")
+                        else:
+                            logger.warning(f"JD parsing failed for: {job_dict.get('title')}")
+                    
+                    job_create = JobCreate(**job_dict)
                     job_creates.append(job_create)
                 except Exception as e:
                     logger.warning(f"Failed to create JobCreate: {e}")
@@ -273,14 +326,19 @@ class ScraperPipeline:
         return results
 
 
-async def run_scheduled_scrape(db: Session, proxy_url: Optional[str] = None):
+async def run_scheduled_scrape(db: Session, proxy_url: Optional[str] = None, parse_jd: bool = True):
     """
     Run a scheduled scrape of all sources with incremental mode.
     Called by scheduler (e.g., daily at 1 AM).
     
     Uses incremental scraping: only scrapes new pages based on last scrape time.
+    
+    Args:
+        db: Database session
+        proxy_url: Optional proxy URL
+        parse_jd: Whether to parse JD into structured parts (default: True)
     """
-    pipeline = ScraperPipeline(db, proxy_url=proxy_url)
+    pipeline = ScraperPipeline(db, proxy_url=proxy_url, parse_jd=parse_jd)
     
     # Run all scrapers with incremental mode enabled
     results = await pipeline.run_all_scrapers(
