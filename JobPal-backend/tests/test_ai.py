@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """
 Test streaming output with DashScope API.
+
+运行: python3 -m tests.test_ai
 """
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import dashscope
 from dashscope import Generation
 
@@ -47,3 +53,4 @@ def test_streaming():
 
 if __name__ == "__main__":
     test_streaming()
+

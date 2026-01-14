@@ -6,6 +6,9 @@ struct AccountSettingsView: View {
     
     @State private var showingChangePassword = false
     @State private var showingLogoutAlert = false
+    @State private var showingEditUsername = false
+    @State private var showingEditPhone = false
+    @State private var showingEditEmail = false
     
     var body: some View {
         ScrollView {
@@ -21,10 +24,14 @@ struct AccountSettingsView: View {
                         .padding(.leading, 16)
                     
                     VStack(spacing: 0) {
-                        AccountInfoRow(
-                            title: "account.settings.username".localized,
-                            value: authService.nickname ?? "account.settings.not.set".localized
-                        )
+                        Button(action: { showingEditUsername = true }) {
+                            AccountInfoRow(
+                                title: "account.settings.username".localized,
+                                value: authService.nickname ?? "account.settings.not.set".localized,
+                                valueColor: authService.nickname == nil ? Color.tertiaryText : Color.primaryText
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
                         
                         Divider()
                             .padding(.leading, 16)
@@ -42,19 +49,26 @@ struct AccountSettingsView: View {
                         .padding(.leading, 16)
                     
                     VStack(spacing: 0) {
-                        AccountInfoRow(
-                            title: "account.settings.phone".localized,
-                            value: maskedPhone
-                        )
+                        Button(action: { showingEditPhone = true }) {
+                            AccountInfoRow(
+                                title: "account.settings.phone".localized,
+                                value: maskedPhone,
+                                valueColor: authService.phone == nil ? Color.tertiaryText : Color.primaryText
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
                         
                         Divider()
                             .padding(.leading, 16)
                         
-                        AccountInfoRow(
-                            title: "account.settings.email".localized,
-                            value: authService.email ?? "account.settings.not.set".localized,
-                            valueColor: authService.email == nil ? Color.tertiaryText : Color.primaryText
-                        )
+                        Button(action: { showingEditEmail = true }) {
+                            AccountInfoRow(
+                                title: "account.settings.email".localized,
+                                value: authService.email ?? "account.settings.not.set".localized,
+                                valueColor: authService.email == nil ? Color.tertiaryText : Color.primaryText
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
                     }
                     .background(Color.secondaryBackground)
                     .cornerRadius(12)
@@ -120,6 +134,19 @@ struct AccountSettingsView: View {
         .navigationBarTitle("account.settings.title".localized, displayMode: .inline)
         .sheet(isPresented: $showingChangePassword) {
             ChangePasswordView()
+        }
+        .sheet(isPresented: $showingEditUsername) {
+            NavigationView {
+                EditFieldView(title: "edit.username.title".localized, field: .username, value: authService.nickname ?? "")
+            }
+        }
+        .sheet(isPresented: $showingEditPhone) {
+            EditPhoneView()
+        }
+        .sheet(isPresented: $showingEditEmail) {
+            NavigationView {
+                EditFieldView(title: "edit.email.title".localized, field: .email, value: authService.email ?? "")
+            }
         }
         .alert("login.logout.confirm.title".localized, isPresented: $showingLogoutAlert) {
             Button("common.cancel".localized, role: .cancel) { }
@@ -485,6 +512,209 @@ struct PasswordRequirementRow: View {
             Text(text)
                 .font(.system(size: 13))
                 .foregroundColor(isMet ? Color.primaryText : Color.tertiaryText)
+        }
+    }
+}
+
+// 编辑手机号视图（需要验证码）
+struct EditPhoneView: View {
+    @Environment(\.dismiss) var dismiss
+    @ObservedObject private var authService = AuthService.shared
+    
+    @State private var newPhone: String = ""
+    @State private var verificationCode: String = ""
+    @State private var countdown = 0
+    @State private var isLoading = false
+    @State private var isSendingCode = false
+    @State private var errorMessage: String?
+    @State private var showSuccessAlert = false
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                // 新手机号输入
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("edit.phone.new".localized)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                    
+                    TextField("edit.phone.placeholder".localized, text: $newPhone)
+                        .padding()
+                        .background(Color.tertiaryBackground)
+                        .cornerRadius(8)
+                        .keyboardType(.phonePad)
+                        .onChange(of: newPhone) { newValue in
+                            if newValue.count > 11 {
+                                newPhone = String(newValue.prefix(11))
+                            }
+                        }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                
+                // 验证码输入
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("edit.phone.code".localized)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                    
+                    HStack(spacing: 12) {
+                        TextField("edit.phone.code.placeholder".localized, text: $verificationCode)
+                            .padding()
+                            .background(Color.tertiaryBackground)
+                            .cornerRadius(8)
+                            .keyboardType(.numberPad)
+                            .onChange(of: verificationCode) { newValue in
+                                if newValue.count > 6 {
+                                    verificationCode = String(newValue.prefix(6))
+                                }
+                            }
+                        
+                        Button(action: sendCode) {
+                            Text(countdown > 0 ? "\(countdown)s" : "edit.phone.send.code".localized)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .background(canSendCode ? Color.secondaryAccent : Color.gray)
+                                .cornerRadius(8)
+                        }
+                        .disabled(!canSendCode)
+                    }
+                }
+                .padding(.horizontal, 20)
+                
+                // 提示
+                Text("edit.phone.hint".localized)
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.tertiaryText)
+                    .padding(.horizontal, 20)
+                
+                // 错误信息
+                if let error = errorMessage {
+                    Text(error)
+                        .font(.system(size: 14))
+                        .foregroundColor(Color(hex: "FF3B30"))
+                        .padding(.horizontal, 20)
+                }
+                
+                Spacer()
+                
+                // 保存按钮
+                Button(action: updatePhone) {
+                    HStack {
+                        if isLoading {
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                                .scaleEffect(0.8)
+                        }
+                        Text("common.save".localized)
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(canSave ? Color.secondaryAccent : Color.gray)
+                    .cornerRadius(25)
+                }
+                .disabled(!canSave)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 34)
+            }
+            .background(Color.background.ignoresSafeArea())
+            .navigationBarTitle("edit.phone.title".localized, displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("common.cancel".localized) {
+                    dismiss()
+                }
+            )
+            .alert("edit.phone.success.title".localized, isPresented: $showSuccessAlert) {
+                Button("common.ok".localized) {
+                    dismiss()
+                }
+            } message: {
+                Text("edit.phone.success.message".localized)
+            }
+        }
+    }
+    
+    private var isValidPhone: Bool {
+        let phoneRegex = "^1[3-9]\\d{9}$"
+        let phonePred = NSPredicate(format: "SELF MATCHES %@", phoneRegex)
+        return phonePred.evaluate(with: newPhone)
+    }
+    
+    private var canSendCode: Bool {
+        isValidPhone && countdown == 0 && !isSendingCode
+    }
+    
+    private var canSave: Bool {
+        isValidPhone && verificationCode.count == 6 && !isLoading
+    }
+    
+    private func sendCode() {
+        guard isValidPhone else {
+            errorMessage = "edit.phone.invalid".localized
+            return
+        }
+        
+        isSendingCode = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                try await authService.sendVerificationCode(phone: newPhone)
+                await MainActor.run {
+                    countdown = 60
+                    isSendingCode = false
+                    startCountdown()
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                    isSendingCode = false
+                }
+            }
+        }
+    }
+    
+    private func startCountdown() {
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { timer in
+            if countdown > 0 {
+                countdown -= 1
+            } else {
+                timer.invalidate()
+            }
+        }
+    }
+    
+    private func updatePhone() {
+        guard isValidPhone else {
+            errorMessage = "edit.phone.invalid".localized
+            return
+        }
+        
+        guard verificationCode.count == 6 else {
+            errorMessage = "edit.phone.code.invalid".localized
+            return
+        }
+        
+        isLoading = true
+        errorMessage = nil
+        
+        Task {
+            do {
+                try await authService.updatePhone(newPhone: newPhone, code: verificationCode)
+                await MainActor.run {
+                    isLoading = false
+                    showSuccessAlert = true
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                    isLoading = false
+                }
+            }
         }
     }
 }

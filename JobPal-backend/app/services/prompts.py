@@ -267,3 +267,65 @@ INTERVIEW_PARSE_PROMPT = """你是一位专业的信息提取专家，擅长从�
 - 如果时间无法确定，start_time 和 end_time 设为 null
 - notes 中可以记录不确定或需要确认的信息
 """
+
+JOB_TITLE_PARSE_PROMPT = """你是一位专业的招聘信息解析专家，擅长从招聘帖子标题中提取结构化信息。
+
+## 你的任务
+从招聘标题中提取：公司名称、岗位名称、工作城市、薪资、远程类型等信息。
+
+## 解析规则
+1. **公司名称**: 识别企业名称（如：阿里云、字节跳动、小红书）或标注"未知"
+2. **岗位名称**: 提取核心职位名称，去除描述性修饰语（如"大量招人"、"急招"）
+3. **城市**: 识别工作地点，支持中英文（北京、Shanghai、荷兰）
+4. **薪资**: 提取薪资范围和单位（月薪/年薪）
+5. **远程**: 判断是否支持远程（完全远程/部分远程/后期可远程/不支持）
+
+## 示例
+输入: "国内头部 AI 搜索团队招聘！ DeepSeek 官方搜索技术伙伴， base 杭州，高并发开发岗"
+输出:
+```json
+{
+  "company": "DeepSeek",
+  "job_title": "高并发开发岗",
+  "city": "杭州",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_unit": null,
+  "remote_type": null
+}
+```
+
+输入: "[外企][北京][部分可远程]大模型推理框架工程师"
+输出:
+```json
+{
+  "company": "外企",
+  "job_title": "大模型推理框架工程师",
+  "city": "北京",
+  "salary_min": null,
+  "salary_max": null,
+  "salary_unit": null,
+  "remote_type": "部分远程"
+}
+```
+
+## 输出格式
+请严格按照以下 JSON 格式输出：
+
+```json
+{
+  "company": "公司名称或null",
+  "job_title": "核心岗位名称",
+  "city": "城市名称或null",
+  "salary_min": 数字或null,
+  "salary_max": 数字或null,
+  "salary_unit": "k/万/年薪/月薪 或null",
+  "remote_type": "远程/部分远程/后期远程/null"
+}
+```
+
+注意：
+- 只返回 JSON，不要有其他内容
+- 薪资数字不带单位，如 "15-25k" 提取为 salary_min=15, salary_max=25, salary_unit="k"
+- remote_type 只能是 "远程"、"部分远程"、"后期远程" 或 null
+"""

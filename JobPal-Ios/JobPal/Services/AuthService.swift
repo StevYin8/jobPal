@@ -120,6 +120,34 @@ class AuthService: ObservableObject {
         return "user.default.name".localized
     }
     
+    // MARK: - Check Phone Exists
+    func checkPhoneExists(phone: String) async throws -> Bool {
+        guard isValidPhone(phone) else {
+            throw AuthError.invalidPhone
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/check-phone?phone=\(phone)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.networkError
+        }
+        
+        let result = try JSONDecoder().decode(CheckPhoneResponse.self, from: data)
+        return result.exists
+    }
+    
     // MARK: - Send Verification Code
     func sendVerificationCode(phone: String) async throws {
         guard isValidPhone(phone) else {
@@ -365,10 +393,9 @@ class AuthService: ObservableObject {
         self.email = result.email
         self.isPro = result.is_pro
         
-        // 更新 UserProfileManager
-        if let nickname = result.nickname {
-            UserProfileManager.shared.userName = nickname
-        }
+        // 更新 UserProfileManager - 先清空再设置新值
+        UserProfileManager.shared.userName = result.nickname ?? ""
+        UserProfileManager.shared.userTitle = ""
         
         // 处理求职意向 - 从登录响应中获取
         if let intentionDetail = result.job_intention_detail {
@@ -384,6 +411,9 @@ class AuthService: ObservableObject {
             )
             // 直接设置，不触发同步（因为数据来自服务器）
             UserProfileManager.shared.jobIntention = intention
+        } else {
+            // 如果服务器没有求职意向数据，清空本地
+            UserProfileManager.shared.jobIntention = nil
         }
         
         self.errorMessage = nil
@@ -405,12 +435,16 @@ class AuthService: ObservableObject {
         isPro = false
         errorMessage = nil
         
+        // 清空 UserProfileManager 的缓存
+        UserProfileManager.shared.reset()
+        
         // 发送登出通知
         NotificationCenter.default.post(name: .userDidLogout, object: nil)
     }
     
     // MARK: - Validation
     private func isValidPhone(_ phone: String) -> Bool {
+        // 中国11位手机号验证
         let phoneRegex = "^1[3-9]\\d{9}$"
         let phonePredicate = NSPredicate(format: "SELF MATCHES %@", phoneRegex)
         return phonePredicate.evaluate(with: phone)
@@ -453,6 +487,120 @@ class AuthService: ObservableObject {
             throw AuthError.serverError("修改密码失败")
         }
     }
+    
+    // MARK: - Update Nickname
+    func updateNickname(_ newNickname: String) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/user/profile")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = ["nickname": newNickname]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新用户名失败")
+        }
+        
+        await MainActor.run {
+            self.nickname = newNickname
+            UserProfileManager.shared.userName = newNickname
+        }
+    }
+    
+    // MARK: - Update Email
+    func updateEmail(_ newEmail: String?) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/user/profile")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = ["email": newEmail ?? ""]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新邮箱失败")
+        }
+        
+        await MainActor.run {
+            self.email = newEmail
+        }
+    }
+    
+    // MARK: - Update Phone
+    func updatePhone(newPhone: String, code: String) async throws {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        guard isValidPhone(newPhone) else {
+            throw AuthError.invalidPhone
+        }
+        
+        guard code.count == 6 else {
+            throw AuthError.invalidCode
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/update-phone")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = [
+            "new_phone": newPhone,
+            "code": code
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.serverError("更新手机号失败")
+        }
+        
+        await MainActor.run {
+            self.phone = newPhone
+        }
+    }
 }
 
 // MARK: - Error Types
@@ -472,7 +620,7 @@ enum AuthError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidPhone:
-            return "login.error.invalid.phone".localized
+            return "请输入正确的11位中国手机号"
         case .invalidCode:
             return "login.error.invalid.code".localized
         case .invalidPassword:
@@ -522,6 +670,11 @@ struct JobIntentionDetail: Codable {
 
 struct ErrorResponse: Codable {
     let detail: String
+}
+
+struct CheckPhoneResponse: Codable {
+    let exists: Bool
+    let phone: String
 }
 
 
