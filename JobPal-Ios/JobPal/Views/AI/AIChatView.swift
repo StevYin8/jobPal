@@ -12,6 +12,7 @@ struct AIChatView: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject var viewModel: AIChatViewModel
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
+    @ObservedObject private var authService = AuthService.shared
     @State private var showHelpAlert = false
     @State private var showSubscriptionView = false
     @State private var showClearConfirmation = false
@@ -25,6 +26,7 @@ struct AIChatView: View {
     @State private var interviewInputText = ""
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
+    @State private var showLoginPrompt = false
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -38,6 +40,93 @@ struct AIChatView: View {
     }
     
     var body: some View {
+        // 如果未登录，显示登录提示界面
+        if !authService.isLoggedIn {
+            loginPromptView
+        } else {
+            mainChatView
+        }
+    }
+    
+    // MARK: - Login Prompt View
+    
+    private var loginPromptView: some View {
+        ZStack {
+            Color.background
+                .ignoresSafeArea()
+            
+            VStack(spacing: 24) {
+                Spacer()
+                
+                // AI图标
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(hex: "0088FF"), Color(hex: "00D4FF")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 80, height: 80)
+                    
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 36, weight: .medium))
+                        .foregroundColor(.white)
+                }
+                .shadow(color: Color(hex: "0088FF").opacity(0.3), radius: 12, x: 0, y: 4)
+                
+                VStack(spacing: 12) {
+                    Text("ai.login.required.title".localized)
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(.primaryText)
+                    
+                    Text("ai.login.required.message".localized)
+                        .font(.system(size: 16))
+                        .foregroundColor(.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(4)
+                        .padding(.horizontal, 32)
+                }
+                
+                // 登录按钮
+                Button {
+                    showLoginPrompt = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.circle.fill")
+                            .font(.system(size: 18))
+                        Text("login.button".localized)
+                            .font(.system(size: 17, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "0088FF"), Color(hex: "007AFF")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(12)
+                    .shadow(color: Color(hex: "0088FF").opacity(0.3), radius: 8, x: 0, y: 4)
+                }
+                .padding(.horizontal, 32)
+                .padding(.top, 8)
+                
+                Spacer()
+            }
+        }
+        .navigationBarHidden(true)
+        .sheet(isPresented: $showLoginPrompt) {
+            LoginView()
+        }
+    }
+    
+    // MARK: - Main Chat View
+    
+    private var mainChatView: some View {
         VStack(spacing: 0) {
             // Header with gradient
             headerView

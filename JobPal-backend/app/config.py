@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     # Database (阿里云 RDS MySQL - 外网地址)
-    db_url: str = "mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z39o.mysql.rds.aliyuncs.com:3306/jobpal-backend"
+    db_url: str = "mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z3.mysql.rds.aliyuncs.com:3306/jobpal-backend"
     
     # DashScope API
     dashscope_api_key: str = "sk-9fb7e991014d432f880057fcb5a6c442"
@@ -50,6 +50,15 @@ class Settings(BaseSettings):
     openobserve_stream: str = "jobpal"
     openobserve_user: str = ""
     openobserve_password: str = ""
+    
+    # Scraper Scheduler Configuration
+    scraper_scheduler_enabled: bool = True  # Enable/disable scheduler
+    scraper_schedule_hour: int = 1          # Run at 1:00 AM (0-23)
+    scraper_schedule_minute: int = 0        # Minute (0-59)
+    scraper_max_pages: int = 20             # Max pages per source
+    scraper_fetch_details: bool = True      # Fetch job details
+    scraper_max_days: int = 30              # Keep jobs from last N days
+    scraper_proxy_url: str = ""             # Optional proxy URL
     
     class Config:
         env_file = ".env"

@@ -363,7 +363,8 @@ struct ProfileView: View {
         if authService.isLoggedIn {
             return authService.displayName
         }
-        return profileManager.displayName
+        // 未登录时显示"未名"，不显示缓存的用户名
+        return "user.default.name".localized
     }
     
     // 求职意向区域 - 与鸿蒙版本保持一致
@@ -1355,7 +1356,13 @@ struct EditFieldView: View {
             let body = ["email": email]
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             
-            let (_, _) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await URLSession.shared.data(for: request)
+            
+            if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+                await MainActor.run {
+                    authService.email = email
+                }
+            }
         }
     }
 }

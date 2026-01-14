@@ -11,5 +11,22 @@ from app.api.routes.ocr import router as ocr_router
 from app.api.routes.sync import router as sync_router
 from app.api.routes.payment import router as payment_router
 from app.api.routes.career_profile import router as career_profile_router
+from app.api.routes.job import router as job_router
+from app.api.routes.admin import router as admin_router
 
-__all__ = ["health_router", "resume_router", "jd_router", "interview_router", "usage_router", "stream_router", "chat_router", "auth_router", "ocr_router", "sync_router", "payment_router", "career_profile_router"]
+__all__ = [
+    "health_router", 
+    "resume_router", 
+    "jd_router", 
+    "interview_router", 
+    "usage_router", 
+    "stream_router", 
+    "chat_router", 
+    "auth_router", 
+    "ocr_router", 
+    "sync_router", 
+    "payment_router", 
+    "career_profile_router",
+    "job_router",
+    "admin_router",
+]
