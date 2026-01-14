@@ -363,7 +363,8 @@ struct ProfileView: View {
         if authService.isLoggedIn {
             return authService.displayName
         }
-        return profileManager.displayName
+        // 未登录时显示"未名"，不显示缓存的用户名
+        return "user.default.name".localized
     }
     
     // 求职意向区域 - 与鸿蒙版本保持一致

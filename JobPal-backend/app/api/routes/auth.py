@@ -57,6 +57,35 @@ def verify_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="无效的Token")
 
 
+@router.get("/check-phone")
+async def check_phone_exists(
+    phone: str,
+    db: Session = Depends(get_db)
+):
+    """
+    Check if phone number is already registered.
+    Returns: {"exists": true/false, "phone": "masked_phone"}
+    """
+    logger.info(f"[CHECK_PHONE] 检查手机号 | phone={phone[:3]}****{phone[-4:]}")
+    
+    # Validate phone format
+    import re
+    phone_regex = r'^1[3-9]\d{9}$'
+    if not re.match(phone_regex, phone):
+        raise HTTPException(status_code=400, detail="手机号格式不正确")
+    
+    # Check if user exists
+    user = db.query(User).filter(User.phone == phone).first()
+    exists = user is not None
+    
+    logger.info(f"[CHECK_PHONE] 结果 | phone={phone[:3]}****{phone[-4:]} | exists={exists}")
+    
+    return {
+        "exists": exists,
+        "phone": f"{phone[:3]}****{phone[-4:]}"
+    }
+
+
 @router.post("/send-code", response_model=SendSmsCodeResponse)
 async def send_sms_code(
     request: SendSmsCodeRequest,

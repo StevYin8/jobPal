@@ -51,6 +51,15 @@ class Settings(BaseSettings):
     openobserve_user: str = ""
     openobserve_password: str = ""
     
+    # Scraper Scheduler Configuration
+    scraper_scheduler_enabled: bool = True  # Enable/disable scheduler
+    scraper_schedule_hour: int = 1          # Run at 1:00 AM (0-23)
+    scraper_schedule_minute: int = 0        # Minute (0-59)
+    scraper_max_pages: int = 20             # Max pages per source
+    scraper_fetch_details: bool = True      # Fetch job details
+    scraper_max_days: int = 30              # Keep jobs from last N days
+    scraper_proxy_url: str = ""             # Optional proxy URL
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"

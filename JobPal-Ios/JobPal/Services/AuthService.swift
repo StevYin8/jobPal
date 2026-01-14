@@ -120,6 +120,34 @@ class AuthService: ObservableObject {
         return "user.default.name".localized
     }
     
+    // MARK: - Check Phone Exists
+    func checkPhoneExists(phone: String) async throws -> Bool {
+        guard isValidPhone(phone) else {
+            throw AuthError.invalidPhone
+        }
+        
+        let url = URL(string: "\(apiBase)/auth/check-phone?phone=\(phone)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.networkError
+        }
+        
+        let result = try JSONDecoder().decode(CheckPhoneResponse.self, from: data)
+        return result.exists
+    }
+    
     // MARK: - Send Verification Code
     func sendVerificationCode(phone: String) async throws {
         guard isValidPhone(phone) else {
@@ -416,6 +444,7 @@ class AuthService: ObservableObject {
     
     // MARK: - Validation
     private func isValidPhone(_ phone: String) -> Bool {
+        // 中国11位手机号验证
         let phoneRegex = "^1[3-9]\\d{9}$"
         let phonePredicate = NSPredicate(format: "SELF MATCHES %@", phoneRegex)
         return phonePredicate.evaluate(with: phone)
@@ -591,7 +620,7 @@ enum AuthError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidPhone:
-            return "login.error.invalid.phone".localized
+            return "请输入正确的11位中国手机号"
         case .invalidCode:
             return "login.error.invalid.code".localized
         case .invalidPassword:
@@ -641,6 +670,11 @@ struct JobIntentionDetail: Codable {
 
 struct ErrorResponse: Codable {
     let detail: String
+}
+
+struct CheckPhoneResponse: Codable {
+    let exists: Bool
+    let phone: String
 }
 
 

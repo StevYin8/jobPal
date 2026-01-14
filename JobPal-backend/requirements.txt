@@ -30,3 +30,6 @@ loguru==0.7.2
 
 # OpenObserve log shipping
 requests==2.31.0
+
+# Scheduled Tasks
+apscheduler==3.10.4

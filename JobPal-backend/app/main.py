@@ -15,7 +15,7 @@ from loguru import logger
 
 from app.config import get_settings
 from app.database import engine, Base
-from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router, career_profile_router
+from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router, career_profile_router, job_router, admin_router
 from app.middleware import RequestIDMiddleware
 from app.utils.request_context import request_id_filter
 
@@ -81,10 +81,26 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables initialized")
     
+    # Start scraper scheduler
+    from app.services.scheduler import start_scheduler, shutdown_scheduler
+    
+    scheduler = start_scheduler(
+        enabled=settings.scraper_scheduler_enabled,
+        hour=settings.scraper_schedule_hour,
+        minute=settings.scraper_schedule_minute,
+        max_pages=settings.scraper_max_pages,
+        fetch_details=settings.scraper_fetch_details,
+        max_days=settings.scraper_max_days,
+        proxy_url=settings.scraper_proxy_url or None,
+    )
+    if scheduler:
+        logger.info(f"Scraper scheduler started - will run daily at {settings.scraper_schedule_hour:02d}:{settings.scraper_schedule_minute:02d}")
+    
     yield
     
     # Shutdown
     logger.info("Shutting down JobPal AI Backend...")
+    shutdown_scheduler(wait=True)
 
 
 # Create FastAPI application
@@ -124,6 +140,8 @@ app.include_router(ocr_router, prefix="/api")
 app.include_router(sync_router, prefix="/api")
 app.include_router(payment_router, prefix="/api")
 app.include_router(career_profile_router, prefix="/api")
+app.include_router(job_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 
 @app.get("/")
