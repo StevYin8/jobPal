@@ -13,7 +13,8 @@ from app.services.prompts import (
     JD_MATCH_PROMPT,
     JD_MATCH_INFER_PROMPT,
     JD_PARSE_PROMPT,
-    INTERVIEW_PARSE_PROMPT
+    INTERVIEW_PARSE_PROMPT,
+    JD_SPLIT_PROMPT
 )
 
 settings = get_settings()
@@ -331,4 +332,38 @@ class AIService:
         # Log parsed result (single line)
         print(f"[AIService] 解析结果 | start_time: {result.get('start_time')} | end_time: {result.get('end_time')} | type: {result.get('interview_type')} | meeting_link: {result.get('meeting_link')}")
         
+        return result, usage
+    
+    def split_jd(
+        self,
+        jd_text: str
+    ) -> Tuple[Dict[str, Any], Dict[str, int]]:
+        """
+        Split JD text into three structured parts.
+        
+        Args:
+            jd_text: Complete JD text
+        
+        Returns:
+            Tuple of (split_result_dict, usage_dict)
+            split_result_dict contains:
+            - company_intro: Company introduction
+            - job_requirements: Job requirements
+            - job_responsibilities: Job responsibilities
+            - parse_success: Whether parsing succeeded
+        """
+        user_prompt = f"""
+请将以下职位描述（JD）拆分成三个部分：
+
+## 完整 JD 文本
+{jd_text}
+"""
+        
+        response_text, usage = self._call_model(
+            system_prompt=JD_SPLIT_PROMPT,
+            user_prompt=user_prompt,
+            temperature=0.2  # 低温度保证稳定性
+        )
+        
+        result = self._parse_json_response(response_text)
         return result, usage
