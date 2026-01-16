@@ -12,7 +12,7 @@ struct JobListingItem: Identifiable, Codable {
     let id: Int
     let title: String
     let company: String
-    let city: String?
+    let city: [String]?
     let salaryMin: Int?
     let salaryMax: Int?
     let salaryRaw: String?
@@ -29,6 +29,12 @@ struct JobListingItem: Identifiable, Codable {
         case salaryRaw = "salary_raw"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
+    }
+    
+    /// 格式化城市显示（多个城市用 / 分隔）
+    var formattedCity: String? {
+        guard let cities = city, !cities.isEmpty else { return nil }
+        return cities.joined(separator: " / ")
     }
     
     /// 格式化薪资显示
@@ -101,7 +107,7 @@ struct JobListingDetail: Identifiable, Codable {
     let id: Int
     let title: String
     let company: String
-    let city: String?
+    let city: [String]?
     let district: String?
     let salaryMin: Int?
     let salaryMax: Int?
@@ -158,6 +164,12 @@ struct JobListingDetail: Identifiable, Codable {
         case createdAt = "created_at"
     }
     
+    /// 格式化城市显示
+    var formattedCity: String? {
+        guard let cities = city, !cities.isEmpty else { return nil }
+        return cities.joined(separator: " / ")
+    }
+    
     /// 格式化薪资显示
     var formattedSalary: String {
         if let raw = salaryRaw, !raw.isEmpty {
@@ -193,7 +205,9 @@ struct JobListingDetail: Identifiable, Codable {
     /// 完整地址
     var fullLocation: String {
         var parts: [String] = []
-        if let city = city { parts.append(city) }
+        if let cities = city, !cities.isEmpty { 
+            parts.append(cities.joined(separator: " / ")) 
+        }
         if let district = district { parts.append(district) }
         return parts.joined(separator: " · ")
     }

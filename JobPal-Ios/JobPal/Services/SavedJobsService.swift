@@ -372,7 +372,7 @@ struct SavedJobItem: Identifiable, Codable {
     let jobId: Int
     let title: String
     let company: String
-    let city: String?
+    let city: [String]?
     let salaryMin: Int?
     let salaryMax: Int?
     let salaryRaw: String?
@@ -393,6 +393,12 @@ struct SavedJobItem: Identifiable, Codable {
         case source, url
         case pubDate = "pub_date"
         case savedAt = "saved_at"
+    }
+    
+    /// 格式化城市显示
+    var formattedCity: String? {
+        guard let cities = city, !cities.isEmpty else { return nil }
+        return cities.joined(separator: " / ")
     }
     
     /// 格式化薪资显示
