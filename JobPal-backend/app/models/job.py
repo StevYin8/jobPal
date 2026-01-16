@@ -28,7 +28,7 @@ class Job(Base):
     # === 核心职位信息 ===
     title = Column(String(255), nullable=False, comment="职位名称")
     company = Column(String(255), nullable=False, comment="公司名称")
-    city = Column(String(100), nullable=True, comment="工作城市")
+    city = Column(JSON, nullable=True, comment="工作城市(JSON数组，最多5个)")
     district = Column(String(100), nullable=True, comment="工作区域")
     
     # === 薪资信息 ===
@@ -39,7 +39,6 @@ class Job(Base):
     
     # === 职位详情 ===
     description = Column(Text, nullable=True, comment="职位描述(原始JD全文)")
-    requirements = Column(Text, nullable=True, comment="任职要求")
     benefits = Column(Text, nullable=True, comment="福利待遇")
     
     # === JD 结构化字段（从 description 提炼）===
@@ -72,6 +71,11 @@ class Job(Base):
     publisher_name = Column(String(100), nullable=True, comment="发布者姓名/昵称")
     publisher_title = Column(String(100), nullable=True, comment="发布者职位")
     pub_date = Column(DateTime, nullable=True, comment="职位发布时间")
+    
+    # === 联系方式 ===
+    contact_email = Column(String(255), nullable=True, comment="联系邮箱")
+    contact_phone = Column(String(50), nullable=True, comment="联系电话")
+    contact_wechat = Column(String(100), nullable=True, comment="微信号")
     
     # === 状态与元数据 ===
     is_active = Column(Boolean, default=True, comment="职位是否有效")
@@ -113,7 +117,6 @@ class Job(Base):
             "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
             "description": self.description,
-            "requirements": self.requirements,
             "benefits": self.benefits,
             "company_intro": self.company_intro,
             "job_requirements": self.job_requirements,

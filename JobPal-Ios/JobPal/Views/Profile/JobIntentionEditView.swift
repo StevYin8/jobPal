@@ -18,7 +18,8 @@ struct JobIntentionEditView: View {
     @State private var desiredPosition: String = ""
     @State private var salaryRange: SalaryRange = SalaryRange()
     @State private var industries: [String] = []
-    @State private var experience: WorkExperience = .junior  // 新增：工作经验
+    @State private var experience: WorkExperience = .junior  // 工作经验
+    @State private var education: EducationLevel = .bachelor  // 学历要求
     
     // 弹窗状态
     @State private var showCitySheet = false
@@ -182,6 +183,14 @@ struct JobIntentionEditView: View {
                             tagColor: Color(hex: "FF2D55")
                         )
                         
+                        // 学历标签（紧跟工作经验）
+                        tagRow(
+                            icon: "graduationcap.fill",
+                            iconColor: Color(hex: "007AFF"),
+                            tags: [education.displayName],
+                            tagColor: Color(hex: "007AFF")
+                        )
+                        
                         // 城市标签
                         if !workCities.isEmpty {
                             tagRow(
@@ -278,6 +287,11 @@ struct JobIntentionEditView: View {
                 experienceContent
             }
             
+            // 学历要求（紧跟工作经验）
+            FormCard(title: "job.intention.education".localized, icon: "graduationcap", iconColor: Color(hex: "007AFF")) {
+                educationContent
+            }
+            
             // 工作城市
             FormCard(
                 title: "job.intention.cities".localized,
@@ -325,6 +339,28 @@ struct JobIntentionEditView: View {
                     onTap: {
                         withAnimation(.spring(response: 0.3)) {
                             experience = exp
+                        }
+                    }
+                )
+            }
+        }
+    }
+    
+    // MARK: - Education Content
+    
+    private var educationContent: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible()),
+            GridItem(.flexible()),
+            GridItem(.flexible())
+        ], spacing: 10) {
+            ForEach(EducationLevel.allCases, id: \.self) { edu in
+                EducationChip(
+                    education: edu,
+                    isSelected: education == edu,
+                    onTap: {
+                        withAnimation(.spring(response: 0.3)) {
+                            education = edu
                         }
                     }
                 )
@@ -465,6 +501,7 @@ struct JobIntentionEditView: View {
             salaryRange = intention.salaryRange
             industries = intention.industries
             experience = intention.experience
+            education = intention.education
         }
         pendingWorkCities = workCities
         pendingIndustries = industries
@@ -482,6 +519,7 @@ struct JobIntentionEditView: View {
                 salaryRange = intention.salaryRange
                 industries = intention.industries
                 experience = intention.experience
+                education = intention.education
                 pendingWorkCities = workCities
                 pendingIndustries = industries
             }
@@ -498,6 +536,7 @@ struct JobIntentionEditView: View {
             salaryRange: salaryRange,
             industries: industries,
             experience: experience,
+            education: education,
             createdAt: profileManager.jobIntention?.createdAt ?? Date(),
             updatedAt: Date()
         )
@@ -701,6 +740,43 @@ struct ExperienceChip: View {
                         if isSelected {
                             LinearGradient(
                                 colors: [Color(hex: "FF2D55"), Color(hex: "FF375F")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        } else {
+                            Color.tertiaryBackground
+                        }
+                    }
+                )
+                .cornerRadius(10)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(isSelected ? Color.clear : Color.divider, lineWidth: 1)
+                )
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Education Chip
+
+struct EducationChip: View {
+    let education: EducationLevel
+    let isSelected: Bool
+    let onTap: () -> Void
+    
+    var body: some View {
+        Button(action: onTap) {
+            Text(education.displayName)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                .foregroundColor(isSelected ? .white : Color.primaryText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    Group {
+                        if isSelected {
+                            LinearGradient(
+                                colors: [Color(hex: "007AFF"), Color(hex: "0A84FF")],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )

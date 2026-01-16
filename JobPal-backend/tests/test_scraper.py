@@ -739,6 +739,459 @@ def test_scrape_3_months():
     return asyncio.run(run())
 
 
+def test_resume_scrape():
+    """断点续爬 - 从指定页码开始继续爬取"""
+    print("=" * 60)
+    print("🔄 断点续爬 - 从指定页码开始")
+    print("=" * 60)
+    
+    from app.services.scraper.sources.v2ex import V2EXScraper
+    from urllib.parse import urljoin
+    from bs4 import BeautifulSoup
+    import httpx
+    import re
+    from datetime import timedelta
+    
+    # 获取参数
+    try:
+        start = input("起始页码 [必填]: ").strip()
+        start_page = int(start)
+        if start_page < 1:
+            print("页码必须大于 0")
+            return
+    except:
+        print("请输入有效的页码")
+        return
+    
+    try:
+        end = input("结束页码 [默认: 起始+50]: ").strip()
+        end_page = int(end) if end else start_page + 50
+    except:
+        end_page = start_page + 50
+    
+    try:
+        days = input("天数限制 [默认: 365]: ").strip()
+        days_limit = int(days) if days else 365
+    except:
+        days_limit = 365
+    
+    async def run():
+        scraper = V2EXScraper()
+        
+        all_jobs = []
+        pending_batch = []
+        seen_urls = set()
+        seen_title_fingerprints = set()
+        cutoff_date = datetime.utcnow() - timedelta(days=days_limit)
+        
+        stats = {
+            "total_items": 0,
+            "non_job_skipped": 0,
+            "title_dup_skipped": 0,
+            "db_dup_skipped": 0,
+            "detail_failed": 0,
+            "saved": 0,
+            "old_posts_skipped": 0,
+        }
+        
+        existing_source_ids = scraper._get_existing_source_ids()
+        print(f"\n数据库中已有 {len(existing_source_ids)} 个职位")
+        print(f"爬取范围: 第 {start_page} 页 -> 第 {end_page} 页")
+        print(f"天数限制: {days_limit} 天")
+        print("-" * 60)
+        
+        start_time = datetime.now()
+        
+        for page in range(start_page, end_page + 1):
+            print(f"\n📄 正在爬取第 {page} 页 (进度: {page - start_page + 1}/{end_page - start_page + 1})")
+            
+            try:
+                async with httpx.AsyncClient(
+                    headers=scraper.headers,
+                    proxies=scraper.proxy_url,
+                    timeout=30.0,
+                    follow_redirects=True
+                ) as client:
+                    url = f"{scraper.SOURCE_URL}/go/jobs?p={page}"
+                    response = await client.get(url)
+                    response.raise_for_status()
+                    
+                    soup = BeautifulSoup(response.text, "lxml")
+                    items = soup.select("div.cell[class*='t_']")
+                    
+                    print(f"   找到 {len(items)} 个帖子")
+                    
+                    if not items:
+                        print(f"   ⚠️ 第 {page} 页没有内容，可能已到末尾")
+                        break
+                    
+                    page_job_count = 0
+                    
+                    for item in items:
+                        stats["total_items"] += 1
+                        
+                        try:
+                            link = item.select_one("span.item_title a")
+                            if not link:
+                                link = item.select_one("a.topic-link")
+                                if not link:
+                                    continue
+                            
+                            job_url = urljoin(scraper.SOURCE_URL, link.get("href", ""))
+                            raw_title = link.get_text(strip=True)
+                            
+                            source_id = None
+                            id_match = re.search(r'/t/(\d+)', job_url)
+                            if id_match:
+                                source_id = id_match.group(1)
+                            
+                            if job_url in seen_urls:
+                                stats["title_dup_skipped"] += 1
+                                continue
+                            seen_urls.add(job_url)
+                            
+                            title_fp = re.sub(r'[\s,，、/／]+', '', raw_title.lower())
+                            if title_fp in seen_title_fingerprints:
+                                stats["title_dup_skipped"] += 1
+                                continue
+                            seen_title_fingerprints.add(title_fp)
+                            
+                            if not scraper._is_job_post(raw_title):
+                                stats["non_job_skipped"] += 1
+                                continue
+                            
+                            if source_id and source_id in existing_source_ids:
+                                stats["db_dup_skipped"] += 1
+                                continue
+                            
+                            print(f"   📥 获取: {raw_title[:45]}...")
+                            detail = await scraper.fetch_job_detail(job_url)
+                            
+                            if not detail:
+                                stats["detail_failed"] += 1
+                                continue
+                            
+                            if detail.pub_date:
+                                pub_date_naive = detail.pub_date
+                                if pub_date_naive.tzinfo is not None:
+                                    pub_date_naive = pub_date_naive.replace(tzinfo=None)
+                                if pub_date_naive < cutoff_date:
+                                    stats["old_posts_skipped"] += 1
+                                    continue
+                            
+                            all_jobs.append(detail)
+                            pending_batch.append(detail)
+                            page_job_count += 1
+                            
+                            if len(pending_batch) >= 5:
+                                saved_count = await scraper._save_jobs_to_db(pending_batch)
+                                stats["saved"] += saved_count
+                                for job in pending_batch:
+                                    if job.source_id:
+                                        existing_source_ids.add(job.source_id)
+                                pending_batch.clear()
+                                print(f"   💾 已保存 {saved_count} 条")
+                            
+                            await asyncio.sleep(1.0)
+                            
+                        except Exception as e:
+                            print(f"   ❌ 处理出错: {e}")
+                            continue
+                    
+                    print(f"   ✅ 第 {page} 页完成: 获取 {page_job_count} 个职位")
+                    
+            except Exception as e:
+                print(f"   ❌ 页面错误: {e}")
+                continue
+            
+            await asyncio.sleep(2.0)
+        
+        if pending_batch:
+            saved_count = await scraper._save_jobs_to_db(pending_batch)
+            stats["saved"] += saved_count
+            pending_batch.clear()
+        
+        end_time = datetime.now()
+        duration = (end_time - start_time).total_seconds()
+        
+        print(f"\n{'='*60}")
+        print(f"✅ 断点续爬完成！")
+        print(f"{'='*60}")
+        print(f"\n📊 统计:")
+        print(f"  - 扫描帖子: {stats['total_items']}")
+        print(f"  - 非招聘跳过: {stats['non_job_skipped']}")
+        print(f"  - 重复跳过: {stats['title_dup_skipped']}")
+        print(f"  - 数据库重复: {stats['db_dup_skipped']}")
+        print(f"  - 旧帖子跳过: {stats['old_posts_skipped']}")
+        print(f"  - 详情失败: {stats['detail_failed']}")
+        print(f"  - 最终获取: {len(all_jobs)}")
+        print(f"  - 保存到数据库: {stats['saved']}")
+        print(f"  - 耗时: {duration:.1f} 秒 ({duration/60:.1f} 分钟)")
+        
+        await scraper.close()
+        return all_jobs
+    
+    return asyncio.run(run())
+
+
+def test_reparse_v2ex_jobs():
+    """重新解析 V2EX 数据 - 多岗位拆分 + 联系方式 + 学历等"""
+    print("=" * 60)
+    print("🔧 重新解析 V2EX 数据")
+    print("=" * 60)
+    print("""
+功能说明:
+  1. 扫描数据库中所有 V2EX 来源的职位
+  2. 检测多岗位帖子，拆分成多条记录
+  3. 解析联系方式（邮箱、电话、微信）
+  4. 解析学历要求
+  5. 解析岗位职责、任职要求、公司简介（调用 AI）
+  
+⚠️  注意: 多岗位拆分会删除原记录，创建新记录
+""")
+    
+    from app.database import SessionLocal
+    from app.models.job import Job
+    from app.services.multi_position_detector import get_multi_position_detector
+    from app.services.contact_extractor import get_contact_extractor
+    from app.services.education_parser import get_education_parser
+    from app.services.jd_parser import get_jd_parser
+    import hashlib
+    import json
+    
+    # 获取参数
+    try:
+        limit_str = input("处理数量限制 [默认: 全部]: ").strip()
+        limit = int(limit_str) if limit_str else None
+    except:
+        limit = None
+    
+    parse_jd_ai = input("是否调用 AI 解析 JD（岗位职责/任职要求）? [y/N]: ").strip().lower() == 'y'
+    dry_run = input("演练模式（不修改数据库）? [y/N]: ").strip().lower() == 'y'
+    
+    db = SessionLocal()
+    multi_detector = get_multi_position_detector()
+    contact_extractor = get_contact_extractor()
+    education_parser = get_education_parser()
+    jd_parser = get_jd_parser() if parse_jd_ai else None
+    
+    try:
+        # 查询 V2EX 来源的职位
+        query = db.query(Job).filter(
+            Job.source == 'v2ex',
+            Job.description.isnot(None)
+        )
+        
+        if limit:
+            query = query.limit(limit)
+        
+        jobs = query.all()
+        
+        if not jobs:
+            print("\n❌ 没有找到 V2EX 来源的职位")
+            return
+        
+        print(f"\n找到 {len(jobs)} 个 V2EX 职位")
+        print("-" * 60)
+        
+        stats = {
+            "total": len(jobs),
+            "multi_position_detected": 0,
+            "new_jobs_created": 0,
+            "original_deleted": 0,
+            "contact_updated": 0,
+            "education_updated": 0,
+            "jd_parsed": 0,
+            "skipped": 0,
+            "errors": 0,
+        }
+        
+        jobs_to_delete = []
+        jobs_to_add = []
+        
+        for i, job in enumerate(jobs, 1):
+            try:
+                print(f"\n[{i}/{len(jobs)}] 处理: {job.title[:40]}...")
+                
+                if not job.description or len(job.description) < 50:
+                    print(f"   ⏭️ 跳过: description 太短")
+                    stats["skipped"] += 1
+                    continue
+                
+                updated = False
+                
+                # 1. 检测多岗位
+                if multi_detector.detect_multiple_positions(job.description):
+                    stats["multi_position_detected"] += 1
+                    print(f"   🔀 检测到多岗位帖子")
+                    
+                    # 创建临时 JobItem 用于拆分
+                    from app.services.scraper.base import JobItem
+                    temp_job = JobItem(
+                        title=job.title,
+                        company=job.company,
+                        url=job.url,
+                        source=job.source,
+                        source_id=job.source_id,
+                        description=job.description,
+                        city=job.city,
+                    )
+                    
+                    positions = multi_detector.split_positions(temp_job, job.description)
+                    
+                    if len(positions) > 1:
+                        print(f"   📋 拆分成 {len(positions)} 个岗位:")
+                        
+                        for pos_idx, (pos_title, pos_desc) in enumerate(positions):
+                            print(f"      - {pos_title[:30]}...")
+                            
+                            # 为每个岗位创建新记录
+                            new_source_id = f"{job.source_id}_pos{pos_idx+1}" if job.source_id else None
+                            
+                            # 解析这个岗位的联系方式和学历
+                            contacts = contact_extractor.extract_all_contacts(pos_desc)
+                            education = education_parser.parse_education(pos_desc)
+                            
+                            # 如果启用 AI 解析
+                            jd_result = None
+                            if parse_jd_ai and jd_parser:
+                                jd_result = jd_parser.parse_jd(pos_desc, title=pos_title)
+                            
+                            new_job_data = {
+                                "title": pos_title,
+                                "company": job.company,
+                                "url": job.url,
+                                "source": job.source,
+                                "source_id": new_source_id,
+                                "url_hash": hashlib.md5(f"{job.url}_{pos_idx}".encode()).hexdigest(),
+                                "description": pos_desc,
+                                "city": job.city,
+                                "salary_min": job.salary_min,
+                                "salary_max": job.salary_max,
+                                "salary_raw": job.salary_raw,
+                                "is_remote": job.is_remote,
+                                "pub_date": job.pub_date,
+                                "contact_email": contacts.get("contact_email"),
+                                "contact_phone": contacts.get("contact_phone"),
+                                "contact_wechat": contacts.get("contact_wechat"),
+                                "education_required": education,
+                            }
+                            
+                            if jd_result and jd_result.get("parse_success"):
+                                new_job_data["company_intro"] = jd_result.get("company_intro")
+                                new_job_data["job_requirements"] = jd_result.get("job_requirements")
+                                new_job_data["job_responsibilities"] = jd_result.get("job_responsibilities")
+                            
+                            jobs_to_add.append(new_job_data)
+                            stats["new_jobs_created"] += 1
+                        
+                        # 标记原记录待删除
+                        jobs_to_delete.append(job.id)
+                        stats["original_deleted"] += 1
+                        continue  # 跳过后续处理，因为已经拆分了
+                
+                # 2. 解析联系方式（如果没有）
+                if not job.contact_email and not job.contact_phone and not job.contact_wechat:
+                    contacts = contact_extractor.extract_all_contacts(job.description)
+                    if any(contacts.values()):
+                        if not dry_run:
+                            job.contact_email = contacts.get("contact_email")
+                            job.contact_phone = contacts.get("contact_phone")
+                            job.contact_wechat = contacts.get("contact_wechat")
+                        stats["contact_updated"] += 1
+                        updated = True
+                        contact_info = []
+                        if contacts.get("contact_email"):
+                            contact_info.append(f"邮箱={contacts['contact_email'][:20]}")
+                        if contacts.get("contact_phone"):
+                            contact_info.append(f"电话={contacts['contact_phone']}")
+                        if contacts.get("contact_wechat"):
+                            contact_info.append(f"微信={contacts['contact_wechat']}")
+                        print(f"   📧 提取联系方式: {', '.join(contact_info)}")
+                
+                # 3. 解析学历（如果没有）
+                if not job.education_required:
+                    education = education_parser.parse_education(job.description)
+                    if education:
+                        if not dry_run:
+                            job.education_required = education
+                        stats["education_updated"] += 1
+                        updated = True
+                        print(f"   🎓 提取学历: {education}")
+                
+                # 4. AI 解析 JD（如果启用且没有解析过）
+                if parse_jd_ai and jd_parser:
+                    if not job.company_intro and not job.job_requirements and not job.job_responsibilities:
+                        jd_result = jd_parser.parse_jd(job.description, title=job.title)
+                        if jd_result.get("parse_success"):
+                            if not dry_run:
+                                job.company_intro = jd_result.get("company_intro")
+                                job.job_requirements = jd_result.get("job_requirements")
+                                job.job_responsibilities = jd_result.get("job_responsibilities")
+                            stats["jd_parsed"] += 1
+                            updated = True
+                            print(f"   🤖 AI 解析 JD 成功")
+                
+                if updated:
+                    print(f"   ✅ 已更新")
+                else:
+                    print(f"   ⏭️ 无需更新")
+                
+            except Exception as e:
+                print(f"   ❌ 错误: {e}")
+                stats["errors"] += 1
+                continue
+        
+        # 执行数据库操作
+        if not dry_run:
+            print("\n" + "-" * 60)
+            print("正在写入数据库...")
+            
+            # 删除原记录（多岗位拆分的）
+            if jobs_to_delete:
+                db.query(Job).filter(Job.id.in_(jobs_to_delete)).delete(synchronize_session=False)
+                print(f"   🗑️ 删除 {len(jobs_to_delete)} 条原记录")
+            
+            # 添加新记录（多岗位拆分的）
+            for job_data in jobs_to_add:
+                new_job = Job(**job_data)
+                db.add(new_job)
+            if jobs_to_add:
+                print(f"   ➕ 添加 {len(jobs_to_add)} 条新记录")
+            
+            # 提交所有修改（包括普通更新的联系方式、学历、JD解析）
+            db.commit()
+            
+            updated_count = stats["contact_updated"] + stats["education_updated"] + stats["jd_parsed"]
+            if updated_count > 0:
+                print(f"   📝 更新 {updated_count} 条现有记录")
+            
+            print("   ✅ 数据库更新完成")
+        else:
+            print("\n" + "-" * 60)
+            print("⚠️ 演练模式，未修改数据库")
+        
+        # 统计输出
+        print(f"\n{'='*60}")
+        print(f"📊 处理统计:")
+        print(f"{'='*60}")
+        print(f"  - 总职位数: {stats['total']}")
+        print(f"  - 多岗位检测: {stats['multi_position_detected']}")
+        print(f"  - 新建记录: {stats['new_jobs_created']}")
+        print(f"  - 删除原记录: {stats['original_deleted']}")
+        print(f"  - 联系方式更新: {stats['contact_updated']}")
+        print(f"  - 学历更新: {stats['education_updated']}")
+        print(f"  - JD 解析: {stats['jd_parsed']}")
+        print(f"  - 跳过: {stats['skipped']}")
+        print(f"  - 错误: {stats['errors']}")
+        print(f"{'='*60}")
+        
+        return stats
+        
+    finally:
+        db.close()
+
+
 def main():
     """主菜单"""
     print("\n" + "=" * 60)
@@ -765,13 +1218,15 @@ def main():
   
   ───────────────────────────────
   12. 🗓️  抓取最近 3 个月 V2EX 数据 ⚠️
+  13. 🔄 断点续爬（从指定页码开始）⚠️
+  14. 🔧 重新解析 V2EX 数据（多岗位拆分+联系方式+学历）⚠️
   
   0. 退出
 """)
     
     while True:
         try:
-            choice = input("请选择 [0-12]: ").strip()
+            choice = input("请选择 [0-14]: ").strip()
             
             if choice == "0":
                 print("退出")
@@ -815,6 +1270,24 @@ def main():
                     test_scrape_3_months()
                 else:
                     print("已取消")
+            elif choice == "13":
+                print("\n🔄 断点续爬 - 用于爬虫中断后从指定页码继续")
+                print("   数据将自动保存到数据库\n")
+                confirm = input("确认开始? [y/N]: ").strip().lower()
+                if confirm == 'y':
+                    test_resume_scrape()
+                else:
+                    print("已取消")
+            elif choice == "14":
+                print("\n🔧 重新解析 V2EX 数据")
+                print("   - 多岗位拆分（会删除原记录，创建新记录）")
+                print("   - 解析联系方式、学历")
+                print("   - 可选: AI 解析岗位职责/任职要求\n")
+                confirm = input("确认开始? [y/N]: ").strip().lower()
+                if confirm == 'y':
+                    test_reparse_v2ex_jobs()
+                else:
+                    print("已取消")
             else:
                 print("无效选择")
             
@@ -856,9 +1329,13 @@ if __name__ == "__main__":
             test_batch_parse_jds()
         elif arg == "12" or arg == "3months":
             test_scrape_3_months()
+        elif arg == "13" or arg == "resume":
+            test_resume_scrape()
+        elif arg == "14" or arg == "reparse":
+            test_reparse_v2ex_jobs()
         else:
             print(f"未知参数: {arg}")
-            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch, 12/3months")
+            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch, 12/3months, 13/resume, 14/reparse")
     else:
         main()
 

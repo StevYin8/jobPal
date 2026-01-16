@@ -1746,3 +1746,12 @@
 "job.exp.mid" = "3-5 Years";
 "job.exp.senior" = "5-10 Years";
 "job.exp.expert" = "10+ Years";
+
+/* Education Level */
+"job.intention.education" = "Education";
+"job.edu.highschool" = "High School";
+"job.edu.associate" = "Associate";
+"job.edu.bachelor" = "Bachelor";
+"job.edu.master" = "Master";
+"job.edu.phd" = "PhD";
+"job.edu.unlimited" = "Unlimited";

@@ -37,12 +37,14 @@ class AIService:
     
     def __init__(self):
         self.model = settings.ai_model_name
+        self.jd_parse_model = settings.ai_jd_parse_model  # JD 解析专用模型
     
     def _call_model(
         self,
         system_prompt: str,
         user_prompt: str,
-        temperature: float = 0.7
+        temperature: float = 0.7,
+        model: str = None
     ) -> Tuple[str, Dict[str, int]]:
         """
         Call the AI model and return response with usage info.
@@ -51,6 +53,7 @@ class AIService:
             system_prompt: System instructions
             user_prompt: User input
             temperature: Response randomness (0-1)
+            model: 指定使用的模型，默认使用 self.model
         
         Returns:
             Tuple of (response_text, usage_dict)
@@ -58,9 +61,10 @@ class AIService:
         Raises:
             AIServiceError: If API call fails
         """
+        use_model = model or self.model
         try:
             response = Generation.call(
-                model=self.model,
+                model=use_model,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
@@ -331,10 +335,12 @@ class AIService:
         if source:
             user_prompt += f"\n数据来源：{source}"
         
+        # 使用 JD 解析专用模型
         response_text, usage = self._call_model(
             system_prompt=JD_PARSE_PROMPT,
             user_prompt=user_prompt,
-            temperature=0.3
+            temperature=0.3,
+            model=self.jd_parse_model
         )
         
         result = self._parse_json_response(response_text)
@@ -413,10 +419,12 @@ class AIService:
 {jd_text}
 """
         
+        # 使用 JD 解析专用模型
         response_text, usage = self._call_model(
             system_prompt=JD_SPLIT_PROMPT,
             user_prompt=user_prompt,
-            temperature=0.2  # 低温度保证稳定性
+            temperature=0.2,  # 低温度保证稳定性
+            model=self.jd_parse_model
         )
         
         result = self._parse_json_response(response_text)
