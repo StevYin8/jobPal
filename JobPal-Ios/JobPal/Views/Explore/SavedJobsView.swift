@@ -163,8 +163,8 @@ struct SavedJobCard: View {
                 
                 // 中间：标签区域
                 HStack(spacing: 6) {
-                    if let city = job.city {
-                        TagView(text: city, style: .secondary)
+                    if let cityText = job.formattedCity {
+                        TagView(text: cityText, style: .secondary)
                     }
                     
                     if job.isRemote {

@@ -557,8 +557,8 @@ struct JobListingCardWithMatch: View {
                 // 中间：标签区域
                 HStack(spacing: 6) {
                     // 城市（带匹配状态）
-                    if let city = job.city {
-                        cityTag(city)
+                    if let cityText = job.formattedCity {
+                        cityTag(cityText)
                     }
                     
                     // 远程标签
