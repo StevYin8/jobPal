@@ -37,12 +37,14 @@ class AIService:
     
     def __init__(self):
         self.model = settings.ai_model_name
+        self.jd_parse_model = settings.ai_jd_parse_model  # JD 解析专用模型
     
     def _call_model(
         self,
         system_prompt: str,
         user_prompt: str,
-        temperature: float = 0.7
+        temperature: float = 0.7,
+        model: str = None
     ) -> Tuple[str, Dict[str, int]]:
         """
         Call the AI model and return response with usage info.
@@ -51,6 +53,7 @@ class AIService:
             system_prompt: System instructions
             user_prompt: User input
             temperature: Response randomness (0-1)
+            model: 指定使用的模型，默认使用 self.model
         
         Returns:
             Tuple of (response_text, usage_dict)
@@ -58,9 +61,10 @@ class AIService:
         Raises:
             AIServiceError: If API call fails
         """
+        use_model = model or self.model
         try:
             response = Generation.call(
-                model=self.model,
+                model=use_model,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
@@ -99,7 +103,7 @@ class AIService:
     
     def _parse_json_response(self, text: str) -> Dict[str, Any]:
         """
-        Parse JSON from AI response, handling markdown code blocks.
+        Parse JSON from AI response, handling markdown code blocks and control characters.
         
         Args:
             text: Raw AI response text
@@ -121,11 +125,65 @@ class AIService:
         try:
             return json.loads(text)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse JSON response: {e}\nRaw text: {text[:500]}")
-            raise AIServiceError(
-                message="Failed to parse AI response",
-                code="MODEL_ERROR"
-            )
+            # 尝试修复常见的 JSON 格式问题
+            logger.warning(f"JSON 解析失败，尝试修复: {e}")
+            
+            try:
+                # 修复 JSON 字符串中的控制字符问题
+                # AI 有时会在 JSON 字符串值中直接包含换行符，而不是转义的 \n
+                fixed_text = self._fix_json_control_chars(text)
+                return json.loads(fixed_text)
+            except json.JSONDecodeError as e2:
+                logger.error(f"Failed to parse JSON response: {e2}\nRaw text: {text[:500]}")
+                raise AIServiceError(
+                    message=f"Failed to parse JSON response: {e2}",
+                    code="MODEL_ERROR"
+                )
+    
+    def _fix_json_control_chars(self, text: str) -> str:
+        """
+        修复 JSON 字符串中的控制字符问题。
+        
+        AI 有时会在 JSON 字符串值中直接包含换行符、制表符等，
+        而不是正确转义的 \\n、\\t。这个方法尝试修复这些问题。
+        """
+        result = []
+        in_string = False
+        escape_next = False
+        
+        for char in text:
+            if escape_next:
+                result.append(char)
+                escape_next = False
+                continue
+            
+            if char == '\\':
+                escape_next = True
+                result.append(char)
+                continue
+            
+            if char == '"':
+                in_string = not in_string
+                result.append(char)
+                continue
+            
+            if in_string:
+                # 在字符串内部，转义控制字符
+                if char == '\n':
+                    result.append('\\n')
+                elif char == '\r':
+                    result.append('\\r')
+                elif char == '\t':
+                    result.append('\\t')
+                elif ord(char) < 32:
+                    # 其他控制字符，转换为 Unicode 转义
+                    result.append(f'\\u{ord(char):04x}')
+                else:
+                    result.append(char)
+            else:
+                result.append(char)
+        
+        return ''.join(result)
     
     def optimize_resume(
         self,
@@ -277,10 +335,12 @@ class AIService:
         if source:
             user_prompt += f"\n数据来源：{source}"
         
+        # 使用 JD 解析专用模型
         response_text, usage = self._call_model(
             system_prompt=JD_PARSE_PROMPT,
             user_prompt=user_prompt,
-            temperature=0.3
+            temperature=0.3,
+            model=self.jd_parse_model
         )
         
         result = self._parse_json_response(response_text)
@@ -359,10 +419,12 @@ class AIService:
 {jd_text}
 """
         
+        # 使用 JD 解析专用模型
         response_text, usage = self._call_model(
             system_prompt=JD_SPLIT_PROMPT,
             user_prompt=user_prompt,
-            temperature=0.2  # 低温度保证稳定性
+            temperature=0.2,  # 低温度保证稳定性
+            model=self.jd_parse_model
         )
         
         result = self._parse_json_response(response_text)

@@ -67,8 +67,14 @@ class DataManager: ObservableObject {
     }
     
     @objc private func handleUserLogin() {
-        // 登录成功后从服务器加载数据
-        Task {
+        // 登录成功后同步订阅状态和加载数据
+        Task { @MainActor in
+            // 同步后端的 Pro 状态
+            if AuthService.shared.isPro {
+                isSubscriptionActive = true
+                saveSubscriptionStatus()
+            }
+            
             await loadDataFromServer()
         }
     }
@@ -77,8 +83,13 @@ class DataManager: ObservableObject {
     private func setupStoreKitObserver() {
         // 监听StoreKit的购买状态变化
         storeKitManager.$purchasedProductIDs
-            .map { productIDs in
-                productIDs.contains(StoreKitManager.lifetimeProProductID) ||
+            .map { [weak self] productIDs in
+                // 如果后端已标记为 Pro，保持 Pro 状态
+                if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
+                    return true
+                }
+                // 否则检查 StoreKit 购买记录
+                return productIDs.contains(StoreKitManager.lifetimeProProductID) ||
                 productIDs.contains(StoreKitManager.monthlyProProductID) ||
                 productIDs.contains(StoreKitManager.quarterlyProProductID) ||
                 productIDs.contains(StoreKitManager.yearlyProProductID)
@@ -187,7 +198,12 @@ class DataManager: ObservableObject {
     }
     
     private func loadSubscriptionStatus() {
-        isSubscriptionActive = UserDefaults.standard.bool(forKey: subscriptionKey)
+        // 优先使用后端返回的 Pro 状态
+        if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
+            isSubscriptionActive = true
+        } else {
+            isSubscriptionActive = UserDefaults.standard.bool(forKey: subscriptionKey)
+        }
     }
     
     private func saveSubscriptionStatus() {

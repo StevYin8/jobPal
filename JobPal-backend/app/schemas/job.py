@@ -21,7 +21,6 @@ class JobBase(BaseModel):
     salary_raw: Optional[str] = Field(None, description="原始薪资文本")
     
     description: Optional[str] = Field(None, description="职位描述（原始JD全文）")
-    requirements: Optional[str] = Field(None, description="任职要求")
     benefits: Optional[str] = Field(None, description="福利待遇")
     
     # JD 结构化字段

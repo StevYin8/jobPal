@@ -108,10 +108,13 @@ class UserProfileManager: ObservableObject {
     }
     
     /// 设置求职意向（本地保存 + 服务器同步）
-    func setJobIntention(_ intention: JobIntention) {
+    /// - Parameters:
+    ///   - intention: 求职意向
+    ///   - syncToServer: 是否同步到服务器，默认为 true
+    func setJobIntention(_ intention: JobIntention, syncToServer: Bool = true) {
         self.jobIntention = intention
-        // 如果已登录，同步到服务器
-        if AuthService.shared.isLoggedIn {
+        // 如果已登录且需要同步，同步到服务器
+        if syncToServer && AuthService.shared.isLoggedIn {
             Task {
                 await syncJobIntentionToServer()
             }
@@ -119,10 +122,11 @@ class UserProfileManager: ObservableObject {
     }
     
     /// 清除求职意向
-    func clearJobIntention() {
+    /// - Parameter syncToServer: 是否同步到服务器，默认为 true
+    func clearJobIntention(syncToServer: Bool = true) {
         self.jobIntention = nil
-        // 如果已登录，同步到服务器
-        if AuthService.shared.isLoggedIn {
+        // 如果已登录且需要同步，同步到服务器
+        if syncToServer && AuthService.shared.isLoggedIn {
             Task {
                 await syncJobIntentionToServer()
             }
@@ -190,6 +194,7 @@ class UserProfileManager: ObservableObject {
                 body["salary_min"] = intention.salaryRange.min
                 body["salary_max"] = intention.salaryRange.max
                 body["industries"] = intention.industries
+                body["experience"] = intention.experience.rawValue  // 新增：工作经验
             } else {
                 // 清空求职意向
                 body["job_type"] = "full_time"
@@ -198,6 +203,7 @@ class UserProfileManager: ObservableObject {
                 body["salary_min"] = 0
                 body["salary_max"] = 0
                 body["industries"] = [String]()
+                body["experience"] = "junior"  // 默认值
             }
             
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -251,13 +257,16 @@ class UserProfileManager: ObservableObject {
                     max: serverIntention.salary_max ?? 0
                 ),
                 industries: serverIntention.industries ?? [],
+                experience: WorkExperience(rawValue: serverIntention.experience ?? "junior") ?? .junior,  // 新增：工作经验
                 createdAt: jobIntention?.createdAt ?? Date(),
                 updatedAt: Date()
             )
             
-            // 只有服务器有内容时才更新
+            // 服务器数据优先：有内容则更新，无内容则清空
             if intention.hasAnyContent {
                 self.jobIntention = intention
+            } else {
+                self.jobIntention = nil
             }
             
             print("[UserProfileManager] 从服务器加载求职意向成功")
@@ -336,4 +345,5 @@ struct ServerJobIntention: Codable {
     let salary_max: Int?
     let custom_salary: String?
     let industries: [String]?
+    let experience: String?  // 新增：工作经验
 }
