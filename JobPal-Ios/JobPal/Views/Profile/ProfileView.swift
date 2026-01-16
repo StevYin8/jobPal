@@ -236,6 +236,12 @@ struct ProfileView: View {
         }
         .onAppear {
             updateJobStatistics()
+            // 进入我的页面时自动刷新求职意向
+            if authService.isLoggedIn {
+                Task {
+                    await profileManager.loadJobIntentionFromServer()
+                }
+            }
         }
         .onReceive(dataManager.$jobs) { _ in
             updateJobStatistics()
@@ -397,6 +403,9 @@ struct ProfileView: View {
                         // 标签行 - 使用 FlowLayout 自动换行
                         if hasJobIntentionTags(intention) {
                             JobIntentionTagsFlowLayout(spacing: 8) {
+                                // 工作经验标签（最重要，放在最前面）
+                                JobIntentionTag(text: intention.experience.displayName, color: Color(hex: "FF2D55"))
+                                
                                 // 城市标签
                                 ForEach(intention.workCities, id: \.self) { city in
                                     JobIntentionTag(text: city, color: Color(hex: "5856D6"))
@@ -451,10 +460,8 @@ struct ProfileView: View {
     }
     
     private func hasJobIntentionTags(_ intention: JobIntention) -> Bool {
-        !intention.workCities.isEmpty || 
-        intention.salaryRange.min > 0 || 
-        intention.salaryRange.max > 0 || 
-        !intention.industries.isEmpty
+        // 工作经验总是有值，所以始终显示标签区域
+        true
     }
     
     // 退出登录区域

@@ -139,19 +139,31 @@ struct JobListingDetailView: View {
                     // 基本信息
                     infoSection(job)
                     
-                    // 职位描述
-                    if let description = job.description, !description.isEmpty {
-                        descriptionSection(title: "explore.detail.description".localized, content: description)
-                    }
+                    // 判断是否显示结构化信息还是职位描述
+                    // 当岗位职责、任职要求、公司信息都有值时，不显示职位描述
+                    let hasResponsibilities = job.jobResponsibilities != nil && !job.jobResponsibilities!.isEmpty
+                    let hasRequirements = (job.jobRequirements ?? job.requirements) != nil && !(job.jobRequirements ?? job.requirements ?? "").isEmpty
+                    let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || job.companyStage != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
                     
-                    // 岗位职责
-                    if let responsibilities = job.jobResponsibilities, !responsibilities.isEmpty {
-                        descriptionSection(title: "explore.detail.responsibilities".localized, content: responsibilities)
-                    }
+                    let showStructuredInfo = hasResponsibilities && hasRequirements && hasCompanyInfo
                     
-                    // 任职要求
-                    if let requirements = job.jobRequirements ?? job.requirements, !requirements.isEmpty {
-                        descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
+                    if showStructuredInfo {
+                        // 显示结构化信息，不显示职位描述
+                        
+                        // 岗位职责
+                        if let responsibilities = job.jobResponsibilities, !responsibilities.isEmpty {
+                            descriptionSection(title: "explore.detail.responsibilities".localized, content: responsibilities)
+                        }
+                        
+                        // 任职要求
+                        if let requirements = job.jobRequirements ?? job.requirements, !requirements.isEmpty {
+                            descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
+                        }
+                    } else {
+                        // 显示职位描述
+                        if let description = job.description, !description.isEmpty {
+                            descriptionSection(title: "explore.detail.description".localized, content: description)
+                        }
                     }
                     
                     // 技能要求

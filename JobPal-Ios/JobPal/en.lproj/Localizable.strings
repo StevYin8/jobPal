@@ -1720,3 +1720,29 @@
 /* Job Intention in Explore */
 "explore.add.intention.title" = "Add Job Intention";
 "explore.add.intention.subtitle" = "Get more accurate job recommendations";
+
+
+/* Smart Matching */
+"explore.smart.match" = "Smart Match";
+"explore.smart.match.on" = "Smart Match On";
+"explore.smart.match.off" = "Smart Match Off";
+"explore.refresh.batch" = "Refresh";
+"explore.match.excellent" = "Excellent Match";
+"explore.match.good" = "Good Match";
+"explore.match.fair" = "Fair Match";
+"explore.match.low" = "Low Match";
+"explore.match.city.matched" = "City Matched";
+"explore.match.city.not.matched" = "City Not Matched";
+"explore.match.salary.in.range" = "Salary In Range";
+"explore.match.salary.higher" = "Salary Higher";
+"explore.match.salary.lower" = "Salary Lower";
+
+
+/* Work Experience */
+"job.intention.experience" = "Experience";
+"job.exp.student" = "Student";
+"job.exp.fresh" = "Fresh Grad";
+"job.exp.junior" = "1-3 Years";
+"job.exp.mid" = "3-5 Years";
+"job.exp.senior" = "5-10 Years";
+"job.exp.expert" = "10+ Years";
