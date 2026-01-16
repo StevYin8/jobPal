@@ -39,8 +39,8 @@ struct JobListingCard: View {
                 // 中间：标签区域
                 HStack(spacing: 6) {
                     // 城市
-                    if let city = job.city {
-                        TagView(text: city, style: .secondary)
+                    if let cityText = job.formattedCity {
+                        TagView(text: cityText, style: .secondary)
                     }
                     
                     // 远程标签
@@ -163,7 +163,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     id: 1,
                     title: "高级 iOS 开发工程师",
                     company: "字节跳动",
-                    city: "北京",
+                    city: ["北京"],
                     salaryMin: 30000,
                     salaryMax: 50000,
                     salaryRaw: nil,
@@ -181,7 +181,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     id: 2,
                     title: "全栈工程师",
                     company: "创业公司",
-                    city: "上海",
+                    city: ["上海", "杭州"],
                     salaryMin: 25000,
                     salaryMax: 40000,
                     salaryRaw: nil,

@@ -12,7 +12,7 @@ class JobBase(BaseModel):
     """职位基础字段"""
     title: str = Field(..., description="职位名称", max_length=255)
     company: str = Field(..., description="公司名称", max_length=255)
-    city: Optional[str] = Field(None, description="工作城市", max_length=100)
+    city: Optional[List[str]] = Field(None, description="工作城市列表")
     district: Optional[str] = Field(None, description="工作区域", max_length=100)
     
     salary_min: Optional[int] = Field(None, description="最低月薪(元)", ge=0)
@@ -56,7 +56,7 @@ class JobUpdate(BaseModel):
     """更新职位时的输入 Schema"""
     title: Optional[str] = None
     company: Optional[str] = None
-    city: Optional[str] = None
+    city: Optional[List[str]] = None
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
     description: Optional[str] = None
@@ -87,7 +87,7 @@ class JobListItem(BaseModel):
     id: int
     title: str
     company: str
-    city: Optional[str] = None
+    city: Optional[List[str]] = None
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
     salary_raw: Optional[str] = None

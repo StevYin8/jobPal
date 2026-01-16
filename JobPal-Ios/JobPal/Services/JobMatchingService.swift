@@ -228,19 +228,21 @@ class JobMatchingService {
         guard !intention.workCities.isEmpty else { return true }
         
         // 如果职位没有城市信息，视为不匹配
-        guard let jobCity = job.city, !jobCity.isEmpty else { return false }
+        guard let jobCities = job.city, !jobCities.isEmpty else { return false }
         
         // 远程工作视为匹配任何城市
         if job.isRemote { return true }
         
-        // 检查城市是否在用户偏好列表中
-        let normalizedJobCity = normalizeCity(jobCity)
-        
-        for preferredCity in intention.workCities {
-            let normalizedPreferred = normalizeCity(preferredCity)
-            if normalizedJobCity.contains(normalizedPreferred) ||
-               normalizedPreferred.contains(normalizedJobCity) {
-                return true
+        // 检查职位的任一城市是否在用户偏好列表中
+        for jobCity in jobCities {
+            let normalizedJobCity = normalizeCity(jobCity)
+            
+            for preferredCity in intention.workCities {
+                let normalizedPreferred = normalizeCity(preferredCity)
+                if normalizedJobCity.contains(normalizedPreferred) ||
+                   normalizedPreferred.contains(normalizedJobCity) {
+                    return true
+                }
             }
         }
         
