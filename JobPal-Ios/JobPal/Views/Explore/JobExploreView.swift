@@ -165,89 +165,91 @@ struct JobExploreView: View {
 
     // MARK: - 求职意向卡片（含智能匹配开关）
     private func jobIntentionCard(_ intention: JobIntention) -> some View {
-        HStack(spacing: 0) {
-            // 左侧：点击进入求职意向编辑
-            Button(action: {
-                showingJobIntentionEdit = true
-            }) {
-                HStack(spacing: 12) {
-                    // 左侧图标
-                    Image(systemName: "target")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(Color.primaryAccent)
-                        .frame(width: 32, height: 32)
-                        .background(Color.primaryAccent.opacity(0.1))
-                        .cornerRadius(8)
+        Button(action: {
+            showingJobIntentionEdit = true
+        }) {
+            VStack(alignment: .leading, spacing: 10) {
+                // 第一行：职位名称 + 智能匹配按钮
+                HStack {
+                    // 职位名称
+                    Text(intention.position.isEmpty ? "未设置职位" : intention.position)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                        .lineLimit(1)
                     
-                    // 意向内容
-                    VStack(alignment: .leading, spacing: 4) {
-                        // 职位名称
-                        if !intention.position.isEmpty {
-                            Text(intention.position)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Color.primaryText)
-                                .lineLimit(1)
+                    Spacer()
+                    
+                    // 智能匹配开关
+                    Button(action: {
+                        viewModel.toggleSmartMatch()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 11))
+                            Text("explore.smart.match".localized)
+                                .font(.system(size: 11, weight: .medium))
                         }
-                        
-                        // 标签行
-                        HStack(spacing: 6) {
-                            // 工作经验（最重要，放在最前面）
-                            intentionTag(intention.experience.displayName, color: Color(hex: "FF2D55"))
-                            
-                            // 学历（紧跟工作经验）
-                            intentionTag(intention.education.displayName, color: Color(hex: "007AFF"))
-                            
-                            // 城市
-                            if !intention.workCities.isEmpty {
-                                intentionTag(intention.workCities.joined(separator: "·"), color: Color(hex: "5856D6"))
-                            }
-                            
-                            // 薪资
-                            if intention.salaryRange.min > 0 || intention.salaryRange.max > 0 {
-                                intentionTag(intention.salaryRange.displayText, color: Color(hex: "34C759"))
-                            }
-                            
-                            // 求职类型
-                            intentionTag(intention.jobType.displayName, color: Color(hex: "FF9500"))
-                        }
+                        .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            viewModel.isSmartMatchEnabled 
+                                ? Color.primaryAccent.opacity(0.1) 
+                                : Color.tertiaryBackground
+                        )
+                        .cornerRadius(12)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+                
+                // 第二行：核心条件标签（经验、学历、薪资、工作类型）
+                HStack(spacing: 8) {
+                    // 工作经验
+                    intentionTag(intention.experience.displayName, color: Color(hex: "FF2D55"))
+                    
+                    // 学历
+                    intentionTag(intention.education.displayName, color: Color(hex: "007AFF"))
+                    
+                    // 薪资
+                    if intention.salaryRange.min > 0 || intention.salaryRange.max > 0 {
+                        intentionTag(intention.salaryRange.displayText, color: Color(hex: "34C759"))
                     }
                     
-                    Spacer(minLength: 8)
+                    // 求职类型
+                    intentionTag(intention.jobType.displayName, color: Color(hex: "FF9500"))
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PlainButtonStyle())
-            
-            // 右侧：智能匹配开关
-            Button(action: {
-                viewModel.toggleSmartMatch()
-            }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 11))
-                        .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
-                    
-                    Text("explore.smart.match".localized)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
+                
+                // 第三行：城市偏好
+                if !intention.workCities.isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(Color.secondaryText)
+                        
+                        Text(formatCities(intention.workCities))
+                            .font(.system(size: 13))
+                            .foregroundColor(Color.secondaryText)
+                            .lineLimit(1)
+                    }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    viewModel.isSmartMatchEnabled 
-                        ? Color.primaryAccent.opacity(0.1) 
-                        : Color.tertiaryBackground
-                )
-                .cornerRadius(14)
             }
-            .buttonStyle(PlainButtonStyle())
+            .padding(14)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Color.secondaryBackground)
-        .cornerRadius(12)
+        .buttonStyle(PlainButtonStyle())
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+    
+    // 格式化城市显示
+    private func formatCities(_ cities: [String]) -> String {
+        if cities.count <= 3 {
+            return cities.joined(separator: " · ")
+        } else {
+            return cities.prefix(3).joined(separator: " · ") + " 等\(cities.count)个城市"
+        }
     }
     
     // MARK: - 意向标签

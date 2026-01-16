@@ -123,7 +123,11 @@ class AIChatViewModel: ObservableObject {
     // MARK: - Computed Properties
     
     var isPro: Bool {
-        // 优先使用 StoreKitManager 的直接检查，更可靠
+        // 优先检查后端返回的 Pro 状态（支持手动设置会员）
+        if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
+            return true
+        }
+        // 其次使用 StoreKitManager 检查苹果内购订阅
         if let storeKit = dataManager?.storeKitManager {
             return storeKit.hasAnyProSubscription
         }
