@@ -2,6 +2,7 @@
 Application configuration using pydantic-settings.
 All configuration is loaded from environment variables.
 """
+import os
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -9,8 +10,8 @@ from functools import lru_cache
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
-    # Database (阿里云 RDS MySQL - 外网地址)
-    db_url: str = "mysql+pymysql://stevyin8:REDACTED@localhost:3306/jobpal-backend"
+    # Database - 优先使用环境变量
+    db_url: str = os.getenv("DB_URL", "mysql+pymysql://stevyin8:REDACTED@localhost:3306/jobpal-backend")
     
     # DashScope API
     dashscope_api_key: str = ""

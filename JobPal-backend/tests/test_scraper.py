@@ -302,6 +302,239 @@ def test_skill_extractor():
     print(f"  {skills}")
 
 
+def test_jd_parser():
+    """测试 JD 解析功能"""
+    print("=" * 60)
+    print("测试 JD 解析功能")
+    print("=" * 60)
+    
+    from app.services.jd_parser import get_jd_parser
+    
+    # 测试用的 JD 文本
+    sample_jd = """
+关于我们
+我们是一家专注于 AI 技术的创业公司，团队来自阿里、字节、腾讯等一线互联网公司。
+公司已完成 A 轮融资，规模 50-150 人，氛围轻松，技术驱动。
+
+岗位职责
+1. 负责后端服务的设计与开发，包括 API 设计、数据库设计等
+2. 参与系统架构设计，保证系统的高可用性和可扩展性
+3. 优化系统性能，解决高并发场景下的技术难题
+4. 参与技术方案评审，推动技术创新
+5. 指导初级工程师，提升团队整体技术水平
+
+任职要求
+1. 本科及以上学历，计算机相关专业
+2. 3年以上 Java 开发经验，熟悉 Spring Boot、MyBatis 等框架
+3. 熟悉 MySQL、Redis 等数据库，有高并发系统经验者优先
+4. 良好的代码习惯和文档能力，有开源项目经验者优先
+5. 有创业公司经验者优先，能适应快节奏工作环境
+
+福利待遇
+- 五险一金，补充商业保险
+- 带薪年假 15 天起
+- 弹性工作时间，部分岗位可远程
+- 免费下午茶、零食饮料
+- 定期团建活动
+- 技术书籍报销
+"""
+    
+    print("\n原始 JD:")
+    print("-" * 60)
+    print(sample_jd)
+    print("-" * 60)
+    
+    print("\n开始解析...")
+    parser = get_jd_parser()
+    result = parser.parse_jd(sample_jd, title="后端开发工程师")
+    
+    print("\n解析结果:")
+    print("=" * 60)
+    
+    if result["parse_success"]:
+        print("\n✅ 解析成功")
+    else:
+        print("\n❌ 解析失败")
+    
+    if result["company_intro"]:
+        print("\n【公司简介】")
+        print("-" * 60)
+        print(result["company_intro"])
+    else:
+        print("\n【公司简介】: 无")
+    
+    if result["job_requirements"]:
+        print("\n【任职要求】")
+        print("-" * 60)
+        print(result["job_requirements"])
+    else:
+        print("\n【任职要求】: 无")
+    
+    if result["job_responsibilities"]:
+        print("\n【岗位职责】")
+        print("-" * 60)
+        print(result["job_responsibilities"])
+    else:
+        print("\n【岗位职责】: 无")
+    
+    print("\n" + "=" * 60)
+    return result
+
+
+def test_jd_parser_with_real_job():
+    """测试用真实职位的 JD 进行解析"""
+    print("=" * 60)
+    print("测试用真实职位 JD 进行解析")
+    print("=" * 60)
+    
+    from app.database import SessionLocal
+    from app.models.job import Job
+    from app.services.jd_parser import get_jd_parser
+    
+    db = SessionLocal()
+    try:
+        # 查找一个有 description 但没有解析过的职位
+        job = db.query(Job).filter(
+            Job.description.isnot(None),
+            Job.company_intro.is_(None)
+        ).first()
+        
+        if not job:
+            print("\n❌ 数据库中没有找到未解析的职位")
+            print("提示: 先运行选项 8 爬取一些职位")
+            return None
+        
+        print(f"\n找到职位: {job.title}")
+        print(f"公司: {job.company}")
+        print(f"来源: {job.source}")
+        print(f"JD 长度: {len(job.description)} 字符")
+        
+        print("\n原始 JD:")
+        print("-" * 60)
+        print(job.description[:500] + "..." if len(job.description) > 500 else job.description)
+        print("-" * 60)
+        
+        # 解析 JD
+        print("\n开始解析...")
+        parser = get_jd_parser()
+        result = parser.parse_jd(job.description, title=job.title)
+        
+        print("\n解析结果:")
+        print("=" * 60)
+        
+        if result["parse_success"]:
+            print("\n✅ 解析成功")
+            
+            # 询问是否保存
+            save = input("\n是否保存解析结果到数据库? [y/N]: ").strip().lower()
+            if save == 'y':
+                job.company_intro = result["company_intro"]
+                job.job_requirements = result["job_requirements"]
+                job.job_responsibilities = result["job_responsibilities"]
+                db.commit()
+                print("✅ 已保存到数据库")
+            else:
+                print("未保存")
+        else:
+            print("\n❌ 解析失败")
+        
+        if result["company_intro"]:
+            print("\n【公司简介】")
+            print("-" * 60)
+            print(result["company_intro"])
+        
+        if result["job_requirements"]:
+            print("\n【任职要求】")
+            print("-" * 60)
+            print(result["job_requirements"])
+        
+        if result["job_responsibilities"]:
+            print("\n【岗位职责】")
+            print("-" * 60)
+            print(result["job_responsibilities"])
+        
+        print("\n" + "=" * 60)
+        return result
+        
+    finally:
+        db.close()
+
+
+def test_batch_parse_jds():
+    """测试批量解析数据库中的 JD"""
+    print("=" * 60)
+    print("测试批量解析数据库中的 JD")
+    print("=" * 60)
+    
+    from app.database import SessionLocal
+    from app.models.job import Job
+    from app.services.jd_parser import get_jd_parser
+    
+    db = SessionLocal()
+    try:
+        # 查找未解析的职位
+        jobs = db.query(Job).filter(
+            Job.description.isnot(None),
+            Job.company_intro.is_(None)
+        ).all()
+        
+        if not jobs:
+            print("\n❌ 数据库中没有找到未解析的职位")
+            print("提示: 先运行选项 8 爬取一些职位")
+            return []
+        
+        print(f"\n找到 {len(jobs)} 个未解析的职位")
+        
+        parser = get_jd_parser()
+        success_count = 0
+        failed_count = 0
+        
+        for i, job in enumerate(jobs, 1):
+            print(f"[{i}/{len(jobs)}] 解析: {job.title} @ {job.company}")
+            
+            result = parser.parse_jd(job.description, title=job.title)
+            
+            if result["parse_success"]:
+                print(f"  ✅ 解析成功")
+                success_count += 1
+                
+                # 显示简短预览
+                if result["company_intro"]:
+                    preview = result["company_intro"][:50].replace('\n', ' ')
+                    print(f"  📝 公司简介: {preview}...")
+                if result["job_requirements"]:
+                    preview = result["job_requirements"][:50].replace('\n', ' ')
+                    print(f"  📝 任职要求: {preview}...")
+                if result["job_responsibilities"]:
+                    preview = result["job_responsibilities"][:50].replace('\n', ' ')
+                    print(f"  📝 岗位职责: {preview}...")
+            else:
+                print(f"  ❌ 解析失败")
+                failed_count += 1
+            
+            print()
+        
+        print("=" * 60)
+        print(f"批量解析完成")
+        print(f"  成功: {success_count}")
+        print(f"  失败: {failed_count}")
+        print("=" * 60)
+
+        for job in jobs:
+            result = parser.parse_jd(job.description, title=job.title)
+            if result["parse_success"]:
+                job.company_intro = result["company_intro"]
+                job.job_requirements = result["job_requirements"]
+                job.job_responsibilities = result["job_responsibilities"]
+        db.commit()
+        print("✅ 已保存到数据库")
+        
+        return jobs
+        
+    finally:
+        db.close()
+
+
 def test_full_scrape_preview():
     """完整爬取预览（不保存数据库）- 查看爬取效果"""
     print("=" * 60)
@@ -428,12 +661,17 @@ def main():
   7. 🚀 完整爬取预览（列表→详情，不保存）
   8. 💾 完整爬取并保存数据库 ⚠️
   
+  ───────────────────────────────
+  9. 🤖 测试 JD 解析功能（示例文本）
+  10. 🔍 测试真实职位 JD 解析
+  11. 📦 批量解析数据库中的 JD
+  
   0. 退出
 """)
     
     while True:
         try:
-            choice = input("请选择 [0-8]: ").strip()
+            choice = input("请选择 [0-11]: ").strip()
             
             if choice == "0":
                 print("退出")
@@ -462,6 +700,12 @@ def main():
                     test_full_scrape_to_db()
                 else:
                     print("已取消")
+            elif choice == "9":
+                test_jd_parser()
+            elif choice == "10":
+                test_jd_parser_with_real_job()
+            elif choice == "11":
+                test_batch_parse_jds()
             else:
                 print("无效选择")
             
@@ -495,9 +739,15 @@ if __name__ == "__main__":
             test_full_scrape_preview()
         elif arg == "8" or arg == "fullsave":
             test_full_scrape_to_db()
+        elif arg == "9" or arg == "jd":
+            test_jd_parser()
+        elif arg == "10" or arg == "jdreal":
+            test_jd_parser_with_real_job()
+        elif arg == "11" or arg == "jdbatch":
+            test_batch_parse_jds()
         else:
             print(f"未知参数: {arg}")
-            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave")
+            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch")
     else:
         main()
 

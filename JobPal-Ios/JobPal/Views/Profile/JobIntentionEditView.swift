@@ -27,6 +27,9 @@ struct JobIntentionEditView: View {
     @State private var customCityInput = ""
     @State private var customIndustryInput = ""
     
+    // 加载状态
+    @State private var isLoading = false
+    
     // 动画状态
     @State private var cardScale: CGFloat = 0.95
     @State private var cardOpacity: Double = 0
@@ -85,6 +88,12 @@ struct JobIntentionEditView: View {
         }
         .onAppear {
             loadData()
+            // 如果已登录，从服务器加载最新数据
+            if AuthService.shared.isLoggedIn {
+                Task {
+                    await loadFromServer()
+                }
+            }
             withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                 cardScale = 1.0
                 cardOpacity = 1.0
@@ -421,6 +430,24 @@ struct JobIntentionEditView: View {
         }
         pendingWorkCities = workCities
         pendingIndustries = industries
+    }
+    
+    private func loadFromServer() async {
+        isLoading = true
+        await profileManager.loadJobIntentionFromServer()
+        await MainActor.run {
+            // 重新加载数据到表单
+            if let intention = profileManager.jobIntention {
+                jobType = intention.jobType
+                workCities = intention.workCities
+                desiredPosition = intention.position
+                salaryRange = intention.salaryRange
+                industries = intention.industries
+                pendingWorkCities = workCities
+                pendingIndustries = industries
+            }
+            isLoading = false
+        }
     }
     
     private func saveData() {
