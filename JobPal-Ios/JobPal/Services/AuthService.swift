@@ -410,10 +410,10 @@ class AuthService: ObservableObject {
                 industries: intentionDetail.industries ?? []
             )
             // 直接设置，不触发同步（因为数据来自服务器）
-            UserProfileManager.shared.jobIntention = intention
+            UserProfileManager.shared.setJobIntention(intention, syncToServer: false)
         } else {
             // 如果服务器没有求职意向数据，清空本地
-            UserProfileManager.shared.jobIntention = nil
+            UserProfileManager.shared.clearJobIntention(syncToServer: false)
         }
         
         self.errorMessage = nil

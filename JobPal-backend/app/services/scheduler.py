@@ -15,12 +15,6 @@ from apscheduler.triggers.cron import CronTrigger
 from apscheduler.events import EVENT_JOB_EXECUTED, EVENT_JOB_ERROR, JobExecutionEvent
 from loguru import logger
 
-from app.database import SessionLocal
-from app.services.scraper.pipeline import ScraperPipeline
-
-# Import sources at module level to ensure they're registered
-from app.services.scraper.sources import *  # noqa
-
 
 class JobScrapeScheduler:
     """
@@ -150,47 +144,61 @@ class JobScrapeScheduler:
     
     async def _run_daily_scrape(self) -> Dict[str, Any]:
         """
-        Run the daily scrape job with incremental mode.
+        Run the daily scrape job.
         
         This is called by APScheduler at the scheduled time.
-        Uses smart incremental scraping: only scrapes new pages based on last scrape time.
+        Uses V2EXScraper.fetch_all_jobs_with_details() for complete scraping with:
+        - Detail page fetching (full JD)
+        - LLM parsing for missing info
+        - Direct database insertion
+        - Retry mechanism
         """
         logger.info("=" * 60)
-        logger.info("Starting scheduled daily job scrape (incremental mode)...")
+        logger.info("Starting scheduled daily job scrape...")
         logger.info(f"Time: {datetime.now()}")
         logger.info("=" * 60)
         
-        db = SessionLocal()
+        results = {}
+        
         try:
-            pipeline = ScraperPipeline(db, proxy_url=self.proxy_url)
+            # Import V2EX scraper directly
+            from app.services.scraper.sources.v2ex import V2EXScraper
             
-            # Use incremental mode for daily scheduled runs
-            results = await pipeline.run_all_scrapers(
+            # Create scraper instance
+            scraper = V2EXScraper(proxy_url=self.proxy_url)
+            
+            logger.info(f"Running V2EX scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
+            
+            # Use fetch_all_jobs_with_details which has complete functionality:
+            # - Fetches detail pages with full JD
+            # - Uses LLM for parsing missing info
+            # - Saves directly to database
+            # - Has retry mechanism
+            jobs = await scraper.fetch_all_jobs_with_details(
                 max_pages=self.max_pages,
-                fetch_details=self.fetch_details,
-                max_days=self.max_days,
-                incremental=True  # Enable smart incremental scraping
+                days_limit=self.max_days,
+                save_to_db=True,
+                batch_size=5
             )
             
-            # Log summary
-            total_new = sum(r.get("new_added", 0) for r in results.values())
-            total_updated = sum(r.get("updated", 0) for r in results.values())
-            total_found = sum(r.get("total_found", 0) for r in results.values())
+            await scraper.close()
             
+            results["v2ex"] = {
+                "total_found": len(jobs),
+                "saved": len(jobs),
+            }
+            
+            # Log summary
             logger.info("=" * 60)
             logger.info("Daily scrape completed!")
-            logger.info(f"Total jobs found: {total_found}")
-            logger.info(f"New jobs added: {total_new}")
-            logger.info(f"Jobs updated: {total_updated}")
+            logger.info(f"Total jobs found and saved: {len(jobs)}")
             logger.info("=" * 60)
             
             return results
             
         except Exception as e:
-            logger.error(f"Daily scrape failed with error: {e}")
+            logger.error(f"Daily scrape failed with error: {e}", exc_info=True)
             raise
-        finally:
-            db.close()
     
     async def run_now(self) -> Dict[str, Any]:
         """

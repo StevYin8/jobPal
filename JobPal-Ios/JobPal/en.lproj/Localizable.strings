@@ -16,6 +16,7 @@
 "dashboard.empty" = "No job records yet";
 "dashboard.empty.subtitle" = "Start tracking your job search journey";
 "dashboard.add.first" = "Add your first position";
+"dashboard.explore.jobs" = "Explore Jobs";
 "dashboard.no.results" = "No results found";
 "dashboard.no.results.message" = "No positions found containing \"%@\", try other keywords";
 "dashboard.no.results.status" = "No positions with %@ status";
@@ -867,10 +868,13 @@
 "onboarding.step4.desc" = "Resume optimization, interview prep, job advice - AI by your side";
 "onboarding.next" = "Next";
 "onboarding.start" = "Get Started";
+"onboarding.start.login" = "Login to Get Started";
 "onboarding.skip" = "Skip Intro";
 "onboarding.load.sample" = "Load Sample Data";
 "onboarding.load.sample.hint" = "Experience full features first";
 "onboarding.start.fresh" = "Start Recording";
+"onboarding.sample.data.title" = "Try Sample Data";
+"onboarding.sample.data.message" = "You're a new user. Would you like to load sample data to experience the full features?";
 
 /* Sample Data Banner */
 "sample.data.banner.text" = "Viewing sample data";
@@ -1532,6 +1536,7 @@
 
 /* Login */
 "login.welcome.title" = "Sign in for more features";
+"login.welcome.subtitle" = "Sign in to sync data, use AI assistant and more";
 "login.or" = "or";
 "login.phone.button" = "Sign in with Phone";
 "login.loading" = "Signing in...";
@@ -1548,6 +1553,7 @@
 "login.code" = "Verification Code";
 "login.code.placeholder" = "Enter 6-digit code";
 "login.send.code" = "Get Code";
+"login.verify.code" = "Verify";
 "login.auto.register.hint" = "Unregistered phone numbers will be automatically registered after verification";
 "login.password" = "Password";
 "login.password.placeholder" = "Enter password";
@@ -1665,3 +1671,87 @@
 /* AI Login Required */
 "ai.login.required.title" = "Login Required";
 "ai.login.required.message" = "Sign in to access AI assistant features and get intelligent job search advice and resume optimization services";
+
+
+/* Job Explore */
+"tab.explore" = "Explore";
+"explore.search.placeholder" = "Search jobs, companies";
+"explore.filter.title" = "Filters";
+"explore.filter.city" = "City";
+"explore.filter.source" = "Source";
+"explore.filter.salary" = "Salary Range";
+"explore.filter.type" = "Job Type";
+"explore.filter.time" = "Posted Time";
+"explore.filter.remote" = "Remote";
+"explore.filter.apply" = "Apply Filters";
+"explore.filter.reset" = "Reset";
+"explore.loading" = "Loading...";
+"explore.loading.more" = "Loading more...";
+"explore.no.more" = "No more results";
+"explore.results.count" = "%d jobs found";
+"explore.empty.title" = "No Jobs Found";
+"explore.empty.subtitle" = "Try adjusting filters or check back later";
+"explore.detail.title" = "Job Details";
+"explore.detail.info" = "Basic Info";
+"explore.detail.description" = "Job Description";
+"explore.detail.responsibilities" = "Responsibilities";
+"explore.detail.requirements" = "Requirements";
+"explore.detail.skills" = "Skills";
+"explore.detail.benefits" = "Benefits";
+"explore.detail.company" = "Company Info";
+"explore.detail.apply" = "Apply Now";
+"explore.detail.apply.title" = "Apply for Job";
+"explore.detail.apply.message" = "You will be redirected to the original job posting";
+"explore.detail.apply.confirm" = "Go to Apply";
+"explore.detail.add.wishlist.title" = "Add to Wishlist";
+"explore.detail.add.wishlist.message" = "Add this job to your wishlist on the home page for tracking your job search progress";
+"explore.detail.add.wishlist.confirm" = "Confirm";
+"explore.detail.add.wishlist.success.title" = "Added Successfully";
+"explore.detail.add.wishlist.success.message" = "Job has been added to your wishlist. View and manage it on the home page";
+"explore.saved.title" = "My Saved Jobs";
+"explore.saved.empty.title" = "No Saved Jobs";
+"explore.saved.empty.subtitle" = "Tap the heart button on job details to save jobs you're interested in";
+"explore.saved.go.explore" = "Explore Jobs";
+"explore.saved.unsave.title" = "Remove from Saved";
+"explore.saved.unsave.message" = "Are you sure you want to remove this job from your saved list?";
+"explore.saved.unsave.confirm" = "Remove";
+"common.retry" = "Retry";
+
+/* Job Intention in Explore */
+"explore.add.intention.title" = "Add Job Intention";
+"explore.add.intention.subtitle" = "Get more accurate job recommendations";
+
+
+/* Smart Matching */
+"explore.smart.match" = "Smart Match";
+"explore.smart.match.on" = "Smart Match On";
+"explore.smart.match.off" = "Smart Match Off";
+"explore.refresh.batch" = "Refresh";
+"explore.match.excellent" = "Excellent Match";
+"explore.match.good" = "Good Match";
+"explore.match.fair" = "Fair Match";
+"explore.match.low" = "Low Match";
+"explore.match.city.matched" = "City Matched";
+"explore.match.city.not.matched" = "City Not Matched";
+"explore.match.salary.in.range" = "Salary In Range";
+"explore.match.salary.higher" = "Salary Higher";
+"explore.match.salary.lower" = "Salary Lower";
+
+
+/* Work Experience */
+"job.intention.experience" = "Experience";
+"job.exp.student" = "Student";
+"job.exp.fresh" = "Fresh Grad";
+"job.exp.junior" = "1-3 Years";
+"job.exp.mid" = "3-5 Years";
+"job.exp.senior" = "5-10 Years";
+"job.exp.expert" = "10+ Years";
+
+/* Education Level */
+"job.intention.education" = "Education";
+"job.edu.highschool" = "High School";
+"job.edu.associate" = "Associate";
+"job.edu.bachelor" = "Bachelor";
+"job.edu.master" = "Master";
+"job.edu.phd" = "PhD";
+"job.edu.unlimited" = "Unlimited";

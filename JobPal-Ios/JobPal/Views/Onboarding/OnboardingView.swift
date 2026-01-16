@@ -7,6 +7,112 @@
 
 import SwiftUI
 
+// MARK: - 新的引导流程视图（用于 App 启动时的强制引导）
+struct OnboardingFlowView: View {
+    @EnvironmentObject var dataManager: DataManager
+    let onComplete: () -> Void
+    
+    @State private var currentStep = 0
+    
+    private let steps = [
+        OnboardingStep(
+            icon: "briefcase.fill",
+            title: "onboarding.step1.title",
+            description: "onboarding.step1.desc",
+            color: Color(hex: "007AFF")
+        ),
+        OnboardingStep(
+            icon: "calendar",
+            title: "onboarding.step2.title",
+            description: "onboarding.step2.desc",
+            color: Color(hex: "34C759")
+        ),
+        OnboardingStep(
+            icon: "chart.bar.fill",
+            title: "onboarding.step3.title",
+            description: "onboarding.step3.desc",
+            color: Color(hex: "FF9500")
+        ),
+        OnboardingStep(
+            icon: "sparkles",
+            title: "onboarding.step4.title",
+            description: "onboarding.step4.desc",
+            color: Color(hex: "AF52DE")
+        )
+    ]
+    
+    var body: some View {
+        ZStack {
+            Color.background.ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // 顶部进度指示器
+                HStack(spacing: 8) {
+                    ForEach(0..<steps.count, id: \.self) { index in
+                        Capsule()
+                            .fill(index <= currentStep ? Color(hex: "007AFF") : Color.gray.opacity(0.3))
+                            .frame(height: 4)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 20)
+                
+                Spacer()
+                
+                // 功能介绍步骤
+                OnboardingStepView(step: steps[currentStep])
+                    .transition(.asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .move(edge: .leading).combined(with: .opacity)
+                    ))
+                    .id(currentStep)
+                
+                Spacer()
+                
+                // 底部按钮
+                Button(action: {
+                    if currentStep < steps.count - 1 {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            currentStep += 1
+                        }
+                    } else {
+                        // 最后一步，完成引导
+                        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+                        onComplete()
+                    }
+                }) {
+                    HStack {
+                        Text(currentStep == steps.count - 1 ? "onboarding.start.login".localized : "onboarding.next".localized)
+                            .font(.system(size: 17, weight: .semibold))
+                        
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 54)
+                    .background(Color(hex: "007AFF"))
+                    .cornerRadius(14)
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                
+                // 跳过按钮
+                Button(action: {
+                    UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+                    onComplete()
+                }) {
+                    Text("onboarding.skip".localized)
+                        .font(.system(size: 15))
+                        .foregroundColor(Color.secondaryText)
+                }
+                .padding(.bottom, 30)
+            }
+        }
+    }
+}
+
+// MARK: - 原有的 OnboardingView（保留用于其他场景）
 struct OnboardingView: View {
     @EnvironmentObject var dataManager: DataManager
     @Binding var isPresented: Bool

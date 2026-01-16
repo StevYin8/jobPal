@@ -18,6 +18,8 @@ struct JobIntentionEditView: View {
     @State private var desiredPosition: String = ""
     @State private var salaryRange: SalaryRange = SalaryRange()
     @State private var industries: [String] = []
+    @State private var experience: WorkExperience = .junior  // 工作经验
+    @State private var education: EducationLevel = .bachelor  // 学历要求
     
     // 弹窗状态
     @State private var showCitySheet = false
@@ -26,6 +28,9 @@ struct JobIntentionEditView: View {
     @State private var pendingIndustries: [String] = []
     @State private var customCityInput = ""
     @State private var customIndustryInput = ""
+    
+    // 加载状态
+    @State private var isLoading = false
     
     // 动画状态
     @State private var cardScale: CGFloat = 0.95
@@ -85,6 +90,12 @@ struct JobIntentionEditView: View {
         }
         .onAppear {
             loadData()
+            // 如果已登录，从服务器加载最新数据
+            if AuthService.shared.isLoggedIn {
+                Task {
+                    await loadFromServer()
+                }
+            }
             withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                 cardScale = 1.0
                 cardOpacity = 1.0
@@ -164,6 +175,22 @@ struct JobIntentionEditView: View {
                 // 标签区域
                 if hasAnyTags {
                     VStack(alignment: .leading, spacing: 12) {
+                        // 工作经验标签（重要，放在最前面）
+                        tagRow(
+                            icon: "clock.badge.checkmark.fill",
+                            iconColor: Color(hex: "FF2D55"),
+                            tags: [experience.displayName],
+                            tagColor: Color(hex: "FF2D55")
+                        )
+                        
+                        // 学历标签（紧跟工作经验）
+                        tagRow(
+                            icon: "graduationcap.fill",
+                            iconColor: Color(hex: "007AFF"),
+                            tags: [education.displayName],
+                            tagColor: Color(hex: "007AFF")
+                        )
+                        
                         // 城市标签
                         if !workCities.isEmpty {
                             tagRow(
@@ -238,7 +265,8 @@ struct JobIntentionEditView: View {
     }
     
     private var hasAnyTags: Bool {
-        !workCities.isEmpty || !industries.isEmpty
+        // 工作经验总是有值，所以始终显示标签区域
+        true
     }
     
     // MARK: - Form Section
@@ -252,6 +280,16 @@ struct JobIntentionEditView: View {
                     .padding(16)
                     .background(Color.tertiaryBackground)
                     .cornerRadius(12)
+            }
+            
+            // 工作经验（重要，放在前面）
+            FormCard(title: "job.intention.experience".localized, icon: "clock.badge.checkmark", iconColor: Color(hex: "FF2D55")) {
+                experienceContent
+            }
+            
+            // 学历要求（紧跟工作经验）
+            FormCard(title: "job.intention.education".localized, icon: "graduationcap", iconColor: Color(hex: "007AFF")) {
+                educationContent
             }
             
             // 工作城市
@@ -282,6 +320,50 @@ struct JobIntentionEditView: View {
             // 求职类型
             FormCard(title: "job.intention.type".localized, icon: "person.badge.clock", iconColor: Color(hex: "AF52DE")) {
                 jobTypeContent
+            }
+        }
+    }
+    
+    // MARK: - Experience Content
+    
+    private var experienceContent: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible()),
+            GridItem(.flexible()),
+            GridItem(.flexible())
+        ], spacing: 10) {
+            ForEach(WorkExperience.allCases, id: \.self) { exp in
+                ExperienceChip(
+                    experience: exp,
+                    isSelected: experience == exp,
+                    onTap: {
+                        withAnimation(.spring(response: 0.3)) {
+                            experience = exp
+                        }
+                    }
+                )
+            }
+        }
+    }
+    
+    // MARK: - Education Content
+    
+    private var educationContent: some View {
+        LazyVGrid(columns: [
+            GridItem(.flexible()),
+            GridItem(.flexible()),
+            GridItem(.flexible())
+        ], spacing: 10) {
+            ForEach(EducationLevel.allCases, id: \.self) { edu in
+                EducationChip(
+                    education: edu,
+                    isSelected: education == edu,
+                    onTap: {
+                        withAnimation(.spring(response: 0.3)) {
+                            education = edu
+                        }
+                    }
+                )
             }
         }
     }
@@ -418,9 +500,31 @@ struct JobIntentionEditView: View {
             desiredPosition = intention.position
             salaryRange = intention.salaryRange
             industries = intention.industries
+            experience = intention.experience
+            education = intention.education
         }
         pendingWorkCities = workCities
         pendingIndustries = industries
+    }
+    
+    private func loadFromServer() async {
+        isLoading = true
+        await profileManager.loadJobIntentionFromServer()
+        await MainActor.run {
+            // 重新加载数据到表单
+            if let intention = profileManager.jobIntention {
+                jobType = intention.jobType
+                workCities = intention.workCities
+                desiredPosition = intention.position
+                salaryRange = intention.salaryRange
+                industries = intention.industries
+                experience = intention.experience
+                education = intention.education
+                pendingWorkCities = workCities
+                pendingIndustries = industries
+            }
+            isLoading = false
+        }
     }
     
     private func saveData() {
@@ -431,6 +535,8 @@ struct JobIntentionEditView: View {
             position: desiredPosition,
             salaryRange: salaryRange,
             industries: industries,
+            experience: experience,
+            education: education,
             createdAt: profileManager.jobIntention?.createdAt ?? Date(),
             updatedAt: Date()
         )
@@ -615,7 +721,79 @@ struct JobTypeChip: View {
     }
 }
 
+// MARK: - Experience Chip
 
+struct ExperienceChip: View {
+    let experience: WorkExperience
+    let isSelected: Bool
+    let onTap: () -> Void
+    
+    var body: some View {
+        Button(action: onTap) {
+            Text(experience.displayName)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                .foregroundColor(isSelected ? .white : Color.primaryText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    Group {
+                        if isSelected {
+                            LinearGradient(
+                                colors: [Color(hex: "FF2D55"), Color(hex: "FF375F")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        } else {
+                            Color.tertiaryBackground
+                        }
+                    }
+                )
+                .cornerRadius(10)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(isSelected ? Color.clear : Color.divider, lineWidth: 1)
+                )
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Education Chip
+
+struct EducationChip: View {
+    let education: EducationLevel
+    let isSelected: Bool
+    let onTap: () -> Void
+    
+    var body: some View {
+        Button(action: onTap) {
+            Text(education.displayName)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                .foregroundColor(isSelected ? .white : Color.primaryText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    Group {
+                        if isSelected {
+                            LinearGradient(
+                                colors: [Color(hex: "007AFF"), Color(hex: "0A84FF")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        } else {
+                            Color.tertiaryBackground
+                        }
+                    }
+                )
+                .cornerRadius(10)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(isSelected ? Color.clear : Color.divider, lineWidth: 1)
+                )
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
 
 
 // MARK: - City Selection Sheet

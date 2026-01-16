@@ -6,6 +6,9 @@ V2EX 酷工作节点特点:
 - 帖子格式不统一，需要智能解析
 - 主要是程序员职位，质量较高
 - URL: https://www.v2ex.com/go/jobs
+
+注意: V2EX 使用 Cloudflare，邮箱会被 Cloudflare Email Protection 加密
+需要解码 data-cfemail 属性来还原真实邮箱
 """
 import re
 import asyncio
@@ -20,6 +23,85 @@ from loguru import logger
 from app.services.scraper.base import BaseScraper, JobItem
 from app.services.scraper.factory import register_scraper
 from app.services.prompts import JOB_TITLE_PARSE_PROMPT
+
+
+def decode_cloudflare_email(encoded: str) -> Optional[str]:
+    """
+    解码 Cloudflare Email Protection 加密的邮箱。
+    
+    Cloudflare 使用 XOR 加密邮箱，加密后的值存储在 data-cfemail 属性中。
+    解码方法：第一个字节是 XOR key，后续字节与 key 异或得到原始字符。
+    
+    Args:
+        encoded: data-cfemail 属性值，如 "4420366a373021283e2136042921202d27212a30262520212a6a272b29"
+    
+    Returns:
+        解码后的邮箱地址，如 "example@gmail.com"
+    """
+    try:
+        if not encoded or len(encoded) < 4:
+            return None
+        # 第一个字节是 XOR key
+        key = int(encoded[:2], 16)
+        # 后续字节与 key 异或
+        email = ''.join(
+            chr(int(encoded[i:i+2], 16) ^ key) 
+            for i in range(2, len(encoded), 2)
+        )
+        # 验证结果看起来像邮箱
+        if '@' in email and '.' in email:
+            return email
+        return None
+    except (ValueError, IndexError) as e:
+        logger.debug(f"Failed to decode Cloudflare email: {encoded}, error: {e}")
+        return None
+
+
+def decode_cloudflare_emails_in_soup(soup: BeautifulSoup) -> None:
+    """
+    在 BeautifulSoup 对象中解码所有 Cloudflare 保护的邮箱。
+    
+    Cloudflare 会将邮箱替换为以下两种形式：
+    1. <a class="__cf_email__" data-cfemail="xxx">[email protected]</a>
+    2. <a href="/cdn-cgi/l/email-protection#xxx"><span class="__cf_email__" data-cfemail="xxx">[email protected]</span></a>
+    
+    此函数会找到所有这样的元素，解码邮箱，并替换元素内容。
+    
+    Args:
+        soup: BeautifulSoup 对象，会被原地修改
+    """
+    # 方法1: 查找所有带 data-cfemail 属性的元素（包括 a 和 span）
+    cf_elements = soup.select('[data-cfemail]')
+    
+    for elem in cf_elements:
+        encoded = elem.get('data-cfemail', '')
+        decoded = decode_cloudflare_email(encoded)
+        if decoded:
+            logger.debug(f"Decoded Cloudflare email: [email protected] -> {decoded}")
+            # 替换元素内容为解码后的邮箱
+            elem.string = decoded
+            # 移除 Cloudflare 相关属性
+            if 'data-cfemail' in elem.attrs:
+                del elem['data-cfemail']
+            if 'class' in elem.attrs:
+                elem['class'] = [c for c in elem.get('class', []) if c != '__cf_email__']
+    
+    # 方法2: 处理包含 /cdn-cgi/l/email-protection 的链接
+    # 这些链接的 href 中包含加密的邮箱
+    cf_links = soup.select('a[href*="/cdn-cgi/l/email-protection"]')
+    
+    for link in cf_links:
+        href = link.get('href', '')
+        # 从 href 中提取加密的邮箱
+        # 格式: /cdn-cgi/l/email-protection#xxx
+        if '#' in href:
+            encoded = href.split('#')[-1]
+            decoded = decode_cloudflare_email(encoded)
+            if decoded:
+                logger.debug(f"Decoded Cloudflare email from href: {encoded[:20]}... -> {decoded}")
+                # 替换链接内容
+                link.string = decoded
+                link['href'] = f'mailto:{decoded}'
 
 
 @register_scraper("v2ex")
@@ -46,7 +128,8 @@ class V2EXScraper(BaseScraper):
         self, 
         keyword: Optional[str] = None,
         city: Optional[str] = None,
-        page: int = 1
+        page: int = 1,
+        max_retries: int = 3
     ) -> List[JobItem]:
         """
         Fetch job list from V2EX /go/jobs node.
@@ -57,46 +140,81 @@ class V2EXScraper(BaseScraper):
         url = f"{self.JOBS_URL}?p={page}"
         jobs = []
         
-        try:
-            async with httpx.AsyncClient(
-                headers=self.headers,
-                proxies=self.proxy_url,
-                timeout=30.0,
-                follow_redirects=True
-            ) as client:
-                logger.info(f"Fetching V2EX jobs page {page}: {url}")
-                response = await client.get(url)
-                response.raise_for_status()
-                
-                soup = BeautifulSoup(response.text, "lxml")
-                
-                # Find all job topic items
-                # V2EX structure: <div class="cell from_xxx t_xxx"> contains <span class="item_title">
-                items = soup.select("div.cell[class*='t_']")
-                
-                for item in items:
-                    try:
-                        job = self._parse_list_item(item)
-                        if job:
-                            # Apply filters if specified
-                            if keyword and keyword.lower() not in job.title.lower():
-                                continue
-                            if city and job.city and city not in job.city:
-                                continue
-                            jobs.append(job)
-                    except Exception as e:
-                        logger.warning(f"Failed to parse V2EX item: {e}")
-                        continue
-                
-                logger.info(f"Found {len(jobs)} jobs on V2EX page {page}")
-                
-                # Rate limiting
-                await asyncio.sleep(1 / self.RATE_LIMIT)
-                
-        except httpx.HTTPError as e:
-            logger.error(f"HTTP error fetching V2EX: {e}")
-        except Exception as e:
-            logger.error(f"Error fetching V2EX: {e}")
+        for attempt in range(max_retries):
+            try:
+                async with httpx.AsyncClient(
+                    headers=self.headers,
+                    proxies=self.proxy_url,
+                    timeout=30.0,
+                    follow_redirects=True
+                ) as client:
+                    logger.info(f"Fetching V2EX jobs page {page}: {url} (attempt {attempt + 1}/{max_retries})")
+                    response = await client.get(url)
+                    response.raise_for_status()
+                    
+                    # Log response status for debugging
+                    logger.debug(f"V2EX response status: {response.status_code}, content length: {len(response.text)}")
+                    
+                    soup = BeautifulSoup(response.text, "lxml")
+                    
+                    # Find all job topic items
+                    # V2EX structure: <div class="cell from_xxx t_xxx"> contains <span class="item_title">
+                    items = soup.select("div.cell[class*='t_']")
+                    
+                    # Log selector results for debugging
+                    if not items:
+                        # Try alternative selectors
+                        alt_items = soup.select("div.cell.item")
+                        all_cells = soup.select("div.cell")
+                        logger.warning(f"Primary selector 'div.cell[class*=\"t_\"]' found 0 items. "
+                                       f"Alternatives: 'div.cell.item'={len(alt_items)}, 'div.cell'={len(all_cells)}")
+                        # Check if page has expected structure
+                        page_title = soup.select_one("title")
+                        logger.warning(f"Page title: {page_title.get_text() if page_title else 'N/A'}")
+                    else:
+                        logger.debug(f"Found {len(items)} items with selector 'div.cell[class*=\"t_\"]'")
+                    
+                    for item in items:
+                        try:
+                            job = self._parse_list_item(item)
+                            if job:
+                                # Apply filters if specified
+                                if keyword and keyword.lower() not in job.title.lower():
+                                    continue
+                                if city and job.city and city not in job.city:
+                                    continue
+                                jobs.append(job)
+                        except Exception as e:
+                            logger.warning(f"Failed to parse V2EX item: {e}")
+                            continue
+                    
+                    logger.info(f"Found {len(jobs)} jobs on V2EX page {page}")
+                    
+                    # Rate limiting
+                    await asyncio.sleep(1 / self.RATE_LIMIT)
+                    
+                    # Success, break retry loop
+                    break
+                    
+            except httpx.HTTPError as e:
+                error_detail = f"{type(e).__name__}: {e}"
+                if hasattr(e, 'response') and e.response is not None:
+                    error_detail += f" (status={e.response.status_code})"
+                logger.error(f"HTTP error fetching V2EX page {page} (attempt {attempt + 1}/{max_retries}): {error_detail}")
+                if attempt < max_retries - 1:
+                    wait_time = (attempt + 1) * 5  # 5s, 10s, 15s
+                    logger.info(f"Retrying in {wait_time} seconds...")
+                    await asyncio.sleep(wait_time)
+                else:
+                    logger.error(f"Failed to fetch V2EX page {page} after {max_retries} attempts")
+            except Exception as e:
+                logger.error(f"Error fetching V2EX page {page} (attempt {attempt + 1}/{max_retries}): {e}", exc_info=True)
+                if attempt < max_retries - 1:
+                    wait_time = (attempt + 1) * 5
+                    logger.info(f"Retrying in {wait_time} seconds...")
+                    await asyncio.sleep(wait_time)
+                else:
+                    logger.error(f"Failed to fetch V2EX page {page} after {max_retries} attempts")
         
         # Deduplicate by content fingerprint (title + company + city)
         jobs = self._deduplicate_jobs(jobs)
@@ -986,6 +1104,8 @@ class V2EXScraper(BaseScraper):
                                 continue
                             
                             # 检查发布时间
+                            # 注意：V2EX 列表按"最后回复时间"排序，不是"发布时间"
+                            # 所以老帖子可能因为新回复而出现在前面，我们应该跳过而不是停止
                             if detail.pub_date:
                                 # Ensure both datetimes are naive for comparison
                                 pub_date_naive = detail.pub_date
@@ -994,9 +1114,12 @@ class V2EXScraper(BaseScraper):
                                     pub_date_naive = pub_date_naive.replace(tzinfo=None)
                                 
                                 if pub_date_naive < cutoff_date:
-                                    logger.info(f"Reached posts older than {days_limit} days")
-                                    reached_cutoff = True
-                                    break
+                                    # 跳过老帖子，但不停止爬取
+                                    if "old_posts_skipped" not in stats:
+                                        stats["old_posts_skipped"] = 0
+                                    stats["old_posts_skipped"] += 1
+                                    logger.debug(f"Skipping old post (>{days_limit} days): {raw_title[:30]}...")
+                                    continue
                             
                             # === 阶段4: LLM 补全缺失信息 ===
                             needs_llm = self._needs_llm_parsing(detail)
@@ -1048,6 +1171,10 @@ class V2EXScraper(BaseScraper):
                     
                     logger.info(f"  Page {page} completed: {page_job_count} jobs fetched")
                     
+                    # 只有当页面完全没有任何帖子时才认为到达末尾
+                    # 注意：不能因为"已在数据库"就停止，因为后面可能还有新职位
+                    # 只有当页面返回 0 个 items 时才停止
+                    
                     if reached_cutoff:
                         break
                     
@@ -1074,12 +1201,14 @@ class V2EXScraper(BaseScraper):
             logger.info(f"Remaining batch saved: {saved_count} jobs")
         
         # 统计输出
+        old_skipped = stats.get('old_posts_skipped', 0)
         logger.info(f"""
 Scrape completed:
   - Total items scanned: {stats['total_items']}
   - Non-job posts skipped: {stats['non_job_skipped']}
   - Title duplicates skipped: {stats['title_dup_skipped']}
   - DB duplicates skipped: {stats['db_dup_skipped']}
+  - Old posts skipped (>{days_limit} days): {old_skipped}
   - Detail fetch failed: {stats['detail_failed']}
   - LLM calls: {stats['llm_called']} (cache hits: {stats['llm_cache_hit']})
   - Final unique jobs: {len(all_jobs)}
@@ -1272,7 +1401,7 @@ Scrape completed:
                         columns = [
                             'title', 'company', 'url', 'source', 'url_hash',
                             'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
-                            'description', 'requirements', 'benefits',
+                            'description', 'benefits',
                             'company_size', 'company_industry', 'company_stage',
                             'experience_required', 'education_required', 'job_type', 'is_remote',
                             'tags', 'skills', 'source_id',
@@ -1481,6 +1610,8 @@ Scrape completed:
                 content_tag = soup.select_one("div.topic_content")
                 description = ""
                 if content_tag:
+                    # 先解码 Cloudflare 保护的邮箱
+                    decode_cloudflare_emails_in_soup(content_tag)
                     # Convert to text, preserving line breaks
                     description = content_tag.get_text(separator="\n", strip=True)
                 

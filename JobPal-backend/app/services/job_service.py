@@ -352,7 +352,7 @@ class ScrapeLogService:
         log.failed = failed
         log.status = status
         log.error_message = error_message
-        log.finished_at = datetime.utcnow()
+        log.finished_at = datetime.now()  # Use local time to match started_at (server_default=func.now())
         
         if log.started_at:
             duration = (log.finished_at - log.started_at).total_seconds()
