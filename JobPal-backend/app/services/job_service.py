@@ -130,8 +130,12 @@ class JobService:
         
         # City filter - 支持数组字段筛选
         if params.city:
-            # city 字段现在是 JSON 数组，使用 contains 查询
-            query = query.filter(Job.city.contains([params.city]))
+            # city 字段是 JSON 数组，检查是否包含指定城市
+            # 使用 cast 和 like 来兼容不同数据库
+            from sqlalchemy import cast, String
+            query = query.filter(
+                cast(Job.city, String).like(f'%"{params.city}"%')
+            )
         
         # Source filter
         if params.source:
