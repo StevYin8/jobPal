@@ -147,9 +147,9 @@ class JobScrapeScheduler:
         Run the daily scrape job.
         
         This is called by APScheduler at the scheduled time.
-        Directly uses V2EXScraper.scrape_jobs_batch() for complete scraping with:
+        Uses V2EXScraper.fetch_all_jobs_with_details() for complete scraping with:
         - Detail page fetching (full JD)
-        - LLM parsing
+        - LLM parsing for missing info
         - Direct database insertion
         - Retry mechanism
         """
@@ -169,12 +169,12 @@ class JobScrapeScheduler:
             
             logger.info(f"Running V2EX scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
             
-            # Use scrape_jobs_batch which has complete functionality:
+            # Use fetch_all_jobs_with_details which has complete functionality:
             # - Fetches detail pages with full JD
-            # - Uses LLM for parsing
+            # - Uses LLM for parsing missing info
             # - Saves directly to database
             # - Has retry mechanism
-            jobs = await scraper.scrape_jobs_batch(
+            jobs = await scraper.fetch_all_jobs_with_details(
                 max_pages=self.max_pages,
                 days_limit=self.max_days,
                 save_to_db=True,

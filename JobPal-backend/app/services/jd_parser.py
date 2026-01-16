@@ -5,12 +5,16 @@ JD Parser Service - 职位描述解析服务
 1. 公司简介
 2. 任职要求
 3. 岗位职责
+
+同时提取联系方式（邮箱、电话、微信）和学历要求
 """
 import re
 import base64
 from typing import Dict, Optional, Tuple, Set
 from loguru import logger
 from app.services.ai_service import AIService, AIServiceError
+from app.services.contact_extractor import get_contact_extractor
+from app.services.education_parser import get_education_parser
 
 
 class JDParser:
@@ -22,6 +26,8 @@ class JDParser:
     
     def __init__(self):
         self.ai_service = AIService()
+        self.contact_extractor = get_contact_extractor()
+        self.education_parser = get_education_parser()
     
     def _is_valid_base64(self, s: str) -> bool:
         """检查字符串是否是有效的 Base64 编码"""
@@ -49,6 +55,8 @@ class JDParser:
         常见的 Base64 编码联系信息：
         - 邮箱: c2NvdXJnZW4rcGlmQGdtYWlsLmNvbQo= -> scourgen+pif@gmail.com
         - 微信: MTU2MDA3ODU4MzU= -> 15600785835
+        
+        增强版：支持更多编码格式和 hash 值
         """
         if not text:
             return text
@@ -67,13 +75,37 @@ class JDParser:
                     decoded = base64.b64decode(encoded).decode('utf-8').strip()
                     # 如果解码结果看起来像联系信息，替换它
                     if '@' in decoded or decoded.isdigit() or re.match(r'^[\w\-_.]+$', decoded):
-                        logger.debug(f"解码 Base64: {encoded} -> {decoded}")
+                        logger.debug(f"解码 Base64: {encoded[:20]}... -> {decoded}")
                         return decoded
                 except:
                     pass
             return encoded
         
-        return self.BASE64_PATTERN.sub(replace_base64, text)
+        # 先解码 Base64
+        text = self.BASE64_PATTERN.sub(replace_base64, text)
+        
+        # 再解码 Cloudflare Email Protection
+        # 查找 data-cfemail 属性
+        cf_pattern = re.compile(r'data-cfemail="([a-f0-9]+)"')
+        for match in cf_pattern.finditer(text):
+            encoded = match.group(1)
+            try:
+                key = int(encoded[:2], 16)
+                email = ''.join(
+                    chr(int(encoded[i:i+2], 16) ^ key) 
+                    for i in range(2, len(encoded), 2)
+                )
+                if '@' in email and '.' in email:
+                    logger.debug(f"解码 Cloudflare email: {encoded[:20]}... -> {email}")
+                    # 替换整个 data-cfemail 标签
+                    text = text.replace(match.group(0), email)
+            except:
+                pass
+        
+        # 移除 [email protected] 占位符
+        text = re.sub(r'\[email\s*protected\]', '', text, flags=re.IGNORECASE)
+        
+        return text
     
     def _get_significant_lines(self, text: str) -> Set[str]:
         """提取文本中有意义的行（去除空行和太短的行）"""
@@ -196,7 +228,7 @@ class JDParser:
                     job_requirements, job_responsibilities
                 )
             
-            # 后处理：解码 Base64 编码的联系信息
+            # 后处理：解码 Base64 编码的联系信息和 Cloudflare Email Protection
             if company_intro:
                 company_intro = self._decode_base64_contacts(company_intro)
             if job_requirements:
@@ -204,19 +236,34 @@ class JDParser:
             if job_responsibilities:
                 job_responsibilities = self._decode_base64_contacts(job_responsibilities)
             
+            # 提取联系方式（从完整的 JD 文本中提取）
+            decoded_jd = self._decode_base64_contacts(jd_text)
+            contacts = self.contact_extractor.extract_all_contacts(decoded_jd)
+            
+            # 提取学历要求
+            education_required = self.education_parser.parse_education_from_jd(
+                description=decoded_jd,
+                requirements=None,
+                job_requirements=job_requirements
+            )
+            
             # 记录 token 使用情况
             logger.info(
                 f"JD 解析完成 | title={title} | "
                 f"tokens={usage.get('total_tokens')} | "
-                f"success={result.get('parse_success', False)}"
+                f"success={result.get('parse_success', False)} | "
+                f"contacts={bool(any(contacts.values()))} | "
+                f"education={education_required}"
             )
             
-            # 返回结果
+            # 返回结果（包含联系方式和学历）
             return {
                 "company_intro": company_intro,
                 "job_requirements": job_requirements,
                 "job_responsibilities": job_responsibilities,
-                "parse_success": result.get("parse_success", False)
+                "parse_success": result.get("parse_success", False),
+                "education_required": education_required,
+                **contacts,  # 添加联系方式字段
             }
             
         except AIServiceError as e:
@@ -225,7 +272,11 @@ class JDParser:
                 "company_intro": None,
                 "job_requirements": None,
                 "job_responsibilities": None,
-                "parse_success": False
+                "parse_success": False,
+                "contact_email": None,
+                "contact_phone": None,
+                "contact_wechat": None,
+                "education_required": None,
             }
         except Exception as e:
             logger.error(f"JD 解析异常 | title={title} | error={str(e)}")
@@ -233,7 +284,11 @@ class JDParser:
                 "company_intro": None,
                 "job_requirements": None,
                 "job_responsibilities": None,
-                "parse_success": False
+                "parse_success": False,
+                "contact_email": None,
+                "contact_phone": None,
+                "contact_wechat": None,
+                "education_required": None,
             }
     
     def parse_jd_batch(
@@ -265,10 +320,14 @@ class JDParser:
             # 解析 JD
             result = self.parse_jd(jd_text, title)
             
-            # 更新职位数据
+            # 更新职位数据（包含联系方式和学历）
             job["company_intro"] = result["company_intro"]
             job["job_requirements"] = result["job_requirements"]
             job["job_responsibilities"] = result["job_responsibilities"]
+            job["contact_email"] = result.get("contact_email")
+            job["contact_phone"] = result.get("contact_phone")
+            job["contact_wechat"] = result.get("contact_wechat")
+            job["education_required"] = result.get("education_required")
             
             if result["parse_success"]:
                 success_count += 1

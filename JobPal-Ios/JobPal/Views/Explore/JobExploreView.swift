@@ -194,6 +194,9 @@ struct JobExploreView: View {
                             // 工作经验（最重要，放在最前面）
                             intentionTag(intention.experience.displayName, color: Color(hex: "FF2D55"))
                             
+                            // 学历（紧跟工作经验）
+                            intentionTag(intention.education.displayName, color: Color(hex: "007AFF"))
+                            
                             // 城市
                             if !intention.workCities.isEmpty {
                                 intentionTag(intention.workCities.joined(separator: "·"), color: Color(hex: "5856D6"))
@@ -220,12 +223,12 @@ struct JobExploreView: View {
                 viewModel.toggleSmartMatch()
             }) {
                 HStack(spacing: 4) {
-                    Text("explore.smart.match".localized)
-                        .font(.system(size: 11, weight: .medium))
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 11))
                         .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
                     
-                    Image(systemName: viewModel.isSmartMatchEnabled ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 14))
+                    Text("explore.smart.match".localized)
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
                 }
                 .padding(.horizontal, 10)

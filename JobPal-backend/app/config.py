@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     ai_monthly_tokens_limit_free: int = 50000
     
     # AI Model
-    ai_model_name: str = "qwen-flash"
+    ai_model_name: str = "qwen-flash"  # 通用模型（聊天、简历优化等）
+    ai_jd_parse_model: str = "deepseek-v3.2"  # JD 解析专用模型
     
     # Application
     log_level: str = "info"

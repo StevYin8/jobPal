@@ -57,6 +57,27 @@ enum WorkExperience: String, Codable, CaseIterable {
     }
 }
 
+// 学历要求
+enum EducationLevel: String, Codable, CaseIterable {
+    case highSchool = "high_school"    // 高中
+    case associate = "associate"       // 大专
+    case bachelor = "bachelor"         // 本科
+    case master = "master"             // 硕士
+    case phd = "phd"                   // 博士
+    case unlimited = "unlimited"       // 不限
+    
+    var displayName: String {
+        switch self {
+        case .highSchool: return "job.edu.highschool".localized
+        case .associate: return "job.edu.associate".localized
+        case .bachelor: return "job.edu.bachelor".localized
+        case .master: return "job.edu.master".localized
+        case .phd: return "job.edu.phd".localized
+        case .unlimited: return "job.edu.unlimited".localized
+        }
+    }
+}
+
 // 薪资范围
 struct SalaryRange: Codable, Equatable {
     var min: Int
@@ -96,7 +117,8 @@ struct JobIntention: Identifiable, Codable, Equatable {
     var position: String
     var salaryRange: SalaryRange
     var industries: [String]
-    var experience: WorkExperience  // 新增：工作经验
+    var experience: WorkExperience  // 工作经验
+    var education: EducationLevel   // 学历要求
     var createdAt: Date
     var updatedAt: Date
     
@@ -113,6 +135,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
         salaryRange: SalaryRange = SalaryRange(),
         industries: [String] = [],
         experience: WorkExperience = .junior,  // 默认1-3年
+        education: EducationLevel = .bachelor,  // 默认本科
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -123,6 +146,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
         self.salaryRange = salaryRange
         self.industries = industries
         self.experience = experience
+        self.education = education
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

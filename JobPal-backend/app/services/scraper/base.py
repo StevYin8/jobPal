@@ -27,7 +27,8 @@ class JobItem:
     raw_title: Optional[str] = None
     
     # Location
-    city: Optional[str] = None
+    city: Optional[str] = None  # Will be converted to list when saving to DB
+    cities: List[str] = field(default_factory=list)  # Support multiple cities (max 5)
     district: Optional[str] = None
     
     # Salary
@@ -38,7 +39,6 @@ class JobItem:
     
     # Details
     description: Optional[str] = None
-    requirements: Optional[str] = None
     benefits: Optional[str] = None
     
     # Company info
@@ -63,21 +63,32 @@ class JobItem:
     publisher_title: Optional[str] = None
     pub_date: Optional[datetime] = None
     
+    # Contact info
+    contact_email: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_wechat: Optional[str] = None
+    
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for database insertion."""
+        # Prepare cities list (max 5)
+        cities_list = []
+        if self.cities:
+            cities_list = self.cities[:5]
+        elif self.city:
+            cities_list = [self.city]
+        
         return {
             "title": self.title,
             "company": self.company,
             "url": self.url,
             "source": self.source,
-            "city": self.city,
+            "city": cities_list if cities_list else None,  # Store as JSON array
             "district": self.district,
             "salary_min": self.salary_min,
             "salary_max": self.salary_max,
             "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
             "description": self.description,
-            "requirements": self.requirements,
             "benefits": self.benefits,
             "company_size": self.company_size,
             "company_industry": self.company_industry,
@@ -92,6 +103,9 @@ class JobItem:
             "publisher_name": self.publisher_name,
             "publisher_title": self.publisher_title,
             "pub_date": self.pub_date,
+            "contact_email": self.contact_email,
+            "contact_phone": self.contact_phone,
+            "contact_wechat": self.contact_wechat,
         }
 
 
