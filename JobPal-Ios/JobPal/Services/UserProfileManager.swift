@@ -108,10 +108,13 @@ class UserProfileManager: ObservableObject {
     }
     
     /// 设置求职意向（本地保存 + 服务器同步）
-    func setJobIntention(_ intention: JobIntention) {
+    /// - Parameters:
+    ///   - intention: 求职意向
+    ///   - syncToServer: 是否同步到服务器，默认为 true
+    func setJobIntention(_ intention: JobIntention, syncToServer: Bool = true) {
         self.jobIntention = intention
-        // 如果已登录，同步到服务器
-        if AuthService.shared.isLoggedIn {
+        // 如果已登录且需要同步，同步到服务器
+        if syncToServer && AuthService.shared.isLoggedIn {
             Task {
                 await syncJobIntentionToServer()
             }
@@ -119,10 +122,11 @@ class UserProfileManager: ObservableObject {
     }
     
     /// 清除求职意向
-    func clearJobIntention() {
+    /// - Parameter syncToServer: 是否同步到服务器，默认为 true
+    func clearJobIntention(syncToServer: Bool = true) {
         self.jobIntention = nil
-        // 如果已登录，同步到服务器
-        if AuthService.shared.isLoggedIn {
+        // 如果已登录且需要同步，同步到服务器
+        if syncToServer && AuthService.shared.isLoggedIn {
             Task {
                 await syncJobIntentionToServer()
             }
@@ -255,9 +259,11 @@ class UserProfileManager: ObservableObject {
                 updatedAt: Date()
             )
             
-            // 只有服务器有内容时才更新
+            // 服务器数据优先：有内容则更新，无内容则清空
             if intention.hasAnyContent {
                 self.jobIntention = intention
+            } else {
+                self.jobIntention = nil
             }
             
             print("[UserProfileManager] 从服务器加载求职意向成功")

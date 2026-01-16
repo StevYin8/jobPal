@@ -1,0 +1,1216 @@
+[
+  {
+    "id": 1,
+    "title": "iOS 工程师",
+    "company": "前红米总经理王腾的创业团队",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 226,
+      "responsibilities_length": 325
+    },
+    "result": {
+      "company_intro": "工作地点：北京, 上地 (30-50k · 15)\n内推投递邮箱：[email protected]",
+      "job_requirements": "任职要求\n本科以上学历，计算机相关专业，3-5 年 iOS 开发经验。\n扎实的 Swift/Swift UI 基础，熟悉 Combine 、UIkit 异步编程模型。\n拥抱 AI Coding ，具有",
+      "job_responsibilities": "核心职责\n负责睡眠健康 app 的 iOS 的产品迭代研发工作，密切跟进最新移动技术趋势，以及 LLM 前沿技术，并将其应用到产品开发中。\n架构定义：负责 app 基础组件、架构和关键模块技术预研、开"
+    }
+  },
+  {
+    "id": 2,
+    "title": "初中级数据采集工程师（Web+Android）",
+    "company": "PureblueAI",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 630,
+      "responsibilities_length": 474
+    },
+    "result": {
+      "company_intro": "特别说明\n我们为你提供从竞争白热化的移动互联网红海赛道，向 AI-native 应用全新蓝海领域转型的稀缺战略机遇。\n我们秉持结果导向，核心团队均由各领域资深专家领衔，从根源上杜绝 “外行指导内行” ",
+      "job_requirements": "岗位要求\n1-3 年数据采集相关经验，具备 Web 爬虫或 Android 自动化/逆向相关实操案例（应届优秀毕业生或有相关项目经验者可放宽）。\n熟悉 Python 编程语言，能够熟练使用至少 1 种",
+      "job_responsibilities": "职位描述\n参与 Web 端与 Android 端数据采集任务的执行与优化，为后续数据应用及 AI 模型训练提供基础数据支撑。\n基于 Python 生态爬虫框架（如 Scrapy 、Requests 、"
+    }
+  },
+  {
+    "id": 3,
+    "title": "国企后端开发",
+    "company": "天津智能轨道交通研究院北京分公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 286,
+      "responsibilities_length": 59
+    },
+    "result": {
+      "company_intro": "天津智能轨道交通研究院北京分公司\n企业性质：国企\n工作地点：北京海淀区铁路科学研究院内（西直门附近）",
+      "job_requirements": "工作要求：\n1 ，具有 3 年以上后端 B/S （浏览器（服务端）业务开发经验\n2 ，熟悉 Golang 语言，熟悉 Golang 底层机制，有 Golang 开发经验\n3 ，熟悉 MySQL 数据库",
+      "job_responsibilities": "工作职责：\n1 ，开发构建铁路行业采集和监控系统\n2 ，开发构建监控告警系统\n3 ，设计监控告警相关系统业务和技术方案"
+    }
+  },
+  {
+    "id": 4,
+    "title": "中高级数据采集工程师（Web+Android）",
+    "company": "PureblueAI",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 767,
+      "responsibilities_length": 770
+    },
+    "result": {
+      "company_intro": "特别说明\n我们为你提供从竞争白热化的移动互联网红海赛道，向 AI-native 应用全新蓝海领域转型的稀缺战略机遇。\n我们秉持结果导向，核心团队均由各领域资深专家领衔，从根源上杜绝 “外行指导内行” ",
+      "job_requirements": "岗位要求\n3 ～ 5 年数据采集相关经验，其中至少 2 年以上 Android 端数据采集/逆向核心经验，具备高难度 Android APP 逆向（如加固脱壳、复杂加密协议还原）及风控对抗的实战落地案",
+      "job_responsibilities": "职位描述\n主导 Android 端核心数据采集方案的设计与落地，负责主流及高难度 APP 的数据挖掘，包括复杂 UI 交互分析、数据交互逻辑还原、加密协议破解等核心工作，为 AI 大模型训练提供高质量"
+    }
+  },
+  {
+    "id": 5,
+    "title": "Java P6-p7",
+    "company": "古茗",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 210,
+      "responsibilities_length": 134
+    },
+    "result": {
+      "company_intro": "办公地点：萧山科创\n重点：不卷，双休，性价比很高哦\n待遇：30-50k ，14-16 薪，14 还是拿得到的\n简历私信\n[email protected]",
+      "job_requirements": "任职资格\n1. 具备扎实的 Java 基础，深入理解并发、NIO 、JVM ，掌握 Java 最新特性；\n2. 熟练掌握 Spring 、SpringBoot 、SpringCloud 等主流框架，深",
+      "job_responsibilities": "岗位职责\n参与供应链系统的设计开发工作；\n制定并执行技术规划，负责项目进度、质量与系统的稳定性；\n参与项目架构设计，推动技术创新和优化；\n优化现有技术架构，提升系统性能，确保用户体验与业务需求的高效支"
+    }
+  },
+  {
+    "id": 6,
+    "title": "余杭 AI 方向前端，后端，客户端",
+    "company": "遥望科技",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 212,
+      "responsibilities_length": 164
+    },
+    "result": {
+      "company_intro": "公司∶遥望科技\n学历：1 本起，985/211 优先\n公司地址：杭州余杭区遥望科技大楼（阿里 C 区旁），不接受在线工作\n薪资：跟阿里序列对齐\n投递邮箱：[email protected]",
+      "job_requirements": "任职要求\n学历：1 本起步，985/211 优先；\n5 年的前端开发经验，至少 1 年 AI 项目前端开发，年限 10 年以下均可；\n良好的设计和编码习惯，热爱写代码能产出高质量的设计和代码；\n掌握 ",
+      "job_responsibilities": "工作职责\n需要有基于 AI 项目前端建设经验（ workflow 、多 agent 、aicoding 等）；\n负责 AI Agent 平台的前端研发，包括用户界面（ UI ）设计和交互实现；\n利用 "
+    }
+  },
+  {
+    "id": 7,
+    "title": "AI 产品经理",
+    "company": "纳斯达克上市公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 567,
+      "responsibilities_length": 376
+    },
+    "result": {
+      "company_intro": "简历投递邮箱：[email protected]",
+      "job_requirements": "本科及以上学历，计算机、人工智能等相关专业优先，具备 2 年以上 AI 相关产品经理工作经验，拥有海外 AI 项目成功落地案例者优先；\n熟悉 AI 项目整体运作流程，从需求调研、产品设计、技术对接、测",
+      "job_responsibilities": "负责海外 AI 自动化运营项目的全生命周期管理，包括需求调研、产品规划、功能设计、迭代优化等，确保项目按时交付并达成业务目标；\n主导海外市场 AI 咨询业务，深入理解海外客户需求，结合 AI 技术趋势"
+    }
+  },
+  {
+    "id": 8,
+    "title": "AI 可观测高级研发工程师",
+    "company": "阿里云",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 543,
+      "responsibilities_length": 358
+    },
+    "result": {
+      "company_intro": "负责阿里集团、阿里云可观测平台建设，打造日增百 PB 级数据的实时数据分析平台。 通过实时采集、数据建模等技术，实时处理来自千万设备的海量可观测数据，并进行智能分析与洞察。加入该岗位，您将有机会在国内",
+      "job_requirements": "扎实的算法基础和良好的编码习惯，精通 Go 、Python 、Java 、C++、Rust 中任何一门语言；\n熟悉异步 IO 、内存管理、多线程同步等技术，有 Linux 内核研究经验更佳；\n有分布式",
+      "job_responsibilities": "参与阿里云云监控数据链路建设，打造日吞吐 PB 级的高性能实时计算平台。负责海量监控指标与告警的采集、清洗、聚合与存储，保障秒级报警延迟与高可用性；\n深度参与云监控 2.0 战略落地，构建指标、日志、"
+    }
+  },
+  {
+    "id": 9,
+    "title": "全栈开发实习生 (Next.js + Node.js 方向)",
+    "company": "陆家嘴金融公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 448,
+      "responsibilities_length": 228
+    },
+    "result": {
+      "company_intro": "我们正在寻找对新技术充满热情、基础扎实的全栈开发实习生，参与开发创新金融和AI项目。办公地点位于上海陆家嘴核心地带，深度参与真实金融与AI核心业务，接触顶级金融核心圈。你将获得前沿技术实战、架构视野、",
+      "job_requirements": "计算机基础扎实：熟悉数据结构、算法、HTTP 协议，理解 Web 运行机制。\nTypeScript 熟练：能熟练使用泛型、Utility Types 进行类型编程，不局限于 any script。\n熟",
+      "job_responsibilities": "负责从数据库设计（Drizzle Schema）、后端 API 开发（ElysiaJS）、到前端界面交互（Next.js + React Query）的完整功能闭环。\n参与认证（Authn/Authz"
+    }
+  },
+  {
+    "id": 10,
+    "title": "中高级 QA",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 1021,
+      "responsibilities_length": 615
+    },
+    "result": {
+      "company_intro": "地点 Amsterdam\n可以从中国之间请,不能远程\n全英文交流，这个必须\n有意就请发英文简历到 johnawesome17@gmail.com 顺便英语手写介绍一下情况，联系电话和方便联系的时间",
+      "job_requirements": "Technical skills & expertise\nSolid experience with API, Mobile testing and familiarity with database",
+      "job_responsibilities": "What you'll do\nDo you enjoy solving problems, ensuring quality, and contributing to a product used g"
+    }
+  },
+  {
+    "id": 11,
+    "title": "设计和产品多岗位",
+    "company": "Phinomenon",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 439,
+      "responsibilities_length": 146
+    },
+    "result": {
+      "company_intro": "Phinomenon Inc. 是一家 2025 年 6 月成立的注册在 San Francisco 的公司，并成功完成近千万美元的 A 轮融资交割，在可见的未来基本不用考虑生存问题。Phi Brow",
+      "job_requirements": "无论什么岗位，我们都希望你符合如下描述：\nProficient in understanding complex, structured technical documentation and abl",
+      "job_responsibilities": "macOS app engineer\nUI/UX engineer\nFrontend engineer\nFull stack engineer\n以上岗位欢迎即将毕业的实习申请。另外在招聘岗位和 HC "
+    }
+  },
+  {
+    "id": 12,
+    "title": "测试开发实习岗",
+    "company": "字节跳动",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 149,
+      "responsibilities_length": 81
+    },
+    "result": {
+      "company_intro": "办公地点\n景湖大厦\n联系方式：zengw317#163.com\nor 微信：venven0507",
+      "job_requirements": "职位要求\n1. 2027 届本科及以上学历在读，计算机、软件工程等相关专业优先；\n2. 至少掌握一种编程语言（ Python/Java ）；\n3. 思维逻辑良好，责任心强，踏实肯干，有执行力；\n4. ",
+      "job_responsibilities": "职位描述\n1. 参与网络安全产品的质量和测试相关工作，包括但不限于自动化、接口功能等系统性测试；\n2. 对测试方案进行有效的落地与执行，以确保项目进度和软件质量。"
+    }
+  },
+  {
+    "id": 13,
+    "title": "前端 P6",
+    "company": "古茗",
+    "success": true,
+    "quality": {
+      "issues": [
+        "岗位职责内容过短: 22 字"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": true,
+      "requirements_length": 0,
+      "responsibilities_length": 22
+    },
+    "result": {
+      "company_intro": "办公地点：萧山科创\n重点：不卷，双休，性价比很高哦\n待遇：25-35k ，14-16 薪，14 还是拿得到的",
+      "job_requirements": null,
+      "job_responsibilities": "工作内容：tob 业务，主要围绕门店运营相关"
+    }
+  },
+  {
+    "id": 14,
+    "title": "Golang 和前端 Nuxt/Vue 开发",
+    "company": "上海外企",
+    "success": true,
+    "quality": {
+      "issues": [
+        "任职要求内容过短: 16 字"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 16,
+      "responsibilities_length": 287
+    },
+    "result": {
+      "company_intro": "PIF 是一个总部设立在马来西亚吉隆坡的国际团队,主要业务是面向东南亚和澳洲市场的 O2O 电商平台。\n为了加快业务发展,目前正在上海组建研发中心,希望有兴趣的小伙伴可以一起加入我们。\n技术团队使用 ",
+      "job_requirements": "需要具备基本的英文读写和沟通能力",
+      "job_responsibilities": "职位 1：Golang 开发\n职责:使用 Golang 开发 Web/APP 应用的接口\n技术栈和工具:Golang Gin MongoDB Redis Kafka Protobuf REST gRP"
+    }
+  },
+  {
+    "id": 15,
+    "title": "AI Agent 开发实习生",
+    "company": "智萃科技中心",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 312,
+      "responsibilities_length": 343
+    },
+    "result": {
+      "company_intro": "办公地址：上海浦东·南汇新城 | 智萃科技中心\n公司提供住宿（附近小区，三室一厅，每个人独立房间，步行上班）\n我们在做什么\n用 AI 重构内容生产的全链路——从创意生成到多平台分发，再到数据复盘与自动",
+      "job_requirements": "我们需要你\n必须满足\n• 每周至少能到岗 4 天，实习期 6 个月以上\n• 至少了解一门编程语言（ Python / JavaScript / Go 等均可）\n• 用过 ChatGPT / Claud",
+      "job_responsibilities": "你将参与\n1. AI 内容生成\n• 使用 GPT / Claude / Qwen 等大模型，参与图文、视频脚本、标题等内容生成调试\n• 学习并实践 Prompt Engineering ，优化生成效果"
+    }
+  },
+  {
+    "id": 16,
+    "title": "AI 存储研发",
+    "company": "小红书",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少任职要求"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": true,
+      "requirements_length": 0,
+      "responsibilities_length": 240
+    },
+    "result": {
+      "company_intro": "📍工作地点\n北京/杭州/上海\n📮详询：vChat：brownblur",
+      "job_requirements": null,
+      "job_responsibilities": "💻工作职责\n1. 协同 AI 平台与算法团队，面向 AI 大模型训练和多样化数据处理场景，研发云原生文件系统和缓存加速系统，为 AI 业务提供极致的存储解决方案并推动在业务侧落地。\n2. 应对小红书超"
+    }
+  },
+  {
+    "id": 17,
+    "title": "算法工程师",
+    "company": "6tiantian",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 364,
+      "responsibilities_length": 106
+    },
+    "result": {
+      "company_intro": "公司成立近 10 年，有北京和成都两个研发中心，稳定盈利，最近在 AI 应用转型，目标是传统教育市场。成都 site 位于天府三街地铁站附近。",
+      "job_requirements": "任职要求\n计算机相关专业，本科及以上学历，1-3 年算法相关开发经验。\n良好的数学、线性代数和概率论基础。\n熟悉基本的机器学习算法，并对其适用场景有一定见解。\n熟悉 PyTorch 或 TensorF",
+      "job_responsibilities": "岗位职责\n参与教育场景下的机器学习算法研发研发、落地与优化。\n负责训练数据的收集、清洗与模型训练、评估。\n配合团队进行模型部署与落地，参与模型从离线训练到线上部署的整个流程。\n探索追踪新技术，参与团队"
+    }
+  },
+  {
+    "id": 18,
+    "title": "开源项目预选生",
+    "company": "Casbin",
+    "success": true,
+    "quality": {
+      "issues": [
+        "任职要求可能包含岗位职责内容"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 276,
+      "responsibilities_length": 137
+    },
+    "result": {
+      "company_intro": "“Casbin 明日之星预选生计划-Talent for Casbin 2026”（以下简称 Talent 2026 ）是由 Casbin 开源社区举办的一项面向高校学生的编程活动，旨在鼓励在校学生积",
+      "job_requirements": "候选人要求\n职位要求：\n本科、硕士或博士在读（已毕业、工作的无法参加）；\n对开源软件、开源社区感兴趣；\n熟悉一种或多种编程语言，有较强的工程能力，代码格式清晰规范，善于团队协作；\n有一定英文读写能力，",
+      "job_responsibilities": "工作职责：\n每周与项目导师进行线上讨论，完成项目规定的开发任务。项目导师由开源项目创始人或其他核心成员担任；\n积极参与开源社区的建设，参与代码提交、解决 Issue 、审核 PR 等日常工作；\n配合完"
+    }
+  },
+  {
+    "id": 19,
+    "title": "Execution Quant / Desk Quant",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 226,
+      "responsibilities_length": 299
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "1.3–10 年 执行量化 / 交易台量化 / 量化开发 经验，熟悉线性产品或期货类交易机制；\n2.具备执行算法、对冲工具或交易系统 的开发与维护经验；\n3.熟练掌握 Python 、C++ 或 Ru",
+      "job_responsibilities": "1. 执行与优化交易策略\n负责 现货与永续合约的执行、对冲与持仓管理；\n实时监控市场流动性、资金费率与盘口结构，灵活调整执行策略以降低滑点并优化成交质量；\n与交易员合作，实施、调优并持续改进执行算法及"
+    }
+  },
+  {
+    "id": 20,
+    "title": "研发/技术支持/运营相关岗位",
+    "company": "锂钠氪锶科技公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 228,
+      "responsibilities_length": 117
+    },
+    "result": {
+      "company_intro": "# 武汉锂钠氪锶科技有限公司\n武汉锂钠氪锶科技有限公司成立于 2019 年，坐落于誉有“中国硅谷”之称的武汉光谷高新区，公司已通过高新技术企业、双软企业、瞪羚企业、科技型中小企业，获得 AAA 企业信",
+      "job_requirements": "任职要求\n1. 大专及以上学历，计算机相关专业\n2. 2 年以上工作经验，具有一定的英文基础，具备与国外客户沟通的能力\n3. 熟悉基本的计算机知识，有做过开发、测试等岗位，写过代码更佳\n4. 会 li",
+      "job_responsibilities": "岗位职责\n1. 负责在线培训客户关于产品的使用及操作\n2. 负责国内外客户的技术支持（电话、邮件、微信、视频等），及时有效处理客户售后问题\n3. 及时记录、分析、归纳、解决、反馈售后中的问题\n4. 定"
+    }
+  },
+  {
+    "id": 21,
+    "title": "控制/感知算法工程师",
+    "company": "番高领航",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 68,
+      "responsibilities_length": 60
+    },
+    "result": {
+      "company_intro": "🚤 番高领航招聘啦！与我们一起驶向水域智能科技的未来！ 🚤\n我们是谁？\n✅ 全球领先的水域智能科技企业，专注水面无人系统\n✅ 12000㎡研发基地，研发投入占比超 344%，硬核实力！\n✅ L4 级核",
+      "job_requirements": "• 需扎实的控制理论、建模仿真能力、C++/Linux/ROS 经验\n• 需精通点云处理、多传感器融合、C++/Linux/ROS 经验",
+      "job_responsibilities": "• 攻克无人船高精度运动控制、复杂环境抗扰、路径规划等难题\n• 负责多传感器融合、点云感知、SLAM 建图定位等核心算法"
+    }
+  },
+  {
+    "id": 22,
+    "title": "Web 前端",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "坐标\n杭州滨江区\n技术栈\nreact\nnextjs\ntailwindcss\nshadcn\n关于我们\n我们是杭州的一家创业公司，团队创始人深耕 vtuber 圈子多年，主要产品也是针对 vtuber 行",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 23,
+    "title": "后端工程师",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [
+        "岗位职责内容过短: 37 字"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 190,
+      "responsibilities_length": 37
+    },
+    "result": {
+      "company_intro": "我们在做一个网络探测与监控方向的技术项目，处于早期验证阶段。寻找后端项目伙伴深度参与，也接受前期外包 / 项目制合作，合作顺利可长期绑定。",
+      "job_requirements": "技术要求\nGolang 或 Rust，具备高并发服务或系统工具开发经验\n3 年+ 后端经验，网络基础扎实（ TCP / HTTP / DNS ）\n有以下经验者优先：\nTCP Ping / HTTP 探",
+      "job_responsibilities": "合作方式\n项目伙伴（非传统雇佣）\n或前期外包 / 按阶段结算\n支持远程协作"
+    }
+  },
+  {
+    "id": 24,
+    "title": "前端工程师、爬虫工程师",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少任职要求",
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "我们是智慧工业领域（具体就是面向电网），招聘前端工程师和爬虫工程师。\n算法也招，欢迎 985/211 的应届硕士投递简历。\n具体要求请见：\nhttps://smartdocs.be/manual/jo",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 25,
+    "title": "大模型推理框架工程师、技术支持工程师、Agent 开发工程师",
+    "company": "Atlas Cloud",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 941,
+      "responsibilities_length": 587
+    },
+    "result": {
+      "company_intro": "Atlas Cloud （官网：https://www.atlascloud.ai）是一家快速发展的 AI 基础设施初创公司，专注于模型即服务（ MaaS ）和基础设施即服务（ IaaS ）。公司总部",
+      "job_requirements": "1 、大模型推理框架工程师\n- 计算机科学、信息工程、电子工程、机器人等专业本科及以上学历；\n- 具备扎实的编程能力，熟练使用 Python/C++ 进行开发；\n- 了解网络网关基本概念，能进行基础网",
+      "job_responsibilities": "- 负责模型接口调用功能开发集成；\n- 负责新模型适配上线、bugfix 、功能开发与算子集成；\n- 负责推理服务镜像的制作、更新与管理；\n- 负责大模型、图像以及视频场景单节点/服务的工程/算法性能"
+    }
+  },
+  {
+    "id": 26,
+    "title": "容器服务",
+    "company": "阿里云",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 206,
+      "responsibilities_length": 214
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "职位要求\n熟练掌握 Golang 语言开发，具备 Rust, Python, Shell 等其他一种或多种语言开发经验；\n有 Kubernetes 等容器技术产品与应用开发背景; 有 Docker/K",
+      "job_responsibilities": "职位描述\n负责阿里云公共云 ACK 容器产品的架构设计与开发工作；\n负责基于容器 Kubernetes 的云产品技术架构和产品研发，包括云产品管控、大规模 K8s 控制面、高性能数据面等领域的技术研发"
+    }
+  },
+  {
+    "id": 27,
+    "title": "flutter 移动端开发",
+    "company": "Ant.fun",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "Ant.fun 是新一代 Web3 去中心化交易平台，获得 Mim Stream 、Solana Foundation 等数十家顶级机构及知名投资人的战略投资。平台总部设立于香港，是最具潜力的行业领先",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 28,
+    "title": "资深数据工程师",
+    "company": "上海外企",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 1061,
+      "responsibilities_length": 747
+    },
+    "result": {
+      "company_intro": "上海正大集团招聘资深数据工程师，要求英语口语流利，因为英语会是日常的办公语言。薪资 30-50 万。地点上海正大广场。",
+      "job_requirements": "Requirements:\n1. Bachelor's or master’s degree in computer science, Engineering, or a related field\n",
+      "job_responsibilities": "Key Responsibilities:\n1. Design, develop, and maintain scalable data pipelines and ETL processes\n2. "
+    }
+  },
+  {
+    "id": 29,
+    "title": "产品/运维/前端/后端/全栈",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 55,
+      "responsibilities_length": 319
+    },
+    "result": {
+      "company_intro": "关于我们\n我们是一家主要做静态住宅 IP 业务的公司，目前处于快速发展阶段，需要组建核心技术团队。",
+      "job_requirements": "应聘方式\n请将简历发送至：\n[email protected]\n邮件请注明：应聘岗位+姓名+工作年限+期望薪资",
+      "job_responsibilities": "招聘岗位\n产品经理 × 1\n产品规划、需求分析\n理解公司业务需求和发展方向\n协调技术团队推动产品迭代\n保证产品输出质量，对产品结果负责\n运维工程师 × 1\n管理大规模服务器集群\n熟悉网络协议、代理技术"
+    }
+  },
+  {
+    "id": 30,
+    "title": "高并发开发岗",
+    "company": "DeepSeek",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 128,
+      "responsibilities_length": 113
+    },
+    "result": {
+      "company_intro": "AI 搜索 API 是大模型时代连接实时信息的核心基础设施，整体处于高速增长期，兼具技术价值与商业潜力。\n大模型 “联网刚需”：国内超 60% 的 AI 应用依赖第三方 Search API 实现实时",
+      "job_requirements": "你需要：\n- 有高并发服务开发经验，能独立设计并优化高 QPS 的 API 服务；\n- 熟悉分布式系统基础架构，包括负载均衡、熔断、服务治理等；\n- 对性能敏感，具备系统调优和线上问题快速定位的能力；",
+      "job_responsibilities": "职位：高并发 API 工程师\n- 负责高并发 API 网关服务的开发、调优与稳定性保障；\n- 独立设计与实现高 QPS 的搜索 API 服务，优化响应延迟与吞吐；\n- 参与分布式系统架构设计与演进，提"
+    }
+  },
+  {
+    "id": 31,
+    "title": "システムエンジニア（SE）",
+    "company": "株式会社 GSD",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 265,
+      "responsibilities_length": 211
+    },
+    "result": {
+      "company_intro": "GSD 株式会社は2015 年に設立され、東京都文京区に本社を置いています。ソフトウェア開発、受託開発、インターネットサービスを主な事業とするハイテク企業であり、金融（銀行、証券、保険）、Eコマース、",
+      "job_requirements": "募集職種\nシステムエンジニア（ SE ）\n日本語能力：N2 ～ N1 程度\n基本設計・詳細設計の作成が可能\n3 ～ 10 年のコーディング・テスト実務経験\n技術分野：Java 、C 、.NET 、SA",
+      "job_responsibilities": "日本での就労フロー\n面接：Zoomを用いたオンライン面接を実施、合格後オファーを発行します。\nビザ取得：\n日本国外在住者：当社がビザ申請をサポート\n日本在住者：本人申請（当社が必要な書類を支援）\n在留"
+    }
+  },
+  {
+    "id": 32,
+    "title": "TikTok 直播-营收增长-服务端",
+    "company": "字节跳动",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少任职要求",
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "🔥🔥 [TikTok 直播-营收增长-服务端] 急招🔥🔥\n现有大量 HC ，当前是加入「 TikTok 直播」的最好时机！\n职级：☑️ 1-2    ☑️ 2-1    ☑️ 2-2    ☑️ 3-",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 33,
+    "title": "智算安全容器团队",
+    "company": "阿里云",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 328,
+      "responsibilities_length": 266
+    },
+    "result": {
+      "company_intro": "我们正在构建面向 GPU 超级节点架构的新一代智算多租容器计算系统，采用以 Rust 编写的轻量级 VMM 为核心的安全容器架构，致力于打造具备强隔离、低虚拟化开销、高兼容性的 AI 原生运行时环境。",
+      "job_requirements": "职位要求\n1）计算机科学或相关专业，5 年以上系统开发经验。\n2）精通 linux 内核和虚拟化技术，具备大规模生产系统底层技术开发上线经验。\n3）熟悉容器技术（ Docker 、containerd",
+      "job_responsibilities": "主要职责：\n1）负责 GPU 超级节点新硬件的技术评估与选型标准制定，输出硬件适配路线图。\n2）主导安全容器环境中设备虚拟化的关键技术攻坚，涵盖 vSMMU 、SVA 、GPUDirect RDMA "
+    }
+  },
+  {
+    "id": 34,
+    "title": "数据库运维软件产品运营专家",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 134,
+      "responsibilities_length": 615
+    },
+    "result": {
+      "company_intro": "岗位待遇\n20-30K/月\n准备及联系\n清晰「中英文简历 + 1 份成功案例（可链接、可脱敏）」，联系 zhongyang5950",
+      "job_requirements": "任职资格：\n3 年以上 to B 软件或开源工具线上增长经验，至少主导一款软件产品线上收入贡献 ≥1000 万元；\n精通 SEO / SEM 和内容营销，能独立撰写英文\n英语可作为工作语言进行海外社区",
+      "job_responsibilities": "岗位职责（及初步预期）：\n增长战略\n制定并落地 数据库生态产品群相关软件产品的国内 + 海外 12 个月线上获客增长计划\n以数据库运维管理痛点（安装部署、监控告警、性能优化、备份恢复、巡检合规）为核心"
+    }
+  },
+  {
+    "id": 35,
+    "title": "Golang 后台架构师",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 216,
+      "responsibilities_length": 149
+    },
+    "result": {
+      "company_intro": "坐班深圳宝安区\n30-50k/月\n金融交易系统背景\n美股或交易所业务优先。",
+      "job_requirements": "岗位要求\n1. 本科及以上学历，计算机相关专业，5 年 + 后台开发经验，具备丰富的 Golang 架构设计与落地经验；\n2. 计算机基础扎实，熟悉 MySQL 、网络编程等核心原理；\n3. 精通微服",
+      "job_responsibilities": "岗位职责\n1. 负责公司产品后台服务的架构设计与开发实现；\n2. 主导复杂系统设计，保障架构质量，统筹考量开发、维护、可靠性等综合技术成本；\n3. 带领团队推进研发工作，负责核心技术攻关与内部技术分享"
+    }
+  },
+  {
+    "id": 36,
+    "title": "量化/风控开发工程师",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 972,
+      "responsibilities_length": 1248
+    },
+    "result": {
+      "company_intro": "请携带简历咨询，谢谢；\nTG：@jtx_2023\nE: [email protected]",
+      "job_requirements": "Requirements\n• Educational Excellence: Robust quantitative background, preferably with a Master’s or",
+      "job_responsibilities": "Responsibilities\n• Strategy Validation & Back-testing: Conduct rigorous quantitative analysis to ver"
+    }
+  },
+  {
+    "id": 37,
+    "title": "AI 产品经理",
+    "company": "Humanify",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 219,
+      "responsibilities_length": 156
+    },
+    "result": {
+      "company_intro": "关于 Humanify\nHumanify 是一家自主研发型人工智能初创公司，专注于开发下一代 human-like 模型和操作系统。 目前公司已获顶级美元基金投资，估值过亿。\n你将获得\n极具竞争力的薪",
+      "job_requirements": "我们寻找这样的你\n本科及以上学历，计算机或相关专业背景优先。\n了解 NLP 、机器学习、LLM 等基础 AI 技术，能够与研发和算法团队无障碍沟通。\n能理解技术架构与实现约束，将复杂技术能力转化为清晰",
+      "job_responsibilities": "你的工作将包括\n负责 AI 操作系统核心能力的产品设计与迭代。\n参与需求定义、产品方案设计与实现路径制定，并持续推进落地。\n与研发、算法团队紧密协作，将系统与模型能力转化为可落地的产品方案。\n与 UI"
+    }
+  },
+  {
+    "id": 38,
+    "title": "Flutter 工程师",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 560,
+      "responsibilities_length": 622
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "1. 211/985 Bachelor's degree or above in computer-related major, with 3/5 years or more experience i",
+      "job_responsibilities": "1. Responsible for the mobile Flutter development of the company's blockchain financial products, ca"
+    }
+  },
+  {
+    "id": 39,
+    "title": "CTO/Founding Engineer",
+    "company": "Plantcore.AI",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 313,
+      "responsibilities_length": 85
+    },
+    "result": {
+      "company_intro": "公司介绍\n多元团队：中美双中心（杭州、波士顿）初创公司，团队成员背景多元，产研结合\n业务范围：开发工业生产 AI Agent 服务国际市场，现有稳定 ToB 客户\n前沿 AI 支持：集成 OpenAI",
+      "job_requirements": "硬性要求\n有 0-1 端到端 AI 产品开发和落地经验（ agent 开发经验最佳），可以展示产品和 demo\n后端：Python(Node.js)、熟悉 RESTful API 设计、权限体系、数据",
+      "job_responsibilities": "岗位职责\n- 担任端到端开发工业 AI Agent ，包括：搭建前后端技术架构、产品设计、部署和落地、搭建本地 LLM\n- 开发多维度评测工具，评估产品 bechmark"
+    }
+  },
+  {
+    "id": 40,
+    "title": "Golang 后台开发岗",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 200,
+      "responsibilities_length": 67
+    },
+    "result": {
+      "company_intro": "公司亮点\n1 、公司连续盈利 5 年，覆盖全球 10+国家，业务稳健前景好\n2 、大咖带教，千万级用户产品，积累海外项目经验\n3 、薪酬不逊大厂，含丰厚奖金，激励直接实在\n4 、弹性不打卡 + 扁平化",
+      "job_requirements": "岗位要求\n1 、本科及以上学历，计算机相关专业，3 年 + 后台开发经验，精通 Golang ；\n2 、编程基础扎实，代码风格规范，精通常用软件工程方法、设计模式、数据结构与算法；\n3 、掌握 MyS",
+      "job_responsibilities": "岗位职责\n1 、负责公司产品后台服务的设计、开发与维护；\n2 、主导后台性能优化工作，协同产品团队推进优化落地，助力产品数据指标提升。"
+    }
+  },
+  {
+    "id": 41,
+    "title": "全栈工程师",
+    "company": "月见",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 324,
+      "responsibilities_length": 148
+    },
+    "result": {
+      "company_intro": "写在前面：这不仅仅是一份工程师工作\n我们是「 月见 」，一家正现金流的 AI Native 泛心理服务公司，创始团队来自百度、滴滴等大厂 。如果你是一个“把代码当作品、对系统有洁癖，对世界充满好奇”的",
+      "job_requirements": "我们在寻找这样的你\n极度自驱：好奇心驱使你持续创造新价值，你能独立把事情从 0 推到 1 （有一个用起来“爽”的工具或自动化脚本的落地经验）\n结构化思维：能把一个复杂目标拆解成技术方案、架构、任务列表",
+      "job_responsibilities": "你需要做什么？\n做系统的架构师：设计优雅的系统架构， 包括但不限于领域建模、性能优化、研发框架等技术方案设计。\n做效率的黑客：技术推动效率提升，包括但不限于工程自动化、可观测性、可视化管理等体系建设。"
+    }
+  },
+  {
+    "id": 42,
+    "title": "后台开发/前端开发/设计/测试",
+    "company": "迅雷网络",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 221,
+      "responsibilities_length": 83
+    },
+    "result": {
+      "company_intro": "公司：迅雷\n坐标：深圳南山区迅雷大厦\n[福利] ：\n1 、年终奖：保底 3 个月年终奖\n2 、24%全额公积金和社保\n3 、年度旅游\n4 、每月 900 的餐补\n5 、7-15 天年假，5 天有薪病假",
+      "job_requirements": "任职要求：\n统招本科及以上学历，计算机相关专业，5 年以上 Go 后端开发经验；\n精通 Go 语言，熟悉常见 Web 框架（如 gin 、grpc 等）；\n熟悉 MySQL 、Redis 、消息队列（",
+      "job_responsibilities": "岗位职责：\n负责浏览器、小说、网盘等核心业务的开发与设计；\n独立承担复杂模块的设计与实现，主导关键技术方案落地；\n参与高并发系统的性能调优、容量规划及系统稳定性治理；"
+    }
+  },
+  {
+    "id": 43,
+    "title": "传统 IT 招聘 C 开发人员",
+    "company": "行业公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 250,
+      "responsibilities_length": 71
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "要求：\n. 精通 Linux 下 C/C++高性能开发,熟练使用 ubuntu,centos,欧拉等发行版本的开发环境和调试环境,内存使用,锁的使用,文件操作,进程间通信机制等,使用多进程,多线程编程",
+      "job_responsibilities": "基于 DPDK ，Hyperscan 等底层技术栈的高性能网络流量处理系统-DPI(深度包分析)软件的设计、编码、性能调优、测试、发布和维护。"
+    }
+  },
+  {
+    "id": 44,
+    "title": "全栈工程师（偏前端）",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 146,
+      "responsibilities_length": 212
+    },
+    "result": {
+      "company_intro": "Base: 北京\n薪资范围：35w - 75w/年（具体还要看技术匹配程度）\n简历投递：\n[email protected]\n（邮件请备注阐述：1. 做过的一个小程序项目； 2. 在其中负责的具体模块",
+      "job_requirements": "二. 技能要求\n2 年及以上微信小程序实际开发经验\n。至少 1 个完整上线项目(可演示或说明)\n。熟悉微信小程序：页面与组件机制\n生命周期，事件系统\n网络请求与本地存储\n熟练使用 vibe codin",
+      "job_responsibilities": "一. 工作内容\n完成微信小程序开发与上线\n登录与权限管理\n页面与组件开发\n生命周期管理\n审核，发布与版本维护\n利用 AIcoding 工具快速产生前端 demo\n根据需求快速生成 AI chat 微信"
+    }
+  },
+  {
+    "id": 45,
+    "title": "资深 iOS / Flutter 工程师",
+    "company": "klook",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 253,
+      "responsibilities_length": 216
+    },
+    "result": {
+      "company_intro": "Hi 盆友们，我在深圳 Klook 客路旅行的 App 团队，目前团队在招一位 资深 iOS / Flutter 工程师（ Senior / Tech Owner ）：希望你不仅能写业务，也能在 架构",
+      "job_requirements": "🎯 我们对你的期待（ Requirements ）\n硬性要求\n5–10 年 iOS 或 Android 经验（至少一端要很深：渲染/内存/多线程/性能分析/疑难定位）\nFlutter 实战能力或转型（",
+      "job_responsibilities": "🔨 你会做什么（ Impact ）\n这是一个偏 Tech Owner 的角色，你会参与并主导一些关键方向：\n架构与技术决策（ Native + Flutter ）\n推动混合架构的设计/演进与最佳实践落"
+    }
+  },
+  {
+    "id": 46,
+    "title": "移动端 team leader（Flutter 方向）",
+    "company": "新加坡头部交易所",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少任职要求",
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "头部交易所高薪急招：\n1 移动端 team leader （ Flutter 方向）\n5 年以上 iOS 或安卓原生开发经验，2 年左右 Flutter 开发经验\n有带团队经验\n有钱包业务经验加分\nb",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 47,
+    "title": "AI 解决方案工程师",
+    "company": "薄荷健康",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 262,
+      "responsibilities_length": 303
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "任职要求\n本科及以上学历，计算机科学与技术、人工智能等相关专业优先；\n具备 0-1 项目解决方案设计或落地经验（在校科研项目、个人创业项目、实习期间参与的方案类项目均可），有智能硬件 AI 解决方案相",
+      "job_responsibilities": "岗位职责\n负责薄荷健康 app/硬件的 AI 解决方案全流程设计与落地，包括需求拆解、技术选型、方案规划、可行性验证，支撑产品智能化核心功能落地；\n结合健康管理场景，整合算法、硬件、软件资源，输出适配"
+    }
+  },
+  {
+    "id": 48,
+    "title": "AI 研发工程师-智能体（Agent）方向、AI IDE 方向",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [
+        "任职要求可能包含岗位职责内容"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 396,
+      "responsibilities_length": 383
+    },
+    "result": {
+      "company_intro": "[北京]AI 研发工程师-智能体（ Agent ）方向\n岗位职责\n一、知识库系统设计与开发\n1.构建高可用、可扩展的企业知识库架构，支持多模态数据（文本、PDF 、数据库、API 等）的接入、存储与高",
+      "job_requirements": "任职要求\n1.5 年以上 Python/Golang 开发经验，2 年以上 AI 系统开发或架构设计经验。\n2.熟练掌握 PyTorch/TensorFlow 等深度学习框架，具备扎实的算法与工程实现",
+      "job_responsibilities": "岗位职责\n一、知识库系统设计与开发\n1.构建高可用、可扩展的企业知识库架构，支持多模态数据（文本、PDF 、数据库、API 等）的接入、存储与高效检索。\n2.开发基于 LLM （如 GPT 、Qwen"
+    }
+  },
+  {
+    "id": 49,
+    "title": "c++开发工程师",
+    "company": "某百亿量化私募",
+    "success": true,
+    "quality": {
+      "issues": [
+        "任职要求内容过短: 44 字"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 44,
+      "responsibilities_length": 280
+    },
+    "result": {
+      "company_intro": "招聘企业：某百亿量化私募在深圳福田招聘 c++开发工程师，要求本科以上学历，计算机相关专业，1-5 年工作经验，必须有金融行业 c++开发工作经历\n岗位薪资参考：25 万-35 万\n如有兴趣可发送简历",
+      "job_requirements": "要求本科以上学历，计算机相关专业，1-5 年工作经验，必须有金融行业 c++开发工作经历",
+      "job_responsibilities": "核心职责：\n1. 低延迟系统开发\n开发并优化高频交易和做市系统的核心组件，使用现代 C++17/20 编写高性能、低延时代码，减少微/纳秒及延迟\n优化内存管理、锁-free 编程、SIMD 指令集加速"
+    }
+  },
+  {
+    "id": 50,
+    "title": "SEO 运营",
+    "company": "谷歌",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 175,
+      "responsibilities_length": 342
+    },
+    "result": {
+      "company_intro": "薪资：12-20K\n工作时间：9：00-18：30 大小周\nbase：广州天河",
+      "job_requirements": "任职要求\n1. 大专学历或本科以上；\n2. 良好的英语沟通能力及文案水平；\n3. 3 年以上 SEO 经验，精通 Google SEO 算法原理、有过网站整体 SEO 诊断并落地执行、且有成功站点优化",
+      "job_responsibilities": "岗位职责\n1. 具备扎实的 SEO 知识和经验，能够制定并实施全面的 SEO 优化策略，包括但不限于关键词研究、网站架构优化、内容优化等。\n2. 熟悉常见搜索引擎的排名算法和更新机制，能够持续跟踪行业"
+    }
+  },
+  {
+    "id": 51,
+    "title": "前端开发工程师",
+    "company": "Humanify",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 430,
+      "responsibilities_length": 303
+    },
+    "result": {
+      "company_intro": "关于 Humanify\nHumanify 是一家自主研发型人工智能初创公司，专注于开发下一代 human-like 模型和操作系统。 目前公司已获顶级美元基金投资，估值过亿。\n工作地点： 杭州余杭未来",
+      "job_requirements": "我们寻找这样的你\n本科及以上学历，计算机相关专业。\n精通 React / TypeScript ，深入理解组件设计、Hooks 、状态管理与渲染机制。\n熟悉现代前端工程体系：Vite / Webpac",
+      "job_responsibilities": "你的工作将包括\n负责 AI 操作系统核心前端架构与功能模块开发（ Web / Desktop ）。\n基于 React / TS 构建 Agent 可视化、任务流、多状态 UI 的复杂交互系统。\n设计并"
+    }
+  },
+  {
+    "id": 52,
+    "title": "开发",
+    "company": "沐瞳",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 226,
+      "responsibilities_length": 233
+    },
+    "result": {
+      "company_intro": "简历发邮箱 [email protected]，也可加 V ，加 Q 详询，另外有客户端，服务器相关职位急招，亦可投递简历",
+      "job_requirements": "职位要求\n1. 本科及以上学历，具备 3 年以上游戏行业测试经验，计算机相关专业优先，有系统测试经验优先\n2. 熟悉专项测试，比如常用的弱网测试工具、弱网模型参数、弱网用例设计、版本兼容测试专项等\n3",
+      "job_responsibilities": "职位描述\n1. 负责生态组系统需求测试，制定合理的测试计划，把控负责模块的测试风险，持续推动测试流程和效率优化\n2. 深度参与项目侧需求评审，识别质量风险，和策划、开发、跨部门测试紧密合作，主动推动产"
+    }
+  },
+  {
+    "id": 53,
+    "title": "资深 DevOps 产品经理",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 197,
+      "responsibilities_length": 134
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "任职要求\n1.本科及以上学历，3 年以上 DevOps 领域产品管理经验，熟悉 DevOps 、容器云、监控、自动化测试等技术栈和产品。\n2.具备 2B 项目交付经验，能独立完成需求对接、方案设计与落",
+      "job_responsibilities": "岗位职责\n1.负责 DevOps 产品的规划、设计及迭代优化，推动产品全生命周期管理。\n2.协调研发、测试、运维团队，推进项目落地。\n3.分析 2B 客户需求，制定交付方案并跟踪实施效果，确保客户满意"
+    }
+  },
+  {
+    "id": 54,
+    "title": "WEB 前端工程师",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": false,
+      "requirements_length": 121,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "WEB 前端工程师\nJob Type: Full-Time, Remote\nIndustry: Web3 （可以没有从业背景）\nPS （以下核心要求）:\n1 、全日制 211/985 计算机软件相关专",
+      "job_requirements": "1 、全日制 211/985 计算机软件相关专业本科及以上学历；最近至少有一段头部互联网大厂任职背景。\n2 、深入理解主流前端框架（ React ）；\n3 、5 年左右前端开发经验，精通 React ",
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 55,
+    "title": "Java 高级工程师",
+    "company": "未知公司",
+    "success": true,
+    "quality": {
+      "issues": [
+        "任职要求可能包含岗位职责内容"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 292,
+      "responsibilities_length": 96
+    },
+    "result": {
+      "company_intro": "地点: 青秀区金浦路\n工作时间: 8:30~18:00 双休\n薪资范围: 8K~12K",
+      "job_requirements": "招聘要求\n1. 从事互联网开发和运维年限 3 年及以上;\n2. 熟悉掌握 SpringBoot,MyBatis,JVM 参数调优等项目实践经验,熟悉 Linux 常规操作和部署环境;\n3. 掌握 My",
+      "job_responsibilities": "职责内容:\n1. 负责互联网平台业务系统的后端和运维任务;\n2. 能够独立负责系统模块的开发和架构规划,有较强的系统设计想法;\n3. 持续优化和改进系统模块,提升系统稳定性,健壮性和可扩展性;"
+    }
+  },
+  {
+    "id": 56,
+    "title": "AI+trading 产品 风控/量化开发工程师 DEX 前端 DEX 测试 SEO 高级数据分析师兼产品策略师 IT 运维工程师 web3 交易系统 solidity 合约开发",
+    "company": "谷歌",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少任职要求",
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": false,
+      "has_responsibilities": false,
+      "requirements_length": 0,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "DEX/AI+DEX：\nJob Type: Full-Time ，Remote\nPosition 一：\nAI+trading 产品（资深 AI + tarding 从业背景（ DEX/CEX 优先），",
+      "job_requirements": null,
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 57,
+    "title": "后端工程师",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": false,
+      "requirements_length": 394,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "项目目前处于初期市场验证阶段，团队为种子团队规模。薪酬与福利将根据项目进展与个人贡献持续动态调整。当前薪酬暂定：25–30（可持续动态调整）。对匹配度高的小伙伴，支持远程办公。随着项目与团队发展，将逐",
+      "job_requirements": "岗位要求\n- 精通 Golang 或 Rust，具备高并发服务开发经验\n- 具备 3 年及以上后端开发相关工作经验\n- 计算机网络基础扎实，熟悉 TCP / HTTP / DNS 等协议\n- 具有网络",
+      "job_responsibilities": null
+    }
+  },
+  {
+    "id": 58,
+    "title": "高级 AI 后端开发工程师",
+    "company": "未知",
+    "success": true,
+    "quality": {
+      "issues": [],
+      "overlap_ratio": 0.0,
+      "has_company_intro": false,
+      "has_requirements": true,
+      "has_responsibilities": true,
+      "requirements_length": 194,
+      "responsibilities_length": 233
+    },
+    "result": {
+      "company_intro": null,
+      "job_requirements": "任职要求\n1.熟悉 Python 、JaVa 语言和主流框架，有大型项目架构和开发经验\n2.熟悉云原生相关技术，具备容器化和微服务架构经验\n3.熟悉 Langchain 、AutoGen 等 Agen",
+      "job_responsibilities": "岗位职责:\n1.主导企业级的 AI Agent 平台的需求分析、架构设计、研发与持续演进；\n2.搭建 AI Agent 的评测/标注平台，开发 AI 辅标、自动化评测和优化能力，持续提升 AI 应用在"
+    }
+  },
+  {
+    "id": 59,
+    "title": "golang 后端开发",
+    "company": "数亿融资创业公司",
+    "success": true,
+    "quality": {
+      "issues": [
+        "缺少岗位职责"
+      ],
+      "overlap_ratio": 0.0,
+      "has_company_intro": true,
+      "has_requirements": true,
+      "has_responsibilities": false,
+      "requirements_length": 76,
+      "responsibilities_length": 0
+    },
+    "result": {
+      "company_intro": "融资 已完成数亿天使轮融资\n团队 目前已有 接近 20 人规模技术团队，合伙人来自字节/三星/美团等创始人，有多次成功创业经验，海外运营经验丰富\n产品 面向海外的家庭智能中枢 项目聚焦 AI+硬件赛道",
+      "job_requirements": "要求对海外基础研发设施熟悉，特别是 aws ecs ，supabase 等设施有深入使用经验，熟悉 golang ，aws 经验丰富者可适当放宽代码经验",
+      "job_responsibilities": null
+    }
+  }
+]

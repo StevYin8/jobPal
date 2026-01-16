@@ -1,0 +1,275 @@
+//
+//  JobListingService.swift
+//  JobPal
+//
+//  职位列表服务 - 从后端获取职位数据
+//
+
+import Foundation
+
+class JobListingService: ObservableObject {
+    static let shared = JobListingService()
+    
+    private let apiBase = "http://120.55.96.42:8000/api"
+    
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    
+    // 缓存
+    @Published var cities: [String] = []
+    @Published var sources: [String] = []
+    
+    private init() {}
+    
+    // MARK: - 获取职位列表
+    func fetchJobs(
+        filter: JobSearchFilter,
+        page: Int = 1,
+        pageSize: Int = 20
+    ) async throws -> JobListResponse {
+        var components = URLComponents(string: "\(apiBase)/jobs")!
+        var queryItems: [URLQueryItem] = [
+            URLQueryItem(name: "page", value: "\(page)"),
+            URLQueryItem(name: "page_size", value: "\(pageSize)"),
+            URLQueryItem(name: "days", value: "\(filter.days)")
+        ]
+        
+        if !filter.keyword.isEmpty {
+            queryItems.append(URLQueryItem(name: "keyword", value: filter.keyword))
+        }
+        if let city = filter.city {
+            queryItems.append(URLQueryItem(name: "city", value: city))
+        }
+        if let source = filter.source {
+            queryItems.append(URLQueryItem(name: "source", value: source))
+        }
+        if let salaryMin = filter.salaryMin {
+            queryItems.append(URLQueryItem(name: "salary_min", value: "\(salaryMin)"))
+        }
+        if let salaryMax = filter.salaryMax {
+            queryItems.append(URLQueryItem(name: "salary_max", value: "\(salaryMax)"))
+        }
+        if let isRemote = filter.isRemote {
+            queryItems.append(URLQueryItem(name: "is_remote", value: isRemote ? "true" : "false"))
+        }
+        
+        components.queryItems = queryItems
+        
+        guard let url = components.url else {
+            throw JobListingError.invalidURL
+        }
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw JobListingError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            throw JobListingError.serverError("服务器错误: \(httpResponse.statusCode)")
+        }
+        
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let dateString = try container.decode(String.self)
+            
+            // 尝试多种日期格式
+            let formatters = [
+                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
+                "yyyy-MM-dd'T'HH:mm:ss.SSS",
+                "yyyy-MM-dd'T'HH:mm:ss",
+                "yyyy-MM-dd HH:mm:ss",
+                "yyyy-MM-dd"
+            ]
+            
+            for format in formatters {
+                let formatter = DateFormatter()
+                formatter.dateFormat = format
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                if let date = formatter.date(from: dateString) {
+                    return date
+                }
+            }
+            
+            // 尝试 ISO8601
+            let isoFormatter = ISO8601DateFormatter()
+            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = isoFormatter.date(from: dateString) {
+                return date
+            }
+            
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法解析日期: \(dateString)")
+        }
+        
+        return try decoder.decode(JobListResponse.self, from: data)
+    }
+    
+    // MARK: - 获取职位详情
+    func fetchJobDetail(id: Int) async throws -> JobListingDetail {
+        let url = URL(string: "\(apiBase)/jobs/\(id)")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw JobListingError.networkError
+        }
+        
+        if httpResponse.statusCode == 404 {
+            throw JobListingError.notFound
+        }
+        
+        if httpResponse.statusCode != 200 {
+            throw JobListingError.serverError("服务器错误: \(httpResponse.statusCode)")
+        }
+        
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let dateString = try container.decode(String.self)
+            
+            let formatters = [
+                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
+                "yyyy-MM-dd'T'HH:mm:ss.SSS",
+                "yyyy-MM-dd'T'HH:mm:ss",
+                "yyyy-MM-dd HH:mm:ss",
+                "yyyy-MM-dd"
+            ]
+            
+            for format in formatters {
+                let formatter = DateFormatter()
+                formatter.dateFormat = format
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                if let date = formatter.date(from: dateString) {
+                    return date
+                }
+            }
+            
+            let isoFormatter = ISO8601DateFormatter()
+            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = isoFormatter.date(from: dateString) {
+                return date
+            }
+            
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法解析日期: \(dateString)")
+        }
+        
+        return try decoder.decode(JobListingDetail.self, from: data)
+    }
+    
+    // MARK: - 获取城市列表
+    func fetchCities() async throws -> [String] {
+        let url = URL(string: "\(apiBase)/jobs/cities")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw JobListingError.networkError
+        }
+        
+        struct CitiesResponse: Codable {
+            let cities: [String]
+        }
+        
+        let result = try JSONDecoder().decode(CitiesResponse.self, from: data)
+        
+        await MainActor.run {
+            self.cities = result.cities
+        }
+        
+        return result.cities
+    }
+    
+    // MARK: - 获取来源列表
+    func fetchSources() async throws -> [String] {
+        let url = URL(string: "\(apiBase)/jobs/sources")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw JobListingError.networkError
+        }
+        
+        struct SourcesResponse: Codable {
+            let sources: [String]
+        }
+        
+        let result = try JSONDecoder().decode(SourcesResponse.self, from: data)
+        
+        await MainActor.run {
+            self.sources = result.sources
+        }
+        
+        return result.sources
+    }
+    
+    // MARK: - 记录申请点击
+    func trackApplyClick(jobId: Int) async throws -> String {
+        let url = URL(string: "\(apiBase)/jobs/\(jobId)/apply-click")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw JobListingError.networkError
+        }
+        
+        struct ApplyResponse: Codable {
+            let success: Bool
+            let redirectUrl: String
+            
+            enum CodingKeys: String, CodingKey {
+                case success
+                case redirectUrl = "redirect_url"
+            }
+        }
+        
+        let result = try JSONDecoder().decode(ApplyResponse.self, from: data)
+        return result.redirectUrl
+    }
+}
+
+// MARK: - Error Types
+enum JobListingError: LocalizedError {
+    case invalidURL
+    case networkError
+    case notFound
+    case serverError(String)
+    
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            return "无效的请求地址"
+        case .networkError:
+            return "网络连接失败，请检查网络设置"
+        case .notFound:
+            return "职位不存在或已下架"
+        case .serverError(let message):
+            return message
+        }
+    }
+}

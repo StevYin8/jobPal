@@ -9,6 +9,48 @@ struct DashboardView: View {
     @State private var showingAddJobView = false
     @State private var selectedJobId: UUID? = nil  // 用于控制导航的职位ID
     @State private var isShowingJobDetail = false  // 控制是否显示职位详情
+    @State private var showingCalendarView = false  // 控制日历视图显示
+    
+    // 面试提醒状态
+    private enum InterviewAlertLevel {
+        case none       // 无面试
+        case upcoming   // 未来3天有面试（橙色）
+        case today      // 今天有面试（红色）
+        
+        var color: Color {
+            switch self {
+            case .none: return .clear
+            case .upcoming: return .orange
+            case .today: return .red
+            }
+        }
+    }
+    
+    // 计算面试提醒级别
+    private var interviewAlertLevel: InterviewAlertLevel {
+        let interviews = dataManager.getActiveInterviews()
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        
+        var hasToday = false
+        var hasUpcoming = false
+        
+        for interview in interviews {
+            let interviewDay = calendar.startOfDay(for: interview.date)
+            let daysDiff = calendar.dateComponents([.day], from: today, to: interviewDay).day ?? 0
+            
+            if daysDiff == 0 {
+                hasToday = true
+                break // 今天有面试，直接返回最高优先级
+            } else if daysDiff > 0 && daysDiff <= 3 {
+                hasUpcoming = true
+            }
+        }
+        
+        if hasToday { return .today }
+        if hasUpcoming { return .upcoming }
+        return .none
+    }
     
     var filteredJobs: [Job] {
         var jobs = dataManager.jobs
@@ -70,11 +112,15 @@ struct DashboardView: View {
                     .padding(.top, 8)
                 }
                 
-                // 搜索栏
-                SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .padding(.top, dataManager.hasSampleData() ? 0 : 8)
+                // 搜索栏和日历按钮
+                HStack(spacing: 12) {
+                    SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
+                    
+                    calendarButton
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .padding(.top, dataManager.hasSampleData() ? 0 : 8)
                 
                 // 过滤标签
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -185,7 +231,36 @@ struct DashboardView: View {
                 }
             ) : nil
         )
+        .navigationBarHidden(true)
+        .fullScreenCover(isPresented: $showingCalendarView) {
+            CalendarView()
+                .environmentObject(dataManager)
+        }
         .refreshOnLanguageChange()
+    }
+    
+    // 日历按钮（带提醒圆点）
+    private var calendarButton: some View {
+        Button(action: {
+            showingCalendarView = true
+        }) {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 20))
+                    .foregroundColor(Color.primaryText)
+                
+                // 提醒圆点
+                if interviewAlertLevel != .none {
+                    Circle()
+                        .fill(interviewAlertLevel.color)
+                        .frame(width: 8, height: 8)
+                        .offset(x: 2, y: -2)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .background(Color.divider)
+            .cornerRadius(10)
+        }
     }
 }
 
@@ -215,20 +290,16 @@ struct EmptyStateView: View {
                     .multilineTextAlignment(.center)
             }
             
-            // 添加职位按钮
+            // 发现职位按钮
             Button(action: {
-                // 检查免费版限制
-                if !dataManager.canAddNewJob() {
-                    showingUpgradePrompt = true
-                    return
-                }
-                showingAddJobView = true
+                // 切换到发现 tab
+                NavigationCoordinator.shared.selectedTab = 1
             }) {
                 HStack {
-                    Image(systemName: "plus.circle.fill")
+                    Image(systemName: "magnifyingglass")
                         .font(.system(size: 18))
                     
-                    Text(LocalizedStrings.dashboardAddFirst.localized)
+                    Text(LocalizedStrings.dashboardExploreJobs.localized)
                         .font(.system(size: 16, weight: .medium))
                 }
                 .foregroundColor(.white)

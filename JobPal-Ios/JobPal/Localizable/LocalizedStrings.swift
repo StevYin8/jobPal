@@ -29,6 +29,7 @@ struct LocalizedStrings {
     
     // MARK: - Tab Bar
     static let tabHome = "tab.home"
+    static let tabExplore = "tab.explore"
     static let tabCalendar = "tab.calendar"
     static let tabAI = "tab.ai"
     static let tabAnalytics = "tab.analytics"
@@ -40,6 +41,7 @@ struct LocalizedStrings {
     static let dashboardEmpty = "dashboard.empty"
     static let dashboardEmptySubtitle = "dashboard.empty.subtitle"
     static let dashboardAddFirst = "dashboard.add.first"
+    static let dashboardExploreJobs = "dashboard.explore.jobs"
     static let dashboardNoResults = "dashboard.no.results"
     static let dashboardNoResultsMessage = "dashboard.no.results.message"
     static let dashboardPin = "dashboard.pin"

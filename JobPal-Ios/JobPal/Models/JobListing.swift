@@ -1,0 +1,262 @@
+//
+//  JobListing.swift
+//  JobPal
+//
+//  职位列表数据模型 - 用于从后端获取的职位信息
+//
+
+import Foundation
+
+/// 职位列表项（列表展示用）
+struct JobListingItem: Identifiable, Codable {
+    let id: Int
+    let title: String
+    let company: String
+    let city: String?
+    let salaryMin: Int?
+    let salaryMax: Int?
+    let salaryRaw: String?
+    let isRemote: Bool
+    let tags: [String]?
+    let source: String
+    let url: String
+    let pubDate: Date?
+    
+    enum CodingKeys: String, CodingKey {
+        case id, title, company, city, tags, source, url
+        case salaryMin = "salary_min"
+        case salaryMax = "salary_max"
+        case salaryRaw = "salary_raw"
+        case isRemote = "is_remote"
+        case pubDate = "pub_date"
+    }
+    
+    /// 格式化薪资显示
+    var formattedSalary: String {
+        if let raw = salaryRaw, !raw.isEmpty {
+            return raw
+        }
+        
+        if let min = salaryMin, let max = salaryMax {
+            if min == max {
+                return "\(min / 1000)K"
+            }
+            return "\(min / 1000)K-\(max / 1000)K"
+        } else if let min = salaryMin {
+            return "\(min / 1000)K+"
+        } else if let max = salaryMax {
+            return "≤\(max / 1000)K"
+        }
+        return "面议"
+    }
+    
+    /// 来源显示名称
+    var sourceDisplayName: String {
+        switch source.lowercased() {
+        case "v2ex": return "V2EX"
+        case "boss": return "Boss直聘"
+        case "lagou": return "拉勾"
+        case "zhipin": return "智联"
+        case "liepin": return "猎聘"
+        default: return source.capitalized
+        }
+    }
+    
+    /// 来源标签颜色
+    var sourceColor: String {
+        switch source.lowercased() {
+        case "v2ex": return "4A90A4"
+        case "boss": return "00BFA5"
+        case "lagou": return "11BE6C"
+        case "zhipin": return "2D8CF0"
+        case "liepin": return "FF6B35"
+        default: return "8E8E93"
+        }
+    }
+    
+    /// 发布时间格式化
+    var formattedPubDate: String {
+        guard let date = pubDate else { return "" }
+        
+        let now = Date()
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.day, .hour, .minute], from: date, to: now)
+        
+        if let days = components.day, days > 0 {
+            if days == 1 { return "昨天" }
+            if days < 7 { return "\(days)天前" }
+            if days < 30 { return "\(days / 7)周前" }
+            return "\(days / 30)月前"
+        } else if let hours = components.hour, hours > 0 {
+            return "\(hours)小时前"
+        } else if let minutes = components.minute, minutes > 0 {
+            return "\(minutes)分钟前"
+        }
+        return "刚刚"
+    }
+}
+
+/// 职位详情（完整信息）
+struct JobListingDetail: Identifiable, Codable {
+    let id: Int
+    let title: String
+    let company: String
+    let city: String?
+    let district: String?
+    let salaryMin: Int?
+    let salaryMax: Int?
+    let salaryMonths: Int?
+    let salaryRaw: String?
+    let description: String?
+    let requirements: String?
+    let benefits: String?
+    let companyIntro: String?
+    let jobRequirements: String?
+    let jobResponsibilities: String?
+    let companySize: String?
+    let companyIndustry: String?
+    let companyStage: String?
+    let experienceRequired: String?
+    let educationRequired: String?
+    let jobType: String?
+    let isRemote: Bool
+    let tags: [String]?
+    let skills: [String]?
+    let source: String
+    let url: String
+    let publisherName: String?
+    let publisherTitle: String?
+    let pubDate: Date?
+    let isActive: Bool
+    let viewCount: Int
+    let applyCount: Int
+    let createdAt: Date?
+    
+    enum CodingKeys: String, CodingKey {
+        case id, title, company, city, district, description, requirements, benefits
+        case tags, skills, source, url
+        case salaryMin = "salary_min"
+        case salaryMax = "salary_max"
+        case salaryMonths = "salary_months"
+        case salaryRaw = "salary_raw"
+        case companyIntro = "company_intro"
+        case jobRequirements = "job_requirements"
+        case jobResponsibilities = "job_responsibilities"
+        case companySize = "company_size"
+        case companyIndustry = "company_industry"
+        case companyStage = "company_stage"
+        case experienceRequired = "experience_required"
+        case educationRequired = "education_required"
+        case jobType = "job_type"
+        case isRemote = "is_remote"
+        case publisherName = "publisher_name"
+        case publisherTitle = "publisher_title"
+        case pubDate = "pub_date"
+        case isActive = "is_active"
+        case viewCount = "view_count"
+        case applyCount = "apply_count"
+        case createdAt = "created_at"
+    }
+    
+    /// 格式化薪资显示
+    var formattedSalary: String {
+        if let raw = salaryRaw, !raw.isEmpty {
+            return raw
+        }
+        
+        if let min = salaryMin, let max = salaryMax {
+            let months = salaryMonths ?? 12
+            if min == max {
+                return "\(min / 1000)K · \(months)薪"
+            }
+            return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
+        } else if let min = salaryMin {
+            return "\(min / 1000)K+"
+        } else if let max = salaryMax {
+            return "≤\(max / 1000)K"
+        }
+        return "面议"
+    }
+    
+    /// 来源显示名称
+    var sourceDisplayName: String {
+        switch source.lowercased() {
+        case "v2ex": return "V2EX"
+        case "boss": return "Boss直聘"
+        case "lagou": return "拉勾"
+        case "zhipin": return "智联"
+        case "liepin": return "猎聘"
+        default: return source.capitalized
+        }
+    }
+    
+    /// 完整地址
+    var fullLocation: String {
+        var parts: [String] = []
+        if let city = city { parts.append(city) }
+        if let district = district { parts.append(district) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// 职位列表响应
+struct JobListResponse: Codable {
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    let items: [JobListingItem]
+    
+    enum CodingKeys: String, CodingKey {
+        case total, page, items
+        case pageSize = "page_size"
+    }
+}
+
+/// 职位统计响应
+struct JobStatsResponse: Codable {
+    let totalJobs: Int
+    let activeJobs: Int
+    let jobsBySource: [String: Int]
+    let jobsByCity: [String: Int]
+    let avgSalaryMin: Double?
+    let avgSalaryMax: Double?
+    let remoteJobs: Int
+    let lastUpdated: Date?
+    
+    enum CodingKeys: String, CodingKey {
+        case totalJobs = "total_jobs"
+        case activeJobs = "active_jobs"
+        case jobsBySource = "jobs_by_source"
+        case jobsByCity = "jobs_by_city"
+        case avgSalaryMin = "avg_salary_min"
+        case avgSalaryMax = "avg_salary_max"
+        case remoteJobs = "remote_jobs"
+        case lastUpdated = "last_updated"
+    }
+}
+
+/// 筛选参数
+struct JobSearchFilter {
+    var keyword: String = ""
+    var city: String?
+    var source: String?
+    var salaryMin: Int?
+    var salaryMax: Int?
+    var isRemote: Bool?
+    var days: Int = 30
+    
+    var isEmpty: Bool {
+        keyword.isEmpty && city == nil && source == nil && 
+        salaryMin == nil && salaryMax == nil && isRemote == nil
+    }
+    
+    mutating func reset() {
+        keyword = ""
+        city = nil
+        source = nil
+        salaryMin = nil
+        salaryMax = nil
+        isRemote = nil
+        days = 30
+    }
+}

@@ -1,0 +1,616 @@
+//
+//  JobListingDetailView.swift
+//  JobPal
+//
+//  职位详情页面
+//
+
+import SwiftUI
+
+struct JobListingDetailView: View {
+    let jobId: Int
+    
+    @State private var job: JobListingDetail?
+    @State private var isLoading = true
+    @State private var errorMessage: String?
+    @State private var showingApplyAlert = false
+    @State private var showingAddToWishlistAlert = false
+    @State private var showingAddToWishlistSuccess = false
+    @State private var showingUpgradePrompt = false
+    
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @EnvironmentObject var dataManager: DataManager
+    @StateObject private var savedJobsService = SavedJobsService.shared
+    
+    private let service = JobListingService.shared
+    
+    /// 是否已收藏
+    private var isLiked: Bool {
+        savedJobsService.isSaved(jobId: jobId)
+    }
+    
+    var body: some View {
+        ZStack {
+            Color.background
+                .ignoresSafeArea()
+            
+            if isLoading {
+                loadingView
+            } else if let error = errorMessage {
+                errorView(error)
+            } else if let job = job {
+                jobDetailContent(job)
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if let job = job {
+                    Button(action: shareJob) {
+                        Image(systemName: "square.and.arrow.up")
+                            .foregroundColor(Color.primaryText)
+                    }
+                }
+            }
+        }
+        .toolbar(.hidden, for: .tabBar)
+        .task {
+            await loadJobDetail()
+        }
+        .alert("explore.detail.apply.title".localized, isPresented: $showingApplyAlert) {
+            Button("common.cancel".localized, role: .cancel) {}
+            Button("explore.detail.apply.confirm".localized) {
+                applyJob()
+            }
+        } message: {
+            Text("explore.detail.apply.message".localized)
+        }
+        .alert("explore.detail.add.wishlist.title".localized, isPresented: $showingAddToWishlistAlert) {
+            Button("common.cancel".localized, role: .cancel) {}
+            Button("explore.detail.add.wishlist.confirm".localized) {
+                addToWishlist()
+            }
+        } message: {
+            Text("explore.detail.add.wishlist.message".localized)
+        }
+        .alert("explore.detail.add.wishlist.success.title".localized, isPresented: $showingAddToWishlistSuccess) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("explore.detail.add.wishlist.success.message".localized)
+        }
+        .alert("upgrade.prompt.title".localized, isPresented: $showingUpgradePrompt) {
+            Button("common.cancel".localized, role: .cancel) {}
+            Button("upgrade.prompt.upgrade".localized) {
+                // 跳转到订阅页面
+            }
+        } message: {
+            Text("upgrade.prompt.message.job".localized)
+        }
+    }
+    
+    // MARK: - 加载视图
+    private var loadingView: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .scaleEffect(1.2)
+            Text("explore.loading".localized)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+        }
+    }
+    
+    // MARK: - 错误视图
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 48))
+                .foregroundColor(Color.warning)
+            
+            Text(message)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+                .multilineTextAlignment(.center)
+            
+            Button(action: {
+                Task { await loadJobDetail() }
+            }) {
+                Text("common.retry".localized)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 10)
+                    .background(Color.primaryAccent)
+                    .cornerRadius(20)
+            }
+        }
+        .padding(32)
+    }
+    
+    // MARK: - 职位详情内容
+    private func jobDetailContent(_ job: JobListingDetail) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                // 头部信息卡片
+                headerCard(job)
+                
+                // 职位信息
+                VStack(spacing: 16) {
+                    // 基本信息
+                    infoSection(job)
+                    
+                    // 职位描述
+                    if let description = job.description, !description.isEmpty {
+                        descriptionSection(title: "explore.detail.description".localized, content: description)
+                    }
+                    
+                    // 岗位职责
+                    if let responsibilities = job.jobResponsibilities, !responsibilities.isEmpty {
+                        descriptionSection(title: "explore.detail.responsibilities".localized, content: responsibilities)
+                    }
+                    
+                    // 任职要求
+                    if let requirements = job.jobRequirements ?? job.requirements, !requirements.isEmpty {
+                        descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
+                    }
+                    
+                    // 技能要求
+                    if let skills = job.skills, !skills.isEmpty {
+                        skillsSection(skills)
+                    }
+                    
+                    // 福利待遇
+                    if let benefits = job.benefits, !benefits.isEmpty {
+                        descriptionSection(title: "explore.detail.benefits".localized, content: benefits)
+                    }
+                    
+                    // 公司信息
+                    companySection(job)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 120)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            applyButton(job)
+        }
+    }
+    
+    // MARK: - 头部卡片
+    private func headerCard(_ job: JobListingDetail) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            // 职位名称和薪资
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(job.title)
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+                    
+                    Text(job.company)
+                        .font(.system(size: 16))
+                        .foregroundColor(Color.secondaryText)
+                }
+                
+                Spacer()
+                
+                Text(job.formattedSalary)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundColor(Color.primaryAccent)
+            }
+            
+            // 标签
+            HStack(spacing: 8) {
+                if !job.fullLocation.isEmpty {
+                    DetailTag(icon: "mappin", text: job.fullLocation)
+                }
+                
+                if job.isRemote {
+                    DetailTag(icon: "house.fill", text: "远程", style: .highlight)
+                }
+                
+                if let exp = job.experienceRequired {
+                    DetailTag(icon: "briefcase", text: exp)
+                }
+                
+                if let edu = job.educationRequired {
+                    DetailTag(icon: "graduationcap", text: edu)
+                }
+            }
+            
+            // 来源和发布时间
+            HStack {
+                SourceTag(
+                    source: job.source,
+                    displayName: job.sourceDisplayName,
+                    color: sourceColor(job.source)
+                )
+                
+                Spacer()
+                
+                if let pubDate = job.pubDate {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 12))
+                        Text(formatDate(pubDate))
+                            .font(.system(size: 12))
+                    }
+                    .foregroundColor(Color.tertiaryText)
+                }
+            }
+        }
+        .padding(20)
+        .background(Color.secondaryBackground)
+    }
+    
+    // MARK: - 基本信息区块
+    private func infoSection(_ job: JobListingDetail) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("explore.detail.info".localized)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            
+            VStack(spacing: 0) {
+                if let jobType = job.jobType {
+                    InfoRow(label: "工作类型", value: jobTypeDisplayName(jobType))
+                    Divider().padding(.leading, 16)
+                }
+                
+                if let months = job.salaryMonths, months != 12 {
+                    InfoRow(label: "薪资结构", value: "\(months)薪")
+                    Divider().padding(.leading, 16)
+                }
+                
+                InfoRow(label: "浏览次数", value: "\(job.viewCount)")
+            }
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 描述区块
+    private func descriptionSection(title: String, content: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            
+            Text(content)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(6)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.secondaryBackground)
+                .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 技能区块
+    private func skillsSection(_ skills: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("explore.detail.skills".localized)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            
+            FlowLayout(spacing: 8) {
+                ForEach(skills, id: \.self) { skill in
+                    Text(skill)
+                        .font(.system(size: 13))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.primaryAccent.opacity(0.1))
+                        .foregroundColor(Color.primaryAccent)
+                        .cornerRadius(6)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 公司信息区块
+    private func companySection(_ job: JobListingDetail) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("explore.detail.company".localized)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            
+            VStack(spacing: 0) {
+                InfoRow(label: "公司名称", value: job.company)
+                
+                if let industry = job.companyIndustry {
+                    Divider().padding(.leading, 16)
+                    InfoRow(label: "所属行业", value: industry)
+                }
+                
+                if let size = job.companySize {
+                    Divider().padding(.leading, 16)
+                    InfoRow(label: "公司规模", value: size)
+                }
+                
+                if let stage = job.companyStage {
+                    Divider().padding(.leading, 16)
+                    InfoRow(label: "融资阶段", value: stage)
+                }
+                
+                if let intro = job.companyIntro, !intro.isEmpty {
+                    Divider().padding(.leading, 16)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("公司简介")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                        Text(intro)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.primaryText)
+                            .lineSpacing(4)
+                    }
+                    .padding(16)
+                }
+            }
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 申请按钮
+    private func applyButton(_ job: JobListingDetail) -> some View {
+        VStack(spacing: 0) {
+            // 顶部分隔线阴影
+            Rectangle()
+                .fill(Color.clear)
+                .frame(height: 1)
+                .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: -2)
+            
+            HStack(spacing: 12) {
+                // 收藏按钮
+                Button(action: {
+                    Task {
+                        await savedJobsService.toggleSave(jobId: jobId)
+                    }
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                }) {
+                    Image(systemName: isLiked ? "heart.fill" : "heart")
+                        .font(.system(size: 20))
+                        .foregroundColor(isLiked ? Color.error : Color.primaryText)
+                        .frame(width: 48, height: 48)
+                        .background(isLiked ? Color.error.opacity(0.1) : Color.tertiaryBackground)
+                        .cornerRadius(10)
+                }
+                
+                // 添加到求职意愿按钮
+                Button(action: {
+                    showingAddToWishlistAlert = true
+                }) {
+                    Image(systemName: "plus.rectangle.on.folder")
+                        .font(.system(size: 18))
+                        .foregroundColor(Color.primaryAccent)
+                        .frame(width: 48, height: 48)
+                        .background(Color.primaryAccent.opacity(0.1))
+                        .cornerRadius(10)
+                }
+                
+                // 申请按钮
+                Button(action: {
+                    showingApplyAlert = true
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "paperplane.fill")
+                            .font(.system(size: 15))
+                        Text("explore.detail.apply".localized)
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background(Color.primaryAccent)
+                    .cornerRadius(10)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .background(Color.secondaryBackground)
+        }
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func loadJobDetail() async {
+        isLoading = true
+        errorMessage = nil
+        
+        do {
+            job = try await service.fetchJobDetail(id: jobId)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        
+        isLoading = false
+    }
+    
+    private func applyJob() {
+        guard let job = job else { return }
+        
+        Task {
+            do {
+                let url = try await service.trackApplyClick(jobId: job.id)
+                if let applyURL = URL(string: url) {
+                    await MainActor.run {
+                        openURL(applyURL)
+                    }
+                }
+            } catch {
+                // 直接打开原始链接
+                if let applyURL = URL(string: job.url) {
+                    openURL(applyURL)
+                }
+            }
+        }
+    }
+    
+    private func addToWishlist() {
+        guard let job = job else { return }
+        
+        // 检查是否可以添加新职位（免费版限制）
+        if !dataManager.canAddNewJob() {
+            showingUpgradePrompt = true
+            return
+        }
+        
+        // 格式化薪资字符串
+        var salaryString = ""
+        if let salaryMin = job.salaryMin, let salaryMax = job.salaryMax {
+            salaryString = "\(salaryMin / 1000)K-\(salaryMax / 1000)K"
+        } else if let raw = job.salaryRaw, !raw.isEmpty {
+            salaryString = raw
+        }
+        
+        // 创建新的 Job 对象，状态为意愿清单
+        let newJob = Job(
+            companyName: job.company,
+            position: job.title,
+            status: .wishlist,
+            salary: salaryString,
+            location: job.fullLocation.isEmpty ? nil : job.fullLocation,
+            description: job.description,
+            jobUrl: job.url
+        )
+        
+        // 添加到 DataManager
+        dataManager.addJob(newJob)
+        
+        // 触觉反馈
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+        
+        // 显示成功提示
+        showingAddToWishlistSuccess = true
+    }
+    
+    private func shareJob() {
+        guard let job = job else { return }
+        
+        // 分享职位信息 + 原始链接
+        // TODO: 等 Web 端上线后改为 JobPal Deep Link
+        let shareText = """
+        【\(job.title)】\(job.company)
+        💰 \(job.formattedSalary)
+        📍 \(job.fullLocation)
+        
+        \(job.url)
+        
+        —— 来自 JobPal 求职助手
+        """
+        
+        let activityVC = UIActivityViewController(
+            activityItems: [shareText],
+            applicationActivities: nil
+        )
+        
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let window = windowScene.windows.first,
+           let rootVC = window.rootViewController {
+            rootVC.present(activityVC, animated: true)
+        }
+    }
+    
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+    
+    private func sourceColor(_ source: String) -> String {
+        switch source.lowercased() {
+        case "v2ex": return "4A90A4"
+        case "boss": return "00BFA5"
+        case "lagou": return "11BE6C"
+        case "zhipin": return "2D8CF0"
+        case "liepin": return "FF6B35"
+        default: return "8E8E93"
+        }
+    }
+    
+    private func jobTypeDisplayName(_ type: String) -> String {
+        switch type.lowercased() {
+        case "full-time", "fulltime": return "全职"
+        case "part-time", "parttime": return "兼职"
+        case "contract": return "合同工"
+        case "intern", "internship": return "实习"
+        default: return type
+        }
+    }
+}
+
+// MARK: - 详情标签组件
+struct DetailTag: View {
+    let icon: String
+    let text: String
+    var style: TagStyle = .secondary
+    
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+            Text(text)
+                .font(.system(size: 12))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(backgroundColor)
+        .foregroundColor(textColor)
+        .cornerRadius(6)
+    }
+    
+    private var backgroundColor: Color {
+        switch style {
+        case .highlight:
+            return Color.success.opacity(0.15)
+        default:
+            return Color.tertiaryBackground
+        }
+    }
+    
+    private var textColor: Color {
+        switch style {
+        case .highlight:
+            return Color.success
+        default:
+            return Color.secondaryText
+        }
+    }
+}
+
+// MARK: - 信息行组件
+struct InfoRow: View {
+    let label: String
+    let value: String
+    
+    var body: some View {
+        HStack {
+            Text(label)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+            
+            Spacer()
+            
+            Text(value)
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryText)
+        }
+        .padding(16)
+    }
+}
+
+// MARK: - Preview
+struct JobListingDetailView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationView {
+            JobListingDetailView(jobId: 1)
+        }
+    }
+}

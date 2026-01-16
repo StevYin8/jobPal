@@ -5,6 +5,7 @@
 
 /* Tab Bar */
 "tab.home" = "首页";
+"tab.explore" = "发现";
 "tab.calendar" = "日历";
 "tab.ai" = "AI";
 "tab.analytics" = "数据";
@@ -16,6 +17,7 @@
 "dashboard.empty" = "暂无求职数据";
 "dashboard.empty.subtitle" = "开始记录您的求职之旅";
 "dashboard.add.first" = "添加第一个职位";
+"dashboard.explore.jobs" = "发现职位";
 "dashboard.no.results" = "未找到匹配结果";
 "dashboard.no.results.message" = "没有找到包含\"%@\"的职位，请尝试其他关键词";
 "dashboard.no.results.status" = "当前没有%@状态的职位";
@@ -865,10 +867,13 @@
 "onboarding.step4.desc" = "简历优化、面试准备、求职建议，AI全程陪伴";
 "onboarding.next" = "下一步";
 "onboarding.start" = "开始使用";
+"onboarding.start.login" = "登录开始使用";
 "onboarding.skip" = "跳过介绍";
 "onboarding.load.sample" = "加载示例数据";
 "onboarding.load.sample.hint" = "先体验完整功能";
 "onboarding.start.fresh" = "直接开始记录";
+"onboarding.sample.data.title" = "体验示例数据";
+"onboarding.sample.data.message" = "您是新用户，是否加载示例数据来体验完整功能？";
 
 /* Sample Data Banner */
 "sample.data.banner.text" = "您正在查看示例数据";
@@ -1530,6 +1535,7 @@
 
 /* Login */
 "login.welcome.title" = "登录后更精彩";
+"login.welcome.subtitle" = "登录后可同步数据、使用AI助手等更多功能";
 "login.or" = "或";
 "login.phone.button" = "手机号登录";
 "login.loading" = "登录中...";
@@ -1546,6 +1552,7 @@
 "login.code" = "验证码";
 "login.code.placeholder" = "请输入6位验证码";
 "login.send.code" = "获取验证码";
+"login.verify.code" = "验证";
 "login.auto.register.hint" = "未注册的手机号验证后将自动创建账号";
 "login.password" = "密码";
 "login.password.placeholder" = "请输入密码";
@@ -1663,3 +1670,52 @@
 /* AI Login Required */
 "ai.login.required.title" = "请先登录";
 "ai.login.required.message" = "登录后即可使用 AI 助手功能，获得智能求职建议和简历优化服务";
+
+
+/* Job Explore - 职位发现 */
+"tab.explore" = "发现";
+"explore.search.placeholder" = "搜索职位、公司";
+"explore.filter.title" = "筛选条件";
+"explore.filter.city" = "城市";
+"explore.filter.source" = "来源";
+"explore.filter.salary" = "薪资范围";
+"explore.filter.type" = "工作类型";
+"explore.filter.time" = "发布时间";
+"explore.filter.remote" = "远程";
+"explore.filter.apply" = "应用筛选";
+"explore.filter.reset" = "重置";
+"explore.loading" = "加载中...";
+"explore.loading.more" = "加载更多...";
+"explore.no.more" = "没有更多了";
+"explore.results.count" = "共 %d 个职位";
+"explore.empty.title" = "暂无职位";
+"explore.empty.subtitle" = "尝试调整筛选条件或稍后再试";
+"explore.detail.title" = "职位详情";
+"explore.detail.info" = "基本信息";
+"explore.detail.description" = "职位描述";
+"explore.detail.responsibilities" = "岗位职责";
+"explore.detail.requirements" = "任职要求";
+"explore.detail.skills" = "技能要求";
+"explore.detail.benefits" = "福利待遇";
+"explore.detail.company" = "公司信息";
+"explore.detail.apply" = "立即申请";
+"explore.detail.apply.title" = "申请职位";
+"explore.detail.apply.message" = "将跳转到原始招聘页面进行申请";
+"explore.detail.apply.confirm" = "前往申请";
+"explore.detail.add.wishlist.title" = "添加到意愿清单";
+"explore.detail.add.wishlist.message" = "将此职位添加到首页的意愿清单，方便后续跟踪求职进度";
+"explore.detail.add.wishlist.confirm" = "确认添加";
+"explore.detail.add.wishlist.success.title" = "添加成功";
+"explore.detail.add.wishlist.success.message" = "职位已添加到首页意愿清单，可在首页查看和管理";
+"explore.saved.title" = "我的收藏";
+"explore.saved.empty.title" = "暂无收藏";
+"explore.saved.empty.subtitle" = "在职位详情页点击爱心按钮，即可收藏感兴趣的职位";
+"explore.saved.go.explore" = "去发现职位";
+"explore.saved.unsave.title" = "取消收藏";
+"explore.saved.unsave.message" = "确定要取消收藏这个职位吗？";
+"explore.saved.unsave.confirm" = "取消收藏";
+"common.retry" = "重试";
+
+/* Job Intention in Explore */
+"explore.add.intention.title" = "添加求职意向";
+"explore.add.intention.subtitle" = "设置后可获得更精准的职位推荐";
