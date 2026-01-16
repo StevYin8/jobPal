@@ -4,10 +4,23 @@ JobPal 后端服务，基于 Python FastAPI 构建，集成阿里云通义千问
 
 ## 功能特性
 
+### AI 功能
 - **简历优化** (`POST /api/ai/resume/optimize`): 优化用户简历内容
 - **JD 匹配分析** (`POST /api/ai/jd/match`): 分析简历与职位的匹配度
 - **JD 解析** (`POST /api/ai/jd/parse`): 解析职位描述为结构化数据
 - **面试信息解析** (`POST /api/ai/interview/parse`): 从面试通知中提取结构化信息
+
+### 爬虫功能
+- **职位爬取** (`POST /api/admin/scraper/trigger`): 从 V2EX 等平台爬取职位信息
+- **批量写入**: 每爬取 N 条数据立即写入数据库，支持断点续传
+- **智能去重**: 自动跳过已存在的职位，避免重复保存
+- **详情获取**: 自动获取职位详情页内容（JD）
+- **SQL 优化**: 动态构建 INSERT 语句，正确处理空字段
+
+> 📖 详细说明请查看：
+> - [批量写入文档](./SCRAPER_BATCH_WRITE.md)
+> - [SQL 修复文档](./SQL_INSERT_FIX.md)
+> - [改进总结](./SCRAPER_IMPROVEMENTS_SUMMARY.md)
 
 ## 技术栈
 
@@ -81,6 +94,16 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - API 文档: http://localhost:8000/api/docs
 - ReDoc 文档: http://localhost:8000/api/redoc
 - 健康检查: http://localhost:8000/api/health
+
+### 5. 测试爬虫功能（可选）
+
+```bash
+# 测试批量写入爬虫
+python test_batch_scraper.py
+
+# 或运行示例
+python examples/batch_scraper_example.py
+```
 
 ## API 使用说明
 
