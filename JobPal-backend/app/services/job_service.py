@@ -128,9 +128,14 @@ class JobService:
                 )
             )
         
-        # City filter
+        # City filter - 支持数组字段筛选
         if params.city:
-            query = query.filter(Job.city == params.city)
+            # city 字段是 JSON 数组，检查是否包含指定城市
+            # 使用 cast 和 like 来兼容不同数据库
+            from sqlalchemy import cast, String
+            query = query.filter(
+                cast(Job.city, String).like(f'%"{params.city}"%')
+            )
         
         # Source filter
         if params.source:
@@ -230,15 +235,21 @@ class JobService:
             .all()
         )
         
-        # Jobs by city (top 10)
-        jobs_by_city = dict(
-            db.query(Job.city, func.count(Job.id))
-            .filter(Job.is_active == True, Job.city.isnot(None))
-            .group_by(Job.city)
-            .order_by(desc(func.count(Job.id)))
-            .limit(10)
-            .all()
-        )
+        # Jobs by city (top 10) - city 是 JSON 数组，需要展开统计
+        jobs_with_cities = db.query(Job.city).filter(
+            Job.is_active == True, 
+            Job.city.isnot(None)
+        ).all()
+        
+        city_counts = {}
+        for (city_list,) in jobs_with_cities:
+            if city_list and isinstance(city_list, list):
+                for city in city_list:
+                    if city:
+                        city_counts[city] = city_counts.get(city, 0) + 1
+        
+        # 排序取前10
+        jobs_by_city = dict(sorted(city_counts.items(), key=lambda x: x[1], reverse=True)[:10])
         
         # Average salaries
         avg_salary = db.query(
@@ -267,11 +278,20 @@ class JobService:
     @staticmethod
     def get_unique_cities(db: Session) -> List[str]:
         """Get list of unique cities in the database."""
-        cities = db.query(Job.city).filter(
+        # city 是 JSON 数组，需要展开后去重
+        jobs = db.query(Job.city).filter(
             Job.is_active == True,
             Job.city.isnot(None)
-        ).distinct().all()
-        return [city[0] for city in cities if city[0]]
+        ).all()
+        
+        cities_set = set()
+        for (city_list,) in jobs:
+            if city_list and isinstance(city_list, list):
+                for city in city_list:
+                    if city:
+                        cities_set.add(city)
+        
+        return sorted(list(cities_set))
     
     @staticmethod
     def get_unique_sources(db: Session) -> List[str]:

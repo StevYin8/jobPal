@@ -35,7 +35,7 @@ class SavedJobItem(BaseModel):
     job_id: int
     title: str
     company: str
-    city: Optional[str]
+    city: Optional[List[str]]
     salary_min: Optional[int]
     salary_max: Optional[int]
     salary_raw: Optional[str]
