@@ -1104,6 +1104,8 @@ class V2EXScraper(BaseScraper):
                                 continue
                             
                             # 检查发布时间
+                            # 注意：V2EX 列表按"最后回复时间"排序，不是"发布时间"
+                            # 所以老帖子可能因为新回复而出现在前面，我们应该跳过而不是停止
                             if detail.pub_date:
                                 # Ensure both datetimes are naive for comparison
                                 pub_date_naive = detail.pub_date
@@ -1112,9 +1114,12 @@ class V2EXScraper(BaseScraper):
                                     pub_date_naive = pub_date_naive.replace(tzinfo=None)
                                 
                                 if pub_date_naive < cutoff_date:
-                                    logger.info(f"Reached posts older than {days_limit} days")
-                                    reached_cutoff = True
-                                    break
+                                    # 跳过老帖子，但不停止爬取
+                                    if "old_posts_skipped" not in stats:
+                                        stats["old_posts_skipped"] = 0
+                                    stats["old_posts_skipped"] += 1
+                                    logger.debug(f"Skipping old post (>{days_limit} days): {raw_title[:30]}...")
+                                    continue
                             
                             # === 阶段4: LLM 补全缺失信息 ===
                             needs_llm = self._needs_llm_parsing(detail)
@@ -1166,6 +1171,10 @@ class V2EXScraper(BaseScraper):
                     
                     logger.info(f"  Page {page} completed: {page_job_count} jobs fetched")
                     
+                    # 只有当页面完全没有任何帖子时才认为到达末尾
+                    # 注意：不能因为"已在数据库"就停止，因为后面可能还有新职位
+                    # 只有当页面返回 0 个 items 时才停止
+                    
                     if reached_cutoff:
                         break
                     
@@ -1192,12 +1201,14 @@ class V2EXScraper(BaseScraper):
             logger.info(f"Remaining batch saved: {saved_count} jobs")
         
         # 统计输出
+        old_skipped = stats.get('old_posts_skipped', 0)
         logger.info(f"""
 Scrape completed:
   - Total items scanned: {stats['total_items']}
   - Non-job posts skipped: {stats['non_job_skipped']}
   - Title duplicates skipped: {stats['title_dup_skipped']}
   - DB duplicates skipped: {stats['db_dup_skipped']}
+  - Old posts skipped (>{days_limit} days): {old_skipped}
   - Detail fetch failed: {stats['detail_failed']}
   - LLM calls: {stats['llm_called']} (cache hits: {stats['llm_cache_hit']})
   - Final unique jobs: {len(all_jobs)}

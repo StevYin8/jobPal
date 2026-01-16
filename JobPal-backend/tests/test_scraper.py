@@ -642,6 +642,103 @@ def test_full_scrape_to_db():
     return asyncio.run(run())
 
 
+def test_scrape_3_months():
+    """抓取最近 3 个月的 V2EX 求职数据并存入数据库"""
+    print("=" * 60)
+    print("🗓️  抓取最近 3 个月 V2EX 求职数据")
+    print("=" * 60)
+    
+    from app.services.scraper.sources.v2ex import V2EXScraper
+    
+    # V2EX /go/jobs 每页约 20 条帖子
+    # 3 个月约 90 天，假设每天平均 5-10 条新帖，需要爬取约 25-50 页
+    # 为了确保覆盖，设置较大的页数限制
+    
+    async def run():
+        scraper = V2EXScraper()
+        
+        # 统计信息
+        stats = {
+            "total_fetched": 0,
+            "with_jd": 0,
+            "with_salary": 0,
+            "remote_jobs": 0,
+            "cities": set(),
+            "companies": set(),
+        }
+        
+        def on_job(job, count):
+            stats["total_fetched"] = count
+            
+            # 统计
+            if job.description and len(job.description) > 50:
+                stats["with_jd"] += 1
+            if job.salary_min or job.salary_max:
+                stats["with_salary"] += 1
+            if job.is_remote or job.remote_type:
+                stats["remote_jobs"] += 1
+            if job.city:
+                stats["cities"].add(job.city)
+            if job.company and job.company != "未知公司":
+                stats["companies"].add(job.company)
+            
+            # 显示进度
+            status = "📝" if job.description and len(job.description) > 50 else "⚠️"
+            remote_tag = "🏠" if (job.is_remote or job.remote_type) else ""
+            salary_info = f"💰{job.salary_raw}" if job.salary_raw else ""
+            
+            print(f"  {status} [{count}] {job.title[:40]}...")
+            print(f"       公司: {job.company or '未知'} | 城市: {job.city or '未知'} {remote_tag} {salary_info}")
+        
+        print(f"\n📅 时间范围: 最近 90 天（3 个月）")
+        print(f"📄 预计爬取: 50+ 页")
+        print(f"💾 自动保存到数据库（每 10 条批量写入）")
+        print("-" * 60)
+        print("开始爬取...\n")
+        
+        start_time = datetime.now()
+        
+        jobs = await scraper.fetch_all_jobs_with_details(
+            max_pages=100,      # 设置足够大的页数，让 days_limit 来控制停止
+            days_limit=90,      # 3 个月 = 90 天
+            save_to_db=True,    # 自动保存到数据库
+            on_job_fetched=on_job,
+            batch_size=10       # 每 10 条批量写入
+        )
+        
+        end_time = datetime.now()
+        duration = (end_time - start_time).total_seconds()
+        
+        print(f"\n{'='*60}")
+        print(f"✅ 爬取完成！")
+        print(f"{'='*60}")
+        print(f"\n📊 统计信息:")
+        print(f"  - 总职位数: {len(jobs)}")
+        print(f"  - 含完整JD: {stats['with_jd']} ({stats['with_jd']*100//max(len(jobs),1)}%)")
+        print(f"  - 含薪资信息: {stats['with_salary']} ({stats['with_salary']*100//max(len(jobs),1)}%)")
+        print(f"  - 远程职位: {stats['remote_jobs']}")
+        print(f"  - 涉及公司: {len(stats['companies'])} 家")
+        print(f"  - 覆盖城市: {len(stats['cities'])} 个")
+        print(f"  - 耗时: {duration:.1f} 秒 ({duration/60:.1f} 分钟)")
+        
+        if stats['cities']:
+            print(f"\n🏙️  城市分布: {', '.join(list(stats['cities'])[:15])}...")
+        
+        # 显示部分职位
+        print(f"\n📋 部分职位预览:")
+        for i, job in enumerate(jobs[:5], 1):
+            print(f"\n【{i}】{job.title}")
+            print(f"    公司: {job.company or '未知'}")
+            print(f"    城市: {job.city or '未知'}")
+            print(f"    薪资: {job.salary_raw or '面议'}")
+            print(f"    发布: {job.pub_date}")
+        
+        await scraper.close()
+        return jobs
+    
+    return asyncio.run(run())
+
+
 def main():
     """主菜单"""
     print("\n" + "=" * 60)
@@ -666,12 +763,15 @@ def main():
   10. 🔍 测试真实职位 JD 解析
   11. 📦 批量解析数据库中的 JD
   
+  ───────────────────────────────
+  12. 🗓️  抓取最近 3 个月 V2EX 数据 ⚠️
+  
   0. 退出
 """)
     
     while True:
         try:
-            choice = input("请选择 [0-11]: ").strip()
+            choice = input("请选择 [0-12]: ").strip()
             
             if choice == "0":
                 print("退出")
@@ -706,6 +806,15 @@ def main():
                 test_jd_parser_with_real_job()
             elif choice == "11":
                 test_batch_parse_jds()
+            elif choice == "12":
+                print("\n⚠️  注意: 这将爬取最近 3 个月的所有 V2EX 求职数据")
+                print("   预计耗时: 30-60 分钟（取决于网络和数据量）")
+                print("   数据将自动保存到数据库\n")
+                confirm = input("确认开始? [y/N]: ").strip().lower()
+                if confirm == 'y':
+                    test_scrape_3_months()
+                else:
+                    print("已取消")
             else:
                 print("无效选择")
             
@@ -745,9 +854,11 @@ if __name__ == "__main__":
             test_jd_parser_with_real_job()
         elif arg == "11" or arg == "jdbatch":
             test_batch_parse_jds()
+        elif arg == "12" or arg == "3months":
+            test_scrape_3_months()
         else:
             print(f"未知参数: {arg}")
-            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch")
+            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch, 12/3months")
     else:
         main()
 

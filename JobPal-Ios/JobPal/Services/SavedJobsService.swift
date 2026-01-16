@@ -23,6 +23,7 @@ class SavedJobsService: ObservableObject {
     // 状态
     @Published var isLoading = false
     @Published var isSyncing = false
+    @Published var lastSyncTime: Date?
     
     private var cancellables = Set<AnyCancellable>()
     
@@ -36,12 +37,30 @@ class SavedJobsService: ObservableObject {
             name: .userDidLogin,
             object: nil
         )
+        
+        // 监听登出
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleUserLogout),
+            name: .userDidLogout,
+            object: nil
+        )
     }
     
     @objc private func handleUserLogin() {
         // 登录后从服务器同步收藏
         Task {
             await syncFromServer()
+        }
+    }
+    
+    @objc private func handleUserLogout() {
+        // 登出时清空数据
+        Task { @MainActor in
+            savedJobIds.removeAll()
+            savedJobs.removeAll()
+            lastSyncTime = nil
+            saveLocalSavedIds()
         }
     }
     
@@ -57,6 +76,14 @@ class SavedJobsService: ObservableObject {
         return savedJobIds.count
     }
     
+    /// 刷新收藏数据（从服务器获取最新数据）
+    @MainActor
+    func refresh() async {
+        if AuthService.shared.isLoggedIn {
+            await syncFromServer()
+        }
+    }
+    
     /// 切换收藏状态
     @MainActor
     func toggleSave(jobId: Int) async -> Bool {
@@ -67,48 +94,54 @@ class SavedJobsService: ObservableObject {
         }
     }
     
-    /// 收藏职位
+    /// 收藏职位 - 必须同步到服务器
     @MainActor
     func saveJob(jobId: Int) async -> Bool {
-        // 先本地更新（乐观更新）
-        savedJobIds.insert(jobId)
-        saveLocalSavedIds()
-        
-        // 如果已登录，同步到服务器
+        // 如果已登录，必须先同步到服务器
         if AuthService.shared.isLoggedIn {
             do {
                 try await syncSaveToServer(jobId: jobId)
+                // 服务器成功后更新本地
+                savedJobIds.insert(jobId)
+                saveLocalSavedIds()
+                print("[SavedJobsService] 收藏成功并同步到服务器: \(jobId)")
                 return true
             } catch {
-                print("[SavedJobsService] 同步收藏失败: \(error)")
-                // 服务器失败不影响本地状态
-                return true
+                print("[SavedJobsService] 收藏同步失败: \(error)")
+                return false
             }
+        } else {
+            // 未登录时只保存本地
+            savedJobIds.insert(jobId)
+            saveLocalSavedIds()
+            return true
         }
-        
-        return true
     }
     
-    /// 取消收藏
+    /// 取消收藏 - 必须同步到服务器
     @MainActor
     func unsaveJob(jobId: Int) async -> Bool {
-        // 先本地更新
-        savedJobIds.remove(jobId)
-        savedJobs.removeAll { $0.jobId == jobId }
-        saveLocalSavedIds()
-        
-        // 如果已登录，同步到服务器
+        // 如果已登录，必须先同步到服务器
         if AuthService.shared.isLoggedIn {
             do {
                 try await syncUnsaveToServer(jobId: jobId)
+                // 服务器成功后更新本地
+                savedJobIds.remove(jobId)
+                savedJobs.removeAll { $0.jobId == jobId }
+                saveLocalSavedIds()
+                print("[SavedJobsService] 取消收藏成功并同步到服务器: \(jobId)")
                 return true
             } catch {
-                print("[SavedJobsService] 同步取消收藏失败: \(error)")
-                return true
+                print("[SavedJobsService] 取消收藏同步失败: \(error)")
+                return false
             }
+        } else {
+            // 未登录时只更新本地
+            savedJobIds.remove(jobId)
+            savedJobs.removeAll { $0.jobId == jobId }
+            saveLocalSavedIds()
+            return true
         }
-        
-        return true
     }
     
     /// 获取收藏列表
@@ -148,20 +181,12 @@ class SavedJobsService: ObservableObject {
         
         do {
             let serverIds = try await fetchSavedIdsFromServer()
-            // 合并本地和服务器的收藏
-            let localIds = savedJobIds
-            let mergedIds = localIds.union(Set(serverIds))
-            
-            // 上传本地独有的收藏到服务器
-            let localOnlyIds = localIds.subtracting(Set(serverIds))
-            for jobId in localOnlyIds {
-                try? await syncSaveToServer(jobId: jobId)
-            }
-            
-            savedJobIds = mergedIds
+            // 直接使用服务器数据（服务器为准）
+            savedJobIds = Set(serverIds)
             saveLocalSavedIds()
+            lastSyncTime = Date()
             
-            print("[SavedJobsService] 同步完成 | 服务器: \(serverIds.count) | 本地: \(localIds.count) | 合并后: \(mergedIds.count)")
+            print("[SavedJobsService] 同步完成 | 服务器收藏数: \(serverIds.count)")
         } catch {
             print("[SavedJobsService] 同步失败: \(error)")
         }

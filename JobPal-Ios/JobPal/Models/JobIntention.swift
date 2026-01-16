@@ -24,6 +24,39 @@ enum JobType: String, Codable, CaseIterable {
     }
 }
 
+// 工作经验
+enum WorkExperience: String, Codable, CaseIterable {
+    case student = "student"           // 在校生
+    case fresh = "fresh"               // 应届生
+    case junior = "junior"             // 1-3年
+    case mid = "mid"                   // 3-5年
+    case senior = "senior"             // 5-10年
+    case expert = "expert"             // 10年以上
+    
+    var displayName: String {
+        switch self {
+        case .student: return "job.exp.student".localized
+        case .fresh: return "job.exp.fresh".localized
+        case .junior: return "job.exp.junior".localized
+        case .mid: return "job.exp.mid".localized
+        case .senior: return "job.exp.senior".localized
+        case .expert: return "job.exp.expert".localized
+        }
+    }
+    
+    /// 用于匹配算法的年限范围
+    var yearsRange: (min: Int, max: Int) {
+        switch self {
+        case .student: return (0, 0)
+        case .fresh: return (0, 1)
+        case .junior: return (1, 3)
+        case .mid: return (3, 5)
+        case .senior: return (5, 10)
+        case .expert: return (10, 99)
+        }
+    }
+}
+
 // 薪资范围
 struct SalaryRange: Codable, Equatable {
     var min: Int
@@ -63,6 +96,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
     var position: String
     var salaryRange: SalaryRange
     var industries: [String]
+    var experience: WorkExperience  // 新增：工作经验
     var createdAt: Date
     var updatedAt: Date
     
@@ -78,6 +112,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
         position: String = "",
         salaryRange: SalaryRange = SalaryRange(),
         industries: [String] = [],
+        experience: WorkExperience = .junior,  // 默认1-3年
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -87,6 +122,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
         self.position = position
         self.salaryRange = salaryRange
         self.industries = industries
+        self.experience = experience
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

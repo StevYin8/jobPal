@@ -1719,3 +1719,28 @@
 /* Job Intention in Explore */
 "explore.add.intention.title" = "添加求职意向";
 "explore.add.intention.subtitle" = "设置后可获得更精准的职位推荐";
+
+/* Smart Matching - 智能匹配 */
+"explore.smart.match" = "智能匹配";
+"explore.smart.match.on" = "智能匹配已开启";
+"explore.smart.match.off" = "智能匹配已关闭";
+"explore.refresh.batch" = "换一批";
+"explore.match.excellent" = "极佳匹配";
+"explore.match.good" = "良好匹配";
+"explore.match.fair" = "一般匹配";
+"explore.match.low" = "匹配度低";
+"explore.match.city.matched" = "城市匹配";
+"explore.match.city.not.matched" = "城市不匹配";
+"explore.match.salary.in.range" = "薪资符合";
+"explore.match.salary.higher" = "薪资偏高";
+"explore.match.salary.lower" = "薪资偏低";
+
+
+/* Work Experience - 工作经验 */
+"job.intention.experience" = "工作经验";
+"job.exp.student" = "在校生";
+"job.exp.fresh" = "应届生";
+"job.exp.junior" = "1-3年";
+"job.exp.mid" = "3-5年";
+"job.exp.senior" = "5-10年";
+"job.exp.expert" = "10年以上";

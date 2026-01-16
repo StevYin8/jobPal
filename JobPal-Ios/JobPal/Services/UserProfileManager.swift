@@ -194,6 +194,7 @@ class UserProfileManager: ObservableObject {
                 body["salary_min"] = intention.salaryRange.min
                 body["salary_max"] = intention.salaryRange.max
                 body["industries"] = intention.industries
+                body["experience"] = intention.experience.rawValue  // 新增：工作经验
             } else {
                 // 清空求职意向
                 body["job_type"] = "full_time"
@@ -202,6 +203,7 @@ class UserProfileManager: ObservableObject {
                 body["salary_min"] = 0
                 body["salary_max"] = 0
                 body["industries"] = [String]()
+                body["experience"] = "junior"  // 默认值
             }
             
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -255,6 +257,7 @@ class UserProfileManager: ObservableObject {
                     max: serverIntention.salary_max ?? 0
                 ),
                 industries: serverIntention.industries ?? [],
+                experience: WorkExperience(rawValue: serverIntention.experience ?? "junior") ?? .junior,  // 新增：工作经验
                 createdAt: jobIntention?.createdAt ?? Date(),
                 updatedAt: Date()
             )
@@ -342,4 +345,5 @@ struct ServerJobIntention: Codable {
     let salary_max: Int?
     let custom_salary: String?
     let industries: [String]?
+    let experience: String?  // 新增：工作经验
 }
