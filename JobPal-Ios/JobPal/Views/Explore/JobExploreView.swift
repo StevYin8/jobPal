@@ -36,6 +36,29 @@ struct JobExploreView: View {
                 // 职位列表或状态视图
                 contentView
             }
+            
+            // 刷新成功提示
+            if let message = viewModel.refreshSuccessMessage {
+                VStack {
+                    HStack {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(.green)
+                        Text(message)
+                            .font(.system(size: 14))
+                            .foregroundColor(.primaryText)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(Color.cardBackground)
+                    .cornerRadius(8)
+                    .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+                    .padding(.top, 60)
+                    
+                    Spacer()
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .animation(.spring(), value: viewModel.refreshSuccessMessage)
+            }
         }
         .navigationBarHidden(true)
         .sheet(isPresented: $viewModel.showFilterSheet) {
@@ -500,13 +523,8 @@ struct JobExploreView: View {
                     .padding(.vertical, 16)
                 }
                 
-                // 没有更多数据
-                if !viewModel.hasMorePages && !viewModel.matchedJobs.isEmpty {
-                    Text("explore.no.more".localized)
-                        .font(.system(size: 13))
-                        .foregroundColor(Color.tertiaryText)
-                        .padding(.vertical, 16)
-                }
+                // 不再显示"没有更多数据"，而是持续根据相关度加载
+                // 如果用户滚动到底部，会自动触发 loadMore
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 100)

@@ -1,155 +1,140 @@
-# 快速修复指南
+# 爬虫问题快速修复指南
 
-## 问题总结
+## 🚨 问题
 
-你遇到了两个关键问题：
+1. **15号后没有定时任务日志** - Scheduler 可能未启动
+2. **所有HTTP请求失败** - 网络连接问题
 
-### 1️⃣ SSL 连接错误 (ConnectError)
-- **原因**: macOS 使用旧版 LibreSSL，与 urllib3 v2 不兼容
-- **修复**: 在所有 httpx 客户端添加 `verify=False`
+## ⚡ 快速修复（3步）
 
-### 2️⃣ 数据库保存失败 (Invalid JSON text)
-- **原因**: `city` 字段是 JSON 类型，但代码传入字符串
-- **修复**: 将字符串转换为 JSON 数组 `["深圳"]`
+### 步骤1: 运行修复脚本
 
-## ✅ 已修复
-
-所有修复已完成并验证：
-- ✅ SSL 验证已禁用
-- ✅ City 字段转换已修复
-- ✅ Python 缓存已清理
-- ✅ MySQL 正在运行
-
-## 🚀 下一步
-
-### 方案 1: 小规模测试（推荐）
 ```bash
 cd JobPal-backend
-python tests/test_scraper.py
-# 选择: 8. 💾 完整爬取并保存数据库 ⚠️
-# 这会爬取 2-3 页，快速验证修复
+chmod +x fix_scraper_issues.sh
+./fix_scraper_issues.sh
 ```
 
-### 方案 2: 完整爬取
+这个脚本会自动:
+- ✅ 诊断问题
+- ✅ 上传修复后的代码
+- ✅ 重启应用
+- ✅ 测试网络连接
+- ✅ 验证 Scheduler 启动
+
+### 步骤2: 查看结果
+
+修复脚本会生成 `diagnosis_output.txt`，查看诊断结果:
+
+```bash
+cat diagnosis_output.txt
+```
+
+### 步骤3: 验证修复
+
+```bash
+# 快速检查状态
+./check_scraper_status.sh
+
+# 或手动触发测试
+curl -X POST http://47.76.137.150:8000/api/admin/scrape/trigger
+```
+
+## 🧪 本地测试定时任务
+
+### 前置条件
+
+确保已安装所有依赖：
 ```bash
 cd JobPal-backend
-python tests/test_scraper.py
-# 选择: 12. 🗓️ 抓取最近 3 个月 V2EX 数据 ⚠️
-# 这会爬取 100 页，耗时 30-60 分钟
+pip install -r requirements.txt
 ```
 
-## 📊 预期结果
-
-修复后你应该看到：
-
-```
-✅ 爬取完成！
-============================================================
-📊 统计信息:
-- 总职位数: 50+
-- 含完整JD: 30+ (60%)
-- 含薪资信息: 25+ (50%)
-- 远程职位: 10+
-- 涉及公司: 40+ 家
-- 覆盖城市: 15+ 个
-- 总保存到 DB: 50+  ← 这个数字应该 > 0
+如果只缺少 `apscheduler`：
+```bash
+pip install apscheduler==3.10.4
 ```
 
-**关键指标**: `总保存到 DB` 应该大于 0！
-
-## 🔍 如何验证数据已保存
+### 方式1: 使用测试脚本（推荐）
 
 ```bash
-# 方法 1: 使用测试脚本
-python tests/test_scraper.py
-# 选择: 4. 测试查询数据库
-
-# 方法 2: 直接查询 MySQL
-mysql -u root -p
-USE jobpal;
-SELECT COUNT(*) FROM jobs WHERE source = 'v2ex';
-SELECT title, company, city FROM jobs WHERE source = 'v2ex' LIMIT 5;
+cd JobPal-backend
+./test_scheduler_now.sh
 ```
 
-## ⚠️ 如果还有问题
+### 方式2: 使用 Python 命令
 
-### 问题: 仍然有 ConnectError
 ```bash
-# 1. 确认修复已生效
-grep "verify=False" app/services/scraper/sources/v2ex.py
-
-# 2. 重新清理缓存
-./verify_fix.sh
-
-# 3. 测试网络
-curl -I https://www.v2ex.com/go/jobs
-```
-
-### 问题: 仍然有 JSON 错误
-```bash
-# 检查数据库表结构
-mysql -u root -p -e "USE jobpal; SHOW CREATE TABLE jobs\G" | grep city
-# 应该显示: city json DEFAULT NULL
-```
-
-### 问题: MySQL 连接失败
-```bash
-# 启动 MySQL
-brew services start mysql
+cd JobPal-backend
+python -m tests.test_scraper 17
 # 或
-mysql.server start
-
-# 检查状态
-brew services list | grep mysql
+python -m tests.test_scraper scheduler
 ```
 
-## 📝 技术细节
+### 方式3: 在服务器上测试
 
-### 修复 1: SSL 验证
-**位置**: `app/services/scraper/sources/v2ex.py`
-**修改**: 3 处 `httpx.AsyncClient` 调用
-```python
-async with httpx.AsyncClient(
-    verify=False  # ← 新增这行
-) as client:
+```bash
+ssh root@47.76.137.150 "cd /var/www/jobpal-backend && source venv/bin/activate && python -m tests.test_scraper 17"
 ```
 
-### 修复 2: City 字段
-**位置**: `app/services/scraper/sources/v2ex.py` 的 `_save_jobs_to_db` 方法
-**修改**: 在保存前转换 city 字段
-```python
-if isinstance(job_data['city'], str):
-    job_data['city'] = json.dumps([job_data['city']], ensure_ascii=False)
+这个测试会：
+- ✅ 使用真实的配置（从 .env 读取）
+- ✅ 立即运行完整的定时任务流程
+- ✅ 显示详细的运行日志
+- ✅ 保存数据到数据库
+- ✅ 显示统计结果
+
+## 📊 检查明天的定时任务
+
+```bash
+# 第二天早上运行
+./check_scraper_status.sh
 ```
 
-## 🎯 成功标志
+应该看到:
+```
+✅ 今天凌晨1点爬虫已运行
+✅ 爬虫运行成功
+✅ Total jobs found and saved: XX
+```
 
-当你看到这些输出时，说明修复成功：
+## 🔍 如果还有问题
 
-1. **网络连接正常**:
-   ```
-   2026-01-17 XX:XX:XX | INFO | Found 20 items with selector...
-   ```
+### 查看详细日志
 
-2. **职位解析成功**:
-   ```
-   📝 [1] Java 开发工程师...
-   公司: 某某科技 | 城市: 深圳 💰20-35k
-   ```
+```bash
+ssh root@47.76.137.150 "tail -100 /var/log/jobpal/jobpal.log"
+```
 
-3. **数据保存成功**:
-   ```
-   2026-01-17 XX:XX:XX | INFO | Saved: Java 开发工程师... (total: 1/50)
-   ```
+### 运行网络测试
 
-4. **最终统计**:
-   ```
-   - 总保存到 DB: 50  ← 不再是 0！
-   ```
+```bash
+ssh root@47.76.137.150 "cd /var/www/jobpal-backend && source venv/bin/activate && python test_v2ex_connection.py"
+```
+
+### 查看完整文档
+
+- `SCRAPER_TOOLS_README.md` - 所有工具的详细说明
+- `SCRAPER_ISSUE_DIAGNOSIS.md` - 问题诊断和分析
+
+## 📝 已修复的问题
+
+1. ✅ 改进了错误日志，现在可以看到完整的HTTP错误信息
+2. ✅ 添加了堆栈跟踪，便于调试
+3. ✅ 创建了完整的诊断工具集
+4. ✅ 添加了定时任务测试函数
+
+## 🎯 核心改动
+
+**文件**: `app/services/scraper/sources/v2ex.py`
+
+**改动**: 第1227行，改进错误日志输出
+
+**效果**: 从 "HTTP error on page X:" 变为 "HTTP error on page X: ConnectError (status=XXX) - detailed error message"
 
 ## 💡 提示
 
-- 首次运行建议用选项 8（小规模测试）
-- 确认无误后再用选项 12（完整爬取）
-- 爬取过程中可以按 Ctrl+C 中断
-- 已保存的数据不会丢失（有去重机制）
+- 修复脚本是幂等的，可以多次运行
+- 所有工具都有 `chmod +x` 后才能执行
+- 诊断输出会保存到文件，便于分析
+- 测试定时任务不会影响正常的定时调度

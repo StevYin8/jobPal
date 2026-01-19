@@ -108,14 +108,29 @@ class JobService:
         return db.query(Job).filter(Job.url_hash == url_hash).first()
     
     @staticmethod
-    def search_jobs(db: Session, params: JobSearchParams) -> Dict[str, Any]:
+    def search_jobs(
+        db: Session, 
+        params: JobSearchParams, 
+        exclude_ids: Optional[List[int]] = None,
+        min_relevance: Optional[float] = None
+    ) -> Dict[str, Any]:
         """
         Search jobs with filters and pagination.
+        
+        Args:
+            db: Database session
+            params: Search parameters
+            exclude_ids: List of job IDs to exclude (for refresh)
+            min_relevance: Minimum relevance score (0-100) when using keyword search
         
         Returns:
             dict: {total, page, page_size, items}
         """
         query = db.query(Job).filter(Job.is_active == True)
+        
+        # Exclude specific job IDs (用于刷新时排除已查看的职位)
+        if exclude_ids:
+            query = query.filter(~Job.id.in_(exclude_ids))
         
         # Keyword search (title, company, description)
         if params.keyword:
@@ -156,7 +171,7 @@ class JobService:
             cutoff_date = datetime.utcnow() - timedelta(days=params.days)
             query = query.filter(Job.pub_date >= cutoff_date)
         
-        # Get total count
+        # Get total count (before pagination)
         total = query.count()
         
         # Apply pagination and ordering
