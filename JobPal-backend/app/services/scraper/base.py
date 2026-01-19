@@ -73,7 +73,11 @@ class JobItem:
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
     contact_wechat: Optional[str] = None
+    contact_telegram: Optional[str] = None  # 新增
+    contact_info: Optional[str] = None  # 综合联系方式字符串
     application_url: Optional[str] = None  # 官方投递链接
+    application_link: Optional[str] = None  # 申请链接（别名）
+    company_website: Optional[str] = None  # 公司网站
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for database insertion."""
