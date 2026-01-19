@@ -518,68 +518,63 @@ struct JobListingDetailView: View {
                 .frame(height: 1)
                 .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: -2)
             
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    // 收藏按钮
-                    Button(action: {
-                        Task {
-                            await savedJobsService.toggleSave(jobId: jobId)
-                        }
-                        let generator = UIImpactFeedbackGenerator(style: .light)
-                        generator.impactOccurred()
-                    }) {
-                        Image(systemName: isLiked ? "heart.fill" : "heart")
-                            .font(.system(size: 20))
-                            .foregroundColor(isLiked ? Color.error : Color.primaryText)
-                            .frame(width: 48, height: 48)
-                            .background(isLiked ? Color.error.opacity(0.1) : Color.tertiaryBackground)
-                            .cornerRadius(10)
+            HStack(spacing: 12) {
+                // 收藏按钮
+                Button(action: {
+                    Task {
+                        await savedJobsService.toggleSave(jobId: jobId)
                     }
-                    
-                    // 添加到求职意愿按钮
-                    Button(action: {
-                        showingAddToWishlistAlert = true
-                    }) {
-                        Image(systemName: "plus.rectangle.on.folder")
-                            .font(.system(size: 18))
-                            .foregroundColor(Color.primaryAccent)
-                            .frame(width: 48, height: 48)
-                            .background(Color.primaryAccent.opacity(0.1))
-                            .cornerRadius(10)
-                    }
-                    
-                    // 访问原站按钮
-                    Button(action: {
-                        showingApplyAlert = true
-                    }) {
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                }) {
+                    Image(systemName: isLiked ? "heart.fill" : "heart")
+                        .font(.system(size: 20))
+                        .foregroundColor(isLiked ? Color.error : Color.primaryText)
+                        .frame(width: 48, height: 48)
+                        .background(isLiked ? Color.error.opacity(0.1) : Color.tertiaryBackground)
+                        .cornerRadius(10)
+                }
+                
+                // 添加到求职意愿按钮
+                Button(action: {
+                    showingAddToWishlistAlert = true
+                }) {
+                    Image(systemName: "plus.rectangle.on.folder")
+                        .font(.system(size: 18))
+                        .foregroundColor(Color.primaryAccent)
+                        .frame(width: 48, height: 48)
+                        .background(Color.primaryAccent.opacity(0.1))
+                        .cornerRadius(10)
+                }
+                
+                // 访问原站按钮
+                Button(action: {
+                    showingApplyAlert = true
+                }) {
+                    VStack(spacing: 4) {
                         HStack(spacing: 8) {
                             Image(systemName: "safari")
                                 .font(.system(size: 15))
                             Text("访问原站")
                                 .font(.system(size: 15, weight: .semibold))
                         }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 48)
-                        .background(Color.primaryAccent)
-                        .cornerRadius(10)
+                        
+                        // V2EX 提示信息
+                        if job.isV2EX {
+                            Text("V2EX 原站需要梯子")
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.7))
+                        }
                     }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                
-                // V2EX 提示信息
-                if job.isV2EX {
-                    Text("V2EX 原站需要梯子")
-                        .font(.system(size: 11))
-                        .foregroundColor(Color.tertiaryText)
-                        .padding(.top, 6)
-                        .padding(.bottom, 8)
-                } else {
-                    Spacer()
-                        .frame(height: 8)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .background(Color.primaryAccent)
+                    .cornerRadius(10)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
             .background(Color.secondaryBackground)
         }
     }
