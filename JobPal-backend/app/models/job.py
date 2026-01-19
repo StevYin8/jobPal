@@ -76,6 +76,8 @@ class Job(Base):
     contact_email = Column(String(255), nullable=True, comment="联系邮箱")
     contact_phone = Column(String(50), nullable=True, comment="联系电话")
     contact_wechat = Column(String(100), nullable=True, comment="微信号")
+    company_address = Column(String(500), nullable=True, comment="公司地址")
+    application_url = Column(String(1024), nullable=True, comment="官方投递链接")
     
     # === 状态与元数据 ===
     is_active = Column(Boolean, default=True, comment="职位是否有效")

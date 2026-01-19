@@ -32,6 +32,8 @@ async def list_jobs(
     days: int = Query(30, description="最近N天发布", ge=1, le=90),
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
+    exclude_ids: Optional[str] = Query(None, description="排除的职位ID列表（逗号分隔）"),
+    min_relevance: Optional[float] = Query(None, description="最低相关度阈值（0-100）"),
     db: Session = Depends(get_db)
 ):
     """
@@ -43,7 +45,17 @@ async def list_jobs(
     - **salary_min/max**: 薪资范围筛选
     - **is_remote**: 是否支持远程
     - **days**: 只显示最近N天发布的职位（默认30天）
+    - **exclude_ids**: 排除已查看的职位ID（用于刷新获取新数据）
+    - **min_relevance**: 最低相关度阈值（配合keyword使用）
     """
+    # 解析排除的ID列表
+    excluded_ids = []
+    if exclude_ids:
+        try:
+            excluded_ids = [int(id.strip()) for id in exclude_ids.split(",") if id.strip()]
+        except ValueError:
+            pass
+    
     params = JobSearchParams(
         keyword=keyword,
         city=city,
@@ -56,7 +68,7 @@ async def list_jobs(
         page_size=page_size
     )
     
-    result = JobService.search_jobs(db, params)
+    result = JobService.search_jobs(db, params, exclude_ids=excluded_ids, min_relevance=min_relevance)
     
     return JobListResponse(
         total=result["total"],

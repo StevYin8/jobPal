@@ -50,6 +50,13 @@ class JobCreate(JobBase):
     publisher_name: Optional[str] = Field(None, description="发布者姓名")
     publisher_title: Optional[str] = Field(None, description="发布者职位")
     pub_date: Optional[datetime] = Field(None, description="发布时间")
+    
+    # 联系方式（从 JD 中提取）
+    contact_email: Optional[str] = Field(None, description="联系邮箱")
+    contact_phone: Optional[str] = Field(None, description="联系电话")
+    contact_wechat: Optional[str] = Field(None, description="微信号")
+    application_url: Optional[str] = Field(None, description="官方投递链接")
+    company_address: Optional[str] = Field(None, description="公司地址")
 
 
 class JobUpdate(BaseModel):
@@ -77,6 +84,13 @@ class JobResponse(JobBase):
     view_count: int = 0
     apply_count: int = 0
     created_at: Optional[datetime] = None
+    
+    # 联系方式
+    contact_email: Optional[str] = Field(None, description="联系邮箱")
+    contact_phone: Optional[str] = Field(None, description="联系电话")
+    contact_wechat: Optional[str] = Field(None, description="微信号")
+    application_url: Optional[str] = Field(None, description="官方投递链接")
+    company_address: Optional[str] = Field(None, description="公司地址")
     
     class Config:
         from_attributes = True
