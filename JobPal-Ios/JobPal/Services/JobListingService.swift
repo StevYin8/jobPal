@@ -25,7 +25,8 @@ class JobListingService: ObservableObject {
     func fetchJobs(
         filter: JobSearchFilter,
         page: Int = 1,
-        pageSize: Int = 20
+        pageSize: Int = 20,
+        excludeIds: [Int] = []
     ) async throws -> JobListResponse {
         var components = URLComponents(string: "\(apiBase)/jobs")!
         var queryItems: [URLQueryItem] = [
@@ -51,6 +52,12 @@ class JobListingService: ObservableObject {
         }
         if let isRemote = filter.isRemote {
             queryItems.append(URLQueryItem(name: "is_remote", value: isRemote ? "true" : "false"))
+        }
+        
+        // 添加排除的职位ID列表
+        if !excludeIds.isEmpty {
+            let excludeIdsStr = excludeIds.map { String($0) }.joined(separator: ",")
+            queryItems.append(URLQueryItem(name: "exclude_ids", value: excludeIdsStr))
         }
         
         components.queryItems = queryItems
@@ -130,6 +137,23 @@ class JobListingService: ObservableObject {
         
         if httpResponse.statusCode != 200 {
             throw JobListingError.serverError("服务器错误: \(httpResponse.statusCode)")
+        }
+        
+        // 调试：打印原始 JSON 响应
+        if let jsonString = String(data: data, encoding: .utf8) {
+            print("=== API 响应 (职位详情) ===")
+            print("URL: \(url)")
+            print("Status: \(httpResponse.statusCode)")
+            // 只打印联系方式相关字段
+            if let jsonData = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                print("--- 联系方式字段 ---")
+                print("contact_email: \(jsonData["contact_email"] ?? "null")")
+                print("contact_phone: \(jsonData["contact_phone"] ?? "null")")
+                print("contact_wechat: \(jsonData["contact_wechat"] ?? "null")")
+                print("application_url: \(jsonData["application_url"] ?? "null")")
+                print("company_address: \(jsonData["company_address"] ?? "null")")
+            }
+            print("========================")
         }
         
         let decoder = JSONDecoder()

@@ -58,13 +58,13 @@ struct JobListingDetailView: View {
         .task {
             await loadJobDetail()
         }
-        .alert("explore.detail.apply.title".localized, isPresented: $showingApplyAlert) {
+        .alert("访问原站", isPresented: $showingApplyAlert) {
             Button("common.cancel".localized, role: .cancel) {}
-            Button("explore.detail.apply.confirm".localized) {
+            Button("确认访问") {
                 applyJob()
             }
         } message: {
-            Text("explore.detail.apply.message".localized)
+            Text("即将打开职位原始链接")
         }
         .alert("explore.detail.add.wishlist.title".localized, isPresented: $showingAddToWishlistAlert) {
             Button("common.cancel".localized, role: .cancel) {}
@@ -139,45 +139,67 @@ struct JobListingDetailView: View {
                     // 基本信息
                     infoSection(job)
                     
-                    // 判断是否显示结构化信息还是职位描述
-                    // 当岗位职责、任职要求、公司信息都有值时，不显示职位描述
-                    let hasResponsibilities = job.jobResponsibilities != nil && !job.jobResponsibilities!.isEmpty
-                    let hasRequirements = (job.jobRequirements ?? job.requirements) != nil && !(job.jobRequirements ?? job.requirements ?? "").isEmpty
-                    let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || job.companyStage != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
-                    
-                    let showStructuredInfo = hasResponsibilities && hasRequirements && hasCompanyInfo
-                    
-                    if showStructuredInfo {
-                        // 显示结构化信息，不显示职位描述
-                        
-                        // 岗位职责
-                        if let responsibilities = job.jobResponsibilities, !responsibilities.isEmpty {
-                            descriptionSection(title: "explore.detail.responsibilities".localized, content: responsibilities)
+                    // V2EX 职位特殊处理：只显示 description、技能要求、联系方式
+                    if job.isV2EX {
+                        // 职位描述（支持超链接）
+                        if let description = job.description, !description.isEmpty {
+                            linkableDescriptionSection(title: "explore.detail.description".localized, content: description)
                         }
                         
-                        // 任职要求
-                        if let requirements = job.jobRequirements ?? job.requirements, !requirements.isEmpty {
-                            descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
+                        // 技能要求
+                        if let skills = job.skills, !skills.isEmpty {
+                            skillsSection(skills)
+                        }
+                        
+                        // 联系方式（V2EX 必显示）
+                        if job.hasContactInfo {
+                            contactSection(job)
                         }
                     } else {
-                        // 显示职位描述
-                        if let description = job.description, !description.isEmpty {
-                            descriptionSection(title: "explore.detail.description".localized, content: description)
+                        // 其他来源：判断是否显示结构化信息还是职位描述
+                        let hasResponsibilities = job.jobResponsibilities != nil && !job.jobResponsibilities!.isEmpty
+                        let hasRequirements = (job.jobRequirements ?? job.requirements) != nil && !(job.jobRequirements ?? job.requirements ?? "").isEmpty
+                        let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || job.companyStage != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
+                        
+                        let showStructuredInfo = hasResponsibilities && hasRequirements && hasCompanyInfo
+                        
+                        if showStructuredInfo {
+                            // 显示结构化信息，不显示职位描述
+                            
+                            // 岗位职责
+                            if let responsibilities = job.jobResponsibilities, !responsibilities.isEmpty {
+                                descriptionSection(title: "explore.detail.responsibilities".localized, content: responsibilities)
+                            }
+                            
+                            // 任职要求
+                            if let requirements = job.jobRequirements ?? job.requirements, !requirements.isEmpty {
+                                descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
+                            }
+                        } else {
+                            // 显示职位描述
+                            if let description = job.description, !description.isEmpty {
+                                linkableDescriptionSection(title: "explore.detail.description".localized, content: description)
+                            }
                         }
+                        
+                        // 技能要求
+                        if let skills = job.skills, !skills.isEmpty {
+                            skillsSection(skills)
+                        }
+                        
+                        // 福利待遇
+                        if let benefits = job.benefits, !benefits.isEmpty {
+                            descriptionSection(title: "explore.detail.benefits".localized, content: benefits)
+                        }
+                        
+                        // 联系方式（所有来源都显示，如果有的话）
+                        if job.hasContactInfo {
+                            contactSection(job)
+                        }
+                        
+                        // 公司信息
+                        companySection(job)
                     }
-                    
-                    // 技能要求
-                    if let skills = job.skills, !skills.isEmpty {
-                        skillsSection(skills)
-                    }
-                    
-                    // 福利待遇
-                    if let benefits = job.benefits, !benefits.isEmpty {
-                        descriptionSection(title: "explore.detail.benefits".localized, content: benefits)
-                    }
-                    
-                    // 公司信息
-                    companySection(job)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 16)
@@ -283,9 +305,32 @@ struct JobListingDetailView: View {
     // MARK: - 描述区块
     private func descriptionSection(title: String, content: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Color.primaryText)
+            HStack {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                
+                Spacer()
+                
+                // 复制按钮
+                Button(action: {
+                    UIPasteboard.general.string = content
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 12))
+                        Text("复制")
+                            .font(.system(size: 12))
+                    }
+                    .foregroundColor(Color.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.primaryAccent.opacity(0.1))
+                    .cornerRadius(6)
+                }
+            }
             
             Text(content)
                 .font(.system(size: 14))
@@ -295,6 +340,103 @@ struct JobListingDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.secondaryBackground)
                 .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 支持超链接的描述区块
+    private func linkableDescriptionSection(title: String, content: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                
+                Spacer()
+                
+                // 复制全文按钮
+                Button(action: {
+                    UIPasteboard.general.string = content
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                    
+                    // 显示复制成功提示
+                    showCopySuccessToast()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 12))
+                        Text("复制全文")
+                            .font(.system(size: 12))
+                    }
+                    .foregroundColor(Color.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.primaryAccent.opacity(0.1))
+                    .cornerRadius(6)
+                }
+            }
+            
+            LinkableTextView(text: content)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(6)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.secondaryBackground)
+                .cornerRadius(12)
+        }
+    }
+    
+    // MARK: - 显示复制成功提示
+    private func showCopySuccessToast() {
+        // 使用简单的 alert 或者可以实现一个 toast 组件
+        // 这里暂时使用触觉反馈，实际项目中可以添加 toast 视图
+    }
+    
+    // MARK: - 联系方式区块
+    private func contactSection(_ job: JobListingDetail) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("联系方式")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            
+            VStack(spacing: 0) {
+                Group {
+                    if let email = job.contactEmail {
+                        CopyableContactRow(icon: "envelope.fill", label: "邮箱", value: email)
+                    }
+                    
+                    if let phone = job.contactPhone {
+                        if job.contactEmail != nil {
+                            Divider().padding(.leading, 16)
+                        }
+                        CopyableContactRow(icon: "phone.fill", label: "电话", value: phone)
+                    }
+                    
+                    if let wechat = job.contactWechat {
+                        if job.contactEmail != nil || job.contactPhone != nil {
+                            Divider().padding(.leading, 16)
+                        }
+                        CopyableContactRow(icon: "message.fill", label: "微信", value: wechat)
+                    }
+                    
+                    if let address = job.companyAddress {
+                        if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
+                            Divider().padding(.leading, 16)
+                        }
+                        CopyableContactRow(icon: "mappin.circle.fill", label: "地址", value: address)
+                    }
+                    
+                    if let appUrl = job.applicationUrl {
+                        if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil || job.companyAddress != nil {
+                            Divider().padding(.leading, 16)
+                        }
+                        ContactLinkRow(icon: "link", label: "申请链接", url: appUrl)
+                    }
+                }
+            }
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
         }
     }
     
@@ -376,55 +518,68 @@ struct JobListingDetailView: View {
                 .frame(height: 1)
                 .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: -2)
             
-            HStack(spacing: 12) {
-                // 收藏按钮
-                Button(action: {
-                    Task {
-                        await savedJobsService.toggleSave(jobId: jobId)
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    // 收藏按钮
+                    Button(action: {
+                        Task {
+                            await savedJobsService.toggleSave(jobId: jobId)
+                        }
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+                    }) {
+                        Image(systemName: isLiked ? "heart.fill" : "heart")
+                            .font(.system(size: 20))
+                            .foregroundColor(isLiked ? Color.error : Color.primaryText)
+                            .frame(width: 48, height: 48)
+                            .background(isLiked ? Color.error.opacity(0.1) : Color.tertiaryBackground)
+                            .cornerRadius(10)
                     }
-                    let generator = UIImpactFeedbackGenerator(style: .light)
-                    generator.impactOccurred()
-                }) {
-                    Image(systemName: isLiked ? "heart.fill" : "heart")
-                        .font(.system(size: 20))
-                        .foregroundColor(isLiked ? Color.error : Color.primaryText)
-                        .frame(width: 48, height: 48)
-                        .background(isLiked ? Color.error.opacity(0.1) : Color.tertiaryBackground)
-                        .cornerRadius(10)
-                }
-                
-                // 添加到求职意愿按钮
-                Button(action: {
-                    showingAddToWishlistAlert = true
-                }) {
-                    Image(systemName: "plus.rectangle.on.folder")
-                        .font(.system(size: 18))
-                        .foregroundColor(Color.primaryAccent)
-                        .frame(width: 48, height: 48)
-                        .background(Color.primaryAccent.opacity(0.1))
-                        .cornerRadius(10)
-                }
-                
-                // 申请按钮
-                Button(action: {
-                    showingApplyAlert = true
-                }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 15))
-                        Text("explore.detail.apply".localized)
-                            .font(.system(size: 15, weight: .semibold))
+                    
+                    // 添加到求职意愿按钮
+                    Button(action: {
+                        showingAddToWishlistAlert = true
+                    }) {
+                        Image(systemName: "plus.rectangle.on.folder")
+                            .font(.system(size: 18))
+                            .foregroundColor(Color.primaryAccent)
+                            .frame(width: 48, height: 48)
+                            .background(Color.primaryAccent.opacity(0.1))
+                            .cornerRadius(10)
                     }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(Color.primaryAccent)
-                    .cornerRadius(10)
+                    
+                    // 访问原站按钮
+                    Button(action: {
+                        showingApplyAlert = true
+                    }) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "safari")
+                                .font(.system(size: 15))
+                            Text("访问原站")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                        .background(Color.primaryAccent)
+                        .cornerRadius(10)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                
+                // V2EX 提示信息
+                if job.isV2EX {
+                    Text("V2EX 原站需要梯子")
+                        .font(.system(size: 11))
+                        .foregroundColor(Color.tertiaryText)
+                        .padding(.top, 6)
+                        .padding(.bottom, 8)
+                } else {
+                    Spacer()
+                        .frame(height: 8)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
             .background(Color.secondaryBackground)
         }
     }
@@ -437,8 +592,25 @@ struct JobListingDetailView: View {
         
         do {
             job = try await service.fetchJobDetail(id: jobId)
+            
+            // 调试：打印联系方式信息
+            if let job = job {
+                print("=== 职位详情加载成功 ===")
+                print("职位ID: \(job.id)")
+                print("职位名称: \(job.title)")
+                print("公司: \(job.company)")
+                print("--- 联系方式 ---")
+                print("邮箱: \(job.contactEmail ?? "无")")
+                print("电话: \(job.contactPhone ?? "无")")
+                print("微信: \(job.contactWechat ?? "无")")
+                print("申请链接: \(job.applicationUrl ?? "无")")
+                print("公司地址: \(job.companyAddress ?? "无")")
+                print("hasContactInfo: \(job.hasContactInfo)")
+                print("==================")
+            }
         } catch {
             errorMessage = error.localizedDescription
+            print("❌ 加载职位详情失败: \(error.localizedDescription)")
         }
         
         isLoading = false
@@ -615,6 +787,153 @@ struct InfoRow: View {
                 .foregroundColor(Color.primaryText)
         }
         .padding(16)
+    }
+}
+
+// MARK: - 可复制的联系方式行
+struct CopyableContactRow: View {
+    let icon: String
+    let label: String
+    let value: String
+    
+    @State private var showCopiedAlert = false
+    
+    var body: some View {
+        HStack {
+            Image(systemName: icon)
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryAccent)
+                .frame(width: 24)
+            
+            Text(label)
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+            
+            Spacer()
+            
+            Text(value)
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryText)
+                .lineLimit(1)
+            
+            Button(action: {
+                UIPasteboard.general.string = value
+                showCopiedAlert = true
+                let generator = UIImpactFeedbackGenerator(style: .light)
+                generator.impactOccurred()
+                
+                // 自动隐藏提示
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    showCopiedAlert = false
+                }
+            }) {
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.primaryAccent)
+            }
+        }
+        .padding(16)
+        .overlay(
+            Group {
+                if showCopiedAlert {
+                    Text("已复制")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.8))
+                        .cornerRadius(8)
+                        .transition(.opacity)
+                }
+            }
+        )
+    }
+}
+
+// MARK: - 联系方式链接行
+struct ContactLinkRow: View {
+    let icon: String
+    let label: String
+    let url: String
+    
+    @Environment(\.openURL) private var openURL
+    
+    var body: some View {
+        Button(action: {
+            if let linkURL = URL(string: url) {
+                openURL(linkURL)
+            }
+        }) {
+            HStack {
+                Image(systemName: icon)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.primaryAccent)
+                    .frame(width: 24)
+                
+                Text(label)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+                
+                Spacer()
+                
+                Text(url)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.primaryAccent)
+                    .lineLimit(1)
+                    .underline()
+                
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryAccent)
+            }
+            .padding(16)
+        }
+    }
+}
+
+// MARK: - 支持超链接的文本视图
+struct LinkableTextView: View {
+    let text: String
+    
+    @Environment(\.openURL) private var openURL
+    
+    var body: some View {
+        Text(attributedText)
+            .font(.system(size: 14))
+            .foregroundColor(Color.secondaryText)
+            .lineSpacing(6)
+            .environment(\.openURL, OpenURLAction { url in
+                openURL(url)
+                return .handled
+            })
+    }
+    
+    private var attributedText: AttributedString {
+        var attributedString = AttributedString(text)
+        
+        // 检测 URL 模式
+        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        let nsString = text as NSString
+        let matches = detector?.matches(in: text, options: [], range: NSRange(location: 0, length: nsString.length)) ?? []
+        
+        for match in matches.reversed() {
+            if let url = match.url {
+                // 使用 NSRange 转换为 String.Index
+                guard let range = Range(match.range, in: text) else { continue }
+                
+                // 获取 URL 文本
+                let urlText = String(text[range])
+                
+                // 在 AttributedString 中找到对应的范围
+                if let attributedRange = attributedString.range(of: urlText) {
+                    attributedString[attributedRange].foregroundColor = Color.primaryAccent
+                    attributedString[attributedRange].underlineStyle = .single
+                    attributedString[attributedRange].link = url
+                }
+            }
+        }
+        
+        return attributedString
     }
 }
 
