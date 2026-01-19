@@ -17,6 +17,7 @@ struct JobListingDetailView: View {
     @State private var showingAddToWishlistAlert = false
     @State private var showingAddToWishlistSuccess = false
     @State private var showingUpgradePrompt = false
+    @State private var showMapActionSheet = false
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -87,6 +88,7 @@ struct JobListingDetailView: View {
         } message: {
             Text("upgrade.prompt.message.job".localized)
         }
+        .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
     }
     
     // MARK: - 加载视图
@@ -424,7 +426,10 @@ struct JobListingDetailView: View {
                         if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
                             Divider().padding(.leading, 16)
                         }
-                        CopyableContactRow(icon: "mappin.circle.fill", label: "地址", value: address)
+                        NavigableAddressRow(
+                            address: address,
+                            onNavigate: { showMapActionSheet = true }
+                        )
                     }
                     
                     if let appUrl = job.applicationUrl {
@@ -580,6 +585,57 @@ struct JobListingDetailView: View {
     }
     
     // MARK: - Helper Methods
+    
+    // 打开苹果地图
+    private func openAppleMaps() {
+        guard let job = job, let address = job.companyAddress else { return }
+        let encodedAddress = address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        if let url = URL(string: "http://maps.apple.com/?q=\(encodedAddress)") {
+            UIApplication.shared.open(url)
+        }
+    }
+    
+    // 打开高德地图
+    private func openAmap() {
+        guard let job = job, let address = job.companyAddress else { return }
+        let encodedAddress = address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        // 先尝试打开高德地图App
+        if let url = URL(string: "iosamap://poi?sourceApplication=JobPal&name=\(encodedAddress)"),
+           UIApplication.shared.canOpenURL(url) {
+            UIApplication.shared.open(url)
+        } else {
+            // 如果没有安装高德地图，打开网页版
+            if let webUrl = URL(string: "https://uri.amap.com/search?keyword=\(encodedAddress)") {
+                UIApplication.shared.open(webUrl)
+            }
+        }
+    }
+    
+    // 打开百度地图
+    private func openBaiduMaps() {
+        guard let job = job, let address = job.companyAddress else { return }
+        let encodedAddress = address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        // 先尝试打开百度地图App
+        if let url = URL(string: "baidumap://map/geocoder?address=\(encodedAddress)&src=JobPal"),
+           UIApplication.shared.canOpenURL(url) {
+            UIApplication.shared.open(url)
+        } else {
+            // 如果没有安装百度地图，打开网页版
+            if let webUrl = URL(string: "https://api.map.baidu.com/geocoder?address=\(encodedAddress)&output=html&src=JobPal") {
+                UIApplication.shared.open(webUrl)
+            }
+        }
+    }
+    
+    // 地图选择 ActionSheet
+    private var mapActionSheet: ActionSheet {
+        ActionSheet(title: Text("选择地图应用"), buttons: [
+            .default(Text("苹果地图")) { openAppleMaps() },
+            .default(Text("高德地图")) { openAmap() },
+            .default(Text("百度地图")) { openBaiduMaps() },
+            .cancel(Text("取消"))
+        ])
+    }
     
     private func loadJobDetail() async {
         isLoading = true
@@ -823,6 +879,77 @@ struct CopyableContactRow: View {
                 }
             }) {
                 Image(systemName: "doc.on.doc")
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.primaryAccent)
+            }
+        }
+        .padding(16)
+        .overlay(
+            Group {
+                if showCopiedAlert {
+                    Text("已复制")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.black.opacity(0.8))
+                        .cornerRadius(8)
+                        .transition(.opacity)
+                }
+            }
+        )
+    }
+}
+
+// MARK: - 可导航的地址行
+struct NavigableAddressRow: View {
+    let address: String
+    let onNavigate: () -> Void
+    
+    @State private var showCopiedAlert = false
+    
+    var body: some View {
+        HStack {
+            Image(systemName: "mappin.circle.fill")
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryAccent)
+                .frame(width: 24)
+            
+            Text("地址")
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+            
+            Spacer()
+            
+            Text(address)
+                .font(.system(size: 14))
+                .foregroundColor(Color.primaryText)
+                .lineLimit(1)
+            
+            // 复制按钮
+            Button(action: {
+                UIPasteboard.general.string = address
+                showCopiedAlert = true
+                let generator = UIImpactFeedbackGenerator(style: .light)
+                generator.impactOccurred()
+                
+                // 自动隐藏提示
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    showCopiedAlert = false
+                }
+            }) {
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.primaryAccent)
+            }
+            
+            // 导航按钮
+            Button(action: {
+                onNavigate()
+                let generator = UIImpactFeedbackGenerator(style: .light)
+                generator.impactOccurred()
+            }) {
+                Image(systemName: "location.fill")
                     .font(.system(size: 14))
                     .foregroundColor(Color.primaryAccent)
             }

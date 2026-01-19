@@ -147,11 +147,9 @@ class JobScrapeScheduler:
         Run the daily scrape job.
         
         This is called by APScheduler at the scheduled time.
-        Uses V2EXScraper.fetch_all_jobs_with_details() for complete scraping with:
-        - Detail page fetching (full JD)
-        - LLM parsing for missing info
-        - Direct database insertion
-        - Retry mechanism
+        Scrapes both V2EX and Eleduck:
+        - V2EX: Uses fetch_all_jobs_with_details() for complete scraping
+        - Eleduck: Uses Feed API for incremental updates
         """
         logger.info("=" * 60)
         logger.info("Starting scheduled daily job scrape...")
@@ -161,37 +159,92 @@ class JobScrapeScheduler:
         results = {}
         
         try:
-            # Import V2EX scraper directly
+            # ==================== V2EX ====================
             from app.services.scraper.sources.v2ex import V2EXScraper
             
-            # Create scraper instance
-            scraper = V2EXScraper(proxy_url=self.proxy_url)
+            scraper_v2ex = V2EXScraper(proxy_url=self.proxy_url)
             
             logger.info(f"Running V2EX scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
             
-            # Use fetch_all_jobs_with_details which has complete functionality:
-            # - Fetches detail pages with full JD
-            # - Uses LLM for parsing missing info
-            # - Saves directly to database
-            # - Has retry mechanism
-            jobs = await scraper.fetch_all_jobs_with_details(
+            jobs_v2ex = await scraper_v2ex.fetch_all_jobs_with_details(
                 max_pages=self.max_pages,
                 days_limit=self.max_days,
                 save_to_db=True,
                 batch_size=5
             )
             
-            await scraper.close()
+            await scraper_v2ex.close()
             
             results["v2ex"] = {
-                "total_found": len(jobs),
-                "saved": len(jobs),
+                "total_found": len(jobs_v2ex),
+                "saved": len(jobs_v2ex),
             }
+            
+            logger.info(f"V2EX: Found and saved {len(jobs_v2ex)} jobs")
+            
+            # ==================== Eleduck ====================
+            from app.services.scraper.sources.eleduck import EleduckScraper
+            from app.database import SessionLocal
+            from app.models.job_listing import JobListing
+            
+            scraper_eleduck = EleduckScraper(proxy_url=self.proxy_url)
+            
+            logger.info("Running Eleduck scraper (Feed API for incremental updates)")
+            
+            jobs_eleduck = await scraper_eleduck.fetch_job_list()
+            await scraper_eleduck.close()
+            
+            # Save to database with deduplication
+            db = SessionLocal()
+            new_count = 0
+            duplicate_count = 0
+            
+            try:
+                for job in jobs_eleduck:
+                    # Check if already exists
+                    existing = db.query(JobListing).filter_by(
+                        source='eleduck',
+                        source_id=job.source_id
+                    ).first()
+                    
+                    if not existing:
+                        db_job = JobListing(
+                            title=job.title,
+                            company=job.company,
+                            url=job.url,
+                            source=job.source,
+                            source_id=job.source_id,
+                            city=job.city,
+                            salary_min=job.salary_min,
+                            salary_max=job.salary_max,
+                            description=job.description,
+                            is_remote=job.is_remote,
+                            pub_date=job.pub_date or datetime.now(),
+                        )
+                        db.add(db_job)
+                        new_count += 1
+                    else:
+                        duplicate_count += 1
+                
+                db.commit()
+                
+                results["eleduck"] = {
+                    "total_found": len(jobs_eleduck),
+                    "saved": new_count,
+                    "duplicates": duplicate_count,
+                }
+                
+                logger.info(f"Eleduck: Found {len(jobs_eleduck)} jobs, saved {new_count} new, skipped {duplicate_count} duplicates")
+            
+            finally:
+                db.close()
             
             # Log summary
             logger.info("=" * 60)
             logger.info("Daily scrape completed!")
-            logger.info(f"Total jobs found and saved: {len(jobs)}")
+            logger.info(f"V2EX: {results['v2ex']['saved']} jobs")
+            logger.info(f"Eleduck: {results['eleduck']['saved']} new jobs")
+            logger.info(f"Total: {results['v2ex']['saved'] + results['eleduck']['saved']} jobs")
             logger.info("=" * 60)
             
             return results
