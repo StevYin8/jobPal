@@ -171,6 +171,14 @@ def parse_existing_jds(
                         if result.get("contact_wechat"):
                             job.contact_wechat = result["contact_wechat"]
                         
+                        # 更新公司地址
+                        if result.get("company_address"):
+                            job.company_address = result["company_address"]
+                        
+                        # 更新福利待遇
+                        if result.get("benefits"):
+                            job.benefits = result["benefits"]
+                        
                         db.commit()
                         
                         # 日志显示更新的字段
@@ -183,11 +191,17 @@ def parse_existing_jds(
                             updated_fields.append(f"电话={result['contact_phone']}")
                         if result.get("contact_wechat"):
                             updated_fields.append(f"微信={result['contact_wechat']}")
+                        if result.get("company_address"):
+                            updated_fields.append(f"地址={result['company_address'][:30]}...")
+                        if result.get("benefits"):
+                            updated_fields.append(f"福利={result['benefits'][:30]}...")
                         
                         logger.info(f"[{i}/{len(jobs)}] ✅ 解析成功 | id={job.id} | {', '.join(updated_fields)}")
                     else:
                         logger.info(f"[{i}/{len(jobs)}] ✅ 解析成功（演练模式）| id={job.id} | "
                                    f"学历={result.get('education_required')} | "
+                                   f"地址={result.get('company_address', '')[:30] if result.get('company_address') else 'N/A'} | "
+                                   f"福利={result.get('benefits', '')[:30] if result.get('benefits') else 'N/A'} | "
                                    f"联系方式={bool(result.get('contact_email') or result.get('contact_phone'))}")
                     
                     success_count += 1

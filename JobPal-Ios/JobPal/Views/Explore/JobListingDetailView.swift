@@ -140,12 +140,14 @@ struct JobListingDetailView: View {
                     infoSection(job)
                     
                     // 判断是否显示结构化信息还是职位描述
-                    // 当岗位职责、任职要求、公司信息都有值时，不显示职位描述
+                    // V2EX 职位始终显示 description，不显示结构化信息
+                    // 其他来源：当岗位职责、任职要求、公司信息都有值时，显示结构化信息
+                    let isV2EX = job.source.lowercased() == "v2ex"
                     let hasResponsibilities = job.jobResponsibilities != nil && !job.jobResponsibilities!.isEmpty
                     let hasRequirements = (job.jobRequirements ?? job.requirements) != nil && !(job.jobRequirements ?? job.requirements ?? "").isEmpty
                     let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || job.companyStage != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
                     
-                    let showStructuredInfo = hasResponsibilities && hasRequirements && hasCompanyInfo
+                    let showStructuredInfo = !isV2EX && hasResponsibilities && hasRequirements && hasCompanyInfo
                     
                     if showStructuredInfo {
                         // 显示结构化信息，不显示职位描述
@@ -160,7 +162,7 @@ struct JobListingDetailView: View {
                             descriptionSection(title: "explore.detail.requirements".localized, content: requirements)
                         }
                     } else {
-                        // 显示职位描述
+                        // 显示职位描述（V2EX 或其他来源没有完整结构化信息时）
                         if let description = job.description, !description.isEmpty {
                             descriptionSection(title: "explore.detail.description".localized, content: description)
                         }

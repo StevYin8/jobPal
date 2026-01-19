@@ -41,6 +41,12 @@ class JobItem:
     description: Optional[str] = None
     benefits: Optional[str] = None
     
+    # JD structured fields (parsed from description)
+    company_intro: Optional[str] = None
+    job_requirements: Optional[str] = None
+    job_responsibilities: Optional[str] = None
+    company_address: Optional[str] = None
+    
     # Company info
     company_size: Optional[str] = None
     company_industry: Optional[str] = None
@@ -67,6 +73,7 @@ class JobItem:
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
     contact_wechat: Optional[str] = None
+    application_url: Optional[str] = None  # 官方投递链接
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for database insertion."""
@@ -90,6 +97,10 @@ class JobItem:
             "salary_raw": self.salary_raw,
             "description": self.description,
             "benefits": self.benefits,
+            "company_intro": self.company_intro,
+            "job_requirements": self.job_requirements,
+            "job_responsibilities": self.job_responsibilities,
+            "company_address": self.company_address,
             "company_size": self.company_size,
             "company_industry": self.company_industry,
             "company_stage": self.company_stage,
@@ -106,6 +117,7 @@ class JobItem:
             "contact_email": self.contact_email,
             "contact_phone": self.contact_phone,
             "contact_wechat": self.contact_wechat,
+            "application_url": self.application_url,
         }
 
 
@@ -176,58 +188,145 @@ class BaseScraper(ABC):
         Examples:
             "15-25k" -> (15000, 25000, 12)
             "15-25k·14薪" -> (15000, 25000, 14)
+            "20-40万/年" -> (16667, 33333, 12)  # 年薪转月薪
             "面议" -> (None, None, 12)
+            "$50k-$80k" -> (50000, 80000, 12)
             
         Returns:
             Tuple of (salary_min, salary_max, salary_months)
+            
+        Note: All salaries are stored as monthly salary in CNY equivalent
         """
         if not salary_str:
             return None, None, 12
         
         import re
+        from loguru import logger
+        
+        # Save original for logging
+        original_str = salary_str
         
         # Default values
         salary_min = None
         salary_max = None
         months = 12
+        is_annual = False
         
         # Clean up string
-        salary_str = salary_str.strip().lower()
+        salary_str = salary_str.strip()
+        salary_str_lower = salary_str.lower()
         
         # Check for "面议" or similar
-        if "面议" in salary_str or "negotiable" in salary_str:
+        if any(kw in salary_str_lower for kw in ['面议', 'negotiable', '待遇面议', '薪资面议']):
             return None, None, 12
         
+        # Detect if it's annual salary (年薪)
+        annual_keywords = ['年薪', '/年', '每年', 'annual', 'per year', 'per annum', 'yearly']
+        if any(kw in salary_str_lower for kw in annual_keywords):
+            is_annual = True
+        
         # Extract months (14薪, 13薪, etc.)
-        months_match = re.search(r'(\d+)\s*薪', salary_str)
+        # Patterns: "14薪", "· 15", "·15", "x15", "* 15"
+        months_match = re.search(r'[·•\*x×]\s*(\d+)(?:\s*薪)?', salary_str)
+        if not months_match:
+            months_match = re.search(r'(\d+)\s*薪', salary_str)
+        
         if months_match:
             months = int(months_match.group(1))
+            # Validate months (should be between 12-24)
+            if 12 <= months <= 24:
+                pass  # Valid
+            else:
+                months = 12  # Reset to default if invalid
         
-        # Try to match patterns like "15-25k", "15k-25k", "1.5w-2.5w"
-        # Pattern for "15-25k" or "15k-25k"
-        k_pattern = re.search(r'(\d+(?:\.\d+)?)\s*k?\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*k', salary_str)
+        # Try to match patterns (in order of priority)
+        
+        # Pattern 1: K format with range "15-25k", "15k-25k", "15K-25K"
+        k_pattern = re.search(r'(\d+(?:\.\d+)?)\s*[kK]?\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*[kK]', salary_str_lower)
         if k_pattern:
-            salary_min = int(float(k_pattern.group(1)) * 1000)
-            salary_max = int(float(k_pattern.group(2)) * 1000)
-            return salary_min, salary_max, months
+            min_val = float(k_pattern.group(1))
+            max_val = float(k_pattern.group(2))
+            
+            # Reject if values are 0 or negative
+            if min_val <= 0 or max_val <= 0:
+                return None, None, 12
+            
+            salary_min = int(min_val * 1000)
+            salary_max = int(max_val * 1000)
         
-        # Pattern for "1.5w-2.5w" or "1.5万-2.5万"
-        w_pattern = re.search(r'(\d+(?:\.\d+)?)\s*[w万]\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*[w万]', salary_str)
-        if w_pattern:
-            salary_min = int(float(w_pattern.group(1)) * 10000)
-            salary_max = int(float(w_pattern.group(2)) * 10000)
-            return salary_min, salary_max, months
+        # Pattern 2: 万 format "1.5w-2.5w", "1.5万-2.5万", "20-40万"
+        if not salary_min:
+            w_pattern = re.search(r'(\d+(?:\.\d+)?)\s*[wW万]?\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*[wW万]', salary_str)
+            if w_pattern:
+                min_val = float(w_pattern.group(1))
+                max_val = float(w_pattern.group(2))
+                
+                # Reject if values are 0 or negative
+                if min_val <= 0 or max_val <= 0:
+                    return None, None, 12
+                
+                salary_min = int(min_val * 10000)
+                salary_max = int(max_val * 10000)
         
-        # Pattern for single value "25k" or "2.5w"
-        single_k = re.search(r'(\d+(?:\.\d+)?)\s*k', salary_str)
-        if single_k:
-            value = int(float(single_k.group(1)) * 1000)
-            return value, value, months
+        # Pattern 3: Single value "25k", "2.5w", "25K"
+        if not salary_min:
+            single_k = re.search(r'(\d+(?:\.\d+)?)\s*[kK]', salary_str_lower)
+            if single_k:
+                value = int(float(single_k.group(1)) * 1000)
+                salary_min = salary_max = value
+            else:
+                single_w = re.search(r'(\d+(?:\.\d+)?)\s*[wW万]', salary_str)
+                if single_w:
+                    value = int(float(single_w.group(1)) * 10000)
+                    salary_min = salary_max = value
         
-        single_w = re.search(r'(\d+(?:\.\d+)?)\s*[w万]', salary_str)
-        if single_w:
-            value = int(float(single_w.group(1)) * 10000)
-            return value, value, months
+        # Pattern 4: "起薪" format "15k起", "15k+", "15k以上"
+        if not salary_min:
+            起薪_pattern = re.search(r'(\d+(?:\.\d+)?)\s*[kK]\s*(?:起|以上|\+)', salary_str_lower)
+            if 起薪_pattern:
+                salary_min = int(float(起薪_pattern.group(1)) * 1000)
+                salary_max = None  # No upper limit
+        
+        # Pattern 5: USD format "$50k-$80k", "$50-$80k"
+        if not salary_min:
+            usd_pattern = re.search(r'\$\s*(\d+(?:\.\d+)?)\s*[kK]?\s*[-~至到]\s*\$?\s*(\d+(?:\.\d+)?)\s*[kK]', salary_str)
+            if usd_pattern:
+                # Convert USD to CNY (approximate rate: 1 USD = 7 CNY)
+                salary_min = int(float(usd_pattern.group(1)) * 1000 * 7)
+                salary_max = int(float(usd_pattern.group(2)) * 1000 * 7)
+                logger.debug(f"Converted USD salary: {original_str} -> {salary_min}-{salary_max} CNY")
+        
+        # If we found salary values, process them
+        if salary_min or salary_max:
+            # Convert annual salary to monthly
+            if is_annual and salary_min and salary_max:
+                salary_min = salary_min // 12
+                salary_max = salary_max // 12
+                logger.debug(f"Converted annual to monthly: {original_str} -> {salary_min}-{salary_max}")
+            
+            # Validate salary range
+            if salary_min and salary_max:
+                # Check if min > max (invalid)
+                if salary_min > salary_max:
+                    logger.warning(f"Invalid salary range (min > max): {original_str} -> {salary_min} > {salary_max}")
+                    return None, None, 12
+                
+                # Check if salary is too low (< 1000)
+                if salary_min < 1000 or salary_max < 1000:
+                    logger.warning(f"Salary too low (< 1000): {original_str} -> {salary_min}-{salary_max}")
+                    return None, None, 12
+                
+                # Check if monthly salary is unreasonably high (> 1,000,000)
+                # This might indicate annual salary was not detected
+                if salary_max > 1000000:
+                    logger.warning(f"Monthly salary too high (> 1M, might be annual): {original_str} -> {salary_max}")
+                    # Reject instead of auto-correcting (too risky)
+                    return None, None, 12
+                
+                # Check if range is too wide (> 10x)
+                if salary_max > salary_min * 10:
+                    logger.warning(f"Salary range too wide (> 10x): {original_str} -> {salary_min}-{salary_max}")
+                    return None, None, 12
         
         return salary_min, salary_max, months
     
