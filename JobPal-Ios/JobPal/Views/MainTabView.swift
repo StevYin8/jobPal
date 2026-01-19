@@ -156,6 +156,14 @@ extension Color {
         })
     }
     
+    static var cardBackground: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "1C1C1E")
+                : UIColor(hex: "FFFFFF")
+        })
+    }
+    
     static var primaryText: Color {
         Color(UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark

@@ -2019,13 +2019,14 @@ def main():
   14. 🔧 重新解析 V2EX 数据（多岗位拆分+联系方式+学历）⚠️
   15. 🩹 修复错误拆分的岗位数据 ⚠️
   16. 🧪 完整测试流程（爬虫→解析→拆分，不落库）✨
+  17. ⏰ 测试定时任务立即运行 ⚠️
   
   0. 退出
 """)
     
     while True:
         try:
-            choice = input("请选择 [0-16]: ").strip()
+            choice = input("请选择 [0-17]: ").strip()
             
             if choice == "0":
                 print("退出")
@@ -2097,6 +2098,16 @@ def main():
                 print("   - 爬取 → 解析 → 拆分 → 验证")
                 print("   - 不会写入数据库\n")
                 test_comprehensive_pipeline()
+            elif choice == "17":
+                print("\n⏰ 测试定时任务立即运行")
+                print("   - 使用真实配置（从 .env 读取）")
+                print("   - 执行完整的定时任务流程")
+                print("   - 数据将保存到数据库\n")
+                confirm = input("确认开始? [y/N]: ").strip().lower()
+                if confirm == 'y':
+                    test_scheduler_run()
+                else:
+                    print("已取消")
             else:
                 print("无效选择")
             
@@ -2108,6 +2119,65 @@ def main():
             print(f"\n❌ 错误: {e}")
             import traceback
             traceback.print_exc()
+
+
+def test_scheduler_run():
+    """测试定时任务立即运行"""
+    print("=" * 60)
+    print("测试定时任务立即运行")
+    print("=" * 60)
+    
+    from app.services.scheduler import JobScrapeScheduler
+    from app.config import get_settings
+    
+    async def run():
+        # 获取配置
+        settings = get_settings()
+        
+        # 创建 scheduler 实例
+        scheduler = JobScrapeScheduler(
+            hour=settings.scraper_schedule_hour,
+            minute=settings.scraper_schedule_minute,
+            max_pages=settings.scraper_max_pages,
+            fetch_details=settings.scraper_fetch_details,
+            max_days=30,
+            proxy_url=settings.scraper_proxy_url or None,
+        )
+        
+        print(f"配置:")
+        print(f"  - 最大页数: {settings.scraper_max_pages}")
+        print(f"  - 获取详情: {settings.scraper_fetch_details}")
+        print(f"  - 天数限制: 30天")
+        print(f"  - 代理: {settings.scraper_proxy_url or '无'}")
+        print()
+        
+        print("开始运行定时任务...")
+        print("-" * 60)
+        
+        try:
+            # 直接调用定时任务的运行方法
+            results = await scheduler.run_now()
+            
+            print()
+            print("=" * 60)
+            print("定时任务运行完成!")
+            print("=" * 60)
+            print()
+            print("结果:")
+            for source, stats in results.items():
+                print(f"\n{source}:")
+                for key, value in stats.items():
+                    print(f"  {key}: {value}")
+            
+            return results
+            
+        except Exception as e:
+            print(f"\n❌ 定时任务运行失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+    
+    return asyncio.run(run())
 
 
 if __name__ == "__main__":
@@ -2146,9 +2216,11 @@ if __name__ == "__main__":
             test_fix_split_jobs()
         elif arg == "16" or arg == "test" or arg == "comprehensive":
             test_comprehensive_pipeline()
+        elif arg == "17" or arg == "scheduler" or arg == "cron":
+            test_scheduler_run()
         else:
             print(f"未知参数: {arg}")
-            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch, 12/3months, 13/resume, 14/reparse, 15/fix, 16/test")
+            print("可用: 1/scrape, 2/detail, 3/save, 4/query, 5/salary, 6/skill, 7/full, 8/fullsave, 9/jd, 10/jdreal, 11/jdbatch, 12/3months, 13/resume, 14/reparse, 15/fix, 16/test, 17/scheduler")
     else:
         main()
 

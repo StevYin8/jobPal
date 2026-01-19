@@ -137,6 +137,11 @@ struct JobListingDetail: Identifiable, Codable {
     let viewCount: Int
     let applyCount: Int
     let createdAt: Date?
+    let contactEmail: String?
+    let contactPhone: String?
+    let contactWechat: String?
+    let applicationUrl: String?
+    let companyAddress: String?
     
     enum CodingKeys: String, CodingKey {
         case id, title, company, city, district, description, requirements, benefits
@@ -162,6 +167,11 @@ struct JobListingDetail: Identifiable, Codable {
         case viewCount = "view_count"
         case applyCount = "apply_count"
         case createdAt = "created_at"
+        case contactEmail = "contact_email"
+        case contactPhone = "contact_phone"
+        case contactWechat = "contact_wechat"
+        case applicationUrl = "application_url"
+        case companyAddress = "company_address"
     }
     
     /// 格式化城市显示
@@ -210,6 +220,16 @@ struct JobListingDetail: Identifiable, Codable {
         }
         if let district = district { parts.append(district) }
         return parts.joined(separator: " · ")
+    }
+    
+    /// 是否为 V2EX 来源
+    var isV2EX: Bool {
+        return source.lowercased() == "v2ex"
+    }
+    
+    /// 是否有联系方式
+    var hasContactInfo: Bool {
+        return contactEmail != nil || contactPhone != nil || contactWechat != nil || applicationUrl != nil || companyAddress != nil
     }
 }
 

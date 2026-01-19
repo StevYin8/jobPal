@@ -246,6 +246,21 @@ class ScraperPipeline:
                             logger.debug(f"JD parsed successfully for: {job_dict.get('title')}")
                         else:
                             logger.warning(f"JD parsing failed for: {job_dict.get('title')}")
+                        
+                        # Add contact info and other extracted fields (regardless of parse_success)
+                        job_dict["contact_email"] = parse_result.get("contact_email")
+                        job_dict["contact_phone"] = parse_result.get("contact_phone")
+                        job_dict["contact_wechat"] = parse_result.get("contact_wechat")
+                        job_dict["company_address"] = parse_result.get("company_address")
+                        job_dict["benefits"] = parse_result.get("benefits")
+                        job_dict["education_required"] = parse_result.get("education_required")
+                        
+                        # Log contact info extraction
+                        if any([parse_result.get("contact_email"), parse_result.get("contact_phone"), parse_result.get("contact_wechat")]):
+                            logger.info(f"Extracted contact info for: {job_dict.get('title')} | "
+                                      f"email={bool(parse_result.get('contact_email'))}, "
+                                      f"phone={bool(parse_result.get('contact_phone'))}, "
+                                      f"wechat={bool(parse_result.get('contact_wechat'))}")
                     
                     job_create = JobCreate(**job_dict)
                     job_creates.append(job_create)

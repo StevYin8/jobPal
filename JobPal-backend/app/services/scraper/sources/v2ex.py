@@ -969,7 +969,7 @@ class V2EXScraper(BaseScraper):
         days_limit: int = 30,
         save_to_db: bool = False,
         on_job_fetched: Optional[callable] = None,
-        batch_size: int = 5
+        batch_size: int = 10
     ) -> List[JobItem]:
         """
         完整爬取流程：
@@ -984,7 +984,7 @@ class V2EXScraper(BaseScraper):
             days_limit: 只抓取最近N天的职位
             save_to_db: 是否保存到数据库
             on_job_fetched: 每获取一个职位后的回调函数
-            batch_size: 批量写入数据库的大小（默认5条）
+            batch_size: 批量写入数据库的大小（默认10条）
         
         Returns:
             List of JobItem with full details (including JD)
@@ -1206,7 +1206,13 @@ class V2EXScraper(BaseScraper):
                         break
                     
             except httpx.HTTPError as e:
-                logger.error(f"HTTP error on page {page}: {type(e).__name__} - {str(e)}")
+                error_msg = f"HTTP error on page {page}: {type(e).__name__}"
+                if hasattr(e, 'response') and e.response is not None:
+                    error_msg += f" (status={e.response.status_code})"
+                if str(e):
+                    error_msg += f" - {str(e)}"
+                logger.error(error_msg, exc_info=True)
+                
                 # Retry once after a delay for connection errors
                 if "ConnectError" in str(type(e).__name__) and page <= max_pages:
                     logger.info(f"Retrying page {page} after 5 seconds...")
@@ -1228,10 +1234,10 @@ class V2EXScraper(BaseScraper):
                             # Process items (same logic as above)
                             # Note: This is a simplified retry - full implementation would need to duplicate the processing logic
                     except Exception as retry_error:
-                        logger.error(f"Retry failed for page {page}: {type(retry_error).__name__}")
+                        logger.error(f"Retry failed for page {page}: {type(retry_error).__name__} - {str(retry_error)}", exc_info=True)
                 continue
             except Exception as e:
-                logger.error(f"Error fetching page {page}: {type(e).__name__} - {str(e)}")
+                logger.error(f"Error fetching page {page}: {type(e).__name__} - {str(e)}", exc_info=True)
                 continue
             
             # 页面间隔
