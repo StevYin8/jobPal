@@ -18,6 +18,20 @@ import re
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+# ⚠️ 重要：在导入任何 app 模块之前，先设置环境变量确保 SSH 隧道配置生效
+# 这必须在任何 get_settings() 调用之前执行
+os.environ.setdefault('USE_SSH_TUNNEL', 'true')
+os.environ.setdefault('SSH_HOST', '120.55.96.42')
+os.environ.setdefault('SSH_PORT', '22')
+os.environ.setdefault('SSH_USER', 'root')
+os.environ.setdefault('SSH_PKEY', '/Users/stev/.ssh/github_actions_deploy')
+os.environ.setdefault('SSH_PASSPHRASE', 'Stev970425@')
+os.environ.setdefault('DB_URL', 'mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z39o.mysql.rds.aliyuncs.com:3306/jobpal-backend')
+
+# 清除配置缓存（如果之前有其他代码加载过）
+from app.config import get_settings
+get_settings.cache_clear()
+
 from app.services.scraper.sources.eleduck_playwright import EleduckPlaywrightScraper
 
 
@@ -121,54 +135,183 @@ def test_small_scale_scrape():
             print("详细数据检查")
             print("=" * 60)
             
-            # 显示所有职位的详细信息
+            # 显示所有职位的详细信息（对照 v2ex 格式）
             for i, job in enumerate(all_jobs, 1):
-                print(f"\n【职位 {i}】")
-                print(f"  标题: {job.title}")
-                print(f"  公司: {job.company}")
-                print(f"  城市: {job.city or '未知'}")
-                print(f"  薪资: {job.salary_raw or '未提供'}")
+                print(f"\n{'='*60}")
+                print(f"【{i}】{job.raw_title or job.title}")
+                print(f"{'='*60}")
+                
+                # 基本信息
+                print(f"  [基本信息]")
+                print(f"    原标题: {job.raw_title or job.title}")
+                print(f"    岗位名称: {job.title}")
+                print(f"    公司名称: {job.company}")
+                print(f"    来源: {job.source}")
+                print(f"    来源ID: {job.source_id}")
+                print(f"    链接: {job.url}")
+                
+                # 地点
+                print(f"  [地点]")
+                print(f"    城市: {job.city or '未知'}")
+                if hasattr(job, 'cities') and job.cities:
+                    print(f"    多城市: {job.cities}")
+                print(f"    区域: {job.district or '未知'}")
+                
+                # 薪资
+                print(f"  [薪资]")
                 if job.salary_min and job.salary_max:
-                    print(f"  薪资范围: {job.salary_min:,} - {job.salary_max:,} 元/月")
-                print(f"  远程: {'是' if job.is_remote else '否'}")
-                print(f"  技能: {', '.join(job.skills[:5]) if job.skills else '无'}")
-                print(f"  发布时间: {job.pub_date}")
+                    # 检查是否有 salary_period 属性
+                    period = getattr(job, 'salary_period', None)
+                    if period == 'annual':
+                        print(f"    薪资范围: {job.salary_min:,} - {job.salary_max:,} 元/年 (年薪)")
+                    elif period == 'hourly':
+                        print(f"    薪资范围: {job.salary_min} - {job.salary_max} /时 (时薪)")
+                    else:
+                        print(f"    薪资范围: {job.salary_min:,} - {job.salary_max:,} 元/月")
+                else:
+                    print(f"    薪资范围: 未知")
+                print(f"    薪资原文: {job.salary_raw or '面议'}")
+                print(f"    薪资货币: {job.salary_currency if hasattr(job, 'salary_currency') else 'CNY'}")
+                print(f"    年薪月数: {job.salary_months}")
+                
+                # 要求
+                print(f"  [要求]")
+                print(f"    经验要求: {job.experience_required or '不限'}")
+                print(f"    学历要求: {job.education_required or '不限'}")
+                print(f"    工作类型: {job.job_type}")
+                remote_display = job.remote_type if job.remote_type else ('是' if job.is_remote else '否')
+                print(f"    远程工作: {remote_display}")
+                
+                # 公司信息
+                print(f"  [公司信息]")
+                print(f"    公司规模: {job.company_size or '未知'}")
+                print(f"    公司行业: {job.company_industry or '未知'}")
+                print(f"    融资阶段: {job.company_stage or '未知'}")
+                if hasattr(job, 'company_website') and job.company_website:
+                    print(f"    公司网站: {job.company_website}")
+                
+                # 标签/技能
+                print(f"  [标签/技能]")
+                print(f"    标签: {job.tags if job.tags else []}")
+                print(f"    技能: {job.skills if job.skills else []}")
+                
+                # 发布信息
+                print(f"  [发布信息]")
+                print(f"    发布者: {job.publisher_name or '未知'}")
+                print(f"    发布者职位: {job.publisher_title or '未知'}")
+                print(f"    发布时间: {job.pub_date}")
                 
                 # 联系方式
-                if job.contact_info:
-                    print(f"  联系方式: {job.contact_info}")
-                if job.company_website:
-                    print(f"  公司网站: {job.company_website}")
-                if job.application_link:
-                    print(f"  申请链接: {job.application_link}")
+                print(f"  [联系方式]")
+                print(f"    邮箱: {job.contact_email or '无'}")
+                print(f"    电话: {job.contact_phone or '无'}")
+                if hasattr(job, 'contact_wechat'):
+                    print(f"    微信: {job.contact_wechat or '无'}")
+                if hasattr(job, 'contact_info') and job.contact_info:
+                    print(f"    其他: {job.contact_info}")
+                if hasattr(job, 'application_link') and job.application_link:
+                    print(f"    申请链接: {job.application_link}")
                 
-                print(f"  链接: {job.url}")
+                # JD 解析
+                print(f"  [JD解析]")
+                if hasattr(job, 'company_intro') and job.company_intro:
+                    intro_preview = job.company_intro[:80].replace('\n', ' ')
+                    print(f"    公司简介: {intro_preview}...")
+                else:
+                    print(f"    公司简介: 无")
+                if hasattr(job, 'job_requirements') and job.job_requirements:
+                    req_preview = job.job_requirements[:80].replace('\n', ' ')
+                    print(f"    任职要求: {req_preview}...")
+                else:
+                    print(f"    任职要求: 无")
+                if hasattr(job, 'job_responsibilities') and job.job_responsibilities:
+                    resp_preview = job.job_responsibilities[:80].replace('\n', ' ')
+                    print(f"    岗位职责: {resp_preview}...")
+                else:
+                    print(f"    岗位职责: 无")
+                if hasattr(job, 'benefits') and job.benefits:
+                    print(f"    福利待遇: {job.benefits[:80]}...")
+                
+                # 描述
+                print(f"  [描述]")
                 if job.description:
                     desc_len = len(job.description)
-                    desc_preview = job.description[:150].replace('\n', ' ')
-                    print(f"  描述({desc_len}字): {desc_preview}...")
+                    desc_preview = job.description[:200].replace('\n', ' ')
+                    print(f"    长度: {desc_len} 字")
+                    print(f"    预览: {desc_preview}...")
+                else:
+                    print(f"    无描述")
             
             # 数据质量统计
             print(f"\n" + "=" * 60)
             print("数据质量统计")
             print("=" * 60)
             
-            has_company = sum(1 for j in all_jobs if j.company and j.company != "未知公司")
+            total = max(len(all_jobs), 1)
+            
+            # 基本信息
+            has_company = sum(1 for j in all_jobs if j.company and j.company != "未知公司" and "推断" not in j.company)
             has_city = sum(1 for j in all_jobs if j.city)
             has_salary = sum(1 for j in all_jobs if j.salary_min and j.salary_max)
-            has_skills = sum(1 for j in all_jobs if j.skills)
-            has_desc = sum(1 for j in all_jobs if j.description and len(j.description) > 200)
-            has_contact = sum(1 for j in all_jobs if j.contact_info)
-            has_website = sum(1 for j in all_jobs if j.company_website)
+            has_salary_raw = sum(1 for j in all_jobs if j.salary_raw)
             
-            total = max(len(all_jobs), 1)
-            print(f"  公司名: {has_company}/{len(all_jobs)} ({has_company*100//total}%)")
-            print(f"  城市: {has_city}/{len(all_jobs)} ({has_city*100//total}%)")
-            print(f"  薪资: {has_salary}/{len(all_jobs)} ({has_salary*100//total}%)")
-            print(f"  技能: {has_skills}/{len(all_jobs)} ({has_skills*100//total}%)")
-            print(f"  完整描述(>200字): {has_desc}/{len(all_jobs)} ({has_desc*100//total}%)")
-            print(f"  联系方式: {has_contact}/{len(all_jobs)} ({has_contact*100//total}%)")
-            print(f"  公司网站: {has_website}/{len(all_jobs)} ({has_website*100//total}%)")
+            print(f"\n  [基本信息覆盖率]")
+            print(f"    公司名: {has_company}/{total} ({has_company*100//total}%)")
+            print(f"    城市: {has_city}/{total} ({has_city*100//total}%)")
+            print(f"    薪资解析: {has_salary}/{total} ({has_salary*100//total}%)")
+            print(f"    薪资原文: {has_salary_raw}/{total} ({has_salary_raw*100//total}%)")
+            
+            # 要求
+            has_exp = sum(1 for j in all_jobs if j.experience_required)
+            has_edu = sum(1 for j in all_jobs if j.education_required)
+            has_remote = sum(1 for j in all_jobs if j.is_remote or j.remote_type)
+            
+            print(f"\n  [要求覆盖率]")
+            print(f"    经验要求: {has_exp}/{total} ({has_exp*100//total}%)")
+            print(f"    学历要求: {has_edu}/{total} ({has_edu*100//total}%)")
+            print(f"    远程工作: {has_remote}/{total} ({has_remote*100//total}%)")
+            
+            # 标签/技能
+            has_tags = sum(1 for j in all_jobs if j.tags)
+            has_skills = sum(1 for j in all_jobs if j.skills)
+            
+            print(f"\n  [标签/技能覆盖率]")
+            print(f"    标签: {has_tags}/{total} ({has_tags*100//total}%)")
+            print(f"    技能: {has_skills}/{total} ({has_skills*100//total}%)")
+            
+            # 联系方式
+            has_email = sum(1 for j in all_jobs if j.contact_email)
+            has_phone = sum(1 for j in all_jobs if j.contact_phone)
+            has_wechat = sum(1 for j in all_jobs if hasattr(j, 'contact_wechat') and j.contact_wechat)
+            has_any_contact = sum(1 for j in all_jobs if j.contact_email or j.contact_phone or (hasattr(j, 'contact_wechat') and j.contact_wechat))
+            
+            print(f"\n  [联系方式覆盖率]")
+            print(f"    邮箱: {has_email}/{total} ({has_email*100//total}%)")
+            print(f"    电话: {has_phone}/{total} ({has_phone*100//total}%)")
+            print(f"    微信: {has_wechat}/{total} ({has_wechat*100//total}%)")
+            print(f"    任意联系方式: {has_any_contact}/{total} ({has_any_contact*100//total}%)")
+            
+            # JD 解析
+            has_company_intro = sum(1 for j in all_jobs if hasattr(j, 'company_intro') and j.company_intro)
+            has_requirements = sum(1 for j in all_jobs if hasattr(j, 'job_requirements') and j.job_requirements)
+            has_responsibilities = sum(1 for j in all_jobs if hasattr(j, 'job_responsibilities') and j.job_responsibilities)
+            has_desc = sum(1 for j in all_jobs if j.description and len(j.description) > 200)
+            
+            print(f"\n  [JD解析覆盖率]")
+            print(f"    公司简介: {has_company_intro}/{total} ({has_company_intro*100//total}%)")
+            print(f"    任职要求: {has_requirements}/{total} ({has_requirements*100//total}%)")
+            print(f"    岗位职责: {has_responsibilities}/{total} ({has_responsibilities*100//total}%)")
+            print(f"    完整描述(>200字): {has_desc}/{total} ({has_desc*100//total}%)")
+            
+            # 公司信息
+            has_website = sum(1 for j in all_jobs if hasattr(j, 'company_website') and j.company_website)
+            has_size = sum(1 for j in all_jobs if j.company_size)
+            has_industry = sum(1 for j in all_jobs if j.company_industry)
+            
+            print(f"\n  [公司信息覆盖率]")
+            print(f"    公司网站: {has_website}/{total} ({has_website*100//total}%)")
+            print(f"    公司规模: {has_size}/{total} ({has_size*100//total}%)")
+            print(f"    公司行业: {has_industry}/{total} ({has_industry*100//total}%)")
             
             return all_jobs
             
@@ -188,87 +331,56 @@ def test_save_to_db():
         scraper = EleduckPlaywrightScraper(headless=True)
         
         try:
-            scrolls_str = input("滚动次数 [1-5, 默认2]: ").strip()
-            scrolls = int(scrolls_str) if scrolls_str else 2
-            scrolls = min(max(1, scrolls), 5)
+            pages_str = input("抓取页数 [1-5, 默认2]: ").strip()
+            max_pages = int(pages_str) if pages_str else 2
+            max_pages = min(max(1, max_pages), 5)
         except:
-            scrolls = 2
+            max_pages = 2
         
-        print(f"\n开始抓取 {scrolls} 次滚动...")
+        print(f"\n开始抓取 {max_pages} 页...")
+        print("💡 已启用重复检测优化：重复的职位不会进入详情页解析")
         
         try:
-            jobs = await scraper.fetch_job_list(page=scrolls)
+            # 抓取多页数据（使用直接 pymysql 连接检测重复，不需要传入 db session）
+            jobs = []
+            for page in range(1, max_pages + 1):
+                print(f"  正在抓取第 {page}/{max_pages} 页...")
+                page_jobs = await scraper.fetch_job_list(page=page)
+                print(f"    第 {page} 页找到 {len(page_jobs)} 个新职位")
+                jobs.extend(page_jobs)
+                if not page_jobs:
+                    print(f"  第 {page} 页没有更多新数据，停止抓取")
+                    break
             
-            print(f"\n✅ 找到 {len(jobs)} 个职位")
+            print(f"\n✅ 找到 {len(jobs)} 个新职位（已排除重复）")
             
             if not jobs:
-                print("⚠️  没有数据，跳过保存测试")
+                print("⚠️  没有新数据，跳过保存测试")
                 return []
             
-            print("\n💾 保存到数据库...")
+            print("\n💾 保存到数据库（使用直接连接，避免超时问题）...")
             
-            from app.database import SessionLocal
-            from app.models.job_listing import JobListing
+            # 使用 scraper 的 save_jobs_to_db 方法（直接 pymysql 连接，带重试机制）
+            saved_count = await scraper.save_jobs_to_db(jobs)
             
-            db = SessionLocal()
-            new_count = 0
-            duplicate_count = 0
-            error_count = 0
+            print(f"\n{'='*60}")
+            print(f"✅ 保存完成！")
+            print(f"{'='*60}")
+            print(f"  保存: {saved_count} 个")
+            print(f"  跳过: {len(jobs) - saved_count} 个（已存在或失败）")
             
-            try:
-                for job in jobs:
-                    try:
-                        # 检查是否已存在
-                        existing = db.query(JobListing).filter_by(
-                            source='eleduck',
-                            source_id=job.source_id
-                        ).first()
-                        
-                        if not existing:
-                            db_job = JobListing(
-                                title=job.title,
-                                company=job.company,
-                                url=job.url,
-                                source=job.source,
-                                source_id=job.source_id,
-                                city=job.city,
-                                salary_min=job.salary_min,
-                                salary_max=job.salary_max,
-                                salary_raw=job.salary_raw,
-                                description=job.description,
-                                is_remote=job.is_remote,
-                                remote_type=job.remote_type,
-                                pub_date=job.pub_date or datetime.now(),
-                            )
-                            db.add(db_job)
-                            new_count += 1
-                            print(f"  ✓ 新增: {job.title[:40]}...")
-                        else:
-                            duplicate_count += 1
-                            print(f"  ⏭️  跳过: {job.title[:40]}... (已存在)")
-                    
-                    except Exception as e:
-                        print(f"  ⚠️  保存失败: {e}")
-                        error_count += 1
-                
-                db.commit()
-                
-                print(f"\n{'='*60}")
-                print(f"✅ 保存完成！")
-                print(f"{'='*60}")
-                print(f"  新增: {new_count} 个")
-                print(f"  跳过: {duplicate_count} 个（已存在）")
-                if error_count > 0:
-                    print(f"  错误: {error_count} 个")
-                
-                # 验证数据库
-                total = db.query(JobListing).filter_by(source='eleduck').count()
-                print(f"\n  数据库总数: {total} 个电鸭职位")
-                
-                return jobs
+            # 验证数据库
+            conn = scraper._get_db_connection()
+            if conn:
+                try:
+                    with conn.cursor() as cursor:
+                        cursor.execute("SELECT COUNT(*) FROM jobs WHERE source = 'eleduck'")
+                        total = cursor.fetchone()[0]
+                        print(f"\n  数据库总数: {total} 个电鸭职位")
+                finally:
+                    conn.close()
             
-            finally:
-                db.close()
+            return jobs
         
         finally:
             await scraper.close()
@@ -299,30 +411,28 @@ def test_scrape_3_months():
         }
         
         print(f"\n📅 时间范围: 最近 90 天（3 个月）")
-        print(f"📄 预计滚动: 50+ 次")
-        print(f"💾 自动保存到数据库")
+        print(f"📄 预计抓取: 最多 100 页")
+        print(f"💾 自动保存到数据库（使用直接连接，避免超时问题）")
+        print(f"💡 已启用重复检测优化：重复职位不会进入详情页解析")
         print("-" * 60)
         
-        from app.database import SessionLocal
-        from app.models.job_listing import JobListing
-        
-        db = SessionLocal()
         cutoff_date = datetime.now() - timedelta(days=90)
         
         try:
             print("开始爬取...\n")
             start_time = datetime.now()
             
-            # 分批抓取，每次滚动10次
+            # 分页抓取
             all_jobs = []
-            max_scrolls = 100  # 最多滚动100次
-            batch_size = 10
+            max_pages = 100  # 最多抓取100页
+            consecutive_empty = 0
             
-            for batch_start in range(0, max_scrolls, batch_size):
-                print(f"\n📦 批次 {batch_start//batch_size + 1}: 滚动 {batch_start+1}-{min(batch_start+batch_size, max_scrolls)}")
+            for page in range(1, max_pages + 1):
+                print(f"\n📄 第 {page} 页")
                 
                 try:
-                    jobs = await scraper.fetch_job_list(page=batch_size)
+                    # 使用直接 pymysql 连接检测重复，不需要传入 db session
+                    jobs = await scraper.fetch_job_list(page=page)
                     
                     if not jobs:
                         print("  ⚠️  没有更多数据")
@@ -340,11 +450,9 @@ def test_scrape_3_months():
                         print("  ⏹️  所有数据都超过3个月")
                         break
                     
-                    # 保存到数据库
+                    # 统计信息
                     for job in new_jobs:
                         stats["total_fetched"] += 1
-                        
-                        # 统计
                         if job.description and len(job.description) > 50:
                             stats["with_desc"] += 1
                         if job.salary_min or job.salary_max:
@@ -355,59 +463,28 @@ def test_scrape_3_months():
                             stats["cities"].add(job.city)
                         if job.company and job.company != "未知公司":
                             stats["companies"].add(job.company)
-                        
-                        # 保存
-                        try:
-                            existing = db.query(JobListing).filter_by(
-                                source='eleduck',
-                                source_id=job.source_id
-                            ).first()
-                            
-                            if not existing:
-                                db_job = JobListing(
-                                    title=job.title,
-                                    company=job.company,
-                                    url=job.url,
-                                    source=job.source,
-                                    source_id=job.source_id,
-                                    city=job.city,
-                                    salary_min=job.salary_min,
-                                    salary_max=job.salary_max,
-                                    salary_raw=job.salary_raw,
-                                    description=job.description,
-                                    is_remote=job.is_remote,
-                                    remote_type=job.remote_type,
-                                    pub_date=job.pub_date or datetime.now(),
-                                )
-                                db.add(db_job)
-                                stats["saved"] += 1
-                                
-                                status = "📝" if job.description and len(job.description) > 50 else "⚠️"
-                                remote_tag = "🏠" if (job.is_remote or job.remote_type) else ""
-                                salary_info = f"💰{job.salary_raw}" if job.salary_raw else ""
-                                
-                                print(f"  {status} [{stats['total_fetched']}] {job.title[:40]}...")
-                                print(f"       公司: {job.company or '未知'} | 城市: {job.city or '未知'} {remote_tag} {salary_info}")
-                            else:
-                                stats["duplicates"] += 1
-                        
-                        except Exception as e:
-                            print(f"  ❌ 保存失败: {e}")
                     
-                    # 每批次提交一次
-                    db.commit()
-                    print(f"  ✅ 批次完成: 保存 {len(new_jobs)} 个职位")
+                    # 使用直接连接保存到数据库
+                    saved_count = await scraper.save_jobs_to_db(new_jobs)
+                    stats["saved"] += saved_count
+                    stats["duplicates"] += len(new_jobs) - saved_count
+                    
+                    print(f"  ✅ 第 {page} 页完成: 新增 {saved_count}/{len(new_jobs)} 个职位")
                     
                     all_jobs.extend(new_jobs)
+                    consecutive_empty = 0  # 重置空页计数
                     
-                    # 如果这批数据少于预期，可能已经到底了
-                    if len(jobs) < batch_size * 15:  # 每次滚动预期15个职位
+                    # 如果这页数据很少，可能已经接近底部了
+                    if len(jobs) < 5:
                         print("  ⏹️  数据量减少，可能已到底")
                         break
                 
                 except Exception as e:
-                    print(f"  ❌ 批次错误: {e}")
-                    break
+                    print(f"  ❌ 第 {page} 页错误: {e}")
+                    consecutive_empty += 1
+                    if consecutive_empty >= 3:
+                        print("  ⏹️  连续 3 页出错，停止抓取")
+                        break
                 
                 # 休息一下
                 await asyncio.sleep(3)
@@ -435,7 +512,6 @@ def test_scrape_3_months():
             return all_jobs
         
         finally:
-            db.close()
             await scraper.close()
     
     return asyncio.run(run())
@@ -448,15 +524,15 @@ def test_query_jobs():
     print("=" * 60)
     
     from app.database import SessionLocal
-    from app.models.job_listing import JobListing
+    from app.models.job import Job
     
     db = SessionLocal()
     try:
         # 统计
-        total = db.query(JobListing).filter_by(source='eleduck').count()
-        recent = db.query(JobListing).filter(
-            JobListing.source == 'eleduck',
-            JobListing.pub_date >= datetime.now() - timedelta(days=30)
+        total = db.query(Job).filter_by(source='eleduck').count()
+        recent = db.query(Job).filter(
+            Job.source == 'eleduck',
+            Job.pub_date >= datetime.now() - timedelta(days=30)
         ).count()
         
         print(f"\n数据库统计:")
@@ -467,8 +543,8 @@ def test_query_jobs():
         print("\n" + "-" * 40)
         print("最新10个职位:")
         
-        jobs = db.query(JobListing).filter_by(source='eleduck').order_by(
-            JobListing.pub_date.desc()
+        jobs = db.query(Job).filter_by(source='eleduck').order_by(
+            Job.pub_date.desc()
         ).limit(10).all()
         
         for i, job in enumerate(jobs, 1):
@@ -492,11 +568,11 @@ def test_data_quality():
     print("=" * 60)
     
     from app.database import SessionLocal
-    from app.models.job_listing import JobListing
+    from app.models.job import Job
     
     db = SessionLocal()
     try:
-        jobs = db.query(JobListing).filter_by(source='eleduck').all()
+        jobs = db.query(Job).filter_by(source='eleduck').all()
         
         if not jobs:
             print("\n❌ 数据库中没有电鸭职位")
@@ -571,16 +647,16 @@ def test_parse_jd():
     print("=" * 60)
     
     from app.database import SessionLocal
-    from app.models.job_listing import JobListing
+    from app.models.job import Job
     from app.services.jd_parser import get_jd_parser
     
     db = SessionLocal()
     try:
         # 查找一个有 description 但没有解析过的职位
-        job = db.query(JobListing).filter(
-            JobListing.source == 'eleduck',
-            JobListing.description.isnot(None),
-            JobListing.company_intro.is_(None)
+        job = db.query(Job).filter(
+            Job.source == 'eleduck',
+            Job.description.isnot(None),
+            Job.company_intro.is_(None)
         ).first()
         
         if not job:
@@ -650,16 +726,16 @@ def test_batch_parse_jds():
     print("=" * 60)
     
     from app.database import SessionLocal
-    from app.models.job_listing import JobListing
+    from app.models.job import Job
     from app.services.jd_parser import get_jd_parser
     
     db = SessionLocal()
     try:
         # 查找未解析的职位
-        jobs = db.query(JobListing).filter(
-            JobListing.source == 'eleduck',
-            JobListing.description.isnot(None),
-            JobListing.company_intro.is_(None)
+        jobs = db.query(Job).filter(
+            Job.source == 'eleduck',
+            Job.description.isnot(None),
+            Job.company_intro.is_(None)
         ).limit(50).all()
         
         if not jobs:
