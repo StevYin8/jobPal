@@ -28,6 +28,9 @@ class JobExploreViewModel: ObservableObject {
     // 相关度阈值
     private let minRelevanceScore: Double = 30.0  // 最低相关度分数
     
+    // 搜索结果提示
+    @Published var searchHintMessage: String?  // 搜索提示信息（如：未找到符合城市要求的职位）
+    
     // 筛选选项
     @Published var availableCities: [String] = []
     @Published var availableSources: [String] = []
@@ -170,19 +173,18 @@ class JobExploreViewModel: ObservableObject {
     /// 从后端加载新的一批数据（排除已查看的职位）
     private func loadNewBatch() async {
         do {
-            // 构建筛选条件：基于用户求职意向
+            // 构建筛选条件
             var batchFilter = filter
             
-            // 如果有求职意向，使用求职意向的城市和岗位作为筛选条件
+            // 使用求职意向作为推荐条件
             if let intention = currentIntention, intention.hasAnyContent {
-                // 使用求职意向的第一个城市（如果有）
-                if !intention.workCities.isEmpty && filter.city == nil {
-                    batchFilter.city = intention.workCities.first
-                }
-                
-                // 使用求职意向的岗位作为关键词
-                if !intention.position.isEmpty && filter.keyword.isEmpty {
+                // 如果用户没有搜索，使用求职意向的岗位
+                if !isUserSearching && !intention.position.isEmpty {
                     batchFilter.keyword = intention.position
+                }
+                // 使用求职意向的城市筛选（如果当前没有提示消息）
+                if searchHintMessage == nil && !intention.workCities.isEmpty && filter.city == nil {
+                    batchFilter.city = intention.workCities.first
                 }
             }
             
@@ -231,24 +233,24 @@ class JobExploreViewModel: ObservableObject {
     private func refreshWithNewData() async {
         isLoading = true
         errorMessage = nil
+        searchHintMessage = nil
         
         // 不记录已查看的职位，让用户可以重新看到之前的高相关度职位
         // 但会打乱顺序，给用户新鲜感
         
         do {
-            // 构建筛选条件：基于用户求职意向
+            // 构建筛选条件
             var refreshFilter = filter
             
-            // 如果有求职意向且没有手动设置筛选条件，使用求职意向
+            // 使用求职意向作为推荐条件
             if let intention = currentIntention, intention.hasAnyContent {
-                // 使用求职意向的第一个城市（如果有且用户没有手动筛选城市）
+                // 如果用户没有搜索，使用求职意向的岗位
+                if !isUserSearching && !intention.position.isEmpty {
+                    refreshFilter.keyword = intention.position
+                }
+                // 使用求职意向的城市筛选
                 if !intention.workCities.isEmpty && filter.city == nil {
                     refreshFilter.city = intention.workCities.first
-                }
-                
-                // 使用求职意向的岗位作为关键词（如果用户没有手动输入关键词）
-                if !intention.position.isEmpty && filter.keyword.isEmpty {
-                    refreshFilter.keyword = intention.position
                 }
             }
             
@@ -294,47 +296,78 @@ class JobExploreViewModel: ObservableObject {
         currentPage += 1
         
         do {
-            // 构建筛选条件：基于用户求职意向
+            // 构建筛选条件
             var loadMoreFilter = filter
             
-            // 如果有求职意向且没有手动设置筛选条件，使用求职意向
+            // 使用求职意向作为推荐条件
             if let intention = currentIntention, intention.hasAnyContent {
-                // 使用求职意向的第一个城市（如果有且用户没有手动筛选城市）
-                if !intention.workCities.isEmpty && filter.city == nil {
-                    loadMoreFilter.city = intention.workCities.first
-                }
-                
-                // 使用求职意向的岗位作为关键词（如果用户没有手动输入关键词）
-                if !intention.position.isEmpty && filter.keyword.isEmpty {
+                // 如果用户没有搜索，使用求职意向的岗位
+                if !isUserSearching && !intention.position.isEmpty {
                     loadMoreFilter.keyword = intention.position
                 }
+                // 使用求职意向的城市筛选（如果当前没有提示消息，说明城市筛选是有效的）
+                if searchHintMessage == nil && !intention.workCities.isEmpty && filter.city == nil {
+                    loadMoreFilter.city = intention.workCities.first
+                }
             }
+            
+            // 获取已展示的职位ID列表，用于去重
+            let displayedIds = matchedJobs.map { $0.id }
             
             let response = try await service.fetchJobs(
                 filter: loadMoreFilter,
                 page: currentPage,
                 pageSize: pageSize,
-                excludeIds: []  // 加载更多时不排除，让用户可以看到所有数据
+                excludeIds: displayedIds  // 排除已展示的职位，避免重复
             )
             
             // 添加到缓存（去重）
             let newJobs = response.items.filter { job in
                 !allLoadedJobs.contains(where: { $0.id == job.id })
             }
-            allLoadedJobs.append(contentsOf: newJobs)
-            jobs.append(contentsOf: newJobs)
             
-            totalCount = response.total
-            hasMorePages = allLoadedJobs.count < totalCount
-            
-            // 重新计算匹配
-            updateMatchedJobs()
+            if !newJobs.isEmpty {
+                allLoadedJobs.append(contentsOf: newJobs)
+                jobs.append(contentsOf: newJobs)
+                
+                totalCount = response.total
+                hasMorePages = allLoadedJobs.count < totalCount
+                
+                // 重新计算匹配并追加到现有列表
+                appendMatchedJobs(from: newJobs)
+            } else {
+                // 如果没有新数据，标记为没有更多
+                hasMorePages = false
+            }
         } catch {
             currentPage -= 1
             errorMessage = error.localizedDescription
         }
         
         isLoadingMore = false
+    }
+    
+    /// 追加新匹配的职位到列表（用于无限滚动）
+    private func appendMatchedJobs(from newJobs: [JobListingItem]) {
+        // 始终计算匹配分数
+        let newMatched = matchingService.matchJobs(newJobs, with: currentIntention)
+        
+        if isUserSearching {
+            // 用户搜索时：追加所有结果，不过滤
+            matchedJobs.append(contentsOf: newMatched)
+        } else if hasJobIntention {
+            // 推荐模式：使用较低阈值
+            let relevantJobs = newMatched.filter { $0.matchScore >= 20.0 }
+            if !relevantJobs.isEmpty {
+                matchedJobs.append(contentsOf: relevantJobs)
+            } else {
+                // 如果没有相关职位，追加所有
+                matchedJobs.append(contentsOf: newMatched)
+            }
+        } else {
+            // 没有求职意向：追加所有
+            matchedJobs.append(contentsOf: newMatched)
+        }
     }
     
     /// 当没有更多数据时，放宽筛选条件继续推荐
@@ -347,30 +380,33 @@ class JobExploreViewModel: ObservableObject {
             // 构建放宽的筛选条件
             var relaxedFilter = filter
             
-            // 如果有求职意向，使用求职意向的关键词但不限制城市
-            if let intention = currentIntention, intention.hasAnyContent {
-                // 使用求职意向的岗位作为关键词
-                if !intention.position.isEmpty && filter.keyword.isEmpty {
-                    relaxedFilter.keyword = intention.position
+            // 放宽筛选：移除城市限制，使用求职意向的关键词
+            if !isUserSearching {
+                if let intention = currentIntention, intention.hasAnyContent {
+                    // 使用求职意向的岗位作为关键词
+                    if !intention.position.isEmpty {
+                        relaxedFilter.keyword = intention.position
+                    }
                 }
-                // 移除城市限制，推荐更多相关职位
-                relaxedFilter.city = nil
-            } else {
-                // 如果没有求职意向，移除所有筛选条件
-                relaxedFilter.city = nil
-                relaxedFilter.source = nil
-                relaxedFilter.salaryMin = nil
-                relaxedFilter.salaryMax = nil
+            }
+            // 移除城市限制，推荐更多相关职位
+            relaxedFilter.city = nil
+            
+            // 如果放宽了城市筛选，显示提示
+            if searchHintMessage == nil && filter.city == nil {
+                if let intention = currentIntention, !intention.workCities.isEmpty {
+                    searchHintMessage = "已为您推荐更多城市的相关职位"
+                }
             }
             
-            // 从第1页开始加载，但排除已经展示的职位
-            let excludedIds = allLoadedJobs.map { $0.id }
+            // 获取已展示的职位ID列表，用于去重
+            let displayedIds = matchedJobs.map { $0.id }
             
             let response = try await service.fetchJobs(
                 filter: relaxedFilter,
                 page: 1,
                 pageSize: pageSize,
-                excludeIds: excludedIds
+                excludeIds: displayedIds
             )
             
             if !response.items.isEmpty {
@@ -378,18 +414,22 @@ class JobExploreViewModel: ObservableObject {
                 let newJobs = response.items.filter { job in
                     !allLoadedJobs.contains(where: { $0.id == job.id })
                 }
-                allLoadedJobs.append(contentsOf: newJobs)
-                jobs.append(contentsOf: newJobs)
                 
-                // 重新启用分页（因为有新数据了）
-                hasMorePages = true
-                currentPage = 1
-                
-                // 重新计算匹配
-                updateMatchedJobs()
+                if !newJobs.isEmpty {
+                    allLoadedJobs.append(contentsOf: newJobs)
+                    jobs.append(contentsOf: newJobs)
+                    
+                    // 重新启用分页（因为有新数据了）
+                    hasMorePages = true
+                    currentPage = 1
+                    
+                    // 追加新匹配的职位
+                    appendMatchedJobs(from: newJobs)
+                } else {
+                    hasMorePages = false
+                }
             } else {
-                // 真的没有更多数据了，重置到第一页让用户可以重新浏览
-                currentPage = 1
+                // 真的没有更多数据了
                 hasMorePages = false
             }
         } catch {
@@ -521,12 +561,18 @@ class JobExploreViewModel: ObservableObject {
             return
         }
         
-        if isSmartMatchEnabled && hasJobIntention {
-            // 智能匹配模式：计算所有职位的匹配分数并排序
-            let allMatched = matchingService.matchJobs(allLoadedJobs, with: currentIntention)
-            
-            // 只显示相关度足够高的职位（使用阈值）
-            let relevantJobs = allMatched.filter { $0.matchScore >= minRelevanceScore }
+        // 始终计算匹配分数，无论是否搜索
+        // 匹配度用于显示，帮助用户判断职位相关性
+        let allMatched = matchingService.matchJobs(allLoadedJobs, with: currentIntention)
+        
+        if isUserSearching {
+            // 用户主动搜索时：显示所有搜索结果，不过滤
+            // 按匹配度排序，但不过滤低匹配的
+            matchedJobs = allMatched.sorted { $0.matchScore > $1.matchScore }
+        } else if hasJobIntention {
+            // 推荐模式（用户没有搜索，有求职意向）：
+            // 按匹配度排序，但降低过滤阈值，显示更多职位
+            let relevantJobs = allMatched.filter { $0.matchScore >= 20.0 }
             
             if relevantJobs.isEmpty && hasMorePages {
                 // 如果没有相关的职位且还有更多数据，自动加载更多
@@ -534,34 +580,21 @@ class JobExploreViewModel: ObservableObject {
                 Task {
                     await loadMore()
                 }
-            } else if relevantJobs.isEmpty && !hasMorePages {
-                // 真的没有更多相关数据了，降低阈值显示一些
-                let lowerThresholdJobs = allMatched.filter { $0.matchScore >= 20.0 }
-                // 显示所有符合降低阈值的职位，而不是只显示前 batchSize 个
-                matchedJobs = lowerThresholdJobs
+            } else if relevantJobs.isEmpty {
+                // 真的没有数据了，显示所有
+                matchedJobs = allMatched
             } else {
-                // 显示所有相关度高的职位，而不是只显示前 batchSize 个
                 matchedJobs = relevantJobs
             }
         } else {
-            // 不启用智能匹配，显示所有已加载的职位
-            matchedJobs = allLoadedJobs.map { job in
-                JobMatchResult(
-                    id: job.id,
-                    job: job,
-                    matchScore: 0,
-                    cityMatch: true,
-                    positionScore: 0,
-                    salaryScore: 0,
-                    matchDetails: MatchDetails(
-                        cityMatched: true,
-                        positionKeywords: [],
-                        salaryInRange: true,
-                        salaryDiff: nil
-                    )
-                )
-            }
+            // 没有求职意向，显示所有职位（匹配分数为0）
+            matchedJobs = allMatched
         }
+    }
+    
+    /// 用户是否正在主动搜索（有输入关键词）
+    var isUserSearching: Bool {
+        !filter.keyword.isEmpty
     }
     
     private func loadJobs(reset: Bool) async {
@@ -571,22 +604,34 @@ class JobExploreViewModel: ObservableObject {
             viewedJobIds.removeAll()
             currentBatchIndex = 0
             allLoadedJobs.removeAll()
+            searchHintMessage = nil  // 清除搜索提示
         }
         
         do {
-            // 构建筛选条件：基于用户求职意向
+            // 构建筛选条件
             var loadFilter = filter
             
-            // 如果有求职意向且没有手动设置筛选条件，使用求职意向
-            if let intention = currentIntention, intention.hasAnyContent {
-                // 使用求职意向的第一个城市（如果有且用户没有手动筛选城市）
-                if !intention.workCities.isEmpty && filter.city == nil {
-                    loadFilter.city = intention.workCities.first
+            // 关键逻辑：
+            // 1. 如果用户正在搜索（有关键词），添加城市筛选（基于求职意向）
+            // 2. 如果用户没有搜索，则使用求职意向作为推荐条件（岗位+城市）
+            if isUserSearching {
+                // 用户主动搜索，添加城市筛选
+                if let intention = currentIntention, intention.hasAnyContent {
+                    if !intention.workCities.isEmpty && filter.city == nil {
+                        loadFilter.city = intention.workCities.first
+                    }
                 }
-                
-                // 使用求职意向的岗位作为关键词（如果用户没有手动输入关键词）
-                if !intention.position.isEmpty && filter.keyword.isEmpty {
-                    loadFilter.keyword = intention.position
+            } else {
+                // 用户没有搜索，使用求职意向作为推荐（类似初次进入）
+                if let intention = currentIntention, intention.hasAnyContent {
+                    // 使用求职意向的岗位作为关键词推荐
+                    if !intention.position.isEmpty {
+                        loadFilter.keyword = intention.position
+                    }
+                    // 使用求职意向的城市筛选
+                    if !intention.workCities.isEmpty && filter.city == nil {
+                        loadFilter.city = intention.workCities.first
+                    }
                 }
             }
             
@@ -597,16 +642,55 @@ class JobExploreViewModel: ObservableObject {
                 excludeIds: []
             )
             
-            if reset {
-                jobs = response.items
-                allLoadedJobs = response.items
+            // 如果用户搜索但没有结果，尝试放宽城市筛选
+            if isUserSearching && response.items.isEmpty && loadFilter.city != nil {
+                // 移除城市筛选，重新搜索
+                var relaxedFilter = filter  // 使用用户原始的筛选条件
+                relaxedFilter.city = nil    // 移除城市限制
+                
+                let relaxedResponse = try await service.fetchJobs(
+                    filter: relaxedFilter,
+                    page: 1,
+                    pageSize: pageSize * 3,
+                    excludeIds: []
+                )
+                
+                if !relaxedResponse.items.isEmpty {
+                    // 有结果，显示提示
+                    searchHintMessage = "未找到\(loadFilter.city ?? "")的相关职位，为您推荐其他城市的职位"
+                    
+                    if reset {
+                        jobs = relaxedResponse.items
+                        allLoadedJobs = relaxedResponse.items
+                    } else {
+                        jobs.append(contentsOf: relaxedResponse.items)
+                        allLoadedJobs.append(contentsOf: relaxedResponse.items)
+                    }
+                    
+                    totalCount = relaxedResponse.total
+                    hasMorePages = allLoadedJobs.count < totalCount
+                } else {
+                    // 仍然没有结果
+                    if reset {
+                        jobs = []
+                        allLoadedJobs = []
+                    }
+                    totalCount = 0
+                    hasMorePages = false
+                }
             } else {
-                jobs.append(contentsOf: response.items)
-                allLoadedJobs.append(contentsOf: response.items)
+                if reset {
+                    jobs = response.items
+                    allLoadedJobs = response.items
+                } else {
+                    jobs.append(contentsOf: response.items)
+                    allLoadedJobs.append(contentsOf: response.items)
+                }
+                
+                totalCount = response.total
+                hasMorePages = allLoadedJobs.count < totalCount
             }
             
-            totalCount = response.total
-            hasMorePages = allLoadedJobs.count < totalCount
             errorMessage = nil
             
             // 计算匹配

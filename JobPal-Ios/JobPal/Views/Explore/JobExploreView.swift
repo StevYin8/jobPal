@@ -186,13 +186,13 @@ struct JobExploreView: View {
     }
     
 
-    // MARK: - 求职意向卡片（含智能匹配开关）
+    // MARK: - 求职意向卡片（智能匹配默认开启，不显示开关按钮）
     private func jobIntentionCard(_ intention: JobIntention) -> some View {
         Button(action: {
             showingJobIntentionEdit = true
         }) {
             VStack(alignment: .leading, spacing: 10) {
-                // 第一行：职位名称 + 智能匹配按钮
+                // 第一行：职位名称 + 智能匹配标识
                 HStack {
                     // 职位名称
                     Text(intention.position.isEmpty ? "未设置职位" : intention.position)
@@ -202,27 +202,18 @@ struct JobExploreView: View {
                     
                     Spacer()
                     
-                    // 智能匹配开关
-                    Button(action: {
-                        viewModel.toggleSmartMatch()
-                    }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 11))
-                            Text("explore.smart.match".localized)
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            viewModel.isSmartMatchEnabled 
-                                ? Color.primaryAccent.opacity(0.1) 
-                                : Color.tertiaryBackground
-                        )
-                        .cornerRadius(12)
+                    // 智能匹配标识（仅展示，不可点击）
+                    HStack(spacing: 4) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11))
+                        Text("explore.smart.match".localized)
+                            .font(.system(size: 11, weight: .medium))
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .foregroundColor(Color.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.primaryAccent.opacity(0.1))
+                    .cornerRadius(12)
                 }
                 
                 // 第二行：核心条件标签（经验、学历、薪资、工作类型）
@@ -492,19 +483,40 @@ struct JobExploreView: View {
     private var jobListView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
+                // 搜索提示信息
+                if let hintMessage = viewModel.searchHintMessage {
+                    HStack(spacing: 8) {
+                        Image(systemName: "info.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color(hex: "FF9500"))
+                        
+                        Text(hintMessage)
+                            .font(.system(size: 13))
+                            .foregroundColor(Color.secondaryText)
+                        
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color(hex: "FF9500").opacity(0.1))
+                    .cornerRadius(8)
+                }
+                
                 // 职位卡片列表（带匹配度）
                 ForEach(viewModel.matchedJobs) { matchResult in
                     JobListingCardWithMatch(
                         job: matchResult.job,
                         matchResult: matchResult,
-                        showMatchScore: viewModel.isSmartMatchEnabled && viewModel.hasJobIntention
+                        showMatchScore: viewModel.hasJobIntention  // 只要有求职意向就显示匹配度
                     ) {
                         selectedJobId = matchResult.job.id
                         showingJobDetail = true
                     }
                     .onAppear {
-                        // 加载更多
-                        if matchResult.id == viewModel.matchedJobs.last?.id {
+                        // 当显示到倒数第3个职位时，触发加载更多
+                        // 这样可以提前加载，用户体验更流畅
+                        if let index = viewModel.matchedJobs.firstIndex(where: { $0.id == matchResult.id }),
+                           index >= viewModel.matchedJobs.count - 3 {
                             Task {
                                 await viewModel.loadMore()
                             }
@@ -521,10 +533,13 @@ struct JobExploreView: View {
                             .foregroundColor(Color.secondaryText)
                     }
                     .padding(.vertical, 16)
+                } else if !viewModel.hasMorePages && viewModel.matchedJobs.count > 0 {
+                    // 已加载所有数据的提示
+                    Text("explore.no.more.data".localized)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.tertiaryText)
+                        .padding(.vertical, 16)
                 }
-                
-                // 不再显示"没有更多数据"，而是持续根据相关度加载
-                // 如果用户滚动到底部，会自动触发 loadMore
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 100)

@@ -36,6 +36,7 @@ class JobItem:
     salary_max: Optional[int] = None
     salary_months: int = 12
     salary_raw: Optional[str] = None
+    salary_currency: str = "CNY"  # 货币类型: CNY, USD, EUR等
     
     # Details
     description: Optional[str] = None
@@ -99,6 +100,7 @@ class JobItem:
             "salary_max": self.salary_max,
             "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
+            "salary_currency": self.salary_currency,
             "description": self.description,
             "benefits": self.benefits,
             "company_intro": self.company_intro,

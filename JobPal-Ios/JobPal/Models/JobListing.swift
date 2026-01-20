@@ -16,6 +16,7 @@ struct JobListingItem: Identifiable, Codable {
     let salaryMin: Int?
     let salaryMax: Int?
     let salaryRaw: String?
+    let salaryCurrency: String?
     let isRemote: Bool
     let tags: [String]?
     let source: String
@@ -27,6 +28,7 @@ struct JobListingItem: Identifiable, Codable {
         case salaryMin = "salary_min"
         case salaryMax = "salary_max"
         case salaryRaw = "salary_raw"
+        case salaryCurrency = "salary_currency"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
     }
@@ -43,15 +45,47 @@ struct JobListingItem: Identifiable, Codable {
             return raw
         }
         
+        let currency = salaryCurrency ?? "CNY"
+        
         if let min = salaryMin, let max = salaryMax {
-            if min == max {
-                return "\(min / 1000)K"
+            switch currency {
+            case "USD":
+                // 美金直接显示
+                if min == max {
+                    return "$\(min)"
+                }
+                return "$\(min)-$\(max)"
+            case "EUR":
+                // 欧元直接显示
+                if min == max {
+                    return "€\(min)"
+                }
+                return "€\(min)-€\(max)"
+            default:
+                // 人民币除以1000显示为K
+                if min == max {
+                    return "\(min / 1000)K"
+                }
+                return "\(min / 1000)K-\(max / 1000)K"
             }
-            return "\(min / 1000)K-\(max / 1000)K"
         } else if let min = salaryMin {
-            return "\(min / 1000)K+"
+            switch currency {
+            case "USD":
+                return "$\(min)+"
+            case "EUR":
+                return "€\(min)+"
+            default:
+                return "\(min / 1000)K+"
+            }
         } else if let max = salaryMax {
-            return "≤\(max / 1000)K"
+            switch currency {
+            case "USD":
+                return "≤$\(max)"
+            case "EUR":
+                return "≤€\(max)"
+            default:
+                return "≤\(max / 1000)K"
+            }
         }
         return "面议"
     }
@@ -113,6 +147,7 @@ struct JobListingDetail: Identifiable, Codable {
     let salaryMax: Int?
     let salaryMonths: Int?
     let salaryRaw: String?
+    let salaryCurrency: String?
     let description: String?
     let requirements: String?
     let benefits: String?
@@ -150,6 +185,7 @@ struct JobListingDetail: Identifiable, Codable {
         case salaryMax = "salary_max"
         case salaryMonths = "salary_months"
         case salaryRaw = "salary_raw"
+        case salaryCurrency = "salary_currency"
         case companyIntro = "company_intro"
         case jobRequirements = "job_requirements"
         case jobResponsibilities = "job_responsibilities"
@@ -186,16 +222,48 @@ struct JobListingDetail: Identifiable, Codable {
             return raw
         }
         
+        let currency = salaryCurrency ?? "CNY"
+        let months = salaryMonths ?? 12
+        
         if let min = salaryMin, let max = salaryMax {
-            let months = salaryMonths ?? 12
-            if min == max {
-                return "\(min / 1000)K · \(months)薪"
+            switch currency {
+            case "USD":
+                // 美金直接显示
+                if min == max {
+                    return "$\(min)"
+                }
+                return "$\(min)-$\(max)"
+            case "EUR":
+                // 欧元直接显示
+                if min == max {
+                    return "€\(min)"
+                }
+                return "€\(min)-€\(max)"
+            default:
+                // 人民币除以1000显示为K，并显示薪资月数
+                if min == max {
+                    return "\(min / 1000)K · \(months)薪"
+                }
+                return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
             }
-            return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
         } else if let min = salaryMin {
-            return "\(min / 1000)K+"
+            switch currency {
+            case "USD":
+                return "$\(min)+"
+            case "EUR":
+                return "€\(min)+"
+            default:
+                return "\(min / 1000)K+"
+            }
         } else if let max = salaryMax {
-            return "≤\(max / 1000)K"
+            switch currency {
+            case "USD":
+                return "≤$\(max)"
+            case "EUR":
+                return "≤€\(max)"
+            default:
+                return "≤\(max / 1000)K"
+            }
         }
         return "面议"
     }
