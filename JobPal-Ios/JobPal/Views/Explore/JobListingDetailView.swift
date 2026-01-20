@@ -14,10 +14,14 @@ struct JobListingDetailView: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
     @State private var showingApplyAlert = false
-    @State private var showingAddToWishlistAlert = false
-    @State private var showingAddToWishlistSuccess = false
     @State private var showingUpgradePrompt = false
     @State private var showMapActionSheet = false
+    
+    // Toast 提示相关
+    @State private var showToast = false
+    @State private var toastMessage = ""
+    @State private var toastIcon = "checkmark.circle.fill"
+    @State private var toastColor = Color.success
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -29,6 +33,28 @@ struct JobListingDetailView: View {
     /// 是否已收藏
     private var isLiked: Bool {
         savedJobsService.isSaved(jobId: jobId)
+    }
+    
+    /// 是否已添加到意愿清单（根据 jobUrl 判断）
+    private var isInWishlist: Bool {
+        guard let job = job else { return false }
+        return dataManager.jobs.contains { existingJob in
+            if let existingUrl = existingJob.jobUrl, !existingUrl.isEmpty {
+                return existingUrl == job.url
+            }
+            return false
+        }
+    }
+    
+    /// 获取已添加的意愿清单职位（用于删除）
+    private var wishlistJob: Job? {
+        guard let job = job else { return nil }
+        return dataManager.jobs.first { existingJob in
+            if let existingUrl = existingJob.jobUrl, !existingUrl.isEmpty {
+                return existingUrl == job.url
+            }
+            return false
+        }
     }
     
     var body: some View {
@@ -67,19 +93,6 @@ struct JobListingDetailView: View {
         } message: {
             Text("即将打开职位原始链接")
         }
-        .alert("explore.detail.add.wishlist.title".localized, isPresented: $showingAddToWishlistAlert) {
-            Button("common.cancel".localized, role: .cancel) {}
-            Button("explore.detail.add.wishlist.confirm".localized) {
-                addToWishlist()
-            }
-        } message: {
-            Text("explore.detail.add.wishlist.message".localized)
-        }
-        .alert("explore.detail.add.wishlist.success.title".localized, isPresented: $showingAddToWishlistSuccess) {
-            Button("common.ok".localized, role: .cancel) {}
-        } message: {
-            Text("explore.detail.add.wishlist.success.message".localized)
-        }
         .alert("upgrade.prompt.title".localized, isPresented: $showingUpgradePrompt) {
             Button("common.cancel".localized, role: .cancel) {}
             Button("upgrade.prompt.upgrade".localized) {
@@ -89,6 +102,57 @@ struct JobListingDetailView: View {
             Text("upgrade.prompt.message.job".localized)
         }
         .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
+        .overlay(
+            // Toast 提示
+            toastOverlay
+        )
+    }
+    
+    // MARK: - Toast 提示视图
+    @ViewBuilder
+    private var toastOverlay: some View {
+        if showToast {
+            VStack {
+                Spacer()
+                
+                HStack(spacing: 8) {
+                    Image(systemName: toastIcon)
+                        .font(.system(size: 16))
+                    Text(toastMessage)
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(toastColor.opacity(0.95))
+                .cornerRadius(25)
+                .shadow(color: Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
+                
+                Spacer()
+                    .frame(height: 120) // 给底部按钮留空间
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: showToast)
+            .zIndex(999)
+        }
+    }
+    
+    // MARK: - 显示 Toast 方法
+    private func showToastMessage(_ message: String, icon: String = "checkmark.circle.fill", color: Color = .success) {
+        toastMessage = message
+        toastIcon = icon
+        toastColor = color
+        
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            showToast = true
+        }
+        
+        // 1.5秒后自动隐藏
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation(.easeOut(duration: 0.2)) {
+                showToast = false
+            }
+        }
     }
     
     // MARK: - 加载视图
@@ -526,11 +590,19 @@ struct JobListingDetailView: View {
             HStack(spacing: 12) {
                 // 收藏按钮
                 Button(action: {
+                    let wasLiked = isLiked
                     Task {
                         await savedJobsService.toggleSave(jobId: jobId)
                     }
                     let generator = UIImpactFeedbackGenerator(style: .light)
                     generator.impactOccurred()
+                    
+                    // 显示 Toast 提示
+                    if wasLiked {
+                        showToastMessage("已取消收藏", icon: "heart", color: Color.secondaryText)
+                    } else {
+                        showToastMessage("已收藏", icon: "heart.fill", color: Color.error)
+                    }
                 }) {
                     Image(systemName: isLiked ? "heart.fill" : "heart")
                         .font(.system(size: 20))
@@ -540,15 +612,15 @@ struct JobListingDetailView: View {
                         .cornerRadius(10)
                 }
                 
-                // 添加到求职意愿按钮
+                // 添加到求职意愿按钮（可切换）
                 Button(action: {
-                    showingAddToWishlistAlert = true
+                    toggleWishlist()
                 }) {
-                    Image(systemName: "plus.rectangle.on.folder")
+                    Image(systemName: isInWishlist ? "checkmark.rectangle.stack.fill" : "plus.rectangle.on.folder")
                         .font(.system(size: 18))
-                        .foregroundColor(Color.primaryAccent)
+                        .foregroundColor(isInWishlist ? Color.success : Color.primaryAccent)
                         .frame(width: 48, height: 48)
-                        .background(Color.primaryAccent.opacity(0.1))
+                        .background(isInWishlist ? Color.success.opacity(0.1) : Color.primaryAccent.opacity(0.1))
                         .cornerRadius(10)
                 }
                 
@@ -687,6 +759,37 @@ struct JobListingDetailView: View {
         }
     }
     
+    /// 切换意愿清单状态
+    private func toggleWishlist() {
+        guard let job = job else { return }
+        
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        
+        if isInWishlist {
+            // 已在意愿清单中，移除
+            removeFromWishlist()
+        } else {
+            // 不在意愿清单中，添加
+            addToWishlist()
+        }
+    }
+    
+    /// 从意愿清单移除
+    private func removeFromWishlist() {
+        guard let existingJob = wishlistJob else { return }
+        
+        // 从 DataManager 删除
+        dataManager.deleteJob(existingJob)
+        
+        // 触觉反馈
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+        
+        // 显示 Toast 提示
+        showToastMessage("已从意愿清单移除", icon: "minus.circle.fill", color: Color.warning)
+    }
+    
     private func addToWishlist() {
         guard let job = job else { return }
         
@@ -722,8 +825,8 @@ struct JobListingDetailView: View {
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
         
-        // 显示成功提示
-        showingAddToWishlistSuccess = true
+        // 显示 Toast 提示
+        showToastMessage("已添加到意愿清单", icon: "checkmark.circle.fill", color: Color.success)
     }
     
     private func shareJob() {
@@ -762,6 +865,7 @@ struct JobListingDetailView: View {
     private func sourceColor(_ source: String) -> String {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
+        case "eleduck": return "D4A84B"  // 电鸭柔和金色
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"

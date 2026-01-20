@@ -106,6 +106,7 @@ struct JobListingItem: Identifiable, Codable {
     var sourceColor: String {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
+        case "eleduck": return "D4A84B"  // 电鸭柔和金色（降低饱和度，更高级感）
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"

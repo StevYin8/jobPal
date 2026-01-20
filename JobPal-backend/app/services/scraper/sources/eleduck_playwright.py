@@ -217,31 +217,108 @@ class EleduckPlaywrightScraper(BaseScraper):
                 except:
                     pass
     
+    def _check_urls_exist_batch(self, urls: List[str]) -> set:
+        """
+        批量检查多个 URL 是否已存在于数据库中
+        
+        一次查询检查多个 URL，避免逐个查询浪费数据库连接。
+        在解析详情（特别是 LLM 解析）之前调用，可大幅节省 API 调用。
+        
+        Args:
+            urls: URL 列表
+        
+        Returns:
+            set: 已存在的 URL 集合
+        """
+        import hashlib
+        
+        if not urls:
+            return set()
+        
+        conn = None
+        existing_urls = set()
+        
+        try:
+            conn = self._get_db_connection()
+            if conn is None:
+                logger.warning("Failed to get DB connection for batch URL check")
+                return set()
+            
+            # 计算所有 URL 的 hash
+            url_hash_map = {
+                hashlib.md5(url.encode('utf-8')).hexdigest(): url 
+                for url in urls
+            }
+            hashes = list(url_hash_map.keys())
+            
+            # 批量查询（每次最多 100 个，避免 SQL 太长）
+            batch_size = 100
+            for i in range(0, len(hashes), batch_size):
+                batch_hashes = hashes[i:i + batch_size]
+                placeholders = ','.join(['%s'] * len(batch_hashes))
+                
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        f"SELECT url_hash FROM jobs WHERE url_hash IN ({placeholders})",
+                        tuple(batch_hashes)
+                    )
+                    results = cursor.fetchall()
+                    
+                    # 将找到的 hash 对应回 URL
+                    for row in results:
+                        found_hash = row[0]
+                        if found_hash in url_hash_map:
+                            existing_urls.add(url_hash_map[found_hash])
+            
+            logger.info(f"Batch URL check: {len(urls)} URLs, {len(existing_urls)} already exist")
+            return existing_urls
+                
+        except Exception as e:
+            logger.warning(f"Error in batch URL check: {e}")
+            return set()
+        finally:
+            if conn:
+                try:
+                    conn.close()
+                except:
+                    pass
+    
     async def fetch_job_list(
         self, 
         keyword: Optional[str] = None,
         city: Optional[str] = None,
         page: int = 1,
         max_retries: int = 3,
-        fetch_detail: bool = False,  # 是否深度解析详情
-        db = None  # 可选的数据库 Session，用于提前检测重复
+        fetch_detail: bool = True,  # 默认启用深度解析，进入详情页提取完整JD
+        db = None,  # 可选的数据库 Session，用于提前检测重复（已弃用，使用 check_duplicate）
+        check_duplicate: bool = True,  # 是否在解析前检查重复
+        save_batch_size: int = 10,  # 每解析多少个保存一次数据库（0 表示不自动保存）
     ) -> List[JobItem]:
         """
         使用 Playwright 抓取电鸭招聘列表（使用正确的招聘频道）
+        
+        🚀 优化说明：
+        1. 解析前批量检查重复：先提取所有帖子 URL，一次性查询数据库，过滤已存在的
+        2. 批量保存：每解析 save_batch_size 个职位就保存一次，避免全部解析完才发现中途出错
+        3. 节省 LLM 调用：重复的职位不会进入详情页解析，大幅减少 LLM API 调用
         
         Args:
             keyword: 搜索关键词
             city: 城市筛选
             page: 页码
             max_retries: 最大重试次数
-            fetch_detail: 是否进入详情页深度解析（提取完整JD、联系方式等）
-            db: SQLAlchemy Session，传入后会在进入详情页前检查重复，避免浪费 LLM 资源
+            fetch_detail: 是否进入详情页深度解析（提取完整JD、联系方式等），默认True
+            db: 已弃用，保留以兼容旧代码
+            check_duplicate: 是否在解析前批量检查重复，默认True
+            save_batch_size: 每解析多少个保存一次数据库，默认10（0 表示不自动保存）
         
         Returns:
             JobItem 列表
         """
         jobs = []
         skipped_duplicate = 0
+        saved_count = 0
+        pending_jobs = []  # 待保存的 job 列表
         
         try:
             await self._init_browser()
@@ -273,16 +350,30 @@ class EleduckPlaywrightScraper(BaseScraper):
                 
                 logger.info(f"Found {len(posts)} posts on page {page}")
                 
-                # 解析每个职位
+                # 🚀 优化1：批量检查重复（在解析前！）
+                existing_urls = set()
+                if check_duplicate and posts:
+                    all_urls = [post.get('url', '') for post in posts if post.get('url')]
+                    existing_urls = self._check_urls_exist_batch(all_urls)
+                    if existing_urls:
+                        logger.info(f"🔍 Pre-check: {len(existing_urls)}/{len(all_urls)} URLs already in DB, will skip")
+                
+                # 过滤掉已存在的帖子
+                posts_to_process = []
                 for post_data in posts:
+                    post_url = post_data.get('url', '')
+                    if post_url in existing_urls:
+                        skipped_duplicate += 1
+                        logger.debug(f"Skipped duplicate (batch check): {post_data.get('title', '')[:30]}...")
+                    else:
+                        posts_to_process.append(post_data)
+                
+                logger.info(f"📋 After dedup: {len(posts_to_process)} posts to process, {skipped_duplicate} skipped")
+                
+                # 解析每个职位（只处理非重复的）
+                for idx, post_data in enumerate(posts_to_process):
                     try:
                         post_url = post_data.get('url', '')
-                        
-                        # 🚀 优化：在进入详情页之前先检查是否已存在
-                        if db and self._check_url_exists(post_url, db):
-                            skipped_duplicate += 1
-                            logger.debug(f"Skipped duplicate (before detail fetch): {post_data.get('title', '')[:30]}...")
-                            continue
                         
                         # 如果需要深度解析，进入详情页
                         if fetch_detail:
@@ -296,14 +387,30 @@ class EleduckPlaywrightScraper(BaseScraper):
                                 continue
                             if city and job.city and city not in job.city:
                                 continue
+                            
                             jobs.append(job)
+                            pending_jobs.append(job)
+                            
+                            # 🚀 优化2：每 save_batch_size 个保存一次数据库
+                            if save_batch_size > 0 and len(pending_jobs) >= save_batch_size:
+                                batch_saved = await self.save_jobs_to_db(pending_jobs)
+                                saved_count += batch_saved
+                                logger.info(f"💾 Batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
+                                pending_jobs = []  # 清空待保存列表
+                                
                     except Exception as e:
                         logger.warning(f"Failed to parse post: {e}")
                         continue
                 
+                # 保存剩余的 jobs
+                if save_batch_size > 0 and pending_jobs:
+                    batch_saved = await self.save_jobs_to_db(pending_jobs)
+                    saved_count += batch_saved
+                    logger.info(f"💾 Final batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
+                
                 if skipped_duplicate > 0:
-                    logger.info(f"Skipped {skipped_duplicate} duplicates (saved LLM calls)")
-                logger.info(f"Extracted {len(jobs)} new jobs from Eleduck page {page}")
+                    logger.info(f"✅ Skipped {skipped_duplicate} duplicates (saved LLM calls!)")
+                logger.info(f"✅ Extracted {len(jobs)} new jobs from Eleduck page {page}, saved {saved_count} to DB")
                 
             finally:
                 await page_obj.close()
@@ -313,6 +420,11 @@ class EleduckPlaywrightScraper(BaseScraper):
             
         except Exception as e:
             logger.error(f"Error fetching Eleduck with Playwright: {e}", exc_info=True)
+            # 如果出错，尝试保存已解析的 jobs
+            if save_batch_size > 0 and pending_jobs:
+                batch_saved = await self.save_jobs_to_db(pending_jobs)
+                saved_count += batch_saved
+                logger.info(f"💾 Error recovery: saved {batch_saved} pending jobs before exit")
         
         return jobs
     
@@ -359,12 +471,26 @@ class EleduckPlaywrightScraper(BaseScraper):
                     post_url = urljoin(self.SOURCE_URL, href)
                     post_id = href.split('/')[-1]
                     
+                    # 提取发布时间（从元素中找时间信息）
+                    pub_time_text = ""
+                    time_elem = await element.query_selector('time, .time, [class*="time"], [class*="date"]')
+                    if time_elem:
+                        pub_time_text = await time_elem.inner_text()
+                    else:
+                        # 尝试从整个元素文本中提取
+                        full_text = await element.inner_text()
+                        # 查找"发布于"后面的时间
+                        time_match = re.search(r'发布于\s*(.*?)(?:\n|$)', full_text)
+                        if time_match:
+                            pub_time_text = time_match.group(1).strip()
+                    
                     posts.append({
                         'id': post_id,
                         'title': title.strip(),
                         'url': post_url,
                         'content': content.strip() if content else title.strip(),
                         'category': category_text.strip() if category_text else "",
+                        'pub_time_text': pub_time_text,  # 添加发布时间文本
                     })
                     
                     logger.debug(f"Extracted post: {title[:50]}...")
@@ -385,6 +511,7 @@ class EleduckPlaywrightScraper(BaseScraper):
             url = post_data.get('url', '')
             post_id = post_data.get('id', '')
             content = post_data.get('content', '')
+            pub_time_text = post_data.get('pub_time_text', '')
             
             if not title or not url:
                 return None
@@ -417,6 +544,9 @@ class EleduckPlaywrightScraper(BaseScraper):
             # 清理标题
             clean_title = self._clean_job_title(title, company)
             
+            # 解析发布时间
+            pub_date = self._parse_relative_time(pub_time_text) if pub_time_text else datetime.now()
+            
             return JobItem(
                 title=clean_title or title,
                 raw_title=title,
@@ -435,6 +565,7 @@ class EleduckPlaywrightScraper(BaseScraper):
                 source_id=post_id,
                 experience_required=experience_required,
                 education_required=education_required,
+                pub_date=pub_date,  # 添加发布时间
             )
             
         except Exception as e:
@@ -483,12 +614,60 @@ class EleduckPlaywrightScraper(BaseScraper):
         return None
     
     def _is_valid_company(self, name: str) -> bool:
-        """验证公司名是否有效"""
+        """验证公司名是否有效
+        
+        排除以下情况：
+        1. 空值或太短/太长
+        2. 分类前缀（社区帖子、精选职位推荐等）
+        3. 城市名称（杭州、北京等）
+        4. 职位相关词汇
+        5. 工作模式词汇
+        """
         if not name or len(name) < 2:
             return False
         
-        skip_words = ["招聘", "工程师", "开发", "设计师", "远程", "兼职", "实习"]
-        if any(word in name for word in skip_words):
+        # 公司名太长可能是描述而非公司名
+        if len(name) > 30:
+            return False
+        
+        # 分类前缀不是公司名
+        category_prefixes = {
+            "社区帖子", "社区帖子招聘", "精选职位推荐", "简历智能匹配",
+            "未知公司", "未知", "社区"
+        }
+        if name in category_prefixes:
+            return False
+        
+        # 城市名称不是公司名
+        cities = {
+            # 一线城市
+            "北京", "上海", "深圳", "广州",
+            # 新一线城市
+            "杭州", "成都", "南京", "武汉", "西安", "苏州", "重庆", "天津",
+            "郑州", "长沙", "东莞", "佛山", "宁波", "青岛", "沈阳",
+            # 其他省会和主要城市
+            "合肥", "厦门", "福州", "昆明", "济南", "大连", "无锡", "珠海", "贵阳", "长春",
+            "太原", "南昌", "南宁", "海口", "三亚", "兰州", "乌鲁木齐", "呼和浩特", "惠州",
+            # 特殊地区
+            "海外", "欧洲", "北美", "东南亚", "新加坡", "香港", "台湾", "日本", "美国",
+            "广东", "浙江", "江苏",  # 省份名
+        }
+        if name in cities:
+            return False
+        
+        # 职位相关词汇不是公司名
+        job_keywords = ["招聘", "工程师", "开发", "设计师", "实习", "产品经理", "运营"]
+        if any(word in name for word in job_keywords):
+            return False
+        
+        # 工作模式不是公司名
+        work_mode_keywords = ["远程", "兼职", "全职", "坐班", "在家", "居家", "可远程", "可兼职"]
+        if any(word in name for word in work_mode_keywords):
+            return False
+        
+        # 推广相关词汇不是公司名
+        promo_keywords = ["免费推荐", "付费推荐", "付费置顶", "急招", "进度更新"]
+        if any(word in name for word in promo_keywords):
             return False
         
         return True
@@ -798,6 +977,27 @@ class EleduckPlaywrightScraper(BaseScraper):
         clean_title = re.sub(r'[/|｜\s]+$', '', clean_title).strip()
         clean_title = re.sub(r'\s+', ' ', clean_title).strip()
         
+        # Step 8: 验证结果是否为有效的职位名称
+        # 如果结果只是一个标签（如"（全职坐班）"、"【远程】"），返回None
+        if clean_title:
+            # 检测只有标签的情况
+            tag_only_patterns = [
+                r'^[（(【\[]?[全职兼职远程坐班在家居家急招]+[）)】\]]?$',  # （全职坐班）
+                r'^[（(【\[][^）)】\]]+[）)】\]]$',  # 只有括号包裹的短内容
+            ]
+            for pattern in tag_only_patterns:
+                if re.match(pattern, clean_title):
+                    return None  # 这只是一个标签，不是有效的职位名称
+            
+            # 检测太短的结果（少于3个字符可能不是有效职位）
+            if len(clean_title) < 3:
+                return None
+            
+            # 检测结果是否是工作模式而非职位
+            work_mode_only = {'全职', '兼职', '远程', '坐班', '在家', '居家', '全职坐班', '远程兼职'}
+            if clean_title in work_mode_only:
+                return None
+        
         return clean_title if clean_title else None
     
     def _extract_job_title_and_company(self, title: str, description: str) -> Tuple[Optional[str], Optional[str]]:
@@ -824,7 +1024,7 @@ class EleduckPlaywrightScraper(BaseScraper):
         category_prefixes = ['精选职位推荐', '社区帖子招聘', '简历智能匹配', '社区帖子']
         for prefix in category_prefixes:
             if clean_title.startswith(prefix):
-                clean_title = clean_title[len(prefix):]
+                clean_title = clean_title[len(prefix):].strip()  # 移除前缀后去掉空格
                 break
         
         # Step 2: 移除所有标签（【xxx】）- 循环直到没有
@@ -845,9 +1045,10 @@ class EleduckPlaywrightScraper(BaseScraper):
             
             # 需要跳过的前缀关键词（只有完全匹配才跳过）
             skip_exact_keywords = {
-                '免费推荐', '付费推荐', '全职', '兼职', '远程', '坐班', 
-                '急招', '进度更新', '全职招聘', '兼职招聘',
-                '海外', '欧洲', '美国', '东南亚', '全球',
+                '免费推荐', '付费推荐', '付费置顶', '置顶',  # 推广相关
+                '全职', '兼职', '远程', '坐班',  # 工作方式
+                '急招', '进度更新', '全职招聘', '兼职招聘',  # 招聘相关
+                '海外', '欧洲', '美国', '东南亚', '全球',  # 地区
             }
             # 薪资模式 - 匹配各种格式
             salary_pattern = r'^(?:年薪)?[¥￥$]?\d+\s*[kKwW万U]?\s*[-–~至到]\s*\d+\s*[kKwW万U]?$'
@@ -909,6 +1110,49 @@ class EleduckPlaywrightScraper(BaseScraper):
                     # 但我们可以作为 company_name 的候选
                     if len(company_hint) <= 30:
                         company_name = company_hint
+        
+        # Step 3.5: 特殊处理 - 识别 "寻/找一名xxx" 或 "招xxx伙伴/人才" 格式
+        # 例如："硅谷 AI Startup 进展神速，...寻一名"AI Native"全职运营伙伴"
+        # 例如："xxx公司正在寻找一名资深工程师"
+        if not job_title:
+            # 职位关键词列表
+            job_kw_pattern = r'(?:运营|工程师|开发|设计师|经理|主管|总监|负责人|专员|助理|顾问|架构师|产品|编辑|策划)'
+            
+            seek_patterns = [
+                # "寻一名"xxx"全职运营伙伴" - 处理引号包裹的修饰语
+                rf'(?:寻|找|招|需要)[一]?名[^，。]+?(\S*{job_kw_pattern})\S*?(?:伙伴|人才)?',
+            ]
+            for pattern in seek_patterns:
+                seek_match = re.search(pattern, clean_title)
+                if seek_match:
+                    job_title = seek_match.group(1).strip()
+                    # 清理引号和多余字符
+                    job_title = re.sub(r'^["「」""''\s]+|["「」""''\s]+$', '', job_title)
+                    # 如果职位名太短或太长，尝试更精确的提取
+                    if len(job_title) < 2 or len(job_title) > 20:
+                        # 尝试提取 "全职运营" 这样的格式
+                        more_precise = re.search(rf'([^\s"「」""'']+{job_kw_pattern})', clean_title)
+                        if more_precise:
+                            job_title = more_precise.group(1).strip()
+                    break
+            
+            # 如果找到了职位，尝试从标题开头提取公司名
+            if job_title and not company_name:
+                # 公司名通常在标题开头，逗号或句号前
+                # 例如："硅谷 AI Startup 进展神速，..." -> "硅谷 AI Startup"
+                first_part_match = re.match(r'^([^，。、;；]+)', clean_title)
+                if first_part_match:
+                    first_part = first_part_match.group(1).strip()
+                    # 检查是否包含公司相关的关键词（Startup、公司、团队等）
+                    company_indicators = ['Startup', 'startup', '公司', '团队', '科技', 'Inc', 'Ltd', 'AI', '初创']
+                    if any(indicator in first_part for indicator in company_indicators):
+                        # 提取公司名（去掉后面的描述词，如"进展神速"）
+                        # "硅谷 AI Startup 进展神速" -> "硅谷 AI Startup"
+                        company_match = re.match(r'^(.+?(?:Startup|startup|公司|团队|科技|Inc|Ltd|初创))(?:\s|$)', first_part, re.IGNORECASE)
+                        if company_match:
+                            company_name = company_match.group(1).strip()
+                        elif len(first_part) <= 20:
+                            company_name = first_part
         
         # Step 4: 处理特殊分隔符 ｜ (全角竖线) - 更常见于电鸭
         if not job_title and '｜' in clean_title:
@@ -1175,9 +1419,38 @@ class EleduckPlaywrightScraper(BaseScraper):
         return parts
     
     def _extract_company_from_description(self, description: str) -> Optional[str]:
-        """从描述中提取公司名"""
+        """从描述中提取公司名 - 增强版
+        
+        支持多种公司介绍模式，包括：
+        - 这家公司叫整数智能
+        - 我们是一家xxx公司/团队
+        - 公司简介：xxx
+        - xxx团队招募
+        """
         if not description:
             return None
+        
+        # 只搜索前 1500 字符
+        text_to_search = description[:1500]
+        
+        # 高优先级模式 - 明确指出公司名的
+        high_priority_patterns = [
+            # "这家公司叫整数智能" - 最明确的公司名指示
+            r'这家公司叫\s*([^\n，。、,]+)',
+            # "公司名称：xxx" 或 "公司名：xxx"
+            r'公司(?:名称|名)[：:]\s*([^\n，。、,]+)',
+            # "xxx团队招募" - 团队名在开头
+            r'^([A-Za-z\s]+(?:Lab|Team|团队))\s*(?:招募|招聘)',
+        ]
+        
+        for pattern in high_priority_patterns:
+            match = re.search(pattern, text_to_search, re.MULTILINE | re.IGNORECASE)
+            if match:
+                company = match.group(1).strip()
+                # 清理多余内容
+                company = re.sub(r'[，。、,；;]+.*$', '', company).strip()
+                if 2 <= len(company) <= 30 and self._is_valid_company(company):
+                    return company
         
         # 常见的公司介绍模式
         patterns = [
@@ -1189,10 +1462,9 @@ class EleduckPlaywrightScraper(BaseScraper):
             r'^([^\n,，。]{3,30}(?:公司|团队|科技|平台))\s*(?:专注|致力|是)',
             # "⚠️ 人才库职位编号：xxx 公司介绍 我们是xxx"
             r'公司介绍\s+我们是\s*[一]?家?\s*([^\n,，。]{3,40})',
+            # "来自xxx的创业团队"
+            r'来自\s*([^\n，。、]+?)的(?:创业)?团队',
         ]
-        
-        # 只搜索前 1500 字符
-        text_to_search = description[:1500]
         
         for pattern in patterns:
             match = re.search(pattern, text_to_search, re.MULTILINE)
@@ -1210,10 +1482,77 @@ class EleduckPlaywrightScraper(BaseScraper):
             # 可能是 "一家专注于xxx的AI初创公司"，提取关键词
             ai_company_match = re.search(r'([A-Za-z]+(?:\s*[A-Za-z]+)?(?:公司|科技|团队|初创|startup))', company_desc, re.IGNORECASE)
             if ai_company_match:
-                return ai_company_match.group(1)
+                company = ai_company_match.group(1)
+                if self._is_valid_company(company):
+                    return company
             # 或者直接使用描述（如果不太长）
-            if len(company_desc) <= 30:
+            if len(company_desc) <= 30 and self._is_valid_company(company_desc):
                 return company_desc
+        
+        return None
+    
+    def _extract_job_title_from_description(self, description: str) -> Optional[str]:
+        """从描述中提取职位名称 - 增强版
+        
+        支持从各种格式的JD描述中提取真正的职位名称，包括：
+        - 岗位一：感知算法工程师（25-40K）
+        - 招聘xxx岗位
+        - 希望找到一位高级UI设计师
+        - 想找一个 AI 产品经理
+        """
+        if not description:
+            return None
+        
+        # 只搜索前 2000 字符
+        text_to_search = description[:2000]
+        
+        # 职位相关关键词
+        job_keywords_cn = ['运营', '工程师', '开发', '设计师', '产品', '经理', '主管', '总监', 
+                          '负责人', '专员', '助理', '顾问', '架构师', '编辑', '策划', '讲师',
+                          '翻译', '客服', '秘书', '文案', '剪辑', '摄影', '美工', '测试']
+        job_keywords_en = ['Engineer', 'Developer', 'Designer', 'Manager', 'Director', 
+                          'Lead', 'Operations', 'Architect', 'Specialist', 'PM', 'PD']
+        
+        # 常见的职位描述模式 - 按优先级排序
+        patterns = [
+            # 最高优先级：岗位一：感知算法工程师（25-40K）
+            r'岗位[一二三四五六七八九十\d]?[：:]\s*([^\n（(]+?)(?:[（(]|$|\n)',
+            # 岗位名称：xxx
+            r'岗位名称[：:]\s*([^\n（(，。]+)',
+            # 职位名称：xxx
+            r'职位名称[：:]\s*([^\n（(，。]+)',
+            # 【岗位】xxx 或 【职位】xxx
+            r'【(?:岗位|职位)】\s*([^\n（(，。]+)',
+            # "希望找到一位xxx设计师/工程师等"
+            r'希望找到一位\s*([^\n，。、]+?(?:' + '|'.join(job_keywords_cn) + r'))',
+            # "想找一个xxx产品经理等"
+            r'想找一个\s*([^\n，。、]+?(?:' + '|'.join(job_keywords_cn) + r'))',
+            # "我们需要一名 全职运营 (Founding Operations) 加入我们"
+            r'(?:需要|寻找|招聘|招募)[一]?名?\s*(\S+(?:' + '|'.join(job_keywords_cn) + r'))\s*(?:\([^)]+\))?\s*(?:加入|伙伴|人才)',
+            # "我们需要一名xxx运营"
+            r'(?:需要|寻找|招聘|招募)[一]?名?\s*([^\n，。\s]+(?:' + '|'.join(job_keywords_cn) + r'))',
+            # "现招聘xxx岗位"
+            r'(?:现招聘|正在招聘|招聘)\s*([^\n，。]+?(?:' + '|'.join(job_keywords_cn) + r'))',
+            # "Founding Operations" 或 "Senior Engineer"
+            r'(?:Founding|Senior|Junior|Lead)\s+(' + '|'.join(job_keywords_en) + r')',
+        ]
+        
+        for pattern in patterns:
+            match = re.search(pattern, text_to_search, re.IGNORECASE)
+            if match:
+                job_title = match.group(1).strip()
+                # 清理括号内的薪资或英文翻译
+                # "感知算法工程师（25-40K）" -> "感知算法工程师"
+                # "全职运营 (Founding Operations)" -> "全职运营"
+                job_title = re.sub(r'\s*[（(][^）)]*[）)]?\s*$', '', job_title).strip()
+                job_title = re.sub(r'\s*\([^)]+\)\s*', '', job_title).strip()
+                # 移除多余空格
+                job_title = re.sub(r'\s+', ' ', job_title).strip()
+                # 移除末尾的标点
+                job_title = re.sub(r'[，。、：:；;]+$', '', job_title).strip()
+                
+                if 2 <= len(job_title) <= 30:
+                    return job_title
         
         return None
     
@@ -1274,7 +1613,7 @@ class EleduckPlaywrightScraper(BaseScraper):
         return None
     
     async def _extract_job_detail(self, page: Page, url: str) -> Optional[Dict[str, Any]]:
-        """从详情页提取完整信息"""
+        """从详情页提取完整信息（深度解析）"""
         try:
             # 提取标题 - 从第一个h1元素
             title = ""
@@ -1284,17 +1623,173 @@ class EleduckPlaywrightScraper(BaseScraper):
                 title_elem = h1_elements[0]
                 title = await title_elem.inner_text()
             
-            # 提取完整的JD内容 - 从包含body类的第一个元素
+            # ========================================
+            # 改进：提取完整的帖子正文内容
+            # ========================================
             description = ""
-            body_elements = await page.query_selector_all('[class*="body"]')
-            if body_elements:
-                # 第一个body元素通常包含完整内容
-                content_elem = body_elements[0]
-                description = await content_elem.inner_text()
+            
+            # 方法1: 尝试从主内容区域获取完整文本
+            # 电鸭的帖子内容通常在特定的容器中
+            content_selectors = [
+                # 帖子正文区域 - 通常包含所有段落和列表
+                'article',
+                '.post-content',
+                '.post-body',
+                '[class*="post"] [class*="content"]',
+                '[class*="content"]',
+                # 更通用的选择器
+                'main [class*="body"]',
+            ]
+            
+            for selector in content_selectors:
+                try:
+                    content_elem = await page.query_selector(selector)
+                    if content_elem:
+                        text = await content_elem.inner_text()
+                        if text and len(text) > len(description):
+                            description = text
+                except:
+                    continue
+            
+            # 方法2: 如果上面没有获取到足够内容，尝试从页面主体提取
+            if len(description) < 200:
+                try:
+                    # 获取页面主要内容区域（排除导航、侧边栏、页脚）
+                    main_content = await page.evaluate('''() => {
+                        // 尝试找到帖子主体内容
+                        const selectors = [
+                            // 帖子正文容器的常见选择器
+                            '[class*="post"] [class*="body"]',
+                            '[class*="article"] [class*="body"]',
+                            '[class*="content"] [class*="body"]',
+                            'article',
+                            '.post-detail',
+                            '.post-content',
+                        ];
+                        
+                        for (const selector of selectors) {
+                            const elem = document.querySelector(selector);
+                            if (elem && elem.innerText && elem.innerText.length > 100) {
+                                return elem.innerText;
+                            }
+                        }
+                        
+                        // 备用方案：获取主要区域内的所有段落文本
+                        const paragraphs = document.querySelectorAll('main p, article p, [class*="post"] p');
+                        if (paragraphs.length > 0) {
+                            return Array.from(paragraphs).map(p => p.innerText).join('\\n\\n');
+                        }
+                        
+                        return '';
+                    }''')
+                    
+                    if main_content and len(main_content) > len(description):
+                        description = main_content
+                except Exception as e:
+                    logger.debug(f"Failed to extract content via JS: {e}")
+            
+            # 方法3: 直接获取页面中所有文本段落（最后的兜底方案）
+            if len(description) < 200:
+                try:
+                    # 获取页面上所有可能是正文的元素
+                    all_text_parts = []
+                    
+                    # 获取所有段落
+                    p_elements = await page.query_selector_all('p')
+                    for p in p_elements:
+                        text = await p.inner_text()
+                        if text and len(text.strip()) > 10:
+                            all_text_parts.append(text.strip())
+                    
+                    # 获取所有列表项
+                    li_elements = await page.query_selector_all('li')
+                    for li in li_elements:
+                        text = await li.inner_text()
+                        if text and len(text.strip()) > 10:
+                            all_text_parts.append(f"• {text.strip()}")
+                    
+                    if all_text_parts:
+                        combined = '\n\n'.join(all_text_parts)
+                        if len(combined) > len(description):
+                            description = combined
+                except Exception as e:
+                    logger.debug(f"Failed to extract paragraphs: {e}")
+            
+            # ========================================
+            # 提取底部标签信息（招聘类型、职业、工作方式、领域）
+            # ========================================
+            job_meta = {
+                'recruitment_type': None,  # 企业直招/猎头等
+                'profession': None,        # 职业类别
+                'work_mode': None,         # 全职远程/兼职等
+                'field': None,             # 行业领域
+            }
+            
+            try:
+                # 电鸭详情页底部有几个标签链接，通常包含这些信息
+                # 使用JavaScript提取这些标签
+                meta_info = await page.evaluate('''() => {
+                    const result = {
+                        recruitment_type: null,
+                        profession: null,
+                        work_mode: null,
+                        field: null,
+                        all_tags: []
+                    };
+                    
+                    // 找到帖子底部的标签区域
+                    const links = document.querySelectorAll('a');
+                    const tagTexts = [];
+                    
+                    for (const link of links) {
+                        const text = link.innerText.trim();
+                        if (!text || text.length > 30) continue;
+                        
+                        // 招聘类型
+                        if (text.includes('直招') || text.includes('猎头') || text.includes('外包')) {
+                            result.recruitment_type = text;
+                            tagTexts.push(text);
+                        }
+                        // 工作方式
+                        else if (text.includes('远程') || text.includes('兼职') || text.includes('全职') || text.includes('坐班')) {
+                            result.work_mode = text;
+                            tagTexts.push(text);
+                        }
+                        // 行业领域
+                        else if (text.includes('AI') || text.includes('人工智能') || text.includes('Web3') || 
+                                text.includes('区块链') || text.includes('金融') || text.includes('电商') ||
+                                text.includes('游戏') || text.includes('教育') || text.includes('医疗')) {
+                            result.field = text;
+                            tagTexts.push(text);
+                        }
+                        // 职业类别（单独的链接文本，通常是职业名称）
+                        else if (['运营', '开发', '设计', '产品', '测试', '市场', '销售', '客服', 
+                                  '人事', '财务', '法务', '行政', '编辑', '翻译', '视频', '内容'].some(k => text.includes(k))) {
+                            result.profession = text;
+                            tagTexts.push(text);
+                        }
+                    }
+                    
+                    result.all_tags = tagTexts;
+                    return result;
+                }''')
+                
+                if meta_info:
+                    job_meta['recruitment_type'] = meta_info.get('recruitment_type')
+                    job_meta['profession'] = meta_info.get('profession')
+                    job_meta['work_mode'] = meta_info.get('work_mode')
+                    job_meta['field'] = meta_info.get('field')
+                    
+            except Exception as e:
+                logger.debug(f"Failed to extract job meta: {e}")
             
             # 从描述中提取更准确的职位名称和公司名
             # 电鸭的格式通常是：【标签】薪资/职位名称/公司名
             job_title, company_name = self._extract_job_title_and_company(title, description)
+            
+            # 如果从标签中提取到了职业，可以用来辅助判断
+            if not job_title and job_meta.get('profession'):
+                job_title = job_meta['profession']
             
             # 提取联系方式（邮箱、微信、电话等）
             contact_info = await self._extract_contact_info(page, description)
@@ -1305,13 +1800,21 @@ class EleduckPlaywrightScraper(BaseScraper):
             # 提取申请链接
             application_link = await self._extract_application_link(page, description)
             
-            # 提取标签
+            # 提取标签 - 包含底部提取的标签
             tags = []
             tag_elements = await page.query_selector_all('.tag, [class*="tag"]')
             for tag_elem in tag_elements:
                 tag_text = await tag_elem.inner_text()
                 if tag_text:
                     tags.append(tag_text.strip())
+            
+            # 添加从底部提取的标签
+            if job_meta.get('recruitment_type') and job_meta['recruitment_type'] not in tags:
+                tags.append(job_meta['recruitment_type'])
+            if job_meta.get('work_mode') and job_meta['work_mode'] not in tags:
+                tags.append(job_meta['work_mode'])
+            if job_meta.get('field') and job_meta['field'] not in tags:
+                tags.append(job_meta['field'])
             
             # 提取发布时间
             pub_date = None
@@ -1326,6 +1829,18 @@ class EleduckPlaywrightScraper(BaseScraper):
             if author_elem:
                 author = await author_elem.inner_text()
             
+            # 如果没找到作者，尝试从页面中找用户名链接
+            if not author:
+                try:
+                    author_link = await page.query_selector('a[href*="/users/"], a[href*="/u/"]')
+                    if author_link:
+                        author = await author_link.inner_text()
+                except:
+                    pass
+            
+            logger.info(f"Extracted detail: title_len={len(title)}, desc_len={len(description)}, "
+                       f"tags={len(tags)}, has_contact={bool(contact_info.get('email') or contact_info.get('wechat'))}")
+            
             return {
                 'title': title.strip(),
                 'job_title': job_title,  # 提取的职位名称
@@ -1337,6 +1852,11 @@ class EleduckPlaywrightScraper(BaseScraper):
                 'tags': tags,
                 'pub_date': pub_date,
                 'author': author.strip(),
+                # 新增的元信息
+                'recruitment_type': job_meta.get('recruitment_type'),
+                'profession': job_meta.get('profession'),
+                'work_mode': job_meta.get('work_mode'),
+                'field': job_meta.get('field'),
             }
             
         except Exception as e:
@@ -1620,26 +2140,32 @@ class EleduckPlaywrightScraper(BaseScraper):
             return None
     
     def _needs_llm_parsing(self, job: JobItem) -> bool:
-        """判断是否需要调用 LLM 补全信息"""
+        """判断是否需要调用 LLM 补全信息
+        
+        使用 _is_valid_company 进行更全面的验证
+        """
         # 公司名缺失或为默认值
-        no_company = not job.company or job.company in ("未知公司", "未知", "社区帖子")
+        no_company = not job.company or job.company in ("未知公司", "未知")
         
-        # 公司名看起来像描述而不是公司名（太长）
-        company_too_long = job.company and len(job.company) > 30
-        
-        # 公司名包含不应该有的内容
-        invalid_company_keywords = ["可远程", "可兼职", "招聘", "招募", "免费推荐", "全职远程", "社区帖子"]
-        company_invalid = job.company and any(kw in job.company for kw in invalid_company_keywords)
+        # 使用验证函数检查公司名是否有效
+        company_invalid = job.company and not self._is_valid_company(job.company)
         
         # 岗位名看起来不像正常岗位（太长或包含太多描述）
         title_too_long = len(job.title) > 40
         title_unchanged = job.title == (job.raw_title or job.title)
         
         # 标题包含不应该有的内容（前缀没清理干净）
-        invalid_title_keywords = ["精选职位推荐", "社区帖子招聘", "简历智能匹配"]
+        invalid_title_keywords = ["精选职位推荐", "社区帖子招聘", "简历智能匹配", "社区帖子"]
         title_invalid = any(kw in job.title for kw in invalid_title_keywords)
         
-        return no_company or company_too_long or company_invalid or title_invalid or (title_too_long and title_unchanged)
+        # 标题只是一个工作模式（不是真正的职位名称）
+        work_mode_only = {"全职", "兼职", "远程", "坐班", "在家", "居家", "全职坐班", "远程兼职"}
+        title_is_work_mode = job.title.strip('（）()【】[]') in work_mode_only
+        
+        # 标题只是括号包裹的标签
+        title_is_tag = bool(re.match(r'^[（(【\[][^）)】\]]+[）)】\]]$', job.title))
+        
+        return no_company or company_invalid or title_invalid or title_is_work_mode or title_is_tag or (title_too_long and title_unchanged)
     
     def _clean_llm_output(self, text: str) -> str:
         """
@@ -1787,7 +2313,17 @@ class EleduckPlaywrightScraper(BaseScraper):
         return None
     
     def _parse_relative_time(self, time_str: str) -> Optional[datetime]:
-        """解析相对时间（如"3天前"）"""
+        """
+        解析相对时间（如"3天前"、"大约 2 小时前"、"1 个月前"等）
+        
+        支持格式：
+        - X天前、大约X天前、约X天前
+        - X小时前、大约X小时前
+        - X分钟前
+        - X个月前
+        - X周前
+        - 刚刚、just now
+        """
         if not time_str:
             return None
         
@@ -1796,18 +2332,29 @@ class EleduckPlaywrightScraper(BaseScraper):
             
             now = datetime.now()
             
-            # 匹配"X天前"、"X小时前"等
-            if '天前' in time_str or 'days ago' in time_str:
-                days = int(re.search(r'(\d+)', time_str).group(1))
-                return now - timedelta(days=days)
-            elif '小时前' in time_str or 'hours ago' in time_str:
-                hours = int(re.search(r'(\d+)', time_str).group(1))
-                return now - timedelta(hours=hours)
-            elif '分钟前' in time_str or 'minutes ago' in time_str:
-                minutes = int(re.search(r'(\d+)', time_str).group(1))
-                return now - timedelta(minutes=minutes)
-            elif '刚刚' in time_str or 'just now' in time_str:
-                return now
+            # 提取数字
+            num_match = re.search(r'(\d+)', time_str)
+            if not num_match:
+                # 没有数字的情况
+                if '刚刚' in time_str or 'just now' in time_str.lower():
+                    return now
+                return None
+            
+            num = int(num_match.group(1))
+            
+            # 匹配时间单位
+            if '月前' in time_str or 'month' in time_str.lower():
+                return now - timedelta(days=num * 30)
+            elif '周前' in time_str or 'week' in time_str.lower():
+                return now - timedelta(weeks=num)
+            elif '天前' in time_str or 'day' in time_str.lower():
+                return now - timedelta(days=num)
+            elif '小时前' in time_str or 'hour' in time_str.lower():
+                return now - timedelta(hours=num)
+            elif '分钟前' in time_str or 'minute' in time_str.lower():
+                return now - timedelta(minutes=num)
+            elif '秒前' in time_str or 'second' in time_str.lower():
+                return now - timedelta(seconds=num)
             
         except Exception as e:
             logger.debug(f"Failed to parse relative time: {time_str}, error: {e}")
@@ -1835,12 +2382,65 @@ class EleduckPlaywrightScraper(BaseScraper):
         if not company:
             company = self._extract_company_from_title(title)
         
+        # Step 3.2: 验证公司名是否有效，无效则尝试从描述中提取
+        if company and not self._is_valid_company(company):
+            logger.debug(f"Company '{company}' is invalid, trying to extract from description")
+            company = self._extract_company_from_description(description)
+        
+        # Step 3.3: 如果公司名仍然无效或为空，尝试从描述中提取
+        if not company or not self._is_valid_company(company):
+            desc_company = self._extract_company_from_description(description)
+            if desc_company and self._is_valid_company(desc_company):
+                company = desc_company
+        
+        # Step 3.5: 如果还是没有职位名称，尝试从描述中提取
+        if not job_title or len(job_title) > 40:
+            desc_job_title = self._extract_job_title_from_description(description)
+            if desc_job_title:
+                job_title = desc_job_title
+        
+        # Step 3.6: 如果职位名称仍然无效（只是一个标签），从描述中提取
+        if job_title:
+            # 检测只是标签的情况
+            tag_patterns = [r'^[（(【\[][^）)】\]]+[）)】\]]$']
+            work_modes = {'全职', '兼职', '远程', '坐班', '全职坐班'}
+            is_invalid_title = (
+                any(re.match(p, job_title) for p in tag_patterns) or
+                job_title.strip('（）()【】[]') in work_modes or
+                len(job_title) < 2
+            )
+            if is_invalid_title:
+                desc_job_title = self._extract_job_title_from_description(description)
+                if desc_job_title:
+                    job_title = desc_job_title
+        
         # 从标题和描述中提取其他信息
         combined_text = title + " " + description
         city = self._extract_city_from_text(combined_text)
         salary_info = self._extract_salary(combined_text)
-        is_remote = any(kw in title.lower() or kw in description.lower() 
+        
+        # 判断是否远程 - 结合标签和文本
+        work_mode = detail.get('work_mode', '')
+        is_remote = any(kw in title.lower() or kw in description.lower() or kw in (work_mode or '').lower()
                        for kw in ['远程', 'remote', '在家', '居家'])
+        
+        # 提取远程类型
+        remote_type = None
+        if work_mode:
+            if '全职远程' in work_mode:
+                remote_type = '全职远程'
+                is_remote = True
+            elif '兼职' in work_mode and '远程' in work_mode:
+                remote_type = '兼职远程'
+                is_remote = True
+            elif '远程' in work_mode:
+                remote_type = '远程'
+                is_remote = True
+            elif '兼职' in work_mode:
+                remote_type = '兼职'
+        elif is_remote:
+            remote_type = '远程'
+        
         skills = self.extract_skills(combined_text)
         
         # 提取经验和学历要求
@@ -1868,6 +2468,12 @@ class EleduckPlaywrightScraper(BaseScraper):
         
         contact_str = " | ".join(contact_str_parts) if contact_str_parts else None
         
+        # 提取行业/领域
+        company_industry = detail.get('field')
+        
+        # 提取招聘类型（企业直招/猎头等）
+        recruitment_type = detail.get('recruitment_type')
+        
         # 创建初始 JobItem
         job = JobItem(
             title=job_title or title,
@@ -1882,7 +2488,7 @@ class EleduckPlaywrightScraper(BaseScraper):
             salary_currency=salary_info.get('currency', 'CNY'),
             description=description,  # 完整的JD
             is_remote=is_remote,
-            remote_type="远程" if is_remote else None,
+            remote_type=remote_type,  # 使用详细的远程类型
             skills=skills,
             source_id=source_id,
             publisher_name=detail.get('author'),
@@ -1901,6 +2507,8 @@ class EleduckPlaywrightScraper(BaseScraper):
             company_website=detail.get('company_website'),
             application_link=detail.get('application_link'),
             application_url=detail.get('application_link'),  # 别名
+            # 新增字段
+            company_industry=company_industry,
         )
         
         # Step 4: 检查是否需要 LLM 兜底

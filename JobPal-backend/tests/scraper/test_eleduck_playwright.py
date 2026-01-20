@@ -790,6 +790,116 @@ def test_batch_parse_jds():
         db.close()
 
 
+def test_single_url():
+    """测试 9: 测试单个 URL 的深度解析"""
+    print("=" * 60)
+    print("测试 9: 单个 URL 深度解析")
+    print("=" * 60)
+    print("输入电鸭帖子 URL 测试深度解析效果\n")
+    
+    async def run():
+        scraper = EleduckPlaywrightScraper(headless=True)
+        
+        # 默认测试 URL
+        default_url = "https://eleduck.com/posts/Gzf4QV"
+        
+        url_input = input(f"请输入电鸭帖子 URL [默认: {default_url}]: ").strip()
+        url = url_input if url_input else default_url
+        
+        print(f"\n🔍 深度解析: {url}")
+        print("-" * 60)
+        
+        try:
+            job = await scraper.fetch_job_detail(url)
+            
+            if job:
+                print(f"\n{'='*60}")
+                print(f"✅ 解析成功!")
+                print(f"{'='*60}")
+                
+                # 基本信息
+                print(f"\n  [基本信息]")
+                print(f"    原标题: {job.raw_title or job.title}")
+                print(f"    岗位名称: {job.title}")
+                print(f"    公司名称: {job.company}")
+                print(f"    来源: {job.source}")
+                print(f"    来源ID: {job.source_id}")
+                print(f"    链接: {job.url}")
+                
+                # 地点
+                print(f"\n  [地点]")
+                print(f"    城市: {job.city or '未知'}")
+                
+                # 薪资
+                print(f"\n  [薪资]")
+                if job.salary_min and job.salary_max:
+                    print(f"    薪资范围: {job.salary_min:,} - {job.salary_max:,}")
+                else:
+                    print(f"    薪资范围: 未知")
+                print(f"    薪资原文: {job.salary_raw or '面议'}")
+                print(f"    薪资货币: {job.salary_currency if hasattr(job, 'salary_currency') else 'CNY'}")
+                
+                # 要求
+                print(f"\n  [要求]")
+                print(f"    经验要求: {job.experience_required or '不限'}")
+                print(f"    学历要求: {job.education_required or '不限'}")
+                remote_display = job.remote_type if job.remote_type else ('是' if job.is_remote else '否')
+                print(f"    远程工作: {remote_display}")
+                
+                # 公司信息
+                print(f"\n  [公司信息]")
+                print(f"    公司行业: {job.company_industry or '未知'}")
+                if hasattr(job, 'company_website') and job.company_website:
+                    print(f"    公司网站: {job.company_website}")
+                
+                # 标签/技能
+                print(f"\n  [标签/技能]")
+                print(f"    标签: {job.tags if job.tags else []}")
+                print(f"    技能: {job.skills if job.skills else []}")
+                
+                # 发布信息
+                print(f"\n  [发布信息]")
+                print(f"    发布者: {job.publisher_name or '未知'}")
+                print(f"    发布时间: {job.pub_date}")
+                
+                # 联系方式
+                print(f"\n  [联系方式]")
+                print(f"    邮箱: {job.contact_email or '无'}")
+                print(f"    电话: {job.contact_phone or '无'}")
+                if hasattr(job, 'contact_wechat'):
+                    print(f"    微信: {job.contact_wechat or '无'}")
+                if hasattr(job, 'contact_telegram') and job.contact_telegram:
+                    print(f"    Telegram: {job.contact_telegram}")
+                if hasattr(job, 'application_link') and job.application_link:
+                    print(f"    申请链接: {job.application_link}")
+                
+                # 完整描述
+                print(f"\n  [完整描述]")
+                if job.description:
+                    desc_len = len(job.description)
+                    print(f"    描述长度: {desc_len} 字")
+                    print(f"\n    --- 完整内容 ---")
+                    # 按段落显示
+                    paragraphs = job.description.split('\n')
+                    for para in paragraphs[:30]:  # 最多显示30行
+                        if para.strip():
+                            print(f"    {para.strip()}")
+                    if len(paragraphs) > 30:
+                        print(f"\n    ... 还有 {len(paragraphs) - 30} 行 ...")
+                else:
+                    print(f"    无描述")
+                
+                return job
+            else:
+                print(f"\n❌ 解析失败")
+                return None
+            
+        finally:
+            await scraper.close()
+    
+    return asyncio.run(run())
+
+
 def main():
     """主菜单"""
     print("\n" + "=" * 60)
@@ -798,7 +908,7 @@ def main():
     print("""
 选择要运行的测试:
 
-  1. 测试电鸭列表解析（浅层，快速）
+  1. 测试电鸭列表解析（默认深度解析）
   2. 小规模深度解析测试（1-3页，提取完整JD）✨
   3. 测试保存到数据库（小规模）
   
@@ -810,13 +920,14 @@ def main():
   ───────────────────────────────
   7. 🤖 测试 JD 解析功能
   8. 📦 批量解析数据库中的 JD
+  9. 🔗 测试单个 URL 深度解析 ✨ 新增
   
   0. 退出
 """)
     
     while True:
         try:
-            choice = input("请选择 [0-8]: ").strip()
+            choice = input("请选择 [0-9]: ").strip()
             
             if choice == "0":
                 print("退出")
@@ -848,6 +959,8 @@ def main():
                 test_parse_jd()
             elif choice == "8":
                 test_batch_parse_jds()
+            elif choice == "9":
+                test_single_url()
             else:
                 print("无效选择")
             
@@ -881,8 +994,10 @@ if __name__ == "__main__":
             test_parse_jd()
         elif arg == "8" or arg == "batch":
             test_batch_parse_jds()
+        elif arg == "9" or arg == "url":
+            test_single_url()
         else:
             print(f"未知参数: {arg}")
-            print("可用: 1/scrape, 2/small, 3/save, 4/3months, 5/query, 6/quality, 7/jd, 8/batch")
+            print("可用: 1/scrape, 2/small, 3/save, 4/3months, 5/query, 6/quality, 7/jd, 8/batch, 9/url")
     else:
         main()
