@@ -205,9 +205,16 @@ class EleduckScraper(BaseScraper):
             date_str = item.get("date_published")
             if date_str:
                 try:
-                    pub_date = datetime.fromisoformat(date_str.replace("+08:00", "+00:00"))
+                    # 解析带时区的 ISO 格式日期 (如 2026-01-20T14:30:48.600+08:00)
+                    pub_date = datetime.fromisoformat(date_str)
+                    # 转换为 UTC 时间（去除时区信息，便于存储和比较）
+                    if pub_date.tzinfo is not None:
+                        from datetime import timezone
+                        pub_date = pub_date.astimezone(timezone.utc).replace(tzinfo=None)
                 except Exception as e:
-                    logger.debug(f"Failed to parse date: {date_str}, error: {e}")
+                    logger.warning(f"Failed to parse date: {date_str}, error: {e}")
+                    # 如果解析失败，使用当前时间作为 fallback
+                    pub_date = datetime.utcnow()
             
             # 清理标题
             clean_title = self._clean_job_title(title, company)
@@ -309,9 +316,16 @@ class EleduckScraper(BaseScraper):
             created_at = post.get("created_at")
             if created_at:
                 try:
-                    pub_date = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                    # 处理 Z 结尾的 UTC 时间格式
+                    date_str = created_at.replace("Z", "+00:00")
+                    pub_date = datetime.fromisoformat(date_str)
+                    # 转换为 UTC 时间（去除时区信息）
+                    if pub_date.tzinfo is not None:
+                        from datetime import timezone
+                        pub_date = pub_date.astimezone(timezone.utc).replace(tzinfo=None)
                 except Exception as e:
-                    logger.debug(f"Failed to parse date: {created_at}, error: {e}")
+                    logger.warning(f"Failed to parse date: {created_at}, error: {e}")
+                    pub_date = datetime.utcnow()
             
             # 作者信息
             author = post.get("author", {})

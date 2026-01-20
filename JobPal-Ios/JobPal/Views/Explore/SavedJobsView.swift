@@ -163,8 +163,19 @@ struct SavedJobCard: View {
                 
                 // 中间：标签区域
                 HStack(spacing: 6) {
+                    // 城市（精致标签样式）
                     if let cityText = job.formattedCity {
-                        TagView(text: cityText, style: .secondary)
+                        HStack(spacing: 3) {
+                            Image(systemName: "mappin.circle.fill")
+                                .font(.system(size: 10))
+                            Text(cityText)
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .foregroundColor(Color(hex: "5B7FA3"))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color(hex: "5B7FA3").opacity(0.1))
+                        .cornerRadius(10)
                     }
                     
                     if job.isRemote {
@@ -228,6 +239,7 @@ struct SavedJobCard: View {
     private func sourceColor(_ source: String) -> String {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
+        case "eleduck": return "D4A84B"  // 电鸭柔和金色
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"

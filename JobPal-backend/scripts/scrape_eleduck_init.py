@@ -19,21 +19,32 @@ from app.models.job_listing import JobListing
 from loguru import logger
 
 
-async def init_eleduck_data(scrolls=100, dry_run=False):
+async def init_eleduck_data(scrolls=100, dry_run=False, batch_size=10):
     """
     初始化电鸭历史数据
+    
+    🚀 优化说明：
+    1. 解析前批量检查重复：先提取所有帖子 URL，一次性查询数据库
+    2. 批量保存：每解析 batch_size 个职位就保存一次数据库
+    3. 节省 LLM 调用：重复的职位不进入详情页解析
     
     Args:
         scrolls: 滚动次数（100次约3个月数据）
         dry_run: 是否仅测试不保存
+        batch_size: 每多少个保存一次数据库（默认10）
     """
     logger.info("=" * 60)
-    logger.info("电鸭数据初始化")
+    logger.info("电鸭数据初始化（优化版）")
     logger.info("=" * 60)
     logger.info(f"滚动次数: {scrolls}")
     logger.info(f"预计帖子数: ~{scrolls * 30}")
     logger.info(f"预计时间: ~{scrolls * 5} 秒 ({scrolls * 5 / 60:.1f} 分钟)")
+    logger.info(f"批量保存: 每 {batch_size} 个保存一次")
     logger.info(f"模式: {'测试模式（不保存）' if dry_run else '正式模式（保存到数据库）'}")
+    logger.info("=" * 60)
+    logger.info("🚀 优化特性：")
+    logger.info("   ✅ 解析前批量检查重复（节省 LLM 调用）")
+    logger.info("   ✅ 每 10 个保存一次数据库（断点续传）")
     logger.info("=" * 60)
     
     # 确认
@@ -50,8 +61,14 @@ async def init_eleduck_data(scrolls=100, dry_run=False):
     scraper = EleduckPlaywrightScraper(headless=True)
     
     try:
-        # 使用滚动次数作为 page 参数
-        jobs = await scraper.fetch_job_list(page=scrolls)
+        # 使用新的优化参数
+        # - check_duplicate=True: 解析前批量检查重复
+        # - save_batch_size: 每 N 个保存一次（dry_run 时设为 0 不保存）
+        jobs = await scraper.fetch_job_list(
+            page=scrolls,
+            check_duplicate=True,  # 解析前检查重复，避免浪费 LLM 调用
+            save_batch_size=0 if dry_run else batch_size,  # dry_run 时不自动保存
+        )
         
         elapsed = (datetime.now() - start_time).total_seconds()
         
@@ -79,55 +96,9 @@ async def init_eleduck_data(scrolls=100, dry_run=False):
             logger.info("\n💡 测试成功！使用 --save 参数保存到数据库")
             return True
         
-        # 保存到数据库
-        logger.info(f"\n💾 保存到数据库...")
-        db = SessionLocal()
-        new_count = 0
-        duplicate_count = 0
-        error_count = 0
-        
-        try:
-            for job in jobs:
-                try:
-                    # 检查是否已存在
-                    existing = db.query(JobListing).filter_by(
-                        source='eleduck',
-                        source_id=job.source_id
-                    ).first()
-                    
-                    if not existing:
-                        db_job = JobListing(
-                            title=job.title,
-                            company=job.company,
-                            url=job.url,
-                            source=job.source,
-                            source_id=job.source_id,
-                            city=job.city,
-                            salary_min=job.salary_min,
-                            salary_max=job.salary_max,
-                            description=job.description,
-                            is_remote=job.is_remote,
-                            pub_date=job.pub_date or datetime.now(),
-                        )
-                        db.add(db_job)
-                        new_count += 1
-                    else:
-                        duplicate_count += 1
-                
-                except Exception as e:
-                    logger.error(f"保存职位失败: {e}")
-                    error_count += 1
-            
-            db.commit()
-            
-            logger.info(f"\n✅ 保存完成！")
-            logger.info(f"   新增: {new_count} 个")
-            logger.info(f"   跳过: {duplicate_count} 个（已存在）")
-            if error_count > 0:
-                logger.warning(f"   错误: {error_count} 个")
-        
-        finally:
-            db.close()
+        # 注意：save_batch_size > 0 时，jobs 已经在 fetch_job_list 中自动保存了
+        # 这里只需要显示统计信息
+        logger.info(f"\n💾 数据已在抓取过程中批量保存（每 {batch_size} 个一批）")
         
         # 显示统计
         logger.info(f"\n📊 数据统计:")
@@ -154,7 +125,8 @@ async def init_eleduck_data(scrolls=100, dry_run=False):
         
         # 远程职位
         remote_count = sum(1 for job in jobs if job.is_remote)
-        logger.info(f"\n   远程职位: {remote_count} 个 ({remote_count/len(jobs)*100:.1f}%)")
+        if len(jobs) > 0:
+            logger.info(f"\n   远程职位: {remote_count} 个 ({remote_count/len(jobs)*100:.1f}%)")
         
         # 下一步提示
         logger.info(f"\n" + "=" * 60)
@@ -175,13 +147,15 @@ async def init_eleduck_data(scrolls=100, dry_run=False):
 def main():
     import argparse
     
-    parser = argparse.ArgumentParser(description='电鸭数据初始化 - 获取3个月历史数据')
+    parser = argparse.ArgumentParser(description='电鸭数据初始化 - 获取3个月历史数据（优化版）')
     parser.add_argument('--scrolls', type=int, default=100,
                        help='滚动次数（默认100，约3个月数据）')
     parser.add_argument('--test', action='store_true',
                        help='测试模式（不保存到数据库）')
     parser.add_argument('--save', action='store_true',
                        help='保存到数据库（正式运行）')
+    parser.add_argument('--batch-size', type=int, default=10,
+                       help='每多少个保存一次数据库（默认10）')
     
     args = parser.parse_args()
     
@@ -191,12 +165,16 @@ def main():
     if dry_run and not args.test:
         print("\n💡 提示: 当前为测试模式")
         print("   使用 --save 参数保存到数据库")
-        print("   使用 --test 参数明确指定测试模式\n")
+        print("   使用 --test 参数明确指定测试模式")
+        print("\n🚀 优化特性：")
+        print("   ✅ 解析前批量检查重复（节省 LLM 调用）")
+        print(f"   ✅ 每 {args.batch_size} 个保存一次数据库\n")
     
     try:
         asyncio.run(init_eleduck_data(
             scrolls=args.scrolls,
-            dry_run=dry_run
+            dry_run=dry_run,
+            batch_size=args.batch_size
         ))
     except KeyboardInterrupt:
         logger.info("\n\n⚠️  用户中断")

@@ -292,6 +292,7 @@ struct JobFilterSheet: View {
     
     private func sourceDisplayName(_ source: String) -> String {
         switch source.lowercased() {
+        case "eleduck": return "Eleduck"
         case "v2ex": return "V2EX"
         case "boss": return "Boss直聘"
         case "lagou": return "拉勾"

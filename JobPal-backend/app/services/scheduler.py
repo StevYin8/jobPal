@@ -185,7 +185,9 @@ class JobScrapeScheduler:
             # ==================== Eleduck ====================
             from app.services.scraper.sources.eleduck import EleduckScraper
             from app.database import SessionLocal
-            from app.models.job_listing import JobListing
+            from app.models.job import Job
+            from app.services.job_service import JobService
+            import hashlib
             
             scraper_eleduck = EleduckScraper(proxy_url=self.proxy_url)
             
@@ -194,36 +196,48 @@ class JobScrapeScheduler:
             jobs_eleduck = await scraper_eleduck.fetch_job_list()
             await scraper_eleduck.close()
             
-            # Save to database with deduplication
+            # Save to database with deduplication (使用与 V2EX 相同的 Job 模型)
             db = SessionLocal()
             new_count = 0
             duplicate_count = 0
             
             try:
                 for job in jobs_eleduck:
-                    # Check if already exists
-                    existing = db.query(JobListing).filter_by(
-                        source='eleduck',
-                        source_id=job.source_id
-                    ).first()
+                    # 使用 URL hash 进行去重 (与 JobService 一致)
+                    url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
+                    existing = db.query(Job).filter(Job.url_hash == url_hash).first()
                     
                     if not existing:
-                        db_job = JobListing(
+                        # 处理城市字段 (转换为列表格式)
+                        city_list = None
+                        if job.cities:
+                            city_list = job.cities[:5]
+                        elif job.city:
+                            city_list = [job.city]
+                        
+                        db_job = Job(
                             title=job.title,
                             company=job.company,
                             url=job.url,
+                            url_hash=url_hash,
                             source=job.source,
                             source_id=job.source_id,
-                            city=job.city,
+                            city=city_list,
                             salary_min=job.salary_min,
                             salary_max=job.salary_max,
+                            salary_raw=job.salary_raw,
                             description=job.description,
                             is_remote=job.is_remote,
+                            tags=job.tags if job.tags else None,
+                            skills=job.skills if job.skills else None,
                             pub_date=job.pub_date or datetime.now(),
+                            last_scraped_at=datetime.now(),
                         )
                         db.add(db_job)
                         new_count += 1
                     else:
+                        # 更新已存在的记录
+                        existing.last_scraped_at = datetime.now()
                         duplicate_count += 1
                 
                 db.commit()

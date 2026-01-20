@@ -17,11 +17,15 @@ struct JobExploreView: View {
     @State private var showingJobDetail = false
     @State private var showingSavedJobs = false
     @State private var showingJobIntentionEdit = false
+    @FocusState private var isSearchFocused: Bool  // 管理搜索框焦点状态
     
     var body: some View {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
+                .onTapGesture {
+                    isSearchFocused = false  // 点击背景关闭键盘
+                }
             
             VStack(spacing: 0) {
                 // 搜索栏
@@ -117,14 +121,19 @@ struct JobExploreView: View {
                 
                 TextField("explore.search.placeholder".localized, text: $searchText)
                     .padding(.vertical, 12)
+                    .focused($isSearchFocused)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        isSearchFocused = false  // 点击搜索按钮时关闭键盘
+                    }
                     .onChange(of: searchText) { newValue in
                         viewModel.search(keyword: newValue)
                     }
                 
                 if !searchText.isEmpty {
                     Button(action: {
+                        // 只设置 searchText，onChange 会自动触发 search
                         searchText = ""
-                        viewModel.search(keyword: "")
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.gray)
@@ -348,41 +357,84 @@ struct JobExploreView: View {
         }
     }
     
-    // MARK: - 快捷筛选标签
+    // MARK: - 快捷筛选标签（动态显示选中的筛选条件）
     private var quickFilterTags: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                // 远程工作标签
-                QuickFilterTag(
-                    title: "explore.filter.remote".localized,
-                    icon: "house.fill",
-                    isActive: viewModel.filter.isRemote == true
-                ) {
-                    viewModel.toggleRemote()
-                }
-                
-                // 城市快捷筛选
-                ForEach(["北京", "上海", "深圳", "杭州", "广州"], id: \.self) { city in
-                    QuickFilterTag(
-                        title: city,
-                        isActive: viewModel.filter.city == city
-                    ) {
-                        if viewModel.filter.city == city {
-                            viewModel.setCity(nil)
-                        } else {
-                            viewModel.setCity(city)
+                // 如果有筛选条件，显示已选条件标签
+                if hasActiveFilters {
+                    // 来源筛选
+                    if let source = viewModel.filter.source {
+                        ActiveFilterTag(
+                            title: sourceDisplayName(source),
+                            color: Color(hex: "8E44AD")
+                        ) {
+                            viewModel.setSource(nil)
                         }
                     }
-                }
-                
-                // 更多城市
-                if viewModel.filter.city != nil && 
-                   !["北京", "上海", "深圳", "杭州", "广州"].contains(viewModel.filter.city!) {
+                    
+                    // 城市筛选
+                    if let city = viewModel.filter.city {
+                        ActiveFilterTag(
+                            title: city,
+                            color: Color(hex: "3498DB")
+                        ) {
+                            viewModel.setCity(nil)
+                        }
+                    }
+                    
+                    // 薪资范围
+                    if viewModel.filter.salaryMin != nil || viewModel.filter.salaryMax != nil {
+                        ActiveFilterTag(
+                            title: salaryRangeText,
+                            color: Color(hex: "27AE60")
+                        ) {
+                            viewModel.filter.salaryMin = nil
+                            viewModel.filter.salaryMax = nil
+                            viewModel.applyFilter()
+                        }
+                    }
+                    
+                    // 远程/坐班
+                    if let isRemote = viewModel.filter.isRemote {
+                        ActiveFilterTag(
+                            title: isRemote ? "远程办公" : "坐班",
+                            color: Color(hex: "E67E22")
+                        ) {
+                            viewModel.filter.isRemote = nil
+                            viewModel.applyFilter()
+                        }
+                    }
+                    
+                    // 发布时间
+                    if viewModel.filter.days != 30 {
+                        ActiveFilterTag(
+                            title: "最近\(viewModel.filter.days)天",
+                            color: Color(hex: "E74C3C")
+                        ) {
+                            viewModel.filter.days = 30
+                            viewModel.applyFilter()
+                        }
+                    }
+                } else {
+                    // 没有筛选条件时，显示默认快捷选项
+                    // 远程工作标签
                     QuickFilterTag(
-                        title: viewModel.filter.city!,
-                        isActive: true
+                        title: "explore.filter.remote".localized,
+                        icon: "house.fill",
+                        isActive: false
                     ) {
-                        viewModel.setCity(nil)
+                        viewModel.toggleRemote()
+                    }
+                    
+                    // 默认城市快捷筛选
+                    ForEach(["北京", "上海", "深圳", "杭州", "广州"], id: \.self) { city in
+                        QuickFilterTag(
+                            title: city,
+                            isActive: false
+                        ) {
+                            viewModel.setCity(city)
+                        }
                     }
                 }
             }
@@ -391,14 +443,54 @@ struct JobExploreView: View {
         }
     }
     
+    // MARK: - 是否有激活的筛选条件
+    private var hasActiveFilters: Bool {
+        viewModel.filter.source != nil ||
+        viewModel.filter.city != nil ||
+        viewModel.filter.salaryMin != nil ||
+        viewModel.filter.salaryMax != nil ||
+        viewModel.filter.isRemote != nil ||
+        viewModel.filter.days != 30
+    }
+    
+    // MARK: - 来源显示名称
+    private func sourceDisplayName(_ source: String) -> String {
+        switch source.lowercased() {
+        case "eleduck": return "Eleduck"
+        case "v2ex": return "V2EX"
+        case "boss": return "Boss直聘"
+        case "lagou": return "拉勾"
+        default: return source.capitalized
+        }
+    }
+    
+    // MARK: - 薪资范围文本
+    private var salaryRangeText: String {
+        let min = viewModel.filter.salaryMin
+        let max = viewModel.filter.salaryMax
+        
+        if let minVal = min, let maxVal = max {
+            return "\(minVal/1000)K-\(maxVal/1000)K"
+        } else if let minVal = min {
+            return "\(minVal/1000)K+"
+        } else if let maxVal = max {
+            return "≤\(maxVal/1000)K"
+        }
+        return "薪资"
+    }
+    
     // MARK: - 内容视图
     @ViewBuilder
     private var contentView: some View {
-        if viewModel.isLoading && viewModel.matchedJobs.isEmpty {
+        let isEmpty = viewModel.isUserSearching 
+            ? (viewModel.searchResultJobs.isEmpty && viewModel.recommendedJobs.isEmpty)
+            : viewModel.matchedJobs.isEmpty
+        
+        if viewModel.isLoading && isEmpty {
             loadingView
-        } else if let error = viewModel.errorMessage, viewModel.matchedJobs.isEmpty {
+        } else if let error = viewModel.errorMessage, isEmpty {
             errorView(error)
-        } else if viewModel.matchedJobs.isEmpty {
+        } else if isEmpty {
             emptyView
         } else {
             jobListView
@@ -502,23 +594,63 @@ struct JobExploreView: View {
                     .cornerRadius(8)
                 }
                 
-                // 职位卡片列表（带匹配度）
-                ForEach(viewModel.matchedJobs) { matchResult in
-                    JobListingCardWithMatch(
-                        job: matchResult.job,
-                        matchResult: matchResult,
-                        showMatchScore: viewModel.hasJobIntention  // 只要有求职意向就显示匹配度
-                    ) {
-                        selectedJobId = matchResult.job.id
-                        showingJobDetail = true
+                if viewModel.isUserSearching {
+                    // 搜索模式：显示搜索结果 + 推荐职位
+                    
+                    // 搜索结果职位卡片
+                    ForEach(viewModel.searchResultJobs) { matchResult in
+                        JobListingCardWithMatch(
+                            job: matchResult.job,
+                            matchResult: matchResult,
+                            showMatchScore: viewModel.hasJobIntention
+                        ) {
+                            selectedJobId = matchResult.job.id
+                            showingJobDetail = true
+                        }
                     }
-                    .onAppear {
-                        // 当显示到倒数第3个职位时，触发加载更多
-                        // 这样可以提前加载，用户体验更流畅
-                        if let index = viewModel.matchedJobs.firstIndex(where: { $0.id == matchResult.id }),
-                           index >= viewModel.matchedJobs.count - 3 {
-                            Task {
-                                await viewModel.loadMore()
+                    
+                    // 推荐分隔线（当搜索结果少时显示）
+                    if viewModel.showRecommendationDivider && !viewModel.recommendedJobs.isEmpty {
+                        recommendationDivider
+                    }
+                    
+                    // 推荐职位卡片
+                    ForEach(viewModel.recommendedJobs) { matchResult in
+                        JobListingCardWithMatch(
+                            job: matchResult.job,
+                            matchResult: matchResult,
+                            showMatchScore: viewModel.hasJobIntention
+                        ) {
+                            selectedJobId = matchResult.job.id
+                            showingJobDetail = true
+                        }
+                        .onAppear {
+                            // 当显示到推荐列表倒数第3个时，触发加载更多
+                            if let index = viewModel.recommendedJobs.firstIndex(where: { $0.id == matchResult.id }),
+                               index >= viewModel.recommendedJobs.count - 3 {
+                                Task {
+                                    await viewModel.loadMoreRecommendations()
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // 非搜索模式：显示推荐职位列表
+                    ForEach(viewModel.matchedJobs) { matchResult in
+                        JobListingCardWithMatch(
+                            job: matchResult.job,
+                            matchResult: matchResult,
+                            showMatchScore: viewModel.hasJobIntention
+                        ) {
+                            selectedJobId = matchResult.job.id
+                            showingJobDetail = true
+                        }
+                        .onAppear {
+                            if let index = viewModel.matchedJobs.firstIndex(where: { $0.id == matchResult.id }),
+                               index >= viewModel.matchedJobs.count - 3 {
+                                Task {
+                                    await viewModel.loadMore()
+                                }
                             }
                         }
                     }
@@ -533,7 +665,7 @@ struct JobExploreView: View {
                             .foregroundColor(Color.secondaryText)
                     }
                     .padding(.vertical, 16)
-                } else if !viewModel.hasMorePages && viewModel.matchedJobs.count > 0 {
+                } else if !viewModel.hasMorePages && hasAnyJobs {
                     // 已加载所有数据的提示
                     Text("explore.no.more.data".localized)
                         .font(.system(size: 13))
@@ -546,6 +678,46 @@ struct JobExploreView: View {
         }
         .refreshable {
             await viewModel.refresh()
+        }
+        .scrollDismissesKeyboard(.interactively)  // 滚动时交互式关闭键盘
+        .onTapGesture {
+            isSearchFocused = false  // 点击列表区域也关闭键盘
+        }
+    }
+    
+    // MARK: - 是否有任何职位数据
+    private var hasAnyJobs: Bool {
+        if viewModel.isUserSearching {
+            return !viewModel.searchResultJobs.isEmpty || !viewModel.recommendedJobs.isEmpty
+        } else {
+            return !viewModel.matchedJobs.isEmpty
+        }
+    }
+    
+    // MARK: - 推荐分隔线
+    private var recommendationDivider: some View {
+        VStack(spacing: 0) {
+            // 分隔线
+            HStack(spacing: 12) {
+                Rectangle()
+                    .fill(Color.divider)
+                    .frame(height: 1)
+                
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.primaryAccent)
+                    
+                    Text("给您推荐更多职位")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                }
+                
+                Rectangle()
+                    .fill(Color.divider)
+                    .frame(height: 1)
+            }
+            .padding(.vertical, 16)
         }
     }
 }
@@ -645,24 +817,20 @@ struct JobListingCardWithMatch: View {
         .buttonStyle(PlainButtonStyle())
     }
     
-    // MARK: - 城市标签（带匹配状态）
+    // MARK: - 城市标签（精致样式）
     @ViewBuilder
     private func cityTag(_ city: String) -> some View {
-        HStack(spacing: 2) {
-            if showMatchScore {
-                // 显示匹配状态图标
-                Image(systemName: matchResult.cityMatch ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(matchResult.cityMatch ? Color.success : Color.tertiaryText)
-            }
+        HStack(spacing: 3) {
+            Image(systemName: "mappin.circle.fill")
+                .font(.system(size: 10))
             Text(city)
-                .font(.system(size: 11))
+                .font(.system(size: 11, weight: .medium))
         }
+        .foregroundColor(Color(hex: "5B7FA3"))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(matchResult.cityMatch ? Color.success.opacity(0.1) : Color.tertiaryBackground)
-        .foregroundColor(matchResult.cityMatch ? Color.success : Color.secondaryText)
-        .cornerRadius(4)
+        .background(Color(hex: "5B7FA3").opacity(0.1))
+        .cornerRadius(10)
     }
     
     // MARK: - 匹配度标签
@@ -716,6 +884,33 @@ struct QuickFilterTag: View {
                 RoundedRectangle(cornerRadius: 16)
                     .stroke(isActive ? Color.clear : Color.divider, lineWidth: 1)
             )
+        }
+    }
+}
+
+// MARK: - 已选筛选条件标签（带删除按钮）
+struct ActiveFilterTag: View {
+    let title: String
+    let color: Color
+    let onRemove: () -> Void
+    
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(color.opacity(0.15))
+            .foregroundColor(color)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(color.opacity(0.3), lineWidth: 1)
+            )
+            .cornerRadius(14)
         }
     }
 }
