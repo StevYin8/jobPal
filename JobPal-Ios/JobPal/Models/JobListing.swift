@@ -19,19 +19,86 @@ struct JobListingItem: Identifiable, Codable {
     let salaryCurrency: String?
     let isRemote: Bool
     let tags: [String]?
+    let skills: [String]?
     let source: String
     let url: String
     let pubDate: Date?
     
+    // 智能排序相关字段（后端返回）
+    let matchScore: Double?           // 匹配分数 (0-100)
+    let scoreDetails: ScoreDetails?   // 分数详情
+    let cityPriority: Int?            // 城市优先级 (0=目标城市, 1=远程, 2=其他城市)
+    
     enum CodingKeys: String, CodingKey {
-        case id, title, company, city, tags, source, url
+        case id, title, company, city, tags, skills, source, url
         case salaryMin = "salary_min"
         case salaryMax = "salary_max"
         case salaryRaw = "salary_raw"
         case salaryCurrency = "salary_currency"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
+        case matchScore = "match_score"
+        case scoreDetails = "score_details"
+        case cityPriority = "city_priority"
     }
+    
+    /// 匹配等级（基于后端返回的分数）
+    var matchLevel: MatchLevel {
+        guard let score = matchScore else { return .low }
+        if score >= 80 { return .excellent }
+        if score >= 60 { return .good }
+        if score >= 40 { return .fair }
+        return .low
+    }
+    
+    /// 是否是目标城市或远程
+    var isTargetCityOrRemote: Bool {
+        guard let priority = cityPriority else { return true }
+        return priority <= 1  // 0=目标城市, 1=远程
+    }
+}
+
+/// 分数详情（后端返回）
+struct ScoreDetails: Codable {
+    let relevance: Double?    // 相关性分数
+    let match: Double?        // 匹配度分数
+    let freshness: Double?    // 新鲜度分数
+    let quality: Double?      // 质量分数
+    let cityPenalty: Int?     // 城市惩罚分
+    
+    enum CodingKeys: String, CodingKey {
+        case relevance, match, freshness, quality
+        case cityPenalty = "city_penalty"
+    }
+}
+
+/// 匹配等级
+enum MatchLevel: String {
+    case excellent = "excellent"  // 优秀匹配 80+
+    case good = "good"            // 良好匹配 60-79
+    case fair = "fair"            // 一般匹配 40-59
+    case low = "low"              // 较低匹配 <40
+    
+    var displayName: String {
+        switch self {
+        case .excellent: return "极佳匹配"
+        case .good: return "良好匹配"
+        case .fair: return "一般匹配"
+        case .low: return "匹配度低"
+        }
+    }
+    
+    var color: String {
+        switch self {
+        case .excellent: return "34C759"  // 绿色 - 极佳匹配
+        case .good: return "007AFF"       // 蓝色 - 良好匹配
+        case .fair: return "A1887F"       // 暖灰棕 - 一般匹配
+        case .low: return "8E8E93"        // 灰色 - 匹配度低
+        }
+    }
+}
+
+extension JobListingItem {
     
     /// 格式化城市显示（多个城市用 / 分隔）
     var formattedCity: String? {
@@ -309,9 +376,15 @@ struct JobListResponse: Codable {
     let pageSize: Int
     let items: [JobListingItem]
     
+    // 智能排序额外信息
+    let hasMoreInCity: Bool?      // 目标城市是否还有更多职位
+    let otherCityCount: Int?      // 其他城市职位数量
+    
     enum CodingKeys: String, CodingKey {
         case total, page, items
         case pageSize = "page_size"
+        case hasMoreInCity = "has_more_in_city"
+        case otherCityCount = "other_city_count"
     }
 }
 
