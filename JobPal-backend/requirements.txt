@@ -33,3 +33,7 @@ requests==2.31.0
 
 # Scheduled Tasks
 apscheduler==3.10.4
+
+# SSH tunnel support (for local development)
+sshtunnel==0.4.0
+paramiko>=3.0,<4.0

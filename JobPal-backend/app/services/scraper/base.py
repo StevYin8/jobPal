@@ -36,6 +36,7 @@ class JobItem:
     salary_max: Optional[int] = None
     salary_months: int = 12
     salary_raw: Optional[str] = None
+    salary_currency: str = "CNY"  # 货币类型: CNY, USD, EUR等
     
     # Details
     description: Optional[str] = None
@@ -73,7 +74,11 @@ class JobItem:
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None
     contact_wechat: Optional[str] = None
+    contact_telegram: Optional[str] = None  # 新增
+    contact_info: Optional[str] = None  # 综合联系方式字符串
     application_url: Optional[str] = None  # 官方投递链接
+    application_link: Optional[str] = None  # 申请链接（别名）
+    company_website: Optional[str] = None  # 公司网站
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for database insertion."""
@@ -95,6 +100,7 @@ class JobItem:
             "salary_max": self.salary_max,
             "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
+            "salary_currency": self.salary_currency,
             "description": self.description,
             "benefits": self.benefits,
             "company_intro": self.company_intro,

@@ -1687,6 +1687,7 @@
 "explore.loading" = "加载中...";
 "explore.loading.more" = "加载更多...";
 "explore.no.more" = "没有更多了";
+"explore.no.more.data" = "已加载全部职位";
 "explore.results.count" = "共 %d 个职位";
 "explore.empty.title" = "暂无职位";
 "explore.empty.subtitle" = "尝试调整筛选条件或稍后再试";

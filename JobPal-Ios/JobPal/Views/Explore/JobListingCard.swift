@@ -38,9 +38,19 @@ struct JobListingCard: View {
                 
                 // 中间：标签区域
                 HStack(spacing: 6) {
-                    // 城市
+                    // 城市（精致标签样式）
                     if let cityText = job.formattedCity {
-                        TagView(text: cityText, style: .secondary)
+                        HStack(spacing: 3) {
+                            Image(systemName: "mappin.circle.fill")
+                                .font(.system(size: 10))
+                            Text(cityText)
+                                .font(.system(size: 11, weight: .medium))
+                        }
+                        .foregroundColor(Color(hex: "5B7FA3"))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color(hex: "5B7FA3").opacity(0.1))
+                        .cornerRadius(10)
                     }
                     
                     // 远程标签
@@ -167,6 +177,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     salaryMin: 30000,
                     salaryMax: 50000,
                     salaryRaw: nil,
+                    salaryCurrency: "CNY",
                     isRemote: false,
                     tags: ["Swift", "SwiftUI", "Objective-C"],
                     source: "boss",
@@ -185,6 +196,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     salaryMin: 25000,
                     salaryMax: 40000,
                     salaryRaw: nil,
+                    salaryCurrency: "CNY",
                     isRemote: true,
                     tags: ["React", "Node.js"],
                     source: "v2ex",

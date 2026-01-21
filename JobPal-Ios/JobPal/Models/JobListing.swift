@@ -16,20 +16,89 @@ struct JobListingItem: Identifiable, Codable {
     let salaryMin: Int?
     let salaryMax: Int?
     let salaryRaw: String?
+    let salaryCurrency: String?
     let isRemote: Bool
     let tags: [String]?
+    let skills: [String]?
     let source: String
     let url: String
     let pubDate: Date?
     
+    // 智能排序相关字段（后端返回）
+    let matchScore: Double?           // 匹配分数 (0-100)
+    let scoreDetails: ScoreDetails?   // 分数详情
+    let cityPriority: Int?            // 城市优先级 (0=目标城市, 1=远程, 2=其他城市)
+    
     enum CodingKeys: String, CodingKey {
-        case id, title, company, city, tags, source, url
+        case id, title, company, city, tags, skills, source, url
         case salaryMin = "salary_min"
         case salaryMax = "salary_max"
         case salaryRaw = "salary_raw"
+        case salaryCurrency = "salary_currency"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
+        case matchScore = "match_score"
+        case scoreDetails = "score_details"
+        case cityPriority = "city_priority"
     }
+    
+    /// 匹配等级（基于后端返回的分数）
+    var matchLevel: MatchLevel {
+        guard let score = matchScore else { return .low }
+        if score >= 80 { return .excellent }
+        if score >= 60 { return .good }
+        if score >= 40 { return .fair }
+        return .low
+    }
+    
+    /// 是否是目标城市或远程
+    var isTargetCityOrRemote: Bool {
+        guard let priority = cityPriority else { return true }
+        return priority <= 1  // 0=目标城市, 1=远程
+    }
+}
+
+/// 分数详情（后端返回）
+struct ScoreDetails: Codable {
+    let relevance: Double?    // 相关性分数
+    let match: Double?        // 匹配度分数
+    let freshness: Double?    // 新鲜度分数
+    let quality: Double?      // 质量分数
+    let cityPenalty: Int?     // 城市惩罚分
+    
+    enum CodingKeys: String, CodingKey {
+        case relevance, match, freshness, quality
+        case cityPenalty = "city_penalty"
+    }
+}
+
+/// 匹配等级
+enum MatchLevel: String {
+    case excellent = "excellent"  // 优秀匹配 80+
+    case good = "good"            // 良好匹配 60-79
+    case fair = "fair"            // 一般匹配 40-59
+    case low = "low"              // 较低匹配 <40
+    
+    var displayName: String {
+        switch self {
+        case .excellent: return "极佳匹配"
+        case .good: return "良好匹配"
+        case .fair: return "一般匹配"
+        case .low: return "匹配度低"
+        }
+    }
+    
+    var color: String {
+        switch self {
+        case .excellent: return "34C759"  // 绿色 - 极佳匹配
+        case .good: return "007AFF"       // 蓝色 - 良好匹配
+        case .fair: return "A1887F"       // 暖灰棕 - 一般匹配
+        case .low: return "8E8E93"        // 灰色 - 匹配度低
+        }
+    }
+}
+
+extension JobListingItem {
     
     /// 格式化城市显示（多个城市用 / 分隔）
     var formattedCity: String? {
@@ -43,15 +112,47 @@ struct JobListingItem: Identifiable, Codable {
             return raw
         }
         
+        let currency = salaryCurrency ?? "CNY"
+        
         if let min = salaryMin, let max = salaryMax {
-            if min == max {
-                return "\(min / 1000)K"
+            switch currency {
+            case "USD":
+                // 美金直接显示
+                if min == max {
+                    return "$\(min)"
+                }
+                return "$\(min)-$\(max)"
+            case "EUR":
+                // 欧元直接显示
+                if min == max {
+                    return "€\(min)"
+                }
+                return "€\(min)-€\(max)"
+            default:
+                // 人民币除以1000显示为K
+                if min == max {
+                    return "\(min / 1000)K"
+                }
+                return "\(min / 1000)K-\(max / 1000)K"
             }
-            return "\(min / 1000)K-\(max / 1000)K"
         } else if let min = salaryMin {
-            return "\(min / 1000)K+"
+            switch currency {
+            case "USD":
+                return "$\(min)+"
+            case "EUR":
+                return "€\(min)+"
+            default:
+                return "\(min / 1000)K+"
+            }
         } else if let max = salaryMax {
-            return "≤\(max / 1000)K"
+            switch currency {
+            case "USD":
+                return "≤$\(max)"
+            case "EUR":
+                return "≤€\(max)"
+            default:
+                return "≤\(max / 1000)K"
+            }
         }
         return "面议"
     }
@@ -72,6 +173,7 @@ struct JobListingItem: Identifiable, Codable {
     var sourceColor: String {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
+        case "eleduck": return "D4A84B"  // 电鸭柔和金色（降低饱和度，更高级感）
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"
@@ -113,6 +215,7 @@ struct JobListingDetail: Identifiable, Codable {
     let salaryMax: Int?
     let salaryMonths: Int?
     let salaryRaw: String?
+    let salaryCurrency: String?
     let description: String?
     let requirements: String?
     let benefits: String?
@@ -150,6 +253,7 @@ struct JobListingDetail: Identifiable, Codable {
         case salaryMax = "salary_max"
         case salaryMonths = "salary_months"
         case salaryRaw = "salary_raw"
+        case salaryCurrency = "salary_currency"
         case companyIntro = "company_intro"
         case jobRequirements = "job_requirements"
         case jobResponsibilities = "job_responsibilities"
@@ -186,16 +290,48 @@ struct JobListingDetail: Identifiable, Codable {
             return raw
         }
         
+        let currency = salaryCurrency ?? "CNY"
+        let months = salaryMonths ?? 12
+        
         if let min = salaryMin, let max = salaryMax {
-            let months = salaryMonths ?? 12
-            if min == max {
-                return "\(min / 1000)K · \(months)薪"
+            switch currency {
+            case "USD":
+                // 美金直接显示
+                if min == max {
+                    return "$\(min)"
+                }
+                return "$\(min)-$\(max)"
+            case "EUR":
+                // 欧元直接显示
+                if min == max {
+                    return "€\(min)"
+                }
+                return "€\(min)-€\(max)"
+            default:
+                // 人民币除以1000显示为K，并显示薪资月数
+                if min == max {
+                    return "\(min / 1000)K · \(months)薪"
+                }
+                return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
             }
-            return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
         } else if let min = salaryMin {
-            return "\(min / 1000)K+"
+            switch currency {
+            case "USD":
+                return "$\(min)+"
+            case "EUR":
+                return "€\(min)+"
+            default:
+                return "\(min / 1000)K+"
+            }
         } else if let max = salaryMax {
-            return "≤\(max / 1000)K"
+            switch currency {
+            case "USD":
+                return "≤$\(max)"
+            case "EUR":
+                return "≤€\(max)"
+            default:
+                return "≤\(max / 1000)K"
+            }
         }
         return "面议"
     }
@@ -240,9 +376,15 @@ struct JobListResponse: Codable {
     let pageSize: Int
     let items: [JobListingItem]
     
+    // 智能排序额外信息
+    let hasMoreInCity: Bool?      // 目标城市是否还有更多职位
+    let otherCityCount: Int?      // 其他城市职位数量
+    
     enum CodingKeys: String, CodingKey {
         case total, page, items
         case pageSize = "page_size"
+        case hasMoreInCity = "has_more_in_city"
+        case otherCityCount = "other_city_count"
     }
 }
 

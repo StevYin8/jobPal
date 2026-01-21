@@ -171,6 +171,7 @@ struct JobIntention: Identifiable, Codable, Equatable {
 // 预设城市列表
 struct JobIntentionPresets {
     static let cities: [String] = [
+        "远程",  // 远程工作选项放在最前面
         "北京", "上海", "广州", "深圳", "杭州", "成都", "南京", "武汉", "西安", "苏州",
         "天津", "重庆", "长沙", "郑州", "东莞", "青岛", "宁波", "厦门", "福州", "合肥",
         "佛山", "无锡", "大连", "沈阳", "哈尔滨", "济南", "珠海", "中山", "惠州", "昆明"

@@ -5,6 +5,7 @@ This module manages:
 - Daily scheduled job scraping at 1:00 AM
 - Manual trigger capabilities via API
 - Graceful shutdown handling
+- Job scrape logs recording
 """
 import asyncio
 from datetime import datetime
@@ -14,6 +15,9 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.events import EVENT_JOB_EXECUTED, EVENT_JOB_ERROR, JobExecutionEvent
 from loguru import logger
+
+from app.database import SessionLocal
+from app.services.job_service import ScrapeLogService
 
 
 class JobScrapeScheduler:
@@ -147,11 +151,11 @@ class JobScrapeScheduler:
         Run the daily scrape job.
         
         This is called by APScheduler at the scheduled time.
-        Uses V2EXScraper.fetch_all_jobs_with_details() for complete scraping with:
-        - Detail page fetching (full JD)
-        - LLM parsing for missing info
-        - Direct database insertion
-        - Retry mechanism
+        Scrapes both V2EX and Eleduck:
+        - V2EX: Uses fetch_all_jobs_with_details() with httpx
+        - Eleduck: Uses Playwright 页面爬虫（深度解析）
+        
+        All scrape runs are recorded in job_scrape_logs table.
         """
         logger.info("=" * 60)
         logger.info("Starting scheduled daily job scrape...")
@@ -160,45 +164,181 @@ class JobScrapeScheduler:
         
         results = {}
         
+        # ==================== V2EX (已禁用) ====================
+        # 原因: V2EX 对数据中心 IP (Railway/阿里云) 有限制，无法访问
+        # 解决方案: 在本地 Mac 挂梯子运行 test_v2ex.py 手动爬取
+        # 如需恢复，取消下方注释即可
+        logger.info("V2EX scraper is DISABLED (IP restriction issue)")
+        results["v2ex"] = {"status": "disabled", "reason": "IP restriction - run locally with VPN"}
+        
+        # -------------------- V2EX 代码（已注释）--------------------
+        # db = SessionLocal()
+        # v2ex_log = None
+        # try:
+        #     from app.services.scraper.sources.v2ex_playwright import V2EXPlaywrightScraper
+        #     
+        #     # Create scrape log
+        #     v2ex_log = ScrapeLogService.create_log(db, source="v2ex")
+        #     logger.info(f"Created V2EX scrape log: id={v2ex_log.id}")
+        #     
+        #     scraper_v2ex = V2EXPlaywrightScraper(proxy_url=self.proxy_url, headless=True)
+        #     
+        #     logger.info(f"Running V2EX Playwright scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
+        #     
+        #     # 使用 Playwright 页面爬虫，抓取多页
+        #     all_v2ex_jobs = []
+        #     
+        #     for page_num in range(1, self.max_pages + 1):
+        #         logger.info(f"Fetching V2EX page {page_num}/{self.max_pages}")
+        #         
+        #         try:
+        #             page_jobs = await scraper_v2ex.fetch_job_list(
+        #                 page=page_num,
+        #                 fetch_detail=True,
+        #                 check_duplicate=True,
+        #             )
+        #             
+        #             if not page_jobs:
+        #                 logger.info(f"No more new jobs on V2EX page {page_num}, stopping")
+        #                 break
+        #             
+        #             all_v2ex_jobs.extend(page_jobs)
+        #             logger.info(f"V2EX page {page_num}: found {len(page_jobs)} new jobs")
+        #             
+        #         except Exception as e:
+        #             logger.error(f"Error fetching V2EX page {page_num}: {e}")
+        #             break
+        #         
+        #         await asyncio.sleep(3)  # 页面间隔
+        #     
+        #     # 保存到数据库
+        #     saved_count = 0
+        #     if all_v2ex_jobs:
+        #         saved_count = await scraper_v2ex.save_jobs_to_db(all_v2ex_jobs)
+        #     
+        #     await scraper_v2ex.close()
+        #     
+        #     results["v2ex"] = {
+        #         "total_found": len(all_v2ex_jobs),
+        #         "saved": saved_count,
+        #     }
+        #     
+        #     # Update scrape log
+        #     ScrapeLogService.update_log(
+        #         db, 
+        #         v2ex_log.id,
+        #         total_found=len(all_v2ex_jobs),
+        #         new_added=saved_count,
+        #         status="completed"
+        #     )
+        #     
+        #     logger.info(f"V2EX: Found {len(all_v2ex_jobs)} jobs, saved {saved_count} new")
+        #     
+        # except Exception as e:
+        #     logger.error(f"V2EX scraper failed: {e}", exc_info=True)
+        #     results["v2ex"] = {"error": str(e), "total_found": 0, "saved": 0}
+        #     if v2ex_log:
+        #         ScrapeLogService.update_log(
+        #             db, v2ex_log.id, status="failed", error_message=str(e)
+        #         )
+        # finally:
+        #     db.close()
+        # -------------------- V2EX 代码结束 --------------------
+        
+        # ==================== Eleduck (Playwright) ====================
+        db = SessionLocal()
+        eleduck_log = None
         try:
-            # Import V2EX scraper directly
-            from app.services.scraper.sources.v2ex import V2EXScraper
+            from app.services.scraper.sources.eleduck_playwright import EleduckPlaywrightScraper
             
-            # Create scraper instance
-            scraper = V2EXScraper(proxy_url=self.proxy_url)
+            # Create scrape log
+            eleduck_log = ScrapeLogService.create_log(db, source="eleduck")
+            logger.info(f"Created Eleduck scrape log: id={eleduck_log.id}")
             
-            logger.info(f"Running V2EX scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
+            scraper_eleduck = EleduckPlaywrightScraper(proxy_url=self.proxy_url, headless=True)
             
-            # Use fetch_all_jobs_with_details which has complete functionality:
-            # - Fetches detail pages with full JD
-            # - Uses LLM for parsing missing info
-            # - Saves directly to database
-            # - Has retry mechanism
-            jobs = await scraper.fetch_all_jobs_with_details(
-                max_pages=self.max_pages,
-                days_limit=self.max_days,
-                save_to_db=True,
-                batch_size=5
-            )
+            logger.info("Running Eleduck Playwright scraper (页面爬虫，深度解析)")
             
-            await scraper.close()
+            # 使用 Playwright 页面爬虫，抓取多页
+            all_eleduck_jobs = []
+            max_eleduck_pages = 10  # 每次最多抓取10页（滚动次数）
             
-            results["v2ex"] = {
-                "total_found": len(jobs),
-                "saved": len(jobs),
+            for page_num in range(1, max_eleduck_pages + 1):
+                logger.info(f"Fetching Eleduck page {page_num}/{max_eleduck_pages}")
+                
+                try:
+                    # page 参数在 EleduckPlaywrightScraper 中代表滚动次数
+                    page_jobs = await scraper_eleduck.fetch_job_list(
+                        page=page_num,
+                        fetch_detail=True,  # 深度解析
+                        check_duplicate=True,  # 检查重复
+                        save_batch_size=0,  # 不在 fetch 时自动保存，统一在后面保存
+                    )
+                    
+                    if not page_jobs:
+                        logger.info(f"No more new jobs on Eleduck page {page_num}, stopping")
+                        break
+                    
+                    all_eleduck_jobs.extend(page_jobs)
+                    logger.info(f"Eleduck page {page_num}: found {len(page_jobs)} new jobs")
+                    
+                except Exception as e:
+                    logger.error(f"Error fetching Eleduck page {page_num}: {e}")
+                    break
+                
+                await asyncio.sleep(2)  # 页面间隔
+            
+            # 保存到数据库
+            saved_count = 0
+            if all_eleduck_jobs:
+                saved_count = await scraper_eleduck.save_jobs_to_db(all_eleduck_jobs)
+            
+            await scraper_eleduck.close()
+            
+            results["eleduck"] = {
+                "total_found": len(all_eleduck_jobs),
+                "saved": saved_count,
+                "duplicates": len(all_eleduck_jobs) - saved_count,
             }
             
-            # Log summary
-            logger.info("=" * 60)
-            logger.info("Daily scrape completed!")
-            logger.info(f"Total jobs found and saved: {len(jobs)}")
-            logger.info("=" * 60)
+            # Update scrape log
+            ScrapeLogService.update_log(
+                db,
+                eleduck_log.id,
+                total_found=len(all_eleduck_jobs),
+                new_added=saved_count,
+                updated=len(all_eleduck_jobs) - saved_count,
+                status="completed"
+            )
             
-            return results
+            logger.info(f"Eleduck: Found {len(all_eleduck_jobs)} jobs, saved {saved_count} new")
             
         except Exception as e:
-            logger.error(f"Daily scrape failed with error: {e}", exc_info=True)
-            raise
+            logger.error(f"Eleduck scraper failed: {e}", exc_info=True)
+            results["eleduck"] = {"error": str(e), "total_found": 0, "saved": 0}
+            if eleduck_log:
+                ScrapeLogService.update_log(
+                    db, eleduck_log.id, status="failed", error_message=str(e)
+                )
+        finally:
+            db.close()
+        
+        # Log summary
+        v2ex_status = results.get("v2ex", {}).get("status", "")
+        v2ex_saved = results.get("v2ex", {}).get("saved", 0) if v2ex_status != "disabled" else 0
+        eleduck_saved = results.get("eleduck", {}).get("saved", 0)
+        
+        logger.info("=" * 60)
+        logger.info("Daily scrape completed!")
+        if v2ex_status == "disabled":
+            logger.info("V2EX: DISABLED (IP restriction)")
+        else:
+            logger.info(f"V2EX: {v2ex_saved} jobs")
+        logger.info(f"Eleduck: {eleduck_saved} new jobs")
+        logger.info(f"Total: {eleduck_saved} jobs")
+        logger.info("=" * 60)
+        
+        return results
     
     async def run_now(self) -> Dict[str, Any]:
         """

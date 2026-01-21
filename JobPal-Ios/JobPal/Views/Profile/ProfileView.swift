@@ -382,7 +382,7 @@ struct ProfileView: View {
                 // 已设置求职意向 - 显示名片，点击可编辑
                 NavigationLink(destination: JobIntentionEditView()) {
                     VStack(alignment: .leading, spacing: 0) {
-                        // 期望职位 - 大字醒目
+                        // 第一行：期望职位 + 箭头
                         HStack(spacing: 8) {
                             Text("🎯")
                                 .font(.system(size: 20))
@@ -400,19 +400,14 @@ struct ProfileView: View {
                         }
                         .padding(.top, 16)
                         
-                        // 标签行 - 使用 FlowLayout 自动换行
+                        // 第二行：核心标签（经验、学历、薪资、工作类型、行业）
                         if hasJobIntentionTags(intention) {
                             JobIntentionTagsFlowLayout(spacing: 8) {
-                                // 工作经验标签（最重要，放在最前面）
+                                // 工作经验标签
                                 JobIntentionTag(text: intention.experience.displayName, color: Color(hex: "FF2D55"))
                                 
-                                // 学历标签（紧跟工作经验）
+                                // 学历标签
                                 JobIntentionTag(text: intention.education.displayName, color: Color(hex: "007AFF"))
-                                
-                                // 城市标签
-                                ForEach(intention.workCities, id: \.self) { city in
-                                    JobIntentionTag(text: city, color: Color(hex: "5856D6"))
-                                }
                                 
                                 // 薪资标签
                                 JobIntentionTag(text: intention.salaryRange.displayText, color: Color(hex: "34C759"))
@@ -426,6 +421,21 @@ struct ProfileView: View {
                                 }
                             }
                             .padding(.top, 10)
+                        }
+                        
+                        // 第三行：城市偏好（左下角，和发现页面保持一致）
+                        if !intention.workCities.isEmpty {
+                            HStack(spacing: 4) {
+                                Image(systemName: "location.fill")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Color.secondaryText)
+                                
+                                Text(formatCitiesForProfile(intention.workCities))
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Color.secondaryText)
+                                    .lineLimit(1)
+                            }
+                            .padding(.top, 8)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -465,6 +475,15 @@ struct ProfileView: View {
     private func hasJobIntentionTags(_ intention: JobIntention) -> Bool {
         // 工作经验总是有值，所以始终显示标签区域
         true
+    }
+    
+    // 格式化城市显示（和发现页面保持一致）
+    private func formatCitiesForProfile(_ cities: [String]) -> String {
+        if cities.count <= 3 {
+            return cities.joined(separator: " · ")
+        } else {
+            return cities.prefix(3).joined(separator: " · ") + " 等\(cities.count)个城市"
+        }
     }
     
     // 退出登录区域

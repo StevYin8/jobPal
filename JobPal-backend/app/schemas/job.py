@@ -105,14 +105,28 @@ class JobListItem(BaseModel):
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
     salary_raw: Optional[str] = None
+    salary_currency: Optional[str] = None
     is_remote: bool = False
     tags: Optional[List[str]] = None
+    skills: Optional[List[str]] = None
     source: str
     url: str
     pub_date: Optional[datetime] = None
     
+    # 智能排序相关字段
+    match_score: Optional[float] = Field(None, description="匹配分数 (0-100)")
+    score_details: Optional[dict] = Field(None, description="分数详情")
+    city_priority: Optional[int] = Field(None, description="城市优先级 (0=目标城市, 1=远程, 2=其他城市)")
+    
     class Config:
         from_attributes = True
+
+
+class JobListItemWithScore(JobListItem):
+    """带匹配分数的职位项（智能排序使用）"""
+    match_score: float = Field(..., description="匹配分数 (0-100)")
+    score_details: dict = Field(..., description="分数详情 {relevance, match, freshness, quality}")
+    city_priority: int = Field(..., description="城市优先级")
 
 
 # === 查询参数 Schema ===
@@ -137,6 +151,20 @@ class JobListResponse(BaseModel):
     page: int = Field(..., description="当前页码")
     page_size: int = Field(..., description="每页数量")
     items: List[JobListItem] = Field(..., description="职位列表")
+    
+    # 智能排序额外信息
+    has_more_in_city: Optional[bool] = Field(None, description="目标城市是否还有更多职位")
+    other_city_count: Optional[int] = Field(None, description="其他城市职位数量")
+
+
+class UserIntention(BaseModel):
+    """用户求职意向（用于智能排序）"""
+    position: Optional[str] = Field(None, description="目标岗位")
+    work_cities: Optional[List[str]] = Field(None, description="目标城市列表")
+    salary_min: Optional[int] = Field(None, description="期望最低月薪")
+    salary_max: Optional[int] = Field(None, description="期望最高月薪")
+    experience: Optional[str] = Field(None, description="工作经验")
+    job_type: Optional[str] = Field(None, description="工作类型: full_time, part_time, freelance")
 
 
 # === 爬虫日志 Schema ===

@@ -44,10 +44,10 @@ enum MatchLevel: String {
     
     var color: String {
         switch self {
-        case .excellent: return "34C759"  // 绿色
-        case .good: return "007AFF"       // 蓝色
-        case .fair: return "FF9500"       // 橙色
-        case .low: return "8E8E93"        // 灰色
+        case .excellent: return "34C759"  // 绿色 - 极佳匹配
+        case .good: return "007AFF"       // 蓝色 - 良好匹配
+        case .fair: return "A1887F"       // 暖灰棕 - 一般匹配（避免与电鸭黄色冲突）
+        case .low: return "8E8E93"        // 灰色 - 匹配度低
         }
     }
 }
@@ -58,6 +58,9 @@ struct MatchDetails {
     let positionKeywords: [String]   // 匹配到的岗位关键词
     let salaryInRange: Bool
     let salaryDiff: Int?             // 薪资差距（K）
+    let jobTypeMatched: Bool         // 工作类型是否匹配
+    let experienceMatched: Bool      // 经验是否匹配
+    let freshnessScore: Double       // 新鲜度分数 (0-100)
 }
 
 /// 职位匹配服务
@@ -66,16 +69,28 @@ class JobMatchingService {
     
     private init() {}
     
-    // MARK: - 权重配置
+    // MARK: - 权重配置（总计 100%）
+    // 
+    // 重要设计理念：
+    // - 城市是"筛选条件"，不是"匹配权重"
+    // - 匹配度只反映"岗位本身"的契合程度
+    // - 城市筛选在 ViewModel 层处理（只展示符合城市要求的职位）
+    //
     
-    /// 城市匹配权重 - 强制匹配，不匹配则大幅降低分数
-    private let cityWeight: Double = 40.0
-    
-    /// 岗位匹配权重 - 高权重
+    /// 岗位匹配权重 - 核心！职位名/技能关键词匹配
     private let positionWeight: Double = 40.0
     
-    /// 薪资匹配权重 - 较低权重（大部分人可谈）
-    private let salaryWeight: Double = 20.0
+    /// 工作类型匹配权重（全职/兼职/实习/自由职业）
+    private let jobTypeWeight: Double = 15.0
+    
+    /// 经验匹配权重
+    private let experienceWeight: Double = 15.0
+    
+    /// 薪资匹配权重
+    private let salaryWeight: Double = 15.0
+    
+    /// 新鲜度权重（新发布的职位优先）
+    private let freshnessWeight: Double = 15.0
     
     // MARK: - 岗位关键词映射
     
@@ -121,12 +136,13 @@ class JobMatchingService {
     /// - Returns: 排序后的匹配结果
     func matchJobs(_ jobs: [JobListingItem], with intention: JobIntention?) -> [JobMatchResult] {
         guard let intention = intention, intention.hasAnyContent else {
-            // 没有求职意向，返回原始顺序，匹配分数为0
+            // 没有求职意向，返回原始顺序，但仍计算新鲜度分数
             return jobs.map { job in
+                let freshnessScore = calculateFreshnessScore(job: job)
                 JobMatchResult(
                     id: job.id,
                     job: job,
-                    matchScore: 0,
+                    matchScore: freshnessScore * (freshnessWeight / 100.0),  // 只有新鲜度分数
                     cityMatch: true,
                     positionScore: 0,
                     salaryScore: 0,
@@ -134,7 +150,10 @@ class JobMatchingService {
                         cityMatched: true,
                         positionKeywords: [],
                         salaryInRange: true,
-                        salaryDiff: nil
+                        salaryDiff: nil,
+                        jobTypeMatched: true,
+                        experienceMatched: true,
+                        freshnessScore: freshnessScore
                     )
                 )
             }
@@ -177,45 +196,64 @@ class JobMatchingService {
     // MARK: - 私有方法
     
     /// 计算单个职位的匹配分数
+    /// 
+    /// 重要设计：
+    /// - 城市是"筛选条件"，不参与匹配度计算
+    /// - 匹配度只反映"岗位本身"的契合程度
+    /// - 城市筛选在 ViewModel 层处理
+    ///
     private func calculateMatch(job: JobListingItem, intention: JobIntention) -> JobMatchResult {
-        // 1. 城市匹配（强制匹配）
+        // 1. 城市匹配（仅用于标记，不参与分数计算）
         let cityMatch = calculateCityMatch(job: job, intention: intention)
         
-        // 2. 岗位匹配
+        // 2. 岗位匹配（核心！40%）
         let (positionScore, matchedKeywords) = calculatePositionMatch(job: job, intention: intention)
         
-        // 3. 薪资匹配
+        // 3. 工作类型匹配（15%）
+        let (jobTypeScore, jobTypeMatched) = calculateJobTypeMatch(job: job, intention: intention)
+        
+        // 4. 经验匹配（15%）
+        let (experienceScore, experienceMatched) = calculateExperienceMatch(job: job, intention: intention)
+        
+        // 5. 薪资匹配（15%）
         let (salaryScore, salaryInRange, salaryDiff) = calculateSalaryMatch(job: job, intention: intention)
         
-        // 4. 计算总分
+        // 6. 新鲜度（15%）
+        let freshnessScore = calculateFreshnessScore(job: job)
+        
+        // 7. 计算总分（城市不参与！只看岗位本身）
         var totalScore: Double = 0
         
-        // 城市匹配是强制条件
-        if cityMatch {
-            totalScore += cityWeight
-        } else {
-            // 城市不匹配，总分大幅降低（只给10%的城市分）
-            totalScore += cityWeight * 0.1
-        }
-        
-        // 岗位分数
+        // 岗位分数（核心 40%）
         totalScore += positionScore * (positionWeight / 100.0)
         
-        // 薪资分数
+        // 工作类型分数（15%）
+        totalScore += jobTypeScore * (jobTypeWeight / 100.0)
+        
+        // 经验分数（15%）
+        totalScore += experienceScore * (experienceWeight / 100.0)
+        
+        // 薪资分数（15%）
         totalScore += salaryScore * (salaryWeight / 100.0)
+        
+        // 新鲜度分数（15%）
+        totalScore += freshnessScore * (freshnessWeight / 100.0)
         
         let matchDetails = MatchDetails(
             cityMatched: cityMatch,
             positionKeywords: matchedKeywords,
             salaryInRange: salaryInRange,
-            salaryDiff: salaryDiff
+            salaryDiff: salaryDiff,
+            jobTypeMatched: jobTypeMatched,
+            experienceMatched: experienceMatched,
+            freshnessScore: freshnessScore
         )
         
         return JobMatchResult(
             id: job.id,
             job: job,
             matchScore: min(100, totalScore),
-            cityMatch: cityMatch,
+            cityMatch: cityMatch,  // 保留用于显示/筛选，但不影响分数
             positionScore: positionScore,
             salaryScore: salaryScore,
             matchDetails: matchDetails
@@ -223,21 +261,36 @@ class JobMatchingService {
     }
     
     /// 计算城市匹配
+    /// 重要规则：远程职位等同于所有城市，对任何城市设置都算匹配！
     private func calculateCityMatch(job: JobListingItem, intention: JobIntention) -> Bool {
         // 如果用户没有设置城市偏好，视为匹配
         guard !intention.workCities.isEmpty else { return true }
         
+        // ⭐ 核心规则：远程职位等同于所有城市！
+        // 不管用户选择了什么城市，远程职位都算城市匹配
+        if job.isRemote {
+            return true
+        }
+        
+        // 检查用户是否选择了"远程"偏好
+        let userWantsRemote = intention.workCities.contains("远程")
+        
+        // 获取用户选择的实际城市（排除"远程"选项）
+        let preferredCities = intention.workCities.filter { $0 != "远程" }
+        
+        // 如果用户只选择了远程（没有其他城市），只有远程职位匹配（已在上面处理）
+        if preferredCities.isEmpty {
+            return false  // 用户只要远程，但职位不是远程
+        }
+        
         // 如果职位没有城市信息，视为不匹配
         guard let jobCities = job.city, !jobCities.isEmpty else { return false }
-        
-        // 远程工作视为匹配任何城市
-        if job.isRemote { return true }
         
         // 检查职位的任一城市是否在用户偏好列表中
         for jobCity in jobCities {
             let normalizedJobCity = normalizeCity(jobCity)
             
-            for preferredCity in intention.workCities {
+            for preferredCity in preferredCities {
                 let normalizedPreferred = normalizeCity(preferredCity)
                 if normalizedJobCity.contains(normalizedPreferred) ||
                    normalizedPreferred.contains(normalizedJobCity) {
@@ -374,6 +427,187 @@ class JobMatchingService {
             }
             
             return (score, false, diff)
+        }
+    }
+    
+    // MARK: - 工作类型匹配
+    
+    /// 计算工作类型匹配度（全职/兼职/实习/远程/自由职业）
+    private func calculateJobTypeMatch(job: JobListingItem, intention: JobIntention) -> (Double, Bool) {
+        let userJobType = intention.jobType
+        let jobTitle = job.title.lowercased()
+        let jobTags = job.tags?.map { $0.lowercased() } ?? []
+        let allText = jobTitle + " " + jobTags.joined(separator: " ")
+        
+        // 工作类型关键词
+        let typeKeywords: [JobType: [String]] = [
+            .fullTime: ["全职", "full-time", "fulltime", "full time"],
+            .partTime: ["兼职", "part-time", "parttime", "part time"],
+            .internship: ["实习", "实习生", "intern", "internship"],
+            .freelance: ["自由职业", "freelance", "外包", "合同工", "contractor"]
+        ]
+        
+        // 检测职位的工作类型
+        var detectedTypes: Set<JobType> = []
+        
+        for (type, keywords) in typeKeywords {
+            for keyword in keywords {
+                if allText.contains(keyword) {
+                    detectedTypes.insert(type)
+                    break
+                }
+            }
+        }
+        
+        // 远程职位特殊处理：如果用户选择了自由职业/兼职，远程职位也算匹配
+        if job.isRemote {
+            if userJobType == .freelance || userJobType == .partTime {
+                return (100, true)
+            }
+        }
+        
+        // 如果检测到用户期望的类型，完全匹配
+        if detectedTypes.contains(userJobType) {
+            return (100, true)
+        }
+        
+        // 如果没有检测到任何类型标签，可能是全职（默认）
+        if detectedTypes.isEmpty {
+            // 用户期望全职，职位没有标注（默认全职）
+            if userJobType == .fullTime {
+                return (80, true)
+            }
+            // 其他情况给中等分数
+            return (50, false)
+        }
+        
+        // 类型不匹配
+        // 全职和兼职部分兼容
+        if (userJobType == .fullTime && detectedTypes.contains(.partTime)) ||
+           (userJobType == .partTime && detectedTypes.contains(.fullTime)) {
+            return (40, false)
+        }
+        
+        // 完全不匹配
+        return (20, false)
+    }
+    
+    // MARK: - 经验匹配
+    
+    /// 计算经验匹配度
+    private func calculateExperienceMatch(job: JobListingItem, intention: JobIntention) -> (Double, Bool) {
+        let userExp = intention.experience
+        let (userMinYears, userMaxYears) = userExp.yearsRange
+        
+        let jobTitle = job.title.lowercased()
+        let jobTags = job.tags?.map { $0.lowercased() } ?? []
+        let allText = jobTitle + " " + jobTags.joined(separator: " ")
+        
+        // 经验关键词匹配
+        let expPatterns: [(pattern: String, minYears: Int, maxYears: Int)] = [
+            // 经验要求
+            ("应届", 0, 1),
+            ("实习", 0, 0),
+            ("在校", 0, 0),
+            ("1-3年", 1, 3),
+            ("1年", 1, 2),
+            ("2年", 2, 3),
+            ("3年", 3, 4),
+            ("3-5年", 3, 5),
+            ("5年", 5, 7),
+            ("5-10年", 5, 10),
+            ("10年", 10, 99),
+            ("资深", 5, 99),
+            ("高级", 3, 99),
+            ("senior", 5, 99),
+            ("junior", 1, 3),
+            ("lead", 5, 99),
+            ("principal", 8, 99),
+            ("专家", 8, 99),
+            // 职级关键词
+            ("p5", 1, 3),
+            ("p6", 3, 5),
+            ("p7", 5, 8),
+            ("p8", 8, 99),
+            ("p9", 10, 99),
+        ]
+        
+        // 检测职位要求的经验范围
+        var jobMinYears: Int?
+        var jobMaxYears: Int?
+        
+        for (pattern, minY, maxY) in expPatterns {
+            if allText.contains(pattern) {
+                if jobMinYears == nil || minY < jobMinYears! {
+                    jobMinYears = minY
+                }
+                if jobMaxYears == nil || maxY > jobMaxYears! {
+                    jobMaxYears = maxY
+                }
+            }
+        }
+        
+        // 如果没有检测到经验要求，给高分（职位可能不限经验）
+        guard let jMin = jobMinYears, let jMax = jobMaxYears else {
+            return (80, true)
+        }
+        
+        // 计算重叠
+        let overlapMin = max(userMinYears, jMin)
+        let overlapMax = min(userMaxYears, jMax)
+        
+        if overlapMin <= overlapMax {
+            // 有重叠，匹配
+            let userRange = max(1, userMaxYears - userMinYears)
+            let overlapRange = overlapMax - overlapMin
+            let overlapRatio = Double(overlapRange) / Double(userRange)
+            
+            let score = 60 + overlapRatio * 40
+            return (score, true)
+        }
+        
+        // 没有重叠
+        if userMinYears > jMax {
+            // 用户经验超出职位要求（可能高配低就）
+            let diff = userMinYears - jMax
+            let score = max(30, 70 - Double(diff) * 10)
+            return (score, false)
+        } else {
+            // 用户经验不足
+            let diff = jMin - userMaxYears
+            let score = max(10, 50 - Double(diff) * 15)
+            return (score, false)
+        }
+    }
+    
+    // MARK: - 新鲜度评分
+    
+    /// 计算新鲜度分数（新发布的职位优先）
+    private func calculateFreshnessScore(job: JobListingItem) -> Double {
+        guard let pubDate = job.pubDate else {
+            // 没有发布日期，给中等分数
+            return 50
+        }
+        
+        let now = Date()
+        let daysSincePublish = Calendar.current.dateComponents([.day], from: pubDate, to: now).day ?? 30
+        
+        // 发布时间越近，分数越高
+        switch daysSincePublish {
+        case 0:
+            return 100  // 今天发布
+        case 1:
+            return 95   // 昨天发布
+        case 2...3:
+            return 85   // 2-3天前
+        case 4...7:
+            return 70   // 一周内
+        case 8...14:
+            return 55   // 两周内
+        case 15...30:
+            return 40   // 一个月内
+        default:
+            return 20   // 超过一个月
         }
     }
 }

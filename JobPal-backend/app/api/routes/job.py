@@ -1,13 +1,20 @@
 """
 Job API routes - endpoints for job listings.
+
+智能排序说明：
+1. /jobs 接口已升级为智能排序，后端计算匹配分数并排序
+2. 排序规则：相关性(45%) + 匹配度(25%) + 新鲜度(15%) + 质量(15%)
+3. 城市优先级：目标城市 > 远程 > 同地区其他城市（不跨国）
+4. 前端只需展示，无需二次排序
 """
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
+from typing import Optional, List
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, Body
 from sqlalchemy.orm import Session
 from loguru import logger
 
 from app.database import get_db
 from app.services.job_service import JobService, ScrapeLogService
+from app.services.job_ranking_service import job_ranking_service
 from app.services.scheduler import get_scheduler
 from app.schemas.job import (
     JobResponse, 
@@ -15,7 +22,8 @@ from app.schemas.job import (
     JobListItem,
     JobSearchParams,
     JobStatsResponse,
-    ScrapeLogResponse
+    ScrapeLogResponse,
+    UserIntention
 )
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -25,7 +33,7 @@ router = APIRouter(prefix="/jobs", tags=["Jobs"])
 async def list_jobs(
     keyword: Optional[str] = Query(None, description="搜索关键词"),
     city: Optional[str] = Query(None, description="城市筛选"),
-    source: Optional[str] = Query(None, description="来源筛选 (v2ex, boss, lagou)"),
+    source: Optional[str] = Query(None, description="来源筛选 (v2ex, boss, lagou, eleduck)"),
     salary_min: Optional[int] = Query(None, description="最低薪资筛选"),
     salary_max: Optional[int] = Query(None, description="最高薪资筛选"),
     is_remote: Optional[bool] = Query(None, description="是否远程"),
@@ -33,20 +41,34 @@ async def list_jobs(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     exclude_ids: Optional[str] = Query(None, description="排除的职位ID列表（逗号分隔）"),
-    min_relevance: Optional[float] = Query(None, description="最低相关度阈值（0-100）"),
+    # 用户求职意向（用于智能排序）
+    intention_position: Optional[str] = Query(None, description="求职意向-目标岗位"),
+    intention_cities: Optional[str] = Query(None, description="求职意向-目标城市（逗号分隔）"),
+    intention_salary_min: Optional[int] = Query(None, description="求职意向-期望最低月薪"),
+    intention_salary_max: Optional[int] = Query(None, description="求职意向-期望最高月薪"),
+    intention_experience: Optional[str] = Query(None, description="求职意向-工作经验"),
+    intention_job_type: Optional[str] = Query(None, description="求职意向-工作类型"),
     db: Session = Depends(get_db)
 ):
     """
-    获取职位列表（支持筛选和分页）
+    获取职位列表（智能排序版本）
     
-    - **keyword**: 关键词搜索（匹配职位名、公司名、描述）
-    - **city**: 城市筛选
-    - **source**: 数据来源筛选
-    - **salary_min/max**: 薪资范围筛选
-    - **is_remote**: 是否支持远程
-    - **days**: 只显示最近N天发布的职位（默认30天）
-    - **exclude_ids**: 排除已查看的职位ID（用于刷新获取新数据）
-    - **min_relevance**: 最低相关度阈值（配合keyword使用）
+    ## 排序规则
+    - **相关性 (45%)**: 关键词与职位标题/技能的匹配程度
+    - **匹配度 (25%)**: 与用户求职意向的匹配程度（薪资、经验、工作类型）
+    - **新鲜度 (15%)**: 发布时间越近分数越高
+    - **质量 (15%)**: 职位信息完整度
+    
+    ## 城市优先级
+    1. 目标城市的职位优先展示
+    2. 远程工作等同于所有城市
+    3. 目标城市职位展示完后，再推荐同地区其他城市
+    4. 不跨国推荐（中国用户不会看到海外职位）
+    
+    ## 参数说明
+    - **keyword**: 搜索关键词（优先级高于 intention_position）
+    - **city**: 城市筛选（优先级高于 intention_cities）
+    - **intention_***: 用户求职意向，用于个性化排序
     """
     # 解析排除的ID列表
     excluded_ids = []
@@ -56,8 +78,31 @@ async def list_jobs(
         except ValueError:
             pass
     
-    params = JobSearchParams(
+    # 解析求职意向城市列表
+    intention_city_list = []
+    if intention_cities:
+        intention_city_list = [c.strip() for c in intention_cities.split(",") if c.strip()]
+    
+    # 构建用户意向
+    user_intention = {}
+    if intention_position:
+        user_intention["position"] = intention_position
+    if intention_city_list:
+        user_intention["work_cities"] = intention_city_list
+    if intention_salary_min:
+        user_intention["salary_min"] = intention_salary_min
+    if intention_salary_max:
+        user_intention["salary_max"] = intention_salary_max
+    if intention_experience:
+        user_intention["experience"] = intention_experience
+    if intention_job_type:
+        user_intention["job_type"] = intention_job_type
+    
+    # 使用智能排序服务
+    result = job_ranking_service.search_and_rank(
+        db=db,
         keyword=keyword,
+        user_intention=user_intention if user_intention else None,
         city=city,
         source=source,
         salary_min=salary_min,
@@ -65,16 +110,40 @@ async def list_jobs(
         is_remote=is_remote,
         days=days,
         page=page,
-        page_size=page_size
+        page_size=page_size,
+        exclude_ids=excluded_ids,
     )
     
-    result = JobService.search_jobs(db, params, exclude_ids=excluded_ids, min_relevance=min_relevance)
+    # 构建响应
+    items = []
+    for item in result["items"]:
+        items.append(JobListItem(
+            id=item["id"],
+            title=item["title"],
+            company=item["company"],
+            city=item.get("city"),
+            salary_min=item.get("salary_min"),
+            salary_max=item.get("salary_max"),
+            salary_raw=item.get("salary_raw"),
+            salary_currency=item.get("salary_currency"),
+            is_remote=item.get("is_remote", False),
+            tags=item.get("tags"),
+            skills=item.get("skills"),
+            source=item["source"],
+            url=item["url"],
+            pub_date=item.get("pub_date"),
+            match_score=item.get("match_score"),
+            score_details=item.get("score_details"),
+            city_priority=item.get("city_priority"),
+        ))
     
     return JobListResponse(
         total=result["total"],
         page=result["page"],
         page_size=result["page_size"],
-        items=[JobListItem.model_validate(job) for job in result["items"]]
+        items=items,
+        has_more_in_city=result.get("has_more_in_city"),
+        other_city_count=result.get("other_city_count"),
     )
 
 
