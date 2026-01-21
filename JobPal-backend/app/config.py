@@ -10,8 +10,18 @@ from functools import lru_cache
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
-    # Database - 优先使用环境变量
-    db_url: str = os.getenv("DB_URL", "mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z3.mysql.rds.aliyuncs.com:3306/jobpal-backend")
+    # Database - 通过 pydantic-settings 从 .env 文件或环境变量加载
+    # 修正后的 RDS 地址（注意末尾有 9o）
+    db_url: str = "mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z39o.mysql.rds.aliyuncs.com:3306/jobpal-backend"
+    
+    # SSH 隧道配置（本地开发时使用）
+    # 设置 use_ssh_tunnel=true 启用 SSH 隧道连接
+    use_ssh_tunnel: bool = False
+    ssh_host: str = "120.55.96.42"
+    ssh_port: int = 22
+    ssh_user: str = "root"
+    ssh_pkey: str = "/Users/stev/.ssh/github_actions_deploy"
+    ssh_passphrase: str = "Stev970425@"
     
     # DashScope API
     dashscope_api_key: str = "sk-9fb7e991014d432f880057fcb5a6c442"

@@ -4,6 +4,10 @@
 //
 //  职位探索页面 - 智能匹配职位信息
 //
+//  重要说明：
+//  - 排序完全由后端处理，前端只展示
+//  - 匹配分数由后端计算并返回
+//
 
 import SwiftUI
 
@@ -17,17 +21,21 @@ struct JobExploreView: View {
     @State private var showingJobDetail = false
     @State private var showingSavedJobs = false
     @State private var showingJobIntentionEdit = false
+    @FocusState private var isSearchFocused: Bool
     
     var body: some View {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
+                .onTapGesture {
+                    isSearchFocused = false
+                }
             
             VStack(spacing: 0) {
                 // 搜索栏
                 searchBar
                 
-                // 求职意向区域（含智能匹配开关）
+                // 求职意向区域
                 jobIntentionSection
                 
                 // 快捷筛选标签
@@ -45,7 +53,7 @@ struct JobExploreView: View {
                             .foregroundColor(.green)
                         Text(message)
                             .font(.system(size: 14))
-                            .foregroundColor(.primaryText)
+                            .foregroundColor(Color.primaryText)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -94,11 +102,8 @@ struct JobExploreView: View {
         )
         .refreshOnLanguageChange()
         .onAppear {
-            // 进入发现页面时自动刷新收藏和求职意向
             Task {
-                // 刷新收藏数据
                 await savedJobsService.refresh()
-                // 刷新求职意向
                 if authService.isLoggedIn {
                     await profileManager.loadJobIntentionFromServer()
                 }
@@ -109,7 +114,6 @@ struct JobExploreView: View {
     // MARK: - 搜索栏
     private var searchBar: some View {
         HStack(spacing: 12) {
-            // 搜索输入框
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.gray)
@@ -117,6 +121,11 @@ struct JobExploreView: View {
                 
                 TextField("explore.search.placeholder".localized, text: $searchText)
                     .padding(.vertical, 12)
+                    .focused($isSearchFocused)
+                    .submitLabel(.search)
+                    .onSubmit {
+                        isSearchFocused = false
+                    }
                     .onChange(of: searchText) { newValue in
                         viewModel.search(keyword: newValue)
                     }
@@ -124,7 +133,6 @@ struct JobExploreView: View {
                 if !searchText.isEmpty {
                     Button(action: {
                         searchText = ""
-                        viewModel.search(keyword: "")
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.gray)
@@ -135,10 +143,7 @@ struct JobExploreView: View {
             .background(Color.divider)
             .cornerRadius(10)
             
-            // 收藏按钮
             savedButton
-            
-            // 筛选按钮
             filterButton
         }
         .padding(.horizontal, 16)
@@ -158,7 +163,6 @@ struct JobExploreView: View {
                     .background(Color.divider)
                     .cornerRadius(10)
                 
-                // 收藏数量角标（小圆点样式）
                 if savedJobsService.savedCount > 0 {
                     Text("\(min(savedJobsService.savedCount, 99))")
                         .font(.system(size: 9, weight: .semibold))
@@ -176,25 +180,20 @@ struct JobExploreView: View {
     private var jobIntentionSection: some View {
         Group {
             if profileManager.hasJobIntention, let intention = profileManager.jobIntention {
-                // 已有求职意向 - 显示意向卡片
                 jobIntentionCard(intention)
             } else {
-                // 无求职意向 - 引导添加
                 addJobIntentionPrompt
             }
         }
     }
     
-
-    // MARK: - 求职意向卡片（含智能匹配开关）
+    // MARK: - 求职意向卡片
     private func jobIntentionCard(_ intention: JobIntention) -> some View {
         Button(action: {
             showingJobIntentionEdit = true
         }) {
             VStack(alignment: .leading, spacing: 10) {
-                // 第一行：职位名称 + 智能匹配按钮
                 HStack {
-                    // 职位名称
                     Text(intention.position.isEmpty ? "未设置职位" : intention.position)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Color.primaryText)
@@ -202,53 +201,33 @@ struct JobExploreView: View {
                     
                     Spacer()
                     
-                    // 智能匹配开关
-                    Button(action: {
-                        viewModel.toggleSmartMatch()
-                    }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 11))
-                            Text("explore.smart.match".localized)
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundColor(viewModel.isSmartMatchEnabled ? Color.primaryAccent : Color.tertiaryText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            viewModel.isSmartMatchEnabled 
-                                ? Color.primaryAccent.opacity(0.1) 
-                                : Color.tertiaryBackground
-                        )
-                        .cornerRadius(12)
+                    HStack(spacing: 4) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11))
+                        Text("explore.smart.match".localized)
+                            .font(.system(size: 11, weight: .medium))
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .foregroundColor(Color.primaryAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.primaryAccent.opacity(0.1))
+                    .cornerRadius(12)
                 }
                 
-                // 第二行：核心条件标签（经验、学历、薪资、工作类型）
                 HStack(spacing: 8) {
-                    // 工作经验
                     intentionTag(intention.experience.displayName, color: Color(hex: "FF2D55"))
-                    
-                    // 学历
                     intentionTag(intention.education.displayName, color: Color(hex: "007AFF"))
-                    
-                    // 薪资
                     if intention.salaryRange.min > 0 || intention.salaryRange.max > 0 {
                         intentionTag(intention.salaryRange.displayText, color: Color(hex: "34C759"))
                     }
-                    
-                    // 求职类型
                     intentionTag(intention.jobType.displayName, color: Color(hex: "FF9500"))
                 }
                 
-                // 第三行：城市偏好
                 if !intention.workCities.isEmpty {
                     HStack(spacing: 4) {
                         Image(systemName: "location.fill")
                             .font(.system(size: 11))
                             .foregroundColor(Color.secondaryText)
-                        
                         Text(formatCities(intention.workCities))
                             .font(.system(size: 13))
                             .foregroundColor(Color.secondaryText)
@@ -266,7 +245,6 @@ struct JobExploreView: View {
         .padding(.bottom, 8)
     }
     
-    // 格式化城市显示
     private func formatCities(_ cities: [String]) -> String {
         if cities.count <= 3 {
             return cities.joined(separator: " · ")
@@ -275,7 +253,6 @@ struct JobExploreView: View {
         }
     }
     
-    // MARK: - 意向标签
     private func intentionTag(_ text: String, color: Color) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .medium))
@@ -292,17 +269,14 @@ struct JobExploreView: View {
             showingJobIntentionEdit = true
         }) {
             HStack(spacing: 12) {
-                // 左侧图标
                 Image(systemName: "plus.circle.fill")
                     .font(.system(size: 20))
                     .foregroundColor(Color.primaryAccent)
                 
-                // 引导文案
                 VStack(alignment: .leading, spacing: 2) {
                     Text("explore.add.intention.title".localized)
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(Color.primaryText)
-                    
                     Text("explore.add.intention.subtitle".localized)
                         .font(.system(size: 12))
                         .foregroundColor(Color.secondaryText)
@@ -310,7 +284,6 @@ struct JobExploreView: View {
                 
                 Spacer()
                 
-                // 箭头
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(Color.tertiaryText)
@@ -328,7 +301,6 @@ struct JobExploreView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
-
     
     // MARK: - 筛选按钮
     private var filterButton: some View {
@@ -343,7 +315,6 @@ struct JobExploreView: View {
                     .background(viewModel.isFilterActive ? Color.primaryAccent : Color.divider)
                     .cornerRadius(10)
                 
-                // 筛选数量角标
                 if viewModel.activeFilterCount > 0 {
                     Text("\(viewModel.activeFilterCount)")
                         .font(.system(size: 10, weight: .bold))
@@ -361,37 +332,44 @@ struct JobExploreView: View {
     private var quickFilterTags: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                // 远程工作标签
-                QuickFilterTag(
-                    title: "explore.filter.remote".localized,
-                    icon: "house.fill",
-                    isActive: viewModel.filter.isRemote == true
-                ) {
-                    viewModel.toggleRemote()
-                }
-                
-                // 城市快捷筛选
-                ForEach(["北京", "上海", "深圳", "杭州", "广州"], id: \.self) { city in
-                    QuickFilterTag(
-                        title: city,
-                        isActive: viewModel.filter.city == city
-                    ) {
-                        if viewModel.filter.city == city {
-                            viewModel.setCity(nil)
-                        } else {
-                            viewModel.setCity(city)
+                if hasActiveFilters {
+                    if let source = viewModel.filter.source {
+                        ActiveFilterTag(title: sourceDisplayName(source), color: Color(hex: "8E44AD")) {
+                            viewModel.setSource(nil)
                         }
                     }
-                }
-                
-                // 更多城市
-                if viewModel.filter.city != nil && 
-                   !["北京", "上海", "深圳", "杭州", "广州"].contains(viewModel.filter.city!) {
-                    QuickFilterTag(
-                        title: viewModel.filter.city!,
-                        isActive: true
-                    ) {
-                        viewModel.setCity(nil)
+                    if let city = viewModel.filter.city {
+                        ActiveFilterTag(title: city, color: Color(hex: "3498DB")) {
+                            viewModel.setCity(nil)
+                        }
+                    }
+                    if viewModel.filter.salaryMin != nil || viewModel.filter.salaryMax != nil {
+                        ActiveFilterTag(title: salaryRangeText, color: Color(hex: "27AE60")) {
+                            viewModel.filter.salaryMin = nil
+                            viewModel.filter.salaryMax = nil
+                            viewModel.applyFilter()
+                        }
+                    }
+                    if let isRemote = viewModel.filter.isRemote {
+                        ActiveFilterTag(title: isRemote ? "远程办公" : "坐班", color: Color(hex: "E67E22")) {
+                            viewModel.filter.isRemote = nil
+                            viewModel.applyFilter()
+                        }
+                    }
+                    if viewModel.filter.days != 30 {
+                        ActiveFilterTag(title: "最近\(viewModel.filter.days)天", color: Color(hex: "E74C3C")) {
+                            viewModel.filter.days = 30
+                            viewModel.applyFilter()
+                        }
+                    }
+                } else {
+                    QuickFilterTag(title: "explore.filter.remote".localized, icon: "house.fill", isActive: false) {
+                        viewModel.toggleRemote()
+                    }
+                    ForEach(["北京", "上海", "深圳", "杭州", "广州"], id: \.self) { city in
+                        QuickFilterTag(title: city, isActive: false) {
+                            viewModel.setCity(city)
+                        }
                     }
                 }
             }
@@ -400,21 +378,52 @@ struct JobExploreView: View {
         }
     }
     
+    private var hasActiveFilters: Bool {
+        viewModel.filter.source != nil ||
+        viewModel.filter.city != nil ||
+        viewModel.filter.salaryMin != nil ||
+        viewModel.filter.salaryMax != nil ||
+        viewModel.filter.isRemote != nil ||
+        viewModel.filter.days != 30
+    }
+    
+    private func sourceDisplayName(_ source: String) -> String {
+        switch source.lowercased() {
+        case "eleduck": return "Eleduck"
+        case "v2ex": return "V2EX"
+        case "boss": return "Boss直聘"
+        case "lagou": return "拉勾"
+        default: return source.capitalized
+        }
+    }
+    
+    private var salaryRangeText: String {
+        let min = viewModel.filter.salaryMin
+        let max = viewModel.filter.salaryMax
+        if let minVal = min, let maxVal = max {
+            return "\(minVal/1000)K-\(maxVal/1000)K"
+        } else if let minVal = min {
+            return "\(minVal/1000)K+"
+        } else if let maxVal = max {
+            return "≤\(maxVal/1000)K"
+        }
+        return "薪资"
+    }
+    
     // MARK: - 内容视图
     @ViewBuilder
     private var contentView: some View {
-        if viewModel.isLoading && viewModel.matchedJobs.isEmpty {
+        if viewModel.isLoading && viewModel.jobs.isEmpty {
             loadingView
-        } else if let error = viewModel.errorMessage, viewModel.matchedJobs.isEmpty {
+        } else if let error = viewModel.errorMessage, viewModel.jobs.isEmpty {
             errorView(error)
-        } else if viewModel.matchedJobs.isEmpty {
+        } else if viewModel.jobs.isEmpty {
             emptyView
         } else {
             jobListView
         }
     }
     
-    // MARK: - 加载视图
     private var loadingView: some View {
         VStack(spacing: 16) {
             ProgressView()
@@ -426,22 +435,17 @@ struct JobExploreView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    // MARK: - 错误视图
     private func errorView(_ message: String) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 48))
                 .foregroundColor(Color.secondaryText)
-            
             Text(message)
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
                 .multilineTextAlignment(.center)
-            
             Button(action: {
-                Task {
-                    await viewModel.refresh()
-                }
+                Task { await viewModel.refresh() }
             }) {
                 Text("common.retry".localized)
                     .font(.system(size: 14, weight: .medium))
@@ -456,22 +460,18 @@ struct JobExploreView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    // MARK: - 空状态视图
     private var emptyView: some View {
         VStack(spacing: 16) {
             Image(systemName: "briefcase")
                 .font(.system(size: 48))
                 .foregroundColor(Color.secondaryText)
-            
             Text("explore.empty.title".localized)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundColor(Color.primaryText)
-            
             Text("explore.empty.subtitle".localized)
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
                 .multilineTextAlignment(.center)
-            
             if viewModel.isFilterActive {
                 Button(action: {
                     viewModel.resetFilter()
@@ -492,22 +492,43 @@ struct JobExploreView: View {
     private var jobListView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                // 职位卡片列表（带匹配度）
-                ForEach(viewModel.matchedJobs) { matchResult in
-                    JobListingCardWithMatch(
-                        job: matchResult.job,
-                        matchResult: matchResult,
-                        showMatchScore: viewModel.isSmartMatchEnabled && viewModel.hasJobIntention
-                    ) {
-                        selectedJobId = matchResult.job.id
+                // 搜索/城市提示信息
+                if let hintMessage = viewModel.searchHintMessage {
+                    HStack(spacing: 8) {
+                        Image(systemName: "info.circle.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color(hex: "FF9500"))
+                        Text(hintMessage)
+                            .font(.system(size: 13))
+                            .foregroundColor(Color.secondaryText)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color(hex: "FF9500").opacity(0.1))
+                    .cornerRadius(8)
+                }
+                
+                // 职位列表（后端已排序，直接展示）
+                ForEach(viewModel.jobs) { job in
+                    // 检查是否需要显示"其他城市"分隔线
+                    if viewModel.showOtherCityHint,
+                       let index = viewModel.jobs.firstIndex(where: { $0.id == job.id }),
+                       index > 0,
+                       viewModel.jobs[index - 1].isTargetCityOrRemote,
+                       !job.isTargetCityOrRemote {
+                        otherCityDivider
+                    }
+                    
+                    JobListingCard(job: job, showMatchScore: viewModel.hasJobIntention) {
+                        selectedJobId = job.id
                         showingJobDetail = true
                     }
                     .onAppear {
                         // 加载更多
-                        if matchResult.id == viewModel.matchedJobs.last?.id {
-                            Task {
-                                await viewModel.loadMore()
-                            }
+                        if let index = viewModel.jobs.firstIndex(where: { $0.id == job.id }),
+                           index >= viewModel.jobs.count - 3 {
+                            Task { await viewModel.loadMore() }
                         }
                     }
                 }
@@ -521,10 +542,12 @@ struct JobExploreView: View {
                             .foregroundColor(Color.secondaryText)
                     }
                     .padding(.vertical, 16)
+                } else if !viewModel.hasMorePages && !viewModel.jobs.isEmpty {
+                    Text("explore.no.more.data".localized)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.tertiaryText)
+                        .padding(.vertical, 16)
                 }
-                
-                // 不再显示"没有更多数据"，而是持续根据相关度加载
-                // 如果用户滚动到底部，会自动触发 loadMore
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 100)
@@ -532,13 +555,41 @@ struct JobExploreView: View {
         .refreshable {
             await viewModel.refresh()
         }
+        .scrollDismissesKeyboard(.interactively)
+        .onTapGesture {
+            isSearchFocused = false
+        }
+    }
+    
+    // MARK: - 其他城市分隔线
+    private var otherCityDivider: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Rectangle()
+                    .fill(Color.divider)
+                    .frame(height: 1)
+                
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(hex: "3498DB"))
+                    Text("其他城市推荐")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                }
+                
+                Rectangle()
+                    .fill(Color.divider)
+                    .frame(height: 1)
+            }
+            .padding(.vertical, 16)
+        }
     }
 }
 
-// MARK: - 带匹配度的职位卡片
-struct JobListingCardWithMatch: View {
+// MARK: - 职位卡片（简化版，使用后端返回的分数）
+struct JobListingCard: View {
     let job: JobListingItem
-    let matchResult: JobMatchResult
     let showMatchScore: Bool
     let onTap: () -> Void
     
@@ -562,41 +613,30 @@ struct JobListingCardWithMatch: View {
                     Spacer()
                     
                     VStack(alignment: .trailing, spacing: 4) {
-                        // 薪资
                         Text(job.formattedSalary)
                             .font(.system(size: 16, weight: .bold))
                             .foregroundColor(Color.primaryAccent)
                         
-                        // 匹配度标签
-                        if showMatchScore && matchResult.matchScore > 0 {
-                            matchScoreBadge
+                        // 匹配度标签（使用后端返回的分数）
+                        if showMatchScore, let score = job.matchScore, score >= 40 {
+                            matchScoreBadge(level: job.matchLevel)
                         }
                     }
                 }
                 
                 // 中间：标签区域
                 HStack(spacing: 6) {
-                    // 城市（带匹配状态）
                     if let cityText = job.formattedCity {
                         cityTag(cityText)
                     }
                     
-                    // 远程标签
                     if job.isRemote {
                         TagView(text: "远程", style: .highlight)
                     }
                     
-                    // 技能标签（最多显示2个）
                     if let tags = job.tags {
                         ForEach(tags.prefix(2), id: \.self) { tag in
-                            // 高亮匹配的关键词
-                            if showMatchScore && matchResult.matchDetails.positionKeywords.contains(where: { 
-                                tag.lowercased().contains($0.lowercased()) || $0.lowercased().contains(tag.lowercased())
-                            }) {
-                                TagView(text: tag, style: .primary)
-                            } else {
-                                TagView(text: tag, style: .secondary)
-                            }
+                            TagView(text: tag, style: .secondary)
                         }
                     }
                     
@@ -605,7 +645,6 @@ struct JobListingCardWithMatch: View {
                 
                 // 底部：发布时间和来源
                 HStack {
-                    // 发布时间
                     if !job.formattedPubDate.isEmpty {
                         HStack(spacing: 4) {
                             Image(systemName: "clock")
@@ -618,7 +657,6 @@ struct JobListingCardWithMatch: View {
                     
                     Spacer()
                     
-                    // 来源标签
                     SourceTag(source: job.source, displayName: job.sourceDisplayName, color: job.sourceColor)
                 }
             }
@@ -630,43 +668,36 @@ struct JobListingCardWithMatch: View {
         .buttonStyle(PlainButtonStyle())
     }
     
-    // MARK: - 城市标签（带匹配状态）
-    @ViewBuilder
     private func cityTag(_ city: String) -> some View {
-        HStack(spacing: 2) {
-            if showMatchScore {
-                // 显示匹配状态图标
-                Image(systemName: matchResult.cityMatch ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(matchResult.cityMatch ? Color.success : Color.tertiaryText)
-            }
+        HStack(spacing: 3) {
+            Image(systemName: "mappin.circle.fill")
+                .font(.system(size: 10))
             Text(city)
-                .font(.system(size: 11))
+                .font(.system(size: 11, weight: .medium))
         }
+        .foregroundColor(Color(hex: "5B7FA3"))
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(matchResult.cityMatch ? Color.success.opacity(0.1) : Color.tertiaryBackground)
-        .foregroundColor(matchResult.cityMatch ? Color.success : Color.secondaryText)
-        .cornerRadius(4)
+        .background(Color(hex: "5B7FA3").opacity(0.1))
+        .cornerRadius(10)
     }
     
-    // MARK: - 匹配度标签
-    private var matchScoreBadge: some View {
+    private func matchScoreBadge(level: MatchLevel) -> some View {
         HStack(spacing: 3) {
-            Image(systemName: matchScoreIcon)
+            Image(systemName: matchScoreIcon(level))
                 .font(.system(size: 9))
-            Text(matchResult.matchLevel.displayName)
+            Text(level.displayName)
                 .font(.system(size: 10, weight: .medium))
         }
-        .foregroundColor(Color(hex: matchResult.matchLevel.color))
+        .foregroundColor(Color(hex: level.color))
         .padding(.horizontal, 6)
         .padding(.vertical, 3)
-        .background(Color(hex: matchResult.matchLevel.color).opacity(0.1))
+        .background(Color(hex: level.color).opacity(0.1))
         .cornerRadius(6)
     }
     
-    private var matchScoreIcon: String {
-        switch matchResult.matchLevel {
+    private func matchScoreIcon(_ level: MatchLevel) -> String {
+        switch level {
         case .excellent: return "star.fill"
         case .good: return "hand.thumbsup.fill"
         case .fair: return "equal.circle.fill"
@@ -701,6 +732,33 @@ struct QuickFilterTag: View {
                 RoundedRectangle(cornerRadius: 16)
                     .stroke(isActive ? Color.clear : Color.divider, lineWidth: 1)
             )
+        }
+    }
+}
+
+// MARK: - 已选筛选条件标签
+struct ActiveFilterTag: View {
+    let title: String
+    let color: Color
+    let onRemove: () -> Void
+    
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13, weight: .medium))
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(color.opacity(0.15))
+            .foregroundColor(color)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(color.opacity(0.3), lineWidth: 1)
+            )
+            .cornerRadius(14)
         }
     }
 }

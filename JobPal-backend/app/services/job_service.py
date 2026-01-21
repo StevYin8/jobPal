@@ -144,12 +144,16 @@ class JobService:
             )
         
         # City filter - 支持数组字段筛选
+        # 重要：远程职位（is_remote=True）不受城市限制，应该在城市筛选时也显示
         if params.city:
             # city 字段是 JSON 数组，检查是否包含指定城市
             # 使用 cast 和 like 来兼容不同数据库
             from sqlalchemy import cast, String
             query = query.filter(
-                cast(Job.city, String).like(f'%"{params.city}"%')
+                or_(
+                    cast(Job.city, String).like(f'%"{params.city}"%'),
+                    Job.is_remote == True  # 远程职位不受城市限制
+                )
             )
         
         # Source filter
@@ -167,9 +171,16 @@ class JobService:
             query = query.filter(Job.is_remote == params.is_remote)
         
         # Date filter (recent N days)
+        # 注意：如果 pub_date 为 NULL，使用 created_at 作为 fallback
+        # 这样既能过滤旧数据，又不会排除 pub_date 为空的新爬取数据
         if params.days:
             cutoff_date = datetime.utcnow() - timedelta(days=params.days)
-            query = query.filter(Job.pub_date >= cutoff_date)
+            query = query.filter(
+                or_(
+                    Job.pub_date >= cutoff_date,
+                    and_(Job.pub_date.is_(None), Job.created_at >= cutoff_date)
+                )
+            )
         
         # Get total count (before pagination)
         total = query.count()

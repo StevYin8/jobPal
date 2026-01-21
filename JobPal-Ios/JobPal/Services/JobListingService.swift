@@ -21,12 +21,19 @@ class JobListingService: ObservableObject {
     
     private init() {}
     
-    // MARK: - 获取职位列表
+    // MARK: - 获取职位列表（智能排序版本）
+    /// 
+    /// 后端已实现智能排序，返回的职位按以下规则排序：
+    /// 1. 相关性(45%) + 匹配度(25%) + 新鲜度(15%) + 质量(15%)
+    /// 2. 城市优先级：目标城市 > 远程 > 同地区其他城市
+    /// 3. 不跨国推荐
+    ///
     func fetchJobs(
         filter: JobSearchFilter,
         page: Int = 1,
         pageSize: Int = 20,
-        excludeIds: [Int] = []
+        excludeIds: [Int] = [],
+        userIntention: UserIntention? = nil  // 用户求职意向（用于智能排序）
     ) async throws -> JobListResponse {
         var components = URLComponents(string: "\(apiBase)/jobs")!
         var queryItems: [URLQueryItem] = [
@@ -58,6 +65,28 @@ class JobListingService: ObservableObject {
         if !excludeIds.isEmpty {
             let excludeIdsStr = excludeIds.map { String($0) }.joined(separator: ",")
             queryItems.append(URLQueryItem(name: "exclude_ids", value: excludeIdsStr))
+        }
+        
+        // 添加用户求职意向参数（用于智能排序）
+        if let intention = userIntention {
+            if let position = intention.position, !position.isEmpty {
+                queryItems.append(URLQueryItem(name: "intention_position", value: position))
+            }
+            if let cities = intention.workCities, !cities.isEmpty {
+                queryItems.append(URLQueryItem(name: "intention_cities", value: cities.joined(separator: ",")))
+            }
+            if let salaryMin = intention.salaryMin, salaryMin > 0 {
+                queryItems.append(URLQueryItem(name: "intention_salary_min", value: "\(salaryMin)"))
+            }
+            if let salaryMax = intention.salaryMax, salaryMax > 0 {
+                queryItems.append(URLQueryItem(name: "intention_salary_max", value: "\(salaryMax)"))
+            }
+            if let experience = intention.experience, !experience.isEmpty {
+                queryItems.append(URLQueryItem(name: "intention_experience", value: experience))
+            }
+            if let jobType = intention.jobType, !jobType.isEmpty {
+                queryItems.append(URLQueryItem(name: "intention_job_type", value: jobType))
+            }
         }
         
         components.queryItems = queryItems
@@ -274,6 +303,45 @@ class JobListingService: ObservableObject {
         
         let result = try JSONDecoder().decode(ApplyResponse.self, from: data)
         return result.redirectUrl
+    }
+}
+
+// MARK: - User Intention (用于智能排序)
+/// 用户求职意向 - 传递给后端用于智能排序
+struct UserIntention {
+    var position: String?       // 目标岗位
+    var workCities: [String]?   // 目标城市列表
+    var salaryMin: Int?         // 期望最低月薪
+    var salaryMax: Int?         // 期望最高月薪
+    var experience: String?     // 工作经验
+    var jobType: String?        // 工作类型: full_time, part_time, freelance
+    
+    /// 从 JobIntention 创建
+    init(from intention: JobIntention?) {
+        guard let intention = intention else { return }
+        self.position = intention.position
+        self.workCities = intention.workCities
+        self.salaryMin = intention.salaryRange.min * 1000  // 转换为元
+        self.salaryMax = intention.salaryRange.max * 1000
+        self.experience = intention.experience.rawValue
+        self.jobType = intention.jobType.rawValue
+    }
+    
+    init(position: String? = nil, workCities: [String]? = nil, salaryMin: Int? = nil, salaryMax: Int? = nil, experience: String? = nil, jobType: String? = nil) {
+        self.position = position
+        self.workCities = workCities
+        self.salaryMin = salaryMin
+        self.salaryMax = salaryMax
+        self.experience = experience
+        self.jobType = jobType
+    }
+    
+    /// 是否有任何内容
+    var hasAnyContent: Bool {
+        (position != nil && !position!.isEmpty) ||
+        (workCities != nil && !workCities!.isEmpty) ||
+        (salaryMin != nil && salaryMin! > 0) ||
+        (salaryMax != nil && salaryMax! > 0)
     }
 }
 

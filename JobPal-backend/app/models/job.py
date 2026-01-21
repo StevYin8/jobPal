@@ -36,6 +36,7 @@ class Job(Base):
     salary_max = Column(Integer, nullable=True, comment="最高月薪(元)")
     salary_months = Column(Integer, nullable=True, default=12, comment="年薪月数(如14薪)")
     salary_raw = Column(String(100), nullable=True, comment="原始薪资文本(如15-25k·14薪)")
+    salary_currency = Column(String(10), nullable=True, default='CNY', comment="薪资货币(CNY/USD/EUR等)")
     
     # === 职位详情 ===
     description = Column(Text, nullable=True, comment="职位描述(原始JD全文)")

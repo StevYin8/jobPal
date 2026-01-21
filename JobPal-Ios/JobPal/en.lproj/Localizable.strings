@@ -1688,6 +1688,7 @@
 "explore.loading" = "Loading...";
 "explore.loading.more" = "Loading more...";
 "explore.no.more" = "No more results";
+"explore.no.more.data" = "All jobs loaded";
 "explore.results.count" = "%d jobs found";
 "explore.empty.title" = "No Jobs Found";
 "explore.empty.subtitle" = "Try adjusting filters or check back later";

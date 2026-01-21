@@ -967,15 +967,36 @@ struct CityOptionChip: View {
     let color: Color
     let onTap: () -> Void
     
+    /// 是否为远程选项（使用特殊样式）
+    private var isRemoteOption: Bool {
+        city == "远程"
+    }
+    
+    /// 远程选项使用绿色
+    private var effectiveColor: Color {
+        isRemoteOption ? Color(hex: "34C759") : color
+    }
+    
     var body: some View {
         Button(action: onTap) {
-            Text(city)
-                .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
-                .foregroundColor(isSelected ? .white : Color.primaryText)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(isSelected ? color : Color.tertiaryBackground)
-                .cornerRadius(20)
+            HStack(spacing: 4) {
+                // 远程选项显示图标
+                if isRemoteOption {
+                    Image(systemName: "house.fill")
+                        .font(.system(size: 11))
+                }
+                Text(city)
+                    .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
+            }
+            .foregroundColor(isSelected ? .white : (isRemoteOption ? effectiveColor : Color.primaryText))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(isSelected ? effectiveColor : (isRemoteOption ? effectiveColor.opacity(0.12) : Color.tertiaryBackground))
+            .cornerRadius(20)
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(isRemoteOption && !isSelected ? effectiveColor.opacity(0.3) : Color.clear, lineWidth: 1)
+            )
         }
         .buttonStyle(ScaleButtonStyle())
     }
