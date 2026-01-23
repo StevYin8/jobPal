@@ -72,31 +72,7 @@ struct ScoreDetails: Codable {
     }
 }
 
-/// 匹配等级
-enum MatchLevel: String {
-    case excellent = "excellent"  // 优秀匹配 80+
-    case good = "good"            // 良好匹配 60-79
-    case fair = "fair"            // 一般匹配 40-59
-    case low = "low"              // 较低匹配 <40
-    
-    var displayName: String {
-        switch self {
-        case .excellent: return "极佳匹配"
-        case .good: return "良好匹配"
-        case .fair: return "一般匹配"
-        case .low: return "匹配度低"
-        }
-    }
-    
-    var color: String {
-        switch self {
-        case .excellent: return "34C759"  // 绿色 - 极佳匹配
-        case .good: return "007AFF"       // 蓝色 - 良好匹配
-        case .fair: return "A1887F"       // 暖灰棕 - 一般匹配
-        case .low: return "8E8E93"        // 灰色 - 匹配度低
-        }
-    }
-}
+// 注意：MatchLevel 定义在 JobMatchingService.swift 中，避免重复定义
 
 extension JobListingItem {
     

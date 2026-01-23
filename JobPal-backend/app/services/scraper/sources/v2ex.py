@@ -123,6 +123,93 @@ class V2EXScraper(BaseScraper):
             "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
             "Referer": "https://www.v2ex.com/",
         }
+        self._ssh_tunnel = None  # SSH 隧道对象
+    
+    def _get_db_connection(self):
+        """
+        获取直接的 pymysql 连接（绕过 SQLAlchemy 连接池，避免长时间操作时连接断开）
+        
+        支持 SSH 隧道连接（本地开发时使用）
+        
+        Returns:
+            pymysql connection 或 None
+        """
+        try:
+            import pymysql
+            from app.config import get_settings
+            
+            settings = get_settings()
+            # Parse connection string: mysql+pymysql://user:pass@host:port/database
+            url = settings.db_url.replace("mysql+pymysql://", "")
+            user_pass, host_db = url.split("@")
+            user, password = user_pass.split(":", 1)
+            password = password.replace("%40", "@")  # URL-encoded @
+            host_port, database = host_db.split("/", 1)
+            if ":" in host_port:
+                host, port = host_port.split(":")
+                port = int(port)
+            else:
+                host = host_port
+                port = 3306
+            
+            # 检查是否需要 SSH 隧道
+            connect_host = host
+            connect_port = port
+            
+            if settings.use_ssh_tunnel:
+                # 使用 SSH 隧道
+                if self._ssh_tunnel is None or not self._ssh_tunnel.is_active:
+                    try:
+                        from sshtunnel import SSHTunnelForwarder
+                        
+                        logger.info(f"Creating SSH tunnel to {settings.ssh_host}:{settings.ssh_port}...")
+                        self._ssh_tunnel = SSHTunnelForwarder(
+                            (settings.ssh_host, settings.ssh_port),
+                            ssh_username=settings.ssh_user,
+                            ssh_pkey=settings.ssh_pkey,
+                            ssh_private_key_password=settings.ssh_passphrase,
+                            remote_bind_address=(host, port),
+                            local_bind_address=('127.0.0.1', 0)  # 自动选择可用端口
+                        )
+                        self._ssh_tunnel.start()
+                        logger.info(f"SSH tunnel established, local port: {self._ssh_tunnel.local_bind_port}")
+                    except Exception as e:
+                        logger.error(f"Failed to create SSH tunnel: {e}")
+                        return None
+                
+                connect_host = '127.0.0.1'
+                connect_port = self._ssh_tunnel.local_bind_port
+            
+            conn = pymysql.connect(
+                host=connect_host,
+                port=connect_port,
+                user=user,
+                password=password,
+                database=database,
+                charset='utf8mb4',
+                connect_timeout=10,
+                read_timeout=30,
+                write_timeout=30,
+                autocommit=True
+            )
+            return conn
+        except Exception as e:
+            logger.warning(f"Failed to create direct DB connection: {e}")
+            return None
+    
+    def _close_ssh_tunnel(self):
+        """关闭 SSH 隧道"""
+        if self._ssh_tunnel is not None:
+            try:
+                self._ssh_tunnel.stop()
+                logger.info("SSH tunnel closed")
+            except Exception as e:
+                logger.warning(f"Error closing SSH tunnel: {e}")
+            self._ssh_tunnel = None
+    
+    async def close(self):
+        """关闭资源和 SSH 隧道"""
+        self._close_ssh_tunnel()
     
     async def fetch_job_list(
         self, 
@@ -1316,27 +1403,36 @@ Scrape completed:
         """
         从数据库获取已存在的 source_id 集合，用于快速查重。
         如果连接失败，返回空集合，让爬虫继续运行（在保存时会再次检查重复）。
-        """
-        from app.database import SessionLocal
-        from app.models.job import Job
         
+        支持 SSH 隧道连接（本地开发时使用）
+        """
         # 只尝试一次，如果失败就返回空集合
         # 这样不会阻塞爬虫运行，重复检查会在保存时进行
+        conn = None
         try:
-            db = SessionLocal()
-            try:
-                results = db.query(Job.source_id).filter(
-                    Job.source == self.SOURCE_NAME,
-                    Job.source_id.isnot(None)
-                ).all()
+            conn = self._get_db_connection()
+            if conn is None:
+                logger.warning("Could not get DB connection for source_ids check (will check duplicates on save)")
+                return set()
+            
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT source_id FROM jobs WHERE source = %s AND source_id IS NOT NULL",
+                    (self.SOURCE_NAME,)
+                )
+                results = cursor.fetchall()
                 return {r[0] for r in results}
-            finally:
-                db.close()
         except Exception as e:
             # 连接失败时，记录警告但返回空集合，让爬虫继续
             # 重复检查会在 _save_jobs_to_db 中进行
             logger.warning(f"Could not fetch existing source_ids (will check duplicates on save): {e}")
             return set()
+        finally:
+            if conn:
+                try:
+                    conn.close()
+                except:
+                    pass
     
     def _deduplicate_jobs_by_content(self, jobs: List[JobItem]) -> List[JobItem]:
         """
@@ -1368,6 +1464,8 @@ Scrape completed:
         1. source + source_id 唯一约束
         2. 内容指纹检查（标题+JD）
         
+        支持 SSH 隧道连接（本地开发时使用）
+        
         Returns:
             Number of new jobs saved
         """
@@ -1386,21 +1484,6 @@ Scrape completed:
         import pymysql
         import hashlib
         import json
-        from app.config import get_settings
-        
-        settings = get_settings()
-        # Parse connection string
-        url = settings.db_url.replace("mysql+pymysql://", "")
-        user_pass, host_db = url.split("@")
-        user, password = user_pass.split(":", 1)
-        password = password.replace("%40", "@")
-        host_port, database = host_db.split("/", 1)
-        if ":" in host_port:
-            host, port = host_port.split(":")
-            port = int(port)
-        else:
-            host = host_port
-            port = 3306
         
         max_retries = 3
         
@@ -1408,19 +1491,18 @@ Scrape completed:
             for attempt in range(max_retries):
                 conn = None
                 try:
-                    # Create direct pymysql connection (bypass SQLAlchemy pool)
-                    conn = pymysql.connect(
-                        host=host,
-                        port=port,
-                        user=user,
-                        password=password,
-                        database=database,
-                        charset='utf8mb4',
-                        connect_timeout=10,
-                        read_timeout=30,
-                        write_timeout=30,
-                        autocommit=False
-                    )
+                    # 使用 _get_db_connection 支持 SSH 隧道
+                    conn = self._get_db_connection()
+                    if conn is None:
+                        logger.error("Failed to get database connection")
+                        if attempt < max_retries - 1:
+                            time.sleep(2.0)
+                            continue
+                        else:
+                            break
+                    
+                    # 设置 autocommit=False 以便手动控制事务
+                    conn.autocommit(False)
                     
                     with conn.cursor() as cursor:
                         # 检查是否已存在（通过 source_id）
