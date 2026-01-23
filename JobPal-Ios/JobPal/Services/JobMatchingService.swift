@@ -139,7 +139,7 @@ class JobMatchingService {
             // 没有求职意向，返回原始顺序，但仍计算新鲜度分数
             return jobs.map { job in
                 let freshnessScore = calculateFreshnessScore(job: job)
-                JobMatchResult(
+                return JobMatchResult(
                     id: job.id,
                     job: job,
                     matchScore: freshnessScore * (freshnessWeight / 100.0),  // 只有新鲜度分数

@@ -11,12 +11,19 @@ import AuthenticationServices
 struct MandatoryLoginView: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject private var authService = AuthService.shared
+    @ObservedObject private var networkMonitor = NetworkMonitor.shared
     
     let onLoginSuccess: (_ isNewUser: Bool) -> Void
     
     @State private var showPhoneLogin = false
     @State private var isAgreementChecked = false
     @State private var showAgreementAlert = false
+    
+    // 判断是否是网络错误
+    private var isNetworkError: Bool {
+        guard let msg = authService.errorMessage else { return false }
+        return msg.contains("网络") || msg.contains("连接") || msg.contains("network") || msg.contains("Internet")
+    }
     
     var body: some View {
         ZStack {
@@ -74,21 +81,34 @@ struct MandatoryLoginView: View {
                 .padding(.horizontal, 40)
                 .padding(.bottom, 40)
             
-            // 错误信息
+            // 错误信息（可点击关闭）
             if let errorMessage = authService.errorMessage {
-                HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.system(size: 14))
-                    Text(errorMessage)
-                        .font(.system(size: 13))
+                Button(action: {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        authService.errorMessage = nil
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.system(size: 14))
+                        Text(errorMessage)
+                            .font(.system(size: 13))
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color(hex: "FF3B30").opacity(0.6))
+                    }
+                    .foregroundColor(Color(hex: "FF3B30"))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color(hex: "FF3B30").opacity(0.1))
+                    .cornerRadius(8)
                 }
-                .foregroundColor(Color(hex: "FF3B30"))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Color(hex: "FF3B30").opacity(0.1))
-                .cornerRadius(8)
+                .buttonStyle(PlainButtonStyle())
                 .padding(.horizontal, 24)
                 .padding(.bottom, 16)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
             
             // Apple 登录按钮
@@ -165,6 +185,14 @@ struct MandatoryLoginView: View {
         .onAppear {
             authService.errorMessage = nil
         }
+        // 监听网络恢复，自动清除网络错误
+        .onReceive(NotificationCenter.default.publisher(for: .networkDidReconnect)) { _ in
+            if isNetworkError {
+                withAnimation(.easeOut(duration: 0.2)) {
+                    authService.errorMessage = nil
+                }
+            }
+        }
     }
     
     // MARK: - Agreement Section
@@ -240,6 +268,7 @@ struct MandatoryPhoneLoginView: View {
     let onLoginSuccess: (_ isNewUser: Bool) -> Void
     
     @ObservedObject private var authService = AuthService.shared
+    @ObservedObject private var networkMonitor = NetworkMonitor.shared
     
     @State private var phoneInput = ""
     @State private var passwordInput = ""
@@ -257,25 +286,44 @@ struct MandatoryPhoneLoginView: View {
     
     @State private var countdownTimer: Timer?
     
+    // 用于判断是否是网络错误
+    private var isNetworkError: Bool {
+        guard let msg = authService.errorMessage else { return false }
+        return msg.contains("网络") || msg.contains("连接") || msg.contains("network") || msg.contains("Internet")
+    }
+    
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    // 错误信息
+                    // 错误信息（可点击关闭）
                     if let errorMessage = authService.errorMessage {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.circle.fill")
-                                .font(.system(size: 14))
-                            Text(errorMessage)
-                                .font(.system(size: 13))
+                        Button(action: {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                authService.errorMessage = nil
+                            }
+                        }) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .font(.system(size: 14))
+                                Text(errorMessage)
+                                    .font(.system(size: 13))
+                                    .multilineTextAlignment(.leading)
+                                Spacer()
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(Color(hex: "FF3B30").opacity(0.6))
+                            }
+                            .foregroundColor(Color(hex: "FF3B30"))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(hex: "FF3B30").opacity(0.1))
+                            .cornerRadius(8)
                         }
-                        .foregroundColor(Color(hex: "FF3B30"))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(hex: "FF3B30").opacity(0.1))
-                        .cornerRadius(8)
+                        .buttonStyle(PlainButtonStyle())
                         .padding(.top, 16)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                     
                     // 注册模式下的额外字段
@@ -339,6 +387,35 @@ struct MandatoryPhoneLoginView: View {
             .onDisappear {
                 countdownTimer?.invalidate()
                 authService.errorMessage = nil
+            }
+            // 监听网络恢复，自动清除网络错误
+            .onReceive(NotificationCenter.default.publisher(for: .networkDidReconnect)) { _ in
+                if isNetworkError {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        authService.errorMessage = nil
+                    }
+                }
+            }
+            // 监听输入变化，清除错误消息（提升用户体验）
+            .onChange(of: phoneInput) { _ in
+                if authService.errorMessage != nil && !authService.isLoading {
+                    authService.errorMessage = nil
+                }
+            }
+            .onChange(of: verificationCode) { newValue in
+                // 保留原有的验证码改变逻辑
+                if isRegisterMode && isCodeVerified && newValue != verificationCode {
+                    isCodeVerified = false
+                }
+                // 清除错误消息
+                if authService.errorMessage != nil && !authService.isLoading {
+                    authService.errorMessage = nil
+                }
+            }
+            .onChange(of: passwordInput) { _ in
+                if authService.errorMessage != nil && !authService.isLoading {
+                    authService.errorMessage = nil
+                }
             }
             .alert("login.agreement.required.title".localized, isPresented: $showAgreementAlert) {
                 Button("common.ok".localized, role: .cancel) { }
