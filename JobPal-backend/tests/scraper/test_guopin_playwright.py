@@ -326,8 +326,15 @@ def test_batch_scrape():
         except:
             max_pages = 10
         
+        try:
+            batch_str = input("批量落库大小 [默认10]: ").strip()
+            batch_size = int(batch_str) if batch_str else 10
+            batch_size = min(max(1, batch_size), 50)
+        except:
+            batch_size = 10
+        
         print(f"\n开始批量抓取 {max_pages} 页...")
-        print("💾 数据将自动保存到数据库")
+        print(f"💾 数据将自动保存到数据库（每 {batch_size} 个 commit 一次）")
         print("-" * 60)
         
         db = SessionLocal()
@@ -336,6 +343,7 @@ def test_batch_scrape():
             "saved": 0,
             "duplicates": 0,
             "failed": 0,
+            "pending_commit": 0,  # 待提交数量
         }
         
         try:
@@ -387,6 +395,13 @@ def test_batch_scrape():
                                     )
                                     db.add(job_obj)
                                     stats["saved"] += 1
+                                    stats["pending_commit"] += 1
+                                    
+                                    # 批量落库：达到 batch_size 就 commit
+                                    if stats["pending_commit"] >= batch_size:
+                                        db.commit()
+                                        print(f"      💾 已落库 {stats['pending_commit']} 个（总计 {stats['saved']}）")
+                                        stats["pending_commit"] = 0
                             else:
                                 stats["failed"] += 1
                             
@@ -396,15 +411,24 @@ def test_batch_scrape():
                             print(f"      ✗ 错误: {e}")
                             stats["failed"] += 1
                     
-                    # 每页提交一次
-                    db.commit()
-                    print(f"  ✅ 第 {page} 页完成: 新增 {stats['saved']} 个")
+                    # 每页结束后，如果还有待提交的数据，也 commit
+                    if stats["pending_commit"] > 0:
+                        db.commit()
+                        print(f"  💾 页结束落库 {stats['pending_commit']} 个")
+                        stats["pending_commit"] = 0
+                    
+                    print(f"  ✅ 第 {page} 页完成: 总新增 {stats['saved']} 个")
                     
                 except Exception as e:
                     print(f"  ❌ 第 {page} 页错误: {e}")
                 
                 # 休息一下
                 await asyncio.sleep(2)
+            
+            # 最后确保所有数据都已提交
+            if stats["pending_commit"] > 0:
+                db.commit()
+                print(f"\n💾 最终落库 {stats['pending_commit']} 个")
             
             print(f"\n{'='*60}")
             print(f"✅ 批量抓取完成！")
@@ -414,6 +438,7 @@ def test_batch_scrape():
             print(f"  - 保存到数据库: {stats['saved']}")
             print(f"  - 跳过重复: {stats['duplicates']}")
             print(f"  - 失败: {stats['failed']}")
+            print(f"  - 批量大小: 每 {batch_size} 个 commit")
             
         finally:
             db.close()

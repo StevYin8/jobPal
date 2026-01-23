@@ -80,7 +80,8 @@ class EleduckPlaywrightScraper(BaseScraper):
                 # 如果系统 Chrome 失败，尝试 Playwright Chromium
                 if not browser_launched:
                     try:
-                        del launch_options["executable_path"]
+                        # 安全删除 executable_path（如果存在）
+                        launch_options.pop("executable_path", None)
                         self.browser = await playwright.chromium.launch(**launch_options)
                         logger.info("Successfully launched Playwright Chromium")
                         browser_launched = True

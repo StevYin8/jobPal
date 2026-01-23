@@ -323,10 +323,95 @@ class JobScrapeScheduler:
         finally:
             db.close()
         
+        # ==================== GuoPin (国聘网) ====================
+        db = SessionLocal()
+        guopin_log = None
+        try:
+            from app.services.scraper.sources.guopin import GuoPinScraper
+            
+            # Create scrape log
+            guopin_log = ScrapeLogService.create_log(db, source="guopin")
+            logger.info(f"Created GuoPin scrape log: id={guopin_log.id}")
+            
+            scraper_guopin = GuoPinScraper(proxy_url=self.proxy_url)
+            
+            logger.info("Running GuoPin scraper (国聘网爬虫)")
+            
+            # 抓取多页
+            all_guopin_jobs = []
+            max_guopin_pages = 5  # 每次最多抓取5页
+            pending_jobs = []  # 待保存的职位列表
+            saved_count = 0
+            batch_size = 10  # 每10个职位落库一次
+            
+            for page_num in range(1, max_guopin_pages + 1):
+                logger.info(f"Fetching GuoPin page {page_num}/{max_guopin_pages}")
+                
+                try:
+                    page_jobs = await scraper_guopin.fetch_job_list(page=page_num)
+                    
+                    if not page_jobs:
+                        logger.info(f"No more jobs on GuoPin page {page_num}, stopping")
+                        break
+                    
+                    all_guopin_jobs.extend(page_jobs)
+                    pending_jobs.extend(page_jobs)
+                    logger.info(f"GuoPin page {page_num}: found {len(page_jobs)} jobs")
+                    
+                    # 每batch_size个职位保存一次
+                    if len(pending_jobs) >= batch_size:
+                        batch_saved = await scraper_guopin.save_jobs_to_db(pending_jobs)
+                        saved_count += batch_saved
+                        logger.info(f"💾 Batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
+                        pending_jobs = []  # 清空待保存列表
+                    
+                except Exception as e:
+                    logger.error(f"Error fetching GuoPin page {page_num}: {e}")
+                    break
+                
+                await asyncio.sleep(2)  # 页面间隔
+            
+            # 保存剩余的 jobs
+            if pending_jobs:
+                batch_saved = await scraper_guopin.save_jobs_to_db(pending_jobs)
+                saved_count += batch_saved
+                logger.info(f"💾 Final batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
+            
+            await scraper_guopin.close()
+            
+            results["guopin"] = {
+                "total_found": len(all_guopin_jobs),
+                "saved": saved_count,
+                "duplicates": len(all_guopin_jobs) - saved_count,
+            }
+            
+            # Update scrape log
+            ScrapeLogService.update_log(
+                db,
+                guopin_log.id,
+                total_found=len(all_guopin_jobs),
+                new_added=saved_count,
+                updated=len(all_guopin_jobs) - saved_count,
+                status="completed"
+            )
+            
+            logger.info(f"GuoPin: Found {len(all_guopin_jobs)} jobs, saved {saved_count} new")
+            
+        except Exception as e:
+            logger.error(f"GuoPin scraper failed: {e}", exc_info=True)
+            results["guopin"] = {"error": str(e), "total_found": 0, "saved": 0}
+            if guopin_log:
+                ScrapeLogService.update_log(
+                    db, guopin_log.id, status="failed", error_message=str(e)
+                )
+        finally:
+            db.close()
+        
         # Log summary
         v2ex_status = results.get("v2ex", {}).get("status", "")
         v2ex_saved = results.get("v2ex", {}).get("saved", 0) if v2ex_status != "disabled" else 0
         eleduck_saved = results.get("eleduck", {}).get("saved", 0)
+        guopin_saved = results.get("guopin", {}).get("saved", 0)
         
         logger.info("=" * 60)
         logger.info("Daily scrape completed!")
@@ -335,7 +420,8 @@ class JobScrapeScheduler:
         else:
             logger.info(f"V2EX: {v2ex_saved} jobs")
         logger.info(f"Eleduck: {eleduck_saved} new jobs")
-        logger.info(f"Total: {eleduck_saved} jobs")
+        logger.info(f"GuoPin: {guopin_saved} new jobs")
+        logger.info(f"Total: {eleduck_saved + guopin_saved} jobs")
         logger.info("=" * 60)
         
         return results
