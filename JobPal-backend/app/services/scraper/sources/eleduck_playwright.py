@@ -32,12 +32,33 @@ class EleduckPlaywrightScraper(BaseScraper):
     # LLM cache to avoid duplicate API calls
     _llm_cache: dict = {}
     
+    # Cookies 文件路径
+    COOKIES_FILE = "eleduck_cookies.json"
+    
     def __init__(self, proxy_url: Optional[str] = None, headless: bool = True):
         super().__init__(proxy_url)
         self.headless = headless
         self.browser = None
         self.context = None
         self._ssh_tunnel = None  # SSH 隧道对象
+    
+    async def _load_cookies(self):
+        """从文件加载 cookies"""
+        import os
+        import json
+        
+        if not os.path.exists(self.COOKIES_FILE):
+            return False
+        
+        try:
+            with open(self.COOKIES_FILE, 'r') as f:
+                cookies = json.load(f)
+            await self.context.add_cookies(cookies)
+            logger.info(f"✅ Cookies loaded from {self.COOKIES_FILE}")
+            return True
+        except Exception as e:
+            logger.warning(f"Failed to load cookies: {e}")
+            return False
     
     async def _init_browser(self):
         """初始化浏览器"""
@@ -101,6 +122,9 @@ class EleduckPlaywrightScraper(BaseScraper):
                     locale='zh-CN',
                 )
                 
+                # 尝试加载 cookies（如果存在）
+                await self._load_cookies()
+                
             except Exception as e:
                 logger.error(f"Failed to initialize browser: {e}")
                 raise
@@ -153,12 +177,19 @@ class EleduckPlaywrightScraper(BaseScraper):
                         )
                         self._ssh_tunnel.start()
                         logger.info(f"SSH tunnel established, local port: {self._ssh_tunnel.local_bind_port}")
+                    except ImportError:
+                        logger.warning("sshtunnel package not installed, falling back to direct connection")
+                        logger.warning("Install with: pip install sshtunnel")
+                        # Fall back to direct connection
+                        pass
                     except Exception as e:
-                        logger.error(f"Failed to create SSH tunnel: {e}")
-                        return None
+                        logger.warning(f"Failed to create SSH tunnel, falling back to direct connection: {e}")
+                        # Fall back to direct connection
+                        pass
                 
-                connect_host = '127.0.0.1'
-                connect_port = self._ssh_tunnel.local_bind_port
+                if self._ssh_tunnel and self._ssh_tunnel.is_active:
+                    connect_host = '127.0.0.1'
+                    connect_port = self._ssh_tunnel.local_bind_port
             
             conn = pymysql.connect(
                 host=connect_host,
@@ -167,9 +198,9 @@ class EleduckPlaywrightScraper(BaseScraper):
                 password=password,
                 database=database,
                 charset='utf8mb4',
-                connect_timeout=10,
-                read_timeout=30,
-                write_timeout=30,
+                connect_timeout=30,  # Increased timeout
+                read_timeout=300,    # 5 minutes for long operations
+                write_timeout=300,   # 5 minutes for long operations
                 autocommit=True
             )
             return conn
@@ -337,14 +368,14 @@ class EleduckPlaywrightScraper(BaseScraper):
             
             try:
                 # 先访问首页建立session（避免403）
-                await page_obj.goto(self.SOURCE_URL, wait_until='domcontentloaded', timeout=30000)
+                await page_obj.goto(self.SOURCE_URL, wait_until='networkidle', timeout=30000)
                 await asyncio.sleep(1)
                 
-                # 再访问招聘页面
-                await page_obj.goto(url, wait_until='domcontentloaded', timeout=30000)
+                # 再访问招聘页面（等待网络空闲，确保 JS 渲染完成）
+                await page_obj.goto(url, wait_until='networkidle', timeout=60000)
                 
-                # 等待内容加载
-                await asyncio.sleep(3)
+                # 额外等待确保内容渲染
+                await asyncio.sleep(2)
                 
                 # 提取所有职位
                 posts = await self._extract_posts(page_obj)
@@ -435,7 +466,15 @@ class EleduckPlaywrightScraper(BaseScraper):
         
         try:
             # 等待职位列表加载
-            await page.wait_for_selector('.post-item', timeout=10000)
+            logger.info("⏳ Waiting for job posts to load...")
+            try:
+                await page.wait_for_selector('.post-item', timeout=60000)
+            except Exception as e:
+                logger.error(f"❌ Failed to load job posts: {e}")
+                logger.error("💡 Cloudflare 验证失败！")
+                logger.error("💡 解决方案：运行 python3 get_cookies_now.py 获取 cookies")
+                logger.error("💡 然后 cookies 会自动加载，headless 模式也能正常工作")
+                raise
             
             # 提取所有职位元素
             post_elements = await page.query_selector_all('.post-item')
@@ -444,14 +483,14 @@ class EleduckPlaywrightScraper(BaseScraper):
             
             for element in post_elements:
                 try:
-                    # 提取标题和链接（从 h2.post-title a 或直接从 a）
-                    link_elem = await element.query_selector('a[href*="/posts/"], a[href*="/tposts/"]')
+                    # 提取标题和链接（从 h2.post-title a）
+                    title_elem = await element.query_selector('.post-title a')
                     
-                    if not link_elem:
+                    if not title_elem:
                         continue
                     
-                    title = await link_elem.inner_text()
-                    href = await link_elem.get_attribute('href')
+                    title = await title_elem.inner_text()
+                    href = await title_elem.get_attribute('href')
                     
                     if not title or not href:
                         continue

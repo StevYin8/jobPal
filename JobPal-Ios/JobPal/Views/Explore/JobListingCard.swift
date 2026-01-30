@@ -215,6 +215,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     source: "boss",
                     url: "https://example.com",
                     pubDate: Date().addingTimeInterval(-3600 * 24),
+                    createdAt: Date().addingTimeInterval(-3600 * 24),
                     matchScore: 85.0,
                     scoreDetails: nil,
                     cityPriority: 0
@@ -239,6 +240,7 @@ struct JobListingCard_Previews: PreviewProvider {
                     source: "v2ex",
                     url: "https://example.com",
                     pubDate: Date().addingTimeInterval(-3600 * 2),
+                    createdAt: Date().addingTimeInterval(-3600 * 2),
                     matchScore: 65.0,
                     scoreDetails: nil,
                     cityPriority: 1
