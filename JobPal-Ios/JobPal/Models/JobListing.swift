@@ -23,6 +23,7 @@ struct JobListingItem: Identifiable, Codable {
     let source: String
     let url: String
     let pubDate: Date?
+    let createdAt: Date?
     
     // 智能排序相关字段（后端返回）
     let matchScore: Double?           // 匹配分数 (0-100)
@@ -37,6 +38,7 @@ struct JobListingItem: Identifiable, Codable {
         case salaryCurrency = "salary_currency"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
+        case createdAt = "created_at"
         case matchScore = "match_score"
         case scoreDetails = "score_details"
         case cityPriority = "city_priority"
@@ -137,6 +139,8 @@ extension JobListingItem {
     var sourceDisplayName: String {
         switch source.lowercased() {
         case "v2ex": return "V2EX"
+        case "eleduck": return "电鸭"
+        case "guopin": return "国聘"
         case "boss": return "Boss直聘"
         case "lagou": return "拉勾"
         case "zhipin": return "智联"
@@ -150,6 +154,7 @@ extension JobListingItem {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
         case "eleduck": return "D4A84B"  // 电鸭柔和金色（降低饱和度，更高级感）
+        case "guopin": return "D32F2F"  // 国聘红色（央国企主题色）
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"
@@ -158,9 +163,11 @@ extension JobListingItem {
         }
     }
     
-    /// 发布时间格式化
+    /// 发布时间格式化（如果 pubDate 为空则使用 createdAt）
     var formattedPubDate: String {
-        guard let date = pubDate else { return "" }
+        // 优先使用 pubDate，如果为空则使用 createdAt
+        let date = pubDate ?? createdAt
+        guard let date = date else { return "" }
         
         let now = Date()
         let calendar = Calendar.current
@@ -316,6 +323,8 @@ struct JobListingDetail: Identifiable, Codable {
     var sourceDisplayName: String {
         switch source.lowercased() {
         case "v2ex": return "V2EX"
+        case "eleduck": return "电鸭"
+        case "guopin": return "国聘"
         case "boss": return "Boss直聘"
         case "lagou": return "拉勾"
         case "zhipin": return "智联"
@@ -339,9 +348,19 @@ struct JobListingDetail: Identifiable, Codable {
         return source.lowercased() == "v2ex"
     }
     
-    /// 是否有联系方式
+    /// 是否有联系方式（district 为空字符串时不显示地址）
     var hasContactInfo: Bool {
-        return contactEmail != nil || contactPhone != nil || contactWechat != nil || applicationUrl != nil || companyAddress != nil
+        let hasEmail = contactEmail != nil
+        let hasPhone = contactPhone != nil
+        let hasWechat = contactWechat != nil
+        let hasAppUrl = applicationUrl != nil
+        
+        // 只有当 district 不为 nil 且不为空字符串时，才认为有地址信息
+        let hasAddress = companyAddress != nil && 
+                        district != nil && 
+                        !(district?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        
+        return hasEmail || hasPhone || hasWechat || hasAppUrl || hasAddress
     }
 }
 

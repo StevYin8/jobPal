@@ -324,6 +324,11 @@ class JobScrapeScheduler:
             db.close()
         
         # ==================== GuoPin (国聘网) ====================
+        # 使用优化的爬虫逻辑：
+        # - 爬取 50 页
+        # - 连续 5 页没有新数据时自动停止
+        # - 每 10 个职位一批存入数据库
+        # - 使用 SSH 隧道连接数据库
         db = SessionLocal()
         guopin_log = None
         try:
@@ -335,67 +340,132 @@ class JobScrapeScheduler:
             
             scraper_guopin = GuoPinScraper(proxy_url=self.proxy_url)
             
-            logger.info("Running GuoPin scraper (国聘网爬虫)")
+            logger.info("Running GuoPin scraper (国聘网爬虫 - 优化版)")
+            logger.info("  - 最大页数: 50")
+            logger.info("  - 批量大小: 10")
+            logger.info("  - 停止条件: 连续 5 页无新数据")
             
-            # 抓取多页
-            all_guopin_jobs = []
-            max_guopin_pages = 5  # 每次最多抓取5页
-            pending_jobs = []  # 待保存的职位列表
-            saved_count = 0
-            batch_size = 10  # 每10个职位落库一次
+            # 统计信息
+            stats = {
+                "total_found": 0,
+                "already_exists": 0,
+                "to_fetch": 0,
+                "fetched": 0,
+                "saved": 0,
+                "failed": 0,
+                "pages_processed": 0,
+            }
             
-            for page_num in range(1, max_guopin_pages + 1):
-                logger.info(f"Fetching GuoPin page {page_num}/{max_guopin_pages}")
+            max_pages = 50
+            batch_size = 10
+            max_consecutive_empty = 5
+            consecutive_empty_pages = 0
+            
+            for page in range(1, max_pages + 1):
+                logger.info(f"GuoPin page {page}/{max_pages}")
                 
                 try:
-                    page_jobs = await scraper_guopin.fetch_job_list(page=page_num)
+                    # 1. 获取职位列表
+                    jobs = await scraper_guopin.fetch_job_list(page=page, page_size=20)
                     
-                    if not page_jobs:
-                        logger.info(f"No more jobs on GuoPin page {page_num}, stopping")
+                    if not jobs:
+                        logger.info(f"No more jobs on GuoPin page {page}, stopping")
                         break
                     
-                    all_guopin_jobs.extend(page_jobs)
-                    pending_jobs.extend(page_jobs)
-                    logger.info(f"GuoPin page {page_num}: found {len(page_jobs)} jobs")
+                    stats["total_found"] += len(jobs)
+                    stats["pages_processed"] = page
+                    logger.info(f"  Found {len(jobs)} jobs")
                     
-                    # 每batch_size个职位保存一次
-                    if len(pending_jobs) >= batch_size:
-                        batch_saved = await scraper_guopin.save_jobs_to_db(pending_jobs)
-                        saved_count += batch_saved
-                        logger.info(f"💾 Batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
-                        pending_jobs = []  # 清空待保存列表
+                    # 2. 检查数据库，过滤已存在的职位
+                    job_urls = [job.url for job in jobs]
+                    existing_urls = await scraper_guopin.check_existing_jobs(job_urls)
+                    
+                    # 过滤出需要抓取详情的职位
+                    new_jobs = [job for job in jobs if job.url not in existing_urls]
+                    stats["already_exists"] += len(existing_urls)
+                    
+                    logger.info(f"  After filtering: {len(new_jobs)} new jobs")
+                    
+                    if not new_jobs:
+                        consecutive_empty_pages += 1
+                        logger.info(f"  ⚠️  No new jobs (consecutive: {consecutive_empty_pages}/{max_consecutive_empty})")
+                        
+                        if consecutive_empty_pages >= max_consecutive_empty:
+                            logger.info(f"  🛑 Stopping: {max_consecutive_empty} consecutive pages with no new data")
+                            break
+                        
+                        await asyncio.sleep(2)
+                        continue
+                    else:
+                        consecutive_empty_pages = 0  # 重置计数
+                    
+                    # 3. 抓取详情并按批次保存
+                    logger.info(f"  Fetching details...")
+                    
+                    valid_jobs = []  # 当前批次的职位
+                    
+                    for i in range(0, len(new_jobs), batch_size):
+                        batch = new_jobs[i:i + batch_size]
+                        batch_num = i // batch_size + 1
+                        total_batches = (len(new_jobs) + batch_size - 1) // batch_size
+                        
+                        logger.info(f"  Batch {batch_num}/{total_batches}: processing {len(batch)} jobs")
+                        
+                        for j, job in enumerate(batch, 1):
+                            try:
+                                detail = await scraper_guopin.fetch_job_detail(job.url)
+                                
+                                if detail:
+                                    stats["fetched"] += 1
+                                    valid_jobs.append(detail)
+                                else:
+                                    stats["failed"] += 1
+                                
+                                await asyncio.sleep(1)
+                                
+                            except Exception as e:
+                                stats["failed"] += 1
+                                logger.error(f"    Error fetching detail: {e}")
+                        
+                        # 保存当前批次
+                        if valid_jobs:
+                            logger.info(f"  💾 Saving {len(valid_jobs)} jobs to database...")
+                            saved_count = await scraper_guopin.save_jobs_to_db(valid_jobs)
+                            stats["saved"] += saved_count
+                            logger.info(f"  ✅ Saved {saved_count} jobs")
+                            valid_jobs = []  # 清空已保存的
+                    
+                    stats["to_fetch"] += len(new_jobs)
                     
                 except Exception as e:
-                    logger.error(f"Error fetching GuoPin page {page_num}: {e}")
+                    logger.error(f"Error on GuoPin page {page}: {e}")
                     break
                 
-                await asyncio.sleep(2)  # 页面间隔
-            
-            # 保存剩余的 jobs
-            if pending_jobs:
-                batch_saved = await scraper_guopin.save_jobs_to_db(pending_jobs)
-                saved_count += batch_saved
-                logger.info(f"💾 Final batch save: {batch_saved}/{len(pending_jobs)} jobs saved (total: {saved_count})")
+                # 页面间延迟
+                if page < max_pages:
+                    await asyncio.sleep(2)
             
             await scraper_guopin.close()
             
             results["guopin"] = {
-                "total_found": len(all_guopin_jobs),
-                "saved": saved_count,
-                "duplicates": len(all_guopin_jobs) - saved_count,
+                "total_found": stats["total_found"],
+                "saved": stats["saved"],
+                "duplicates": stats["already_exists"],
+                "failed": stats["failed"],
+                "pages_processed": stats["pages_processed"],
             }
             
             # Update scrape log
             ScrapeLogService.update_log(
                 db,
                 guopin_log.id,
-                total_found=len(all_guopin_jobs),
-                new_added=saved_count,
-                updated=len(all_guopin_jobs) - saved_count,
+                total_found=stats["total_found"],
+                new_added=stats["saved"],
+                failed=stats["failed"],
                 status="completed"
             )
             
-            logger.info(f"GuoPin: Found {len(all_guopin_jobs)} jobs, saved {saved_count} new")
+            logger.info(f"GuoPin: Found {stats['total_found']} jobs, saved {stats['saved']} new")
             
         except Exception as e:
             logger.error(f"GuoPin scraper failed: {e}", exc_info=True)

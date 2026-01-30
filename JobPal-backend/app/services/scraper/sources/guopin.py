@@ -235,6 +235,21 @@ class GuoPinScraper(BaseScraper):
                         # 学历/经验
                         education = it.get("education_cn")
                         experience = it.get("experience_cn")
+                        
+                        # 发布时间 - 尝试多个可能的字段
+                        pub_date = None
+                        time_fields = [
+                            'pub_date', 'publish_date', 'published_at', 'created_at',
+                            'update_time', 'updated_at', 'post_time', 'release_time',
+                            'pub_time', 'publish_time', 'refresh_time', 'last_update_time'
+                        ]
+                        for field in time_fields:
+                            if field in it:
+                                time_value = it.get(field)
+                                if time_value:
+                                    pub_date = self._parse_time(str(time_value))
+                                    if pub_date:
+                                        break
 
                         job = JobItem(
                             title=title,
@@ -248,6 +263,7 @@ class GuoPinScraper(BaseScraper):
                             salary_raw=salary_raw,
                             education_required=education,
                             experience_required=experience,
+                            pub_date=pub_date,
                         )
                         jobs.append(job)
 
@@ -558,8 +574,8 @@ class GuoPinScraper(BaseScraper):
             if district_list and isinstance(district_list, list):
                 first_district = district_list[0]
                 if isinstance(first_district, dict):
-                    city = first_district.get("area_cn", "").strip()
-                    address = first_district.get("address", "").strip()
+                    city = first_district.get("area_cn", "").strip() or None
+                    address = first_district.get("address", "").strip() or None
             
             # 薪资
             salary_raw = None
@@ -619,6 +635,30 @@ class GuoPinScraper(BaseScraper):
             if recruitment_type and recruitment_type not in tags:
                 tags.append(recruitment_type)
             
+            # 发布时间 - 尝试多个可能的字段
+            pub_date = None
+            time_fields = [
+                'pub_date', 'publish_date', 'published_at', 'created_at',
+                'update_time', 'updated_at', 'post_time', 'release_time',
+                'pub_time', 'publish_time', 'refresh_time', 'last_update_time',
+                'online_time', 'release_date'
+            ]
+            for field in time_fields:
+                if field in data:
+                    time_value = data.get(field)
+                    if time_value:
+                        pub_date = self._parse_time(str(time_value))
+                        if pub_date:
+                            logger.info(f"找到发布时间字段: {field} = {time_value} -> {pub_date}")
+                            break
+            
+            # 如果没有找到发布时间，记录所有可能的时间字段
+            if not pub_date:
+                logger.warning(f"未找到发布时间，检查所有可能的时间字段:")
+                for key, value in data.items():
+                    if any(t in key.lower() for t in ['time', 'date', 'at', 'refresh', 'update', 'online', 'release']):
+                        logger.warning(f"  {key}: {value}")
+            
             # 打印解析结果用于调试
             logger.info(f"======================================================================")
             logger.info(f"【{title}】")
@@ -642,6 +682,8 @@ class GuoPinScraper(BaseScraper):
             logger.info(f"技能(前10): {skills[:10] if skills else []}")
             logger.info(f"[职位描述]")
             logger.info(f"描述(前200字): {(description[:200] + '...') if description and len(description) > 200 else description}")
+            logger.info(f"[发布时间]")
+            logger.info(f"发布时间: {pub_date}")
             logger.info(f"")
             
             return JobItem(
@@ -663,6 +705,7 @@ class GuoPinScraper(BaseScraper):
                 description=description,
                 company_industry=company_industry,
                 company_size=company_size,
+                pub_date=pub_date,
             )
         except Exception as e:
             logger.error(f"Error parsing GuoPin API data: {e}")
@@ -671,6 +714,12 @@ class GuoPinScraper(BaseScraper):
             return None
 
     def _parse_time(self, time_str: str) -> Optional[datetime]:
+        """
+        解析时间字符串，支持多种格式：
+        - 相对时间：今天、昨天、X天前、X小时前、X分钟前
+        - 绝对时间：2024-01-01、2024/01/01、01-01
+        - 时间戳：毫秒级或秒级
+        """
         if not time_str:
             return None
 
@@ -678,6 +727,17 @@ class GuoPinScraper(BaseScraper):
         now = datetime.now()
 
         try:
+            # 1. 尝试解析时间戳（毫秒或秒）
+            if time_str.isdigit():
+                timestamp = int(time_str)
+                # 毫秒级时间戳（13位）
+                if timestamp > 10000000000:
+                    return datetime.fromtimestamp(timestamp / 1000)
+                # 秒级时间戳（10位）
+                elif timestamp > 1000000000:
+                    return datetime.fromtimestamp(timestamp)
+            
+            # 2. 相对时间
             if "今天" in time_str or "今日" in time_str:
                 return now
             if "昨天" in time_str or "昨日" in time_str:
@@ -695,16 +755,25 @@ class GuoPinScraper(BaseScraper):
             if m:
                 return now - timedelta(minutes=int(m.group(1)))
 
+            # 3. 绝对时间 - YYYY-MM-DD 或 YYYY/MM/DD
             m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", time_str)
             if m:
                 return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
+            # 4. 绝对时间 - MM-DD 或 MM/DD（使用当前年份）
             m = re.search(r"(\d{1,2})[-/](\d{1,2})", time_str)
             if m:
                 return datetime(now.year, int(m.group(1)), int(m.group(2)))
+            
+            # 5. ISO 8601 格式：2024-01-01T12:00:00Z 或 2024-01-01T12:00:00+08:00
+            try:
+                from dateutil import parser
+                return parser.parse(time_str)
+            except:
+                pass
 
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug(f"解析时间失败: {time_str} - {e}")
 
         return None
 
@@ -722,6 +791,8 @@ class GuoPinScraper(BaseScraper):
             from app.config import get_settings
             
             settings = get_settings()
+            logger.debug(f"DB connection settings: use_ssh_tunnel={settings.use_ssh_tunnel}")
+            
             # Parse connection string: mysql+pymysql://user:pass@host:port/database
             url = settings.db_url.replace("mysql+pymysql://", "")
             user_pass, host_db = url.split("@")
@@ -735,17 +806,38 @@ class GuoPinScraper(BaseScraper):
                 host = host_port
                 port = 3306
             
+            logger.debug(f"Parsed DB config: host={host}, port={port}, user={user}, database={database}")
+            
             # 检查是否需要 SSH 隧道
             connect_host = host
             connect_port = port
             
             if settings.use_ssh_tunnel:
                 # 使用 SSH 隧道
-                if self._ssh_tunnel is None or not self._ssh_tunnel.is_active:
+                # 检查隧道是否存在且活跃
+                tunnel_needs_restart = (
+                    self._ssh_tunnel is None or 
+                    not hasattr(self._ssh_tunnel, 'is_active') or 
+                    not self._ssh_tunnel.is_active
+                )
+                
+                logger.debug(f"SSH tunnel status: exists={self._ssh_tunnel is not None}, needs_restart={tunnel_needs_restart}")
+                
+                if tunnel_needs_restart:
+                    # 先关闭旧隧道（如果存在）
+                    if self._ssh_tunnel is not None:
+                        try:
+                            logger.info("Stopping old SSH tunnel...")
+                            self._ssh_tunnel.stop()
+                        except Exception as e:
+                            logger.warning(f"Error stopping old tunnel: {e}")
+                    
                     try:
                         from sshtunnel import SSHTunnelForwarder
                         
                         logger.info(f"Creating SSH tunnel to {settings.ssh_host}:{settings.ssh_port}...")
+                        logger.debug(f"SSH config: user={settings.ssh_user}, key={settings.ssh_pkey}")
+                        
                         self._ssh_tunnel = SSHTunnelForwarder(
                             (settings.ssh_host, settings.ssh_port),
                             ssh_username=settings.ssh_user,
@@ -755,13 +847,17 @@ class GuoPinScraper(BaseScraper):
                             local_bind_address=('127.0.0.1', 0)  # 自动选择可用端口
                         )
                         self._ssh_tunnel.start()
-                        logger.info(f"SSH tunnel established, local port: {self._ssh_tunnel.local_bind_port}")
+                        logger.info(f"✅ SSH tunnel established! Local port: {self._ssh_tunnel.local_bind_port}")
                     except Exception as e:
-                        logger.error(f"Failed to create SSH tunnel: {e}")
+                        logger.error(f"❌ Failed to create SSH tunnel: {e}", exc_info=True)
                         return None
+                else:
+                    logger.debug(f"♻️ Reusing existing SSH tunnel on port {self._ssh_tunnel.local_bind_port}")
                 
                 connect_host = '127.0.0.1'
                 connect_port = self._ssh_tunnel.local_bind_port
+            
+            logger.debug(f"Connecting to MySQL: {connect_host}:{connect_port}")
             
             conn = pymysql.connect(
                 host=connect_host,
@@ -775,9 +871,158 @@ class GuoPinScraper(BaseScraper):
                 write_timeout=30,
                 autocommit=True
             )
+            logger.debug(f"✅ MySQL connection established successfully")
+            
             return conn
         except Exception as e:
-            logger.warning(f"Failed to create direct DB connection: {e}")
+            logger.warning(f"❌ Failed to create direct DB connection: {e}", exc_info=True)
+            return None
+
+    async def check_existing_jobs(self, job_urls: List[str]) -> set:
+        """
+        检查哪些职位URL已经存在于数据库中
+        
+        Args:
+            job_urls: 职位URL列表
+        
+        Returns:
+            已存在的URL集合
+        """
+        if not job_urls:
+            return set()
+        
+        import hashlib
+        
+        # 计算URL的hash值
+        url_hashes = {hashlib.md5(url.encode('utf-8')).hexdigest(): url for url in job_urls}
+        
+        conn = None
+        try:
+            conn = self._get_db_connection()
+            if conn is None:
+                logger.warning("无法连接数据库，跳过重复检查")
+                return set()
+            
+            with conn.cursor() as cursor:
+                # 批量查询已存在的URL hash
+                placeholders = ', '.join(['%s'] * len(url_hashes))
+                query = f"SELECT url_hash FROM jobs WHERE url_hash IN ({placeholders})"
+                cursor.execute(query, tuple(url_hashes.keys()))
+                
+                existing_hashes = {row[0] for row in cursor.fetchall()}
+                existing_urls = {url_hashes[h] for h in existing_hashes if h in url_hashes}
+                
+                logger.info(f"数据库检查: {len(job_urls)} 个职位中有 {len(existing_urls)} 个已存在")
+                return existing_urls
+                
+        except Exception as e:
+            logger.error(f"检查已存在职位失败: {e}")
+            return set()
+        finally:
+            if conn:
+                try:
+                    conn.close()
+                except:
+                    pass
+
+    def _get_db_connection(self):
+        """
+        获取直接的 pymysql 连接（绕过 SQLAlchemy 连接池，避免长时间操作时连接断开）
+        
+        支持 SSH 隧道连接（本地开发时使用）
+        
+        Returns:
+            pymysql connection 或 None
+        """
+        try:
+            import pymysql
+            from app.config import get_settings
+            
+            settings = get_settings()
+            logger.debug(f"DB connection settings: use_ssh_tunnel={settings.use_ssh_tunnel}")
+            
+            # Parse connection string: mysql+pymysql://user:pass@host:port/database
+            url = settings.db_url.replace("mysql+pymysql://", "")
+            user_pass, host_db = url.split("@")
+            user, password = user_pass.split(":", 1)
+            password = password.replace("%40", "@")  # URL-encoded @
+            host_port, database = host_db.split("/", 1)
+            if ":" in host_port:
+                host, port = host_port.split(":")
+                port = int(port)
+            else:
+                host = host_port
+                port = 3306
+            
+            logger.debug(f"Parsed DB config: host={host}, port={port}, user={user}, database={database}")
+            
+            # 检查是否需要 SSH 隧道
+            connect_host = host
+            connect_port = port
+            
+            if settings.use_ssh_tunnel:
+                # 使用 SSH 隧道
+                # 检查隧道是否存在且活跃
+                tunnel_needs_restart = (
+                    self._ssh_tunnel is None or 
+                    not hasattr(self._ssh_tunnel, 'is_active') or 
+                    not self._ssh_tunnel.is_active
+                )
+                
+                logger.debug(f"SSH tunnel status: exists={self._ssh_tunnel is not None}, needs_restart={tunnel_needs_restart}")
+                
+                if tunnel_needs_restart:
+                    # 先关闭旧隧道（如果存在）
+                    if self._ssh_tunnel is not None:
+                        try:
+                            logger.info("Stopping old SSH tunnel...")
+                            self._ssh_tunnel.stop()
+                        except Exception as e:
+                            logger.warning(f"Error stopping old tunnel: {e}")
+                    
+                    try:
+                        from sshtunnel import SSHTunnelForwarder
+                        
+                        logger.info(f"Creating SSH tunnel to {settings.ssh_host}:{settings.ssh_port}...")
+                        logger.debug(f"SSH config: user={settings.ssh_user}, key={settings.ssh_pkey}")
+                        
+                        self._ssh_tunnel = SSHTunnelForwarder(
+                            (settings.ssh_host, settings.ssh_port),
+                            ssh_username=settings.ssh_user,
+                            ssh_pkey=settings.ssh_pkey,
+                            ssh_private_key_password=settings.ssh_passphrase,
+                            remote_bind_address=(host, port),
+                            local_bind_address=('127.0.0.1', 0)  # 自动选择可用端口
+                        )
+                        self._ssh_tunnel.start()
+                        logger.info(f"✅ SSH tunnel established! Local port: {self._ssh_tunnel.local_bind_port}")
+                    except Exception as e:
+                        logger.error(f"❌ Failed to create SSH tunnel: {e}", exc_info=True)
+                        return None
+                else:
+                    logger.debug(f"♻️ Reusing existing SSH tunnel on port {self._ssh_tunnel.local_bind_port}")
+                
+                connect_host = '127.0.0.1'
+                connect_port = self._ssh_tunnel.local_bind_port
+            
+            logger.debug(f"Connecting to MySQL: {connect_host}:{connect_port}")
+            
+            conn = pymysql.connect(
+                host=connect_host,
+                port=connect_port,
+                user=user,
+                password=password,
+                database=database,
+                charset='utf8mb4',
+                connect_timeout=10,
+                read_timeout=30,
+                write_timeout=30,
+                autocommit=True
+            )
+            logger.debug(f"✅ MySQL connection established successfully")
+            return conn
+        except Exception as e:
+            logger.warning(f"❌ Failed to create direct DB connection: {e}", exc_info=True)
             return None
 
     async def save_jobs_to_db(self, jobs: List[JobItem]) -> int:
@@ -805,8 +1050,14 @@ class GuoPinScraper(BaseScraper):
                 try:
                     conn = self._get_db_connection()
                     if conn is None:
-                        logger.warning(f"Failed to get DB connection for job: {job.title[:30]}...")
-                        break
+                        logger.warning(f"Failed to get DB connection for job: {job.title[:30]}... (attempt {attempt + 1}/{max_retries})")
+                        if attempt < max_retries - 1:
+                            # 等待后重试（可能是 SSH 隧道需要重建）
+                            await asyncio.sleep(2)
+                            continue
+                        else:
+                            # 最后一次尝试也失败了，跳过这个 job
+                            break
                     
                     with conn.cursor() as cursor:
                         # 检查是否已存在（通过 url_hash）
@@ -890,7 +1141,260 @@ class GuoPinScraper(BaseScraper):
                 except Exception as e:
                     logger.warning(f"Failed to save job (attempt {attempt + 1}/{max_retries}): {e}")
                     if attempt < max_retries - 1:
-                        await asyncio.sleep(1)  # 重试前等待
+                        await asyncio.sleep(2)  # 重试前等待
+                finally:
+                    if conn:
+                        try:
+                            conn.close()
+                        except:
+                            pass
+        
+        logger.info(f"Saved {saved}/{len(jobs)} jobs to database")
+        return saved
+
+    async def fetch_and_save_jobs_batch(
+        self,
+        keyword: Optional[str] = None,
+        city: Optional[str] = None,
+        max_pages: int = 10,
+        batch_size: int = 20,
+    ) -> Dict[str, int]:
+        """
+        批量抓取并保存职位，优化性能
+        
+        流程:
+        1. 获取职位列表
+        2. 检查数据库，过滤已存在的职位
+        3. 分批抓取详情（每批 batch_size 个）
+        4. 每批抓取完立即保存到数据库
+        
+        Args:
+            keyword: 搜索关键词
+            city: 城市
+            max_pages: 最大页数
+            batch_size: 每批处理的职位数量
+        
+        Returns:
+            统计信息字典
+        """
+        stats = {
+            "total_found": 0,      # 找到的职位总数
+            "already_exists": 0,   # 已存在的职位数
+            "to_fetch": 0,         # 需要抓取详情的职位数
+            "fetched": 0,          # 成功抓取详情的职位数
+            "saved": 0,            # 成功保存的职位数
+            "failed": 0,           # 失败的职位数
+        }
+        
+        logger.info(f"开始批量抓取: keyword={keyword}, city={city}, max_pages={max_pages}, batch_size={batch_size}")
+        
+        try:
+            for page in range(1, max_pages + 1):
+                logger.info(f"\n{'='*60}")
+                logger.info(f"第 {page}/{max_pages} 页")
+                logger.info(f"{'='*60}")
+                
+                # 1. 获取职位列表
+                jobs = await self.fetch_job_list(keyword=keyword, city=city, page=page, page_size=20)
+                
+                if not jobs:
+                    logger.info("没有更多职位，停止抓取")
+                    break
+                
+                stats["total_found"] += len(jobs)
+                logger.info(f"找到 {len(jobs)} 个职位")
+                
+                # 2. 检查数据库，过滤已存在的职位
+                job_urls = [job.url for job in jobs]
+                existing_urls = await self.check_existing_jobs(job_urls)
+                
+                # 过滤出需要抓取详情的职位
+                new_jobs = [job for job in jobs if job.url not in existing_urls]
+                stats["already_exists"] += len(existing_urls)
+                stats["to_fetch"] += len(new_jobs)
+                
+                logger.info(f"过滤后: {len(new_jobs)} 个新职位需要抓取详情")
+                
+                if not new_jobs:
+                    logger.info("本页没有新职位，继续下一页")
+                    await asyncio.sleep(2)
+                    continue
+                
+                # 3. 分批抓取详情并保存
+                for i in range(0, len(new_jobs), batch_size):
+                    batch = new_jobs[i:i + batch_size]
+                    batch_num = i // batch_size + 1
+                    total_batches = (len(new_jobs) + batch_size - 1) // batch_size
+                    
+                    logger.info(f"\n批次 {batch_num}/{total_batches}: 处理 {len(batch)} 个职位")
+                    
+                    # 抓取详情
+                    detailed_jobs = []
+                    for j, job in enumerate(batch, 1):
+                        try:
+                            logger.info(f"  [{j}/{len(batch)}] {job.title[:40]}...")
+                            detail = await self.fetch_job_detail(job.url)
+                            
+                            if detail:
+                                detailed_jobs.append(detail)
+                                stats["fetched"] += 1
+                            else:
+                                stats["failed"] += 1
+                                logger.warning(f"    ✗ 获取详情失败")
+                            
+                            await asyncio.sleep(1)  # 避免请求过快
+                            
+                        except Exception as e:
+                            stats["failed"] += 1
+                            logger.error(f"    ✗ 错误: {e}")
+                    
+                    # 保存到数据库
+                    if detailed_jobs:
+                        logger.info(f"\n  💾 保存 {len(detailed_jobs)} 个职位到数据库...")
+                        saved_count = await self.save_jobs_to_db(detailed_jobs)
+                        stats["saved"] += saved_count
+                        logger.info(f"  ✅ 成功保存 {saved_count} 个职位")
+                
+                # 页面间延迟
+                if page < max_pages:
+                    await asyncio.sleep(2)
+            
+            # 打印最终统计
+            logger.info(f"\n{'='*60}")
+            logger.info(f"批量抓取完成")
+            logger.info(f"{'='*60}")
+            logger.info(f"找到职位: {stats['total_found']}")
+            logger.info(f"已存在: {stats['already_exists']}")
+            logger.info(f"需要抓取: {stats['to_fetch']}")
+            logger.info(f"成功抓取: {stats['fetched']}")
+            logger.info(f"成功保存: {stats['saved']}")
+            logger.info(f"失败: {stats['failed']}")
+            logger.info(f"{'='*60}")
+            
+            return stats
+            
+        except Exception as e:
+            logger.error(f"批量抓取出错: {e}")
+            import traceback
+            traceback.print_exc()
+            return stats
+
+        """
+        保存职位到数据库，使用直接的 pymysql 连接
+        
+        Args:
+            jobs: JobItem 列表
+        
+        Returns:
+            成功保存的数量
+        """
+        import hashlib
+        import json
+        
+        if not jobs:
+            return 0
+        
+        saved = 0
+        max_retries = 3
+        
+        for job in jobs:
+            for attempt in range(max_retries):
+                conn = None
+                try:
+                    conn = self._get_db_connection()
+                    if conn is None:
+                        logger.warning(f"Failed to get DB connection for job: {job.title[:30]}... (attempt {attempt + 1}/{max_retries})")
+                        if attempt < max_retries - 1:
+                            # 等待后重试（可能是 SSH 隧道需要重建）
+                            await asyncio.sleep(2)
+                            continue
+                        else:
+                            # 最后一次尝试也失败了，跳过这个 job
+                            break
+                    
+                    with conn.cursor() as cursor:
+                        # 检查是否已存在（通过 url_hash）
+                        url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
+                        cursor.execute(
+                            "SELECT id FROM jobs WHERE url_hash = %s LIMIT 1",
+                            (url_hash,)
+                        )
+                        existing = cursor.fetchone()
+                        
+                        if existing:
+                            logger.debug(f"Job already exists: {job.source_id}")
+                            break  # 已存在，跳过
+                        
+                        # 准备数据
+                        job_data = job.to_dict()
+                        job_data['url_hash'] = url_hash
+                        
+                        # 转换 JSON 字段
+                        if job_data.get('city'):
+                            if isinstance(job_data['city'], str):
+                                job_data['city'] = json.dumps([job_data['city']], ensure_ascii=False)
+                            elif isinstance(job_data['city'], list):
+                                job_data['city'] = json.dumps(job_data['city'], ensure_ascii=False)
+                            else:
+                                job_data['city'] = None
+                        else:
+                            job_data['city'] = None
+                        
+                        if job_data.get('tags'):
+                            job_data['tags'] = json.dumps(job_data['tags'], ensure_ascii=False)
+                        else:
+                            job_data['tags'] = None
+                        
+                        if job_data.get('skills'):
+                            job_data['skills'] = json.dumps(job_data['skills'], ensure_ascii=False)
+                        else:
+                            job_data['skills'] = None
+                        
+                        # 设置默认值
+                        if not job_data.get('job_type'):
+                            job_data['job_type'] = 'full-time'
+                        
+                        job_data['is_remote'] = 1 if job_data.get('is_remote') else 0
+                        
+                        # 构建 INSERT 语句
+                        columns = [
+                            'title', 'company', 'url', 'source', 'url_hash',
+                            'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
+                            'salary_currency', 'description', 'benefits',
+                            'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
+                            'company_size', 'company_industry', 'company_stage',
+                            'experience_required', 'education_required', 'job_type', 'is_remote',
+                            'tags', 'skills', 'source_id',
+                            'publisher_name', 'publisher_title', 'pub_date',
+                            'contact_email', 'contact_phone', 'contact_wechat'
+                        ]
+                        
+                        insert_columns = []
+                        insert_values = []
+                        
+                        for col in columns:
+                            value = job_data.get(col)
+                            if col in ['title', 'company', 'url', 'source', 'url_hash', 'job_type']:
+                                insert_columns.append(col)
+                                insert_values.append(value)
+                            elif value is not None:
+                                insert_columns.append(col)
+                                insert_values.append(value)
+                        
+                        placeholders = ', '.join(['%s'] * len(insert_columns))
+                        column_names = ', '.join(insert_columns)
+                        
+                        insert_sql = f"INSERT INTO jobs ({column_names}) VALUES ({placeholders})"
+                        cursor.execute(insert_sql, tuple(insert_values))
+                        conn.commit()
+                        saved += 1
+                        logger.info(f"Saved job: {job.title[:40]}...")
+                        break  # 成功，跳出重试循环
+                        
+                except Exception as e:
+                    logger.warning(f"Failed to save job (attempt {attempt + 1}/{max_retries}): {e}")
+                    if attempt < max_retries - 1:
+                        await asyncio.sleep(2)  # 重试前等待
                 finally:
                     if conn:
                         try:

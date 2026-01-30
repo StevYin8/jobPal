@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     
     # SSH 隧道配置（本地开发时使用）
     # 设置 use_ssh_tunnel=true 启用 SSH 隧道连接
-    use_ssh_tunnel: bool = False
+    # 如果你的网络可以直接访问 RDS，设置为 false
+    # 如果需要通过跳板机访问 RDS，设置为 true（需要安装 sshtunnel: pip install sshtunnel）
+    use_ssh_tunnel: bool = True  # 默认启用 SSH 隧道（本地开发需要）
     ssh_host: str = "120.55.96.42"
     ssh_port: int = 22
     ssh_user: str = "root"

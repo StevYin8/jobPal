@@ -112,6 +112,7 @@ class JobListItem(BaseModel):
     source: str
     url: str
     pub_date: Optional[datetime] = None
+    created_at: Optional[datetime] = None
     
     # 智能排序相关字段
     match_score: Optional[float] = Field(None, description="匹配分数 (0-100)")

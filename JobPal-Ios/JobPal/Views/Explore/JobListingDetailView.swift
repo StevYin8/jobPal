@@ -101,7 +101,12 @@ struct JobListingDetailView: View {
         } message: {
             Text("upgrade.prompt.message.job".localized)
         }
-        .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
+        .confirmationDialog("选择地图应用", isPresented: $showMapActionSheet, titleVisibility: .visible) {
+            Button("苹果地图") { openAppleMaps() }
+            Button("高德地图") { openAmap() }
+            Button("百度地图") { openBaiduMaps() }
+            Button("取消", role: .cancel) {}
+        }
         .overlay(
             // Toast 提示
             toastOverlay
@@ -487,13 +492,19 @@ struct JobListingDetailView: View {
                     }
                     
                     if let address = job.companyAddress {
-                        if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
-                            Divider().padding(.leading, 16)
+                        // 只有当 district 不为 nil 且不为空字符串时，才显示地址
+                        let hasValidDistrict = job.district != nil && 
+                                             !(job.district?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+                        
+                        if hasValidDistrict {
+                            if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
+                                Divider().padding(.leading, 16)
+                            }
+                            NavigableAddressRow(
+                                address: address,
+                                onNavigate: { showMapActionSheet = true }
+                            )
                         }
-                        NavigableAddressRow(
-                            address: address,
-                            onNavigate: { showMapActionSheet = true }
-                        )
                     }
                     
                     if let appUrl = job.applicationUrl {
@@ -699,16 +710,7 @@ struct JobListingDetailView: View {
         }
     }
     
-    // 地图选择 ActionSheet
-    private var mapActionSheet: ActionSheet {
-        ActionSheet(title: Text("选择地图应用"), buttons: [
-            .default(Text("苹果地图")) { openAppleMaps() },
-            .default(Text("高德地图")) { openAmap() },
-            .default(Text("百度地图")) { openBaiduMaps() },
-            .cancel(Text("取消"))
-        ])
-    }
-    
+
     private func loadJobDetail() async {
         isLoading = true
         errorMessage = nil
@@ -866,6 +868,7 @@ struct JobListingDetailView: View {
         switch source.lowercased() {
         case "v2ex": return "4A90A4"
         case "eleduck": return "D4A84B"  // 电鸭柔和金色
+        case "guopin": return "D32F2F"  // 国聘红色（央国企主题色）
         case "boss": return "00BFA5"
         case "lagou": return "11BE6C"
         case "zhipin": return "2D8CF0"
