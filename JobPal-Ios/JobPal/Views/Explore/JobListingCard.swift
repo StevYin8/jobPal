@@ -9,12 +9,13 @@ import SwiftUI
 
 struct JobListingCard: View {
     let job: JobListingItem
+    var showMatchScore: Bool = false
     let onTap: () -> Void
     
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 12) {
-                // 顶部：职位名称和薪资
+                // 顶部：职位名称和薪资/匹配度
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(job.title)
@@ -30,10 +31,16 @@ struct JobListingCard: View {
                     
                     Spacer()
                     
-                    // 薪资
-                    Text(job.formattedSalary)
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(Color.primaryAccent)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(job.formattedSalary)
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(Color.primaryAccent)
+                        
+                        // 匹配度标签（使用后端返回的分数）
+                        if showMatchScore, let score = job.matchScore, score >= 40 {
+                            matchScoreBadge(level: job.matchLevel)
+                        }
+                    }
                 }
                 
                 // 中间：标签区域
@@ -93,6 +100,30 @@ struct JobListingCard: View {
             .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
         }
         .buttonStyle(PlainButtonStyle())
+    }
+    
+    // MARK: - 匹配度标签
+    private func matchScoreBadge(level: MatchLevel) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: matchScoreIcon(level))
+                .font(.system(size: 9))
+            Text(level.displayName)
+                .font(.system(size: 10, weight: .medium))
+        }
+        .foregroundColor(Color(hex: level.color))
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(Color(hex: level.color).opacity(0.1))
+        .cornerRadius(6)
+    }
+    
+    private func matchScoreIcon(_ level: MatchLevel) -> String {
+        switch level {
+        case .excellent: return "star.fill"
+        case .good: return "hand.thumbsup.fill"
+        case .fair: return "equal.circle.fill"
+        case .low: return "arrow.down.circle.fill"
+        }
     }
 }
 
@@ -180,10 +211,16 @@ struct JobListingCard_Previews: PreviewProvider {
                     salaryCurrency: "CNY",
                     isRemote: false,
                     tags: ["Swift", "SwiftUI", "Objective-C"],
+                    skills: ["Swift", "SwiftUI"],
                     source: "boss",
                     url: "https://example.com",
-                    pubDate: Date().addingTimeInterval(-3600 * 24)
+                    pubDate: Date().addingTimeInterval(-3600 * 24),
+                    createdAt: Date().addingTimeInterval(-3600 * 24),
+                    matchScore: 85.0,
+                    scoreDetails: nil,
+                    cityPriority: 0
                 ),
+                showMatchScore: true,
                 onTap: {}
             )
             
@@ -199,10 +236,16 @@ struct JobListingCard_Previews: PreviewProvider {
                     salaryCurrency: "CNY",
                     isRemote: true,
                     tags: ["React", "Node.js"],
+                    skills: nil,
                     source: "v2ex",
                     url: "https://example.com",
-                    pubDate: Date().addingTimeInterval(-3600 * 2)
+                    pubDate: Date().addingTimeInterval(-3600 * 2),
+                    createdAt: Date().addingTimeInterval(-3600 * 2),
+                    matchScore: 65.0,
+                    scoreDetails: nil,
+                    cityPriority: 1
                 ),
+                showMatchScore: true,
                 onTap: {}
             )
         }

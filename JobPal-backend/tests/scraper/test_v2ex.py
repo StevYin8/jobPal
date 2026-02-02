@@ -10,6 +10,20 @@ import os
 import re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# ⚠️ 重要：在导入任何 app 模块之前，先设置环境变量确保 SSH 隧道配置生效
+# 这必须在任何 get_settings() 调用之前执行
+os.environ.setdefault('USE_SSH_TUNNEL', 'true')
+os.environ.setdefault('SSH_HOST', '120.55.96.42')
+os.environ.setdefault('SSH_PORT', '22')
+os.environ.setdefault('SSH_USER', 'root')
+os.environ.setdefault('SSH_PKEY', '/Users/stev/.ssh/github_actions_deploy')
+os.environ.setdefault('SSH_PASSPHRASE', 'Stev970425@')
+os.environ.setdefault('DB_URL', 'mysql+pymysql://stevyin8:Stev970425%40@rm-bp1dk0emp38whi3z39o.mysql.rds.aliyuncs.com:3306/jobpal-backend')
+
+# 清除配置缓存（如果之前有其他代码加载过）
+from app.config import get_settings
+get_settings.cache_clear()
+
 from datetime import datetime
 
 

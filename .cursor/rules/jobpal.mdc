@@ -1,0 +1,6 @@
+---
+alwaysApply: true
+---
+1、永远用中文回答我
+2、不要写文档
+3、所有的测试写在 /tests 下，所有的爬虫测试写在/tests/scraper 下

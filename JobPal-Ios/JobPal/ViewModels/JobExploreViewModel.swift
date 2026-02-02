@@ -318,16 +318,36 @@ class JobExploreViewModel: ObservableObject {
     }
     
     /// 更新城市提示信息
+    /// 
+    /// 改进逻辑：基于实际职位的 city_priority 判断，而不是后端标志
+    /// 只有当职位列表中真正出现了 city_priority > 1 的职位时，才显示分隔线
     private func updateCityHint() {
-        // 如果目标城市职位较少，且有其他城市职位，显示提示
-        if !hasMoreInCity && otherCityCount > 0 {
-            if let intention = currentIntention, !intention.workCities.isEmpty {
-                let cityNames = intention.workCities.prefix(2).joined(separator: "、")
-                searchHintMessage = "\(cityNames)的相关职位已全部展示，下方为其他城市的推荐"
-                showOtherCityHint = true
-            }
+        guard let intention = currentIntention, !intention.workCities.isEmpty else {
+            showOtherCityHint = false
+            searchHintMessage = nil
+            return
+        }
+        
+        // 检查职位列表中是否有非目标城市的职位 (city_priority > 1)
+        let hasOtherCityJobs = jobs.contains { job in
+            guard let priority = job.cityPriority else { return false }
+            return priority > 1  // 2 = 其他城市
+        }
+        
+        // 同时要确保有目标城市/远程的职位（分隔线才有意义）
+        let hasTargetCityJobs = jobs.contains { job in
+            guard let priority = job.cityPriority else { return true }
+            return priority <= 1  // 0 = 目标城市, 1 = 远程
+        }
+        
+        // 只有同时有目标城市职位和其他城市职位时才显示分隔线
+        if hasTargetCityJobs && hasOtherCityJobs {
+            let cityNames = intention.workCities.prefix(2).joined(separator: "、")
+            searchHintMessage = "\(cityNames)的相关职位已全部展示，下方为其他城市的推荐"
+            showOtherCityHint = true
         } else {
             showOtherCityHint = false
+            searchHintMessage = nil
         }
     }
     

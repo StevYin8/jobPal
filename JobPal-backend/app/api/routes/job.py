@@ -132,6 +132,7 @@ async def list_jobs(
             source=item["source"],
             url=item["url"],
             pub_date=item.get("pub_date"),
+            created_at=item.get("created_at"),
             match_score=item.get("match_score"),
             score_details=item.get("score_details"),
             city_priority=item.get("city_priority"),
