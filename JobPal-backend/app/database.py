@@ -12,15 +12,15 @@ settings = get_settings()
 engine = create_engine(
     settings.db_url,
     pool_pre_ping=True,  # Test connections before using them (critical for RDS)
-    pool_recycle=1800,    # Recycle connections after 30 minutes (shorter for RDS)
-    pool_size=3,          # Smaller pool size for RDS
-    max_overflow=5,       # Reduced overflow connections
-    pool_timeout=60,      # Longer timeout for getting connection from pool
+    pool_recycle=600,     # Recycle connections after 10 minutes (shorter for long-running tasks)
+    pool_size=5,          # Increased pool size for concurrent operations
+    max_overflow=10,      # More overflow connections for scrapers
+    pool_timeout=30,      # Timeout for getting connection from pool
     echo=settings.log_level == "debug",
     connect_args={
-        "connect_timeout": 20,  # Increased connection timeout
-        "read_timeout": 60,     # Increased read timeout for slow queries
-        "write_timeout": 60,     # Increased write timeout
+        "connect_timeout": 30,  # Connection timeout
+        "read_timeout": 300,    # 5 minutes read timeout for long queries
+        "write_timeout": 300,   # 5 minutes write timeout
         "charset": "utf8mb4",   # Use utf8mb4 for full Unicode support
         "autocommit": False,    # Explicit autocommit control
         "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO",
