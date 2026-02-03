@@ -360,7 +360,7 @@ async def stream_with_rate_limit(
             # Track usage from final chunk
             if chunk.get("done"):
                 # 记录 usage（如果有）
-                    if chunk.get("usage"):
+                if chunk.get("usage"):
                     total_input_tokens = chunk["usage"]["input_tokens"]
                     total_output_tokens = chunk["usage"]["output_tokens"]
                     
