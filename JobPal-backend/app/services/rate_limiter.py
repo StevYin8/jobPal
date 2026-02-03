@@ -3,8 +3,7 @@ Rate limiting service for AI usage with cost-based risk control.
 
 风控机制：
 1. 调用次数限制 - 防止高频滥用
-2. Token总量限制 - 防止单次大量消耗
-3. 成本限制（核心）- 防止超额成本，确保不亏损
+2. 成本限制（核心）- 防止超额成本，确保不亏损
 
 两者任一触发即限流，Pro用户也有上限保护
 """
@@ -115,28 +114,7 @@ class RateLimiter:
                 limit=call_limit
             )
         
-        # 不再按 token 做限制，返回即可
         return None
-    
-    def record_usage(
-        self,
-        usage: AIUsageDaily,
-        input_tokens: int,
-        output_tokens: int
-    ) -> None:
-        """
-        Update usage record after successful AI call.
-        
-        Args:
-            usage: AIUsageDaily record to update
-            input_tokens: Number of input tokens used
-            output_tokens: Number of output tokens used
-        """
-        usage.calls_used += 1
-        usage.tokens_input += input_tokens
-        usage.tokens_output += output_tokens
-        usage.updated_at = datetime.utcnow()
-        self.db.commit()
     
     def log_ai_call(
         self,
@@ -197,16 +175,6 @@ class RateLimiter:
                 output_tokens=completion_tokens,
                 cost=cost
             )
-            
-            # Update persona usage if persona is provided
-            if persona_type:
-                self._update_persona_usage(
-                    user_id=user_id,
-                    persona_type=persona_type,
-                    input_tokens=prompt_tokens,
-                    output_tokens=completion_tokens
-                )
-            
             logger.debug(f"AI call logged: user={user_id}, task={task_type}, tokens={prompt_tokens}+{completion_tokens}, cost={cost:.6f}")
         
         return log
@@ -215,22 +183,7 @@ class RateLimiter:
         """Get current year-month string in format 'YYYY-MM'."""
         return date.today().strftime("%Y-%m")
     
-    def get_model_pricing(self, model_code: str) -> Optional[AIModelPricing]:
-        """
-        Get pricing info for a model.
-        
-        Args:
-            model_code: Model code (e.g., 'qwen3-flash')
-        
-        Returns:
-            AIModelPricing record or None
-        """
-        return self.db.query(AIModelPricing).filter(
-            AIModelPricing.model_code == model_code,
-            AIModelPricing.is_active == True
-        ).first()
-    
-    def calculate_cost(self, model_code: str, input_tokens: int, output_tokens: int) -> float:
+    def calculate_cost(
         """
         Calculate cost for an AI call based on config settings.
         
@@ -299,21 +252,9 @@ class RateLimiter:
             usage.updated_at = datetime.utcnow()
         
         self.db.commit()
-        
-        # 记录成本日志
         logger.info(f"User {user_id} monthly usage updated: calls={usage.total_calls}, cost={float(usage.total_cost):.6f}")
     
-    # 已不再按 persona 维度做统计，保留接口占位，避免旧代码引用报错
-    def _update_persona_usage(
-        self,
-        user_id: int,
-        persona_type: str,
-        input_tokens: int,
-        output_tokens: int
-    ) -> None:
-        return None
-    
-    def get_remaining_quota(self, user: User) -> dict:
+    def get_remaining_quota(
         """
         Get remaining quota for user (monthly).
         
