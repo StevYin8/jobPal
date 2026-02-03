@@ -18,6 +18,9 @@ class UsageQuotaResponse(BaseModel):
     calls_limit: int
     tokens_remaining: int
     tokens_limit: int
+    cost_remaining: float  # 剩余成本额度（元）
+    cost_limit: float  # 成本上限（元）
+    cost_used: float  # 已使用成本（元）
     date: str
     is_pro: bool
 
@@ -43,6 +46,9 @@ async def get_usage_quota(
         calls_limit=quota["calls_limit"],
         tokens_remaining=quota["tokens_remaining"],
         tokens_limit=quota["tokens_limit"],
+        cost_remaining=quota.get("cost_remaining", 0.0),
+        cost_limit=quota.get("cost_limit", 0.0),
+        cost_used=quota.get("cost_used", 0.0),
         date=quota["date"],
         is_pro=user.is_pro or False
     )

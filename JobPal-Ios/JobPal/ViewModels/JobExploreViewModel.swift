@@ -46,7 +46,8 @@ class JobExploreViewModel: ObservableObject {
     @Published var searchHintMessage: String?
     
     // 筛选选项
-    @Published var availableCities: [String] = []
+    @Published var hotCities: [String] = []          // 热门城市（默认展示）
+    @Published var availableCities: [String] = []   // 有职位的城市
     @Published var availableSources: [String] = []
     
     // 智能匹配相关
@@ -353,9 +354,13 @@ class JobExploreViewModel: ObservableObject {
     
     private func loadCities() async {
         do {
-            availableCities = try await service.fetchCities()
+            let citiesData = try await service.fetchCities()
+            hotCities = citiesData.hotCities
+            availableCities = citiesData.availableCities
         } catch {
             print("Failed to load cities: \(error)")
+            // 使用默认热门城市
+            hotCities = ["北京", "上海", "广州", "深圳", "杭州", "成都", "武汉", "西安", "南京", "苏州"]
         }
     }
     

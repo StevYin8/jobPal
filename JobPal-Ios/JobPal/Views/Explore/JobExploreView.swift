@@ -21,6 +21,7 @@ struct JobExploreView: View {
     @State private var showingJobDetail = false
     @State private var showingSavedJobs = false
     @State private var showingJobIntentionEdit = false
+    @State private var hasAppeared = false // 标记是否首次出现
     @FocusState private var isSearchFocused: Bool
     
     var body: some View {
@@ -102,6 +103,9 @@ struct JobExploreView: View {
         )
         .refreshOnLanguageChange()
         .onAppear {
+            // 只在首次出现时加载，避免从详情页返回时重新加载导致滚动位置丢失
+            guard !hasAppeared else { return }
+            hasAppeared = true
             Task {
                 await savedJobsService.refresh()
                 if authService.isLoggedIn {
@@ -492,23 +496,6 @@ struct JobExploreView: View {
     private var jobListView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                // 搜索/城市提示信息
-                if let hintMessage = viewModel.searchHintMessage {
-                    HStack(spacing: 8) {
-                        Image(systemName: "info.circle.fill")
-                            .font(.system(size: 14))
-                            .foregroundColor(Color(hex: "FF9500"))
-                        Text(hintMessage)
-                            .font(.system(size: 13))
-                            .foregroundColor(Color.secondaryText)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(Color(hex: "FF9500").opacity(0.1))
-                    .cornerRadius(8)
-                }
-                
                 // 职位列表（后端已排序，直接展示）
                 ForEach(viewModel.jobs) { job in
                     // 检查是否需要显示"其他城市"分隔线
