@@ -29,12 +29,30 @@ class Settings(BaseSettings):
     dashscope_api_key: str = ""
     
     # AI Usage Limits (Free Tier)
+    # 免费用户：每月最多 15 次 AI 调用
     ai_monthly_call_limit_free: int = 15
-    ai_monthly_tokens_limit_free: int = 50000
+    # 目前不再按 token 做限制，保留字段以兼容旧逻辑
+    ai_monthly_tokens_limit_free: int = 0
+    ai_monthly_cost_limit_free: float = 8.0  # 月度成本上限（元），用于风控
+    
+    # AI Usage Limits (Pro Tier)
+    # Pro 用户：高调用上限 + 成本风控
+    ai_monthly_call_limit_pro: int = 3000
+    ai_monthly_cost_limit_pro: float = 15.0
     
     # AI Model
     ai_model_name: str = "deepseek-v3.2"  # 通用模型（聊天、简历优化等）
     ai_jd_parse_model: str = "deepseek-v3.2"  # JD 解析专用模型
+    
+    # AI Model pricing（元 / 百万 token）
+    # 用于根据 token 数计算调用成本
+    ai_model_pricing: dict = {
+        "qwen3-flash": {"input": 0.3, "output": 1.2},
+        "qwen3-plus": {"input": 0.8, "output": 2.0},
+        "qwen3-max": {"input": 8.5, "output": 42.0},
+        "deepseek-v3": {"input": 0.5, "output": 2.0},
+        "deepseek-v3.2": {"input": 0.5, "output": 2.0},
+    }
     
     # Application
     log_level: str = "info"

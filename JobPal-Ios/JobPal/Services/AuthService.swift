@@ -20,6 +20,18 @@ class AuthService: ObservableObject {
     private let emailKey = "auth_email"
     private let appleUserIdKey = "auth_apple_user_id"
     private let isProKey = "auth_is_pro"
+    private let deviceIdKey = "auth_device_id"
+    
+    // MARK: - Device ID (风控用)
+    /// 获取设备ID，如果不存在则生成一个新的并持久化
+    var deviceId: String {
+        if let existingId = UserDefaults.standard.string(forKey: deviceIdKey) {
+            return existingId
+        }
+        let newId = UUID().uuidString
+        UserDefaults.standard.set(newId, forKey: deviceIdKey)
+        return newId
+    }
     
     // MARK: - Published Properties
     @Published var isLoggedIn: Bool {
@@ -158,6 +170,7 @@ class AuthService: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-ID")  // 风控：携带设备指纹
         request.timeoutInterval = 10
         
         let body = ["phone": phone]

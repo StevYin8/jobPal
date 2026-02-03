@@ -322,9 +322,9 @@ async def stream_with_rate_limit(
     rate_limiter = RateLimiter(db)
     model = settings.ai_model_name
     
-    # Check rate limit first (skip for Pro users)
+    # Check rate limit first
     try:
-        usage = rate_limiter.check_limit(user)
+        rate_limiter.check_limit(user)
     except RateLimitExceeded as e:
         yield create_sse_message({
             "error": {
@@ -360,18 +360,11 @@ async def stream_with_rate_limit(
             # Track usage from final chunk
             if chunk.get("done"):
                 # 记录 usage（如果有）
-                if chunk.get("usage"):
+                    if chunk.get("usage"):
                     total_input_tokens = chunk["usage"]["input_tokens"]
                     total_output_tokens = chunk["usage"]["output_tokens"]
                     
-                    # Record usage
-                    rate_limiter.record_usage(
-                        usage=usage,
-                        input_tokens=total_input_tokens,
-                        output_tokens=total_output_tokens
-                    )
-                    
-                    # Log successful call with persona tracking
+                    # Log successful call with persona tracking（内部会更新月度用量和成本）
                     rate_limiter.log_ai_call(
                         user_id=user.id,
                         task_type=f"chat_{request.scene_type}",

@@ -69,6 +69,7 @@ class AIUsageMonthly(Base):
     """
     Monthly AI usage statistics per user.
     Aggregated from daily usage for quick monthly queries.
+    Includes cost tracking for risk control.
     """
     __tablename__ = "ai_usage_monthly"
     
@@ -79,6 +80,7 @@ class AIUsageMonthly(Base):
     total_calls = Column(Integer, nullable=False, default=0)
     tokens_input = Column(Integer, nullable=False, default=0)
     tokens_output = Column(Integer, nullable=False, default=0)
+    total_cost = Column(Numeric(10, 6), nullable=False, default=0)  # 累计成本（元），精确到10^-6
     
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

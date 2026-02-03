@@ -13,6 +13,7 @@ from loguru import logger
 from app.api.dependencies import get_db
 from app.models.user import User
 from app.services.sms_service import SmsService
+from app.services.sms_rate_limiter import sms_rate_limiter
 from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
     VerifySmsCodeRequest, LoginResponse,
@@ -94,23 +95,29 @@ async def send_sms_code(
 ):
     """
     Send SMS verification code to phone number.
-    Rate limited to 1 request per minute per phone.
+    Rate limited by phone, IP, and device_id.
     """
     client_ip = req.client.host if req.client else "unknown"
     user_agent = req.headers.get("user-agent", "unknown")
+    device_id = req.headers.get("x-device-id")  # 设备指纹
     
-    logger.info(f"[SMS] 收到发送验证码请求 | phone={request.phone[:3]}****{request.phone[-4:]} | ip={client_ip} | ua={user_agent[:50]}")
+    logger.info(f"[SMS] 收到发送验证码请求 | phone={request.phone[:3]}****{request.phone[-4:]} | ip={client_ip} | device={device_id[:8] if device_id else 'N/A'}... | ua={user_agent[:50]}")
     
-    sms_service = SmsService(db)
+    # 多维度风控检查
+    is_allowed, reject_reason = sms_rate_limiter.check_rate_limit(
+        phone=request.phone,
+        ip=client_ip,
+        device_id=device_id
+    )
     
-    # Check rate limit
-    can_send, wait_seconds = sms_service.can_send_code(request.phone)
-    if not can_send:
-        logger.warning(f"[SMS] 发送频率限制 | phone={request.phone[:3]}****{request.phone[-4:]} | wait={wait_seconds}s")
+    if not is_allowed:
+        logger.warning(f"[SMS] 风控拦截 | phone={request.phone[:3]}****{request.phone[-4:]} | ip={client_ip} | device={device_id[:8] if device_id else 'N/A'}... | reason={reject_reason}")
         raise HTTPException(
             status_code=429,
-            detail=f"请求过于频繁，请{wait_seconds}秒后再试"
+            detail=reject_reason
         )
+    
+    sms_service = SmsService(db)
     
     # Send code (阿里云API会生成验证码并返回)
     success, message, code = await sms_service.send_code(request.phone, client_ip)
@@ -118,6 +125,13 @@ async def send_sms_code(
     if not success:
         logger.error(f"[SMS] 发送失败 | phone={request.phone[:3]}****{request.phone[-4:]} | error={message}")
         raise HTTPException(status_code=500, detail="发送验证码失败，请稍后重试")
+    
+    # 发送成功后记录
+    sms_rate_limiter.record_send(
+        phone=request.phone,
+        ip=client_ip,
+        device_id=device_id
+    )
     
     logger.info(f"[SMS] 发送成功 | phone={request.phone[:3]}****{request.phone[-4:]} | code={code}")
     

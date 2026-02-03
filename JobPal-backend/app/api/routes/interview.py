@@ -34,12 +34,19 @@ async def parse_interview(
     
     Rate limited: counts against daily AI usage quota.
     """
+    # 免费用户不允许使用面试解析功能
+    if not user.is_pro:
+        return APIResponse.fail(
+            code=ErrorCode.PERMISSION_DENIED,
+            message="仅 Pro 用户可以使用面试解析功能"
+        )
+    
     rate_limiter = RateLimiter(db)
     ai_service = AIService()
     
     # Check rate limit
     try:
-        usage = rate_limiter.check_limit(user)
+        rate_limiter.check_limit(user)
     except RateLimitExceeded as e:
         rate_limiter.log_ai_call(
             user_id=user.id,
@@ -76,14 +83,7 @@ async def parse_interview(
             output_language=request.output_language
         )
         
-        # Record usage
-        rate_limiter.record_usage(
-            usage=usage,
-            input_tokens=token_usage["input_tokens"],
-            output_tokens=token_usage["output_tokens"]
-        )
-        
-        # Log successful call
+        # Log successful call（内部会更新月度用量和成本）
         rate_limiter.log_ai_call(
             user_id=user.id,
             task_type="interview_parse",
