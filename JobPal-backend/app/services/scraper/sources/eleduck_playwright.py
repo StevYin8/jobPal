@@ -3,6 +3,9 @@ Eleduck (电鸭社区) Job Scraper with Playwright - 使用浏览器自动化抓
 
 这个版本使用 Playwright 来处理客户端渲染的内容。
 需要安装: pip install playwright && playwright install chromium
+
+支持 Camoufox 反检测浏览器，用于绕过 Cloudflare Turnstile 验证。
+安装: pip install camoufox[geoip] && python3 -m camoufox fetch
 """
 import re
 import asyncio
@@ -11,11 +14,19 @@ from typing import List, Optional, Dict, Any, Tuple
 from urllib.parse import urljoin
 
 from loguru import logger
-from playwright.async_api import async_playwright, Page
+from playwright.async_api import async_playwright, Page, BrowserContext
 
 from app.services.scraper.base import BaseScraper, JobItem
 from app.services.scraper.factory import register_scraper
 from app.services.prompts import JOB_TITLE_PARSE_PROMPT
+
+# 尝试导入 Camoufox（可选依赖）
+try:
+    from camoufox.async_api import AsyncCamoufox
+    CAMOUFOX_AVAILABLE = True
+except ImportError:
+    CAMOUFOX_AVAILABLE = False
+    AsyncCamoufox = None
 
 
 @register_scraper("eleduck_playwright")
@@ -35,12 +46,50 @@ class EleduckPlaywrightScraper(BaseScraper):
     # Cookies 文件路径
     COOKIES_FILE = "eleduck_cookies.json"
     
-    def __init__(self, proxy_url: Optional[str] = None, headless: bool = True):
+    def __init__(self, proxy_url: Optional[str] = None, headless: bool = True, use_camoufox: bool = True):
+        """
+        初始化电鸭爬虫
+        
+        Args:
+            proxy_url: 代理URL（可选）
+            headless: 是否无头模式
+            use_camoufox: 是否使用 Camoufox 反检测浏览器（默认 True，可以绕过 Cloudflare）
+        """
         super().__init__(proxy_url)
         self.headless = headless
+        self.use_camoufox = use_camoufox and CAMOUFOX_AVAILABLE  # 只有安装了才使用
         self.browser = None
         self.context = None
+        self._camoufox_context = None  # Camoufox 上下文管理器
         self._ssh_tunnel = None  # SSH 隧道对象
+        self._capsolver_enabled = False  # CapSolver 是否启用
+        self._init_capsolver()  # 初始化 CapSolver
+        
+        if self.use_camoufox:
+            logger.info("🦊 Camoufox anti-detect browser enabled")
+        elif use_camoufox and not CAMOUFOX_AVAILABLE:
+            logger.warning("⚠️  Camoufox not installed, falling back to Playwright Chromium")
+            logger.warning("💡 Install with: pip install camoufox[geoip] && python3 -m camoufox fetch")
+    
+    def _init_capsolver(self):
+        """初始化 CapSolver（如果配置了 API Key）"""
+        import os
+        try:
+            api_key = os.getenv("CAPSOLVER_API_KEY")
+            if api_key:
+                try:
+                    import capsolver_python as capsolver
+                except ImportError:
+                    import capsolver
+                capsolver.api_key = api_key
+                self._capsolver_enabled = True
+                logger.info(f"✅ CapSolver enabled with API key: {api_key[:15]}...")
+            else:
+                logger.info("ℹ️  CapSolver not configured (CAPSOLVER_API_KEY not set)")
+        except ImportError:
+            logger.warning("⚠️  capsolver-python not installed, Cloudflare solving disabled")
+        except Exception as e:
+            logger.warning(f"⚠️  Failed to initialize CapSolver: {e}")
     
     async def _load_cookies(self):
         """从文件加载 cookies"""
@@ -60,74 +109,705 @@ class EleduckPlaywrightScraper(BaseScraper):
             logger.warning(f"Failed to load cookies: {e}")
             return False
     
-    async def _init_browser(self):
-        """初始化浏览器"""
-        if self.browser is None:
+    async def _save_cookies(self):
+        """保存 cookies"""
+        import json
+        try:
+            cookies = await self.context.cookies()
+            with open(self.COOKIES_FILE, 'w') as f:
+                json.dump(cookies, f, indent=2)
+            logger.info(f"✅ Saved cookies to {self.COOKIES_FILE}")
+        except Exception as e:
+            logger.error(f"Failed to save cookies: {e}")
+    
+    async def _detect_cloudflare_challenge(self, page: Page) -> bool:
+        """
+        检测是否遇到 Cloudflare 验证
+        
+        增强版：检测多种 Cloudflare 验证形式
+        """
+        try:
+            # 等待页面稳定
+            await asyncio.sleep(1)
+            
+            # 获取页面内容用于检测
+            content = await page.content()
+            title = await page.title()
+            url = page.url
+            
+            # 检测方法 0: 电鸭特有的验证页面 (/verification)
+            if "/verification" in url:
+                logger.info(f"🔍 Eleduck verification page detected: {url}")
+                return True
+            
+            # 检测方法 0.5: 检查是否有 cf-turnstile div（即使 iframe 还没加载）
             try:
-                playwright = await async_playwright().start()
+                turnstile_div = await page.locator('#cf-turnstile').count()
+                if turnstile_div > 0:
+                    logger.info(f"🔍 Cloudflare Turnstile div (#cf-turnstile) detected")
+                    return True
+            except:
+                pass
+            
+            # 检测方法 1: 页面标题
+            if any(keyword in title.lower() for keyword in [
+                "just a moment",
+                "checking your browser",
+                "please wait",
+                "ddos protection",
+                "cloudflare",
+                "验证",
+                "请稍候"
+            ]):
+                logger.info(f"🔍 Cloudflare detected by title: {title}")
+                return True
+            
+            # 检测方法 2: URL 包含 challenges
+            if "challenges.cloudflare.com" in url or "/cdn-cgi/" in url:
+                logger.info(f"🔍 Cloudflare detected by URL: {url}")
+                return True
+            
+            # 检测方法 3: 页面内容包含 Cloudflare 特征（更严格的检测）
+            cloudflare_keywords = [
+                "cf-challenge",
+                "cf_challenge",
+                "cf-browser-verification",
+                "cf-spinner",
+                "checking your browser",
+                "ddos protection by cloudflare",
+                "ray id:",
+                "cloudflare ray id",
+                "cf-wrapper",
+                "cf-error-details"
+            ]
+            
+            content_lower = content.lower()
+            for keyword in cloudflare_keywords:
+                if keyword in content_lower:
+                    logger.info(f"🔍 Cloudflare detected by content keyword: {keyword}")
+                    return True
+            
+            # 检测方法 4: 查找 Cloudflare iframe
+            try:
+                iframe_count = await page.locator('iframe[src*="challenges.cloudflare.com"]').count()
+                if iframe_count > 0:
+                    logger.info(f"🔍 Cloudflare detected by iframe")
+                    return True
+            except:
+                pass
+            
+            # 检测方法 5: 查找 Turnstile widget
+            try:
+                turnstile_count = await page.locator('[name="cf-turnstile-response"]').count()
+                if turnstile_count > 0:
+                    logger.info(f"🔍 Cloudflare Turnstile detected")
+                    return True
+            except:
+                pass
+            
+            # 检测方法 6: 检查是否有验证失败提示
+            try:
+                error_texts = await page.locator('text=/验证组件加载失败|重新验证|刷新页面/i').count()
+                if error_texts > 0:
+                    logger.info(f"🔍 Cloudflare verification error detected")
+                    return True
+            except:
+                pass
+            
+            return False
+            
+        except Exception as e:
+            logger.debug(f"Error detecting Cloudflare: {e}")
+            return False
+    
+    async def _solve_turnstile_verification(self, page: Page, max_wait: int = 60) -> bool:
+        """
+        尝试自动解决 Turnstile 验证（针对电鸭的 /verification 页面）
+        
+        Camoufox + humanize 应该能让 Turnstile 自动通过，
+        但有时需要点击 checkbox。此方法会：
+        1. 等待 Turnstile iframe 加载
+        2. 尝试点击 checkbox（如果存在）
+        3. 等待验证完成并自动跳转
+        
+        Args:
+            page: Playwright page object
+            max_wait: 最大等待秒数
+        
+        Returns:
+            True if verification passed, False otherwise
+        """
+        logger.info(f"🔐 Attempting to solve Turnstile verification (max wait: {max_wait}s)...")
+        
+        start_time = asyncio.get_event_loop().time()
+        
+        while (asyncio.get_event_loop().time() - start_time) < max_wait:
+            try:
+                current_url = page.url
                 
-                launch_options = {
-                    "headless": self.headless,
-                    "args": [
-                        "--disable-blink-features=AutomationControlled",
-                        "--disable-dev-shm-usage",
-                        "--no-sandbox",
-                        "--disable-setuid-sandbox",
-                        "--disable-gpu",
-                    ]
-                }
+                # 检查是否已经离开验证页面
+                if "/verification" not in current_url and "challenge" not in current_url.lower():
+                    logger.info(f"✅ Verification passed! Redirected to: {current_url}")
+                    return True
                 
-                # 优先使用系统 Chrome（更稳定）
-                import os
-                chrome_paths = [
-                    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-                ]
-                
-                browser_launched = False
-                
-                # 尝试系统 Chrome
-                for chrome_path in chrome_paths:
-                    if os.path.exists(chrome_path):
-                        try:
-                            launch_options["executable_path"] = chrome_path
-                            self.browser = await playwright.chromium.launch(**launch_options)
-                            logger.info(f"Successfully launched system Chrome from {chrome_path}")
-                            browser_launched = True
-                            break
-                        except Exception as e:
-                            logger.warning(f"Failed to launch Chrome from {chrome_path}: {e}")
-                
-                # 如果系统 Chrome 失败，尝试 Playwright Chromium
-                if not browser_launched:
-                    try:
-                        # 安全删除 executable_path（如果存在）
-                        launch_options.pop("executable_path", None)
-                        self.browser = await playwright.chromium.launch(**launch_options)
-                        logger.info("Successfully launched Playwright Chromium")
-                        browser_launched = True
-                    except Exception as e:
-                        logger.error(f"Failed to launch Playwright Chromium: {e}")
-                
-                if not browser_launched:
-                    raise Exception(
-                        "Failed to initialize browser. Please try:\n"
-                        "1. Install Google Chrome from https://www.google.com/chrome/\n"
-                        "2. Or run: playwright install chromium --force"
+                # 等待 Turnstile iframe 加载
+                try:
+                    iframe = await page.wait_for_selector(
+                        'iframe[src*="challenges.cloudflare.com"]',
+                        timeout=5000
                     )
+                    
+                    if iframe:
+                        logger.info("🔍 Turnstile iframe found, attempting to interact...")
+                        
+                        # 获取 iframe 的 bounding box
+                        box = await iframe.bounding_box()
+                        if box:
+                            # 计算 checkbox 大致位置（通常在 iframe 左侧中间）
+                            # Turnstile checkbox 大约在 iframe 内 (25, 25) 位置
+                            click_x = box['x'] + 25
+                            click_y = box['y'] + box['height'] / 2
+                            
+                            logger.info(f"🖱️ Clicking Turnstile checkbox at ({click_x}, {click_y})...")
+                            
+                            # 使用 Camoufox 的 humanize 点击
+                            await page.mouse.click(click_x, click_y)
+                            
+                            # 等待一下看是否验证通过
+                            await asyncio.sleep(3)
+                            
+                            # 再次检查 URL
+                            new_url = page.url
+                            if "/verification" not in new_url:
+                                logger.info(f"✅ Turnstile verification passed after click!")
+                                return True
+                            
+                except Exception as e:
+                    logger.debug(f"Waiting for Turnstile iframe: {e}")
                 
-                self.context = await self.browser.new_context(
-                    user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    viewport={"width": 1920, "height": 1080},
-                    locale='zh-CN',
-                )
+                # 等待一下再检查
+                await asyncio.sleep(2)
                 
-                # 尝试加载 cookies（如果存在）
-                await self._load_cookies()
+                elapsed = int(asyncio.get_event_loop().time() - start_time)
+                if elapsed % 10 == 0:  # 每 10 秒打印一次进度
+                    logger.info(f"⏳ Still waiting for Turnstile... ({elapsed}s / {max_wait}s)")
                 
             except Exception as e:
-                logger.error(f"Failed to initialize browser: {e}")
-                raise
+                logger.debug(f"Error in Turnstile solve loop: {e}")
+                await asyncio.sleep(2)
+        
+        logger.warning(f"⚠️ Turnstile verification timed out after {max_wait}s")
+        return False
+    
+    async def _wait_for_sitekey(self, page: Page, max_wait: int = 15) -> Optional[str]:
+        """
+        等待 sitekey 出现（用于动态加载的验证）
+        
+        Turnstile 的 sitekey 通常是通过 JavaScript 动态设置的，
+        需要等待 iframe 完全加载后才能提取。
+        
+        Args:
+            page: Playwright page object
+            max_wait: 最大等待秒数
+        
+        Returns:
+            sitekey 或 None
+        """
+        logger.info(f"⏳ Waiting up to {max_wait}s for sitekey to appear...")
+        
+        for attempt in range(max_wait):
+            try:
+                # 首先检查 iframe 是否存在
+                iframe_count = await page.locator('iframe').count()
+                if attempt == 0 or attempt % 5 == 0:  # 每 5 秒打印一次
+                    logger.info(f"🔍 Attempt {attempt + 1}/{max_wait}: Found {iframe_count} iframes on page")
+                
+                # 方法1: 等待 Turnstile iframe 出现并提取 sitekey
+                try:
+                    # 查找 Turnstile iframe
+                    iframes = await page.query_selector_all('iframe[src*="challenges.cloudflare.com"]')
+                    if iframes:
+                        for iframe in iframes:
+                            src = await iframe.get_attribute('src')
+                            if src and 'sitekey=' in src:
+                                # 从 URL 中提取 sitekey
+                                import urllib.parse
+                                parsed = urllib.parse.urlparse(src)
+                                params = urllib.parse.parse_qs(parsed.query)
+                                if 'sitekey' in params:
+                                    sitekey = params['sitekey'][0]
+                                    if sitekey and (sitekey.startswith('0x') or len(sitekey) > 20):
+                                        logger.info(f"✅ Found sitekey from iframe URL (attempt {attempt + 1}): {sitekey}")
+                                        return sitekey
+                except Exception as e:
+                    logger.debug(f"Error checking iframe: {e}")
+                
+                # 方法2: 从 div 属性提取（如果 sitekey 被设置为属性）
+                try:
+                    turnstile_divs = await page.query_selector_all('[data-sitekey]')
+                    for div in turnstile_divs:
+                        sitekey = await div.get_attribute('data-sitekey')
+                        if sitekey and (sitekey.startswith('0x') or len(sitekey) > 20):
+                            # 过滤掉明显不是 sitekey 的字符串
+                            if not any(exclude in sitekey.lower() for exclude in ['menu', 'uuid', 'button', 'input', 'form']):
+                                logger.info(f"✅ Found sitekey from div attribute (attempt {attempt + 1}): {sitekey}")
+                                return sitekey
+                except Exception as e:
+                    logger.debug(f"Error checking div: {e}")
+                
+                # 方法3: 执行 JavaScript 查找 Turnstile 配置
+                try:
+                    sitekey = await page.evaluate("""
+                        () => {
+                            // 查找所有 iframe
+                            const iframes = document.querySelectorAll('iframe[src*="challenges.cloudflare.com"]');
+                            for (const iframe of iframes) {
+                                const src = iframe.src;
+                                if (src && src.includes('sitekey=')) {
+                                    const match = src.match(/sitekey=([^&]+)/);
+                                    if (match) return match[1];
+                                }
+                            }
+                            
+                            // 查找 data-sitekey 属性
+                            const divs = document.querySelectorAll('[data-sitekey]');
+                            for (const div of divs) {
+                                const key = div.getAttribute('data-sitekey');
+                                if (key && key.length > 20) return key;
+                            }
+                            
+                            // 查找 window.turnstile 配置
+                            if (window.turnstile && window.turnstile._sitekey) {
+                                return window.turnstile._sitekey;
+                            }
+                            
+                            return null;
+                        }
+                    """)
+                    
+                    if sitekey and (sitekey.startswith('0x') or len(sitekey) > 20):
+                        logger.info(f"✅ Found sitekey via JavaScript (attempt {attempt + 1}): {sitekey}")
+                        return sitekey
+                except Exception as e:
+                    logger.debug(f"Error executing JavaScript: {e}")
+                
+                # 等待1秒后重试
+                if attempt < max_wait - 1:
+                    await asyncio.sleep(1)
+                    
+            except Exception as e:
+                logger.debug(f"Error in sitekey search attempt {attempt + 1}: {e}")
+                await asyncio.sleep(1)
+        
+        logger.warning(f"⚠️  No valid Turnstile sitekey found after {max_wait}s")
+        logger.warning(f"⚠️  Turnstile widget may be loading very slowly or using dynamic configuration")
+        
+        # 保存调试信息
+        try:
+            content = await page.content()
+            with open('turnstile_debug.html', 'w', encoding='utf-8') as f:
+                f.write(content)
+            logger.info("💾 Saved page HTML to turnstile_debug.html for debugging")
+            
+            # 保存截图
+            await page.screenshot(path='turnstile_debug.png', full_page=True)
+            logger.info("📸 Saved screenshot to turnstile_debug.png")
+            
+            # 打印所有 iframe 的 src
+            iframes = await page.query_selector_all('iframe')
+            logger.info(f"Found {len(iframes)} iframes on page:")
+            for i, iframe in enumerate(iframes):
+                src = await iframe.get_attribute('src')
+                logger.info(f"  iframe {i+1}: {src[:100] if src else 'no src'}...")
+        except Exception as e:
+            logger.warning(f"Failed to save debug info: {e}")
+        
+        return None
+    
+    async def _solve_cloudflare_with_capsolver(self, page: Page) -> bool:
+        """
+        使用 CapSolver 解决 Cloudflare Turnstile 验证
+        
+        Returns:
+            True if solved successfully, False otherwise
+        """
+        if not self._capsolver_enabled:
+            logger.warning("⚠️  CapSolver not enabled, cannot solve Cloudflare challenge")
+            return False
+        
+        try:
+            try:
+                import capsolver_python as capsolver
+            except ImportError:
+                import capsolver
+            
+            logger.info("🔍 Detected Cloudflare challenge, calling CapSolver...")
+            
+            # 获取当前页面 URL
+            page_url = page.url
+            
+            # 等待页面完全加载（Cloudflare 验证可能动态加载）
+            logger.info("⏳ Waiting for Turnstile widget to fully load...")
+            
+            # 等待 Turnstile iframe 出现（最多等待 30 秒）
+            try:
+                logger.info("⏳ Waiting for Turnstile iframe to appear...")
+                await page.wait_for_selector('iframe[src*="challenges.cloudflare.com"]', timeout=30000)
+                logger.info("✅ Turnstile iframe detected!")
+                # 额外等待 3 秒确保 iframe 完全加载
+                await asyncio.sleep(3)
+            except Exception as e:
+                logger.warning(f"⚠️  Timeout waiting for Turnstile iframe: {e}")
+                logger.info("⏳ Continuing anyway, will try to find sitekey...")
+                await asyncio.sleep(5)
+            
+            # 查找 Turnstile sitekey（带重试，最多等待 15 秒）
+            sitekey = await self._wait_for_sitekey(page, max_wait=15)
+            
+            if not sitekey:
+                # 保存页面 HTML 用于调试
+                try:
+                    content = await page.content()
+                    
+                    # 检查是否是旧版 Cloudflare Challenge
+                    content_lower = content.lower()
+                    if 'cf-challenge' in content_lower or 'jschl-answer' in content_lower:
+                        logger.warning("⚠️  Detected OLD-STYLE Cloudflare challenge (not Turnstile)")
+                        logger.warning("⚠️  CapSolver may not support this type")
+                        with open('cloudflare_challenge_page.html', 'w', encoding='utf-8') as f:
+                            f.write(content)
+                        logger.info("💾 Saved page HTML to cloudflare_challenge_page.html")
+                    else:
+                        with open('cloudflare_page_debug.html', 'w', encoding='utf-8') as f:
+                            f.write(content)
+                        logger.info("💾 Saved page HTML to cloudflare_page_debug.html")
+                    
+                    # 也保存截图
+                    try:
+                        await page.screenshot(path='cloudflare_page_debug.png', full_page=True)
+                        logger.info("📸 Saved screenshot to cloudflare_page_debug.png")
+                    except:
+                        pass
+                        
+                except Exception as e:
+                    logger.warning(f"Failed to save debug files: {e}")
+                
+                logger.error("❌ Could not find Cloudflare Turnstile sitekey")
+                logger.error("💡 Possible reasons:")
+                logger.error("💡   1. Old-style Cloudflare challenge (not Turnstile)")
+                logger.error("💡   2. Challenge loads very slowly")
+                logger.error("💡   3. Different challenge type")
+                logger.error("💡 Fallback solution: Run 'python3 get_cookies_now.py' to manually solve")
+                return False
+            
+            logger.info(f"📝 Found sitekey: {sitekey}")
+            
+            # 调用 CapSolver API（使用 REST API）
+            logger.info("🚀 Calling CapSolver API...")
+            
+            import requests
+            import time
+            
+            # 创建任务
+            create_task_url = "https://api.capsolver.com/createTask"
+            task_data = {
+                "clientKey": capsolver.api_key,
+                "task": {
+                    "type": "AntiTurnstileTaskProxyLess",
+                    "websiteURL": page_url,
+                    "websiteKey": sitekey,
+                }
+            }
+            
+            response = requests.post(create_task_url, json=task_data, timeout=30)
+            response_data = response.json()
+            
+            if response_data.get('errorId', 0) != 0:
+                logger.error(f"❌ CapSolver create task failed: {response_data.get('errorDescription', 'Unknown error')}")
+                return False
+            
+            task_id = response_data.get('taskId')
+            if not task_id:
+                logger.error("❌ CapSolver did not return taskId")
+                return False
+            
+            logger.info(f"📝 Task created: {task_id}")
+            
+            # 轮询获取结果
+            get_result_url = "https://api.capsolver.com/getTaskResult"
+            max_attempts = 60  # 最多等待 2 分钟
+            
+            for attempt in range(max_attempts):
+                time.sleep(2)  # 每 2 秒查询一次
+                
+                result_data = {
+                    "clientKey": capsolver.api_key,
+                    "taskId": task_id
+                }
+                
+                result_response = requests.post(get_result_url, json=result_data, timeout=30)
+                result = result_response.json()
+                
+                status = result.get('status', '')
+                
+                if status == 'ready':
+                    solution = result.get('solution', {})
+                    token = solution.get('token')
+                    
+                    if not token:
+                        logger.error("❌ CapSolver returned ready but no token")
+                        return False
+                    
+                    logger.info(f"✅ Got solution token: {token[:50]}...")
+                    
+                    # 注入 token 到页面
+                    await page.evaluate(f"""
+                        () => {{
+                            const input = document.querySelector('[name="cf-turnstile-response"]');
+                            if (input) {{
+                                input.value = '{token}';
+                            }}
+                            
+                            // 触发表单提交
+                            const form = document.querySelector('form');
+                            if (form) {{
+                                form.submit();
+                            }}
+                        }}
+                    """)
+                    
+                    # 等待页面跳转
+                    await page.wait_for_load_state('networkidle', timeout=30000)
+                    break
+                    
+                elif status == 'failed':
+                    logger.error(f"❌ CapSolver task failed: {result.get('errorDescription', 'Unknown error')}")
+                    return False
+                    
+                elif status == 'processing':
+                    if attempt % 5 == 0:  # 每 10 秒打印一次进度
+                        logger.info(f"⏳ Waiting for CapSolver to solve... ({attempt * 2}s)")
+                else:
+                    logger.debug(f"Status: {status}")
+            
+            if status != 'ready':
+                logger.error("❌ CapSolver timeout waiting for solution")
+                return False
+            
+            # 验证是否成功
+            if not await self._detect_cloudflare_challenge(page):
+                logger.info("✅ Cloudflare challenge solved successfully!")
+                # 保存 cookies 供后续使用
+                await self._save_cookies()
+                return True
+            else:
+                logger.warning("⚠️  Challenge still present after solving")
+                return False
+        
+        except Exception as e:
+            logger.error(f"❌ Error solving Cloudflare challenge: {e}", exc_info=True)
+            return False
+    
+    async def _init_browser(self):
+        """
+        初始化浏览器
+        
+        支持两种模式：
+        1. Camoufox 反检测浏览器（默认，可以绕过 Cloudflare Turnstile）
+        2. Playwright Chromium（备用）
+        """
+        if self.context is not None:
+            return  # 已初始化
+        
+        try:
+            if self.use_camoufox:
+                await self._init_camoufox_browser()
+            else:
+                await self._init_playwright_browser()
+                
+        except Exception as e:
+            logger.error(f"Failed to initialize browser: {e}")
+            raise
+    
+    def _parse_proxy_url(self, proxy_url: str) -> dict:
+        """
+        解析代理 URL 为 Playwright/Camoufox 格式
+        
+        支持格式:
+        - http://host:port
+        - http://username:password@host:port
+        - socks5://host:port
+        - socks5://username:password@host:port
+        
+        Returns:
+            dict: {"server": "...", "username": "...", "password": "..."}
+        """
+        from urllib.parse import urlparse
+        
+        parsed = urlparse(proxy_url)
+        
+        proxy_config = {
+            "server": f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"
+        }
+        
+        if parsed.username:
+            proxy_config["username"] = parsed.username
+        if parsed.password:
+            proxy_config["password"] = parsed.password
+        
+        return proxy_config
+    
+    async def _init_camoufox_browser(self):
+        """
+        使用 Camoufox 反检测浏览器初始化
+        
+        Camoufox 是一个基于 Firefox 的反检测浏览器，专门设计用于绕过反爹虫检测。
+        它将 Playwright 的所有内部 Page Agent 代码沙箱化并隔离，使网站无法通过 JavaScript 检测 Playwright。
+        
+        关键配置：
+        - disable_coop=True: 允许点击跨域 iframe 中的 Turnstile checkbox
+        - humanize=True: 人性化鼠标移动，模拟真实用户
+        - os="macos": 生成 macOS 的指纹信息
+        - proxy: 代理配置（可选，但强烈推荐使用 residential proxy）
+        - geoip=True: 自动根据代理 IP 设置地理位置和时区
+        """
+        logger.info("🦊 Initializing Camoufox anti-detect browser...")
+        
+        try:
+            # 准备启动参数
+            launch_kwargs = {
+                "headless": self.headless,
+                # 关键：允许点击跨域 iframe 中的 Turnstile checkbox
+                "disable_coop": True,
+                # 人性化鼠标移动
+                "humanize": True,
+                # 使用 macOS 指纹（匹配当前系统）
+                "os": "macos",
+                # 设置窗口大小
+                "window": (1920, 1080),
+                # 语言设置
+                "locale": "zh-CN",
+            }
+            
+            # 🌐 配置代理（如果提供）
+            if self.proxy_url:
+                proxy_config = self._parse_proxy_url(self.proxy_url)
+                launch_kwargs["proxy"] = proxy_config
+                # 启用 geoip 自动根据代理 IP 设置地理位置和时区
+                launch_kwargs["geoip"] = True
+                logger.info(f"🌐 Proxy configured: {proxy_config['server']}")
+                logger.info("🌍 GeoIP enabled: will auto-set timezone and location based on proxy IP")
+            
+            # 创建 Camoufox 上下文管理器
+            self._camoufox_context = AsyncCamoufox(**launch_kwargs)
+            
+            # 启动浏览器并获取上下文
+            self.browser = await self._camoufox_context.__aenter__()
+            
+            # Camoufox 返回的 browser 实际上是一个 BrowserContext
+            # 所以直接使用它作为 context
+            self.context = self.browser
+            
+            logger.info("✅ Camoufox browser initialized successfully")
+            logger.info("🛡️  Anti-detect features: fingerprint spoofing, CDP hiding, human-like behavior")
+            
+            # 尝试加载 cookies（如果存在）
+            await self._load_cookies()
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Camoufox: {e}")
+            logger.info("🔄 Falling back to Playwright Chromium...")
+            self.use_camoufox = False
+            await self._init_playwright_browser()
+    
+    async def _init_playwright_browser(self):
+        """使用 Playwright Chromium 初始化（备用方案）"""
+        logger.info("🌐 Initializing Playwright Chromium browser...")
+        
+        playwright = await async_playwright().start()
+        
+        launch_options = {
+            "headless": self.headless,
+            "args": [
+                "--disable-blink-features=AutomationControlled",
+                "--disable-dev-shm-usage",
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-gpu",
+            ]
+        }
+        
+        # 优先使用系统 Chrome（更稳定）
+        import os
+        chrome_paths = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+        
+        browser_launched = False
+        
+        # 尝试系统 Chrome
+        for chrome_path in chrome_paths:
+            if os.path.exists(chrome_path):
+                try:
+                    launch_options["executable_path"] = chrome_path
+                    self.browser = await playwright.chromium.launch(**launch_options)
+                    logger.info(f"Successfully launched system Chrome from {chrome_path}")
+                    browser_launched = True
+                    break
+                except Exception as e:
+                    logger.warning(f"Failed to launch Chrome from {chrome_path}: {e}")
+        
+        # 如果系统 Chrome 失败，尝试 Playwright Chromium
+        if not browser_launched:
+            try:
+                launch_options.pop("executable_path", None)
+                self.browser = await playwright.chromium.launch(**launch_options)
+                logger.info("Successfully launched Playwright Chromium")
+                browser_launched = True
+            except Exception as e:
+                logger.error(f"Failed to launch Playwright Chromium: {e}")
+        
+        if not browser_launched:
+            raise Exception(
+                "Failed to initialize browser. Please try:\n"
+                "1. Install Google Chrome from https://www.google.com/chrome/\n"
+                "2. Or run: playwright install chromium --force"
+            )
+        
+        self.context = await self.browser.new_context(
+            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            viewport={"width": 1920, "height": 1080},
+            locale='zh-CN',
+        )
+        
+        # 注入反检测脚本（隐藏 Playwright 特征）
+        await self.context.add_init_script("""
+            // 删除 webdriver 标记
+            Object.defineProperty(navigator, 'webdriver', {
+                get: () => undefined
+            });
+            
+            // 伪装 Chrome 插件
+            Object.defineProperty(navigator, 'plugins', {
+                get: () => [1, 2, 3, 4, 5]
+            });
+            
+            // 伪装语言
+            Object.defineProperty(navigator, 'languages', {
+                get: () => ['zh-CN', 'zh', 'en']
+            });
+            
+            // 删除自动化标记
+            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
+            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
+            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
+        """)
+        
+        # 尝试加载 cookies（如果存在）
+        await self._load_cookies()
+        
+        logger.info("✅ Playwright Chromium browser initialized")
     
     def _get_db_connection(self):
         """
@@ -368,14 +1048,129 @@ class EleduckPlaywrightScraper(BaseScraper):
             
             try:
                 # 先访问首页建立session（避免403）
-                await page_obj.goto(self.SOURCE_URL, wait_until='networkidle', timeout=30000)
+                logger.info("📡 Step 1: Visiting homepage...")
+                try:
+                    await page_obj.goto(self.SOURCE_URL, wait_until='domcontentloaded', timeout=15000)
+                except Exception as e:
+                    logger.warning(f"Homepage load timeout: {e}")
+                
                 await asyncio.sleep(1)
                 
-                # 再访问招聘页面（等待网络空闲，确保 JS 渲染完成）
-                await page_obj.goto(url, wait_until='networkidle', timeout=60000)
+                # 访问招聘页面（带重试）
+                max_page_retries = 3
+                page_loaded = False
+                
+                for page_retry in range(max_page_retries):
+                    logger.info(f"📡 Step 2: Visiting jobs page (attempt {page_retry + 1}/{max_page_retries})...")
+                    
+                    try:
+                        await page_obj.goto(url, wait_until='domcontentloaded', timeout=15000)
+                        page_loaded = True
+                        break
+                    except Exception as e:
+                        logger.warning(f"Page load error: {e}")
+                        
+                        # 检查是否是 Cloudflare 验证失败
+                        if page_retry < max_page_retries - 1:
+                            logger.info("🔄 Retrying page load...")
+                            await asyncio.sleep(3)
+                            # 尝试刷新
+                            try:
+                                await page_obj.reload(wait_until='domcontentloaded', timeout=15000)
+                            except:
+                                pass
+                
+                if not page_loaded:
+                    logger.error("❌ Failed to load page after retries")
+                    return []
                 
                 # 额外等待确保内容渲染
-                await asyncio.sleep(2)
+                await asyncio.sleep(3)
+                
+                    # 🔒 检测并解决 Cloudflare 验证（在页面加载后立即检测）
+                retry_count = 0
+                max_cf_retries = 3
+                
+                while retry_count < max_cf_retries:
+                    # 检测 Cloudflare
+                    is_cloudflare = await self._detect_cloudflare_challenge(page_obj)
+                    
+                    if not is_cloudflare:
+                        logger.info("✅ No Cloudflare challenge detected, proceeding...")
+                        break
+                    
+                    logger.warning(f"⚠️  Cloudflare challenge detected (attempt {retry_count + 1}/{max_cf_retries})")
+                    
+                    # 🦊 如果使用 Camoufox，尝试自动解决 Turnstile
+                    if self.use_camoufox:
+                        logger.info("🦊 Camoufox detected, attempting automatic Turnstile solve...")
+                        solved = await self._solve_turnstile_verification(page_obj, max_wait=60)
+                        
+                        if solved:
+                            logger.info("✅ Turnstile verification solved with Camoufox!")
+                            break
+                        else:
+                            logger.warning("⚠️  Camoufox failed to solve Turnstile, trying other methods...")
+                    
+                    # 🚀 尝试使用 CapSolver 自动解决
+                    if self._capsolver_enabled:
+                        logger.info("🔑 CapSolver is enabled, attempting automatic solve...")
+                        solved = await self._solve_cloudflare_with_capsolver(page_obj)
+                        
+                        if solved:
+                            logger.info("✅ CapSolver successfully solved the challenge!")
+                            break
+                        else:
+                            logger.warning("⚠️  CapSolver failed to solve, falling back to manual/wait method")
+                    
+                    # 如果 CapSolver 未启用或失败，尝试等待（非 headless 模式）
+                    if not self.headless and not self.use_camoufox:  # Camoufox 已经尝试过了
+                        # 非 headless 模式：等待用户手动完成验证或自动通过
+                        logger.info("⏳ Non-headless mode: waiting for Cloudflare verification...")
+                        logger.info("💡 Please manually click the verification checkbox if it appears")
+                        logger.info("💡 Or wait for automatic verification (may take 30-60 seconds)")
+                        
+                        # 等待最多 60 秒让 Cloudflare 通过（自动或手动）
+                        max_wait_time = 60
+                        check_interval = 3
+                        
+                        for elapsed in range(0, max_wait_time, check_interval):
+                            await asyncio.sleep(check_interval)
+                            
+                            # 检查是否通过
+                            is_cloudflare = await self._detect_cloudflare_challenge(page_obj)
+                            if not is_cloudflare:
+                                logger.info(f"✅ Cloudflare verification passed! (after {elapsed + check_interval}s)")
+                                break
+                            else:
+                                remaining = max_wait_time - elapsed - check_interval
+                                if remaining > 0 and elapsed % 15 == 0:  # 每 15 秒打印一次
+                                    logger.info(f"⏳ Still waiting... ({remaining}s remaining)")
+                        
+                        if not is_cloudflare:
+                            break
+                    
+                    # Headless 模式或等待超时
+                    retry_count += 1
+                    
+                    if retry_count < max_cf_retries:
+                        logger.info(f"🔄 Retrying ({retry_count}/{max_cf_retries})...")
+                        # 尝试刷新页面
+                        try:
+                            logger.info("🔄 Refreshing page...")
+                            await page_obj.reload(wait_until='domcontentloaded', timeout=15000)
+                            await asyncio.sleep(5)
+                        except Exception as e:
+                            logger.warning(f"Reload failed: {e}")
+                            await asyncio.sleep(5)
+                    else:
+                        logger.error("❌ Cloudflare challenge cannot be bypassed")
+                        logger.error("💡 解决方案：")
+                        if self.headless:
+                            logger.error("💡 1. 使用非 headless 模式: EleduckPlaywrightScraper(headless=False)")
+                            logger.error("💡 2. Cloudflare 会在非 headless 模式下自动通过")
+                        logger.error("💡 3. 或使用 cookies: python3 get_cookies_now.py")
+                        return []
                 
                 # 提取所有职位
                 posts = await self._extract_posts(page_obj)
@@ -1598,10 +2393,29 @@ class EleduckPlaywrightScraper(BaseScraper):
     
     async def close(self):
         """关闭浏览器和 SSH 隧道"""
-        if self.context:
-            await self.context.close()
-        if self.browser:
-            await self.browser.close()
+        # 关闭 Camoufox 上下文（如果使用）
+        if self._camoufox_context is not None:
+            try:
+                await self._camoufox_context.__aexit__(None, None, None)
+                logger.info("🦊 Camoufox browser closed")
+            except Exception as e:
+                logger.warning(f"Error closing Camoufox: {e}")
+            self._camoufox_context = None
+            self.context = None
+            self.browser = None
+        else:
+            # 关闭 Playwright 浏览器
+            if self.context:
+                try:
+                    await self.context.close()
+                except Exception as e:
+                    logger.warning(f"Error closing context: {e}")
+            if self.browser:
+                try:
+                    await self.browser.close()
+                except Exception as e:
+                    logger.warning(f"Error closing browser: {e}")
+        
         # 关闭 SSH 隧道
         if self._ssh_tunnel is not None:
             try:

@@ -8,6 +8,7 @@ Job API routes - endpoints for job listings.
 4. 前端只需展示，无需二次排序
 """
 from typing import Optional, List
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, Body
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -161,9 +162,24 @@ async def get_job_stats(db: Session = Depends(get_db)):
 
 @router.get("/cities")
 async def get_cities(db: Session = Depends(get_db)):
-    """获取所有有职位的城市列表"""
-    cities = JobService.get_unique_cities(db)
-    return {"cities": cities}
+    """
+    获取城市列表
+    
+    返回:
+    - hot_cities: 热门城市列表（默认展示）
+    - available_cities: 数据库中有职位的城市（归一化后）
+    - cities: 兼容旧版本（同 available_cities）
+    """
+    from app.services.job_service import HOT_CITIES
+    
+    # 获取数据库中实际有职位的城市（归一化后）
+    available_cities = JobService.get_unique_cities(db, normalized=True)
+    
+    return {
+        "hot_cities": HOT_CITIES,
+        "available_cities": available_cities,
+        "cities": available_cities,  # 兼容旧版本
+    }
 
 
 @router.get("/sources")
@@ -171,6 +187,60 @@ async def get_sources(db: Session = Depends(get_db)):
     """获取所有数据来源列表"""
     sources = JobService.get_unique_sources(db)
     return {"sources": sources}
+
+
+@router.get("/city-check/{city}")
+async def check_city_jobs(
+    city: str,
+    days: int = Query(30, description="最近N天"),
+    db: Session = Depends(get_db)
+):
+    """
+    检查指定城市是否有职位
+    
+    返回:
+    - city: 查询的城市
+    - normalized_city: 归一化后的城市名
+    - job_count: 职位数量
+    - has_jobs: 是否有职位
+    - nearby_cities: 附近城市列表（当无职位时提供）
+    - remote_count: 远程职位数量
+    """
+    from app.services.job_service import normalize_city, get_nearby_cities
+    
+    normalized = normalize_city(city)
+    job_count = JobService.get_city_job_count(db, city, days=days)
+    
+    result = {
+        "city": city,
+        "normalized_city": normalized,
+        "job_count": job_count,
+        "has_jobs": job_count > 0,
+    }
+    
+    # 如果没有职位，提供附近城市信息
+    if job_count == 0:
+        nearby = get_nearby_cities(city)
+        nearby_with_counts = []
+        for nc in nearby:
+            nc_count = JobService.get_city_job_count(db, nc, days=days)
+            if nc_count > 0:
+                nearby_with_counts.append({"city": nc, "job_count": nc_count})
+        result["nearby_cities"] = nearby_with_counts
+        
+        # 远程职位数量
+        from sqlalchemy import func
+        from datetime import timedelta
+        from app.models.job import Job
+        cutoff = datetime.utcnow() - timedelta(days=days)
+        remote_count = db.query(func.count(Job.id)).filter(
+            Job.is_active == True,
+            Job.is_remote == True,
+            Job.pub_date >= cutoff
+        ).scalar() or 0
+        result["remote_count"] = remote_count
+    
+    return result
 
 
 @router.get("/scrape-logs", response_model=list[ScrapeLogResponse])

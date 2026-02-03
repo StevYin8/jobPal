@@ -20,6 +20,10 @@ from datetime import datetime
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+# 🔧 加载 .env 文件（必须在最开始）
+from dotenv import load_dotenv
+load_dotenv()
+
 # ⚠️ 重要：在导入任何 app 模块之前，先设置环境变量确保 SSH 隧道配置生效
 # 这必须在任何 get_settings() 调用之前执行
 os.environ.setdefault('USE_SSH_TUNNEL', 'true')
@@ -339,7 +343,7 @@ async def test_eleduck_task():
         logger.info("  - 深度解析: 是")
         logger.info("  - 检查重复: 是")
         
-        scraper = EleduckPlaywrightScraper(headless=True)
+        scraper = EleduckPlaywrightScraper(headless=False, use_camoufox=True)  # 使用 Camoufox 反检测浏览器绕过 Cloudflare
         
         stats = {
             "total_found": 0,

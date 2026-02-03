@@ -40,7 +40,7 @@ async def stream_with_rate_limit(
     
     # Check rate limit first
     try:
-        usage = rate_limiter.check_limit(user)
+        rate_limiter.check_limit(user)
     except RateLimitExceeded as e:
         yield create_sse_message({
             "error": {
@@ -72,14 +72,7 @@ async def stream_with_rate_limit(
                 total_input_tokens = chunk["usage"]["input_tokens"]
                 total_output_tokens = chunk["usage"]["output_tokens"]
                 
-                # Record usage
-                rate_limiter.record_usage(
-                    usage=usage,
-                    input_tokens=total_input_tokens,
-                    output_tokens=total_output_tokens
-                )
-                
-                # Log successful call
+                # Log successful call（内部会更新月度用量和成本）
                 rate_limiter.log_ai_call(
                     user_id=user.id,
                     task_type=task_type,
@@ -119,6 +112,17 @@ async def stream_optimize_resume(
     
     Returns Server-Sent Events (SSE) stream.
     """
+    # 免费用户不允许使用简历优化功能
+    if not user.is_pro:
+        async def error_stream():
+            yield create_sse_message({
+                "error": {
+                    "code": ErrorCode.PERMISSION_DENIED,
+                    "message": "仅 Pro 用户可以使用简历优化功能"
+                }
+            }, "error")
+        return StreamingResponse(error_stream(), media_type="text/event-stream")
+    
     ai_service = AIStreamService()
     
     generator = ai_service.stream_optimize_resume(
@@ -151,6 +155,17 @@ async def stream_match_jd(
     
     Returns Server-Sent Events (SSE) stream.
     """
+    # 免费用户不允许使用 JD 匹配功能
+    if not user.is_pro:
+        async def error_stream():
+            yield create_sse_message({
+                "error": {
+                    "code": ErrorCode.PERMISSION_DENIED,
+                    "message": "仅 Pro 用户可以使用职位匹配功能"
+                }
+            }, "error")
+        return StreamingResponse(error_stream(), media_type="text/event-stream")
+    
     ai_service = AIStreamService()
     
     generator = ai_service.stream_match_jd(
@@ -182,11 +197,22 @@ async def stream_parse_jd(
     
     Returns Server-Sent Events (SSE) stream.
     """
+    # 免费用户不允许使用 JD 解析功能
+    if not user.is_pro:
+        async def error_stream():
+            yield create_sse_message({
+                "error": {
+                    "code": ErrorCode.PERMISSION_DENIED,
+                    "message": "仅 Pro 用户可以使用职位解析功能"
+                }
+            }, "error")
+        return StreamingResponse(error_stream(), media_type="text/event-stream")
+    
     if not request.jd_text:
         async def error_stream():
             yield create_sse_message({
                 "error": {
-                    "code": "INVALID_INPUT",
+                    "code": ErrorCode.INVALID_INPUT,
                     "message": "请提供JD文本"
                 }
             }, "error")
@@ -221,6 +247,17 @@ async def stream_parse_interview(
     
     Returns Server-Sent Events (SSE) stream.
     """
+    # 免费用户不允许使用面试解析功能
+    if not user.is_pro:
+        async def error_stream():
+            yield create_sse_message({
+                "error": {
+                    "code": ErrorCode.PERMISSION_DENIED,
+                    "message": "仅 Pro 用户可以使用面试解析功能"
+                }
+            }, "error")
+        return StreamingResponse(error_stream(), media_type="text/event-stream")
+    
     ai_service = AIStreamService()
     
     generator = ai_service.stream_parse_interview(

@@ -33,6 +33,7 @@ from app.services.job_categories import (
     REMOTE_KEYWORDS,
     CityMatcher
 )
+from app.services.job_service import normalize_city, get_city_variants, get_nearby_cities
 
 
 class JobRankingService:
@@ -652,6 +653,9 @@ class JobRankingService:
         if not job_cities:
             return self.CITY_PRIORITY_SAME_REGION  # 无城市信息
         
+        # 归一化目标城市
+        normalized_targets = [normalize_city(c) for c in target_cities]
+        
         # 检查每个职位城市
         best_priority = 99
         
@@ -661,10 +665,18 @@ class JobRankingService:
                 best_priority = min(best_priority, self.CITY_PRIORITY_REMOTE)
                 continue
             
-            # 检查是否匹配目标城市
-            for target_city in target_cities:
+            # 归一化职位城市
+            normalized_job_city = normalize_city(job_city)
+            
+            # 检查是否匹配目标城市（使用归一化后的城市名比较）
+            for target_city, normalized_target in zip(target_cities, normalized_targets):
+                # 归一化后匹配
+                if normalized_job_city == normalized_target:
+                    return self.CITY_PRIORITY_EXACT
+                
+                # 原始名称包含关系（如 "上海-静安区" 包含 "上海"）
                 if target_city in job_city or job_city in target_city:
-                    return self.CITY_PRIORITY_EXACT  # 最高优先级，直接返回
+                    return self.CITY_PRIORITY_EXACT
                 
                 # 检查是否同一地区（不跨国）
                 if CityMatcher.is_same_region(job_city, target_city):

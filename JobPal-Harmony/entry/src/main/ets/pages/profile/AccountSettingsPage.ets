@@ -48,6 +48,7 @@ struct AccountSettingsPageEntry {
   @State isPhoneAgreementChecked: boolean = false;
   
   private countdownTimer: number = -1;
+  private deviceId: string = '';  // 风控用设备ID
 
   private authPrefs: preferences.Preferences | null = null;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
@@ -82,12 +83,34 @@ struct AccountSettingsPageEntry {
 
   async aboutToAppear(): Promise<void> {
     await this.loadAuthState();
+    await this.loadDeviceId();  // 加载设备ID
     if (this.isLoggedIn) {
       await dataManager.loadUserProfileFromServer(true);
     }
     await this.loadUserData();
     if (!this.isLoggedIn) {
       this.getQuickLoginAnonymousPhone();
+    }
+  }
+
+  // 加载或生成设备ID（风控用）
+  async loadDeviceId(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      const devicePrefs = await preferences.getPreferences(context, 'device_settings');
+      let storedId = await devicePrefs.get('device_id', '') as string;
+      if (!storedId) {
+        // 生成新的设备ID并持久化
+        storedId = util.generateRandomUUID();
+        await devicePrefs.put('device_id', storedId);
+        await devicePrefs.flush();
+        console.info(`[DEVICE_ID] 生成新设备ID: ${storedId.substring(0, 8)}...`);
+      }
+      this.deviceId = storedId;
+    } catch (error) {
+      // 如果加载失败，生成一个临时ID
+      this.deviceId = util.generateRandomUUID();
+      console.error('[DEVICE_ID] 加载失败，使用临时ID:', JSON.stringify(error));
     }
   }
 
@@ -611,6 +634,11 @@ struct AccountSettingsPageEntry {
     this.isLoggingIn = true;
     this.errorMessage = '';
 
+    // 确保 deviceId 已加载
+    if (!this.deviceId) {
+      await this.loadDeviceId();
+    }
+
     try {
       // 先检查手机号是否已注册
       const checkRequest = http.createHttp();
@@ -647,7 +675,10 @@ struct AccountSettingsPageEntry {
         `${this.API_BASE}/auth/send-code`,
         {
           method: http.RequestMethod.POST,
-          header: { 'Content-Type': 'application/json' },
+          header: {
+            'Content-Type': 'application/json',
+            'X-Device-ID': this.deviceId  // 风控：携带设备指纹
+          },
           extraData: JSON.stringify({ phone: this.phoneInput }),
           connectTimeout: 10000,
           readTimeout: 10000

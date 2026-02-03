@@ -17,6 +17,7 @@ class JobListingService: ObservableObject {
     
     // 缓存
     @Published var cities: [String] = []
+    @Published var hotCities: [String] = []
     @Published var sources: [String] = []
     
     private init() {}
@@ -221,7 +222,7 @@ class JobListingService: ObservableObject {
     }
     
     // MARK: - 获取城市列表
-    func fetchCities() async throws -> [String] {
+    func fetchCities() async throws -> CitiesData {
         let url = URL(string: "\(apiBase)/jobs/cities")!
         
         var request = URLRequest(url: url)
@@ -235,17 +236,38 @@ class JobListingService: ObservableObject {
             throw JobListingError.networkError
         }
         
-        struct CitiesResponse: Codable {
-            let cities: [String]
-        }
-        
         let result = try JSONDecoder().decode(CitiesResponse.self, from: data)
         
+        let citiesData = CitiesData(
+            hotCities: result.hotCities ?? [],
+            availableCities: result.availableCities ?? result.cities
+        )
+        
         await MainActor.run {
-            self.cities = result.cities
+            self.cities = citiesData.availableCities
+            self.hotCities = citiesData.hotCities
         }
         
-        return result.cities
+        return citiesData
+    }
+    
+    // MARK: - 检查城市职位
+    func checkCityJobs(city: String, days: Int = 30) async throws -> CityJobsInfo {
+        let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? city
+        let url = URL(string: "\(apiBase)/jobs/city-check/\(encodedCity)?days=\(days)")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse,
+              httpResponse.statusCode == 200 else {
+            throw JobListingError.networkError
+        }
+        
+        return try JSONDecoder().decode(CityJobsInfo.self, from: data)
     }
     
     // MARK: - 获取来源列表
@@ -342,6 +364,55 @@ struct UserIntention {
         (workCities != nil && !workCities!.isEmpty) ||
         (salaryMin != nil && salaryMin! > 0) ||
         (salaryMax != nil && salaryMax! > 0)
+    }
+}
+
+// MARK: - Cities Response
+/// 城市列表 API 响应
+struct CitiesResponse: Codable {
+    let hotCities: [String]?
+    let availableCities: [String]?
+    let cities: [String]
+    
+    enum CodingKeys: String, CodingKey {
+        case hotCities = "hot_cities"
+        case availableCities = "available_cities"
+        case cities
+    }
+}
+
+/// 城市数据
+struct CitiesData {
+    let hotCities: [String]
+    let availableCities: [String]
+}
+
+/// 城市职位检查结果
+struct CityJobsInfo: Codable {
+    let city: String
+    let normalizedCity: String
+    let jobCount: Int
+    let hasJobs: Bool
+    let nearbyCities: [NearbyCityInfo]?
+    let remoteCount: Int?
+    
+    enum CodingKeys: String, CodingKey {
+        case city
+        case normalizedCity = "normalized_city"
+        case jobCount = "job_count"
+        case hasJobs = "has_jobs"
+        case nearbyCities = "nearby_cities"
+        case remoteCount = "remote_count"
+    }
+}
+
+struct NearbyCityInfo: Codable {
+    let city: String
+    let jobCount: Int
+    
+    enum CodingKeys: String, CodingKey {
+        case city
+        case jobCount = "job_count"
     }
 }
 
