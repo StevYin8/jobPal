@@ -39,9 +39,6 @@ struct JobExploreView: View {
                 // 求职意向区域
                 jobIntentionSection
                 
-                // 快捷筛选标签
-                quickFilterTags
-                
                 // 职位列表或状态视图
                 contentView
             }
@@ -332,88 +329,6 @@ struct JobExploreView: View {
         }
     }
     
-    // MARK: - 快捷筛选标签
-    private var quickFilterTags: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if hasActiveFilters {
-                    if let source = viewModel.filter.source {
-                        ActiveFilterTag(title: sourceDisplayName(source), color: Color(hex: "8E44AD")) {
-                            viewModel.setSource(nil)
-                        }
-                    }
-                    if let city = viewModel.filter.city {
-                        ActiveFilterTag(title: city, color: Color(hex: "3498DB")) {
-                            viewModel.setCity(nil)
-                        }
-                    }
-                    if viewModel.filter.salaryMin != nil || viewModel.filter.salaryMax != nil {
-                        ActiveFilterTag(title: salaryRangeText, color: Color(hex: "27AE60")) {
-                            viewModel.filter.salaryMin = nil
-                            viewModel.filter.salaryMax = nil
-                            viewModel.applyFilter()
-                        }
-                    }
-                    if let isRemote = viewModel.filter.isRemote {
-                        ActiveFilterTag(title: isRemote ? "远程办公" : "坐班", color: Color(hex: "E67E22")) {
-                            viewModel.filter.isRemote = nil
-                            viewModel.applyFilter()
-                        }
-                    }
-                    if viewModel.filter.days != 30 {
-                        ActiveFilterTag(title: "最近\(viewModel.filter.days)天", color: Color(hex: "E74C3C")) {
-                            viewModel.filter.days = 30
-                            viewModel.applyFilter()
-                        }
-                    }
-                } else {
-                    QuickFilterTag(title: "explore.filter.remote".localized, icon: "house.fill", isActive: false) {
-                        viewModel.toggleRemote()
-                    }
-                    ForEach(["北京", "上海", "深圳", "杭州", "广州"], id: \.self) { city in
-                        QuickFilterTag(title: city, isActive: false) {
-                            viewModel.setCity(city)
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-        }
-    }
-    
-    private var hasActiveFilters: Bool {
-        viewModel.filter.source != nil ||
-        viewModel.filter.city != nil ||
-        viewModel.filter.salaryMin != nil ||
-        viewModel.filter.salaryMax != nil ||
-        viewModel.filter.isRemote != nil ||
-        viewModel.filter.days != 30
-    }
-    
-    private func sourceDisplayName(_ source: String) -> String {
-        switch source.lowercased() {
-        case "eleduck": return "Eleduck"
-        case "v2ex": return "V2EX"
-        case "boss": return "Boss直聘"
-        case "lagou": return "拉勾"
-        default: return source.capitalized
-        }
-    }
-    
-    private var salaryRangeText: String {
-        let min = viewModel.filter.salaryMin
-        let max = viewModel.filter.salaryMax
-        if let minVal = min, let maxVal = max {
-            return "\(minVal/1000)K-\(maxVal/1000)K"
-        } else if let minVal = min {
-            return "\(minVal/1000)K+"
-        } else if let maxVal = max {
-            return "≤\(maxVal/1000)K"
-        }
-        return "薪资"
-    }
-    
     // MARK: - 内容视图
     @ViewBuilder
     private var contentView: some View {
@@ -570,65 +485,6 @@ struct JobExploreView: View {
                     .frame(height: 1)
             }
             .padding(.vertical, 16)
-        }
-    }
-}
-
-// 注意：JobListingCard 定义在 JobListingCard.swift 中
-
-// MARK: - 快捷筛选标签组件
-struct QuickFilterTag: View {
-    let title: String
-    var icon: String? = nil
-    let isActive: Bool
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                if let icon = icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 12))
-                }
-                Text(title)
-                    .font(.system(size: 13))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(isActive ? Color.primaryAccent : Color.secondaryBackground)
-            .foregroundColor(isActive ? .white : Color.primaryText)
-            .cornerRadius(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(isActive ? Color.clear : Color.divider, lineWidth: 1)
-            )
-        }
-    }
-}
-
-// MARK: - 已选筛选条件标签
-struct ActiveFilterTag: View {
-    let title: String
-    let color: Color
-    let onRemove: () -> Void
-    
-    var body: some View {
-        Button(action: onRemove) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .medium))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(color.opacity(0.15))
-            .foregroundColor(color)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(color.opacity(0.3), lineWidth: 1)
-            )
-            .cornerRadius(14)
         }
     }
 }

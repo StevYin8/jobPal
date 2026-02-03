@@ -40,23 +40,70 @@ class JobRankingService:
     """职位智能排序服务"""
     
     # ============ 权重配置 ============
-    RELEVANCE_WEIGHT = 0.45      # 相关性权重（最重要）
+    # 调整后：提高新鲜度权重，鼓励新职位曝光
+    RELEVANCE_WEIGHT = 0.40      # 相关性权重（最重要）
     MATCH_WEIGHT = 0.25          # 用户画像匹配权重
-    FRESHNESS_WEIGHT = 0.15      # 新鲜度权重
+    FRESHNESS_WEIGHT = 0.20      # 新鲜度权重（提高，鼓励新职位）
     QUALITY_WEIGHT = 0.15        # 职位质量权重
     
     # ============ 城市优先级配置 ============
-    CITY_PRIORITY_EXACT = 0      # 完全匹配目标城市
-    CITY_PRIORITY_REMOTE = 1     # 远程工作
-    CITY_PRIORITY_SAME_REGION = 2  # 同一地区其他城市
+    CITY_PRIORITY_EXACT = 0       # 完全匹配目标城市
+    CITY_PRIORITY_REMOTE = 1      # 远程工作
+    CITY_PRIORITY_NEARBY = 2      # 临近城市（同城市圈）
+    CITY_PRIORITY_SAME_PROVINCE = 3  # 同省份其他城市
+    CITY_PRIORITY_OTHER = 4       # 其他城市
     CITY_PRIORITY_CROSS_REGION = 99  # 跨国（不推荐）
     
-    # 城市惩罚分（非目标城市降权）
+    # 城市惩罚分（动态惩罚，临近城市惩罚更小）
     CITY_PENALTY = {
         0: 0,      # 目标城市不惩罚
         1: 0,      # 远程不惩罚
-        2: 15,     # 其他城市降15分
-        99: 100,   # 跨国直接过滤（或降100分）
+        2: 5,      # 临近城市轻微惩罚（如北京-天津）
+        3: 10,     # 同省份中等惩罚
+        4: 20,     # 其他城市较重惩罚
+        99: 100,   # 跨国直接过滤
+    }
+    
+    # 城市圈定义（临近城市）
+    CITY_CLUSTERS = {
+        # 京津冀
+        "北京": ["天津", "石家庄", "廊坊", "保定"],
+        "天津": ["北京", "廊坊", "石家庄"],
+        # 长三角
+        "上海": ["苏州", "无锡", "嘉兴", "杭州", "南京", "宁波"],
+        "杭州": ["上海", "嘉兴", "宁波", "绍兴", "湖州"],
+        "苏州": ["上海", "无锡", "南京", "嘉兴"],
+        "南京": ["苏州", "无锡", "常州", "镇江"],
+        # 珠三角
+        "深圳": ["广州", "东莞", "惠州", "珠海", "中山"],
+        "广州": ["深圳", "东莞", "佛山", "中山", "珠海"],
+        "东莞": ["深圳", "广州", "惠州"],
+        # 其他城市圈
+        "成都": ["重庆", "绵阳", "德阳", "乐山"],
+        "重庆": ["成都"],
+        "武汉": ["长沙", "南昌"],
+        "西安": ["咸阳"],
+        "长沙": ["武汉", "南昌"],
+    }
+    
+    # 省份归属
+    PROVINCE_CITIES = {
+        "广东": ["广州", "深圳", "东莞", "佛山", "珠海", "中山", "惠州", "汕头", "湛江"],
+        "江苏": ["南京", "苏州", "无锡", "常州", "镇江", "南通", "扬州", "徐州"],
+        "浙江": ["杭州", "宁波", "温州", "绍兴", "嘉兴", "湖州", "台州", "金华"],
+        "山东": ["济南", "青岛", "烟台", "威海", "潍坊", "淄博"],
+        "四川": ["成都", "绵阳", "德阳", "乐山", "宜宾"],
+        "湖北": ["武汉", "宜昌", "襄阳"],
+        "陕西": ["西安", "咸阳", "宝鸡"],
+        "湖南": ["长沙", "株洲", "湘潭"],
+        "河北": ["石家庄", "保定", "廊坊", "唐山", "邯郸"],
+        "河南": ["郑州", "洛阳", "开封"],
+        "福建": ["福州", "厦门", "泉州", "漳州"],
+        "辽宁": ["沈阳", "大连"],
+        "吉林": ["长春"],
+        "黑龙江": ["哈尔滨"],
+        "安徽": ["合肥", "芜湖"],
+        "江西": ["南昌", "九江"],
     }
     
     # ============ 关键词同义词扩展 ============
@@ -195,7 +242,7 @@ class JobRankingService:
         # ===== 阶段2：计算得分 =====
         scored_jobs = []
         for job in recalled_jobs:
-            score, score_details, city_priority = self._calculate_job_score(
+            score, score_details, city_priority, match_reasons = self._calculate_job_score(
                 job=job,
                 search_term=search_term,
                 user_intention=user_intention,
@@ -206,18 +253,21 @@ class JobRankingService:
                 "score": score,
                 "score_details": score_details,
                 "city_priority": city_priority,
+                "match_reasons": match_reasons,
             })
         
         # ===== 阶段3：城市分层排序 =====
         # 先按城市优先级分组，再按分数排序
-        # 优先级: 目标城市 > 远程 > 同地区其他城市
         scored_jobs.sort(key=lambda x: (x["city_priority"], -x["score"]))
         
         # 统计城市分布
         target_city_jobs = [j for j in scored_jobs if j["city_priority"] <= self.CITY_PRIORITY_REMOTE]
-        other_city_jobs = [j for j in scored_jobs if j["city_priority"] == self.CITY_PRIORITY_SAME_REGION]
+        other_city_jobs = [j for j in scored_jobs if j["city_priority"] >= self.CITY_PRIORITY_NEARBY]
         
-        # ===== 阶段4：分页 =====
+        # ===== 阶段4：多样性分页 =====
+        # 确保每页职位的多样性，避免连续出现同一公司/来源
+        scored_jobs = self._apply_diversity(scored_jobs)
+        
         total = len(scored_jobs)
         start = (page - 1) * page_size
         end = start + page_size
@@ -234,6 +284,7 @@ class JobRankingService:
             job_dict["match_score"] = round(item["score"], 1)
             job_dict["score_details"] = item["score_details"]
             job_dict["city_priority"] = item["city_priority"]
+            job_dict["match_reasons"] = item["match_reasons"]
             items.append(job_dict)
         
         logger.info(f"[JobRanking] 返回数量: {len(items)}, 总数: {total}")
@@ -361,21 +412,26 @@ class JobRankingService:
         search_term: str,
         user_intention: Dict,
         target_cities: List[str],
-    ) -> Tuple[float, Dict, int]:
+    ) -> Tuple[float, Dict, int, List[str]]:
         """
         计算职位综合得分
         
         Returns:
-            (最终得分, 得分详情, 城市优先级)
+            (最终得分, 得分详情, 城市优先级, 匹配原因列表)
         """
+        match_reasons = []  # 匹配原因列表
+        
         # 1. 相关性得分
         relevance_score = self._calculate_relevance(job, search_term)
         
-        # 2. 匹配度得分
-        match_score = self._calculate_match(job, user_intention)
+        # 2. 匹配度得分（同时收集匹配原因）
+        match_score, match_reason_details = self._calculate_match_with_reasons(job, user_intention, target_cities)
+        match_reasons.extend(match_reason_details)
         
         # 3. 新鲜度得分
         freshness_score = self._calculate_freshness(job)
+        if freshness_score >= 85:
+            match_reasons.append("最近发布")
         
         # 4. 质量得分
         quality_score = self._calculate_quality(job)
@@ -403,7 +459,134 @@ class JobRankingService:
             "city_penalty": city_penalty,
         }
         
-        return final_score, score_details, city_priority
+        # 限制匹配原因数量（最多3个）
+        match_reasons = match_reasons[:3]
+        
+        return final_score, score_details, city_priority, match_reasons
+    
+    def _calculate_match_with_reasons(
+        self, 
+        job: Job, 
+        user_intention: Dict,
+        target_cities: List[str]
+    ) -> Tuple[float, List[str]]:
+        """
+        计算与用户画像的匹配度，并返回匹配原因
+        
+        Returns:
+            (匹配分数, 匹配原因列表)
+        """
+        if not user_intention:
+            return 50, []
+        
+        score = 0
+        max_score = 0
+        reasons = []
+        
+        # === 薪资匹配（35分）===
+        max_score += 35
+        user_salary_min = user_intention.get("salary_min", 0)
+        user_salary_max = user_intention.get("salary_max", 0)
+        
+        if user_salary_min == 0 and user_salary_max == 0:
+            score += 35  # 用户无期望，满分
+        elif job.salary_min and job.salary_max:
+            overlap_min = max(user_salary_min, job.salary_min)
+            overlap_max = min(user_salary_max, job.salary_max)
+            
+            if overlap_min <= overlap_max:
+                # 有重叠
+                overlap_ratio = (overlap_max - overlap_min) / max(1, user_salary_max - user_salary_min)
+                score += 25 + overlap_ratio * 10
+                if overlap_ratio >= 0.5:
+                    reasons.append("薪资匹配")
+            elif job.salary_min > user_salary_max:
+                # 职位薪资更高（惊喜）
+                score += 30
+                reasons.append("薪资超预期")
+            else:
+                # 职位薪资更低
+                gap_ratio = (user_salary_min - job.salary_max) / max(1, user_salary_min)
+                if gap_ratio <= 0.2:
+                    score += 20
+                elif gap_ratio <= 0.4:
+                    score += 10
+                else:
+                    score += 5
+        else:
+            score += 20  # 面议
+        
+        # === 城市匹配 ===
+        max_score += 25
+        if target_cities:
+            job_cities = job.city or []
+            # 检查城市匹配
+            city_matched = False
+            for job_city in job_cities:
+                normalized_job_city = normalize_city(job_city)
+                for target_city in target_cities:
+                    normalized_target = normalize_city(target_city)
+                    if normalized_job_city == normalized_target or target_city in job_city or job_city in target_city:
+                        city_matched = True
+                        break
+                if city_matched:
+                    break
+            
+            if city_matched:
+                score += 25
+                reasons.append("城市匹配")
+            elif job.is_remote:
+                score += 25
+                reasons.append("远程友好")
+            else:
+                score += 15
+        else:
+            score += 20
+        
+        # === 经验匹配（20分）===
+        max_score += 20
+        user_exp = user_intention.get("experience", "")
+        job_exp = job.experience_required or ""
+        
+        if not user_exp:
+            score += 20
+        elif not job_exp or "不限" in job_exp:
+            score += 18
+            reasons.append("经验不限")
+        else:
+            if user_exp in job_exp or job_exp in user_exp:
+                score += 20
+                reasons.append("经验匹配")
+            else:
+                score += 10
+        
+        # === 工作类型匹配（20分）===
+        max_score += 20
+        user_job_type = user_intention.get("job_type", "full_time")
+        
+        if job.is_remote:
+            if user_job_type in ["freelance", "part_time", "remote"]:
+                score += 20
+            else:
+                score += 15
+        elif job.job_type:
+            if user_job_type.lower() in job.job_type.lower():
+                score += 20
+            else:
+                score += 10
+        else:
+            score += 15
+        
+        # === 技能匹配（额外检查）===
+        user_position = user_intention.get("position", "")
+        if user_position:
+            job_skills = set((s.lower() for s in (job.skills or [])) | (t.lower() for t in (job.tags or [])))
+            position_keywords = self._expand_keywords(user_position)
+            matched_skills = sum(1 for kw in position_keywords if any(kw.lower() in skill for skill in job_skills))
+            if matched_skills >= 2:
+                reasons.append("技能匹配")
+        
+        return (score / max_score) * 100 if max_score > 0 else 50, reasons
     
     def _calculate_relevance(self, job: Job, search_term: str) -> float:
         """
@@ -554,14 +737,22 @@ class JobRankingService:
     
     def _calculate_freshness(self, job: Job) -> float:
         """
-        计算新鲜度得分
+        计算新鲜度得分（指数衰减版本）
         
-        新发布的职位优先
+        使用指数衰减函数，新职位优先，老职位逐渐降权
+        半衰期设为5天，意味着：
+        - 今天: 100分
+        - 5天前: 50分
+        - 10天前: 25分
+        - 15天前: 12.5分
+        - 30天前: ~1.5分
         """
+        import math
+        
         pub_date = job.pub_date or job.created_at
         
         if not pub_date:
-            return 40
+            return 30  # 无日期信息给较低分
         
         # 处理时区问题
         now = datetime.utcnow()
@@ -570,20 +761,18 @@ class JobRankingService:
         
         days_ago = (now - pub_date).days
         
-        if days_ago <= 0:
-            return 100  # 今天
-        elif days_ago == 1:
-            return 95   # 昨天
-        elif days_ago <= 3:
-            return 85   # 2-3天
-        elif days_ago <= 7:
-            return 70   # 一周内
-        elif days_ago <= 14:
-            return 50   # 两周内
-        elif days_ago <= 30:
-            return 30   # 一个月内
-        else:
-            return 10   # 超过一个月
+        if days_ago < 0:
+            days_ago = 0  # 未来日期当作今天
+        
+        # 指数衰减: score = 100 * e^(-days/half_life_days)
+        # half_life_days = 5 意味着5天后分数减半
+        half_life_days = 5
+        decay_rate = math.log(2) / half_life_days  # 约 0.1386
+        
+        score = 100 * math.exp(-decay_rate * days_ago)
+        
+        # 设置最低分，避免老职位分数过低
+        return max(5, score)
     
     def _calculate_quality(self, job: Job) -> float:
         """
@@ -634,16 +823,18 @@ class JobRankingService:
     
     def _calculate_city_priority(self, job: Job, target_cities: List[str]) -> int:
         """
-        计算城市优先级
+        计算城市优先级（动态版本）
         
         Returns:
-            0: 目标城市（优先级最高）
+            0: 目标城市
             1: 远程工作
-            2: 同地区其他城市
-            99: 跨国（不推荐）
+            2: 临近城市（同城市圈）
+            3: 同省份
+            4: 其他城市
+            99: 跨国
         """
         if not target_cities:
-            return 0  # 用户无城市偏好，都算目标城市
+            return 0  # 用户无城市偏好
         
         # 检查远程
         if job.is_remote:
@@ -651,12 +842,11 @@ class JobRankingService:
         
         job_cities = job.city or []
         if not job_cities:
-            return self.CITY_PRIORITY_SAME_REGION  # 无城市信息
+            return self.CITY_PRIORITY_OTHER  # 无城市信息
         
         # 归一化目标城市
         normalized_targets = [normalize_city(c) for c in target_cities]
         
-        # 检查每个职位城市
         best_priority = 99
         
         for job_city in job_cities:
@@ -665,24 +855,121 @@ class JobRankingService:
                 best_priority = min(best_priority, self.CITY_PRIORITY_REMOTE)
                 continue
             
-            # 归一化职位城市
             normalized_job_city = normalize_city(job_city)
             
-            # 检查是否匹配目标城市（使用归一化后的城市名比较）
             for target_city, normalized_target in zip(target_cities, normalized_targets):
-                # 归一化后匹配
+                # 1. 精确匹配目标城市
                 if normalized_job_city == normalized_target:
                     return self.CITY_PRIORITY_EXACT
-                
-                # 原始名称包含关系（如 "上海-静安区" 包含 "上海"）
                 if target_city in job_city or job_city in target_city:
                     return self.CITY_PRIORITY_EXACT
                 
-                # 检查是否同一地区（不跨国）
+                # 2. 检查是否临近城市（同城市圈）
+                if self._is_nearby_city(normalized_job_city, normalized_target):
+                    best_priority = min(best_priority, self.CITY_PRIORITY_NEARBY)
+                    continue
+                
+                # 3. 检查是否同省份
+                if self._is_same_province(normalized_job_city, normalized_target):
+                    best_priority = min(best_priority, self.CITY_PRIORITY_SAME_PROVINCE)
+                    continue
+                
+                # 4. 检查是否同国家（不跨国）
                 if CityMatcher.is_same_region(job_city, target_city):
-                    best_priority = min(best_priority, self.CITY_PRIORITY_SAME_REGION)
+                    best_priority = min(best_priority, self.CITY_PRIORITY_OTHER)
         
         return best_priority
+    
+    def _is_nearby_city(self, city1: str, city2: str) -> bool:
+        """检查两个城市是否临近（同城市圈）"""
+        # 直接查找
+        nearby = self.CITY_CLUSTERS.get(city1, [])
+        if city2 in nearby:
+            return True
+        
+        nearby = self.CITY_CLUSTERS.get(city2, [])
+        if city1 in nearby:
+            return True
+        
+        return False
+    
+    def _is_same_province(self, city1: str, city2: str) -> bool:
+        """检查两个城市是否同省份"""
+        for province, cities in self.PROVINCE_CITIES.items():
+            if city1 in cities and city2 in cities:
+                return True
+        return False
+    
+    def _apply_diversity(self, scored_jobs: List[Dict]) -> List[Dict]:
+        """
+        应用多样性采样，避免连续出现同一公司的职位
+        
+        规则：
+        1. 同一公司的职位不能连续超过2个
+        2. 保持城市优先级分层
+        """
+        if len(scored_jobs) <= 3:
+            return scored_jobs
+        
+        result = []
+        remaining = scored_jobs.copy()
+        
+        # 按城市优先级分组
+        priority_groups = {}
+        for job in remaining:
+            priority = job["city_priority"]
+            if priority not in priority_groups:
+                priority_groups[priority] = []
+            priority_groups[priority].append(job)
+        
+        # 按优先级顺序处理每个分组
+        for priority in sorted(priority_groups.keys()):
+            group = priority_groups[priority]
+            result.extend(self._diversify_group(group))
+        
+        return result
+    
+    def _diversify_group(self, jobs: List[Dict]) -> List[Dict]:
+        """对同一城市优先级组内的职位进行多样性排序，避免同一公司连续出现"""
+        if len(jobs) <= 3:
+            return jobs
+        
+        result = []
+        remaining = jobs.copy()
+        consecutive_company_count = 0
+        last_company = None
+        
+        while remaining:
+            best_idx = 0
+            best_score = -float('inf')
+            
+            for i, job in enumerate(remaining):
+                company = job["job"].company
+                score = job["score"]
+                
+                # 同一公司连续超过2个后惩罚
+                penalty = 0
+                if company == last_company and consecutive_company_count >= 2:
+                    penalty = 30
+                
+                adjusted_score = score - penalty
+                
+                if adjusted_score > best_score:
+                    best_score = adjusted_score
+                    best_idx = i
+            
+            selected = remaining.pop(best_idx)
+            result.append(selected)
+            
+            # 更新连续计数
+            company = selected["job"].company
+            if company == last_company:
+                consecutive_company_count += 1
+            else:
+                consecutive_company_count = 1
+                last_company = company
+        
+        return result
     
     def _expand_keywords(self, keyword: str) -> List[str]:
         """扩展关键词（同义词）"""
