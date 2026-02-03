@@ -80,6 +80,21 @@ class SmsService:
         
         Returns: (success, message, code)
         """
+        # 幂等处理：检查短时间内是否已发送过验证码（防止重复请求）
+        IDEMPOTENT_WINDOW_SECONDS = 5
+        recent_code = self.db.query(SmsCode).filter(
+            SmsCode.phone == phone,
+            SmsCode.used == False,
+            SmsCode.expires_at > datetime.utcnow()
+        ).order_by(SmsCode.created_at.desc()).first()
+        
+        if recent_code:
+            elapsed = (datetime.utcnow() - recent_code.created_at).total_seconds()
+            if elapsed < IDEMPOTENT_WINDOW_SECONDS:
+                # 短时间内已发送，直接返回成功（幂等）
+                logger.info(f"[SMS] 幂等处理，复用已发送的验证码 | phone={phone[:3]}****{phone[-4:]} | elapsed={elapsed:.1f}s")
+                return True, "验证码已发送", recent_code.code
+        
         # 开发模式下模拟发送
         debug_mode = os.environ.get("DEBUG", "false").lower() == "true"
         if debug_mode:

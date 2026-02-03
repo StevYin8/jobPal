@@ -276,6 +276,7 @@ struct PhoneLoginView: View {
     @State private var showAgreementAlert = false
     @State private var showPhoneExistsAlert = false
     @State private var isCodeVerified = false  // 验证码是否已验证通过
+    @State private var isSendingCode = false  // 是否正在发送验证码（防止重复点击）
     
     @State private var countdownTimer: Timer?
     
@@ -819,7 +820,7 @@ struct PhoneLoginView: View {
     }
     
     private func getCodeButtonDisabled() -> Bool {
-        if authService.isLoading {
+        if authService.isLoading || isSendingCode {
             return true
         }
         
@@ -905,7 +906,20 @@ struct PhoneLoginView: View {
     
     // MARK: - Send Verification Code
     private func sendCode() {
+        // 防止重复点击
+        guard !isSendingCode else { return }
+        
         Task {
+            await MainActor.run {
+                isSendingCode = true
+            }
+            
+            defer {
+                Task { @MainActor in
+                    isSendingCode = false
+                }
+            }
+            
             do {
                 // 先检查手机号是否已注册
                 let phoneExists = try await authService.checkPhoneExists(phone: phoneInput)
