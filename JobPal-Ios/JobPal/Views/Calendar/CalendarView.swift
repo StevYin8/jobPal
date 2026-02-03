@@ -27,7 +27,7 @@ struct CalendarView: View {
     
     var body: some View {
         ZStack(alignment: .top) {
-            Color.background.ignoresSafeArea()
+            Color.background.edgesIgnoringSafeArea(.all)
             
             VStack(spacing: 0) {
                 // 顶部导航栏
@@ -70,8 +70,8 @@ struct CalendarView: View {
                     Color.clear.frame(width: 36)
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
+                .padding(.top, 4)
+                .padding(.bottom, 0)
                 
                 // 日历部分
                 VStack(spacing: 0) {
@@ -107,7 +107,8 @@ struct CalendarView: View {
                 .background(Color.secondaryBackground)
                 .cornerRadius(12)
                 .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.top, -150)
+                .padding(.bottom, 0)
                 
                 // 面试列表
                 VStack(alignment: .leading, spacing: 0) {
@@ -115,7 +116,8 @@ struct CalendarView: View {
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(Color.primaryText)
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
+                        .padding(.top, 16)
+                        .padding(.bottom, 12)
                     
                     ScrollView {
                         VStack(spacing: 12) {
@@ -147,7 +149,9 @@ struct CalendarView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .offset(y: -120)
         }
+        .edgesIgnoringSafeArea(.top)
         .overlay(
             Button(action: { showingAddInterviewPicker = true }) {
                 AddButtonView()

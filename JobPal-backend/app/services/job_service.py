@@ -2,14 +2,141 @@
 Job Service - CRUD operations and business logic for job listings.
 """
 import hashlib
+import re
 from datetime import datetime, timedelta
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_, and_
 from loguru import logger
 
 from app.models.job import Job, JobScrapeLog
 from app.schemas.job import JobCreate, JobUpdate, JobSearchParams
+
+
+# ============================================================
+# 城市归一化配置
+# ============================================================
+
+# 热门城市列表（默认展示的城市）
+HOT_CITIES = [
+    "北京", "上海", "广州", "深圳", "杭州",
+    "成都", "武汉", "西安", "南京", "苏州",
+    "天津", "重庆", "长沙", "东莞", "合肥",
+    "青岛", "大连", "厦门", "宁波", "无锡",
+]
+
+# 城市别名映射：别名 -> 标准名
+CITY_ALIASES = {
+    # 英文名
+    "beijing": "北京",
+    "shanghai": "上海",
+    "guangzhou": "广州",
+    "shenzhen": "深圳",
+    "hangzhou": "杭州",
+    "chengdu": "成都",
+    "wuhan": "武汉",
+    "xian": "西安",
+    "xi'an": "西安",
+    "nanjing": "南京",
+    "suzhou": "苏州",
+    "tianjin": "天津",
+    "chongqing": "重庆",
+    "changsha": "长沙",
+    "dongguan": "东莞",
+    "hefei": "合肥",
+    "qingdao": "青岛",
+    "dalian": "大连",
+    "xiamen": "厦门",
+    "ningbo": "宁波",
+    "wuxi": "无锡",
+    # 简写
+    "上海市": "上海",
+    "北京市": "北京",
+    "广州市": "广州",
+    "深圳市": "深圳",
+    "杭州市": "杭州",
+}
+
+# 区域分组（用于推荐附近城市）
+CITY_REGIONS = {
+    "上海": ["苏州", "宁波", "无锡", "南京", "杭州"],
+    "北京": ["天津", "石家庄", "济南", "大连", "青岛"],
+    "广州": ["深圳", "东莞", "佛山", "珠海", "中山"],
+    "深圳": ["广州", "东莞", "惠州", "珠海", "佛山"],
+    "杭州": ["上海", "宁波", "苏州", "南京", "无锡"],
+    "成都": ["重庆", "西安", "绵阳", "乐山", "德阳"],
+    "武汉": ["长沙", "南昌", "合肥", "郑州", "南京"],
+    "西安": ["成都", "重庆", "郑州", "太原", "兰州"],
+    "南京": ["上海", "苏州", "无锡", "杭州", "合肥"],
+    "苏州": ["上海", "无锡", "南京", "杭州", "常州"],
+}
+
+
+def normalize_city(city: str) -> str:
+    """
+    将城市名归一化为标准名称
+    
+    例如:
+    - "Shanghai" -> "上海"
+    - "上海-静安区" -> "上海"
+    - "上海市" -> "上海"
+    """
+    if not city:
+        return city
+    
+    city = city.strip()
+    city_lower = city.lower()
+    
+    # 1. 检查别名映射
+    if city_lower in CITY_ALIASES:
+        return CITY_ALIASES[city_lower]
+    
+    # 2. 检查是否包含区分隔符 ("\u5317\u4eac-\u6d77\u6dc0\u533a", "\u4e0a\u6d77-\u9759\u5b89\u533a")
+    if "-" in city:
+        main_city = city.split("-")[0].strip()
+        # 递归归一化主城市
+        return normalize_city(main_city)
+    
+    # 3. 删除常见后缀 ("\u5e02", "\u533a", "\u53bf")
+    for suffix in ["市", "区", "县"]:
+        if city.endswith(suffix) and len(city) > 2:
+            base = city[:-1]
+            # 检查去掉后缀后是否是已知城市
+            if base in HOT_CITIES:
+                return base
+    
+    # 4. 返回原始值
+    return city
+
+
+def get_city_variants(city: str) -> List[str]:
+    """
+    获取城市的所有变体名称，用于模糊匹配
+    
+    例如: "上海" -> ["上海", "shanghai", "上海市"]
+    """
+    if not city:
+        return []
+    
+    # 先归一化
+    normalized = normalize_city(city)
+    variants = {normalized, city}
+    
+    # 添加别名变体
+    for alias, standard in CITY_ALIASES.items():
+        if standard == normalized:
+            variants.add(alias)
+    
+    # 添加"市"后缀变体
+    variants.add(f"{normalized}市")
+    
+    return list(variants)
+
+
+def get_nearby_cities(city: str) -> List[str]:
+    """获取附近城市列表"""
+    normalized = normalize_city(city)
+    return CITY_REGIONS.get(normalized, [])
 
 
 class JobService:
@@ -143,15 +270,26 @@ class JobService:
                 )
             )
         
-        # City filter - 支持数组字段筛选
+        # City filter - 支持数组字段筛选 + 模糊匹配
         # 重要：远程职位（is_remote=True）不受城市限制，应该在城市筛选时也显示
         if params.city:
-            # city 字段是 JSON 数组，检查是否包含指定城市
-            # 使用 cast 和 like 来兼容不同数据库
             from sqlalchemy import cast, String
+            
+            # 获取城市的所有变体（支持模糊匹配）
+            city_variants = get_city_variants(params.city)
+            normalized_city = normalize_city(params.city)
+            
+            # 构建城市匹配条件
+            city_conditions = []
+            for variant in city_variants:
+                # 精确匹配
+                city_conditions.append(cast(Job.city, String).ilike(f'%"{variant}"%'))
+                # 匹配 "上海-xxx" 格式
+                city_conditions.append(cast(Job.city, String).ilike(f'%"{variant}-%'))
+            
             query = query.filter(
                 or_(
-                    cast(Job.city, String).like(f'%"{params.city}"%'),
+                    *city_conditions,
                     Job.is_remote == True  # 远程职位不受城市限制
                 )
             )
@@ -302,22 +440,68 @@ class JobService:
         }
     
     @staticmethod
-    def get_unique_cities(db: Session) -> List[str]:
-        """Get list of unique cities in the database."""
-        # city 是 JSON 数组，需要展开后去重
+    def get_unique_cities(db: Session, normalized: bool = True) -> List[str]:
+        """
+        获取数据库中所有城市列表
+        
+        Args:
+            db: 数据库会话
+            normalized: 是否返回归一化后的城市名（默认True）
+        
+        Returns:
+            城市列表，按职位数量排序
+        """
+        # city 是 JSON 数组，需要展开后统计
         jobs = db.query(Job.city).filter(
             Job.is_active == True,
             Job.city.isnot(None)
         ).all()
         
-        cities_set = set()
+        city_counts = {}
         for (city_list,) in jobs:
             if city_list and isinstance(city_list, list):
                 for city in city_list:
                     if city:
-                        cities_set.add(city)
+                        # 归一化城市名
+                        city_key = normalize_city(city) if normalized else city
+                        city_counts[city_key] = city_counts.get(city_key, 0) + 1
         
-        return sorted(list(cities_set))
+        # 按职位数量排序
+        sorted_cities = sorted(city_counts.keys(), key=lambda x: city_counts[x], reverse=True)
+        return sorted_cities
+    
+    @staticmethod
+    def get_city_job_count(db: Session, city: str, days: int = 30) -> int:
+        """
+        获取指定城市的职位数量
+        
+        支持模糊匹配："上海" 可以匹配 "上海-静安区"
+        """
+        from sqlalchemy import cast, String
+        from datetime import timedelta
+        
+        cutoff_date = datetime.utcnow() - timedelta(days=days)
+        
+        # 获取城市的所有变体
+        variants = get_city_variants(city)
+        
+        # 构建查询条件
+        city_conditions = []
+        for variant in variants:
+            city_conditions.append(cast(Job.city, String).ilike(f'%"{variant}%'))
+            # 同时匹配 "上海-xxx" 格式
+            city_conditions.append(cast(Job.city, String).ilike(f'%"{variant}-%'))
+        
+        count = db.query(func.count(Job.id)).filter(
+            Job.is_active == True,
+            or_(*city_conditions),
+            or_(
+                Job.pub_date >= cutoff_date,
+                and_(Job.pub_date.is_(None), Job.created_at >= cutoff_date)
+            )
+        ).scalar()
+        
+        return count or 0
     
     @staticmethod
     def get_unique_sources(db: Session) -> List[str]:

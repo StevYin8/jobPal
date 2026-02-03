@@ -4,6 +4,7 @@ import { dataManager } from '../../services/DataManager';
 import { http } from '@kit.NetworkKit';
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 
 interface EditFieldParams {
   field: string;
@@ -45,6 +46,7 @@ struct EditFieldPageEntry {
   private countdownTimer: number = -1;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
   private authPrefs: preferences.Preferences | null = null;
+  private deviceId: string = '';  // 风控用设备ID
 
   onThemeChange(): void {
     // 主题变化时自动刷新UI
@@ -58,12 +60,29 @@ struct EditFieldPageEntry {
       this.inputValue = params.value || '';
     }
     
-    // 加载认证信息
+    // 加载认证信息和设备ID
     try {
       const context = getContext(this) as common.UIAbilityContext;
       this.authPrefs = await preferences.getPreferences(context, 'auth_settings');
+      await this.loadDeviceId(context);
     } catch (error) {
       console.error('Load auth prefs error:', JSON.stringify(error));
+    }
+  }
+
+  // 加载或生成设备ID（风控用）
+  async loadDeviceId(context: common.UIAbilityContext): Promise<void> {
+    try {
+      const devicePrefs = await preferences.getPreferences(context, 'device_settings');
+      let storedId = await devicePrefs.get('device_id', '') as string;
+      if (!storedId) {
+        storedId = util.generateRandomUUID();
+        await devicePrefs.put('device_id', storedId);
+        await devicePrefs.flush();
+      }
+      this.deviceId = storedId;
+    } catch (error) {
+      this.deviceId = util.generateRandomUUID();
     }
   }
 
@@ -107,13 +126,22 @@ struct EditFieldPageEntry {
     this.isSendingCode = true;
     this.errorMessage = '';
 
+    // 确保 deviceId 已加载
+    if (!this.deviceId) {
+      const context = getContext(this) as common.UIAbilityContext;
+      await this.loadDeviceId(context);
+    }
+
     try {
       const httpRequest = http.createHttp();
       const response = await httpRequest.request(
         `${this.API_BASE}/auth/send-code`,
         {
           method: http.RequestMethod.POST,
-          header: { 'Content-Type': 'application/json' },
+          header: {
+            'Content-Type': 'application/json',
+            'X-Device-ID': this.deviceId  // 风控：携带设备指纹
+          },
           extraData: JSON.stringify({ phone: this.inputValue }),
           connectTimeout: 10000,
           readTimeout: 10000

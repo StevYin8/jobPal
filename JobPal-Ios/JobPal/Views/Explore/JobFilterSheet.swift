@@ -19,6 +19,10 @@ struct JobFilterSheet: View {
     @State private var isRemote: Bool?
     @State private var selectedDays: Int = 30
     
+    // 城市搜索
+    @State private var citySearchText: String = ""
+    @State private var showCityPicker: Bool = false
+    
     // 薪资选项
     private let salaryOptions = [
         (nil, "不限"),
@@ -39,6 +43,12 @@ struct JobFilterSheet: View {
         (30, "最近30天"),
         (60, "最近60天"),
         (90, "最近90天")
+    ]
+    
+    // 预定义热门城市（确保始终显示归一化的城市名）
+    private let defaultHotCities = [
+        "北京", "上海", "广州", "深圳", "杭州",
+        "成都", "武汉", "西安", "南京", "苏州"
     ]
     
     var body: some View {
@@ -112,24 +122,55 @@ struct JobFilterSheet: View {
     
     // MARK: - 城市选择器
     private var citySelector: some View {
-        FlowLayout(spacing: 8) {
-            // 不限选项
-            FilterChip(
-                title: "不限",
-                isSelected: selectedCity == nil
-            ) {
-                selectedCity = nil
-            }
-            
-            // 热门城市
-            ForEach(viewModel.availableCities.prefix(12), id: \.self) { city in
+        VStack(alignment: .leading, spacing: 12) {
+            // 热门城市快捷选择
+            FlowLayout(spacing: 8) {
+                // 不限选项
                 FilterChip(
-                    title: city,
-                    isSelected: selectedCity == city
+                    title: "不限",
+                    isSelected: selectedCity == nil
                 ) {
-                    selectedCity = city
+                    selectedCity = nil
+                }
+                
+                // 热门城市（使用预定义的归一化城市列表）
+                ForEach(defaultHotCities, id: \.self) { city in
+                    FilterChip(
+                        title: city,
+                        isSelected: selectedCity == city
+                    ) {
+                        selectedCity = city
+                    }
                 }
             }
+            
+            // 其他城市按钮
+            Button(action: {
+                showCityPicker = true
+            }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12))
+                    Text("搜索其他城市")
+                        .font(.system(size: 13))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Color.secondaryBackground)
+                .foregroundColor(Color.secondaryText)
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.divider, lineWidth: 1)
+                )
+            }
+        }
+        .sheet(isPresented: $showCityPicker) {
+            CityPickerSheet(
+                selectedCity: $selectedCity,
+                hotCities: viewModel.hotCities,
+                availableCities: viewModel.availableCities
+            )
         }
     }
     
@@ -329,6 +370,151 @@ struct FilterChip: View {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(isSelected ? Color.clear : Color.divider, lineWidth: 1)
             )
+        }
+    }
+}
+
+// MARK: - 城市搜索选择器
+struct CityPickerSheet: View {
+    @Binding var selectedCity: String?
+    let hotCities: [String]
+    let availableCities: [String]
+    
+    @Environment(\.dismiss) private var dismiss
+    @State private var searchText: String = ""
+    
+    // 中国所有主要城市（用于搜索）
+    private let allCities = [
+        // 一线城市
+        "北京", "上海", "广州", "深圳",
+        // 新一线城市
+        "杭州", "成都", "武汉", "重庆", "西安", "苏州", "天津", "南京", "长沙", "郑州", "东莞", "泊州", "合肥", "佛山", "无锡", "宁波",
+        // 二线城市
+        "青岛", "大连", "厦门", "济南", "福州", "温州", "珠海", "惠州", "中山", "常州", "南通", "嘉兴", "金华",
+        "昆明", "贵阳", "南宁", "太原", "石家庄", "哈尔滨", "沈阳", "长春",
+        // 其他城市
+        "兰州", "乌鲁木齐", "呼和浩特", "海口", "三亚", "拉萨", "银川", "西宁",
+        // 港澳台
+        "香港", "澳门", "台北", "台中", "高雄",
+        // 远程
+        "远程", "不限地点"
+    ]
+    
+    var filteredCities: [String] {
+        if searchText.isEmpty {
+            return allCities
+        }
+        return allCities.filter { $0.localizedCaseInsensitiveContains(searchText) }
+    }
+    
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                // 搜索框
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(Color.secondaryText)
+                    TextField("搜索城市", text: $searchText)
+                        .textFieldStyle(PlainTextFieldStyle())
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(Color.secondaryText)
+                        }
+                    }
+                }
+                .padding(12)
+                .background(Color.secondaryBackground)
+                .cornerRadius(10)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                
+                // 城市列表
+                List {
+                    if searchText.isEmpty {
+                        // 热门城市
+                        Section(header: Text("热门城市")) {
+                            ForEach(hotCities.isEmpty ? Array(availableCities.prefix(10)) : hotCities, id: \.self) { city in
+                                cityRow(city)
+                            }
+                        }
+                        
+                        // 全部城市
+                        Section(header: Text("全部城市")) {
+                            ForEach(allCities, id: \.self) { city in
+                                cityRow(city)
+                            }
+                        }
+                    } else {
+                        // 搜索结果
+                        ForEach(filteredCities, id: \.self) { city in
+                            cityRow(city)
+                        }
+                        
+                        if filteredCities.isEmpty {
+                            HStack {
+                                Spacer()
+                                VStack(spacing: 8) {
+                                    Image(systemName: "magnifyingglass")
+                                        .font(.system(size: 32))
+                                        .foregroundColor(Color.secondaryText)
+                                    Text("未找到 \"\(searchText)\"")
+                                        .font(.system(size: 14))
+                                        .foregroundColor(Color.secondaryText)
+                                    Text("您可以直接输入城市名称进行筛选")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.tertiaryText)
+                                }
+                                .padding(.vertical, 40)
+                                Spacer()
+                            }
+                            
+                            // 允许用户使用自定义城市
+                            Button(action: {
+                                selectedCity = searchText
+                                dismiss()
+                            }) {
+                                HStack {
+                                    Text("使用 \"\(searchText)\" 进行筛选")
+                                        .foregroundColor(Color.primaryAccent)
+                                    Spacer()
+                                    Image(systemName: "arrow.right")
+                                        .foregroundColor(Color.primaryAccent)
+                                }
+                            }
+                        }
+                    }
+                }
+                .listStyle(InsetGroupedListStyle())
+            }
+            .background(Color.background)
+            .navigationTitle("选择城市")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("取消") {
+                        dismiss()
+                    }
+                    .foregroundColor(Color.secondaryText)
+                }
+            }
+        }
+    }
+    
+    private func cityRow(_ city: String) -> some View {
+        Button(action: {
+            selectedCity = city
+            dismiss()
+        }) {
+            HStack {
+                Text(city)
+                    .foregroundColor(Color.primaryText)
+                Spacer()
+                if selectedCity == city {
+                    Image(systemName: "checkmark")
+                        .foregroundColor(Color.primaryAccent)
+                }
+            }
         }
     }
 }
