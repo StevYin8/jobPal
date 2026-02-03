@@ -23,10 +23,23 @@ struct JobListingCard: View {
                             .foregroundColor(Color.primaryText)
                             .lineLimit(1)
                         
-                        Text(job.company)
-                            .font(.system(size: 14))
-                            .foregroundColor(Color.secondaryText)
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text(job.company)
+                                .font(.system(size: 14))
+                                .foregroundColor(Color.secondaryText)
+                                .lineLimit(1)
+                            
+                            // 公司规模
+                            if let size = job.companySize, !size.isEmpty {
+                                Text("·")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.tertiaryText)
+                                Text(size)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.tertiaryText)
+                                    .lineLimit(1)
+                            }
+                        }
                     }
                     
                     Spacer()
@@ -65,18 +78,28 @@ struct JobListingCard: View {
                         TagView(text: "远程", style: .highlight)
                     }
                     
-                    // 技能标签（最多显示2个）
-                    if let tags = job.tags {
-                        ForEach(tags.prefix(2), id: \.self) { tag in
-                            TagView(text: tag, style: .secondary)
-                        }
+                    // 经验要求
+                    if let exp = job.experienceRequired, !exp.isEmpty {
+                        TagView(text: exp, style: .secondary)
+                    }
+                    
+                    // 学历要求
+                    if let edu = job.educationRequired, !edu.isEmpty {
+                        TagView(text: edu, style: .secondary)
                     }
                     
                     Spacer()
                 }
                 
-                // 底部：发布时间和来源
-                HStack {
+                // 底部：匹配原因 + 发布时间 + 来源
+                HStack(spacing: 8) {
+                    // 匹配原因标签（最多显示2个）
+                    if showMatchScore, let reasons = job.matchReasons, !reasons.isEmpty {
+                        ForEach(reasons.prefix(2), id: \.self) { reason in
+                            MatchReasonTag(reason: reason)
+                        }
+                    }
+                    
                     // 发布时间
                     if !job.formattedPubDate.isEmpty {
                         HStack(spacing: 4) {
@@ -195,6 +218,63 @@ struct SourceTag: View {
     }
 }
 
+// MARK: - 匹配原因标签组件
+struct MatchReasonTag: View {
+    let reason: String
+    
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: reasonIcon)
+                .font(.system(size: 9))
+            Text(reason)
+                .font(.system(size: 10, weight: .medium))
+        }
+        .foregroundColor(reasonColor)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(reasonColor.opacity(0.1))
+        .cornerRadius(4)
+    }
+    
+    private var reasonIcon: String {
+        switch reason {
+        case "薪资匹配", "薪资超预期":
+            return "dollarsign.circle.fill"
+        case "城市匹配":
+            return "mappin.circle.fill"
+        case "远程友好":
+            return "house.circle.fill"
+        case "经验匹配", "经验不限":
+            return "briefcase.circle.fill"
+        case "技能匹配":
+            return "checkmark.circle.fill"
+        case "最近发布":
+            return "clock.circle.fill"
+        default:
+            return "sparkles"
+        }
+    }
+    
+    private var reasonColor: Color {
+        switch reason {
+        case "薪资匹配", "薪资超预期":
+            return Color(hex: "34C759")  // 绿色
+        case "城市匹配":
+            return Color(hex: "007AFF")  // 蓝色
+        case "远程友好":
+            return Color(hex: "5856D6")  // 紫色
+        case "经验匹配", "经验不限":
+            return Color(hex: "FF9500")  // 橙色
+        case "技能匹配":
+            return Color(hex: "30B0C7")  // 青色
+        case "最近发布":
+            return Color(hex: "FF2D55")  // 红色
+        default:
+            return Color(hex: "8E8E93")  // 灰色
+        }
+    }
+}
+
 // MARK: - Preview
 struct JobListingCard_Previews: PreviewProvider {
     static var previews: some View {
@@ -216,9 +296,13 @@ struct JobListingCard_Previews: PreviewProvider {
                     url: "https://example.com",
                     pubDate: Date().addingTimeInterval(-3600 * 24),
                     createdAt: Date().addingTimeInterval(-3600 * 24),
+                    experienceRequired: "3-5年",
+                    educationRequired: "本科",
+                    companySize: "10000人以上",
                     matchScore: 85.0,
                     scoreDetails: nil,
-                    cityPriority: 0
+                    cityPriority: 0,
+                    matchReasons: ["城市匹配", "薪资匹配"]
                 ),
                 showMatchScore: true,
                 onTap: {}
@@ -241,9 +325,13 @@ struct JobListingCard_Previews: PreviewProvider {
                     url: "https://example.com",
                     pubDate: Date().addingTimeInterval(-3600 * 2),
                     createdAt: Date().addingTimeInterval(-3600 * 2),
+                    experienceRequired: "1-3年",
+                    educationRequired: nil,
+                    companySize: "15-50人",
                     matchScore: 65.0,
                     scoreDetails: nil,
-                    cityPriority: 1
+                    cityPriority: 1,
+                    matchReasons: ["远程友好", "技能匹配"]
                 ),
                 showMatchScore: true,
                 onTap: {}

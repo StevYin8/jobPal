@@ -134,9 +134,15 @@ async def list_jobs(
             url=item["url"],
             pub_date=item.get("pub_date"),
             created_at=item.get("created_at"),
+            # 列表快速预览字段
+            experience_required=item.get("experience_required"),
+            education_required=item.get("education_required"),
+            company_size=item.get("company_size"),
+            # 智能排序字段
             match_score=item.get("match_score"),
             score_details=item.get("score_details"),
             city_priority=item.get("city_priority"),
+            match_reasons=item.get("match_reasons"),
         ))
     
     return JobListResponse(

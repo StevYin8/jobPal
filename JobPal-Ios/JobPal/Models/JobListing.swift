@@ -25,10 +25,16 @@ struct JobListingItem: Identifiable, Codable {
     let pubDate: Date?
     let createdAt: Date?
     
+    // 列表快速预览字段（提高卡片信息密度）
+    let experienceRequired: String?   // 经验要求
+    let educationRequired: String?    // 学历要求
+    let companySize: String?          // 公司规模
+    
     // 智能排序相关字段（后端返回）
     let matchScore: Double?           // 匹配分数 (0-100)
     let scoreDetails: ScoreDetails?   // 分数详情
     let cityPriority: Int?            // 城市优先级 (0=目标城市, 1=远程, 2=其他城市)
+    let matchReasons: [String]?       // 匹配原因列表，如: ["薪资匹配", "城市匹配"]
     
     enum CodingKeys: String, CodingKey {
         case id, title, company, city, tags, skills, source, url
@@ -39,9 +45,13 @@ struct JobListingItem: Identifiable, Codable {
         case isRemote = "is_remote"
         case pubDate = "pub_date"
         case createdAt = "created_at"
+        case experienceRequired = "experience_required"
+        case educationRequired = "education_required"
+        case companySize = "company_size"
         case matchScore = "match_score"
         case scoreDetails = "score_details"
         case cityPriority = "city_priority"
+        case matchReasons = "match_reasons"
     }
     
     /// 匹配等级（基于后端返回的分数）
