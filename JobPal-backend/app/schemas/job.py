@@ -114,10 +114,16 @@ class JobListItem(BaseModel):
     pub_date: Optional[datetime] = None
     created_at: Optional[datetime] = None
     
+    # 列表快速预览字段（提高卡片信息密度）
+    experience_required: Optional[str] = Field(None, description="经验要求")
+    education_required: Optional[str] = Field(None, description="学历要求")
+    company_size: Optional[str] = Field(None, description="公司规模")
+    
     # 智能排序相关字段
     match_score: Optional[float] = Field(None, description="匹配分数 (0-100)")
     score_details: Optional[dict] = Field(None, description="分数详情")
     city_priority: Optional[int] = Field(None, description="城市优先级 (0=目标城市, 1=远程, 2=其他城市)")
+    match_reasons: Optional[List[str]] = Field(None, description="匹配原因列表，如: [薪资匹配, 城市匹配, 技能匹配]")
     
     class Config:
         from_attributes = True
