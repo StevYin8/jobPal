@@ -580,7 +580,7 @@ class JobRankingService:
         # === 技能匹配（额外检查）===
         user_position = user_intention.get("position", "")
         if user_position:
-            job_skills = set((s.lower() for s in (job.skills or [])) | (t.lower() for t in (job.tags or [])))
+            job_skills = set(s.lower() for s in (job.skills or [])) | set(t.lower() for t in (job.tags or []))
             position_keywords = self._expand_keywords(user_position)
             matched_skills = sum(1 for kw in position_keywords if any(kw.lower() in skill for skill in job_skills))
             if matched_skills >= 2:
