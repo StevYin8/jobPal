@@ -183,7 +183,7 @@ class RateLimiter:
         """Get current year-month string in format 'YYYY-MM'."""
         return date.today().strftime("%Y-%m")
     
-    def calculate_cost(
+    def calculate_cost(self, model_code: str, input_tokens: int, output_tokens: int) -> float:
         """
         Calculate cost for an AI call based on config settings.
         
@@ -254,7 +254,7 @@ class RateLimiter:
         self.db.commit()
         logger.info(f"User {user_id} monthly usage updated: calls={usage.total_calls}, cost={float(usage.total_cost):.6f}")
     
-    def get_remaining_quota(
+    def get_remaining_quota(self, user: User) -> dict:
         """
         Get remaining quota for user (monthly).
         
