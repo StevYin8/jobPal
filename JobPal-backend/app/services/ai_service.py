@@ -47,7 +47,7 @@ class AIService:
     def __init__(self):
         self.model = settings.ai_model_name  # 默认模型（qwen-plus）
         self.jd_parse_model = settings.ai_jd_parse_model  # JD 解析专用模型
-        self.scraper_model = settings.ai_scraper_model  # 爬虫解析模型（qwen3-flash）
+        self.scraper_model = settings.ai_scraper_model  # 爬虫解析模型（qwen-flash）
     
     def _call_model(
         self,

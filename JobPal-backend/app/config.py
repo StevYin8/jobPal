@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     ai_monthly_cost_limit_pro: float = 12.0  # 月成本上限 12 元
     
     # AI Model 分层配置
-    # Pro 用户：qwen3-max（高质量）→ qwen-plus（降级）→ qwen3-flash（兜底）
+    # Pro 用户：qwen3-max（高质量）→ qwen-plus（降级）→ qwen-flash（兜底）
     # 免费用户：qwen-plus
     ai_model_name: str = "qwen-plus"  # 默认模型（免费用户）
     ai_model_pro_primary: str = "qwen3-max-2026-01-23"  # Pro 用户主模型
