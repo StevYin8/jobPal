@@ -38,21 +38,40 @@ class Settings(BaseSettings):
     # AI Usage Limits (Pro Tier)
     # Pro 用户：高调用上限 + 成本风控
     ai_monthly_call_limit_pro: int = 3000
-    ai_monthly_cost_limit_pro: float = 15.0
+    ai_monthly_cost_limit_pro: float = 12.0  # 月成本上限 12 元
     
-    # AI Model
-    ai_model_name: str = "deepseek-v3.2"  # 通用模型（聊天、简历优化等）
-    ai_jd_parse_model: str = "deepseek-v3.2"  # JD 解析专用模型
+    # AI Model 分层配置
+    # Pro 用户：qwen3-max（高质量）→ qwen-plus（降级）→ qwen3-flash（兜底）
+    # 免费用户：qwen-plus
+    ai_model_name: str = "qwen-plus"  # 默认模型（免费用户）
+    ai_model_pro_primary: str = "qwen3-max-2026-01-23"  # Pro 用户主模型
+    ai_model_pro_fallback: str = "qwen-plus"  # Pro 用户降级模型
+    ai_model_pro_budget: str = "qwen-flash"  # Pro 用户兜底模型
+    ai_jd_parse_model: str = "qwen-plus"  # JD 解析专用模型
+    ai_scraper_model: str = "qwen-flash"  # 爬虫解析模型（批量，成本优先）
     
     # AI Model pricing（元 / 百万 token）
     # 用于根据 token 数计算调用成本
     ai_model_pricing: dict = {
-        "qwen3-flash": {"input": 0.3, "output": 1.2},
-        "qwen3-plus": {"input": 0.8, "output": 2.0},
+        "qwen-flash": {"input": 0.3, "output": 1.2},
+        "qwen-plus": {"input": 0.8, "output": 2.0},
         "qwen3-max": {"input": 8.5, "output": 42.0},
+        "qwen3-max-2026-01-23": {"input": 8.5, "output": 42.0},
         "deepseek-v3": {"input": 0.5, "output": 2.0},
         "deepseek-v3.2": {"input": 0.5, "output": 2.0},
     }
+    
+    # Pro 用户风控配置（静默降级，不中断服务）
+    # 月成本阈值（基于 ai_monthly_cost_limit_pro = 12 元）
+    pro_cost_tier_max: float = 0.8       # <80% 用 qwen3-max
+    pro_cost_tier_plus: float = 1.5      # 80%-150% 降级到 qwen-plus，>150% 用 flash
+    # 日成本阈值
+    pro_daily_cost_tier_plus: float = 2.0   # 日成本 >2元 降级到 plus
+    pro_daily_cost_tier_flash: float = 5.0  # 日成本 >5元 降级到 flash
+    # 频率阈值（每分钟请求数）
+    pro_rate_tier_plus: int = 10    # >10次/分钟 降级到 plus
+    pro_rate_tier_flash: int = 20   # >20次/分钟 降级到 flash
+    pro_rate_tier_block: int = 30   # >30次/分钟 阻止（疑似攻击）
     
     # Application
     log_level: str = "info"

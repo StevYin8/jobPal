@@ -4,13 +4,15 @@ Rate limiting service for AI usage with cost-based risk control.
 风控机制：
 1. 调用次数限制 - 防止高频滥用
 2. 成本限制（核心）- 防止超额成本，确保不亏损
+3. 静默降级 - Pro 用户超过阈值自动切换便宜模型，不中断服务
 
 两者任一触发即限流，Pro用户也有上限保护
 """
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Tuple
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from loguru import logger
 from app.models.user import User
 from app.models.ai_usage import AILog, AIUsageMonthly
@@ -22,9 +24,9 @@ settings = get_settings()
 class RateLimitExceeded(Exception):
     """Exception raised when rate limit is exceeded."""
     
-    def __init__(self, message: str, limit_type: str, current: float, limit: float):
+    def __init__(self, message: str, limit_type: str = "unknown", current: float = 0, limit: float = 0):
         self.message = message
-        self.limit_type = limit_type  # 'calls', 'tokens', or 'cost'
+        self.limit_type = limit_type  # 'calls', 'tokens', 'cost', or 'rate'
         self.current = current
         self.limit = limit
         super().__init__(message)
@@ -188,7 +190,7 @@ class RateLimiter:
         Calculate cost for an AI call based on config settings.
         
         Args:
-            model_code: Model code (e.g., 'qwen3-flash')
+            model_code: Model code (e.g., 'qwen-flash')
             input_tokens: Number of input tokens
             output_tokens: Number of output tokens
         
@@ -315,3 +317,137 @@ class RateLimiter:
             "calls_limit": calls_limit,
             "date": str(today)
         }
+    
+    # ============ Pro 用户静默降级逻辑 ============
+    
+    def get_daily_cost(self, user_id: int) -> float:
+        """
+        获取用户今日的 AI 调用成本
+        
+        Args:
+            user_id: 用户 ID
+        
+        Returns:
+            今日成本（元）
+        """
+        today_start = datetime.combine(date.today(), datetime.min.time())
+        
+        # 从 ai_logs 表统计今日成本
+        result = self.db.query(
+            func.sum(
+                # 根据模型和 token 数计算成本
+                # 简化处理：直接查询 token 数，在内存中计算成本
+                AILog.prompt_tokens + AILog.completion_tokens
+            ).label('total_tokens'),
+            AILog.model_name
+        ).filter(
+            AILog.user_id == user_id,
+            AILog.created_at >= today_start,
+            AILog.status == "success"
+        ).group_by(AILog.model_name).all()
+        
+        total_cost = 0.0
+        for row in result:
+            if row.total_tokens and row.model_name:
+                # 使用 calculate_cost 计算
+                # 简化：假设 input:output = 3:1
+                tokens = row.total_tokens or 0
+                input_tokens = int(tokens * 0.75)
+                output_tokens = int(tokens * 0.25)
+                total_cost += self.calculate_cost(row.model_name, input_tokens, output_tokens)
+        
+        return total_cost
+    
+    def get_requests_per_minute(self, user_id: int) -> int:
+        """
+        获取用户过去 1 分钟内的请求数
+        
+        Args:
+            user_id: 用户 ID
+        
+        Returns:
+            过去 1 分钟的请求数
+        """
+        one_minute_ago = datetime.utcnow() - timedelta(minutes=1)
+        
+        count = self.db.query(func.count(AILog.id)).filter(
+            AILog.user_id == user_id,
+            AILog.created_at >= one_minute_ago
+        ).scalar() or 0
+        
+        return count
+    
+    def select_model_for_user(
+        self,
+        user: User,
+        task_type: str = "chat",
+        input_tokens: int = 0
+    ) -> Tuple[str, bool]:
+        """
+        为用户智能选择 AI 模型（静默降级，用户无感知）
+        
+        Args:
+            user: 用户对象
+            task_type: 任务类型（chat, resume_optimize, jd_match 等）
+            input_tokens: 预估的输入 token 数
+        
+        Returns:
+            Tuple[model_name, is_blocked]
+            - model_name: 选择的模型名称
+            - is_blocked: 是否被阻止（只有疑似攻击时才为 True）
+        
+        降级策略（Pro 用户）：
+        1. 正常情况 → qwen3-max
+        2. 月成本 > 80% 或 日成本 > 2元 或 频率 > 10次/分 → qwen-plus
+        3. 月成本 > 150% 或 日成本 > 5元 或 频率 > 20次/分 → qwen3-flash
+        4. 频率 > 30次/分 → 阻止（疑似攻击）
+        """
+        # 免费用户始终使用默认模型
+        if not user.is_pro:
+            return settings.ai_model_name, False
+        
+        # ===== Pro 用户降级逻辑 =====
+        
+        # 1. 频率检查（最高优先级，防止攻击）
+        rpm = self.get_requests_per_minute(user.id)
+        
+        if rpm >= settings.pro_rate_tier_block:
+            # 疑似攻击，阻止请求
+            logger.warning(f"Pro user {user.id} blocked: {rpm} requests/min (limit: {settings.pro_rate_tier_block})")
+            return settings.ai_model_pro_budget, True
+        
+        if rpm >= settings.pro_rate_tier_flash:
+            logger.info(f"Pro user {user.id} degraded to flash: {rpm} requests/min")
+            return settings.ai_model_pro_budget, False
+        
+        if rpm >= settings.pro_rate_tier_plus:
+            logger.info(f"Pro user {user.id} degraded to plus: {rpm} requests/min")
+            return settings.ai_model_pro_fallback, False
+        
+        # 2. 日成本检查
+        daily_cost = self.get_daily_cost(user.id)
+        
+        if daily_cost >= settings.pro_daily_cost_tier_flash:
+            logger.info(f"Pro user {user.id} degraded to flash: daily cost {daily_cost:.4f}")
+            return settings.ai_model_pro_budget, False
+        
+        if daily_cost >= settings.pro_daily_cost_tier_plus:
+            logger.info(f"Pro user {user.id} degraded to plus: daily cost {daily_cost:.4f}")
+            return settings.ai_model_pro_fallback, False
+        
+        # 3. 月成本检查
+        monthly_usage = self.get_monthly_usage(user.id)
+        monthly_cost = monthly_usage.get("total_cost", 0.0)
+        cost_limit = settings.ai_monthly_cost_limit_pro
+        cost_ratio = monthly_cost / cost_limit if cost_limit > 0 else 0
+        
+        if cost_ratio >= settings.pro_cost_tier_plus:
+            logger.info(f"Pro user {user.id} degraded to flash: monthly cost ratio {cost_ratio:.2%}")
+            return settings.ai_model_pro_budget, False
+        
+        if cost_ratio >= settings.pro_cost_tier_max:
+            logger.info(f"Pro user {user.id} degraded to plus: monthly cost ratio {cost_ratio:.2%}")
+            return settings.ai_model_pro_fallback, False
+        
+        # 4. 正常情况，使用主模型
+        return settings.ai_model_pro_primary, False
