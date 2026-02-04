@@ -365,7 +365,7 @@ class AIChatService {
             if let event = parseSSEMessage(eventStr) {
                 DispatchQueue.main.async {
                     switch event {
-                    case .message(let content, _):
+                    case .message(let content, _, _):
                         onChunk(content)
                     case .done(let usageCount):
                         onComplete(usageCount)
