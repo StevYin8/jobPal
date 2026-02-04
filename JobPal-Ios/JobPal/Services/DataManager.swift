@@ -511,7 +511,6 @@ class DataManager: ObservableObject {
         
         triggerDebouncedSync()
     }
-    }
     
     func getInterview(byId id: UUID) -> Interview? {
         return interviews.first { $0.id == id }
@@ -1029,26 +1028,29 @@ class DataManager: ObservableObject {
         
         print("🔄 防抖同步: 开始执行同步...")
         
-        // 执行 iCloud 同步
-        if iCloudSyncEnabled {
-            performFullSync { result in
-                switch result {
-                case .success(let syncResult):
-                    print("☁️ 防抖 iCloud 同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
-                case .failure(let error):
-                    print("☁️ 防抖 iCloud 同步失败: \(error.localizedDescription)")
+        // 使用 Task 包裹以在主线程上执行
+        Task { @MainActor in
+            // 执行 iCloud 同步
+            if self.iCloudSyncEnabled {
+                self.performFullSync { result in
+                    switch result {
+                    case .success(let syncResult):
+                        print("☁️ 防抖 iCloud 同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
+                    case .failure(let error):
+                        print("☁️ 防抖 iCloud 同步失败: \(error.localizedDescription)")
+                    }
                 }
             }
-        }
-        
-        // 执行数据库同步
-        if databaseSyncEnabled {
-            performDatabaseSync { result in
-                switch result {
-                case .success(let syncResult):
-                    print("🔄 防抖数据库同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
-                case .failure(let error):
-                    print("🔄 防抖数据库同步失败: \(error.localizedDescription)")
+            
+            // 执行数据库同步
+            if self.databaseSyncEnabled {
+                self.performDatabaseSync { result in
+                    switch result {
+                    case .success(let syncResult):
+                        print("🔄 防抖数据库同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
+                    case .failure(let error):
+                        print("🔄 防抖数据库同步失败: \(error.localizedDescription)")
+                    }
                 }
             }
         }
@@ -1149,8 +1151,7 @@ class DataManager: ObservableObject {
         
         print("🔄 数据库同步数据合并完成")
     }
-} 
-
+}
 
 // MARK: - Sync Data Models
 
