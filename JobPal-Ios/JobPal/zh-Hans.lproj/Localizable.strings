@@ -516,6 +516,20 @@
 "data.sync.icloud.sync.now" = "立即同步";
 "data.sync.icloud.success" = "同步成功";
 "data.sync.icloud.success.message" = "已上传 %d 条数据，下载 %d 条数据";
+
+/* Database Sync */
+"data.sync.database.title" = "数据库同步";
+"data.sync.database.subtitle" = "开启后，您的求职数据、面试记录、AI聊天记录将同步到云端数据库，登录后可在多设备间同步";
+"data.sync.database.label" = "云端同步";
+"data.sync.database.syncing" = "同步中...";
+"data.sync.database.last.sync" = "上次同步：%@";
+"data.sync.database.never" = "从未同步";
+"data.sync.database.error" = "同步失败";
+"data.sync.database.login.required" = "请先登录账号";
+"data.sync.database.sync.now" = "立即同步";
+"data.sync.database.success" = "同步成功";
+"data.sync.database.success.message" = "已上传 %d 条数据，下载 %d 条数据";
+
 "data.sync.manual.title" = "手动导入导出";
 "data.sync.manual.subtitle" = "手动导出或导入数据文件，用于备份或迁移到其他设备";
 "data.export.title" = "导出数据";
