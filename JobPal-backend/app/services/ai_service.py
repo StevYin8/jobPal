@@ -33,11 +33,21 @@ class AIServiceError(Exception):
 
 
 class AIService:
-    """Service for AI-powered text processing using Tongyi Qianwen."""
+    """
+    Service for AI-powered text processing using Tongyi Qianwen.
+    
+    模型分层：
+    - 默认模型（免费用户）：qwen-plus
+    - JD 解析：qwen-plus
+    - 爬虫解析：qwen-flash（批量，成本优先）
+    
+    注意：Pro 用户的模型选择由 RateLimiter.select_model_for_user() 处理
+    """
     
     def __init__(self):
-        self.model = settings.ai_model_name
+        self.model = settings.ai_model_name  # 默认模型（qwen-plus）
         self.jd_parse_model = settings.ai_jd_parse_model  # JD 解析专用模型
+        self.scraper_model = settings.ai_scraper_model  # 爬虫解析模型（qwen3-flash）
     
     def _call_model(
         self,

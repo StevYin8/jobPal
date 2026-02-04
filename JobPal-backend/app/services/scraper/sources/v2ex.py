@@ -413,10 +413,12 @@ class V2EXScraper(BaseScraper):
             else:
                 user_prompt = f"请解析以下招聘标题：\n\n{title}"
             
+            # 爬虫解析使用成本最低的 scraper_model（qwen-flash）
             response, usage = ai_service._call_model(
                 system_prompt=JOB_TITLE_PARSE_PROMPT,
                 user_prompt=user_prompt,
-                temperature=0.1
+                temperature=0.1,
+                model=ai_service.scraper_model
             )
             
             result = ai_service._parse_json_response(response)
