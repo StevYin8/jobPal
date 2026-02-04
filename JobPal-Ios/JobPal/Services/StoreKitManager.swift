@@ -115,6 +115,9 @@ class StoreKitManager: NSObject, ObservableObject {
                 // 更新购买状态
                 await updatePurchasedProducts()
                 
+                // 同步购买信息到服务器
+                await syncPurchasesToServer()
+                
                 // 完成交易
                 await transaction.finish()
                 
@@ -165,6 +168,9 @@ class StoreKitManager: NSObject, ObservableObject {
         do {
             try await AppStore.sync()
             await updatePurchasedProducts()
+            
+            // 恢复后同步到服务器
+            await syncPurchasesToServer()
             
             print("恢复购买成功")
             return true
@@ -930,6 +936,119 @@ class StoreKitManager: NSObject, ObservableObject {
             print("测试：已取消所有订阅（仅本地状态）")
         }
     }
+    
+    // MARK: - Server Sync
+    
+    /// 同步购买信息到服务器
+    func syncPurchasesToServer() async {
+        // 检查用户是否已登录
+        guard AuthService.shared.isLoggedIn, AuthService.shared.token != nil else {
+            print("[购买同步] 用户未登录，跳过同步")
+            return
+        }
+        
+        print("[购买同步] 开始同步购买信息到服务器...")
+        
+        // 收集所有当前有效的交易
+        var transactions: [[String: Any]] = []
+        
+        for await result in Transaction.currentEntitlements {
+            do {
+                let transaction = try checkVerified(result)
+                
+                // 只处理我们的产品
+                if productIDs.contains(transaction.productID) {
+                    var txDict: [String: Any] = [
+                        "transaction_id": String(transaction.id),
+                        "original_transaction_id": transaction.originalID != transaction.id ? String(transaction.originalID) : NSNull(),
+                        "product_id": transaction.productID,
+                        "purchase_date": Int(transaction.purchaseDate.timeIntervalSince1970 * 1000),
+                        "environment": transaction.environment == .sandbox ? "Sandbox" : "Production"
+                    ]
+                    
+                    if let expirationDate = transaction.expirationDate {
+                        txDict["expires_date"] = Int(expirationDate.timeIntervalSince1970 * 1000)
+                    }
+                    
+                    transactions.append(txDict)
+                    print("[购买同步] 收集交易: \(transaction.productID)")
+                }
+            } catch {
+                print("[购买同步] 验证交易失败: \(error)")
+            }
+        }
+        
+        if transactions.isEmpty {
+            print("[购买同步] 没有需要同步的交易")
+            return
+        }
+        
+        print("[购买同步] 共收集 \(transactions.count) 个交易，开始上传...")
+        
+        // 发送到服务器
+        do {
+            let result = try await sendPurchasesToServer(transactions: transactions)
+            
+            if result.success {
+                print("[购买同步] 同步成功! is_pro=\(result.isPro), pro_type=\(result.proType ?? "nil")")
+                
+                // 更新 AuthService 的 Pro 状态
+                await MainActor.run {
+                    AuthService.shared.isPro = result.isPro
+                }
+            } else {
+                print("[购买同步] 同步失败: \(result.message)")
+            }
+        } catch {
+            print("[购买同步] 同步出错: \(error)")
+        }
+    }
+    
+    /// 发送购买信息到服务器
+    private func sendPurchasesToServer(transactions: [[String: Any]]) async throws -> SyncPurchaseResponse {
+        let apiBase = "http://120.55.96.42:8000/api"
+        let url = URL(string: "\(apiBase)/payment/apple/sync-purchase")!
+        
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        if let token = AuthService.shared.token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        let body: [String: Any] = ["transactions": transactions]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 30
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw StoreError.syncFailed
+        }
+        
+        if httpResponse.statusCode != 200 {
+            print("[购买同步] 服务器返回错误: \(httpResponse.statusCode)")
+            if let responseStr = String(data: data, encoding: .utf8) {
+                print("[购买同步] 响应内容: \(responseStr)")
+            }
+            throw StoreError.syncFailed
+        }
+        
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(SyncPurchaseResponse.self, from: data)
+    }
+}
+
+// MARK: - Sync Response Model
+struct SyncPurchaseResponse: Codable {
+    let success: Bool
+    let message: String
+    let isPro: Bool
+    let proType: String?
+    let proExpireAt: String?
+    let syncedTransactions: Int
 }
 
 // MARK: - Store Errors
@@ -937,6 +1056,7 @@ enum StoreError: Error, LocalizedError {
     case failedVerification
     case productNotFound
     case purchaseFailed
+    case syncFailed
     
     var errorDescription: String? {
         switch self {
@@ -946,6 +1066,8 @@ enum StoreError: Error, LocalizedError {
             return "产品未找到"
         case .purchaseFailed:
             return "购买失败"
+        case .syncFailed:
+            return "同步购买信息失败"
         }
     }
-} 
+}
