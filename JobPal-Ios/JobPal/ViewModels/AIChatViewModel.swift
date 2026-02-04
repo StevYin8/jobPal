@@ -499,9 +499,12 @@ class AIChatViewModel: ObservableObject {
                 }
                 
                 switch event {
-                case .message(let content, _):
+                case .message(let content, _, let truncated):
                     fullContent += content
-                    // Don't update UI here - we'll animate after receiving all content
+                    // 如果响应被截断，追加提示
+                    if truncated {
+                        fullContent += "\n\n---\n*[回复过长，已自动截断。请尝试拆分问题或要求更简洁的回答。]*"
+                    }
                     
                 case .done(let usageCount):
                     print("🎉 ViewModel received .done event, fullContent length: \(fullContent.count)")

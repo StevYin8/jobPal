@@ -7,6 +7,7 @@ import { AIPersonaType, ChatSession, ChatMessage, ChatMessageRole, ChatMessageSt
 import { MBTIResult, MBTIType, MBTIScores } from '../models/MBTIModel';
 import { JobIntention, JobIntentionDetail, JobType, SalaryRange } from '../models/JobIntention';
 import { CareerProfile } from '../models/CareerProfile';
+import { authService } from './AuthService';
 
 // 数据管理器 - 单例模式
 export class DataManager {
@@ -576,11 +577,12 @@ export class DataManager {
       const payload: Record<string, Object> = {};
       payload['profile'] = this._careerProfile.toJSON();
 
+      // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
         `${this.API_BASE_URL}/career-profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.PUT,
-          header: { 'Content-Type': 'application/json' },
+          header: authService.getAuthHeaders(),
           extraData: JSON.stringify(payload),
           connectTimeout: 10000,
           readTimeout: 10000
@@ -602,11 +604,12 @@ export class DataManager {
       const providerId = this._huaweiOpenId || this._anonymousId;
 
       const httpRequest = http.createHttp();
+      // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
         `${this.API_BASE_URL}/career-profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.GET,
-          header: { 'Content-Type': 'application/json' },
+          header: authService.getAuthHeaders(),
           connectTimeout: 10000,
           readTimeout: 10000
         }
@@ -673,11 +676,12 @@ export class DataManager {
       const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
       const providerId = this._huaweiOpenId || this._anonymousId;
 
+      // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
         `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.PUT,
-          header: { 'Content-Type': 'application/json' },
+          header: authService.getAuthHeaders(),
           extraData: body,
           connectTimeout: 10000,
           readTimeout: 10000
@@ -705,11 +709,12 @@ export class DataManager {
       const providerId = this._huaweiOpenId || this._anonymousId;
 
       const httpRequest = http.createHttp();
+      // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
         `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`,
         {
           method: http.RequestMethod.GET,
-          header: { 'Content-Type': 'application/json' },
+          header: authService.getAuthHeaders(),
           connectTimeout: 10000,
           readTimeout: 10000
         }

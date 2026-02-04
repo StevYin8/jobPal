@@ -3,6 +3,7 @@ import { router } from '@kit.ArkUI';
 import { preferences } from '@kit.ArkData';
 import { dataManager } from '../services/DataManager';
 import { themeManager } from '../services/ThemeManager';
+import { authService } from '../services/AuthService';
 import { aiService } from '../services/AIService';
 import { ChatMessage, ChatMessageRole, ChatMessageStatus, AIPersonaType, AIPersonaTypeUtil, ChatHistoryItem } from '../models/ChatMessage';
 import { Job, JobStatus, Interview, DescriptionType } from '../models/Job';
@@ -107,6 +108,7 @@ struct Index {
     try {
       const context = getContext(this) as common.UIAbilityContext;
       await dataManager.initialize(context);
+      await authService.initialize(context);
       await themeManager.initialize(context);
 
       // 检查是否首次启动 - 先显示新手引导（内含隐私政策弹窗）
