@@ -43,6 +43,14 @@ class DataManager: ObservableObject {
     
     private var cancellables = Set<AnyCancellable>()
     
+    // MARK: - 防抖同步
+    /// 防抖同步延迟时间（秒）
+    private let syncDebounceDelay: TimeInterval = 5.0
+    /// 防抖同步的 DispatchWorkItem
+    private var debouncedSyncWorkItem: DispatchWorkItem?
+    /// 标记是否有待同步的数据
+    private var hasPendingSync: Bool = false
+    
     init() {
         // 初始化 iCloud 同步开关状态
         self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
@@ -73,6 +81,14 @@ class DataManager: ObservableObject {
             name: .userDidLogin,
             object: nil
         )
+        
+        // 监听 App Store 购买同步通知
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleSyncAppStorePurchases),
+            name: .syncAppStorePurchases,
+            object: nil
+        )
     }
     
     @objc private func handleUserLogin() {
@@ -85,6 +101,13 @@ class DataManager: ObservableObject {
             }
             
             await loadDataFromServer()
+        }
+    }
+    
+    @objc private func handleSyncAppStorePurchases() {
+        // 同步 App Store 购买信息到服务器
+        Task { @MainActor in
+            await storeKitManager.syncPurchasesToServer()
         }
     }
     
@@ -310,6 +333,7 @@ class DataManager: ObservableObject {
         jobs.append(job)
         saveJobs()
         syncJobToCloud(job)
+        triggerDebouncedSync()
     }
     
     func updateJob(_ job: Job) {
@@ -317,6 +341,7 @@ class DataManager: ObservableObject {
             jobs[index] = job
             saveJobs()
             syncJobToCloud(job)
+            triggerDebouncedSync()
         }
     }
     
@@ -365,6 +390,8 @@ class DataManager: ObservableObject {
         for interview in interviewsToDelete {
             deleteInterviewFromCloud(interview)
         }
+        
+        triggerDebouncedSync()
     }
     
     func deleteJob(_ job: Job) {
@@ -409,6 +436,8 @@ class DataManager: ObservableObject {
                 syncJobToCloud(jobs[index])
             }
         }
+        
+        triggerDebouncedSync()
     }
     
     func updateInterview(_ interview: Interview) {
@@ -434,10 +463,11 @@ class DataManager: ObservableObject {
                 syncJobToCloud(updatedJob)
             }
         }
+        
+        triggerDebouncedSync()
     }
-    
     func deleteInterview(at indexSet: IndexSet) {
-        // 从Job的interviews数组中删除面试记录
+        // 从 Job的interviews数组中删除面试记录
         for index in indexSet {
             let interviewId = interviews[index].id
             let jobId = interviews[index].jobId
@@ -453,6 +483,8 @@ class DataManager: ObservableObject {
         // 删除面试记录
         interviews.remove(atOffsets: indexSet)
         saveInterviews()
+        
+        triggerDebouncedSync()
     }
     
     func deleteInterview(withId id: UUID) {
@@ -460,7 +492,7 @@ class DataManager: ObservableObject {
         if let interview = interviews.first(where: { $0.id == id }) {
             let jobId = interview.jobId
             
-            // 从Job的interviews数组中删除面试记录
+            // 从 Job的interviews数组中删除面试记录
             if let jobIndex = jobs.firstIndex(where: { $0.id == jobId }) {
                 var updatedJob = jobs[jobIndex]
                 updatedJob.interviews.removeAll { $0.id == id }
@@ -476,6 +508,9 @@ class DataManager: ObservableObject {
         // 删除面试记录
         interviews.removeAll { $0.id == id }
         saveInterviews()
+        
+        triggerDebouncedSync()
+    }
     }
     
     func getInterview(byId id: UUID) -> Interview? {
@@ -531,6 +566,7 @@ class DataManager: ObservableObject {
         resumes.append(newResume)
         saveResumes()
         syncResumeToCloud(newResume)
+        triggerDebouncedSync()
     }
     
     func updateResume(_ resume: Resume) {
@@ -538,6 +574,7 @@ class DataManager: ObservableObject {
             resumes[index] = resume
             saveResumes()
             syncResumeToCloud(resume)
+            triggerDebouncedSync()
         }
     }
     
@@ -563,6 +600,8 @@ class DataManager: ObservableObject {
         if let resume = resumeToDelete {
             deleteResumeFromCloud(resume)
         }
+        
+        triggerDebouncedSync()
     }
     
     func getResume(byId id: UUID) -> Resume? {
@@ -956,6 +995,61 @@ class DataManager: ObservableObject {
                 try await CloudKitSyncManager.shared.deleteResume(resume)
             } catch {
                 print("☁️ 简历删除同步失败: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    // MARK: - 防抖同步方法
+    
+    /// 触发防抖同步
+    /// 数据变化后调用此方法，会在 5 秒后执行同步，如果期间有新的变化则重新计时
+    private func triggerDebouncedSync() {
+        // 标记有待同步的数据
+        hasPendingSync = true
+        
+        // 取消之前的延迟任务
+        debouncedSyncWorkItem?.cancel()
+        
+        // 创建新的延迟任务
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.executeDebouncedSync()
+        }
+        debouncedSyncWorkItem = workItem
+        
+        // 延迟执行
+        DispatchQueue.main.asyncAfter(deadline: .now() + syncDebounceDelay, execute: workItem)
+        
+        print("🔄 防抖同步: 已计划 \(syncDebounceDelay) 秒后同步")
+    }
+    
+    /// 执行防抖同步
+    private func executeDebouncedSync() {
+        guard hasPendingSync else { return }
+        hasPendingSync = false
+        
+        print("🔄 防抖同步: 开始执行同步...")
+        
+        // 执行 iCloud 同步
+        if iCloudSyncEnabled {
+            performFullSync { result in
+                switch result {
+                case .success(let syncResult):
+                    print("☁️ 防抖 iCloud 同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
+                case .failure(let error):
+                    print("☁️ 防抖 iCloud 同步失败: \(error.localizedDescription)")
+                }
+            }
+        }
+        
+        // 执行数据库同步
+        if databaseSyncEnabled {
+            performDatabaseSync { result in
+                switch result {
+                case .success(let syncResult):
+                    print("🔄 防抖数据库同步成功: 上传 \(syncResult.uploadedJobsCount) 职位")
+                case .failure(let error):
+                    print("🔄 防抖数据库同步失败: \(error.localizedDescription)")
+                }
             }
         }
     }

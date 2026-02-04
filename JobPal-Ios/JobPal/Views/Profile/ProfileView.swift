@@ -236,9 +236,12 @@ struct ProfileView: View {
         }
         .onAppear {
             updateJobStatistics()
-            // 进入我的页面时自动刷新求职意向
+            // 进入我的页面时自动刷新用户状态和求职意向
             if authService.isLoggedIn {
                 Task {
+                    // 刷新用户状态（包括 Pro 状态）
+                    await authService.refreshUserStatus()
+                    // 刷新求职意向
                     await profileManager.loadJobIntentionFromServer()
                 }
             }

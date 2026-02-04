@@ -433,6 +433,28 @@ class AuthService: ObservableObject {
         
         // 发送登录成功通知，让 DataManager 从服务器加载数据
         NotificationCenter.default.post(name: .userDidLogin, object: nil)
+        
+        // 登录成功后，同步 App Store 购买信息到服务器
+        Task {
+            await syncAppStorePurchases()
+        }
+    }
+    
+    /// 同步 App Store 购买信息到服务器
+    private func syncAppStorePurchases() async {
+        // 小延迟确保登录状态完全设置好
+        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5秒
+        
+        // 调用 StoreKitManager 的同步方法
+        // 注意：StoreKitManager 是 @MainActor，需要在主线程调用
+        await MainActor.run {
+            Task {
+                // 这里需要获取 StoreKitManager 实例
+                // 假设 DataManager 持有 StoreKitManager 实例
+                // 通过通知触发同步
+                NotificationCenter.default.post(name: .syncAppStorePurchases, object: nil)
+            }
+        }
     }
     
     // MARK: - Logout
@@ -570,6 +592,56 @@ class AuthService: ObservableObject {
         }
     }
     
+    // MARK: - Refresh User Status
+    /// 刷新用户状态（包括 Pro 状态、昵称等）
+    /// 建议在进入"我的"页面时调用
+    @MainActor
+    func refreshUserStatus() async {
+        guard isLoggedIn, let token = self.token else {
+            return
+        }
+        
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10
+            
+            let (data, response) = try await URLSession.shared.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                print("👤 刷新用户状态失败: HTTP 错误")
+                return
+            }
+            
+            let userInfo = try JSONDecoder().decode(UserInfoResponse.self, from: data)
+            
+            // 更新 Pro 状态
+            if self.isPro != userInfo.is_pro {
+                print("👤 Pro 状态已更新: \(self.isPro) -> \(userInfo.is_pro)")
+                self.isPro = userInfo.is_pro
+            }
+            
+            // 更新昵称
+            if let nickname = userInfo.nickname, self.nickname != nickname {
+                self.nickname = nickname
+                UserProfileManager.shared.userName = nickname
+            }
+            
+            // 更新邮箱
+            if self.email != userInfo.email {
+                self.email = userInfo.email
+            }
+            
+            print("👤 用户状态刷新成功 - Pro: \(userInfo.is_pro)")
+            
+        } catch {
+            print("👤 刷新用户状态错误: \(error.localizedDescription)")
+        }
+    }
+    
     // MARK: - Update Phone
     func updatePhone(newPhone: String, code: String) async throws {
         guard let token = self.token else {
@@ -690,9 +762,19 @@ struct CheckPhoneResponse: Codable {
     let phone: String
 }
 
+/// 用户信息响应（用于刷新用户状态）
+struct UserInfoResponse: Codable {
+    let user_id: Int
+    let phone: String?
+    let nickname: String?
+    let email: String?
+    let is_pro: Bool
+    let avatar_url: String?
+}
 
 // MARK: - Notification Names
 extension Notification.Name {
     static let userDidLogin = Notification.Name("userDidLogin")
     static let userDidLogout = Notification.Name("userDidLogout")
+    static let syncAppStorePurchases = Notification.Name("syncAppStorePurchases")
 }
