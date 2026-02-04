@@ -30,7 +30,7 @@ class AIStreamService:
         user_prompt: str,
         temperature: float = 0.7,
         timeout: int = 120,
-        max_tokens: int = 4096
+        max_tokens: int = 8192  # 增加到 8192 防止截断
     ) -> Generator[dict, None, None]:
         """
         Call the AI model with streaming and yield chunks.

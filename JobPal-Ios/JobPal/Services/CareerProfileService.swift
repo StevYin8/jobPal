@@ -38,16 +38,30 @@ class CareerProfileService: ObservableObject {
     func fetchProfile() async {
         await MainActor.run { isLoading = true }
         
-        let userId = UserIdentityManager.shared.anonymousUserId
-        let urlString = "\(baseURL)/career-profile?provider=anonymous&provider_user_id=\(userId)"
+        // 根据登录状态构建 URL
+        let urlString: String
+        if AuthService.shared.isLoggedIn {
+            // 登录后使用 Token 认证，不需要 URL 参数
+            urlString = "\(baseURL)/career-profile"
+        } else {
+            // 未登录时使用匿名用户 ID
+            let userId = UserIdentityManager.shared.anonymousUserId
+            urlString = "\(baseURL)/career-profile?provider=anonymous&provider_user_id=\(userId)"
+        }
         
         guard let url = URL(string: urlString) else {
             await MainActor.run { isLoading = false }
             return
         }
         
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        
+        // 使用统一的认证方法
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(for: request)
             
             guard let httpResponse = response as? HTTPURLResponse else {
                 await MainActor.run { isLoading = false }
@@ -79,8 +93,14 @@ class CareerProfileService: ObservableObject {
     func saveProfile() async -> Bool {
         await MainActor.run { isSaving = true }
         
-        let userId = UserIdentityManager.shared.anonymousUserId
-        let urlString = "\(baseURL)/career-profile?provider=anonymous&provider_user_id=\(userId)"
+        // 根据登录状态构建 URL
+        let urlString: String
+        if AuthService.shared.isLoggedIn {
+            urlString = "\(baseURL)/career-profile"
+        } else {
+            let userId = UserIdentityManager.shared.anonymousUserId
+            urlString = "\(baseURL)/career-profile?provider=anonymous&provider_user_id=\(userId)"
+        }
         
         guard let url = URL(string: urlString) else {
             await MainActor.run { isSaving = false }
@@ -90,6 +110,9 @@ class CareerProfileService: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        
+        // 使用统一的认证方法
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
         
         let requestBody = UpdateCareerProfileRequest(profile: profile)
         

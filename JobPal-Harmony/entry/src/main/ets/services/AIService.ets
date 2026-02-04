@@ -1,6 +1,7 @@
 import { http } from '@kit.NetworkKit';
 import { ChatHistoryItem, AIUsageInfo, AIPersonaType, AIPersonaTypeUtil } from '../models/ChatMessage';
 import { dataManager } from './DataManager';
+import { authService } from './AuthService';
 import { Job } from '../models/Job';
 import { Resume } from '../models/Resume';
 
@@ -151,15 +152,12 @@ export class AIService {
       console.info('AIService sendMessage: requestBody=' + JSON.stringify(requestBody).substring(0, 500));
 
       // 使用流式请求，添加超时设置
+      // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/chat`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            'Accept': 'text/event-stream',
-            'X-User-Id': userId
-          },
+          header: authService.getStreamAuthHeaders(),
           extraData: JSON.stringify(requestBody),
           expectDataType: http.HttpDataType.STRING,
           connectTimeout: 30000,
@@ -293,14 +291,12 @@ export class AIService {
     const httpRequest = http.createHttp();
 
     try {
+      // 使用 AuthService 获取认证头
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/jd/parse`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            'X-User-Id': userId
-          },
+          header: authService.getAuthHeaders(),
           extraData: JSON.stringify({
             jd_text: jdText,
             jd_url: jdUrl,
@@ -351,14 +347,12 @@ export class AIService {
     const httpRequest = http.createHttp();
 
     try {
+      // 使用 AuthService 获取认证头
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/jd/match`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            'X-User-Id': userId
-          },
+          header: authService.getAuthHeaders(),
           extraData: JSON.stringify({
             resume_text: resumeText,
             jd_text: jdText,
@@ -403,14 +397,12 @@ export class AIService {
     const httpRequest = http.createHttp();
 
     try {
+      // 使用 AuthService 获取认证头
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/chat/usage`,
         {
           method: http.RequestMethod.GET,
-          header: {
-            'Content-Type': 'application/json',
-            'X-User-Id': userId
-          },
+          header: authService.getAuthHeaders(),
           expectDataType: http.HttpDataType.OBJECT
         }
       );
@@ -465,14 +457,12 @@ export class AIService {
     const httpRequest = http.createHttp();
 
     try {
+      // 使用 AuthService 获取认证头
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/interview/parse`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            'X-User-Id': userId
-          },
+          header: authService.getAuthHeaders(),
           extraData: JSON.stringify({
             raw_text: rawText,
             related_job_title: relatedJobTitle,
@@ -526,14 +516,12 @@ export class AIService {
     const httpRequest = http.createHttp();
 
     try {
+      // 使用 AuthService 获取认证头
       const response = await httpRequest.request(
         `${API_BASE_URL}/ai/resume/optimize`,
         {
           method: http.RequestMethod.POST,
-          header: {
-            'Content-Type': 'application/json',
-            'X-User-Id': userId
-          },
+          header: authService.getAuthHeaders(),
           extraData: JSON.stringify({
             resume_text: resumeText,
             target_job_title: targetJobTitle,
