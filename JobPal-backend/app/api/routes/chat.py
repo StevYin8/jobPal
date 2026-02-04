@@ -477,12 +477,11 @@ async def stream_chat(
     request_id = uuid.uuid4().hex[:12]
     log = logger.bind(request_id=request_id, user_id=user.id)
     log.info(
-        "AI chat request | device_user_id={} scene_type={} persona={} is_pro={} model={}",
+        "AI chat request | device_user_id={} scene_type={} persona={} is_pro={}",
         request.user_id,
         request.scene_type,
         request.persona,
         request.is_pro,
-        settings.ai_model_name,
     )
     # Update user's Pro status if provided
     if request.is_pro != user.is_pro:
