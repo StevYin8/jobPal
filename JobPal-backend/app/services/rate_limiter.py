@@ -332,13 +332,10 @@ class RateLimiter:
         """
         today_start = datetime.combine(date.today(), datetime.min.time())
         
-        # 从 ai_logs 表统计今日成本
+        # 从 ai_logs 表统计今日成本，分别查询 input 和 output tokens
         result = self.db.query(
-            func.sum(
-                # 根据模型和 token 数计算成本
-                # 简化处理：直接查询 token 数，在内存中计算成本
-                AILog.prompt_tokens + AILog.completion_tokens
-            ).label('total_tokens'),
+            func.sum(AILog.prompt_tokens).label('total_input'),
+            func.sum(AILog.completion_tokens).label('total_output'),
             AILog.model_name
         ).filter(
             AILog.user_id == user_id,
@@ -348,12 +345,9 @@ class RateLimiter:
         
         total_cost = 0.0
         for row in result:
-            if row.total_tokens and row.model_name:
-                # 使用 calculate_cost 计算
-                # 简化：假设 input:output = 3:1
-                tokens = row.total_tokens or 0
-                input_tokens = int(tokens * 0.75)
-                output_tokens = int(tokens * 0.25)
+            if row.model_name:
+                input_tokens = row.total_input or 0
+                output_tokens = row.total_output or 0
                 total_cost += self.calculate_cost(row.model_name, input_tokens, output_tokens)
         
         return total_cost
@@ -399,7 +393,7 @@ class RateLimiter:
         降级策略（Pro 用户）：
         1. 正常情况 → qwen3-max
         2. 月成本 > 80% 或 日成本 > 2元 或 频率 > 10次/分 → qwen-plus
-        3. 月成本 > 150% 或 日成本 > 5元 或 频率 > 20次/分 → qwen3-flash
+        3. 月成本 > 150% 或 日成本 > 5元 或 频率 > 20次/分 → qwen-flash
         4. 频率 > 30次/分 → 阻止（疑似攻击）
         """
         # 免费用户始终使用默认模型
