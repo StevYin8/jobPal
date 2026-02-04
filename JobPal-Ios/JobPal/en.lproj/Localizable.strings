@@ -515,6 +515,20 @@
 "data.sync.icloud.sync.now" = "Sync Now";
 "data.sync.icloud.success" = "Sync Successful";
 "data.sync.icloud.success.message" = "Uploaded %d records, downloaded %d records";
+
+/* Database Sync */
+"data.sync.database.title" = "Cloud Database Sync";
+"data.sync.database.subtitle" = "When enabled, your job data, interview records, and AI chat history will sync to cloud database. Sign in to sync across devices";
+"data.sync.database.label" = "Cloud Sync";
+"data.sync.database.syncing" = "Syncing...";
+"data.sync.database.last.sync" = "Last synced: %@";
+"data.sync.database.never" = "Never synced";
+"data.sync.database.error" = "Sync Failed";
+"data.sync.database.login.required" = "Please sign in first";
+"data.sync.database.sync.now" = "Sync Now";
+"data.sync.database.success" = "Sync Successful";
+"data.sync.database.success.message" = "Uploaded %d records, downloaded %d records";
+
 "data.sync.manual.title" = "Manual Import/Export";
 "data.sync.manual.subtitle" = "Manually export or import data files for backup or migration to other devices";
 "data.export.title" = "Export Data";

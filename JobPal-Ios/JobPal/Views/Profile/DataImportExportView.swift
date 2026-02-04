@@ -122,6 +122,7 @@ struct ExportableResume: Codable {
 struct DataImportExportView: View {
     @EnvironmentObject var dataManager: DataManager
     @EnvironmentObject var cloudKitSyncManager: CloudKitSyncManager
+    @ObservedObject private var databaseSyncManager = DatabaseSyncManager.shared
     @State private var showingImportPicker = false
 
     @State private var showingAlert = false
@@ -154,6 +155,9 @@ struct DataImportExportView: View {
                 VStack(spacing: 20) {
                     // iCloud 同步区域
                     iCloudSyncSection
+                    
+                    // 数据库同步区域
+                    databaseSyncSection
                     
                     // 手动导入导出标题
                     VStack(spacing: 8) {
@@ -327,6 +331,139 @@ struct DataImportExportView: View {
             if showingUpgradePrompt {
                 upgradePromptOverlay
             }
+        }
+    }
+    
+    // MARK: - 数据库同步区域
+    private var databaseSyncSection: some View {
+        VStack(spacing: 16) {
+            Text("data.sync.database.title".localized)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+            
+            VStack(spacing: 12) {
+                // 数据库同步说明
+                Text("data.sync.database.subtitle".localized)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                
+                // 登录提示
+                if !AuthService.shared.isLoggedIn {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundColor(.orange)
+                        Text("data.sync.database.login.required".localized)
+                            .font(.system(size: 12))
+                            .foregroundColor(.orange)
+                    }
+                    .padding(.horizontal, 20)
+                }
+                
+                // 数据库同步开关
+                HStack {
+                    // 数据库图标
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color(hex: "34C759").opacity(0.15))
+                            .frame(width: 40, height: 40)
+                        
+                        Image(systemName: "server.rack")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundColor(Color(hex: "34C759"))
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("data.sync.database.label".localized)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                        
+                        // 同步状态
+                        if databaseSyncManager.isSyncing {
+                            HStack(spacing: 4) {
+                                ProgressView()
+                                    .scaleEffect(0.7)
+                                Text("data.sync.database.syncing".localized)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.secondaryText)
+                            }
+                        } else if let lastSync = databaseSyncManager.lastSyncDate {
+                            Text("data.sync.database.last.sync".localized(with: formatSyncDate(lastSync)))
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        } else if dataManager.databaseSyncEnabled {
+                            Text("data.sync.database.never".localized)
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    // 开关
+                    Toggle("", isOn: Binding(
+                        get: { dataManager.databaseSyncEnabled },
+                        set: { newValue in
+                            // 只有在打开同步时才检查
+                            if newValue {
+                                // 检查会员状态
+                                if !dataManager.canUseDataImportExport() {
+                                    showingUpgradePrompt = true
+                                    return
+                                }
+                                
+                                // 检查登录状态
+                                if !AuthService.shared.isLoggedIn {
+                                    showAlert("data.sync.database.error".localized, "data.sync.database.login.required".localized)
+                                    return
+                                }
+                            }
+                            
+                            dataManager.databaseSyncEnabled = newValue
+                            if newValue {
+                                triggerDatabaseSync()
+                            }
+                        }
+                    ))
+                    .toggleStyle(SwitchToggleStyle(tint: Color(hex: "34C759")))
+                    .labelsHidden()
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                
+                // 同步按钮组
+                if dataManager.databaseSyncEnabled {
+                    HStack(spacing: 12) {
+                        // 同步按钮
+                        Button(action: {
+                            triggerDatabaseSync()
+                        }) {
+                            HStack {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 14, weight: .medium))
+                                Text("data.sync.database.sync.now".localized)
+                                    .font(.system(size: 14, weight: .medium))
+                            }
+                            .foregroundColor(Color(hex: "34C759"))
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 16)
+                            .background(Color(hex: "34C759").opacity(0.1))
+                            .cornerRadius(8)
+                        }
+                        .disabled(databaseSyncManager.isSyncing)
+                        .opacity(databaseSyncManager.isSyncing ? 0.5 : 1.0)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                }
+            }
+            .padding(.vertical, 16)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+            .padding(.horizontal, 16)
         }
     }
     
@@ -509,6 +646,31 @@ struct DataImportExportView: View {
                 showAlert("data.sync.icloud.success".localized, message)
             case .failure(let error):
                 showAlert("data.sync.icloud.error".localized, error.localizedDescription)
+            }
+        }
+    }
+    
+    // 触发数据库同步
+    private func triggerDatabaseSync() {
+        dataManager.performDatabaseSync { result in
+            switch result {
+            case .success(let syncResult):
+                let totalUploaded = syncResult.uploadedJobsCount + 
+                                   syncResult.uploadedInterviewsCount + 
+                                   syncResult.uploadedResumesCount +
+                                   syncResult.uploadedChatSessionsCount +
+                                   syncResult.uploadedMBTIResultsCount
+                let totalDownloaded = syncResult.downloadedJobs.count + 
+                                     syncResult.downloadedInterviews.count + 
+                                     syncResult.downloadedResumes.count +
+                                     syncResult.downloadedChatSessions.count +
+                                     syncResult.downloadedMBTIResults.count
+                let message = String(format: "data.sync.database.success.message".localized,
+                                    totalUploaded,
+                                    totalDownloaded)
+                showAlert("data.sync.database.success".localized, message)
+            case .failure(let error):
+                showAlert("data.sync.database.error".localized, error.localizedDescription)
             }
         }
     }

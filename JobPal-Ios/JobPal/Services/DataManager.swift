@@ -21,6 +21,13 @@ class DataManager: ObservableObject {
         }
     }
     
+    // 数据库同步开关
+    @Published var databaseSyncEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(databaseSyncEnabled, forKey: "DatabaseSyncEnabled")
+        }
+    }
+    
     private let jobsKey = "savedJobs"
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
@@ -39,6 +46,8 @@ class DataManager: ObservableObject {
     init() {
         // 初始化 iCloud 同步开关状态
         self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
+        // 初始化数据库同步开关状态
+        self.databaseSyncEnabled = UserDefaults.standard.bool(forKey: "DatabaseSyncEnabled")
         
         loadData()
         
@@ -949,6 +958,102 @@ class DataManager: ObservableObject {
                 print("☁️ 简历删除同步失败: \(error.localizedDescription)")
             }
         }
+    }
+    
+    // MARK: - 数据库同步方法
+    
+    /// 执行数据库同步
+    @MainActor
+    func performDatabaseSync(completion: @escaping (Result<DatabaseSyncManager.SyncResult, Error>) -> Void) {
+        guard databaseSyncEnabled else {
+            completion(.failure(DatabaseSyncManager.SyncError.notProUser))
+            return
+        }
+        
+        // 加载聊天记录和 MBTI 结果
+        let chatSessions = loadChatSessions()
+        let mbtiResults = loadMBTIResults()
+        
+        print("🔄 准备数据库同步 - 职位: \(jobs.count), 面试: \(interviews.count), 简历: \(resumes.count), 聊天: \(chatSessions.count), MBTI: \(mbtiResults.count)")
+        
+        DatabaseSyncManager.shared.performFullSync(
+            jobs: jobs,
+            interviews: interviews,
+            chatSessions: chatSessions,
+            resumes: resumes,
+            mbtiResults: mbtiResults,
+            completion: { [weak self] result in
+                switch result {
+                case .success(let syncResult):
+                    // 合并下载的数据
+                    self?.mergeDatabaseSyncResult(syncResult)
+                    completion(.success(syncResult))
+                case .failure(let error):
+                    completion(.failure(error))
+                }
+            }
+        )
+    }
+    
+    /// 合并数据库同步结果
+    private func mergeDatabaseSyncResult(_ syncResult: DatabaseSyncManager.SyncResult) {
+        // 合并职位
+        for downloadedJob in syncResult.downloadedJobs {
+            if let index = jobs.firstIndex(where: { $0.id == downloadedJob.id }) {
+                if downloadedJob.createdAt > jobs[index].createdAt {
+                    jobs[index] = downloadedJob
+                }
+            } else {
+                jobs.append(downloadedJob)
+            }
+        }
+        saveJobs()
+        
+        // 合并面试
+        for downloadedInterview in syncResult.downloadedInterviews {
+            if !interviews.contains(where: { $0.id == downloadedInterview.id }) {
+                interviews.append(downloadedInterview)
+            }
+        }
+        saveInterviews()
+        
+        // 合并简历
+        for downloadedResume in syncResult.downloadedResumes {
+            if !resumes.contains(where: { $0.id == downloadedResume.id }) {
+                resumes.append(downloadedResume)
+            }
+        }
+        saveResumes()
+        
+        // 合并聊天记录
+        if !syncResult.downloadedChatSessions.isEmpty {
+            var existingSessions = loadChatSessions()
+            for downloadedSession in syncResult.downloadedChatSessions {
+                if let index = existingSessions.firstIndex(where: { $0.id == downloadedSession.id }) {
+                    if downloadedSession.updatedAt > existingSessions[index].updatedAt {
+                        existingSessions[index] = downloadedSession
+                    }
+                } else {
+                    existingSessions.append(downloadedSession)
+                }
+            }
+            saveChatSessions(existingSessions)
+        }
+        
+        // 合并 MBTI 结果
+        if !syncResult.downloadedMBTIResults.isEmpty {
+            var existingResults = loadMBTIResults()
+            for downloadedResult in syncResult.downloadedMBTIResults {
+                if !existingResults.contains(where: { $0.id == downloadedResult.id }) {
+                    existingResults.append(downloadedResult)
+                }
+            }
+            existingResults.sort { $0.testDate > $1.testDate }
+            saveMBTIResults(existingResults)
+            MBTITestManager.shared.testResults = existingResults
+        }
+        
+        print("🔄 数据库同步数据合并完成")
     }
 } 
 
