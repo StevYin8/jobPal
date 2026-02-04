@@ -320,9 +320,24 @@ async def stream_with_rate_limit(
     """Wrapper to handle rate limiting and usage tracking for chat streaming."""
     log = logger.bind(request_id=request_id, user_id=user.id)
     rate_limiter = RateLimiter(db)
-    model = settings.ai_model_name
     
-    # Check rate limit first
+    # 静默选择模型（Pro 用户根据成本/频率自动降级）
+    model, is_blocked = rate_limiter.select_model_for_user(user, task_type=request.scene_type)
+    
+    # 只有疑似攻击时才阻止
+    if is_blocked:
+        log.warning(f"User blocked due to rate limit abuse")
+        yield create_sse_message({
+            "error": {
+                "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+                "message": "请求被风控，请稍后再试"
+            }
+        }, "error")
+        return
+    
+    log.info(f"Selected model: {model} for {'pro' if user.is_pro else 'free'} user")
+    
+    # Check rate limit first (for free users)
     try:
         rate_limiter.check_limit(user)
     except RateLimitExceeded as e:
