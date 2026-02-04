@@ -10,7 +10,7 @@ import Foundation
 // MARK: - SSE Event Types
 
 enum SSEEvent {
-    case message(content: String, done: Bool)
+    case message(content: String, done: Bool, truncated: Bool)
     case done(usageCount: Int)
     case error(code: String, message: String)
 }
@@ -111,8 +111,10 @@ class AIChatService {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
-        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        
+        // 使用统一的认证方法：登录后优先使用 Token
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        
         request.httpBody = bodyData
         
         #if DEBUG
@@ -192,8 +194,10 @@ class AIChatService {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-            request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
-            request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+            
+            // 使用统一的认证方法：登录后优先使用 Token
+            UserIdentityManager.shared.addAuthHeaders(to: &request)
+            
             request.httpBody = bodyData
             
             print("📤 Starting async chat stream to: \(url)")
@@ -311,8 +315,9 @@ class AIChatService {
         let url = URL(string: baseURL + "/ai/chat/usage")!
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
-        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        
+        // 使用统一的认证方法：登录后优先使用 Token
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
         
         let (data, response) = try await session.data(for: request)
         
@@ -408,7 +413,8 @@ class AIChatService {
                 // Regular message
                 if let content = json["content"] as? String {
                     let done = json["done"] as? Bool ?? false
-                    return .message(content: content, done: done)
+                    let truncated = json["truncated"] as? Bool ?? false
+                    return .message(content: content, done: done, truncated: truncated)
                 }
             }
         } catch {

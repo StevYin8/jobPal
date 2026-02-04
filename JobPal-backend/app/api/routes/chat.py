@@ -236,7 +236,7 @@ def stream_chat_response(
     messages: list,
     model: str,
     timeout: int = 120,
-    max_tokens: int = 4096,
+    max_tokens: int = 8192,  # 增加到 8192 防止长回复被截断
     request_id: Optional[str] = None
 ) -> Generator[dict, None, None]:
     """Stream chat response from AI model."""
@@ -272,13 +272,18 @@ def stream_chat_response(
                     _truncate_text(content, 300) if isinstance(content, str) else None,
                 )
                 
+                # 处理截断情况：finish_reason 为 "length" 表示达到 token 限制
+                is_done = finish_reason in ("stop", "length")
+                is_truncated = finish_reason == "length"
+                
                 yield {
                     "content": content,
-                    "done": finish_reason == "stop",
+                    "done": is_done,
+                    "truncated": is_truncated,  # 告知客户端是否被截断
                     "usage": {
                         "input_tokens": response.usage.input_tokens,
                         "output_tokens": response.usage.output_tokens
-                    } if finish_reason == "stop" else None
+                    } if is_done else None
                 }
             else:
                 log.warning(
@@ -369,7 +374,8 @@ async def stream_with_rate_limit(
                     full_content_parts.append(chunk["content"])
                 yield create_sse_message({
                     "content": chunk["content"],
-                    "done": False
+                    "done": False,
+                    "truncated": chunk.get("truncated", False)  # 传递截断标志
                 })
             
             # Track usage from final chunk
