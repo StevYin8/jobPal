@@ -7,6 +7,7 @@ import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { http } from '@kit.NetworkKit';
 import { dataManager } from '../../services/DataManager';
+import { authService } from '../../services/AuthService';
 import { JobType, JobIntention, SalaryRange } from '../../models/JobIntention';
 
 // 定义路由参数接口
@@ -283,6 +284,9 @@ struct AccountSettingsPageEntry {
           await this.authPrefs.flush();
         }
         
+        // 刷新 AuthService 状态，确保后续 API 请求使用正确的 Token
+        await authService.refreshAuthState();
+        
         // 登录成功后，直接返回到AI界面（Index页面的AI Tab）
         router.back();
       } else {
@@ -303,6 +307,8 @@ struct AccountSettingsPageEntry {
       await this.authPrefs.delete('token');
       await this.authPrefs.flush();
     }
+    // 清除 AuthService 登录状态
+    await authService.clearLogin();
     // 退出登录后清空华为openId，后续按匿名用户处理
     await dataManager.setHuaweiOpenId('');
     this.getQuickLoginAnonymousPhone();
@@ -855,6 +861,9 @@ struct AccountSettingsPageEntry {
       await this.authPrefs.put('phone', result.phone);
       await this.authPrefs.flush();
     }
+    
+    // 刷新 AuthService 状态，确保后续 API 请求使用正确的 Token
+    await authService.refreshAuthState();
 
     // 更新 dataManager
     if (result.nickname) {

@@ -33,6 +33,24 @@ class UserIdentityManager {
     
     private init() {}
     
+    // MARK: - Request Headers
+    
+    /// 为请求添加认证头
+    /// 优先级：Authorization (Bearer token) > X-User-Id
+    /// 登录后使用 token 识别用户，未登录时使用设备 UUID
+    func addAuthHeaders(to request: inout URLRequest) {
+        // 1. 如果已登录，添加 Bearer token
+        if let token = AuthService.shared.token, AuthService.shared.isLoggedIn {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        
+        // 2. 始终添加 X-User-Id 作为 fallback
+        request.setValue(anonymousUserId, forHTTPHeaderField: "X-User-Id")
+        
+        // 3. 添加 App 版本
+        request.setValue(appVersion, forHTTPHeaderField: "X-App-Version")
+    }
+    
     // MARK: - Keychain Operations
     
     private func saveToKeychain(_ value: String) {

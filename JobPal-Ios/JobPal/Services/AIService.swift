@@ -308,8 +308,10 @@ class AIService {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue(UserIdentityManager.shared.anonymousUserId, forHTTPHeaderField: "X-User-Id")
-        request.setValue(UserIdentityManager.shared.appVersion, forHTTPHeaderField: "X-App-Version")
+        
+        // 使用统一的认证方法：登录后优先使用 Token
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        
         request.httpBody = body
         return request
     }
