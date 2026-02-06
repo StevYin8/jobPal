@@ -135,6 +135,7 @@ async def test_single_company(company_id: str, fetch_detail: bool = False):
     
     print("-" * 60)
     
+    # 使用通用爬虫（已支持自动检测SPA应用）
     scraper = CompanyCareerScraper(config=config, headless=True)
     
     try:
@@ -156,28 +157,97 @@ async def test_single_company(company_id: str, fetch_detail: bool = False):
             fetch_details=fetch_detail
         )
         print(f"\n✅ 总共找到 {len(all_jobs)} 个职位")
-        
-        if all_jobs:
-            # 显示前几个职位的详细信息
+
+        # === 聚合模式子链接统计 ===
+        if scraper.aggregator_results:
+            agg_results = scraper.aggregator_results
+            agg_success = [r for r in agg_results if r["status"] == "success"]
+            agg_zero = [r for r in agg_results if r["status"] == "zero"]
+            agg_failed = [r for r in agg_results if r["status"] == "failed"]
+            agg_skipped = [r for r in agg_results if r["status"] == "skipped"]
+
             print("\n" + "=" * 60)
-            print("职位详情（前5个）")
+            print("聚合子链接爬取统计")
+            print("=" * 60)
+            print(f"  总计: {len(agg_results)} 个子链接")
+            print(f"  ✅ 成功: {len(agg_success)} 个 (共 {sum(r['job_count'] for r in agg_success)} 个职位)")
+            print(f"  ⚠️  0条: {len(agg_zero)} 个")
+            print(f"  ❌ 失败: {len(agg_failed)} 个")
+            print(f"  ⏭️  跳过: {len(agg_skipped)} 个")
+
+            if agg_success:
+                print("\n  --- ✅ 成功的子链接 ---")
+                for r in agg_success:
+                    print(f"  {r['name']}: {r['job_count']} 个职位")
+                    print(f"    {r['link']}")
+
+            if agg_zero:
+                print("\n  --- ⚠️ 0条结果的子链接 ---")
+                for r in agg_zero:
+                    print(f"  {r['name']}")
+                    print(f"    {r['link']}")
+
+            if agg_failed:
+                print("\n  --- ❌ 失败的子链接 ---")
+                for r in agg_failed:
+                    print(f"  {r['name']}: {r['error']}")
+                    print(f"    {r['link']}")
+
+            if agg_skipped:
+                print("\n  --- ⏭️ 跳过的子链接 ---")
+                for r in agg_skipped:
+                    print(f"  {r['name']}: {r['error']}")
+                    print(f"    {r['link']}")
+
+        if all_jobs:
+            # 显示所有职位的详细信息
+            print("\n" + "=" * 60)
+            print(f"全部职位详情（共 {len(all_jobs)} 个）")
             print("=" * 60)
             
-            for i, job in enumerate(all_jobs[:5], 1):
-                print(f"\n【{i}】{job.title}")
-                print(f"  公司: {job.company}")
-                print(f"  城市: {job.city or '未知'}")
+            for i, job in enumerate(all_jobs, 1):
+                print(f"\n{'─' * 40}")
+                print(f"【{i}/{len(all_jobs)}】{job.title}")
+                print(f"公司: {job.company}")
+                print(f"城市: {job.city or '未知'}")
                 if job.salary_min and job.salary_max:
-                    print(f"  薪资: {job.salary_min//1000}k - {job.salary_max//1000}k")
+                    print(f"薪资: {job.salary_min//1000}k - {job.salary_max//1000}k")
                 elif job.salary_raw:
-                    print(f"  薪资: {job.salary_raw}")
-                print(f"  链接: {job.url}")
-                if fetch_detail and job.description:
-                    desc_preview = job.description[:150].replace('\n', ' ')
-                    print(f"  描述: {desc_preview}...")
-            
-            if len(all_jobs) > 5:
-                print(f"\n... 还有 {len(all_jobs) - 5} 个职位")
+                    print(f"薪资: {job.salary_raw}")
+                print(f"链接: {job.url or '无'}")
+                
+                # 显示完整描述（如果有）
+                if job.description:
+                    desc = job.description.strip()
+                    if fetch_detail:
+                        # 深度解析模式：显示更多内容
+                        print(f"描述: {desc[:500]}{'...' if len(desc) > 500 else ''}")
+                    else:
+                        # 快速模式：显示简短预览
+                        desc_preview = desc[:200].replace('\n', ' ')
+                        print(f"描述: {desc_preview}{'...' if len(desc) > 200 else ''}")
+                
+                # 显示其他字段
+                if job.experience_required:
+                    print(f"经验: {job.experience_required}")
+                if job.education_required:
+                    print(f"学历: {job.education_required}")
+                if job.job_type:
+                    print(f"类型: {job.job_type}")
+                if job.tags:
+                    print(f"标签: {', '.join(job.tags)}")
+                if job.skills:
+                    print(f"技能: {', '.join(job.skills[:5])}{'...' if len(job.skills) > 5 else ''}")
+                if job.source:
+                    print(f"来源: {job.source}")
+                if job.source_id:
+                    print(f"来源ID: {job.source_id}")
+                if job.job_requirements:
+                    req = job.job_requirements.strip()
+                    print(f"要求: {req[:300]}{'...' if len(req) > 300 else ''}")
+                if job.job_responsibilities:
+                    resp = job.job_responsibilities.strip()
+                    print(f"职责: {resp[:300]}{'...' if len(resp) > 300 else ''}")
             
             # 数据质量统计
             print("\n" + "=" * 60)
@@ -189,12 +259,18 @@ async def test_single_company(company_id: str, fetch_detail: bool = False):
             has_city = sum(1 for j in all_jobs if j.city)
             has_salary = sum(1 for j in all_jobs if j.salary_min and j.salary_max)
             has_desc = sum(1 for j in all_jobs if j.description and len(j.description) > 50)
+            has_url = sum(1 for j in all_jobs if j.url)
+            has_requirements = sum(1 for j in all_jobs if j.job_requirements)
+            has_responsibilities = sum(1 for j in all_jobs if j.job_responsibilities)
             
             print(f"\n基本信息覆盖率:")
-            print(f"  公司名: {has_company}/{total} ({has_company*100//total}%)")
-            print(f"  城市: {has_city}/{total} ({has_city*100//total}%)")
-            print(f"  薪资: {has_salary}/{total} ({has_salary*100//total}%)")
-            print(f"  完整描述: {has_desc}/{total} ({has_desc*100//total}%)")
+            print(f"  公司名: {has_company}/{total} ({_safe_pct(has_company, total)})")
+            print(f"  城市: {has_city}/{total} ({_safe_pct(has_city, total)})")
+            print(f"  薪资: {has_salary}/{total} ({_safe_pct(has_salary, total)})")
+            print(f"  链接: {has_url}/{total} ({_safe_pct(has_url, total)})")
+            print(f"  完整描述: {has_desc}/{total} ({_safe_pct(has_desc, total)})")
+            print(f"  岗位要求: {has_requirements}/{total} ({_safe_pct(has_requirements, total)})")
+            print(f"  岗位职责: {has_responsibilities}/{total} ({_safe_pct(has_responsibilities, total)})")
         
         return all_jobs
         
