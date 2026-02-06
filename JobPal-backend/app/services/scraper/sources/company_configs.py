@@ -33,37 +33,47 @@ from app.services.scraper.sources.company_career_scraper import (
 
 TECH_GIANTS: Dict[str, CompanyConfig] = {
     
-    # 阿里巴巴 - 暂时禁用（需要找到 API 端点）
-    # TODO: 阿里系招聘网站使用 React SPA，职位数据通过 API 动态加载
-    # 需要找到实际的 API 端点（如 /api/positions）并直接调用
-    # 当前的 HTML 爬取方式无法获取到职位数据
-    "alibaba_disabled": CompanyConfig(
+    # -------------------------------------------------------------------------
+    # 阿里系 - 聚合器模式
+    # 策略: 1) 先通过聚合 JSON 自动发现所有子站域名
+    #       2) 对发现的域名应用 URL 规则匹配，构造 /off-campus/position-list
+    #       3) 发现不了的，用 fallback_urls 兜底
+    # 社招 URL 规则: https://talent.{domain}/off-campus/position-list?lang=zh
+    # 校招 URL 规则: https://talent.{domain}/campus/position-list?campusType=freshman&lang=zh
+    # -------------------------------------------------------------------------
+    
+    # 阿里巴巴集团（聚合入口 - 负责发现并爬取所有阿里系子站）
+    "alibaba": CompanyConfig(
         company_id="alibaba",
         company_name="阿里巴巴",
         company_name_en="Alibaba",
-        career_url="https://talent.alibaba.com/off-campus/position-list",
+        career_url="https://talent.alibaba.com/off-campus/position-list?lang=zh",
         page_type=PageType.SPA,
         aggregator_config={
             "source_url": "https://fc.alibaba.com/0.0.7/default/recruit-page-home.json",
-            "max_subsites": 15,  # 限制探测子站数量
-            "sub_timeout": 20000,  # 子站超时时间（毫秒）
-            "sample_details": 0,  # 不抽样详情（加快速度）
+            "max_subsites": 20,
+            "sub_timeout": 20000,
+            "sample_details": 0,
+            # URL 规则: 发现域名后，自动构造职位列表页 URL
+            # {host} 会被替换为发现的域名
+            "url_pattern": "https://{host}/off-campus/position-list?lang=zh",
+            # 兜底链接: 聚合器发现不了的子站，直接用这些确切 URL
+            # 格式: [(url, display_name), ...]
+            "fallback_urls": [
+                ("https://talent.taotian.com/off-campus/position-list?lang=zh&search=", "淘天集团"),
+                ("https://talent.ele.me/off-campus/position-list?lang=zh", "饿了么"),
+                ("https://talent.amap.com/off-campus/position-list?lang=zh&search=", "高德地图"),
+                ("https://aidc-jobs.alibaba.com/off-campus/position-list?lang=zh", "阿里国际数字商业"),
+                ("https://talent.cainiao.com/social-recruitment?type=1", "菜鸟集团"),
+                ("https://talent.antgroup.com/off-campus/position-list?lang=zh", "蚂蚁集团"),
+                ("https://talent.alibaba.com/off-campus/position-list?lang=zh", "阿里巴巴"),
+            ],
         },
-        # 🔍 更精确的选择器：优先匹配职位卡片，避免匹配导航
-        # 阿里系招聘站点使用 Fusion Design，职位卡片可能使用以下class:
-        # - .item-container (常见的职位容器)
-        # - .next-card (Fusion Design 卡片组件)
-        # - div[class*='position'] (包含position的div)
-        # - div[class*='Card'] (包含Card的div)
         job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
         list_fields={
-            # 标题：优先找带 title/name 的元素，其次找 h3/h4
             "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
-            # URL：优先找 a 标签的 href，其次找 data-href 等属性
             "url": FieldSelector(selector="a", attribute="href"),
-            # 城市：找带 city/location 的元素
             "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
-            # 部门：找带 dept/department/business 的元素
             "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
         },
         detail_fields={
@@ -78,80 +88,173 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
             "type": "query_param",
             "param_name": "page",
             "start_page": 1,
-            "max_pages": 3,  # 聚合模式下每个子站只抓3页
+            "max_pages": 3,
             "next_button": ".next-btn, .next-button, [class*='next']",
         },
-        # 等待职位列表加载 - 增加等待时间以确保动态内容加载完成
         wait_for=".item-container, .next-card, div[class*='item-container']",
-        wait_time=15000,  # 等待15秒（从5秒增加到15秒，因为职位数据是动态加载的）
-        scroll_to_bottom=True,  # 滚动加载
-        scroll_delay=1500,  # 滚动间隔（从1秒增加到1.5秒）
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
         company_industry="互联网",
         company_size="10000人以上",
         company_stage="上市公司",
-        # 自定义JS：关闭弹窗、点击Tab触发渲染、等待职位数据加载
-        custom_js="""
-        (async () => {
-            console.log('[Alibaba Scraper] Starting custom JS execution...');
-            
-            // 1. 关闭可能的弹窗/遮罩
-            const closeSelectors = [
-                '.close-btn', '.modal-close', '[aria-label="Close"]',
-                '.mask-close', '.dialog-close', '[class*="close"]'
-            ];
-            for (const sel of closeSelectors) {
-                const btn = document.querySelector(sel);
-                if (btn && btn.offsetParent !== null) {
-                    console.log('[Alibaba Scraper] Closing modal:', sel);
-                    btn.click();
-                    await new Promise(r => setTimeout(r, 500));
-                }
-            }
-
-            // 2. 点击第一个Tab（如果有）触发职位列表渲染
-            const tabSelectors = [
-                '.category-item:not(.active)', '.tab-item:not(.active)',
-                '[role="tab"]:not([aria-selected="true"])',
-                '.filter-item:first-child', '.nav-item:first-child'
-            ];
-            for (const sel of tabSelectors) {
-                const tab = document.querySelector(sel);
-                if (tab && tab.offsetParent !== null) {
-                    console.log('[Alibaba Scraper] Clicking tab:', sel);
-                    tab.click();
-                    await new Promise(r => setTimeout(r, 2000));
-                    break;
-                }
-            }
-
-            // 3. 等待职位数据加载 - 轮询检查是否有职位相关的文本内容出现
-            console.log('[Alibaba Scraper] Waiting for job content to load...');
-            const maxWaitTime = 10000; // 最多等待10秒
-            const checkInterval = 500; // 每500ms检查一次
-            const startTime = Date.now();
-            
-            while (Date.now() - startTime < maxWaitTime) {
-                // 检查页面是否包含职位相关的关键词（工程师、开发、设计师等）
-                const bodyText = document.body.innerText || '';
-                const hasJobKeywords = /工程师|开发|设计师|产品|运营|算法|架构|测试|实习|Engineer|Developer|Designer/.test(bodyText);
-                
-                // 检查是否有职位卡片元素
-                const hasJobCards = document.querySelectorAll('.item-container, .next-card, [class*="position"], [class*="Card"]').length > 0;
-                
-                if (hasJobKeywords && hasJobCards) {
-                    console.log('[Alibaba Scraper] Job content detected!');
-                    break;
-                }
-                
-                await new Promise(r => setTimeout(r, checkInterval));
-            }
-
-            // 4. 最后等待一下确保渲染完成
-            await new Promise(r => setTimeout(r, 2000));
-            console.log('[Alibaba Scraper] Custom JS execution completed');
-        })();
-        """,
-        custom_js_timeout=20000,  # 自定义JS超时时间增加到20秒（从默认的10秒增加）
+    ),
+    
+    # 淘天集团（淘宝/天猫）
+    "taotian": CompanyConfig(
+        company_id="taotian",
+        company_name="淘天集团",
+        company_name_en="TaoTian Group",
+        career_url="https://talent.taotian.com/off-campus/position-list?lang=zh&search=",
+        # 校招: https://talent.taotian.com/campus/position-list?batchId=100000040001&campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="电商",
+        company_size="10000人以上",
+        company_stage="上市公司",
+    ),
+    
+    # 饿了么
+    "eleme": CompanyConfig(
+        company_id="eleme",
+        company_name="饿了么",
+        company_name_en="Ele.me",
+        career_url="https://talent.ele.me/off-campus/position-list?lang=zh",
+        # 校招: https://talent.ele.me/campus/position-list?campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="本地生活",
+        company_size="10000人以上",
+        company_stage="上市公司",
+    ),
+    
+    # 高德地图
+    "amap": CompanyConfig(
+        company_id="amap",
+        company_name="高德地图",
+        company_name_en="Amap",
+        career_url="https://talent.amap.com/off-campus/position-list?lang=zh&search=",
+        # 校招: https://talent.amap.com/campus/position-list?batchId=100000020001&campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="地图/出行",
+        company_size="10000人以上",
+        company_stage="上市公司",
+    ),
+    
+    # 阿里巴巴国际数字商业集团（AIDC）
+    "alibaba_intl": CompanyConfig(
+        company_id="alibaba_intl",
+        company_name="阿里国际数字商业",
+        company_name_en="Alibaba International Digital Commerce",
+        career_url="https://aidc-jobs.alibaba.com/off-campus/position-list?lang=zh",
+        # 校招: https://aidc-jobs.alibaba.com/campus/position-list?campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="跨境电商",
+        company_size="10000人以上",
+        company_stage="上市公司",
+    ),
+    
+    # 菜鸟集团
+    "cainiao": CompanyConfig(
+        company_id="cainiao",
+        company_name="菜鸟集团",
+        company_name_en="Cainiao",
+        career_url="https://talent.cainiao.com/social-recruitment?type=1",
+        # 校招: https://talent.cainiao.com/campus/recruitment-position?batchCode=cainiaoStar
+        #       https://talent.cainiao.com/campus/recruitment-position?batchCode=freshman
+        #       https://talent.cainiao.com/campus/recruitment-position?batchCode=internship
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="物流科技",
+        company_size="10000人以上",
+        company_stage="上市公司",
     ),
     
     # 蚂蚁集团
@@ -184,9 +287,23 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         job_item_selector=".recruit-list",
         list_fields={
             "title": FieldSelector(selector=".job-recruit-title"),
-            "url": FieldSelector(selector=".recruit-list-link", attribute="href"),
-            "city": FieldSelector(selector=".job-recruit-location", transform="strip"),  # 城市字段需要清理图标文本
+            # 腾讯的链接没有href，需要通过data属性或JS获取
+            "url": FieldSelector(selector="a.recruit-list-link", attribute="href"),
+            "city": FieldSelector(selector=".job-recruit-location", transform="strip"),
             "description": FieldSelector(selector=".recruit-text"),
+            "category": FieldSelector(selector=".recruit-tips span:first-child"),
+        },
+        # 详情页配置
+        detail_enabled=True,
+        detail_fields={
+            "title": FieldSelector(selector=".job-detail-title, .job-title, h1"),
+            "description": FieldSelector(selector=".job-detail-description, .job-content, .content-text"),
+            "requirements": FieldSelector(selector=".job-requirements, .requirement-list"),
+            "responsibilities": FieldSelector(selector=".job-responsibilities, .responsibility-list"),
+            "city": FieldSelector(selector=".job-location, .location-text"),
+            "salary": FieldSelector(selector=".job-salary, .salary-text"),
+            "experience": FieldSelector(selector=".job-experience, .experience-text"),
+            "education": FieldSelector(selector=".job-education, .education-text"),
         },
         pagination={
             "type": "query_param",
@@ -199,10 +316,39 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
             "keyword_param": "keyword",
             "city_param": "city",
         },
-        # 等待职位列表加载完成
+        # 腾讯是Vue SPA，需要执行自定义JS来获取职位ID并构造URL
+        custom_js="""
+            // 腾讯招聘页面：为每个职位项添加真实的href
+            (function() {
+                const items = document.querySelectorAll('.recruit-list');
+                items.forEach((item, index) => {
+                    const link = item.querySelector('a.recruit-list-link');
+                    if (link && !link.href) {
+                        // 尝试从Vue实例或data属性中获取职位ID
+                        // 方法1: 监听点击事件获取路由变化
+                        const originalHref = link.getAttribute('href');
+                        
+                        // 方法2: 从onclick或Vue事件中提取
+                        // 腾讯使用Vue Router，我们需要触发点击并捕获URL变化
+                        
+                        // 方法3: 查找data-*属性
+                        for (let attr of link.attributes) {
+                            if (attr.name.startsWith('data-') && attr.value) {
+                                console.log('Found data attr:', attr.name, attr.value);
+                            }
+                        }
+                        
+                        // 临时方案：添加索引标记，后续通过点击获取真实URL
+                        link.setAttribute('data-job-index', index);
+                    }
+                });
+                console.log('Tencent: Processed', items.length, 'job items');
+            })();
+        """,
+        custom_js_timeout=5000,
         wait_for=".recruit-list",
-        wait_time=5000,  # 增加等待时间
-        scroll_to_bottom=True,  # 滚动加载
+        wait_time=3000,
+        scroll_to_bottom=True,
         company_industry="互联网",
         company_size="10000人以上",
         company_stage="上市公司",
