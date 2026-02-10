@@ -693,8 +693,7 @@ class GuoPinScraper(BaseScraper):
                 source=self.SOURCE_NAME,
                 source_id=str(job_id).strip(),
                 city=city,
-                district=address,  # 使用address字段作为district
-                company_address=address,  # 同时保存到company_address
+                company_address=address,
                 salary_min=salary_min,
                 salary_max=salary_max,
                 salary_raw=salary_raw,
@@ -1106,13 +1105,13 @@ class GuoPinScraper(BaseScraper):
                         # 构建 INSERT 语句
                         columns = [
                             'title', 'company', 'url', 'source', 'url_hash',
-                            'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
-                            'salary_currency', 'description', 'benefits',
+                            'city', 'salary_min', 'salary_max', 'salary_raw',
+                            'description', 'benefits',
                             'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
-                            'company_size', 'company_industry', 'company_stage',
+                            'company_size', 'company_industry',
                             'experience_required', 'education_required', 'job_type', 'is_remote',
                             'tags', 'skills', 'source_id',
-                            'publisher_name', 'publisher_title', 'pub_date',
+                            'publisher_name', 'pub_date',
                             'contact_email', 'contact_phone', 'contact_wechat'
                         ]
                         
@@ -1359,13 +1358,13 @@ class GuoPinScraper(BaseScraper):
                         # 构建 INSERT 语句
                         columns = [
                             'title', 'company', 'url', 'source', 'url_hash',
-                            'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
-                            'salary_currency', 'description', 'benefits',
+                            'city', 'salary_min', 'salary_max', 'salary_raw',
+                            'description', 'benefits',
                             'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
-                            'company_size', 'company_industry', 'company_stage',
+                            'company_size', 'company_industry',
                             'experience_required', 'education_required', 'job_type', 'is_remote',
                             'tags', 'skills', 'source_id',
-                            'publisher_name', 'publisher_title', 'pub_date',
+                            'publisher_name', 'pub_date',
                             'contact_email', 'contact_phone', 'contact_wechat'
                         ]
                         
