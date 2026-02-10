@@ -386,11 +386,12 @@ async def test_eleduck_task():
             
             await scraper.close()
             
-            # 更新日志
+            # 更新日志（先 ping 防止连接超时断开）
             end_time = datetime.now()
             duration = int((end_time - start_time).total_seconds())
             
             try:
+                conn.ping(reconnect=True)
                 with conn.cursor() as cursor:
                     cursor.execute(
                         """UPDATE job_scrape_logs 
@@ -419,6 +420,7 @@ async def test_eleduck_task():
             
             # 更新日志为失败
             try:
+                conn.ping(reconnect=True)
                 with conn.cursor() as cursor:
                     cursor.execute(
                         """UPDATE job_scrape_logs 
@@ -593,11 +595,12 @@ async def test_guopin_task():
             
             await scraper.close()
             
-            # 更新日志
+            # 更新日志（先 ping 防止连接超时断开）
             end_time = datetime.now()
             duration = int((end_time - start_time).total_seconds())
             
             try:
+                conn.ping(reconnect=True)
                 with conn.cursor() as cursor:
                     cursor.execute(
                         """UPDATE job_scrape_logs 
@@ -633,6 +636,7 @@ async def test_guopin_task():
             
             # 更新日志为失败
             try:
+                conn.ping(reconnect=True)
                 with conn.cursor() as cursor:
                     cursor.execute(
                         """UPDATE job_scrape_logs 
@@ -665,14 +669,20 @@ async def test_guopin_task():
 
 
 async def test_company_task():
-    """测试 4: 公司定时任务"""
-    print_header("测试公司定时任务")
+    """测试 4: 公司官网定时任务（与 scheduler.py 中的公司官网爬虫逻辑一致）"""
+    print_header("测试公司官网定时任务")
     
     ssh_tunnel = None
     conn = None
     
+    # 当前已启用的公司列表（与 scheduler.py 中 ENABLED_COMPANIES 保持一致）
+    ENABLED_COMPANIES = [
+        "alibaba",   # 阿里巴巴（聚合模式，自动发现子站）
+        "tencent",   # 腾讯（Vue SPA，需要专用 TencentScraper）
+    ]
+    
     try:
-        from app.services.scraper.sources.company_career_scraper import CompanyCareerScraper
+        from app.services.scraper.sources.company_configs import get_config_by_id
         import pymysql
         
         # 创建带 SSH 隧道的数据库连接
@@ -683,104 +693,144 @@ async def test_company_task():
             logger.error("无法创建数据库连接")
             return False
         
-        # 创建爬虫日志（使用直接连接）
-        try:
-            with conn.cursor() as cursor:
-                cursor.execute(
-                    """INSERT INTO job_scrape_logs (source, status, started_at)
-                       VALUES (%s, %s, %s)""",
-                    ('company', 'running', datetime.now())
-                )
-                conn.commit()
-                log_id = cursor.lastrowid
-                logger.info(f"✅ 成功创建 scrape log: {log_id}")
-        except Exception as e:
-            logger.error(f"Failed to create scrape log: {e}")
-            raise
-        
-        logger.info("开始测试公司定时任务...")
-        logger.info("  - 测试公司: 阿里巴巴")
-        
-        scraper = CompanyCareerScraper()
-        
-        stats = {
-            "total_found": 0,
-            "saved": 0,
-            "failed": 0,
-        }
+        logger.info(f"开始测试公司官网定时任务...")
+        logger.info(f"  - 已启用公司: {', '.join(ENABLED_COMPANIES)}")
         
         start_time = datetime.now()
+        company_results = {}
+        total_saved = 0
         
-        try:
-            # 测试抓取阿里巴巴
-            company_url = "https://talent.alibaba.com/campus/position-list"
-            
-            logger.info(f"\n抓取公司: 阿里巴巴")
-            logger.info(f"URL: {company_url}")
-            
-            jobs = await scraper.scrape_company(company_url, max_pages=2)
-            
-            if jobs:
-                stats["total_found"] = len(jobs)
-                logger.info(f"\n找到 {len(jobs)} 个职位")
+        for company_id in ENABLED_COMPANIES:
+            log_id = None
+            try:
+                config = get_config_by_id(company_id)
+                if not config:
+                    logger.warning(f"[公司官网] 未找到配置: {company_id}，跳过")
+                    company_results[company_id] = {"status": "skipped", "error": "config not found"}
+                    continue
                 
-                # 保存到数据库
-                saved_count = await scraper.save_jobs_to_db(jobs)
-                stats["saved"] = saved_count
-                logger.info(f"💾 保存 {saved_count} 个职位到数据库")
-            else:
-                logger.warning("未找到职位")
-            
-            await scraper.close()
-            
-            # 更新日志
-            end_time = datetime.now()
-            duration = int((end_time - start_time).total_seconds())
-            
-            try:
-                with conn.cursor() as cursor:
-                    cursor.execute(
-                        """UPDATE job_scrape_logs 
-                           SET status = %s, total_found = %s, new_added = %s, failed = %s,
-                               finished_at = %s, duration_seconds = %s
-                           WHERE id = %s""",
-                        ('completed', stats['total_found'], stats['saved'], stats['failed'],
-                         end_time, duration, log_id)
-                    )
-                    conn.commit()
-                    logger.info("✅ 成功更新 scrape log")
+                # 创建爬虫日志
+                try:
+                    with conn.cursor() as cursor:
+                        cursor.execute(
+                            """INSERT INTO job_scrape_logs (source, status, started_at)
+                               VALUES (%s, %s, %s)""",
+                            (company_id, 'running', datetime.now())
+                        )
+                        conn.commit()
+                        log_id = cursor.lastrowid
+                        logger.info(f"[公司官网] 创建 scrape log: {log_id} (source={company_id})")
+                except Exception as e:
+                    logger.error(f"Failed to create scrape log for {company_id}: {e}")
+                
+                logger.info(f"\n{'─' * 40}")
+                logger.info(f"[公司官网] 开始爬取: {config.company_name} ({company_id})")
+                logger.info(f"  URL: {config.career_url}")
+                logger.info(f"  类型: {config.page_type.value}")
+                
+                # 根据 config.scraper_class 自动选择专用爬虫或通用爬虫
+                scraper = config.create_scraper(headless=True)
+                
+                # 爬取职位（增量模式：逐页去重+保存，遇到全部重复则停止）
+                max_pages = config.pagination.get("max_pages", 10) if config.pagination else 10
+                logger.info(f"  最大页数: {max_pages}")
+                
+                new_jobs = await scraper.fetch_all_jobs(
+                    keyword=None,
+                    city=None,
+                    max_pages=max_pages,
+                    fetch_details=False,
+                    incremental=True,
+                )
+                
+                stats = scraper.incremental_stats
+                saved_count = stats["new_saved"]
+                total_saved += saved_count
+                
+                logger.info(
+                    f"[公司官网] {config.company_name}: "
+                    f"发现 {stats['total_found']} 个, "
+                    f"💾 新增 {saved_count} 个, "
+                    f"⏭ 重复 {stats['duplicates']} 个"
+                )
+                
+                company_results[company_id] = {
+                    "status": "completed",
+                    "company_name": config.company_name,
+                    "total_found": stats["total_found"],
+                    "saved": saved_count,
+                    "duplicates": stats["duplicates"],
+                }
+                
+                # 更新 scrape log（先 ping 防止连接超时断开）
+                if log_id:
+                    try:
+                        conn.ping(reconnect=True)
+                        company_end = datetime.now()
+                        company_duration = int((company_end - start_time).total_seconds())
+                        with conn.cursor() as cursor:
+                            cursor.execute(
+                                """UPDATE job_scrape_logs 
+                                   SET status = %s, total_found = %s, new_added = %s,
+                                       finished_at = %s, duration_seconds = %s
+                                   WHERE id = %s""",
+                                ('completed', stats['total_found'], saved_count,
+                                 company_end, company_duration, log_id)
+                            )
+                            conn.commit()
+                    except Exception as e:
+                        logger.error(f"Failed to update scrape log: {e}")
+                
             except Exception as e:
-                logger.error(f"Failed to update scrape log: {e}")
+                logger.error(f"[公司官网] {company_id} 爬取失败: {e}", exc_info=True)
+                company_results[company_id] = {
+                    "status": "failed",
+                    "error": str(e),
+                }
+                
+                # 更新 scrape log 为失败
+                if log_id:
+                    try:
+                        conn.ping(reconnect=True)
+                        with conn.cursor() as cursor:
+                            cursor.execute(
+                                """UPDATE job_scrape_logs 
+                                   SET status = %s, error_message = %s, finished_at = %s
+                                   WHERE id = %s""",
+                                ('failed', str(e), datetime.now(), log_id)
+                            )
+                            conn.commit()
+                    except Exception as update_error:
+                        logger.error(f"Failed to update error log: {update_error}")
             
-            # 打印统计
-            print_header("公司测试完成")
-            print(f"找到职位: {stats['total_found']}")
-            print(f"保存职位: {stats['saved']}")
-            print(f"失败: {stats['failed']}")
-            print(f"耗时: {duration} 秒")
-            
-            return True
-            
-        except Exception as e:
-            logger.error(f"公司测试失败: {e}", exc_info=True)
-            
-            # 更新日志为失败
-            try:
-                with conn.cursor() as cursor:
-                    cursor.execute(
-                        """UPDATE job_scrape_logs 
-                           SET status = %s, error_message = %s, finished_at = %s
-                           WHERE id = %s""",
-                        ('failed', str(e), datetime.now(), log_id)
-                    )
-                    conn.commit()
-            except Exception as update_error:
-                logger.error(f"Failed to update error log: {update_error}")
-            
-            return False
+            # 公司之间间隔
+            await asyncio.sleep(3)
+        
+        # 打印汇总
+        end_time = datetime.now()
+        duration = int((end_time - start_time).total_seconds())
+        
+        print_header("公司官网测试完成")
+        print(f"\n已启用公司: {len(ENABLED_COMPANIES)}")
+        for cid, result in company_results.items():
+            status = result.get("status", "unknown")
+            if status == "completed":
+                name = result.get("company_name", cid)
+                found = result.get("total_found", 0)
+                saved = result.get("saved", 0)
+                print(f"  ✅ {name}: 找到 {found}, 新增 {saved}")
+            elif status == "skipped":
+                print(f"  ⏭️  {cid}: 跳过 ({result.get('error', '')})")
+            else:
+                print(f"  ❌ {cid}: 失败 ({result.get('error', '')})")
+        
+        print(f"\n总计新增: {total_saved} 个职位")
+        print(f"耗时: {duration} 秒 ({duration/60:.1f} 分钟)")
+        
+        return True
             
     except Exception as e:
-        logger.error(f"公司测试出错: {e}", exc_info=True)
+        logger.error(f"公司官网测试出错: {e}", exc_info=True)
         return False
     finally:
         # 清理资源

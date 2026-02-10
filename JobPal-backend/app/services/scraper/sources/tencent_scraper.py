@@ -1,21 +1,25 @@
 """
 腾讯招聘专用爬虫
 
-腾讯使用Vue Router的SPA应用，<a>标签没有href属性
-需要通过Playwright模拟点击来获取真实URL
+腾讯使用 Vue SPA 应用，职位数据通过 API 加载。
+策略：拦截 API 响应获取 postId，直接构造 URL，避免不稳定的点击方式。
 """
 
 import asyncio
-from typing import List, Optional
+import re
+from typing import List, Optional, Dict, Any
 from loguru import logger
-from playwright.async_api import Page
 
 from app.services.scraper.base import JobItem
 from app.services.scraper.sources.company_career_scraper import CompanyCareerScraper
 
 
 class TencentScraper(CompanyCareerScraper):
-    """腾讯招聘专用爬虫"""
+    """腾讯招聘专用爬虫（API 拦截模式）"""
+    
+    # 腾讯招聘 API 的关键字，用于识别职位列表的 API 响应
+    _API_KEYWORDS = ['/api/post/', 'SearchByCondition', 'Query']
+    _DETAIL_URL_TEMPLATE = "https://careers.tencent.com/jobdesc.html?postId={post_id}"
     
     async def _fetch_from_html(
         self,
@@ -23,12 +27,55 @@ class TencentScraper(CompanyCareerScraper):
         city: Optional[str] = None,
         page: int = 1
     ) -> List[JobItem]:
-        """重写父类方法，使用专门的腾讯抓取逻辑"""
+        """拦截 API 响应获取职位数据，直接构造 URL
+
+        腾讯 SPA 不会从 URL 的 pageIndex 参数读取页码，
+        API 请求始终发送 pageIndex=1。
+        通过 Playwright route 拦截修改 API 请求中的 pageIndex 实现翻页。
+        """
         jobs = []
         browser_page = await self._get_page()
-        
+
+        # 拦截 API 响应
+        api_responses: List[Dict[str, Any]] = []
+
+        async def _on_response(response):
+            try:
+                url = response.url
+                # 识别腾讯招聘的职位列表 API
+                if response.status == 200 and any(kw in url for kw in self._API_KEYWORDS):
+                    ct = response.headers.get('content-type', '')
+                    if 'json' in ct:
+                        body = await response.json()
+                        api_responses.append({'url': url, 'data': body})
+            except Exception:
+                pass
+
+        browser_page.on('response', _on_response)
+
+        # 翻页：拦截 API 请求，将 pageIndex 改为目标页码
+        if page > 1:
+            _target_page = page
+
+            async def _rewrite_page_index(route):
+                req_url = route.request.url
+                if any(kw in req_url for kw in self._API_KEYWORDS):
+                    if 'pageIndex=' in req_url:
+                        new_url = re.sub(
+                            r'pageIndex=\d+',
+                            f'pageIndex={_target_page}',
+                            req_url,
+                        )
+                    else:
+                        new_url = req_url + f'&pageIndex={_target_page}'
+                    await route.continue_(url=new_url)
+                else:
+                    await route.continue_()
+
+            await browser_page.route('**/*', _rewrite_page_index)
+
         try:
-            # 构建URL
+            # 始终用基础 URL（不带 pageIndex），翻页由 route 拦截处理
             url = self.config.career_url
             if keyword or city:
                 params = []
@@ -38,32 +85,169 @@ class TencentScraper(CompanyCareerScraper):
                     params.append(f"city={city}")
                 if params:
                     url = f"{url}?{'&'.join(params)}"
-            
-            if page > 1:
-                separator = "&" if "?" in url else "?"
-                url = f"{url}{separator}pageIndex={page}"
-            
-            logger.info(f"[腾讯] 访问: {url}")
-            
+
+            logger.info(f"[腾讯] 访问: {url} (page={page})")
+
             # 访问页面
             await browser_page.goto(url, timeout=30000, wait_until="networkidle")
-            await browser_page.wait_for_selector('.recruit-list', timeout=10000)
-            await asyncio.sleep(3)
-            
-            # 滚动加载
-            await self._scroll_to_bottom(browser_page)
+
+            # 等待职位列表渲染
+            try:
+                await browser_page.wait_for_selector('.recruit-list', timeout=10000)
+            except Exception:
+                logger.warning("[腾讯] 等待 .recruit-list 超时")
+
             await asyncio.sleep(2)
+
+            # 优先从 API 响应中提取职位数据
+            jobs = self._parse_tencent_api(api_responses)
+
+            if jobs:
+                logger.info(f"[腾讯] 从 API 响应提取到 {len(jobs)} 个职位（所有都有 URL）")
+            else:
+                # API 拦截失败，回退到页面解析 + 点击方式
+                logger.warning("[腾讯] API 拦截未获取数据，回退到页面解析")
+                jobs = await self._fallback_page_parse(browser_page)
+
+        except Exception as e:
+            logger.error(f"[腾讯] 抓取失败: {e}")
+        finally:
+            await browser_page.close()
+
+        return jobs
+    
+    def _parse_tencent_api(self, api_responses: List[Dict[str, Any]]) -> List[JobItem]:
+        """从拦截的 API 响应中解析职位数据"""
+        jobs = []
+        
+        for resp in api_responses:
+            data = resp.get('data', {})
             
-            # 获取所有职位项
+            # 腾讯 API 响应格式通常为: {Code: 200, Data: {Posts: [...], Count: N}}
+            posts = None
+            
+            # 尝试常见的数据路径
+            for path in [
+                lambda d: d.get('Data', {}).get('Posts', []),
+                lambda d: d.get('data', {}).get('posts', []),
+                lambda d: d.get('Data', {}).get('data', []),
+                lambda d: d.get('posts', []),
+                lambda d: d.get('data', []),
+            ]:
+                try:
+                    result = path(data)
+                    if isinstance(result, list) and len(result) > 0:
+                        posts = result
+                        break
+                except Exception:
+                    continue
+            
+            if not posts:
+                continue
+            
+            logger.info(f"[腾讯] API 响应找到 {len(posts)} 个职位数据")
+            
+            for post in posts:
+                try:
+                    # 提取 postId
+                    post_id = (
+                        post.get('PostId') or post.get('postId') or
+                        post.get('RecruitPostId') or post.get('recruitPostId') or
+                        post.get('Id') or post.get('id') or ''
+                    )
+                    
+                    title = (
+                        post.get('RecruitPostName') or post.get('recruitPostName') or
+                        post.get('PostName') or post.get('postName') or
+                        post.get('Title') or post.get('title') or ''
+                    )
+                    
+                    if not title:
+                        continue
+                    
+                    # 构造 URL
+                    job_url = ""
+                    if post_id:
+                        job_url = self._DETAIL_URL_TEMPLATE.format(post_id=post_id)
+                    
+                    # 城市
+                    city_text = (
+                        post.get('LocationName') or post.get('locationName') or
+                        post.get('CityName') or post.get('cityName') or
+                        post.get('WorkLocationName') or ''
+                    )
+                    
+                    # 描述
+                    description = (
+                        post.get('Responsibility') or post.get('responsibility') or
+                        post.get('Description') or post.get('description') or ''
+                    )
+                    
+                    # 要求
+                    requirements = (
+                        post.get('Requirement') or post.get('requirement') or ''
+                    )
+                    if requirements and description:
+                        description = f"{description}\n\n任职要求：\n{requirements}"
+                    elif requirements:
+                        description = requirements
+                    
+                    # 类别
+                    category = (
+                        post.get('CategoryName') or post.get('categoryName') or
+                        post.get('BGName') or post.get('bgName') or ''
+                    )
+                    
+                    job = JobItem(
+                        title=title,
+                        company="腾讯",
+                        url=job_url,
+                        source="官网",
+                        source_id=str(post_id) if post_id else None,
+                        city=city_text if city_text else None,
+                        description=description if description else None,
+                        job_type="full-time",
+                        company_industry="互联网",
+                        company_size="10000人以上",
+                        company_stage="上市公司",
+                    )
+                    
+                    if category:
+                        job.tags.append(category)
+                    
+                    if description:
+                        job.skills = self.extract_skills(description)
+                    
+                    jobs.append(job)
+                    
+                    logger.info(
+                        f"[腾讯] 职位: {title} | "
+                        f"URL: ✓ {job_url[:60]} | "
+                        f"城市: {city_text or '未知'}"
+                    )
+                    
+                except Exception as e:
+                    logger.debug(f"[腾讯] 解析单个职位失败: {e}")
+                    continue
+            
+            # 找到有效数据就不再继续遍历其他响应
+            if jobs:
+                break
+        
+        return jobs
+    
+    async def _fallback_page_parse(self, browser_page) -> List[JobItem]:
+        """回退方案：从页面 DOM 提取基本信息（不用点击获取 URL）"""
+        jobs = []
+        
+        try:
             items = await browser_page.query_selector_all('.recruit-list')
-            logger.info(f"[腾讯] 找到 {len(items)} 个职位，开始提取URL...")
+            logger.info(f"[腾讯] 回退解析: 找到 {len(items)} 个职位项")
             
             for idx, item in enumerate(items, 1):
                 try:
-                    # 提取基本信息
                     title_elem = await item.query_selector('.job-recruit-title')
                     title = (await title_elem.inner_text()).strip() if title_elem else None
-                    
                     if not title:
                         continue
                     
@@ -76,51 +260,10 @@ class TencentScraper(CompanyCareerScraper):
                     category_elem = await item.query_selector('.recruit-tips span:first-child')
                     category = (await category_elem.inner_text()).strip() if category_elem else None
                     
-                    # 获取URL - 通过点击链接
-                    link = await item.query_selector('a.recruit-list-link')
-                    job_url = None
-                    
-                    if link:
-                        try:
-                            # 方法1: 尝试在新标签页打开
-                            try:
-                                async with browser_page.context.expect_page(timeout=3000) as new_page_info:
-                                    # Mac用Meta，Windows/Linux用Control
-                                    await link.click(modifiers=["Meta"], timeout=2000)
-                                
-                                new_page = await new_page_info.value
-                                await new_page.wait_for_load_state("networkidle", timeout=5000)
-                                job_url = new_page.url
-                                await new_page.close()
-                                
-                            except Exception:
-                                # 方法2: 直接点击并返回
-                                current_url = browser_page.url
-                                await link.click(timeout=2000)
-                                await asyncio.sleep(1.5)
-                                
-                                # 等待URL变化
-                                for _ in range(10):
-                                    if browser_page.url != current_url:
-                                        job_url = browser_page.url
-                                        break
-                                    await asyncio.sleep(0.2)
-                                
-                                if job_url:
-                                    # 返回列表页
-                                    await browser_page.go_back(timeout=5000)
-                                    await asyncio.sleep(1)
-                                    # 重新定位元素（页面已刷新）
-                                    await browser_page.wait_for_selector('.recruit-list', timeout=5000)
-                            
-                        except Exception as e:
-                            logger.debug(f"[腾讯] 职位 #{idx} 获取URL失败: {e}")
-                    
-                    # 创建JobItem
                     job = JobItem(
                         title=title,
                         company="腾讯",
-                        url=job_url or "",
+                        url="",
                         source="官网",
                         city=city_text,
                         description=description,
@@ -132,31 +275,15 @@ class TencentScraper(CompanyCareerScraper):
                     
                     if category:
                         job.tags.append(category)
-                    
-                    # 提取技能
                     if description:
                         job.skills = self.extract_skills(description)
                     
                     jobs.append(job)
                     
-                    url_status = "✓" if job_url else "✗"
-                    desc_len = len(description) if description else 0
-                    logger.info(
-                        f"[腾讯] 职位 #{idx}: {title} | "
-                        f"URL: {url_status} {job_url[:60] if job_url else '无'} | "
-                        f"城市: {city_text or '未知'} | "
-                        f"描述: {desc_len}字"
-                    )
-                    
                 except Exception as e:
-                    logger.warning(f"[腾讯] 解析职位 #{idx} 失败: {e}")
-                    continue
-            
-            logger.info(f"[腾讯] 成功抓取 {len(jobs)} 个职位")
+                    logger.debug(f"[腾讯] 回退解析职位 #{idx} 失败: {e}")
             
         except Exception as e:
-            logger.error(f"[腾讯] 抓取失败: {e}")
-        finally:
-            await browser_page.close()
+            logger.error(f"[腾讯] 回退解析失败: {e}")
         
         return jobs
