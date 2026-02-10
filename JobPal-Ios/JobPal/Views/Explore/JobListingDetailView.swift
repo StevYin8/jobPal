@@ -230,7 +230,7 @@ struct JobListingDetailView: View {
                         // 其他来源：判断是否显示结构化信息还是职位描述
                         let hasResponsibilities = job.jobResponsibilities != nil && !job.jobResponsibilities!.isEmpty
                         let hasRequirements = (job.jobRequirements ?? job.requirements) != nil && !(job.jobRequirements ?? job.requirements ?? "").isEmpty
-                        let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || job.companyStage != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
+                        let hasCompanyInfo = job.companyIndustry != nil || job.companySize != nil || (job.companyIntro != nil && !job.companyIntro!.isEmpty)
                         
                         let showStructuredInfo = hasResponsibilities && hasRequirements && hasCompanyInfo
                         
@@ -361,11 +361,6 @@ struct JobListingDetailView: View {
                     Divider().padding(.leading, 16)
                 }
                 
-                if let months = job.salaryMonths, months != 12 {
-                    InfoRow(label: "薪资结构", value: "\(months)薪")
-                    Divider().padding(.leading, 16)
-                }
-                
                 InfoRow(label: "浏览次数", value: "\(job.viewCount)")
             }
             .background(Color.secondaryBackground)
@@ -492,19 +487,13 @@ struct JobListingDetailView: View {
                     }
                     
                     if let address = job.companyAddress {
-                        // 只有当 district 不为 nil 且不为空字符串时，才显示地址
-                        let hasValidDistrict = job.district != nil && 
-                                             !(job.district?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
-                        
-                        if hasValidDistrict {
-                            if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
-                                Divider().padding(.leading, 16)
-                            }
-                            NavigableAddressRow(
-                                address: address,
-                                onNavigate: { showMapActionSheet = true }
-                            )
+                        if job.contactEmail != nil || job.contactPhone != nil || job.contactWechat != nil {
+                            Divider().padding(.leading, 16)
                         }
+                        NavigableAddressRow(
+                            address: address,
+                            onNavigate: { showMapActionSheet = true }
+                        )
                     }
                     
                     if let appUrl = job.applicationUrl {
@@ -563,11 +552,6 @@ struct JobListingDetailView: View {
                 if let size = job.companySize {
                     Divider().padding(.leading, 16)
                     InfoRow(label: "公司规模", value: size)
-                }
-                
-                if let stage = job.companyStage {
-                    Divider().padding(.leading, 16)
-                    InfoRow(label: "融资阶段", value: stage)
                 }
                 
                 if let intro = job.companyIntro, !intro.isEmpty {

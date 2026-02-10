@@ -9,12 +9,10 @@ CREATE TABLE IF NOT EXISTS jobs (
     title VARCHAR(255) NOT NULL COMMENT '职位名称',
     company VARCHAR(255) NOT NULL COMMENT '公司名称',
     city VARCHAR(100) COMMENT '工作城市',
-    district VARCHAR(100) COMMENT '工作区域',
     
     -- 薪资信息
     salary_min INT COMMENT '最低月薪(元)',
     salary_max INT COMMENT '最高月薪(元)',
-    salary_months INT DEFAULT 12 COMMENT '年薪月数',
     salary_raw VARCHAR(100) COMMENT '原始薪资文本',
     
     -- 职位详情
@@ -25,7 +23,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     -- 公司信息
     company_size VARCHAR(50) COMMENT '公司规模',
     company_industry VARCHAR(100) COMMENT '公司行业',
-    company_stage VARCHAR(50) COMMENT '融资阶段',
     
     -- 职位属性
     experience_required VARCHAR(50) COMMENT '经验要求',
@@ -45,7 +42,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     
     -- 发布者信息
     publisher_name VARCHAR(100) COMMENT '发布者姓名',
-    publisher_title VARCHAR(100) COMMENT '发布者职位',
     pub_date DATETIME COMMENT '发布时间',
     
     -- 状态与元数据

@@ -1558,13 +1558,13 @@ Scrape completed:
                         # Build INSERT statement with all required fields
                         columns = [
                             'title', 'company', 'url', 'source', 'url_hash',
-                            'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
+                            'city', 'salary_min', 'salary_max', 'salary_raw',
                             'description', 'benefits',
                             'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
-                            'company_size', 'company_industry', 'company_stage',
+                            'company_size', 'company_industry',
                             'experience_required', 'education_required', 'job_type', 'is_remote',
                             'tags', 'skills', 'source_id',
-                            'publisher_name', 'publisher_title', 'pub_date',
+                            'publisher_name', 'pub_date',
                             'contact_email', 'contact_phone', 'contact_wechat'
                         ]
                         

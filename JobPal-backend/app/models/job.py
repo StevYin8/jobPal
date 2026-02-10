@@ -29,14 +29,11 @@ class Job(Base):
     title = Column(String(255), nullable=False, comment="职位名称")
     company = Column(String(255), nullable=False, comment="公司名称")
     city = Column(JSON, nullable=True, comment="工作城市(JSON数组，最多5个)")
-    district = Column(String(100), nullable=True, comment="工作区域")
     
     # === 薪资信息 ===
     salary_min = Column(Integer, nullable=True, comment="最低月薪(元)")
     salary_max = Column(Integer, nullable=True, comment="最高月薪(元)")
-    salary_months = Column(Integer, nullable=True, default=12, comment="年薪月数(如14薪)")
     salary_raw = Column(String(100), nullable=True, comment="原始薪资文本(如15-25k·14薪)")
-    salary_currency = Column(String(10), nullable=True, default='CNY', comment="薪资货币(CNY/USD/EUR等)")
     
     # === 职位详情 ===
     description = Column(Text, nullable=True, comment="职位描述(原始JD全文)")
@@ -50,7 +47,6 @@ class Job(Base):
     # === 公司信息 ===
     company_size = Column(String(50), nullable=True, comment="公司规模(如100-499人)")
     company_industry = Column(String(100), nullable=True, comment="公司行业")
-    company_stage = Column(String(50), nullable=True, comment="融资阶段(如A轮)")
     
     # === 职位属性 ===
     experience_required = Column(String(50), nullable=True, comment="经验要求(如3-5年)")
@@ -70,7 +66,6 @@ class Job(Base):
     
     # === 发布信息 ===
     publisher_name = Column(String(100), nullable=True, comment="发布者姓名/昵称")
-    publisher_title = Column(String(100), nullable=True, comment="发布者职位")
     pub_date = Column(DateTime, nullable=True, comment="职位发布时间")
     
     # === 联系方式 ===
@@ -114,10 +109,8 @@ class Job(Base):
             "title": self.title,
             "company": self.company,
             "city": self.city,
-            "district": self.district,
             "salary_min": self.salary_min,
             "salary_max": self.salary_max,
-            "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
             "description": self.description,
             "benefits": self.benefits,
@@ -126,7 +119,6 @@ class Job(Base):
             "job_responsibilities": self.job_responsibilities,
             "company_size": self.company_size,
             "company_industry": self.company_industry,
-            "company_stage": self.company_stage,
             "experience_required": self.experience_required,
             "education_required": self.education_required,
             "job_type": self.job_type,
@@ -136,7 +128,6 @@ class Job(Base):
             "source": self.source,
             "url": self.url,
             "publisher_name": self.publisher_name,
-            "publisher_title": self.publisher_title,
             "pub_date": self.pub_date.isoformat() if self.pub_date else None,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,

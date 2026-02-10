@@ -477,6 +477,88 @@ class JobScrapeScheduler:
         finally:
             db.close()
         
+        # ==================== 公司官网爬虫 (Company Career Scraper) ====================
+        # 当前已启用的公司列表（测试通过后再添加更多公司）
+        # 要新增公司：在下方列表加上 company_id 即可（需要在 company_configs.py 中有对应配置）
+        ENABLED_COMPANIES = [
+            "alibaba",     # 阿里巴巴（聚合模式，自动发现子站）
+            "tencent",     # 腾讯（Vue SPA，需要专用 TencentScraper）
+            "bytedance",   # 字节跳动
+            "meituan",     # 美团
+            "baidu",       # 百度
+            "pinduoduo",   # 拼多多
+        ]
+        
+        company_total_saved = 0
+        
+        for company_id in ENABLED_COMPANIES:
+            db = SessionLocal()
+            company_log = None
+            try:
+                from app.services.scraper.sources.company_configs import get_config_by_id
+                
+                config = get_config_by_id(company_id)
+                if not config:
+                    logger.warning(f"[公司官网] 未找到配置: {company_id}，跳过")
+                    results[company_id] = {"error": "config not found", "total_found": 0, "saved": 0}
+                    continue
+                
+                # Create scrape log
+                company_log = ScrapeLogService.create_log(db, source=company_id)
+                logger.info(f"[公司官网] 开始爬取: {config.company_name} (id={company_id}, log={company_log.id})")
+                
+                # 根据 config.scraper_class 自动选择专用爬虫或通用爬虫
+                scraper = config.create_scraper(headless=True)
+                
+                # 爬取职位（增量模式：逐页去重+保存，遇到全部重复则停止）
+                max_pages = config.pagination.get("max_pages", 10) if config.pagination else 10
+                new_jobs = await scraper.fetch_all_jobs(
+                    keyword=None,
+                    city=None,
+                    max_pages=max_pages,
+                    fetch_details=False,
+                    incremental=True,
+                )
+                
+                stats = scraper.incremental_stats
+                saved_count = stats["new_saved"]
+                company_total_saved += saved_count
+                
+                results[company_id] = {
+                    "total_found": stats["total_found"],
+                    "saved": saved_count,
+                    "duplicates": stats["duplicates"],
+                }
+                
+                # Update scrape log
+                ScrapeLogService.update_log(
+                    db,
+                    company_log.id,
+                    total_found=stats["total_found"],
+                    new_added=saved_count,
+                    updated=stats["duplicates"],
+                    status="completed"
+                )
+                
+                logger.info(
+                    f"[公司官网] {config.company_name}: "
+                    f"发现 {stats['total_found']} 个职位, 新增 {saved_count} 个, "
+                    f"重复 {stats['duplicates']} 个"
+                )
+                
+            except Exception as e:
+                logger.error(f"[公司官网] {company_id} 爬取失败: {e}", exc_info=True)
+                results[company_id] = {"error": str(e), "total_found": 0, "saved": 0}
+                if company_log:
+                    ScrapeLogService.update_log(
+                        db, company_log.id, status="failed", error_message=str(e)
+                    )
+            finally:
+                db.close()
+            
+            # 公司之间间隔，避免并发压力
+            await asyncio.sleep(5)
+        
         # Log summary
         v2ex_status = results.get("v2ex", {}).get("status", "")
         v2ex_saved = results.get("v2ex", {}).get("saved", 0) if v2ex_status != "disabled" else 0
@@ -491,7 +573,18 @@ class JobScrapeScheduler:
             logger.info(f"V2EX: {v2ex_saved} jobs")
         logger.info(f"Eleduck: {eleduck_saved} new jobs")
         logger.info(f"GuoPin: {guopin_saved} new jobs")
-        logger.info(f"Total: {eleduck_saved + guopin_saved} jobs")
+        
+        # 公司官网爬虫汇总
+        for cid in ENABLED_COMPANIES:
+            cid_saved = results.get(cid, {}).get("saved", 0)
+            cid_status = results.get(cid, {}).get("error", None)
+            if cid_status:
+                logger.info(f"{cid}: FAILED ({cid_status})")
+            else:
+                logger.info(f"{cid}: {cid_saved} new jobs")
+        
+        total_saved = eleduck_saved + guopin_saved + company_total_saved
+        logger.info(f"Total: {total_saved} jobs")
         logger.info("=" * 60)
         
         return results

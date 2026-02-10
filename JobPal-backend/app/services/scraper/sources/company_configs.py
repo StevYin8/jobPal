@@ -33,37 +33,49 @@ from app.services.scraper.sources.company_career_scraper import (
 
 TECH_GIANTS: Dict[str, CompanyConfig] = {
     
-    # 阿里巴巴 - 暂时禁用（需要找到 API 端点）
-    # TODO: 阿里系招聘网站使用 React SPA，职位数据通过 API 动态加载
-    # 需要找到实际的 API 端点（如 /api/positions）并直接调用
-    # 当前的 HTML 爬取方式无法获取到职位数据
-    "alibaba_disabled": CompanyConfig(
+    # -------------------------------------------------------------------------
+    # 阿里系 - 聚合器模式
+    # 策略: 1) 先通过聚合 JSON 自动发现所有子站域名
+    #       2) 对发现的域名应用 URL 规则匹配，构造 /off-campus/position-list
+    #       3) 发现不了的，用 fallback_urls 兜底
+    # 社招 URL 规则: https://talent.{domain}/off-campus/position-list?lang=zh
+    # 校招 URL 规则: https://talent.{domain}/campus/position-list?campusType=freshman&lang=zh
+    # -------------------------------------------------------------------------
+    
+    # 阿里巴巴集团（聚合入口 - 负责发现并爬取所有阿里系子站）
+    "alibaba": CompanyConfig(
         company_id="alibaba",
         company_name="阿里巴巴",
         company_name_en="Alibaba",
-        career_url="https://talent.alibaba.com/off-campus/position-list",
+        career_url="https://talent.alibaba.com/off-campus/position-list?lang=zh",
         page_type=PageType.SPA,
         aggregator_config={
             "source_url": "https://fc.alibaba.com/0.0.7/default/recruit-page-home.json",
-            "max_subsites": 15,  # 限制探测子站数量
-            "sub_timeout": 20000,  # 子站超时时间（毫秒）
-            "sample_details": 0,  # 不抽样详情（加快速度）
+            "max_subsites": 20,
+            "sub_timeout": 20000,
+            "sample_details": 0,
+            # URL 规则: 发现域名后，自动构造职位列表页 URL
+            # {host} 会被替换为发现的域名
+            "url_pattern": "https://{host}/off-campus/position-list?lang=zh",
+            # 兜底链接: 聚合器发现不了的子站，直接用这些确切 URL
+            # 格式: [(url, display_name), ...]
+            "fallback_urls": [
+                ("https://talent.taotian.com/off-campus/position-list?lang=zh&search=", "淘天集团"),
+                ("https://talent.ele.me/off-campus/position-list?lang=zh", "饿了么"),
+                ("https://talent.amap.com/off-campus/position-list?lang=zh&search=", "高德地图"),
+                ("https://aidc-jobs.alibaba.com/off-campus/position-list?lang=zh", "阿里国际数字商业"),
+                ("https://talent.cainiao.com/social-recruitment?type=1", "菜鸟集团"),
+                ("https://talent.antgroup.com/off-campus/position-list?lang=zh", "蚂蚁集团"),
+                ("https://talent.alibaba.com/off-campus/position-list?lang=zh", "阿里巴巴"),
+                ("https://talent.dingtalk.com/off-campus/position-list?lang=zh&search=", "钉钉(社招)"),
+                ("https://talent.dingtalk.com/campus/position-list?campusType=freshman&lang=zh", "钉钉(校招)"),
+            ],
         },
-        # 🔍 更精确的选择器：优先匹配职位卡片，避免匹配导航
-        # 阿里系招聘站点使用 Fusion Design，职位卡片可能使用以下class:
-        # - .item-container (常见的职位容器)
-        # - .next-card (Fusion Design 卡片组件)
-        # - div[class*='position'] (包含position的div)
-        # - div[class*='Card'] (包含Card的div)
         job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
         list_fields={
-            # 标题：优先找带 title/name 的元素，其次找 h3/h4
             "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
-            # URL：优先找 a 标签的 href，其次找 data-href 等属性
             "url": FieldSelector(selector="a", attribute="href"),
-            # 城市：找带 city/location 的元素
             "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
-            # 部门：找带 dept/department/business 的元素
             "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
         },
         detail_fields={
@@ -78,80 +90,166 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
             "type": "query_param",
             "param_name": "page",
             "start_page": 1,
-            "max_pages": 3,  # 聚合模式下每个子站只抓3页
+            "max_pages": 10,
             "next_button": ".next-btn, .next-button, [class*='next']",
         },
-        # 等待职位列表加载 - 增加等待时间以确保动态内容加载完成
         wait_for=".item-container, .next-card, div[class*='item-container']",
-        wait_time=15000,  # 等待15秒（从5秒增加到15秒，因为职位数据是动态加载的）
-        scroll_to_bottom=True,  # 滚动加载
-        scroll_delay=1500,  # 滚动间隔（从1秒增加到1.5秒）
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
         company_industry="互联网",
         company_size="10000人以上",
-        company_stage="上市公司",
-        # 自定义JS：关闭弹窗、点击Tab触发渲染、等待职位数据加载
-        custom_js="""
-        (async () => {
-            console.log('[Alibaba Scraper] Starting custom JS execution...');
-            
-            // 1. 关闭可能的弹窗/遮罩
-            const closeSelectors = [
-                '.close-btn', '.modal-close', '[aria-label="Close"]',
-                '.mask-close', '.dialog-close', '[class*="close"]'
-            ];
-            for (const sel of closeSelectors) {
-                const btn = document.querySelector(sel);
-                if (btn && btn.offsetParent !== null) {
-                    console.log('[Alibaba Scraper] Closing modal:', sel);
-                    btn.click();
-                    await new Promise(r => setTimeout(r, 500));
-                }
-            }
-
-            // 2. 点击第一个Tab（如果有）触发职位列表渲染
-            const tabSelectors = [
-                '.category-item:not(.active)', '.tab-item:not(.active)',
-                '[role="tab"]:not([aria-selected="true"])',
-                '.filter-item:first-child', '.nav-item:first-child'
-            ];
-            for (const sel of tabSelectors) {
-                const tab = document.querySelector(sel);
-                if (tab && tab.offsetParent !== null) {
-                    console.log('[Alibaba Scraper] Clicking tab:', sel);
-                    tab.click();
-                    await new Promise(r => setTimeout(r, 2000));
-                    break;
-                }
-            }
-
-            // 3. 等待职位数据加载 - 轮询检查是否有职位相关的文本内容出现
-            console.log('[Alibaba Scraper] Waiting for job content to load...');
-            const maxWaitTime = 10000; // 最多等待10秒
-            const checkInterval = 500; // 每500ms检查一次
-            const startTime = Date.now();
-            
-            while (Date.now() - startTime < maxWaitTime) {
-                // 检查页面是否包含职位相关的关键词（工程师、开发、设计师等）
-                const bodyText = document.body.innerText || '';
-                const hasJobKeywords = /工程师|开发|设计师|产品|运营|算法|架构|测试|实习|Engineer|Developer|Designer/.test(bodyText);
-                
-                // 检查是否有职位卡片元素
-                const hasJobCards = document.querySelectorAll('.item-container, .next-card, [class*="position"], [class*="Card"]').length > 0;
-                
-                if (hasJobKeywords && hasJobCards) {
-                    console.log('[Alibaba Scraper] Job content detected!');
-                    break;
-                }
-                
-                await new Promise(r => setTimeout(r, checkInterval));
-            }
-
-            // 4. 最后等待一下确保渲染完成
-            await new Promise(r => setTimeout(r, 2000));
-            console.log('[Alibaba Scraper] Custom JS execution completed');
-        })();
-        """,
-        custom_js_timeout=20000,  # 自定义JS超时时间增加到20秒（从默认的10秒增加）
+    ),
+    
+    # 淘天集团（淘宝/天猫）
+    "taotian": CompanyConfig(
+        company_id="taotian",
+        company_name="淘天集团",
+        company_name_en="TaoTian Group",
+        career_url="https://talent.taotian.com/off-campus/position-list?lang=zh&search=",
+        # 校招: https://talent.taotian.com/campus/position-list?batchId=100000040001&campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="电商",
+        company_size="10000人以上",
+    ),
+    
+    # 饿了么
+    "eleme": CompanyConfig(
+        company_id="eleme",
+        company_name="饿了么",
+        company_name_en="Ele.me",
+        career_url="https://talent.ele.me/off-campus/position-list?lang=zh",
+        # 校招: https://talent.ele.me/campus/position-list?campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="本地生活",
+        company_size="10000人以上",
+    ),
+    
+    # 高德地图
+    "amap": CompanyConfig(
+        company_id="amap",
+        company_name="高德地图",
+        company_name_en="Amap",
+        career_url="https://talent.amap.com/off-campus/position-list?lang=zh&search=",
+        # 校招: https://talent.amap.com/campus/position-list?batchId=100000020001&campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="地图/出行",
+        company_size="10000人以上",
+    ),
+    
+    # 阿里巴巴国际数字商业集团（AIDC）
+    "alibaba_intl": CompanyConfig(
+        company_id="alibaba_intl",
+        company_name="阿里国际数字商业",
+        company_name_en="Alibaba International Digital Commerce",
+        career_url="https://aidc-jobs.alibaba.com/off-campus/position-list?lang=zh",
+        # 校招: https://aidc-jobs.alibaba.com/campus/position-list?campusType=freshman&lang=zh
+        page_type=PageType.SPA,
+        job_item_selector=".item-container, .next-card, div[class*='item-container'], div[class*='position-item'], div[class*='PositionCard'], div[class*='Card']",
+        list_fields={
+            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4, .job-name, .position-name"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], .work-location"),
+            "department": FieldSelector(selector="[class*='dept'], [class*='department'], [class*='business']"),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 10,
+            "next_button": ".next-btn, .next-button, [class*='next']",
+        },
+        wait_for=".item-container, .next-card, div[class*='item-container']",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="跨境电商",
+        company_size="10000人以上",
+    ),
+    
+    # 菜鸟集团
+    # 菜鸟官网是独立 SPA，职位列表使用 .position-list-item（非标准阿里系 .item-container）
+    # 列表项内无 <a> 链接，URL 通过 API 响应回退 / 点击导航自动获取
+    "cainiao": CompanyConfig(
+        company_id="cainiao",
+        company_name="菜鸟集团",
+        company_name_en="Cainiao",
+        career_url="https://talent.cainiao.com/social-recruitment?type=1",
+        # 校招: https://talent.cainiao.com/campus/recruitment-position?batchCode=cainiaoStar
+        #       https://talent.cainiao.com/campus/recruitment-position?batchCode=freshman
+        #       https://talent.cainiao.com/campus/recruitment-position?batchCode=internship
+        page_type=PageType.SPA,
+        job_item_selector=".position-list-item",
+        list_fields={
+            "title": FieldSelector(selector=".position-list-item-top"),
+            "url": FieldSelector(selector="a", attribute="href"),
+            "city": FieldSelector(selector=".position-list-item-bottom > span:first-child"),
+        },
+        pagination={
+            "type": "click",
+            "next_button": ".cn-next-next:not([disabled])",
+            "max_pages": 14,
+        },
+        wait_for=".position-list-item",
+        wait_time=10000,
+        scroll_to_bottom=True,
+        scroll_delay=1500,
+        company_industry="物流科技",
+        company_size="10000人以上",
     ),
     
     # 蚂蚁集团
@@ -181,12 +279,22 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         career_url="https://careers.tencent.com/search.html",
         page_type=PageType.SPA,
         # 腾讯招聘页面使用 .recruit-list 作为职位项容器
+        # 通用爬虫通过 API 拦截 + 点击发现URL模式 + route拦截翻页 处理
         job_item_selector=".recruit-list",
         list_fields={
             "title": FieldSelector(selector=".job-recruit-title"),
-            "url": FieldSelector(selector=".recruit-list-link", attribute="href"),
-            "city": FieldSelector(selector=".job-recruit-location", transform="strip"),  # 城市字段需要清理图标文本
+            "url": FieldSelector(selector="a.recruit-list-link", attribute="href"),
+            "city": FieldSelector(selector=".job-recruit-location", transform="strip"),
             "description": FieldSelector(selector=".recruit-text"),
+            "category": FieldSelector(selector=".recruit-tips span:first-child"),
+        },
+        detail_enabled=True,
+        detail_fields={
+            "title": FieldSelector(selector=".job-detail-title, .job-title, h1"),
+            "description": FieldSelector(selector=".job-detail-description, .job-content, .content-text"),
+            "requirements": FieldSelector(selector=".job-requirements, .requirement-list"),
+            "responsibilities": FieldSelector(selector=".job-responsibilities, .responsibility-list"),
+            "city": FieldSelector(selector=".job-location, .location-text"),
         },
         pagination={
             "type": "query_param",
@@ -199,13 +307,11 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
             "keyword_param": "keyword",
             "city_param": "city",
         },
-        # 等待职位列表加载完成
         wait_for=".recruit-list",
-        wait_time=5000,  # 增加等待时间
-        scroll_to_bottom=True,  # 滚动加载
+        wait_time=3000,
+        scroll_to_bottom=True,
         company_industry="互联网",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 字节跳动
@@ -215,63 +321,150 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         company_name_en="ByteDance",
         career_url="https://jobs.bytedance.com/experienced/position",
         page_type=PageType.SPA,
-        job_item_selector=".position-card, .job-card, [class*='position-item']",
+        job_item_selector=".positionItem, [class*='positionItem__']",
         list_fields={
-            "title": ".position-title, .job-title, h3",
+            "title": FieldSelector(selector=".positionItem-title-text"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".position-location, .location",
-            "category": ".position-category",
+            "city": FieldSelector(
+                selector=".positionItem-subTitle [class*='infoText']:first-child, .positionItem-subTitle > :first-child",
+                regex=r"^(.+?)(?:正式|实习|合同|兼职|外包|$)",
+            ),
+            "description": FieldSelector(selector=".positionItem-jobDesc, [class*='jobDesc']"),
         },
-        wait_for=".position-card",
+        pagination={
+            "type": "click",
+            "next_button": ".atsx-pagination-next:not(.atsx-pagination-disabled)",
+            "max_pages": 20,
+        },
+        wait_for=".positionItem",
         wait_time=3000,
+        scroll_to_bottom=True,
+        scroll_delay=1000,
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
-    # 华为
+    # 华为 - 直接调用 API 获取全量职位（含完整描述/要求）
+    # 官网 Vue SPA 详情页渲染为空，因此跳过 HTML 解析，直接用 API
     "huawei": CompanyConfig(
         company_id="huawei",
         company_name="华为",
         company_name_en="Huawei",
-        career_url="https://career.huawei.com/reccampportal/portal5/jobs.html",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item, [class*='job-list'] li",
-        list_fields={
-            "title": ".job-title, .position-name, h3",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
+        career_url="https://career.huawei.com/reccampportal/portal5/social-recruitment.html",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://career.huawei.com/reccampportal/services/portal/portalpub/getJob/newHr/page/800/1",
+            "method": "GET",
+            "params": {"orderBy": "P_COUNT_DESC", "jobType": "1"},
+            "data_path": "result",
+            "url_template": (
+                "https://career.huawei.com/reccampportal/portal5/"
+                "social-recruitment-detail.html?jobId={jobId}&dataSource={dataSource}"
+            ),
+            "field_mapping": {
+                "title": "jobname",
+                "city": "jobArea",
+                "description": "mainBusiness",
+                "requirements": "jobRequire",
+                "experience": "workYear",
+                "education": "degree",
+            },
         },
-        wait_for=".job-item",
-        wait_time=3000,
         company_industry="通信/ICT",
         company_size="10000人以上",
     ),
     
     # 美团
+    # 美团招聘是 Vue SPA + CSS Modules（哈希类名），需要 custom_js 识别元素
+    # API: /api/official/job/getJobList (POST) 返回 cityList/jobDuty/jobRequirement
+    # 详情页: /web/position/detail?jobUnionId={id}&highlightType=social
     "meituan": CompanyConfig(
         company_id="meituan",
         company_name="美团",
         company_name_en="Meituan",
-        career_url="https://zhaopin.meituan.com/job-list",
+        career_url="https://zhaopin.meituan.com/web/social",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item, [class*='job-card']",
+        job_item_selector="[data-job-item], [class*='jobItem'], [class*='job-item'], [class*='position-item']",
         list_fields={
-            "title": ".job-title, .position-name",
+            "title": FieldSelector(
+                selector="[class*='title'], [class*='name'], h3, h4, a",
+            ),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
-            "category": ".job-category",
+            "city": FieldSelector(
+                selector="[class*='city'], [class*='location'], [class*='area']",
+            ),
+            "department": FieldSelector(
+                selector="[class*='depart'], [class*='dept']",
+            ),
         },
+        detail_url_template="https://zhaopin.meituan.com/web/position/detail?jobUnionId={jobUnionId}&highlightType=social",
         pagination={
             "type": "query_param",
             "param_name": "page",
             "start_page": 1,
             "max_pages": 20,
         },
-        wait_for=".job-item",
-        wait_time=2000,
-        company_industry="本地生活",
+        # 不等待特定元素，由 custom_js 负责等待和标记
+        wait_for=None,
+        wait_time=5000,
+        custom_js="""
+(async () => {
+    // 等待 SPA 内容渲染
+    await new Promise((resolve) => {
+        let attempts = 0;
+        const interval = setInterval(() => {
+            attempts++;
+            const bodyText = document.body ? document.body.innerText : '';
+            if (bodyText.length > 300 || attempts > 16) {
+                clearInterval(interval);
+                resolve();
+            }
+        }, 500);
+    });
+
+    // 策略 1: 通过 <a href> 含 position/detail 或 job-detail 来识别职位卡片
+    const detailLinks = document.querySelectorAll('a[href*="position/detail"], a[href*="position-detail"], a[href*="job-detail"], a[href*="/job/"]');
+    if (detailLinks.length >= 2) {
+        detailLinks.forEach(link => {
+            const card = link.closest('li') || link.closest('div[class]') || link.parentElement;
+            if (card && !card.hasAttribute('data-job-item')) {
+                card.setAttribute('data-job-item', 'true');
+            }
+        });
+    }
+
+    // 策略 2: 找重复同类元素组成的列表
+    if (document.querySelectorAll('[data-job-item]').length < 2) {
+        const allDivs = document.querySelectorAll('div[class], li[class]');
+        const classCount = {};
+        for (const el of allDivs) {
+            const cls = el.className;
+            if (cls && el.textContent.trim().length > 10 && el.children.length >= 1) {
+                classCount[cls] = (classCount[cls] || 0) + 1;
+            }
+        }
+        // 找到出现次数 >= 5 的类名（职位列表特征）
+        let bestClass = null, bestCount = 0;
+        for (const [cls, count] of Object.entries(classCount)) {
+            if (count >= 5 && count > bestCount) {
+                bestClass = cls;
+                bestCount = count;
+            }
+        }
+        if (bestClass) {
+            document.querySelectorAll('div[class], li[class]').forEach(el => {
+                if (el.className === bestClass) {
+                    el.setAttribute('data-job-item', 'true');
+                }
+            });
+        }
+    }
+})();
+""",
+        custom_js_timeout=15000,
+        scroll_to_bottom=True,
+        company_industry="互联网",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 京东
@@ -291,67 +484,144 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电商",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 百度
+    # SSR React 应用，页面数据嵌入在 window.__INITIAL_DATA__ 中
+    # React hydration 会重置 JS 上下文导致 __INITIAL_DATA__ 丢失，通过 ssr_data_config 从原始 HTML 响应中提取数据
     "baidu": CompanyConfig(
         company_id="baidu",
         company_name="百度",
         company_name_en="Baidu",
         career_url="https://talent.baidu.com/jobs/social-list",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item, [class*='job-card']",
+        # CSS 选择器作为 DOM 回退（React 成功渲染时）
+        job_item_selector="[class*='post-item']",
         list_fields={
-            "title": ".job-title, .position-name",
+            "title": FieldSelector(selector="[class*='post-title-content'] span, [class*='post-title-content']"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
+            "city": FieldSelector(selector="[class*='post-info'] span:first-child"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for=None,
+        wait_time=3000,
+        # SSR 数据提取：从原始 HTML 响应中解析 window.__INITIAL_DATA__
+        ssr_data_config={
+            "var_name": "__INITIAL_DATA__",
+            "data_path": "listData.listDetailData",
+            "total_path": "listData.total",
+"url_template": "https://talent.baidu.com/jobs/detail/SOCIAL/{postId}",
+            "field_mapping": {
+                "title": "name",
+                "city": "workPlace",
+                "description": ["workContent", "serviceCondition"],
+                "department": "bgShortName",
+                "category": "postType",
+                "education": "education",
+                "experience": "workYears",
+            },
+        },
         company_industry="互联网/AI",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 网易
-    "netease": CompanyConfig(
-        company_id="netease",
-        company_name="网易",
-        company_name_en="NetEase",
-        career_url="https://hr.163.com/job-list.html",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
-        list_fields={
-            "title": ".job-title, .position-name",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
-        },
-        wait_for=".job-item",
-        wait_time=2000,
-        company_industry="互联网/游戏",
-        company_size="10000人以上",
-        company_stage="上市公司",
-    ),
+    # hr.163.com/job-list.html 已无职位（已迁移至子公司 Greenhouse 等第三方平台）
+    # API (/api/hr163/position/queryPage) 返回的 beeUrl 始终为 null，无真实详情链接
+    # 子公司职位在各自平台（如 job-boards.greenhouse.io/neteasegames）
+    # 暂时禁用，避免抓到无效链接
+    # "netease": CompanyConfig(
+    #     company_id="netease",
+    #     company_name="网易",
+    #     company_name_en="NetEase",
+    #     career_url="https://hr.163.com/job-list.html",
+    #     page_type=PageType.SPA,
+    #     job_item_selector=".posi-list-card",
+    #     list_fields={
+    #         "title": ".f-title .f-toe, .name .f-title",
+    #         "url": FieldSelector(selector="a", attribute="href"),
+    #         "city": FieldSelector(selector=".name span.f-toe[title]"),
+    #     },
+    #     wait_for=".posi-list-card",
+    #     wait_time=2000,
+    #     detail_url_template="https://hr.163.com/job-detail.html?id={id}",
+    #     company_industry="互联网/游戏",
+    #     company_size="10000人以上",
+    # ),
     
-    # 拼多多
+    # 拼多多（社招）
+    # Next.js SPA，实际域名 careers.pddglobalhr.com
+    # 列表页: Rocket UI 组件 (.rocket-card-hoverable)
+    # 详情页: Ant Design 组件 (.ant-card)，内容由 JS 异步加载填充
+    #   - 标题: .detail-header-title
+    #   - 内容区: .detail-content-desc-content（岗位职责/任职要求/加分项 三段）
     "pinduoduo": CompanyConfig(
         company_id="pinduoduo",
         company_name="拼多多",
         company_name_en="Pinduoduo",
-        career_url="https://careers.pinduoduo.com/jobs",
+        career_url="https://careers.pddglobalhr.com/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector=".rocket-card-hoverable",
         list_fields={
-            "title": ".job-title, .position-name",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
+            "title": FieldSelector(selector="a.font-28"),
+            "url": FieldSelector(selector="a.recruit-link", attribute="href"),
+            "city": FieldSelector(selector='img[alt="location"] ~ .detail-pos-text'),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        # 详情页 .ant-card-body 子元素顺序: header, divider, 岗位职责(3), 任职要求(4), 加分项(5), ...
+        detail_fields={
+            "title": ".detail-header-title",
+            "responsibilities": FieldSelector(
+                selector=".detail-content-desc:nth-child(3) .detail-content-desc-content",
+            ),
+            "requirements": FieldSelector(
+                selector=".detail-content-desc:nth-child(4) .detail-content-desc-content",
+            ),
+            "description": FieldSelector(
+                selector=".detail-content-desc:nth-child(3) .detail-content-desc-content, .detail-content-desc:nth-child(4) .detail-content-desc-content",
+                multiple=True,
+                join_separator="\n\n",
+            ),
+            "city": FieldSelector(selector='img[alt="location"] ~ .m-l-8'),
+        },
+        # 列表页匹配 .rocket-card-hoverable，详情页匹配 .detail-content-desc
+        wait_for=".rocket-card-hoverable, .detail-content-desc",
+        wait_time=5000,
+        detail_url_template="https://careers.pddglobalhr.com/jobs/detail?code={code}",
         company_industry="电商",
         company_size="10000人以上",
-        company_stage="上市公司",
+    ),
+    
+    # 拼多多（校园招聘）
+    "pinduoduo_campus": CompanyConfig(
+        company_id="pinduoduo_campus",
+        company_name="拼多多(校招)",
+        company_name_en="Pinduoduo Campus",
+        career_url="https://careers.pddglobalhr.com/campus/grad",
+        page_type=PageType.SPA,
+        job_item_selector=".rocket-card-hoverable",
+        list_fields={
+            "title": FieldSelector(selector="a.font-28"),
+            "url": FieldSelector(selector="a.recruit-link", attribute="href"),
+            "city": FieldSelector(selector='img[alt="location"] ~ .detail-pos-text'),
+        },
+        detail_fields={
+            "title": ".detail-header-title",
+            "responsibilities": FieldSelector(
+                selector=".detail-content-desc:nth-child(3) .detail-content-desc-content",
+            ),
+            "requirements": FieldSelector(
+                selector=".detail-content-desc:nth-child(4) .detail-content-desc-content",
+            ),
+            "description": FieldSelector(
+                selector=".detail-content-desc:nth-child(3) .detail-content-desc-content, .detail-content-desc:nth-child(4) .detail-content-desc-content",
+                multiple=True,
+                join_separator="\n\n",
+            ),
+            "city": FieldSelector(selector='img[alt="location"] ~ .m-l-8'),
+        },
+        wait_for=".rocket-card-hoverable, .detail-content-desc",
+        wait_time=5000,
+        company_industry="电商",
+        company_size="10000人以上",
     ),
 }
 
@@ -363,6 +633,9 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
 SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
     
     # 滴滴
+    # React SPA，CSS Modules 哈希类名导致选择器无法匹配，依赖 API fallback
+    # 列表 API: /recruit-portal-service/api/job/front/list?page=1&recruitType=1&size=16
+    # 详情页路由: /social/p/{jdId}
     "didi": CompanyConfig(
         company_id="didi",
         company_name="滴滴",
@@ -377,6 +650,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
+        detail_url_template="https://talent.didiglobal.com/social/p/{jdId}",
         company_industry="出行",
         company_size="10000人以上",
     ),
@@ -398,7 +672,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="短视频",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 小米
@@ -418,7 +691,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="智能硬件",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # B站
@@ -438,7 +710,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="视频/社区",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 知乎
@@ -458,7 +729,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="知识社区",
         company_size="1000-5000人",
-        company_stage="上市公司",
     ),
     
     # 小红书
@@ -497,7 +767,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="旅游",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 贝壳
@@ -573,7 +842,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="社交媒体",
         company_size="5000-10000人",
-        company_stage="上市公司",
     ),
     
     # 360
@@ -612,7 +880,6 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电商",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
 }
 
@@ -713,7 +980,6 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="游戏",
         company_size="5000-10000人",
-        company_stage="上市公司",
     ),
     
     # 叠纸
@@ -797,7 +1063,6 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="人工智能",
         company_size="5000-10000人",
-        company_stage="上市公司",
     ),
     
     # 旷视
@@ -854,7 +1119,6 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="AI芯片",
         company_size="1000-5000人",
-        company_stage="上市公司",
     ),
     
     # 科大讯飞
@@ -874,7 +1138,6 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="人工智能",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 壁仞
@@ -912,7 +1175,6 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="半导体",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
 }
 
@@ -978,7 +1240,6 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电脑/硬件",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 海康威视
@@ -998,7 +1259,6 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="安防",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # TCL
@@ -1017,7 +1277,6 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="家电",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 海尔
@@ -1036,7 +1295,6 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="家电",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
 }
 
@@ -1063,7 +1321,6 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="新能源汽车",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 蔚来
@@ -1140,7 +1397,6 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="新能源电池",
         company_size="10000人以上",
-        company_stage="上市公司",
     ),
     
     # 极氪
@@ -1186,7 +1442,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电力",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国石油
@@ -1205,7 +1460,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="能源",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国石化
@@ -1224,7 +1478,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="能源",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国移动
@@ -1244,7 +1497,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="通信",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国联通
@@ -1263,7 +1515,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="通信",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国电信
@@ -1282,7 +1533,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="通信",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国建筑
@@ -1301,7 +1551,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="建筑",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国中铁
@@ -1320,7 +1569,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="建筑/铁路",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国航天科技
@@ -1339,7 +1587,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="航天",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国电子
@@ -1358,7 +1605,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电子",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 华润集团
@@ -1378,7 +1624,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="综合",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 招商局
@@ -1397,7 +1642,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="综合",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国商飞
@@ -1416,7 +1660,6 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="航空",
         company_size="10000人以上",
-        company_stage="央企",
     ),
 }
 
@@ -1444,7 +1687,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 工商银行
@@ -1463,7 +1705,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 建设银行
@@ -1482,7 +1723,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 农业银行
@@ -1501,7 +1741,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 交通银行
@@ -1520,7 +1759,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 邮储银行
@@ -1539,7 +1777,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="银行",
         company_size="10000人以上",
-        company_stage="国有银行",
     ),
     
     # 中国人保
@@ -1558,7 +1795,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="保险",
         company_size="10000人以上",
-        company_stage="央企",
     ),
     
     # 中国人寿
@@ -1577,7 +1813,6 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="保险",
         company_size="10000人以上",
-        company_stage="央企",
     ),
 }
 
@@ -1605,7 +1840,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=3000,
         company_industry="软件",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # 谷歌中国
@@ -1625,7 +1859,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=3000,
         company_industry="互联网",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # 亚马逊中国
@@ -1645,7 +1878,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=3000,
         company_industry="电商/云计算",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # 苹果中国
@@ -1665,7 +1897,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=3000,
         company_industry="科技",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # 英特尔中国
@@ -1685,7 +1916,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="半导体",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # 英伟达中国
@@ -1705,7 +1935,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=3000,
         company_industry="半导体/AI",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # SAP中国
@@ -1725,7 +1954,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="企业软件",
         company_size="10000人以上",
-        company_stage="外企",
     ),
     
     # Shopee中国
@@ -1745,7 +1973,6 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         wait_time=2000,
         company_industry="电商",
         company_size="5000-10000人",
-        company_stage="外企",
     ),
 }
 
