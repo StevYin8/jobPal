@@ -135,8 +135,8 @@ async def test_single_company(company_id: str, fetch_detail: bool = False):
     
     print("-" * 60)
     
-    # 使用通用爬虫（已支持自动检测SPA应用）
-    scraper = CompanyCareerScraper(config=config, headless=True)
+    # 根据 config 自动选择专用爬虫或通用爬虫
+    scraper = config.create_scraper(headless=True)
     
     try:
         # 询问抓取页数
@@ -831,7 +831,7 @@ async def _pytest_run_batch_smoke():
             continue
 
         print(f"\n[{idx}/{len(company_ids)}] {config.company_name} ({company_id})")
-        scraper = CompanyCareerScraper(config=config, headless=True)
+        scraper = config.create_scraper(headless=True)
 
         try:
             jobs = await scraper.fetch_all_jobs(max_pages=1, fetch_details=False)
