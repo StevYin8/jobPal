@@ -29,14 +29,11 @@ class JobItem:
     # Location
     city: Optional[str] = None  # Will be converted to list when saving to DB
     cities: List[str] = field(default_factory=list)  # Support multiple cities (max 5)
-    district: Optional[str] = None
     
     # Salary
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
-    salary_months: int = 12
     salary_raw: Optional[str] = None
-    salary_currency: str = "CNY"  # 货币类型: CNY, USD, EUR等
     
     # Details
     description: Optional[str] = None
@@ -51,7 +48,6 @@ class JobItem:
     # Company info
     company_size: Optional[str] = None
     company_industry: Optional[str] = None
-    company_stage: Optional[str] = None
     
     # Job attributes
     experience_required: Optional[str] = None
@@ -67,7 +63,6 @@ class JobItem:
     # Source info
     source_id: Optional[str] = None
     publisher_name: Optional[str] = None
-    publisher_title: Optional[str] = None
     pub_date: Optional[datetime] = None
     
     # Contact info
@@ -95,12 +90,9 @@ class JobItem:
             "url": self.url,
             "source": self.source,
             "city": cities_list if cities_list else None,  # Store as JSON array
-            "district": self.district,
             "salary_min": self.salary_min,
             "salary_max": self.salary_max,
-            "salary_months": self.salary_months,
             "salary_raw": self.salary_raw,
-            "salary_currency": self.salary_currency,
             "description": self.description,
             "benefits": self.benefits,
             "company_intro": self.company_intro,
@@ -109,7 +101,6 @@ class JobItem:
             "company_address": self.company_address,
             "company_size": self.company_size,
             "company_industry": self.company_industry,
-            "company_stage": self.company_stage,
             "experience_required": self.experience_required,
             "education_required": self.education_required,
             "job_type": self.job_type,
@@ -118,7 +109,6 @@ class JobItem:
             "skills": self.skills,
             "source_id": self.source_id,
             "publisher_name": self.publisher_name,
-            "publisher_title": self.publisher_title,
             "pub_date": self.pub_date,
             "contact_email": self.contact_email,
             "contact_phone": self.contact_phone,

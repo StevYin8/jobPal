@@ -1392,7 +1392,6 @@ class EleduckPlaywrightScraper(BaseScraper):
                 salary_min=salary_info.get('min'),
                 salary_max=salary_info.get('max'),
                 salary_raw=salary_info.get('raw'),
-                salary_currency=salary_info.get('currency', 'CNY'),
                 description=content,
                 is_remote=is_remote,
                 remote_type="远程" if is_remote else None,
@@ -2964,7 +2963,6 @@ class EleduckPlaywrightScraper(BaseScraper):
                     parsed["salary_max"] = max_val
                     parsed["salary_period"] = "hourly"
                     if "u" in unit:
-                        parsed["salary_currency"] = "USD"
                         parsed["salary_raw"] = f"${min_val}-{max_val}/时"
                     else:
                         parsed["salary_raw"] = f"{min_val}-{max_val}元/时"
@@ -2977,7 +2975,6 @@ class EleduckPlaywrightScraper(BaseScraper):
                     # U = USD 月薪
                     parsed["salary_min"] = min_val
                     parsed["salary_max"] = max_val
-                    parsed["salary_currency"] = "USD"
                     parsed["salary_raw"] = f"${min_val}-{max_val}/月"
                 else:
                     # 默认：直接使用数值
@@ -3084,8 +3081,6 @@ class EleduckPlaywrightScraper(BaseScraper):
             job.salary_min = llm_result["salary_min"]
             job.salary_max = llm_result.get("salary_max")
             job.salary_raw = llm_result.get("salary_raw")
-            if llm_result.get("salary_currency"):
-                job.salary_currency = llm_result["salary_currency"]
         
         # 更新远程类型
         if llm_result.get("remote_type") and not job.remote_type:
@@ -3341,7 +3336,6 @@ class EleduckPlaywrightScraper(BaseScraper):
             salary_min=salary_info.get('min'),
             salary_max=salary_info.get('max'),
             salary_raw=salary_info.get('raw'),
-            salary_currency=salary_info.get('currency', 'CNY'),
             description=description,  # 完整的JD
             is_remote=is_remote,
             remote_type=remote_type,  # 使用详细的远程类型
@@ -3454,13 +3448,13 @@ class EleduckPlaywrightScraper(BaseScraper):
                         # 构建 INSERT 语句
                         columns = [
                             'title', 'company', 'url', 'source', 'url_hash',
-                            'city', 'district', 'salary_min', 'salary_max', 'salary_months', 'salary_raw',
-                            'salary_currency', 'description', 'benefits',
+                            'city', 'salary_min', 'salary_max', 'salary_raw',
+                            'description', 'benefits',
                             'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
-                            'company_size', 'company_industry', 'company_stage',
+                            'company_size', 'company_industry',
                             'experience_required', 'education_required', 'job_type', 'is_remote',
                             'tags', 'skills', 'source_id',
-                            'publisher_name', 'publisher_title', 'pub_date',
+                            'publisher_name', 'pub_date',
                             'contact_email', 'contact_phone', 'contact_wechat'
                         ]
                         

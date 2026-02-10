@@ -58,11 +58,9 @@ def test_v2ex_scraper():
                 print(f"    链接: {job.url}")
                 print(f"  [地点]")
                 print(f"    城市: {job.city or '未知'}")
-                print(f"    区域: {job.district or '未知'}")
                 print(f"  [薪资]")
                 print(f"    薪资范围: {job.salary_min}-{job.salary_max}" if job.salary_min else "    薪资范围: 未知")
                 print(f"    薪资原文: {job.salary_raw or '面议'}")
-                print(f"    年薪月数: {job.salary_months}")
                 print(f"  [要求]")
                 print(f"    经验要求: {job.experience_required or '不限'}")
                 print(f"    学历要求: {job.education_required or '不限'}")
@@ -74,7 +72,6 @@ def test_v2ex_scraper():
                 print(f"    技能: {job.skills}")
                 print(f"  [发布信息]")
                 print(f"    发布者: {job.publisher_name or '未知'}")
-                print(f"    发布者职位: {job.publisher_title or '未知'}")
                 print(f"    发布时间: {job.pub_date}")
         
         await scraper.close()
@@ -123,11 +120,9 @@ def test_v2ex_detail():
             print(f"    链接: {detail.url}")
             print(f"  [地点]")
             print(f"    城市: {detail.city or '未知'}")
-            print(f"    区域: {detail.district or '未知'}")
             print(f"  [薪资]")
             print(f"    薪资范围: {detail.salary_min}-{detail.salary_max}" if detail.salary_min else "    薪资范围: 未知")
             print(f"    薪资原文: {detail.salary_raw or '面议'}")
-            print(f"    年薪月数: {detail.salary_months}")
             print(f"  [要求]")
             print(f"    经验要求: {detail.experience_required or '不限'}")
             print(f"    学历要求: {detail.education_required or '不限'}")
@@ -137,13 +132,11 @@ def test_v2ex_detail():
             print(f"  [公司信息]")
             print(f"    公司规模: {detail.company_size or '未知'}")
             print(f"    公司行业: {detail.company_industry or '未知'}")
-            print(f"    融资阶段: {detail.company_stage or '未知'}")
             print(f"  [标签/技能]")
             print(f"    标签: {detail.tags}")
             print(f"    技能: {detail.skills}")
             print(f"  [发布信息]")
             print(f"    发布者: {detail.publisher_name or '未知'}")
-            print(f"    发布者职位: {detail.publisher_title or '未知'}")
             print(f"    发布时间: {detail.pub_date}")
             print(f"  [福利]")
             print(f"    福利待遇: {detail.benefits or '未知'}")
@@ -1070,9 +1063,9 @@ def test_reparse_v2ex_jobs():
                             
                             # 重新解析薪资（使用最新的解析逻辑）
                             from app.services.scraper.base import BaseScraper
-                            salary_min, salary_max, salary_months = BaseScraper.parse_salary(pos_desc)
+                            salary_min, salary_max, _ = BaseScraper.parse_salary(pos_desc)
                             if not salary_min:  # 如果 JD 中没有，尝试从标题解析
-                                salary_min, salary_max, salary_months = BaseScraper.parse_salary(pos_title)
+                                salary_min, salary_max, _ = BaseScraper.parse_salary(pos_title)
                             
                             # 如果启用 AI 解析
                             jd_result = None
@@ -1090,7 +1083,6 @@ def test_reparse_v2ex_jobs():
                                 "city": job.city,
                                 "salary_min": salary_min or job.salary_min,
                                 "salary_max": salary_max or job.salary_max,
-                                "salary_months": salary_months if salary_min else (job.salary_months or 12),
                                 "salary_raw": pos_desc[:200] if salary_min else job.salary_raw,  # 保存原始文本片段
                                 "is_remote": job.is_remote,
                                 "pub_date": job.pub_date,
@@ -1134,16 +1126,15 @@ def test_reparse_v2ex_jobs():
                 
                 # 2.5. 重新解析薪资（使用最新的解析逻辑）
                 from app.services.scraper.base import BaseScraper
-                salary_min, salary_max, salary_months = BaseScraper.parse_salary(job.description)
+                salary_min, salary_max, _ = BaseScraper.parse_salary(job.description)
                 if not salary_min:  # 如果 JD 中没有，尝试从标题解析
-                    salary_min, salary_max, salary_months = BaseScraper.parse_salary(job.title)
+                    salary_min, salary_max, _ = BaseScraper.parse_salary(job.title)
                 
                 # 如果解析到新的薪资，且与现有不同，则更新
                 if salary_min and (salary_min != job.salary_min or salary_max != job.salary_max):
                     if not dry_run:
                         job.salary_min = salary_min
                         job.salary_max = salary_max
-                        job.salary_months = salary_months
                         # 保存原始薪资文本（从 description 或 title 中提取实际薪资部分）
                         if not job.salary_raw:
                             # 尝试从 description 中提取薪资文本（限制100字符以内）
@@ -1154,11 +1145,9 @@ def test_reparse_v2ex_jobs():
                             else:
                                 # 如果没找到，使用格式化的薪资范围
                                 job.salary_raw = f"{salary_min//1000}k-{salary_max//1000}k"
-                                if salary_months and salary_months != 12:
-                                    job.salary_raw += f"·{salary_months}薪"
                     stats["salary_updated"] = stats.get("salary_updated", 0) + 1
                     updated = True
-                    print(f"   💰 更新薪资: {salary_min:,}-{salary_max:,} 元/月 ({salary_months}薪)")
+                    print(f"   💰 更新薪资: {salary_min:,}-{salary_max:,} 元/月")
                 
                 # 3. 解析学历（如果没有）
                 if not job.education_required:

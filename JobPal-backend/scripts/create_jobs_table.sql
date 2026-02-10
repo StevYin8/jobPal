@@ -6,12 +6,10 @@ CREATE TABLE IF NOT EXISTS jobs (
     title VARCHAR(255) NOT NULL,
     company VARCHAR(255) NOT NULL,
     city VARCHAR(100),
-    district VARCHAR(100),
     
     -- 薪资信息
     salary_min INTEGER,
     salary_max INTEGER,
-    salary_months INTEGER DEFAULT 12,
     salary_raw VARCHAR(100),
     
     -- 职位详情
@@ -22,7 +20,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     -- 公司信息
     company_size VARCHAR(50),
     company_industry VARCHAR(100),
-    company_stage VARCHAR(50),
     
     -- 职位属性
     experience_required VARCHAR(50),
@@ -42,7 +39,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     
     -- 发布者信息
     publisher_name VARCHAR(100),
-    publisher_title VARCHAR(100),
     pub_date DATETIME,
     
     -- 状态与元数据
