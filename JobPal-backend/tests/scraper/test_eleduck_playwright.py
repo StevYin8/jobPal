@@ -155,7 +155,6 @@ def test_small_scale_scrape():
                 print(f"    城市: {job.city or '未知'}")
                 if hasattr(job, 'cities') and job.cities:
                     print(f"    多城市: {job.cities}")
-                print(f"    区域: {job.district or '未知'}")
                 
                 # 薪资
                 print(f"  [薪资]")
@@ -171,8 +170,6 @@ def test_small_scale_scrape():
                 else:
                     print(f"    薪资范围: 未知")
                 print(f"    薪资原文: {job.salary_raw or '面议'}")
-                print(f"    薪资货币: {job.salary_currency if hasattr(job, 'salary_currency') else 'CNY'}")
-                print(f"    年薪月数: {job.salary_months}")
                 
                 # 要求
                 print(f"  [要求]")
@@ -186,7 +183,6 @@ def test_small_scale_scrape():
                 print(f"  [公司信息]")
                 print(f"    公司规模: {job.company_size or '未知'}")
                 print(f"    公司行业: {job.company_industry or '未知'}")
-                print(f"    融资阶段: {job.company_stage or '未知'}")
                 if hasattr(job, 'company_website') and job.company_website:
                     print(f"    公司网站: {job.company_website}")
                 
@@ -198,7 +194,6 @@ def test_small_scale_scrape():
                 # 发布信息
                 print(f"  [发布信息]")
                 print(f"    发布者: {job.publisher_name or '未知'}")
-                print(f"    发布者职位: {job.publisher_title or '未知'}")
                 print(f"    发布时间: {job.pub_date}")
                 
                 # 联系方式
@@ -837,7 +832,6 @@ def test_single_url():
                 else:
                     print(f"    薪资范围: 未知")
                 print(f"    薪资原文: {job.salary_raw or '面议'}")
-                print(f"    薪资货币: {job.salary_currency if hasattr(job, 'salary_currency') else 'CNY'}")
                 
                 # 要求
                 print(f"\n  [要求]")

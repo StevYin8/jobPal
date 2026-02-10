@@ -126,7 +126,6 @@ async def list_jobs(
             salary_min=item.get("salary_min"),
             salary_max=item.get("salary_max"),
             salary_raw=item.get("salary_raw"),
-            salary_currency=item.get("salary_currency"),
             is_remote=item.get("is_remote", False),
             tags=item.get("tags"),
             skills=item.get("skills"),

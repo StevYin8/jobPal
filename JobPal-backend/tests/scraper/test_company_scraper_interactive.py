@@ -318,6 +318,72 @@ async def test_and_save_single_company(company_id: str):
             print("⚠️  没有新数据，跳过保存")
             return []
         
+        # 显示所有职位的详细信息（与测试3一致）
+        print("\n" + "=" * 60)
+        print(f"全部职位详情（共 {len(all_jobs)} 个）")
+        print("=" * 60)
+        
+        for i, job in enumerate(all_jobs, 1):
+            print(f"\n{'─' * 40}")
+            print(f"【{i}/{len(all_jobs)}】{job.title}")
+            print(f"公司: {job.company}")
+            print(f"城市: {job.city or '未知'}")
+            if job.salary_min and job.salary_max:
+                print(f"薪资: {job.salary_min//1000}k - {job.salary_max//1000}k")
+            elif job.salary_raw:
+                print(f"薪资: {job.salary_raw}")
+            print(f"链接: {job.url or '无'}")
+            
+            # 显示完整描述（深度解析模式）
+            if job.description:
+                desc = job.description.strip()
+                print(f"描述: {desc[:500]}{'...' if len(desc) > 500 else ''}")
+            
+            # 显示其他字段
+            if job.experience_required:
+                print(f"经验: {job.experience_required}")
+            if job.education_required:
+                print(f"学历: {job.education_required}")
+            if job.job_type:
+                print(f"类型: {job.job_type}")
+            if job.tags:
+                print(f"标签: {', '.join(job.tags)}")
+            if job.skills:
+                print(f"技能: {', '.join(job.skills[:5])}{'...' if len(job.skills) > 5 else ''}")
+            if job.source:
+                print(f"来源: {job.source}")
+            if job.source_id:
+                print(f"来源ID: {job.source_id}")
+            if job.job_requirements:
+                req = job.job_requirements.strip()
+                print(f"要求: {req[:300]}{'...' if len(req) > 300 else ''}")
+            if job.job_responsibilities:
+                resp = job.job_responsibilities.strip()
+                print(f"职责: {resp[:300]}{'...' if len(resp) > 300 else ''}")
+        
+        # 数据质量统计
+        print("\n" + "=" * 60)
+        print("数据质量统计")
+        print("=" * 60)
+        
+        total = len(all_jobs)
+        has_company = sum(1 for j in all_jobs if j.company and j.company != "未知公司")
+        has_city = sum(1 for j in all_jobs if j.city)
+        has_salary = sum(1 for j in all_jobs if j.salary_min and j.salary_max)
+        has_desc = sum(1 for j in all_jobs if j.description and len(j.description) > 50)
+        has_url = sum(1 for j in all_jobs if j.url)
+        has_requirements = sum(1 for j in all_jobs if j.job_requirements)
+        has_responsibilities = sum(1 for j in all_jobs if j.job_responsibilities)
+        
+        print(f"\n基本信息覆盖率:")
+        print(f"  公司名: {has_company}/{total} ({_safe_pct(has_company, total)})")
+        print(f"  城市: {has_city}/{total} ({_safe_pct(has_city, total)})")
+        print(f"  薪资: {has_salary}/{total} ({_safe_pct(has_salary, total)})")
+        print(f"  链接: {has_url}/{total} ({_safe_pct(has_url, total)})")
+        print(f"  完整描述: {has_desc}/{total} ({_safe_pct(has_desc, total)})")
+        print(f"  岗位要求: {has_requirements}/{total} ({_safe_pct(has_requirements, total)})")
+        print(f"  岗位职责: {has_responsibilities}/{total} ({_safe_pct(has_responsibilities, total)})")
+        
         # 询问是否保存
         save = input(f"\n是否保存这 {len(all_jobs)} 个职位到数据库? [y/N]: ").strip().lower()
         

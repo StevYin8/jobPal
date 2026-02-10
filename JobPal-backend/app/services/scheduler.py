@@ -481,8 +481,12 @@ class JobScrapeScheduler:
         # 当前已启用的公司列表（测试通过后再添加更多公司）
         # 要新增公司：在下方列表加上 company_id 即可（需要在 company_configs.py 中有对应配置）
         ENABLED_COMPANIES = [
-            "alibaba",   # 阿里巴巴（聚合模式，自动发现子站）
-            "tencent",   # 腾讯（Vue SPA，需要专用 TencentScraper）
+            "alibaba",     # 阿里巴巴（聚合模式，自动发现子站）
+            "tencent",     # 腾讯（Vue SPA，需要专用 TencentScraper）
+            "bytedance",   # 字节跳动
+            "meituan",     # 美团
+            "baidu",       # 百度
+            "pinduoduo",   # 拼多多
         ]
         
         company_total_saved = 0

@@ -13,11 +13,9 @@ class JobBase(BaseModel):
     title: str = Field(..., description="职位名称", max_length=255)
     company: str = Field(..., description="公司名称", max_length=255)
     city: Optional[List[str]] = Field(None, description="工作城市列表")
-    district: Optional[str] = Field(None, description="工作区域", max_length=100)
     
     salary_min: Optional[int] = Field(None, description="最低月薪(元)", ge=0)
     salary_max: Optional[int] = Field(None, description="最高月薪(元)", ge=0)
-    salary_months: Optional[int] = Field(12, description="年薪月数", ge=1, le=24)
     salary_raw: Optional[str] = Field(None, description="原始薪资文本")
     
     description: Optional[str] = Field(None, description="职位描述（原始JD全文）")
@@ -30,7 +28,6 @@ class JobBase(BaseModel):
     
     company_size: Optional[str] = Field(None, description="公司规模")
     company_industry: Optional[str] = Field(None, description="公司行业")
-    company_stage: Optional[str] = Field(None, description="融资阶段")
     
     experience_required: Optional[str] = Field(None, description="经验要求")
     education_required: Optional[str] = Field(None, description="学历要求")
@@ -48,7 +45,6 @@ class JobCreate(JobBase):
     url: str = Field(..., description="原文链接")
     
     publisher_name: Optional[str] = Field(None, description="发布者姓名")
-    publisher_title: Optional[str] = Field(None, description="发布者职位")
     pub_date: Optional[datetime] = Field(None, description="发布时间")
     
     # 联系方式（从 JD 中提取）
@@ -78,7 +74,6 @@ class JobResponse(JobBase):
     source: str
     url: str
     publisher_name: Optional[str] = None
-    publisher_title: Optional[str] = None
     pub_date: Optional[datetime] = None
     is_active: bool = True
     view_count: int = 0
@@ -105,7 +100,6 @@ class JobListItem(BaseModel):
     salary_min: Optional[int] = None
     salary_max: Optional[int] = None
     salary_raw: Optional[str] = None
-    salary_currency: Optional[str] = None
     is_remote: bool = False
     tags: Optional[List[str]] = None
     skills: Optional[List[str]] = None

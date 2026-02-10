@@ -209,7 +209,6 @@ class TencentScraper(CompanyCareerScraper):
                         job_type="full-time",
                         company_industry="互联网",
                         company_size="10000人以上",
-                        company_stage="上市公司",
                     )
                     
                     if category:
@@ -270,7 +269,6 @@ class TencentScraper(CompanyCareerScraper):
                         job_type="full-time",
                         company_industry="互联网",
                         company_size="10000人以上",
-                        company_stage="上市公司",
                     )
                     
                     if category:

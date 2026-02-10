@@ -16,7 +16,6 @@ struct JobListingItem: Identifiable, Codable {
     let salaryMin: Int?
     let salaryMax: Int?
     let salaryRaw: String?
-    let salaryCurrency: String?
     let isRemote: Bool
     let tags: [String]?
     let skills: [String]?
@@ -41,7 +40,6 @@ struct JobListingItem: Identifiable, Codable {
         case salaryMin = "salary_min"
         case salaryMax = "salary_max"
         case salaryRaw = "salary_raw"
-        case salaryCurrency = "salary_currency"
         case isRemote = "is_remote"
         case pubDate = "pub_date"
         case createdAt = "created_at"
@@ -100,47 +98,15 @@ extension JobListingItem {
             return raw
         }
         
-        let currency = salaryCurrency ?? "CNY"
-        
         if let min = salaryMin, let max = salaryMax {
-            switch currency {
-            case "USD":
-                // 美金直接显示
-                if min == max {
-                    return "$\(min)"
-                }
-                return "$\(min)-$\(max)"
-            case "EUR":
-                // 欧元直接显示
-                if min == max {
-                    return "€\(min)"
-                }
-                return "€\(min)-€\(max)"
-            default:
-                // 人民币除以1000显示为K
-                if min == max {
-                    return "\(min / 1000)K"
-                }
-                return "\(min / 1000)K-\(max / 1000)K"
+            if min == max {
+                return "\(min / 1000)K"
             }
+            return "\(min / 1000)K-\(max / 1000)K"
         } else if let min = salaryMin {
-            switch currency {
-            case "USD":
-                return "$\(min)+"
-            case "EUR":
-                return "€\(min)+"
-            default:
-                return "\(min / 1000)K+"
-            }
+            return "\(min / 1000)K+"
         } else if let max = salaryMax {
-            switch currency {
-            case "USD":
-                return "≤$\(max)"
-            case "EUR":
-                return "≤€\(max)"
-            default:
-                return "≤\(max / 1000)K"
-            }
+            return "≤\(max / 1000)K"
         }
         return "面议"
     }
@@ -203,12 +169,9 @@ struct JobListingDetail: Identifiable, Codable {
     let title: String
     let company: String
     let city: [String]?
-    let district: String?
     let salaryMin: Int?
     let salaryMax: Int?
-    let salaryMonths: Int?
     let salaryRaw: String?
-    let salaryCurrency: String?
     let description: String?
     let requirements: String?
     let benefits: String?
@@ -217,7 +180,6 @@ struct JobListingDetail: Identifiable, Codable {
     let jobResponsibilities: String?
     let companySize: String?
     let companyIndustry: String?
-    let companyStage: String?
     let experienceRequired: String?
     let educationRequired: String?
     let jobType: String?
@@ -227,7 +189,6 @@ struct JobListingDetail: Identifiable, Codable {
     let source: String
     let url: String
     let publisherName: String?
-    let publisherTitle: String?
     let pubDate: Date?
     let isActive: Bool
     let viewCount: Int
@@ -240,25 +201,21 @@ struct JobListingDetail: Identifiable, Codable {
     let companyAddress: String?
     
     enum CodingKeys: String, CodingKey {
-        case id, title, company, city, district, description, requirements, benefits
+        case id, title, company, city, description, requirements, benefits
         case tags, skills, source, url
         case salaryMin = "salary_min"
         case salaryMax = "salary_max"
-        case salaryMonths = "salary_months"
         case salaryRaw = "salary_raw"
-        case salaryCurrency = "salary_currency"
         case companyIntro = "company_intro"
         case jobRequirements = "job_requirements"
         case jobResponsibilities = "job_responsibilities"
         case companySize = "company_size"
         case companyIndustry = "company_industry"
-        case companyStage = "company_stage"
         case experienceRequired = "experience_required"
         case educationRequired = "education_required"
         case jobType = "job_type"
         case isRemote = "is_remote"
         case publisherName = "publisher_name"
-        case publisherTitle = "publisher_title"
         case pubDate = "pub_date"
         case isActive = "is_active"
         case viewCount = "view_count"
@@ -283,48 +240,15 @@ struct JobListingDetail: Identifiable, Codable {
             return raw
         }
         
-        let currency = salaryCurrency ?? "CNY"
-        let months = salaryMonths ?? 12
-        
         if let min = salaryMin, let max = salaryMax {
-            switch currency {
-            case "USD":
-                // 美金直接显示
-                if min == max {
-                    return "$\(min)"
-                }
-                return "$\(min)-$\(max)"
-            case "EUR":
-                // 欧元直接显示
-                if min == max {
-                    return "€\(min)"
-                }
-                return "€\(min)-€\(max)"
-            default:
-                // 人民币除以1000显示为K，并显示薪资月数
-                if min == max {
-                    return "\(min / 1000)K · \(months)薪"
-                }
-                return "\(min / 1000)K-\(max / 1000)K · \(months)薪"
+            if min == max {
+                return "\(min / 1000)K"
             }
+            return "\(min / 1000)K-\(max / 1000)K"
         } else if let min = salaryMin {
-            switch currency {
-            case "USD":
-                return "$\(min)+"
-            case "EUR":
-                return "€\(min)+"
-            default:
-                return "\(min / 1000)K+"
-            }
+            return "\(min / 1000)K+"
         } else if let max = salaryMax {
-            switch currency {
-            case "USD":
-                return "≤$\(max)"
-            case "EUR":
-                return "≤€\(max)"
-            default:
-                return "≤\(max / 1000)K"
-            }
+            return "≤\(max / 1000)K"
         }
         return "面议"
     }
@@ -345,12 +269,8 @@ struct JobListingDetail: Identifiable, Codable {
     
     /// 完整地址
     var fullLocation: String {
-        var parts: [String] = []
-        if let cities = city, !cities.isEmpty { 
-            parts.append(cities.joined(separator: " / ")) 
-        }
-        if let district = district { parts.append(district) }
-        return parts.joined(separator: " · ")
+        guard let cities = city, !cities.isEmpty else { return "" }
+        return cities.joined(separator: " / ")
     }
     
     /// 是否为 V2EX 来源
@@ -358,17 +278,13 @@ struct JobListingDetail: Identifiable, Codable {
         return source.lowercased() == "v2ex"
     }
     
-    /// 是否有联系方式（district 为空字符串时不显示地址）
+    /// 是否有联系方式
     var hasContactInfo: Bool {
         let hasEmail = contactEmail != nil
         let hasPhone = contactPhone != nil
         let hasWechat = contactWechat != nil
         let hasAppUrl = applicationUrl != nil
-        
-        // 只有当 district 不为 nil 且不为空字符串时，才认为有地址信息
-        let hasAddress = companyAddress != nil && 
-                        district != nil && 
-                        !(district?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        let hasAddress = companyAddress != nil
         
         return hasEmail || hasPhone || hasWechat || hasAppUrl || hasAddress
     }
