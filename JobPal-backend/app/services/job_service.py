@@ -5,6 +5,7 @@ import hashlib
 import re
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Tuple
+from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_, and_
 from loguru import logger
@@ -142,10 +143,52 @@ def get_nearby_cities(city: str) -> List[str]:
 class JobService:
     """Service for managing job listings."""
     
+    # 在计算 URL 哈希前需要剥离的追踪参数
+    # 这些参数不影响职位内容本身，只用于流量追踪
+    TRACKING_PARAMS = {
+        'track_id', 'trackid', 'tracking_id',
+        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+        'spm', 'scm', 'pvid', 'clickid', 'fbclid', 'gclid',
+        'share_source', 'shareId', 'share_id',
+    }
+
+    @staticmethod
+    def _strip_tracking_params(url: str) -> str:
+        """
+        去除 URL 中的追踪参数，保留影响内容的核心参数。
+        
+        例如:
+        - https://talent.ele.me/...?positionId=123&track_id=SSPxxx
+          -> https://talent.ele.me/...?positionId=123
+        """
+        try:
+            parsed = urlparse(url)
+            params = parse_qs(parsed.query, keep_blank_values=True)
+            # 移除追踪参数（不区分大小写）
+            cleaned = {
+                k: v for k, v in params.items()
+                if k.lower() not in JobService.TRACKING_PARAMS
+            }
+            # 排序参数保证一致性
+            sorted_query = urlencode(cleaned, doseq=True)
+            cleaned_url = urlunparse((
+                parsed.scheme, parsed.netloc, parsed.path,
+                parsed.params, sorted_query, ''  # 去掉 fragment
+            ))
+            return cleaned_url
+        except Exception:
+            return url
+
     @staticmethod
     def generate_url_hash(url: str) -> str:
-        """Generate MD5 hash of URL for deduplication."""
-        return hashlib.md5(url.encode('utf-8')).hexdigest()
+        """
+        Generate MD5 hash of URL for deduplication.
+        
+        会先去除 track_id、utm_* 等追踪参数，
+        确保同一职位不同追踪链接产生相同的哈希。
+        """
+        cleaned_url = JobService._strip_tracking_params(url)
+        return hashlib.md5(cleaned_url.encode('utf-8')).hexdigest()
     
     @staticmethod
     def create_job(db: Session, job_data: JobCreate) -> Job:
