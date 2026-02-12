@@ -404,7 +404,40 @@ class JobRankingService:
         # 先按发布时间取最新的，后续再按分数排序
         jobs = query.order_by(desc(Job.pub_date)).limit(500).all()
         
+        # ===== 内容去重 =====
+        # 同一职位可能因 track_id 等追踪参数不同而重复入库
+        # 按 title + company 去重，保留浏览次数最多的那条
+        jobs = self._deduplicate_jobs(jobs)
+        
         return jobs
+    
+    def _deduplicate_jobs(self, jobs: List[Job]) -> List[Job]:
+        """
+        按 title + company 去重，保留浏览次数最多（或最新创建）的那条。
+        
+        解决同一职位因追踪参数不同重复入库的问题。
+        """
+        seen: Dict[str, Job] = {}  # key: "title|company" -> best job
+        
+        for job in jobs:
+            key = f"{(job.title or '').strip()}|{(job.company or '').strip()}"
+            if key in seen:
+                existing = seen[key]
+                # 保留浏览次数更多的；若相同则保留更新创建的
+                if (job.view_count or 0) > (existing.view_count or 0):
+                    seen[key] = job
+                elif (job.view_count or 0) == (existing.view_count or 0):
+                    if (job.created_at or datetime.min) > (existing.created_at or datetime.min):
+                        seen[key] = job
+            else:
+                seen[key] = job
+        
+        deduped = list(seen.values())
+        removed = len(jobs) - len(deduped)
+        if removed > 0:
+            logger.info(f"[JobRanking] 去重移除 {removed} 条重复职位")
+        
+        return deduped
     
     def _calculate_job_score(
         self,
