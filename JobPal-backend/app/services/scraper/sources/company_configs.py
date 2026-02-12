@@ -24,6 +24,7 @@ from app.services.scraper.sources.company_career_scraper import (
     CompanyConfig,
     PageType,
     FieldSelector,
+    SelectorType,
 )
 
 
@@ -777,30 +778,46 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
     ),
     
     # 知乎
+    # Moka 招聘 SaaS 平台，API 数据加密（necromancer 反爬），依赖 DOM 抓取
+    # Moka 渲染后的职位卡片结构： a[href*="/job/"] 包含 title + city 文本
+    # 通过 REGEX 从文本中提取职位名称和城市
     "zhihu": CompanyConfig(
         company_id="zhihu",
         company_name="知乎",
         company_name_en="Zhihu",
-        career_url="https://www.zhihu.com/careers",
+        career_url="https://app.mokahr.com/apply/zhihu/3819#/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title, .position-name",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            # BS4 get_text(): "急数据平台开发工程师全职正式员工" (无换行)
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            # 城市: "江苏·南京市" → ·后取市名, 或 "「成都」" → 括号内
+            "city": FieldSelector(
+                selector=r'·([\u4e00-\u9fa5]+市?)|「([\u4e00-\u9fa5]+)」',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        # Moka 详情页: [class*="description"] 包含岗位描述+职位要求
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="互联网",
         company_size="1000-5000人",
     ),
     
     # 小红书
+    # 自建招聘平台，/social/position 路由会触发 pageQueryPosition API
+    # API 返回: positionId, positionName, workplace, duty, qualification, jobType
     "xiaohongshu": CompanyConfig(
         company_id="xiaohongshu",
         company_name="小红书",
         company_name_en="Xiaohongshu",
-        career_url="https://job.xiaohongshu.com/social",
+        career_url="https://job.xiaohongshu.com/social/position",
         page_type=PageType.SPA,
         job_item_selector=".job-item, .position-card",
         list_fields={
@@ -809,139 +826,209 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_for=".job-item",
-        wait_time=2000,
+        wait_time=3000,
+        detail_url_template="https://job.xiaohongshu.com/social/position/{positionId}",
         company_industry="互联网",
         company_size="5000-10000人",
     ),
     
     # 携程
+    # React SPA，首页(#/)显示公司介绍，#/social-recruitment 是社招落地页（团队介绍 + 招聘流程 + FAQ）
+    # 真正的职位列表路由是 #/jobList，进入后页面通过 API 加载职位数据
     "ctrip": CompanyConfig(
         company_id="ctrip",
         company_name="携程",
         company_name_en="Ctrip",
-        career_url="https://job.ctrip.com/jobList",
+        career_url="https://job.ctrip.com/#/jobList",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        detail_url_template="https://job.ctrip.com/#/jobDetail/{jobId}",
+        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
         list_fields={
-            "title": ".job-title, .position-name",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        wait_time=5000,
+        scroll_to_bottom=True,
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # 贝壳
+    # 旧域名 careers.ke.com 已失效，校招用 campus.ke.com
+    # 社招无公开招聘页（iTalent 内推需登录），暂用校招页面作为替代
     "beike": CompanyConfig(
         company_id="beike",
         company_name="贝壳找房",
         company_name_en="Beike",
-        career_url="https://careers.ke.com/society",
+        career_url="https://campus.ke.com/campus/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector=".job-item, .position-item, [class*='job'], [class*='position']",
         list_fields={
-            "title": ".job-title",
+            "title": ".job-title, [class*='title'], [class*='name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": ".job-location, [class*='location'], [class*='city']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position']",
+        wait_time=5000,
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # OPPO
+    # 自建招聘系统，社招无在招职位，改用校招页面（有在招职位）
+    # API: /openapi/position/pageNew 返回职位列表
+    # 字段: idRecruitPosition, positionName, positionDesc, positionRequire, cityName
     "oppo": CompanyConfig(
         company_id="oppo",
         company_name="OPPO",
         company_name_en="OPPO",
-        career_url="https://careers.oppo.com/social-recruitment/oppo",
+        career_url="https://careers.oppo.com/university/oppo/campus/post",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector=".job-item, .position-item, [class*='job'], [class*='position']",
         list_fields={
-            "title": ".job-title",
+            "title": ".job-title, [class*='title'], [class*='name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": ".job-location, [class*='location'], [class*='city']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position']",
+        wait_time=3000,
+        detail_url_template="https://careers.oppo.com/university/oppo/campus/post/detail/{idRecruitPosition}",
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # vivo
+    # 新版招聘页面 /jobs，旧 WT 平台页面无法加载职位数据
+    # 需 custom_js 触发职位列表 API 加载
     "vivo": CompanyConfig(
         company_id="vivo",
         company_name="vivo",
         company_name_en="vivo",
-        career_url="https://hr.vivo.com/wt/vivo/web/templet1000/index/corpwebPosition1000vivo!gotoSocialList.action",
+        career_url="https://hr.vivo.com/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        detail_url_template="https://hr.vivo.com/jobs/{job_id}",
+        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position'], a[href*='/job']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position']",
+        wait_time=5000,
+        scroll_to_bottom=True,
+        # 尝试触发 vivo 职位列表 API
+        custom_js="""
+            (async () => {
+                const apis = [
+                    {url: '/api/social/webSite/portal/position/page', body: {pageIndex:1,pageSize:50}},
+                    {url: '/api/social/webSite/portal/position/list', body: {pageIndex:1,pageSize:50}},
+                    {url: '/api/social/webSite/portal/position/search', body: {pageIndex:1,pageSize:50}},
+                ];
+                for (const api of apis) {
+                    try {
+                        const resp = await fetch(api.url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(api.body)
+                        });
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            if (data && data.data) return data;
+                        }
+                    } catch(e) {}
+                }
+                return null;
+            })()
+        """,
+        custom_js_timeout=15000,
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # 微博
+    # 新域名 career.sina.com.cn，使用 Moka 平台
+    # API 数据加密（necromancer），依赖 DOM 抓取
     "weibo": CompanyConfig(
         company_id="weibo",
         company_name="微博",
         company_name_en="Weibo",
-        career_url="https://job.weibo.com/job_list.php",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item, .job-list li",
+        career_url="https://career.sina.com.cn/social-recruitment/sina/43535/#/jobs",
+        page_type=PageType.SPA,
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title, .position-name",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            # BS4 get_text(): "急用户产品经理（短剧/视频）发布于 2026-02-06...北京市北京市" (无换行)
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            # 城市重复拼接: "北京市北京市" → 用 backreference 匹配
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="互联网",
         company_size="5000-10000人",
     ),
     
     # 360
+    # React SPA，/hr/job/list 已返回 404，改用校招平台 zhiye.com
+    # 社招目前无公开职位（牵牛网显示 0 个社招职位）
+    # 校招平台: 360campus.zhiye.com/jobs
     "qihoo360": CompanyConfig(
         company_id="qihoo360",
         company_name="360",
         company_name_en="Qihoo 360",
-        career_url="https://hr.360.cn/hr/job/list",
+        career_url="https://360campus.zhiye.com/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector="[class*='jobItem'], [class*='job-item'], [class*='JobCard'], [class*='job-card'], [class*='position-item'], [class*='positionItem']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='jobItem'], [class*='job-item'], [class*='JobCard'], [class*='job-card']",
+        wait_time=10000,
+        scroll_to_bottom=True,
         company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # 唯品会
+    # 旧域名 hr.vip.com 已失效，迁移到 Moka 平台
+    # API 数据加密（necromancer），依赖 DOM 抓取
+    # Moka 卡片结构: a[href*="/job/"] 包含职位信息文本
     "vipshop": CompanyConfig(
         company_id="vipshop",
         company_name="唯品会",
         company_name_en="Vipshop",
-        career_url="https://hr.vip.com/job-list.html",
+        career_url="https://app-tc.mokahr.com/social-recruitment/vipshophr/10038#/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            # BS4 get_text(): "急商务经理（童装）发布于 2026-02-11...广东·广州市广东·广州市" (无换行)
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            # 城市重复拼接: "广东·广州市广东·广州市" → 用 backreference 匹配
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="互联网",
         company_size="10000人以上",
     ),
@@ -955,149 +1042,189 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
 GAME_COMPANIES: Dict[str, CompanyConfig] = {
     
     # 米哈游
+    # 旧域名 join.mihoyo.com 已失效(404)，迁移到 jobs.mihoyo.com
+    # React SPA (Ant Design)，职位数据通过 JSON API 加载，依赖 API 拦截
+    # 社招路由: #/position  校招路由: #/campus/position
     "mihoyo": CompanyConfig(
         company_id="mihoyo",
         company_name="米哈游",
         company_name_en="miHoYo",
-        career_url="https://join.mihoyo.com/#/job",
+        career_url="https://jobs.mihoyo.com/#/position",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-card",
+        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
         list_fields={
-            "title": ".job-title, .position-name",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="5000-10000人",
     ),
     
     # 腾讯游戏
+    # 旧域名 game.qq.com/web201708/job.shtml 已失效(404)
+    # 腾讯游戏社招合并到腾讯统一招聘平台 careers.tencent.com
+    # React SPA，职位数据通过 API 加载
     "tencent_games": CompanyConfig(
         company_id="tencent_games",
         company_name="腾讯游戏",
         company_name_en="Tencent Games",
-        career_url="https://game.qq.com/web201708/job.shtml",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        career_url="https://careers.tencent.com/jobopportunity.html",
+        page_type=PageType.SPA,
+        job_item_selector="[class*='job'], [class*='Job'], [class*='recruit'], [class*='Recruit'], [class*='position'], [class*='Position']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='recruit'], [class*='position']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="10000人以上",
     ),
     
     # 网易游戏
+    # 旧 URL game.campus.163.com/social.html 不存在，该域名是校园招聘首页
+    # 网易社招统一入口: hr.163.com (SPA)
+    # 校招职位列表: game.campus.163.com/position (Nuxt SPA)
     "netease_games": CompanyConfig(
         company_id="netease_games",
         company_name="网易游戏",
         company_name_en="NetEase Games",
-        career_url="https://game.campus.163.com/social.html",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        career_url="https://hr.163.com/",
+        page_type=PageType.SPA,
+        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="10000人以上",
     ),
     
     # 莉莉丝
+    # 旧域名 www.lilith.com/career 返回 XML 错误
+    # jobs.lilith.com 返回 OSS NoSuchKey (SPA 资源已下线)
+    # 社招使用飞书招聘平台: lilithgames.jobs.feishu.cn
+    # 校招飞书: lilithgames.jobs.feishu.cn/intern
     "lilith": CompanyConfig(
         company_id="lilith",
         company_name="莉莉丝",
         company_name_en="Lilith Games",
-        career_url="https://www.lilith.com/career",
+        career_url="https://lilithgames.jobs.feishu.cn/",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        # 飞书招聘平台使用 CSS Modules (哈希类名)，主要依赖 API 拦截
+        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
     ),
     
     # 完美世界
+    # jobs.games.wanmei.com/ 是首页(品牌介绍)，不含职位列表
+    # 社会招聘页面: jobs.games.wanmei.com/society.html
+    # 校园招聘页面: jobs.games.wanmei.com/school.html
     "perfect_world": CompanyConfig(
         company_id="perfect_world",
         company_name="完美世界",
         company_name_en="Perfect World",
-        career_url="https://jobs.games.wanmei.com/",
+        career_url="https://jobs.games.wanmei.com/society.html",
         page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector=".job-item, .position-item, [class*='job'], [class*='position'], tr, li a[href]",
         list_fields={
-            "title": ".job-title",
+            "title": ".job-title, [class*='title'], [class*='name'], td:nth-child(1)",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": ".job-location, [class*='location'], [class*='city'], td:nth-child(2)",
         },
-        wait_time=2000,
+        wait_time=3000,
         company_industry="游戏",
         company_size="5000-10000人",
     ),
     
     # 叠纸
+    # 旧域名 www.papergames.cn/joinus 无法访问
+    # papergames.jobs.feishu.cn 会跳转到 career.papegames.com (自定义域名)
+    # 首页 /social 是公司介绍，职位列表在 /social/position
+    # 页面 SSR 渲染，职位卡片直接在 HTML 中，含职位名称/城市/分类/描述
     "papergames": CompanyConfig(
         company_id="papergames",
         company_name="叠纸游戏",
         company_name_en="Papergames",
-        career_url="https://www.papergames.cn/joinus",
+        career_url="https://career.papegames.com/social/position",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
     ),
     
     # 鹰角
+    # 旧域名 www.hypergryph.com/career 返回 404
+    # 新招聘官网: career.hypergryph.com (入口页)
+    # 社招 Moka 平台: jobs.hypergryph.com/apply/hypergryph/26325/#/jobs
+    # Moka 渲染后的职位卡片: a[href*="/job/"] 包含职位信息文本
     "hypergryph": CompanyConfig(
         company_id="hypergryph",
         company_name="鹰角网络",
         company_name_en="Hypergryph",
-        career_url="https://www.hypergryph.com/career",
+        career_url="https://jobs.hypergryph.com/apply/hypergryph/26325/#/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="游戏",
         company_size="500-1000人",
     ),
     
     # 西山居
+    # 旧域名 www.xishanju.com/careers 返回 404
+    # hr.xishanju.com 跳转到 job.seasungames.cn/#/ (Vue SPA)
+    # 首页显示职位分类摘要（美术音频 44、产品策划 34 等）
+    # 个别职位需要点击分类后加载，暂无直达全部职位列表的 URL
     "seasun": CompanyConfig(
         company_id="seasun",
         company_name="西山居",
         company_name_en="Seasun",
-        career_url="https://www.xishanju.com/careers",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        career_url="https://job.seasungames.cn/#/social",
+        page_type=PageType.SPA,
+        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
         list_fields={
-            "title": ".job-title",
+            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
         },
-        wait_time=2000,
+        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
     ),

@@ -449,7 +449,11 @@ class CompanyCareerScraper(BaseScraper):
                 text = element.get_text() if hasattr(element, 'get_text') else str(element)
                 match = re.search(selector_config.selector, text)
                 if match:
-                    value = match.group(1) if match.groups() else match.group(0)
+                    # 支持多组 alternation：取第一个非 None 的捕获组
+                    if match.groups():
+                        value = next((g for g in match.groups() if g is not None), match.group(0))
+                    else:
+                        value = match.group(0)
             
             elif selector_config.type == SelectorType.JSON_PATH:
                 # 简单的 JSON path 实现
@@ -980,6 +984,8 @@ class CompanyCareerScraper(BaseScraper):
                 jobs = await self._fetch_jobs_by_clicking(browser_page)
 
             # SPA应用：如果CSS解析出了职位但大量缺少URL，尝试用API数据补充或点击导航获取
+            # 注意：_parse_job_list 中的「所有URL相同」检测会主动清除URL，
+            # 使此处的 70% 阈值命中，从而触发 Playwright 点击补充流程。
             if jobs and self.config.page_type == PageType.SPA:
                 jobs_missing_url_indices = [i for i, j in enumerate(jobs) if not j.url]
                 if len(jobs_missing_url_indices) >= len(jobs) * 0.7:
@@ -987,34 +993,100 @@ class CompanyCareerScraper(BaseScraper):
                         f"[{self.config.company_name}] {len(jobs_missing_url_indices)}/{len(jobs)}个职位缺少URL，"
                         f"尝试从API响应和点击导航补充..."
                     )
-                    api_jobs = self._jobs_from_api_responses()
-                    if api_jobs and len(api_jobs) >= len(jobs) * 0.5:
-                        api_url_count = sum(1 for j in api_jobs if j.url)
-                        if api_url_count >= len(api_jobs) * 0.3:
-                            # API数据含有效URL（如阿里系）→ 直接使用
-                            logger.info(
-                                f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
-                                f"（{api_url_count}个含URL），使用API数据"
+
+                    # 🔧 快速路径：Playwright 直接提取 href + hash-routing 构造
+                    # 对于 Moka 等 hash-routing SPA，通过 Playwright 直接读取活 DOM
+                    # 中的 href 属性，避免 BS4 解析与浏览器 DOM 不一致的问题。
+                    _pw_resolved = False
+                    if '#/' in self.config.career_url:
+                        try:
+                            _sel = self.config.job_item_selector.split(',')[0].strip()
+                            _pw_hrefs = await browser_page.evaluate("""
+                                (selector) => {
+                                    const items = document.querySelectorAll(selector);
+                                    return Array.from(items).map(el => {
+                                        // 获取原始 href 属性值（非解析后的绝对 URL）
+                                        const rawHref = el.getAttribute('href') || '';
+                                        // 也检查 data 属性中的 job ID
+                                        const dataId = el.dataset.jobId || el.dataset.id || '';
+                                        return { href: rawHref, dataId: dataId };
+                                    });
+                                }
+                            """, _sel)
+
+                            if _pw_hrefs:
+                                _base = self.config.career_url.split('#')[0]
+                                _resolved_count = 0
+                                # 调试：打印前3个 href 样本
+                                for _si, _h in enumerate(_pw_hrefs[:3]):
+                                    logger.info(
+                                        f"[{self.config.company_name}] Playwright href 样本 #{_si+1}: "
+                                        f"href={_h['href']!r} dataId={_h['dataId']!r}"
+                                    )
+
+                                for _pi, _ph in enumerate(_pw_hrefs):
+                                    if _pi >= len(jobs):
+                                        break
+                                    if jobs[_pi].url:
+                                        continue
+                                    # 尝试从 href 中提取 job ID
+                                    _raw = _ph['href']
+                                    _jid = None
+                                    _jid_m = re.search(r'/job/([a-zA-Z0-9_-]{4,})', _raw)
+                                    if _jid_m:
+                                        _jid = _jid_m.group(1)
+                                    elif _ph['dataId']:
+                                        _jid = _ph['dataId']
+                                    if _jid:
+                                        jobs[_pi].url = f"{_base}#/job/{_jid}"
+                                        _resolved_count += 1
+
+                                if _resolved_count:
+                                    logger.info(
+                                        f"[{self.config.company_name}] Playwright + hash-routing "
+                                        f"构造了 {_resolved_count} 个唯一URL"
+                                    )
+                                    # 重新计算缺少 URL 的索引
+                                    jobs_missing_url_indices = [
+                                        i for i, j in enumerate(jobs) if not j.url
+                                    ]
+                                    if len(jobs_missing_url_indices) < len(jobs) * 0.7:
+                                        _pw_resolved = True
+                        except Exception as _pw_err:
+                            logger.debug(
+                                f"[{self.config.company_name}] Playwright href 提取失败: {_pw_err}"
                             )
-                            jobs = api_jobs
+
+                    # 如果 Playwright 快速路径已解决大部分 URL，跳过后续慢速回退
+                    if not _pw_resolved:
+                        api_jobs = self._jobs_from_api_responses()
+                        if api_jobs and len(api_jobs) >= len(jobs) * 0.5:
+                            api_url_count = sum(1 for j in api_jobs if j.url)
+                            if api_url_count >= len(api_jobs) * 0.3:
+                                # API数据含有效URL（如阿里系）→ 直接使用
+                                logger.info(
+                                    f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
+                                    f"（{api_url_count}个含URL），使用API数据"
+                                )
+                                jobs = api_jobs
+                            else:
+                                # API有数据但缺URL → 用API数据（更完整）+ 点击发现URL
+                                logger.info(
+                                    f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
+                                    f"（缺URL），使用API数据 + 点击发现URL"
+                                )
+                                jobs = api_jobs
+                                selector = self.config.job_item_selector.split(',')[0].strip()
+                                api_missing = [i for i, j in enumerate(jobs) if not j.url]
+                                await self._resolve_urls_by_click_navigation(
+                                    browser_page, selector, jobs, api_missing
+                                )
                         else:
-                            # API有数据但缺URL → 用API数据（更完整）+ 点击发现URL
-                            logger.info(
-                                f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
-                                f"（缺URL），使用API数据 + 点击发现URL"
-                            )
-                            jobs = api_jobs
+                            # API数据不可用，使用点击导航逐个获取URL
                             selector = self.config.job_item_selector.split(',')[0].strip()
-                            api_missing = [i for i, j in enumerate(jobs) if not j.url]
                             await self._resolve_urls_by_click_navigation(
-                                browser_page, selector, jobs, api_missing
+                                browser_page, selector, jobs, jobs_missing_url_indices
                             )
-                    else:
-                        # API数据不可用，使用点击导航逐个获取URL
-                        selector = self.config.job_item_selector.split(',')[0].strip()
-                        await self._resolve_urls_by_click_navigation(
-                            browser_page, selector, jobs, jobs_missing_url_indices
-                        )
 
             # 给职位打默认标签（如 校招/社招/实习）并推断经验要求
             for j in jobs:
@@ -1193,6 +1265,40 @@ class CompanyCareerScraper(BaseScraper):
             except:
                 pass
         
+        # 🔧 检测所有 URL 完全相同的异常情况（Moka 等 SPA 平台的 <a> 标签
+        # 可能共享同一 href，导致所有职位 URL 一样）。
+        # 遇到此情况时清除 URL，让后续的 _fetch_from_html 走点击导航/Playwright 提取。
+        if jobs:
+            _urls_with_value = [j.url for j in jobs if j.url]
+            if len(_urls_with_value) > 3 and len(set(_urls_with_value)) <= 1:
+                _dup_url = _urls_with_value[0]
+                logger.warning(
+                    f"[{self.config.company_name}] 检测到所有 {len(_urls_with_value)} 个职位"
+                    f"共享同一 URL: {_dup_url[:80]}... (清除URL，交由后续流程补充)"
+                )
+                for j in jobs:
+                    j.url = ""
+
+        # URL 去重：Moka 等平台会同时渲染普通版和"急"（急招）版职位卡片，
+        # 两者共享同一 URL，导致重复。按 URL + title 保留首次出现的职位。
+        if jobs:
+            seen: set = set()
+            unique_jobs: list = []
+            for j in jobs:
+                # 仅当 URL 和标题都相同时才视为重复（避免误删同URL不同职位）
+                dedup_key = (j.url, j.title) if j.url else None
+                if dedup_key and dedup_key in seen:
+                    logger.debug(f"[{self.config.company_name}] 去重: {j.title} (URL+Title已存在)")
+                    continue
+                if dedup_key:
+                    seen.add(dedup_key)
+                unique_jobs.append(j)
+            if len(unique_jobs) < len(jobs):
+                logger.info(
+                    f"[{self.config.company_name}] URL去重: {len(jobs)} -> {len(unique_jobs)}"
+                )
+                jobs = unique_jobs
+
         return jobs
     
     def _parse_job_item(self, item: BeautifulSoup) -> Optional[JobItem]:
@@ -1256,6 +1362,12 @@ class CompanyCareerScraper(BaseScraper):
             url = ""
 
         if not url:
+            # 0) 检查 item 元素自身的 href 属性（当 job_item_selector 匹配到 <a> 标签时）
+            own_href = item.get('href')
+            if isinstance(own_href, str) and _is_valid_url(own_href):
+                url = own_href
+
+        if not url:
             # 1) 优先找 a[href]
             link = item.find('a', href=True)
             if link:
@@ -1284,7 +1396,25 @@ class CompanyCareerScraper(BaseScraper):
         # 转换为绝对URL
         if url and not url.startswith("http"):
             url = urljoin(self.config.career_url, url)
-        
+
+        # 🔧 Hash-routing SPA 修正 (Moka 等平台)
+        # 当 career_url 使用 hash 路由 (如 ...#/jobs) 且 href 是 path 形式 (如 /path/job/{id})
+        # 时，urljoin 会丢掉 hash 部分生成错误的 path-based URL。
+        # 此处提取 /job/{id} 中的 ID，重新构造正确的 hash-based detail URL。
+        if url and '#/' in self.config.career_url:
+            # 从 URL 路径中提取 job ID (UUID / 数字 / 混合)
+            _job_id_m = re.search(r'/job/([a-zA-Z0-9_-]{4,})', url)
+            if _job_id_m:
+                _job_id = _job_id_m.group(1)
+                _base = self.config.career_url.split('#')[0]
+                _hash_url = f"{_base}#/job/{_job_id}"
+                if _hash_url != url:
+                    logger.debug(
+                        f"[{self.config.company_name}] Hash-route URL 修正: "
+                        f"{url[:60]} -> {_hash_url[:60]}"
+                    )
+                    url = _hash_url
+
         # 记录URL提取情况（用于调试）
         if not url:
             logger.debug(f"[{self.config.company_name}] No URL found for job: {title}")
@@ -1542,6 +1672,12 @@ class CompanyCareerScraper(BaseScraper):
                 if score > best_score:
                     best = r
                     best_score = score
+        # 清理 HTML 标签并过滤导航文本
+        for field in ('description', 'requirements'):
+            if field in best and best[field]:
+                best[field] = self._strip_html_tags(best[field])
+                if self._is_nav_text(best[field]):
+                    best.pop(field)
         return best
 
     def _extract_detail_from_page_text(self, soup: BeautifulSoup) -> dict:
@@ -1571,7 +1707,7 @@ class CompanyCareerScraper(BaseScraper):
 
         # 使用正则按常见标题分段
         _section_re = re.compile(
-            r'(岗位职责|工作职责|职位职责|Job\s*Responsibilities?'
+            r'(岗位职责|工作职责|职位职责|岗位描述|职位描述|工作内容|Job\s*Responsibilities?|Job\s*Description'
             r'|任职要求|岗位要求|任职资格|职位要求|Job\s*Requirements?'
             r'|工作要求|Qualifications?)'
             r'[：:：]?\s*',
@@ -1605,7 +1741,7 @@ class CompanyCareerScraper(BaseScraper):
                 if _nm:
                     content = content[:_nm.start()].strip()
                 if content and len(content) > 10:
-                    if any(kw in header_lower for kw in ('职责', 'responsibilit')):
+                    if any(kw in header_lower for kw in ('职责', '描述', '内容', 'responsibilit', 'description')):
                         desc_parts.append(content)
                     elif any(kw in header_lower for kw in ('要求', '资格', 'requirement', 'qualification')):
                         req_parts.append(content)
@@ -1631,6 +1767,31 @@ class CompanyCareerScraper(BaseScraper):
                         main_text = main_text[:_nm.start()].strip()
                     if main_text:
                         result['description'] = main_text
+
+        # 过滤导航菜单文本被误提取为描述的情况
+        if result.get('description') and self._is_nav_text(result['description']):
+            logger.debug(
+                f"[{self.config.company_name}] 过滤详情页导航文本: {result['description'][:60]}..."
+            )
+            result.pop('description', None)
+            result.pop('responsibilities', None)
+
+        # 过滤泛营销文案：如果提取到的描述是通用招聘口号而非真实JD，丢弃
+        if result.get('description'):
+            desc = result['description']
+            _generic_phrases = (
+                '把握机会就现在', '快来探索你擅长或感兴趣',
+                '让我们发现优秀的你', '都能在此大放异彩',
+                '加入我们', 'Join Us', 'join us',
+                '期待你的加入', '等你来战',
+            )
+            # 描述过短且包含泛营销用语，视为无效
+            if len(desc) < 120 and any(p in desc for p in _generic_phrases):
+                logger.debug(
+                    f"[{self.config.company_name}] 过滤泛营销描述 ({len(desc)}字): {desc[:60]}..."
+                )
+                result.pop('description', None)
+                result.pop('responsibilities', None)
 
         return result
     
@@ -1785,10 +1946,18 @@ class CompanyCareerScraper(BaseScraper):
                         tags_json = json.dumps(job.tags, ensure_ascii=False) if job.tags else None
                         skills_json = json.dumps(job.skills, ensure_ascii=False) if job.skills else None
                         
+                        # 防御性截断：确保 VARCHAR 字段不超长
+                        edu_val = job.education_required
+                        if edu_val and len(edu_val) > 50:
+                            edu_val = edu_val[:50]
+                        exp_val = job.experience_required
+                        if exp_val and len(exp_val) > 50:
+                            exp_val = exp_val[:50]
+                        
                         cursor.execute(sql, (
                             job.title, job.company, city_json,
                             job.salary_min, job.salary_max, job.salary_raw,
-                            job.experience_required, job.education_required,
+                            exp_val, edu_val,
                             job.job_type, job.is_remote, job.remote_type,
                             job.description, job.url, job.source, job.source_id,
                             job.pub_date, job.company_size, job.company_industry,
@@ -1899,10 +2068,18 @@ class CompanyCareerScraper(BaseScraper):
                         tags_json = json.dumps(job.tags, ensure_ascii=False) if job.tags else None
                         skills_json = json.dumps(job.skills, ensure_ascii=False) if job.skills else None
                         
+                        # 防御性截断：确保 VARCHAR 字段不超长
+                        edu_val = job.education_required
+                        if edu_val and len(edu_val) > 50:
+                            edu_val = edu_val[:50]
+                        exp_val = job.experience_required
+                        if exp_val and len(exp_val) > 50:
+                            exp_val = exp_val[:50]
+                        
                         cursor.execute(sql, (
                             job.title, job.company, city_json,
                             job.salary_min, job.salary_max, job.salary_raw,
-                            job.experience_required, job.education_required,
+                            exp_val, edu_val,
                             job.job_type, job.is_remote, job.remote_type,
                             job.description, job.url, job.source, job.source_id,
                             job.pub_date, job.company_size, job.company_industry,
@@ -3660,21 +3837,33 @@ class CompanyCareerScraper(BaseScraper):
             'city', 'location', 'locationname', 'area',
             'workplace', 'workplacename', 'workcity',
         )
-        # 优先使用 *NameList / *Name 变体（含真实城市名）
-        # 而非 *List（如 workPlaceList 可能只有数字 ID）
-        if city_key and 'name' not in city_key.lower():
-            ck_base = city_key.lower().replace('list', '')
-            for k, kl in keys_lower.items():
-                if k != city_key and 'name' in kl and ck_base in kl:
-                    city_key = k
-                    break
+        # 优先使用含真实城市名的字段，而非 ID/编码字段
+        # 例如小红书 API 同时返回 workplaceIds (编码 "3100") 和 workplace (城市名)
+        _id_suffixes = ('ids', 'id', 'codes', 'code', 'list')
+        if city_key:
+            ck_lower = city_key.lower()
+            is_id_key = any(ck_lower.endswith(s) for s in _id_suffixes)
+            if is_id_key or 'name' not in ck_lower:
+                # 去掉 ID 后缀得到基础词根，如 workplaceids -> workplace
+                ck_base = ck_lower
+                for s in _id_suffixes:
+                    if ck_base.endswith(s):
+                        ck_base = ck_base[:-len(s)]
+                        break
+                for k, kl in keys_lower.items():
+                    if k == city_key:
+                        continue
+                    # 同根且不是 ID 类型的字段
+                    if ck_base and ck_base in kl and not any(kl.endswith(s) for s in _id_suffixes):
+                        city_key = k
+                        break
         dept_key = _find_key(
             'department', 'dept', 'deptname', 'departmentname',
             'businessgroup', 'bu', 'businessunit', 'teamname',
         )
         desc_key = _find_key(
             'description', 'desc', 'jobdescription', 'responsibility',
-            'duties', 'content', 'mainbusiness', 'mostlyduty',
+            'duties', 'duty', 'content', 'mainbusiness', 'mostlyduty',
         )
         req_key = _find_key(
             'requirement', 'requirements', 'qualification',
@@ -3684,14 +3873,70 @@ class CompanyCareerScraper(BaseScraper):
             'category', 'categoryname', 'jobcategory', 'type',
             'jobtype', 'subcategory',
         )
+        # category_key 优先使用含可读名称的字段，而非编码/ID字段
+        # 例如 vivo API 同时返回 position_type_code ("M1718...") 和 position_type_name ("算法")
+        if category_key:
+            _cat_lower = category_key.lower()
+            _cat_code_suffixes = ('code', 'codes', 'id', 'ids')
+            _is_cat_code = any(_cat_lower.endswith(s) for s in _cat_code_suffixes)
+            if _is_cat_code:
+                _cat_base = _cat_lower
+                for s in _cat_code_suffixes:
+                    if _cat_base.endswith(s):
+                        _cat_base = _cat_base[:-len(s)]
+                        break
+                for k, kl in keys_lower.items():
+                    if k == category_key:
+                        continue
+                    if _cat_base and _cat_base in kl and not any(kl.endswith(s) for s in _cat_code_suffixes):
+                        category_key = k
+                        break
+        # dept_key 优先使用含可读名称的字段，而非编码/ID字段
+        if dept_key:
+            _dept_lower = dept_key.lower()
+            _dept_code_suffixes = ('code', 'codes', 'id', 'ids')
+            _is_dept_code = any(_dept_lower.endswith(s) for s in _dept_code_suffixes)
+            if _is_dept_code:
+                _dept_base = _dept_lower
+                for s in _dept_code_suffixes:
+                    if _dept_base.endswith(s):
+                        _dept_base = _dept_base[:-len(s)]
+                        break
+                for k, kl in keys_lower.items():
+                    if k == dept_key:
+                        continue
+                    if _dept_base and _dept_base in kl and not any(kl.endswith(s) for s in _dept_code_suffixes):
+                        dept_key = k
+                        break
         exp_key = _find_key(
             'experience', 'workyear', 'workyears', 'exp',
             'workexperience', 'experiencerequirement',
         )
         edu_key = _find_key(
             'education', 'degree', 'edu',
-            'degreerequirement', 'educationrequirement', 'qualification',
+            'degreerequirement', 'educationrequirement',
         )
+        # edu_key 优先使用含可读名称的字段，而非编码字段
+        # 例如 vivo API 同时返回 degree_range_code ("MASTER_ABOVE") 和 degree_range_name ("硕士及以上")
+        if edu_key:
+            ek_lower = edu_key.lower()
+            _code_suffixes = ('code', 'codes', 'id', 'ids')
+            is_code_key = any(ek_lower.endswith(s) for s in _code_suffixes)
+            if is_code_key:
+                ek_base = ek_lower
+                for s in _code_suffixes:
+                    if ek_base.endswith(s):
+                        ek_base = ek_base[:-len(s)]
+                        break
+                for k, kl in keys_lower.items():
+                    if k == edu_key:
+                        continue
+                    if ek_base and ek_base in kl and not any(kl.endswith(s) for s in _code_suffixes):
+                        edu_key = k
+                        break
+        # 避免 edu_key 与 req_key 冲突：如小红书 API 的 'qualification' 字段实际是任职要求，不是学历
+        if edu_key and req_key and edu_key == req_key:
+            edu_key = None
         # 阿里系API特有: recruitType/campusType 标识校招/社招
         recruit_type_key = _find_key(
             'recruittype', 'campustype', 'jobchannel', 'channel',
@@ -3759,19 +4004,6 @@ class CompanyCareerScraper(BaseScraper):
 
             # 构造详情 URL
             detail_url = ""
-            # 优先使用 API 返回的直接 URL（支持绝对/相对路径）
-            if link_key:
-                raw_link = item.get(link_key, '')
-                if isinstance(raw_link, str) and raw_link.strip() and raw_link.strip().lower() not in ('none', 'null', 'undefined'):
-                    raw_link = raw_link.strip()
-                    if raw_link.startswith('http'):
-                        detail_url = raw_link
-                    elif raw_link.startswith('/'):
-                        # /path → 拼接 base_origin
-                        detail_url = f"{base_origin}{raw_link}"
-                    else:
-                        # 相对路径（如 job-detail.html?id=xxx）→ 基于 career_url 解析
-                        detail_url = urljoin(base_url, raw_link)
 
             # 阿里系 ID 处理：区分真正的 positionId（数字）和 tracking ID（SSP开头）
             numeric_id = ''
@@ -3802,37 +4034,72 @@ class CompanyCareerScraper(BaseScraper):
             # 用于 URL 构造（优先用 numeric_id）
             url_position_id = numeric_id or job_id_raw
 
-            if not detail_url:
-                if is_ali_host and url_position_id:
-                    # 阿里系: {origin}/{path_prefix}/position-detail?lang=zh&positionId={数字ID}&track_id={SSP_ID}
-                    detail_url = f"{base_origin}{_ali_detail_path}?lang=zh&positionId={url_position_id}"
-                    if track_id and track_id != url_position_id:
-                        detail_url += f"&track_id={track_id}"
-                elif _is_huawei and url_position_id:
-                    # 华为: social-recruitment-detail.html?jobId={id}&dataSource={ds}
-                    ds = str(item.get('dataSource', '1')).strip() or '1'
-                    detail_url = (
-                        f"{base_origin}/reccampportal/portal5/"
-                        f"social-recruitment-detail.html?jobId={url_position_id}&dataSource={ds}"
-                    )
-                elif self.config.detail_url_template:
-                    # 使用配置中定义的详情页 URL 模板
-                    url_tmpl = self.config.detail_url_template
-                    for k, v in item.items():
-                        placeholder = '{' + str(k) + '}'
-                        if placeholder in url_tmpl and v is not None:
-                            url_tmpl = url_tmpl.replace(placeholder, str(v))
-                    if '{' not in url_tmpl:  # 所有占位符都已替换
+            # ---- URL 构造优先级 ----
+            # 1. 阿里系/华为系 专用格式
+            # 2. detail_url_template（开发者显式配置，最可靠）
+            # 3. link_key（API 返回的 URL 字段，可能是列表页 URL，需验证）
+            # 4. discovered URL pattern（由点击导航发现）
+            if is_ali_host and url_position_id:
+                detail_url = f"{base_origin}{_ali_detail_path}?lang=zh&positionId={url_position_id}"
+                if track_id and track_id != url_position_id:
+                    detail_url += f"&track_id={track_id}"
+            elif _is_huawei and url_position_id:
+                ds = str(item.get('dataSource', '1')).strip() or '1'
+                detail_url = (
+                    f"{base_origin}/reccampportal/portal5/"
+                    f"social-recruitment-detail.html?jobId={url_position_id}&dataSource={ds}"
+                )
+            elif self.config.detail_url_template:
+                # 使用配置中定义的详情页 URL 模板
+                url_tmpl = self.config.detail_url_template
+                for k, v in item.items():
+                    placeholder = '{' + str(k) + '}'
+                    if placeholder in url_tmpl and v is not None:
+                        url_tmpl = url_tmpl.replace(placeholder, str(v))
+                if '{' not in url_tmpl:  # 所有占位符都已替换
+                    detail_url = url_tmpl
+                elif url_position_id:
+                    # 兜底：API 字段名与模板占位符不匹配时，
+                    # 用已识别的 ID 值替换剩余的占位符
+                    # 例如模板 {jobId} 但 API 字段名是 id
+                    url_tmpl = re.sub(r'\{[^}]+\}', url_position_id, url_tmpl, count=1)
+                    if '{' not in url_tmpl:
                         detail_url = url_tmpl
-                else:
-                    # 非阿里/华为系：尝试使用已发现的 URL 模板（由点击导航发现）
-                    discovered = getattr(self, '_discovered_url_pattern', None)
-                    if discovered:
-                        pattern, field = discovered
-                        val = str(item.get(field, '')).strip()
-                        if val:
-                            detail_url = pattern.replace('{__ID__}', val)
-                    # 如果还没有发现模板，留空——由 _resolve_urls_by_click_navigation 处理
+                        logger.debug(
+                            f"[{self.config.company_name}] URL 模板占位符兜底: "
+                            f"用 url_position_id={url_position_id} 填充"
+                        )
+
+            # link_key: API 返回的直接 URL（优先级低于 detail_url_template）
+            if not detail_url and link_key:
+                raw_link = item.get(link_key, '')
+                if isinstance(raw_link, str) and raw_link.strip() and raw_link.strip().lower() not in ('none', 'null', 'undefined'):
+                    raw_link = raw_link.strip()
+                    if raw_link.startswith('http'):
+                        _link_url = raw_link
+                    elif raw_link.startswith('/'):
+                        _link_url = f"{base_origin}{raw_link}"
+                    else:
+                        _link_url = urljoin(base_url, raw_link)
+                    # 验证：跳过与列表页相同的 URL（可能是误匹配的 career_url）
+                    _base_no_hash = base_url.split('#')[0].rstrip('/')
+                    _link_no_hash = _link_url.split('#')[0].rstrip('/')
+                    if _link_no_hash != _base_no_hash:
+                        detail_url = _link_url
+                    else:
+                        logger.debug(
+                            f"[{self.config.company_name}] 跳过 link_key URL（与列表页相同）: {_link_url[:80]}"
+                        )
+
+            # discovered URL pattern 兜底
+            if not detail_url:
+                discovered = getattr(self, '_discovered_url_pattern', None)
+                if discovered:
+                    pattern, field = discovered
+                    val = str(item.get(field, '')).strip()
+                    if val:
+                        detail_url = pattern.replace('{__ID__}', val)
+                # 如果还没有发现模板，留空——由 _resolve_urls_by_click_navigation 处理
 
             city_val = item.get(city_key) if city_key else ''
             if isinstance(city_val, list):
@@ -3857,6 +4124,17 @@ class CompanyCareerScraper(BaseScraper):
             # 需要用 `or ''` 避免 str(None) 产生字符串 "None"
             desc_val = str(item.get(desc_key) or '').strip() if desc_key else ''
             req_val = str(item.get(req_key) or '').strip() if req_key else ''
+            # 清理 HTML 标签（如 <p><strong> 等）
+            if desc_val:
+                desc_val = self._strip_html_tags(desc_val)
+            if req_val:
+                req_val = self._strip_html_tags(req_val)
+            # 过滤导航菜单文本被误抓为描述的情况
+            if desc_val and self._is_nav_text(desc_val):
+                logger.debug(
+                    f"[{self.config.company_name}] 过滤导航文本描述: {desc_val[:60]}..."
+                )
+                desc_val = ''
             dept_val = str(item.get(dept_key) or '').strip() if dept_key else ''
             cat_val = str(item.get(category_key) or '').strip() if category_key else ''
             recruit_type_val = str(item.get(recruit_type_key) or '').strip() if recruit_type_key else ''
@@ -3944,6 +4222,14 @@ class CompanyCareerScraper(BaseScraper):
             'enum', 'metadata', 'constant',
             '/label',  # 标签/分类 API（如快手 /positions/label 返回工作地点列表）
             'positions/label',  # 快手职位标签接口（返回北京、上海等地点分类，不是职位）
+            'getemployeestory',  # 携程员工故事 API，不是职位列表
+            'entityitem',  # vivo 城市树/字典数据 API
+            'getjobcount',  # 携程职位分类计数，不是职位列表
+            'getlocation', 'getcategory',  # 携程地点/分类元数据
+            'privacy-policy', 'callingcodes',  # Moka 平台隐私协议/电话区号
+            'apollo-proxy', 'findEnumList', 'aggEnumList',  # 小红书/通用枚举/配置API
+            'jobcategory', 'jobyoe',  # vivo 职位分类/经验要求元数据
+            '/env',  # Moka 环境配置
         )
 
         best = None
@@ -4063,13 +4349,17 @@ class CompanyCareerScraper(BaseScraper):
 
     _EDUCATION_MAP = {
         'bachelor': '本科', 'undergraduate': '本科', 'bsc': '本科',
+        'bachelor_above': '本科及以上', 'bachelor_or_above': '本科及以上',
         'master': '硕士', 'msc': '硕士', 'graduate': '硕士',
+        'master_above': '硕士及以上', 'master_or_above': '硕士及以上',
         'phd': '博士', 'doctor': '博士', 'doctorate': '博士', 'postdoc': '博士后',
+        'phd_above': '博士及以上', 'phd_or_above': '博士及以上',
         'mba': 'MBA',
         'college': '大专', 'associate': '大专', 'junior_college': '大专',
+        'college_above': '大专及以上', 'college_or_above': '大专及以上',
         'high_school': '高中', 'highschool': '高中',
         'vocational': '中专/中技',
-        'unlimited': '不限', 'none': '不限', 'null': '不限',
+        'unlimited': '不限', 'none': '不限', 'null': '不限', 'no_limit': '不限',
     }
 
     # 聚合器 display_name 使用的 useless 值（从 host 解析出的无意义名称）
@@ -4136,20 +4426,87 @@ class CompanyCareerScraper(BaseScraper):
 
         return str(raw)
 
+    # 学历关键词：用于从长文本中提取学历要求
+    _EDUCATION_KEYWORDS_RE = re.compile(
+        r'(博士后|博士|硕士|MBA|本科|大专|高中|中专|中技'
+        r'|bachelor|master|phd|doctor|mba|college|associate'
+        r'|undergraduate|graduate|postdoc)',
+        re.IGNORECASE,
+    )
+
     @classmethod
     def _normalize_education_value(cls, raw) -> str:
         """将 API 返回的学历要求映射为中文。
 
         'bachelor' -> '本科',  'master' -> '硕士' 等。
+        如果原始值过长（>20字符），说明可能是误匹配的长文本（如任职要求），
+        此时尝试从中提取学历关键词，提取不到则返回空。
         """
         if not raw:
             return ''
-        s = str(raw).strip().lower().replace(' ', '_')
-        return cls._EDUCATION_MAP.get(s, str(raw).strip())
+        s = str(raw).strip()
+        s_lower = s.lower().replace(' ', '_')
+
+        # 精确匹配已知映射
+        mapped = cls._EDUCATION_MAP.get(s_lower)
+        if mapped:
+            return mapped
+
+        # 如果原始值较短（<=20字符），可能是未知的学历枚举，原样返回
+        if len(s) <= 20:
+            return s
+
+        # 原始值过长（>20字符）：很可能是误匹配的任职要求文本
+        # 尝试从中提取学历关键词
+        m = cls._EDUCATION_KEYWORDS_RE.search(s)
+        if m:
+            kw = m.group(1).strip().lower().replace(' ', '_')
+            return cls._EDUCATION_MAP.get(kw, m.group(1).strip())
+
+        # 无法识别为学历，返回空
+        return ''
+
+    @staticmethod
+    def _strip_html_tags(text: str) -> str:
+        """去除文本中的 HTML 标签，保留纯文本内容。
+
+        处理 API 返回的 HTML 格式描述（如 <p><strong>岗位职责</strong></p>...）。
+        使用 BeautifulSoup 解析以正确处理嵌套标签和实体字符。
+        """
+        if not text or '<' not in text:
+            return text
+        try:
+            soup = BeautifulSoup(text, 'html.parser')
+            # get_text 会将 <br> <p> 等块级标签转换为换行
+            cleaned = soup.get_text(separator='\n', strip=True)
+            # 合并连续空行
+            cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+            return cleaned.strip()
+        except Exception:
+            # 回退：用正则去除标签
+            return re.sub(r'<[^>]+>', '', text).strip()
+
+    # 导航菜单关键词：当描述文本中包含多个这些词时，判定为误抓的导航文本
+    _NAV_KEYWORDS = (
+        '首页', '社会招聘', '校园招聘', '客服招聘', '工作地点',
+        '登录', '登 录', '注册', 'Global Recruitment', 'Blog',
+        '个人中心', '我的申请', '投递记录',
+    )
+
+    @classmethod
+    def _is_nav_text(cls, text: str) -> bool:
+        """判断文本是否为误抓的页面导航菜单内容。
+
+        当文本中包含 3 个及以上导航关键词时，判定为导航文本。
+        """
+        if not text:
+            return False
+        count = sum(1 for kw in cls._NAV_KEYWORDS if kw in text)
+        return count >= 3
 
     @classmethod
     def _is_useless_tag(cls, tag: str) -> bool:
-        """判断 tag 是否是无意义的默认值（包括纯数字）。"""
+        """判断 tag 是否是无意义的默认值（包括纯数字、ID 格式）。"""
         if not tag:
             return True
         stripped = tag.strip()
@@ -4157,6 +4514,9 @@ class CompanyCareerScraper(BaseScraper):
             return True
         # 纯数字（如美团API中的 jobUnionId / 分类ID 被误当作 tag）
         if stripped.isdigit():
+            return True
+        # 字母+纯数字的 ID 格式（如 vivo 的 "M1718986166464483330"）
+        if len(stripped) > 10 and stripped[0].isalpha() and stripped[1:].isdigit():
             return True
         return stripped.lower() in cls._USELESS_TAG_VALUES
 
