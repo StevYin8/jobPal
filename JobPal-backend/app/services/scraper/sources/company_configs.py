@@ -52,8 +52,18 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         aggregator_config={
             "source_url": "https://fc.alibaba.com/0.0.7/default/recruit-page-home.json",
             "max_subsites": 20,
-            "sub_timeout": 20000,
+            "sub_timeout": 15000,
             "sample_details": 0,
+            # API 直连配置: 先用 httpx 直接调 API，跳过 Playwright（大幅提速）
+            "direct_api_pattern": {
+                "search_path": "/position/search",
+                "page_size": 20,
+                "csrf_cookie": "_csrf",
+            },
+            # 每个子站整体超时（秒），Playwright 回退时防止单个子站卡死
+            "per_site_timeout": 180,
+            # 连续失败 N 个子站后提前终止
+            "max_consecutive_failures": 5,
             # URL 规则: 发现域名后，自动构造职位列表页 URL
             # {host} 会被替换为发现的域名
             "url_pattern": "https://{host}/off-campus/position-list?lang=zh",
@@ -127,7 +137,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=10000,
         scroll_to_bottom=True,
         scroll_delay=1500,
-        company_industry="电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -157,7 +167,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=10000,
         scroll_to_bottom=True,
         scroll_delay=1500,
-        company_industry="本地生活",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -187,7 +197,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=10000,
         scroll_to_bottom=True,
         scroll_delay=1500,
-        company_industry="地图/出行",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -217,7 +227,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=10000,
         scroll_to_bottom=True,
         scroll_delay=1500,
-        company_industry="跨境电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -248,7 +258,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_time=10000,
         scroll_to_bottom=True,
         scroll_delay=1500,
-        company_industry="物流科技",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -267,7 +277,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         },
         wait_for=".position-item",
         wait_time=3000,
-        company_industry="金融科技",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -370,7 +380,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
                 "education": "degree",
             },
         },
-        company_industry="通信/ICT",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -482,7 +492,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -520,7 +530,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
                 "experience": "workYears",
             },
         },
-        company_industry="互联网/AI",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -544,7 +554,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
     #     wait_for=".posi-list-card",
     #     wait_time=2000,
     #     detail_url_template="https://hr.163.com/job-detail.html?id={id}",
-    #     company_industry="互联网/游戏",
+    #     company_industry="互联网",
     #     company_size="10000人以上",
     # ),
     
@@ -586,7 +596,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         wait_for=".rocket-card-hoverable, .detail-content-desc",
         wait_time=5000,
         detail_url_template="https://careers.pddglobalhr.com/jobs/detail?code={code}",
-        company_industry="电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -620,14 +630,14 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         },
         wait_for=".rocket-card-hoverable, .detail-content-desc",
         wait_time=5000,
-        company_industry="电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
 }
 
 
 # ============================================================================
-# 二、二线互联网公司 (Second Tier Tech)
+# 二、二线互联网公司
 # ============================================================================
 
 SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
@@ -651,49 +661,102 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_for=".job-item",
         wait_time=2000,
         detail_url_template="https://talent.didiglobal.com/social/p/{jdId}",
-        company_industry="出行",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # 快手
+    # React SPA，使用 Ant Design 组件，通过 API 加载职位数据
+    # 列表页是 Ant Design Table，每行 .ant-table-row 有 6 列 <td>：
+    #   td:nth-child(1) = 职位名称
+    #   td:nth-child(2) = 职位类别
+    #   td:nth-child(3) = 工作地点
+    #   td:nth-child(4) = 工作年限
+    #   td:nth-child(5) = 更新时间
+    #   td:nth-child(6) = 收藏
+    # 表格行没有 <a> 标签，点击由 React onClick 处理
+    # 详情页路由: /#/official/social/job-detail/{positionId}
     "kuaishou": CompanyConfig(
         company_id="kuaishou",
         company_name="快手",
         company_name_en="Kuaishou",
         career_url="https://zhaopin.kuaishou.cn/recruit/e/#/official/social/",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-card",
+        job_item_selector=".ant-table-row",
         list_fields={
-            "title": ".job-title, .position-name",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(selector="td:nth-child(1)"),
+            "category": FieldSelector(selector="td:nth-child(2)"),
+            "city": FieldSelector(selector="td:nth-child(3)"),
+            "experience": FieldSelector(selector="td:nth-child(4)"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
-        company_industry="短视频",
+        detail_fields={
+            "description": ".job-description, .job-content, .detail-content",
+            "requirements": ".job-requirements, .job-require",
+            "responsibilities": ".job-responsibilities, .job-duty",
+        },
+        # 等待 Ant Design 表格渲染完成
+        wait_for=".ant-table-row",
+        wait_time=3000,
+        # 主动调用快手职位搜索 API，触发真实职位数据加载
+        # {__PAGE__} 会被替换为实际页码（由 _fetch_from_html 处理）
+        # 注意：API 路径必须包含 /recruit/e/ 前缀，否则返回 404
+        custom_js="""
+            (async () => {
+                try {
+                    const resp = await fetch('/recruit/e/api/v1/open/positions/find', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            channelCode: 'G002',
+                            positionNatureCode: 'C001',
+                            workLocationCode: 'domestic',
+                            pageNum: {__PAGE__},
+                            pageSize: 20
+                        })
+                    });
+                    if (!resp.ok) return null;
+                    return await resp.json();
+                } catch(e) {
+                    return null;
+                }
+            })()
+        """,
+        custom_js_timeout=15000,
+        detail_url_template="https://zhaopin.kuaishou.cn/recruit/e/#/official/social/job-detail/{positionId}",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # 小米
+    # 小米社招已迁移到飞书招聘 (Feishu Hire) SaaS 平台
+    # 旧地址 hr.mi.com/social-recruit -> hr.xiaomi.com/social-recruit 返回 404
+    # 新地址: https://xiaomi.jobs.f.mioffice.cn/index
+    # 页面是 React SPA，职位数据通过 XHR/fetch JSON API 加载
+    # 详情页路由: /position/:id/detail
     "xiaomi": CompanyConfig(
         company_id="xiaomi",
         company_name="小米",
         company_name_en="Xiaomi",
-        career_url="https://hr.mi.com/social-recruit",
+        career_url="https://xiaomi.jobs.f.mioffice.cn/index",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        # 飞书招聘官网使用 CSS Modules (哈希类名)，主要依赖 API 拦截
+        # 以下选择器作为降级方案
+        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard']",
         list_fields={
-            "title": ".job-title, .position-name",
+            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
-        company_industry="智能硬件",
+        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard']",
+        wait_time=5000,
+        detail_url_template="https://xiaomi.jobs.f.mioffice.cn/index/position/{id}/detail",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
     # B站
+    # Vue SPA，路由 /social/positions/:id 为职位详情页
+    # API 拦截返回的 id 字段即为路由参数
     "bilibili": CompanyConfig(
         company_id="bilibili",
         company_name="哔哩哔哩",
@@ -708,7 +771,8 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".position-item",
         wait_time=2000,
-        company_industry="视频/社区",
+        detail_url_template="https://jobs.bilibili.com/social/positions/{id}",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -727,7 +791,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="知识社区",
+        company_industry="互联网",
         company_size="1000-5000人",
     ),
     
@@ -746,7 +810,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="社交电商",
+        company_industry="互联网",
         company_size="5000-10000人",
     ),
     
@@ -765,7 +829,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="旅游",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -784,7 +848,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="房产",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -803,7 +867,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="智能硬件",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -822,7 +886,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="智能硬件",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -840,7 +904,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="社交媒体",
+        company_industry="互联网",
         company_size="5000-10000人",
     ),
     
@@ -859,7 +923,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="安全/互联网",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
     
@@ -878,14 +942,14 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="电商",
+        company_industry="互联网",
         company_size="10000人以上",
     ),
 }
 
 
 # ============================================================================
-# 三、游戏公司 (Game Companies)
+# 三、游戏公司
 # ============================================================================
 
 GAME_COMPANIES: Dict[str, CompanyConfig] = {
@@ -1061,7 +1125,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="人工智能",
+        company_industry="AI/芯片",
         company_size="5000-10000人",
     ),
     
@@ -1080,7 +1144,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="人工智能",
+        company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
@@ -1099,7 +1163,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="AI芯片",
+        company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
@@ -1117,7 +1181,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="AI芯片",
+        company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
@@ -1136,7 +1200,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="人工智能",
+        company_industry="AI/芯片",
         company_size="10000人以上",
     ),
     
@@ -1155,7 +1219,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="AI芯片",
+        company_industry="AI/芯片",
         company_size="500-1000人",
     ),
     
@@ -1173,14 +1237,14 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="半导体",
+        company_industry="AI/芯片",
         company_size="10000人以上",
     ),
 }
 
 
 # ============================================================================
-# 五、硬件/智能设备 (Hardware Companies)
+# 五、硬件/智能设备
 # ============================================================================
 
 HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
@@ -1200,7 +1264,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="无人机",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
@@ -1219,7 +1283,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="智能手机",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
@@ -1238,7 +1302,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="电脑/硬件",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
@@ -1257,7 +1321,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="安防",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
@@ -1275,7 +1339,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="家电",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
@@ -1293,14 +1357,14 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="家电",
+        company_industry="硬件设备",
         company_size="10000人以上",
     ),
 }
 
 
 # ============================================================================
-# 六、新能源/汽车 (EV & Auto Companies)
+# 六、新能源/汽车
 # ============================================================================
 
 EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
@@ -1395,7 +1459,7 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="新能源电池",
+        company_industry="新能源汽车",
         company_size="10000人以上",
     ),
     
@@ -1440,7 +1504,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location, td:nth-child(2)",
         },
         wait_time=2000,
-        company_industry="电力",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1458,7 +1522,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": "td:nth-child(2)",
         },
         wait_time=2000,
-        company_industry="能源",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1476,7 +1540,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="能源",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1495,7 +1559,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="通信",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1513,7 +1577,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="通信",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1531,7 +1595,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="通信",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1549,7 +1613,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="建筑",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1567,7 +1631,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="建筑/铁路",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1585,7 +1649,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="航天",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1603,7 +1667,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="电子",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1622,7 +1686,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="综合",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1640,7 +1704,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="综合",
+        company_industry="央企",
         company_size="10000人以上",
     ),
     
@@ -1658,7 +1722,7 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="航空",
+        company_industry="央企",
         company_size="10000人以上",
     ),
 }
@@ -1685,7 +1749,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1703,7 +1767,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1721,7 +1785,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1739,7 +1803,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1757,7 +1821,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1775,7 +1839,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="银行",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1793,7 +1857,7 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="保险",
+        company_industry="金融",
         company_size="10000人以上",
     ),
     
@@ -1811,14 +1875,14 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
             "city": ".job-location",
         },
         wait_time=2000,
-        company_industry="保险",
+        company_industry="金融",
         company_size="10000人以上",
     ),
 }
 
 
 # ============================================================================
-# 九、外企在华 (Foreign Companies in China)
+# 九、外企在华
 # ============================================================================
 
 FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
@@ -1838,7 +1902,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=3000,
-        company_industry="软件",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1857,7 +1921,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".gc-card",
         wait_time=3000,
-        company_industry="互联网",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1876,7 +1940,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-tile",
         wait_time=3000,
-        company_industry="电商/云计算",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1895,7 +1959,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".table-row",
         wait_time=3000,
-        company_industry="科技",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1914,7 +1978,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-listing",
         wait_time=2000,
-        company_industry="半导体",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1933,7 +1997,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=3000,
-        company_industry="半导体/AI",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1952,7 +2016,7 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="企业软件",
+        company_industry="外企",
         company_size="10000人以上",
     ),
     
@@ -1971,14 +2035,14 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         },
         wait_for=".job-item",
         wait_time=2000,
-        company_industry="电商",
+        company_industry="外企",
         company_size="5000-10000人",
     ),
 }
 
 
 # ============================================================================
-# 十、远程工作平台 (Remote Work Platforms)
+# 十、远程工作平台
 # ============================================================================
 
 REMOTE_PLATFORMS: Dict[str, CompanyConfig] = {
