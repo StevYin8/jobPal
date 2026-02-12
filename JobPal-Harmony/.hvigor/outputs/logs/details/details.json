@@ -19,22 +19,22 @@
     "IS_HVIGORFILE_TYPE_CHECK": false,
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 186125,
-        "ConfigureCmake": 252542,
-        "PreCheckSyscap": 105083,
-        "ProcessIntegratedHsp": 246833,
-        "BuildNativeWithCmake": 90875,
-        "SyscapTransform": 1104708,
-        "ProcessStartupConfig": 1212375,
-        "BuildNativeWithNinja": 486417,
-        "BuildJS": 976709,
-        "CompileArkTS": 1397479375,
-        "ProcessCompiledResources": 246750,
-        "PackageHap": 59556667,
-        "PackingCheck": 3679958,
-        "SignHap": 112954875,
-        "CollectDebugSymbol": 449792,
-        "assembleHap": 110292
+        "CreateModuleInfo": 195000,
+        "ConfigureCmake": 118791,
+        "PreCheckSyscap": 260625,
+        "ProcessIntegratedHsp": 499833,
+        "BuildNativeWithCmake": 130875,
+        "SyscapTransform": 1682083,
+        "ProcessStartupConfig": 1155000,
+        "BuildNativeWithNinja": 247375,
+        "BuildJS": 1538125,
+        "CompileArkTS": 3256906209,
+        "ProcessCompiledResources": 523042,
+        "PackageHap": 354831750,
+        "PackingCheck": 4666042,
+        "SignHap": 661121917,
+        "CollectDebugSymbol": 856417,
+        "assembleHap": 173625
       }
     },
     "APIS": [
@@ -59,7 +59,7 @@
       "getStartParams"
     ],
     "CONFIG_PROPERTIES": {},
-    "TOTAL_TIME": 1742135042,
-    "BUILD_ID": "202602110953172270"
+    "TOTAL_TIME": 4485111541,
+    "BUILD_ID": "202602121729288740"
   }
 }

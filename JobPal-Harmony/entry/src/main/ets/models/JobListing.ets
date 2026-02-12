@@ -61,17 +61,17 @@ export class JobListingItem {
     }
   }
 
-  // 来源标签颜色
+  // 来源标签颜色（各品牌官方色）
   get sourceColor(): string {
     switch (this.source.toLowerCase()) {
-      case 'v2ex': return '#4A90A4';
-      case 'eleduck': return '#D4A84B';
-      case 'guopin': return '#D32F2F';
+      case 'v2ex': return '#778087';
+      case 'eleduck': return '#E8B730';
+      case 'guopin': return '#CC3333';
       case 'boss': return '#00BFA5';
-      case 'lagou': return '#11BE6C';
+      case 'lagou': return '#19BD6C';
       case 'zhipin': return '#2D8CF0';
-      case 'liepin': return '#FF6B35';
-      default: return '#8E8E93';
+      case 'liepin': return '#F26522';
+      default: return '#6B7F8E';
     }
   }
 
@@ -228,14 +228,14 @@ export class JobListingDetail {
 
   get sourceColor(): string {
     switch (this.source.toLowerCase()) {
-      case 'v2ex': return '#4A90A4';
-      case 'eleduck': return '#D4A84B';
-      case 'guopin': return '#D32F2F';
+      case 'v2ex': return '#778087';
+      case 'eleduck': return '#E8B730';
+      case 'guopin': return '#CC3333';
       case 'boss': return '#00BFA5';
-      case 'lagou': return '#11BE6C';
+      case 'lagou': return '#19BD6C';
       case 'zhipin': return '#2D8CF0';
-      case 'liepin': return '#FF6B35';
-      default: return '#8E8E93';
+      case 'liepin': return '#F26522';
+      default: return '#6B7F8E';
     }
   }
 
@@ -361,14 +361,14 @@ export class SavedJobItem {
 
   get sourceColor(): string {
     switch (this.source.toLowerCase()) {
-      case 'v2ex': return '#4A90A4';
-      case 'eleduck': return '#D4A84B';
-      case 'guopin': return '#D32F2F';
+      case 'v2ex': return '#778087';
+      case 'eleduck': return '#E8B730';
+      case 'guopin': return '#CC3333';
       case 'boss': return '#00BFA5';
-      case 'lagou': return '#11BE6C';
+      case 'lagou': return '#19BD6C';
       case 'zhipin': return '#2D8CF0';
-      case 'liepin': return '#FF6B35';
-      default: return '#8E8E93';
+      case 'liepin': return '#F26522';
+      default: return '#6B7F8E';
     }
   }
 
