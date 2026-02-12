@@ -487,6 +487,10 @@ class JobScrapeScheduler:
             "meituan",     # 美团
             "baidu",       # 百度
             "pinduoduo",   # 拼多多
+            "didi",        # 滴滴（React SPA，API fallback）
+            "kuaishou",    # 快手（Ant Design Table + custom_js API）
+            "xiaomi",      # 小米（飞书招聘 SaaS，API 拦截）
+            "bilibili",    # B站（Vue SPA，API 拦截）
         ]
         
         company_total_saved = 0

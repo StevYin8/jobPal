@@ -80,9 +80,9 @@ export class JobIntention {
       return '未设置';
     }
     if (this.workCities.length <= 3) {
-      return this.workCities.join('、');
+      return this.workCities.join(' · ');
     }
-    return this.workCities.slice(0, 3).join('、') + `等${this.workCities.length}个城市`;
+    return this.workCities.slice(0, 3).join(' · ') + ` 等${this.workCities.length}个城市`;
   }
 
   // 获取职位偏好显示文本

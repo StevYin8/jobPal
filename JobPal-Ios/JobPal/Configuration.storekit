@@ -5,7 +5,7 @@
   ],
   "products" : [
     {
-      "displayPrice" : "298.00",
+      "displayPrice" : "398.00",
       "familyShareable" : false,
       "internalID" : "1234567890",
       "localizations" : [
@@ -57,7 +57,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "18.00",
+          "displayPrice" : "28.00",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "1234567891",
@@ -87,7 +87,7 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "38.00",
+          "displayPrice" : "48.00",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "1234567892",
