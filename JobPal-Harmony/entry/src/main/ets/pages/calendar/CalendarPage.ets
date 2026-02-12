@@ -8,19 +8,20 @@ import { dataManager } from '../../services/DataManager';
 struct CalendarPageEntry {
   @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
 
-  @Prop @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
+  @StorageLink('calendarRefreshTrigger') @Watch('onRefreshTriggerChange') refreshTrigger: number = 0;
   @State currentDate: Date = new Date();
   @State selectedDate: Date = new Date();
   @State interviews: Interview[] = [];
   @State todayInterviews: Interview[] = [];
   @State upcomingInterviews: Interview[] = [];
   @State calendarDays: CalendarDay[] = [];
+  @State calendarRowCount: number = 6;
   @State showJobPicker: boolean = false;
   @State jobs: Job[] = [];
+
   onThemeChange(): void {
     // 主题变化时自动刷新UI
   }
-
 
   aboutToAppear(): void {
     this.loadInterviews();
@@ -48,12 +49,8 @@ struct CalendarPageEntry {
     const year = this.currentDate.getFullYear();
     const month = this.currentDate.getMonth();
 
-    // 获取本月第一天
     const firstDay = new Date(year, month, 1);
-    // 获取本月最后一天
     const lastDay = new Date(year, month + 1, 0);
-
-    // 获取第一天是周几（0-6，0是周日）
     const firstDayOfWeek = firstDay.getDay();
 
     const days: CalendarDay[] = [];
@@ -87,19 +84,24 @@ struct CalendarPageEntry {
       });
     }
 
-    // 下个月的占位日期（补齐到42天，6行）
-    const remaining = 42 - days.length;
-    for (let i = 1; i <= remaining; i++) {
-      const date = new Date(year, month + 1, i);
-      days.push({
-        date: date,
-        day: i,
-        isCurrentMonth: false,
-        isToday: false,
-        hasInterview: this.hasInterviewOnDate(date)
-      });
+    // 补齐最后一周
+    const totalSoFar = days.length;
+    const remainder = totalSoFar % 7;
+    if (remainder > 0) {
+      const needed = 7 - remainder;
+      for (let i = 1; i <= needed; i++) {
+        const date = new Date(year, month + 1, i);
+        days.push({
+          date: date,
+          day: i,
+          isCurrentMonth: false,
+          isToday: false,
+          hasInterview: this.hasInterviewOnDate(date)
+        });
+      }
     }
 
+    this.calendarRowCount = days.length / 7;
     this.calendarDays = days;
   }
 
@@ -121,178 +123,265 @@ struct CalendarPageEntry {
     });
   }
 
+  getWeekdayName(date: Date): string {
+    const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    return weekdays[date.getDay()];
+  }
+
+  getCalendarRowsTemplate(): string {
+    const rows: string[] = [];
+    for (let i = 0; i < this.calendarRowCount; i++) {
+      rows.push('1fr');
+    }
+    return rows.join(' ');
+  }
+
   build() {
     Navigation() {
-      Column() {
-        // 月份切换 - iOS风格
-        Row() {
-          Button() {
-            Image($r('sys.symbol.chevron_left'))
-              .width(20)
-              .height(20)
-              .fillColor('#007AFF')
-          }
-          .width(44)
-          .height(44)
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() - 1, 1);
-            this.buildCalendarDays();
-          })
-
-          Text(`${this.currentDate.getFullYear()}年${this.currentDate.getMonth() + 1}月`)
-            .fontSize(20)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppColors.TEXT_PRIMARY)
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-
-          Button() {
-            Image($r('sys.symbol.chevron_right'))
-              .width(20)
-              .height(20)
-              .fillColor('#007AFF')
-          }
-          .width(44)
-          .height(44)
-          .backgroundColor(Color.Transparent)
-          .onClick(() => {
-            this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 1);
-            this.buildCalendarDays();
-          })
-        }
-        .width('100%')
-        .padding({ left: 8, right: 8, top: 8 })
-
-        // 日历 - iOS风格
-        Column() {
-          // 星期标题 - iOS风格（统一颜色）
-          Grid() {
-            ForEach(['日', '一', '二', '三', '四', '五', '六'], (day: string) => {
-              GridItem() {
-                Text(day)
-                  .fontSize(13)
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Scroll() {
+          Column() {
+            // 月份导航
+            Row() {
+            Button() {
+                Text('<')
+                  .fontSize(16)
                   .fontColor(AppColors.TEXT_SECONDARY)
-                  .fontWeight(FontWeight.Medium)
-                  .textAlign(TextAlign.Center)
+                  .fontWeight(FontWeight.Bold)
               }
-            })
-          }
-          .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr')
-          .rowsGap(0)
-          .columnsGap(0)
-          .height(30)
+              .width(36)
+              .height(36)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(18)
+              .onClick(() => {
+                this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() - 1, 1);
+                this.buildCalendarDays();
+              })
 
-          // 日期格子
-          Grid() {
-            ForEach(this.calendarDays, (calendarDay: CalendarDay) => {
-              GridItem() {
-                this.DayCell(calendarDay)
+              Text(`${this.currentDate.getFullYear()}年${this.currentDate.getMonth() + 1}月`)
+                .fontSize(18)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(AppColors.TEXT_PRIMARY)
+                .layoutWeight(1)
+                .textAlign(TextAlign.Center)
+
+            Button() {
+                Text('>')
+                  .fontSize(16)
+                  .fontColor(AppColors.TEXT_SECONDARY)
+                  .fontWeight(FontWeight.Bold)
               }
-            })
-          }
-          .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr')
-          .rowsTemplate('1fr 1fr 1fr 1fr 1fr 1fr')
-          .rowsGap(4)
-          .columnsGap(4)
-          .height(280)
-        }
-        .width('100%')
-        .padding(12)
-        .backgroundColor(AppColors.BACKGROUND_CARD)
-        .borderRadius(12)
-        .margin({ left: 16, right: 16, top: 12 })
+              .width(36)
+              .height(36)
+              .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+              .borderRadius(18)
+              .onClick(() => {
+                this.currentDate = new Date(this.currentDate.getFullYear(), this.currentDate.getMonth() + 1, 1);
+                this.buildCalendarDays();
+              })
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, top: 12, bottom: 8 })
 
-        // 选中日期的面试
-        Column() {
-          Text(this.formatSelectedDate())
-            .fontSize(16)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppColors.TEXT_PRIMARY)
-            .margin({ bottom: 12 })
-
-          if (this.getInterviewsForDate(this.selectedDate).length === 0) {
+            // 日历卡片
             Column() {
-              Text('当天没有面试安排')
-                .fontSize(14)
-                .fontColor(AppColors.TEXT_TERTIARY)
+              // 星期标题
+              Row() {
+                ForEach(['日', '一', '二', '三', '四', '五', '六'], (day: string) => {
+                  Text(day)
+                    .fontSize(13)
+                    .fontColor(AppColors.TEXT_TERTIARY)
+                    .fontWeight(FontWeight.Medium)
+                    .textAlign(TextAlign.Center)
+                    .layoutWeight(1)
+                })
+              }
+              .width('100%')
+              .height(32)
+
+              // 日期网格
+              Grid() {
+                ForEach(this.calendarDays, (calendarDay: CalendarDay) => {
+                  GridItem() {
+                    this.DayCell(calendarDay)
+                  }
+                })
+              }
+              .columnsTemplate('1fr 1fr 1fr 1fr 1fr 1fr 1fr')
+              .rowsTemplate(this.getCalendarRowsTemplate())
+              .rowsGap(2)
+              .columnsGap(0)
+              .height(this.calendarRowCount * 46)
             }
             .width('100%')
-            .height(60)
-            .justifyContent(FlexAlign.Center)
-          } else {
-            ForEach(this.getInterviewsForDate(this.selectedDate), (interview: Interview) => {
-              this.InterviewItem(interview)
-            }, (interview: Interview) => interview.id)
-          }
-        }
-        .width('100%')
-        .padding(16)
-        .alignItems(HorizontalAlign.Start)
+            .padding({ left: 8, right: 8, top: 8, bottom: 12 })
+            .backgroundColor(AppColors.BACKGROUND_CARD)
+            .borderRadius(16)
+            .margin({ left: 16, right: 16 })
+            .shadow({
+              radius: 4,
+              color: 'rgba(0, 0, 0, 0.04)',
+              offsetX: 0,
+              offsetY: 2
+            })
 
-        // 即将进行的面试
-        Column() {
-          Text('即将进行')
-            .fontSize(16)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(AppColors.TEXT_PRIMARY)
-            .margin({ bottom: 12 })
+            // 选中日期面试区域
+            Column() {
+              // 日期标题
+              Row() {
+                Text(`${this.selectedDate.getMonth() + 1}月${this.selectedDate.getDate()}日`)
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(AppColors.TEXT_PRIMARY)
 
-          if (this.upcomingInterviews.length === 0) {
-            Text('暂无即将进行的面试')
-              .fontSize(14)
-              .fontColor(AppColors.TEXT_TERTIARY)
-          } else {
-            List({ space: 8 }) {
-              ForEach(this.upcomingInterviews.slice(0, 5), (interview: Interview) => {
-                ListItem() {
-                  this.InterviewItem(interview)
+                Text(this.getWeekdayName(this.selectedDate))
+                  .fontSize(14)
+                  .fontColor(AppColors.TEXT_SECONDARY)
+                  .margin({ left: 8 })
+
+                Blank()
+
+                if (this.isToday(this.selectedDate)) {
+                  Text('今天')
+                    .fontSize(12)
+                    .fontColor('#FFFFFF')
+                    .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                    .backgroundColor(AppColors.PRIMARY)
+                    .borderRadius(10)
                 }
-              }, (interview: Interview) => interview.id)
+              }
+              .width('100%')
+
+              if (this.getInterviewsForDate(this.selectedDate).length === 0) {
+                // 无面试空状态
+                Column({ space: 8 }) {
+                  Image($r('sys.symbol.calendar_badge_checkmark'))
+                    .width(36)
+                    .height(36)
+                    .fillColor(AppColors.PRIMARY)
+
+                  Text('当天没有面试安排')
+                    .fontSize(15)
+                    .fontColor(AppColors.TEXT_SECONDARY)
+
+                  Text('点击右下角 + 添加面试')
+                    .fontSize(13)
+                    .fontColor(AppColors.TEXT_TERTIARY)
+                }
+                .width('100%')
+                .padding({ top: 24, bottom: 24 })
+                .margin({ top: 12 })
+                .backgroundColor(AppColors.BACKGROUND_CARD)
+                .borderRadius(12)
+                .justifyContent(FlexAlign.Center)
+              } else {
+                Column({ space: 8 }) {
+                  ForEach(this.getInterviewsForDate(this.selectedDate), (interview: Interview) => {
+                    this.InterviewCard(interview)
+                  }, (interview: Interview) => interview.id)
+                }
+                .width('100%')
+                .margin({ top: 12 })
+              }
             }
             .width('100%')
+            .padding({ left: 16, right: 16, top: 20 })
+            .alignItems(HorizontalAlign.Start)
+
+            // 即将进行的面试
+            Column() {
+              Row() {
+                Text('即将进行')
+                  .fontSize(18)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(AppColors.TEXT_PRIMARY)
+
+                Blank()
+
+                if (this.upcomingInterviews.length > 0) {
+                  Text(`${this.upcomingInterviews.length}场`)
+                    .fontSize(13)
+                    .fontColor(AppColors.TEXT_TERTIARY)
+                }
+              }
+              .width('100%')
+
+              if (this.upcomingInterviews.length === 0) {
+                Column({ space: 6 }) {
+                  Text('📅')
+                    .fontSize(28)
+                  Text('暂无即将进行的面试')
+                    .fontSize(14)
+                    .fontColor(AppColors.TEXT_TERTIARY)
+                }
+                .width('100%')
+                .padding({ top: 20, bottom: 20 })
+                .margin({ top: 12 })
+                .backgroundColor(AppColors.BACKGROUND_CARD)
+                .borderRadius(12)
+                .justifyContent(FlexAlign.Center)
+              } else {
+                Column({ space: 8 }) {
+                  ForEach(this.upcomingInterviews.slice(0, 5), (interview: Interview) => {
+                    this.InterviewCard(interview)
+                  }, (interview: Interview) => interview.id)
+                }
+                .width('100%')
+                .margin({ top: 12 })
+              }
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, top: 24, bottom: 100 })
+            .alignItems(HorizontalAlign.Start)
           }
+          .width('100%')
         }
         .width('100%')
-        .padding(16)
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
+        .height('100%')
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
+        .backgroundColor(AppColors.BACKGROUND_SECONDARY)
+
+        // 浮动添加按钮
+        Button() {
+          Text('+')
+            .fontSize(28)
+            .fontColor('#FFFFFF')
+            .fontWeight(FontWeight.Medium)
+        }
+        .width(56)
+        .height(56)
+        .backgroundColor('#007AFF')
+        .borderRadius(28)
+        .shadow({
+          radius: 8,
+          color: 'rgba(0, 122, 255, 0.4)',
+          offsetX: 0,
+          offsetY: 4
+        })
+        .margin({ right: 20, bottom: 20 })
+        .onClick(() => {
+          this.showJobPicker = true;
+        })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(AppColors.BACKGROUND_SECONDARY)
-      .id(`calendar-content-${this.themeVersion}`) // 添加ID以强制响应主题变化
-
-      // 浮动添加按钮 - iOS风格
-      Button() {
-        Text('+')
-          .fontSize(28)
-          .fontColor('#FFFFFF')
-          .fontWeight(FontWeight.Medium)
-      }
-      .width(56)
-      .height(56)
-      .backgroundColor('#007AFF')
-      .borderRadius(28)
-      .shadow({
-        radius: 8,
-        color: 'rgba(0, 122, 255, 0.4)',
-        offsetX: 0,
-        offsetY: 4
-      })
-      .position({ x: '100%', y: '100%' })
-      .translate({ x: -76, y: -140 })
-      .onClick(() => {
-        this.showJobPicker = true;
-      })
+      .id(`calendar-content-${this.themeVersion}`)
     }
     .title('日历')
-    .titleMode(NavigationTitleMode.Full)
+    .titleMode(NavigationTitleMode.Mini)
     .bindSheet($$this.showJobPicker, this.JobPickerSheet(), {
       height: SheetSize.MEDIUM,
       showClose: true,
       title: { title: '选择职位添加面试' }
     })
+  }
+
+  isToday(date: Date): boolean {
+    const today = new Date();
+    return date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear();
   }
 
   @Builder
@@ -351,7 +440,6 @@ struct CalendarPageEntry {
   @Builder
   JobPickerItem(job: Job) {
     Row() {
-      // 公司首字母头像
       Column() {
         Text(job.companyName.charAt(0).toUpperCase())
           .fontSize(18)
@@ -365,7 +453,6 @@ struct CalendarPageEntry {
       .justifyContent(FlexAlign.Center)
       .margin({ right: 12 })
 
-      // 职位信息
       Column() {
         Text(job.companyName)
           .fontSize(16)
@@ -401,36 +488,48 @@ struct CalendarPageEntry {
     })
   }
 
-
   @Builder
   DayCell(calendarDay: CalendarDay) {
     Column() {
-      Text(calendarDay.day.toString())
-        .fontSize(14)
-        .fontColor(this.getDayTextColor(calendarDay))
-        .fontWeight(calendarDay.isToday ? FontWeight.Bold : FontWeight.Normal)
+      // 日期圆形背景 + 文字
+      Stack() {
+        if (calendarDay.isToday || (this.isSelectedDate(calendarDay.date) && calendarDay.isCurrentMonth)) {
+          Circle()
+            .width(34)
+            .height(34)
+            .fill(calendarDay.isToday ? '#0088FF' :
+              (this.isSelectedDate(calendarDay.date) ? '#E0F0FF' : Color.Transparent.toString()))
+        }
 
-      if (calendarDay.hasInterview) {
-        Circle()
-          .width(6)
-          .height(6)
-          .fill('#0088FF')
-          .margin({ top: 2 })
+        Text(calendarDay.day.toString())
+          .fontSize(15)
+          .fontColor(this.getDayTextColor(calendarDay))
+          .fontWeight(calendarDay.isToday || this.isSelectedDate(calendarDay.date) ? FontWeight.Bold : FontWeight.Normal)
       }
+      .width(34)
+      .height(34)
+
+      // 面试指示点
+      Circle()
+        .width(5)
+        .height(5)
+        .fill(calendarDay.hasInterview && calendarDay.isCurrentMonth ? '#0088FF' : Color.Transparent.toString())
+        .margin({ top: 2 })
     }
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.getDayBackgroundColor(calendarDay))
-    .borderRadius(8)
+    .alignItems(HorizontalAlign.Center)
     .onClick(() => {
-      this.selectedDate = calendarDay.date;
+      if (calendarDay.isCurrentMonth) {
+        this.selectedDate = calendarDay.date;
+      }
     })
   }
 
   getDayTextColor(calendarDay: CalendarDay): string {
     if (!calendarDay.isCurrentMonth) {
-      return '#CCCCCC';
+      return AppColors.TEXT_DISABLED;
     }
     if (calendarDay.isToday) {
       return '#FFFFFF';
@@ -438,17 +537,7 @@ struct CalendarPageEntry {
     if (this.isSelectedDate(calendarDay.date)) {
       return '#0088FF';
     }
-    return '#000000';
-  }
-
-  getDayBackgroundColor(calendarDay: CalendarDay): string {
-    if (calendarDay.isToday) {
-      return '#0088FF';
-    }
-    if (this.isSelectedDate(calendarDay.date)) {
-      return '#E6F3FF';
-    }
-    return Color.Transparent.toString();
+    return AppColors.TEXT_PRIMARY;
   }
 
   isSelectedDate(date: Date): boolean {
@@ -457,51 +546,55 @@ struct CalendarPageEntry {
       date.getFullYear() === this.selectedDate.getFullYear();
   }
 
-  formatSelectedDate(): string {
-    return `${this.selectedDate.getMonth() + 1}月${this.selectedDate.getDate()}日`;
-  }
-
   @Builder
-  InterviewItem(interview: Interview) {
-    Row({ space: 16 }) {
-      // 左侧日期显示 - 参考iOS设计
-      Column({ space: 4 }) {
+  InterviewCard(interview: Interview) {
+    Row({ space: 12 }) {
+      // 左侧色条
+      Column()
+        .width(4)
+        .height(48)
+        .backgroundColor(this.getInterviewAccentColor(interview))
+        .borderRadius(2)
+
+      // 日期列
+      Column({ space: 2 }) {
         Text(interview.date.getDate().toString())
-          .fontSize(18)
+          .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor(AppColors.TEXT_PRIMARY)
 
         Text(`${interview.date.getMonth() + 1}月`)
-          .fontSize(12)
-          .fontColor(AppColors.TEXT_SECONDARY)
+          .fontSize(11)
+          .fontColor(AppColors.TEXT_TERTIARY)
       }
-      .width(40)
+      .width(36)
       .justifyContent(FlexAlign.Center)
 
-      // 中间面试内容
-      Column({ space: 6 }) {
-        // 公司名 - 面试类型
-        Text(`${interview.companyName} - ${interview.getTypeDisplayName()}`)
-          .fontSize(16)
+      // 面试详情
+      Column({ space: 4 }) {
+        Text(`${interview.companyName} · ${interview.getTypeDisplayName()}`)
+          .fontSize(15)
           .fontWeight(FontWeight.Medium)
           .fontColor(AppColors.TEXT_PRIMARY)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-        // 时间
         Row({ space: 4 }) {
-          Text('⏰')
-            .fontSize(12)
+          Image($r('sys.symbol.clock'))
+            .width(12)
+            .height(12)
+            .fillColor(AppColors.TEXT_TERTIARY)
           Text(this.getTimeRange(interview))
-            .fontSize(14)
+            .fontSize(13)
             .fontColor(AppColors.TEXT_SECONDARY)
         }
 
-        // 地点（如果有）
         if (interview.location && interview.location.length > 0) {
           Row({ space: 4 }) {
             Text('📍')
               .fontSize(12)
             Text(interview.location)
-              .fontSize(14)
+              .fontSize(13)
               .fontColor(AppColors.TEXT_SECONDARY)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -511,21 +604,22 @@ struct CalendarPageEntry {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      // 右侧提醒图标 - 参考iOS设计
-      Column() {
-        Text('🔔')
-          .fontSize(14)
-      }
-      .width(32)
-      .height(32)
-      .backgroundColor('rgba(76, 175, 80, 0.1)')
-      .borderRadius(16)
-      .justifyContent(FlexAlign.Center)
+      // 箭头
+      Image($r('sys.symbol.chevron_right'))
+        .width(14)
+        .height(14)
+        .fillColor(AppColors.TEXT_TERTIARY)
     }
     .width('100%')
-    .padding(16)
+    .padding({ left: 12, right: 16, top: 14, bottom: 14 })
     .backgroundColor(AppColors.BACKGROUND_CARD)
     .borderRadius(12)
+    .shadow({
+      radius: 2,
+      color: 'rgba(0, 0, 0, 0.03)',
+      offsetX: 0,
+      offsetY: 1
+    })
     .onClick(() => {
       router.pushUrl({
         url: 'pages/calendar/InterviewDetailPage',
@@ -537,7 +631,17 @@ struct CalendarPageEntry {
     })
   }
 
-  // 获取时间范围
+  getInterviewAccentColor(interview: Interview): string {
+    if (interview.status === InterviewStatus.COMPLETED) {
+      return '#34C759';
+    } else if (interview.status === InterviewStatus.CANCELED) {
+      return '#FF3B30';
+    } else if (interview.status === InterviewStatus.RESCHEDULED) {
+      return '#FF9500';
+    }
+    return '#007AFF';
+  }
+
   getTimeRange(interview: Interview): string {
     const startTime = interview.startTime || '00:00';
     const endTime = interview.endTime || '';

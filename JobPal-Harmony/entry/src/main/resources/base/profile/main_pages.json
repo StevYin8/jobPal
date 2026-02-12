@@ -40,6 +40,9 @@
     "pages/mbti/MBTITestEntryPage",
     "pages/mbti/MBTITestPage",
     "pages/mbti/MBTIResultPage",
-    "pages/onboarding/OnboardingPage"
+    "pages/onboarding/OnboardingPage",
+    "pages/explore/JobExplorePage",
+    "pages/explore/JobListingDetailPage",
+    "pages/explore/SavedJobsPage"
   ]
 }

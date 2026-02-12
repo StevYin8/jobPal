@@ -817,7 +817,13 @@ class CompanyCareerScraper(BaseScraper):
             # 执行自定义 JS（如果有）
             if self.config.custom_js:
                 try:
-                    logger.debug(f"[{self.config.company_name}] Executing custom JS")
+                    # 支持 {__PAGE__} 占位符，用于动态注入当前页码
+                    # 典型用例：快手 custom_js 中的 pageNum: {__PAGE__}
+                    js_code = self.config.custom_js
+                    if '{__PAGE__}' in js_code:
+                        js_code = js_code.replace('{__PAGE__}', str(page))
+                    
+                    logger.debug(f"[{self.config.company_name}] Executing custom JS (page={page})")
                     
                     # 监听浏览器控制台输出
                     def handle_console(msg):
@@ -828,7 +834,7 @@ class CompanyCareerScraper(BaseScraper):
                     # Playwright Python 的 page.evaluate 不支持 timeout 参数（会抛 unexpected keyword argument）
                     # 用 asyncio.wait_for 做超时控制
                     await asyncio.wait_for(
-                        browser_page.evaluate(self.config.custom_js),
+                        browser_page.evaluate(js_code),
                         timeout=self.config.custom_js_timeout / 1000
                     )
                     # 给页面一点时间把 JS 触发的 DOM 变化渲染出来
@@ -844,11 +850,65 @@ class CompanyCareerScraper(BaseScraper):
             if self.config.page_type == PageType.SPA:
                 await asyncio.sleep(2)
             
-            # 获取页面内容
-            content = await browser_page.content()
-            soup = BeautifulSoup(content, 'html.parser')
+            # SPA 提前检查：如果 API 拦截已经拿到数据，直接返回，跳过 page.content() 和所有 HTML 解析
+            # 这是最常见的成功路径（阿里系 SPA 站点的数据都通过 API JSON 加载）
+            if self.config.page_type == PageType.SPA and getattr(self, '_captured_api_responses', None):
+                early_jobs = self._jobs_from_api_responses()
+                if early_jobs:
+                    logger.info(
+                        f"[{self.config.company_name}] API 拦截提前命中 {len(early_jobs)} 个职位，跳过 HTML 解析"
+                    )
+                    jobs = early_jobs
+                    # 仍然需要打标签和推断经验，跳到 finally 前的标签处理
+                    # 先处理 resolved URL 的 tags
+                    resolved = self._resolve_list_entry_urls(url)
+                    if resolved:
+                        _, default_tags = resolved[0]
+                        if default_tags:
+                            for j in jobs:
+                                for t in default_tags:
+                                    if t and t not in j.tags:
+                                        j.tags.append(t)
+                                if not j.experience_required:
+                                    inferred = self._infer_experience_from_context(
+                                        url=url, tags=j.tags,
+                                    )
+                                    if inferred:
+                                        j.experience_required = inferred
+                    for j in jobs:
+                        if not j.experience_required and j.description:
+                            extracted = self._extract_experience_from_text(j.description)
+                            if extracted:
+                                j.experience_required = extracted
+                    return jobs
 
-            # 智能入口解析：部分站点的 career_url 是“入口/首页”，真正职位列表在子链接（如 careers.aliyun.com/campus/home -> /campus/position-list）
+            # 获取页面内容（带超时保护，防止页面导航时无限阻塞）
+            content = None
+            soup = None
+            try:
+                content = await asyncio.wait_for(
+                    browser_page.content(),
+                    timeout=30,
+                )
+                soup = BeautifulSoup(content, 'html.parser')
+            except (asyncio.TimeoutError, Exception) as _content_err:
+                logger.warning(
+                    f"[{self.config.company_name}] page.content() 超时或失败: {_content_err}"
+                )
+                # content 获取失败，尝试 API fallback
+                if self.config.page_type == PageType.SPA and getattr(self, '_captured_api_responses', None):
+                    api_jobs = self._jobs_from_api_responses()
+                    if api_jobs:
+                        logger.info(
+                            f"[{self.config.company_name}] content() 失败但 API 拦截有 {len(api_jobs)} 个职位"
+                        )
+                        jobs = api_jobs
+                        return jobs
+                # 没有 API 数据也没有 content，直接返回空
+                if content is None:
+                    return jobs
+
+            # 智能入口解析：部分站点的 career_url 是"入口/首页"，真正职位列表在子链接（如 careers.aliyun.com/campus/home -> /campus/position-list）
             resolved = self._resolve_list_entry_urls(url)
             default_tags: List[str] = []
 
@@ -873,7 +933,17 @@ class CompanyCareerScraper(BaseScraper):
                         if self.config.page_type == PageType.SPA:
                             await asyncio.sleep(2)
 
-                        content = await browser_page.content()
+                        # 提前检查 API 拦截数据
+                        if self.config.page_type == PageType.SPA and getattr(self, '_captured_api_responses', None):
+                            _api_jobs = self._jobs_from_api_responses()
+                            if _api_jobs:
+                                jobs = _api_jobs
+                                default_tags = candidate_tags
+                                break
+
+                        content = await asyncio.wait_for(
+                            browser_page.content(), timeout=30,
+                        )
                         soup = BeautifulSoup(content, 'html.parser')
 
                         # 简单验证：如果能解析出一定数量的条目，就认为命中
@@ -1071,10 +1141,11 @@ class CompanyCareerScraper(BaseScraper):
                 needs_click_for_url = True
                 logger.info(f"[{self.config.company_name}] 检测到SPA应用：职位项缺少URL，将使用点击方式获取URL")
         
-        # 如果需要点击获取URL，标记这些职位，稍后在Playwright中处理
+        # 如果需要点击获取URL，不再直接返回空列表。
+        # 继续解析基础字段（title/city/experience 等），后续在 _fetch_from_html 中会根据缺失URL比例
+        # 自动调用 API 回退或点击导航补充 URL。
         if needs_click_for_url:
-            # 返回空列表，让调用方知道需要使用特殊处理
-            return []
+            logger.info(f"[{self.config.company_name}] 职位项缺少 href，改为先提取基础字段，稍后补充 URL")
         
         # 调试：如果找到职位但没有URL，保存HTML用于分析
         debug_no_urls = True
@@ -1244,21 +1315,52 @@ class CompanyCareerScraper(BaseScraper):
         return job
     
     async def fetch_job_detail(self, job_url: str) -> Optional[JobItem]:
-        """获取职位详情"""
+        """获取职位详情
+
+        增强逻辑（按优先级）:
+        1. 使用 detail_fields CSS 选择器提取
+        2. 拦截 SPA 详情页 API 响应，从 JSON 中提取
+        3. 从渲染后的页面文本中按 "岗位职责/任职要求" 等标题分段提取
+        """
         if not self.config.detail_enabled:
             return None
         
         browser_page = await self._get_page()
         
         try:
-            await browser_page.goto(job_url, timeout=self.config.timeout)
+            # ---- SPA 详情页：拦截 API 响应 ----
+            _detail_api_responses: list = []
+            if self.config.page_type == PageType.SPA:
+                async def _on_detail_api_response(response):
+                    try:
+                        ct = response.headers.get('content-type', '')
+                        if response.status == 200 and 'json' in ct:
+                            if not any(response.url.endswith(ext) for ext in ('.js', '.css', '.map')):
+                                body = await response.json()
+                                if isinstance(body, (dict, list)):
+                                    _detail_api_responses.append({'url': response.url, 'data': body})
+                    except:
+                        pass
+                browser_page.on('response', _on_detail_api_response)
+
+            # ---- 导航 ----
+            if self.config.page_type == PageType.SPA:
+                try:
+                    await browser_page.goto(job_url, timeout=self.config.timeout, wait_until="networkidle")
+                except Exception:
+                    try:
+                        await browser_page.goto(job_url, timeout=self.config.timeout, wait_until="domcontentloaded")
+                    except Exception:
+                        pass
+            else:
+                await browser_page.goto(job_url, timeout=self.config.timeout)
             
             # 等待页面加载
             if self.config.wait_for:
                 try:
                     await browser_page.wait_for_selector(
                         self.config.wait_for,
-                        timeout=self.config.timeout
+                        timeout=min(self.config.timeout, 10000)  # 详情页等待上限 10s
                     )
                 except:
                     pass
@@ -1268,7 +1370,7 @@ class CompanyCareerScraper(BaseScraper):
             content = await browser_page.content()
             soup = BeautifulSoup(content, 'html.parser')
             
-            # 提取详情字段
+            # ---- 策略 1: detail_fields CSS 选择器 ----
             fields = {}
             for field_name, selector_config in self.config.detail_fields.items():
                 if isinstance(selector_config, str):
@@ -1278,6 +1380,36 @@ class CompanyCareerScraper(BaseScraper):
                 if value:
                     fields[field_name] = value
             
+            # ---- 策略 2: 从拦截的 API JSON 中提取描述 ----
+            if not fields.get('description') and _detail_api_responses:
+                logger.debug(
+                    f"[{self.config.company_name}] 详情页 CSS 未命中，尝试 API 拦截 "
+                    f"({len(_detail_api_responses)} 个响应)"
+                )
+                api_fields = self._extract_detail_from_api_responses(_detail_api_responses)
+                if api_fields:
+                    logger.debug(
+                        f"[{self.config.company_name}] API 拦截命中: {list(api_fields.keys())}"
+                    )
+                    # API 数据补充到 fields（不覆盖已有值）
+                    for k, v in api_fields.items():
+                        if k not in fields or not fields[k]:
+                            fields[k] = v
+
+            # ---- 策略 3: 从渲染后的页面文本中通用提取 ----
+            if not fields.get('description'):
+                logger.debug(
+                    f"[{self.config.company_name}] API 拦截也未命中，尝试页面文本提取"
+                )
+                text_fields = self._extract_detail_from_page_text(soup)
+                if text_fields:
+                    logger.debug(
+                        f"[{self.config.company_name}] 页面文本提取命中: {list(text_fields.keys())}"
+                    )
+                    for k, v in text_fields.items():
+                        if k not in fields or not fields[k]:
+                            fields[k] = v
+
             job = JobItem(
                 title=fields.get("title", ""),
                 company=self.config.company_name,
@@ -1317,6 +1449,190 @@ class CompanyCareerScraper(BaseScraper):
             return None
         finally:
             await browser_page.close()
+
+    def _extract_detail_from_api_responses(self, api_responses: list) -> dict:
+        """从详情页拦截的 API JSON 响应中提取职位描述/要求/城市/经验/学历。
+
+        启发式规则：遍历所有 API 响应，找到包含 description/duty/qualification
+        等关键字段的 JSON 对象。支持最多3层嵌套（如飞书招聘 {data: {job_post: {...}}}）。
+        """
+        # 长文本字段关键词
+        _desc_hints = ('description', 'desc', 'duty', 'jobduty', 'jobcontent',
+                        'responsibility', 'mainbusiness', 'mostlyduty', 'content')
+        _req_hints = ('requirement', 'qualification', 'jobrequirement',
+                       'jobrequire', 'jobqualification', 'demand')
+        # 短文本字段关键词
+        _title_hints = ('jobname', 'jobtitle', 'positionname', 'title', 'name')
+        _city_hints = ('city', 'location', 'workcity', 'workplace',
+                        'cityname', 'locationname', 'workplacename')
+        _exp_hints = ('experience', 'workyear', 'workyears', 'exp',
+                       'workexperience', 'experiencerequirement')
+        _edu_hints = ('education', 'degree', 'edu',
+                       'degreerequirement', 'educationrequirement')
+
+        def _to_str(val) -> str:
+            """将 str/dict/list 统一提取为字符串（用于城市等结构化短字段）。"""
+            if isinstance(val, str):
+                return val.strip()
+            if isinstance(val, dict):
+                return (val.get('name') or val.get('city') or
+                        val.get('label') or val.get('value') or '').strip()
+            if isinstance(val, list):
+                parts = [_to_str(item) for item in val]
+                return ', '.join(p for p in parts if p)
+            if val is not None:
+                s = str(val).strip()
+                return s if s.lower() not in ('none', 'null', 'undefined') else ''
+            return ''
+
+        def _search_obj(obj: dict) -> dict:
+            """在单个 dict 中寻找描述/要求/城市/经验/学历字段。"""
+            result = {}
+            keys_lower = {k: k.lower() for k in obj.keys()}
+            # 长文本字段：description, requirements
+            for k, kl in keys_lower.items():
+                val = obj.get(k)
+                if not val or not isinstance(val, str) or len(val.strip()) < 10:
+                    continue
+                if any(h in kl for h in _desc_hints) and 'description' not in result:
+                    result['description'] = val.strip()
+                elif any(h in kl for h in _req_hints) and 'requirements' not in result:
+                    result['requirements'] = val.strip()
+            # 短文本字段：title, city, experience, education
+            for k, kl in keys_lower.items():
+                val = obj.get(k)
+                if val is None:
+                    continue
+                if any(h in kl for h in _title_hints) and 'title' not in result:
+                    s = _to_str(val)
+                    if s:
+                        result['title'] = s
+                elif any(h in kl for h in _city_hints) and 'city' not in result:
+                    s = _to_str(val)
+                    if s:
+                        result['city'] = s
+                elif any(h in kl for h in _exp_hints) and 'experience' not in result:
+                    s = _to_str(val)
+                    if s:
+                        result['experience'] = s
+                elif any(h in kl for h in _edu_hints) and 'education' not in result:
+                    s = _to_str(val)
+                    if s:
+                        result['education'] = s
+            return result
+
+        best = {}
+        best_score = 0
+        for resp in api_responses:
+            data = resp['data']
+            # 收集候选 dict（最多3层嵌套，覆盖飞书招聘等深层结构）
+            candidates = []
+            if isinstance(data, dict):
+                candidates.append(data)
+                for v in data.values():
+                    if isinstance(v, dict):
+                        candidates.append(v)
+                        # 第3层：如 {data: {job_post_detail: {description: ...}}}
+                        for v2 in v.values():
+                            if isinstance(v2, dict):
+                                candidates.append(v2)
+            for obj in candidates:
+                r = _search_obj(obj)
+                score = (1 if 'description' in r else 0) + (1 if 'requirements' in r else 0)
+                if score > best_score:
+                    best = r
+                    best_score = score
+        return best
+
+    def _extract_detail_from_page_text(self, soup: BeautifulSoup) -> dict:
+        """从渲染后的 HTML 页面中按常见标题分段提取岗位职责和任职要求。
+
+        适用于 detail_fields 为空 且 API 拦截也未命中的场景。
+        通过识别页面中的 "岗位职责" / "任职要求" 等中文标题来分段。
+        """
+        # 移除 script/style/nav/header/footer 噪音
+        for tag in soup.find_all(['script', 'style', 'nav', 'header', 'footer', 'noscript']):
+            tag.decompose()
+
+        body = soup.find('body')
+        if not body:
+            return {}
+
+        # 收集所有文本块（保留结构）
+        text_blocks = []
+        for el in body.find_all(['div', 'section', 'article', 'p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'span']):
+            txt = el.get_text(separator='\n', strip=True)
+            if txt and len(txt) > 5:
+                text_blocks.append(txt)
+
+        full_text = '\n'.join(text_blocks)
+        if len(full_text) < 30:
+            return {}
+
+        # 使用正则按常见标题分段
+        _section_re = re.compile(
+            r'(岗位职责|工作职责|职位职责|Job\s*Responsibilities?'
+            r'|任职要求|岗位要求|任职资格|职位要求|Job\s*Requirements?'
+            r'|工作要求|Qualifications?)'
+            r'[：:：]?\s*',
+            re.IGNORECASE,
+        )
+
+        # 噪音截断模式：详情页中常见的非正文内容（申请按钮、导航、其他职位起始标记）
+        # 当这些文本独占一行时，说明正文已结束，后续内容应被截断
+        _noise_cutoff_re = re.compile(
+            r'^[ \t]*(?:'
+            r'投递|立即投递|立即申请|申请职位|申请该职位|Apply(?:\s+Now)?'
+            r'|职位\s*ID\s*[：:]'
+            r'|相关职位|推荐职位|更多职位|猜你喜欢|Similar\s*Jobs?'
+            r')[ \t]*$',
+            re.IGNORECASE | re.MULTILINE,
+        )
+
+        desc_parts = []
+        req_parts = []
+
+        parts = _section_re.split(full_text)
+        # parts 形如: [前文, 标题1, 内容1, 标题2, 内容2, ...]
+        i = 0
+        while i < len(parts):
+            part = parts[i].strip()
+            if _section_re.fullmatch(part):
+                header_lower = part.lower()
+                content = parts[i + 1].strip() if i + 1 < len(parts) else ''
+                # 截断噪音内容（申请按钮、导航、其他职位等）
+                _nm = _noise_cutoff_re.search(content)
+                if _nm:
+                    content = content[:_nm.start()].strip()
+                if content and len(content) > 10:
+                    if any(kw in header_lower for kw in ('职责', 'responsibilit')):
+                        desc_parts.append(content)
+                    elif any(kw in header_lower for kw in ('要求', '资格', 'requirement', 'qualification')):
+                        req_parts.append(content)
+                i += 2
+            else:
+                i += 1
+
+        result = {}
+        if desc_parts:
+            result['description'] = '\n'.join(desc_parts)
+            result['responsibilities'] = result['description']
+        if req_parts:
+            result['requirements'] = '\n'.join(req_parts)
+        # 如果没有分段但全文足够长，把全文作为 description
+        if not result and len(full_text) > 100:
+            # 尝试提取主要内容区域（跳过导航等）
+            main = soup.find(['main', '[role="main"]']) or soup.find(class_=re.compile(r'detail|content|desc', re.I))
+            if main:
+                main_text = main.get_text(separator='\n', strip=True)
+                if main_text and len(main_text) > 50:
+                    _nm = _noise_cutoff_re.search(main_text)
+                    if _nm:
+                        main_text = main_text[:_nm.start()].strip()
+                    if main_text:
+                        result['description'] = main_text
+
+        return result
     
     def _get_db_connection(self):
         """获取直接的数据库连接（用于保存数据，避免 SQLAlchemy session 超时）
@@ -1716,23 +2032,32 @@ class CompanyCareerScraper(BaseScraper):
             
             # 获取详情（仅非增量模式）
             if fetch_details and self.config.detail_enabled and not incremental:
+                _detail_ok = 0
                 for i, job in enumerate(all_jobs):
                     if job.url:
                         detail = await self.fetch_job_detail(job.url)
                         if detail:
                             job.description = detail.description or job.description
-                            job.job_requirements = detail.job_requirements
-                            job.job_responsibilities = detail.job_responsibilities
+                            job.job_requirements = detail.job_requirements or job.job_requirements
+                            job.job_responsibilities = detail.job_responsibilities or job.job_responsibilities
                             job.company_intro = detail.company_intro
                             job.skills = detail.skills or job.skills
+                            if detail.description:
+                                _detail_ok += 1
                         
                         await asyncio.sleep(self.RATE_LIMIT)
                         
                         if (i + 1) % 10 == 0:
                             logger.info(
                                 f"[{self.config.company_name}] "
-                                f"Fetched details: {i + 1}/{len(all_jobs)}"
+                                f"Fetched details: {i + 1}/{len(all_jobs)} "
+                                f"(有描述: {_detail_ok})"
                             )
+                if all_jobs:
+                    logger.info(
+                        f"[{self.config.company_name}] 详情页完成: "
+                        f"{_detail_ok}/{len(all_jobs)} 个职位获取到描述"
+                    )
             
             if incremental:
                 logger.success(
@@ -1753,7 +2078,174 @@ class CompanyCareerScraper(BaseScraper):
         return all_jobs
 
 
-# 创建一个便捷函数来爬取多个公司
+    async def _try_direct_api(
+        self,
+        link: str,
+        display_name: str,
+        parent_company: str,
+        max_pages: int,
+        incremental: bool,
+        _db_conn,
+    ) -> Optional[tuple]:
+        """尝试用 httpx 直接调用阿里系通用 API，跳过 Playwright。
+
+        阿里系子站共用同一套 API 模式:
+        1. GET 首页拿 CSRF cookie
+        2. POST /position/search?_csrf={csrf} 获取 JSON
+
+        Returns:
+            (all_jobs, total_found, total_saved, total_dupes) on success,
+            None if direct API is not available or failed.
+        """
+        agg = self.config.aggregator_config or {}
+        api_pattern = agg.get("direct_api_pattern")
+        if not api_pattern:
+            return None
+
+        search_path = api_pattern.get("search_path", "/position/search")
+        page_size = api_pattern.get("page_size", 20)
+        csrf_cookie = api_pattern.get("csrf_cookie", "_csrf")
+
+        parsed = urlparse(link)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        api_url = f"{origin}{search_path}"
+
+        all_jobs: List[JobItem] = []
+        total_found = 0
+        total_saved = 0
+        total_dupes = 0
+
+        try:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(20.0, connect=10.0),
+                follow_redirects=True,
+                headers={
+                    "User-Agent": (
+                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/120.0.0.0 Safari/537.36"
+                    ),
+                },
+            ) as client:
+                # Step 1: GET 首页拿 CSRF cookie
+                resp = await client.get(link)
+                csrf_val = resp.cookies.get(csrf_cookie, "")
+                # 有些站点 CSRF 在 set-cookie 里是 _csrf，值带引号
+                csrf_val = csrf_val.strip('"')
+
+                if not csrf_val:
+                    logger.debug(f"[{display_name}] Direct API: no CSRF cookie found")
+                    return None
+
+                # 继承所有 cookies
+                cookies = dict(resp.cookies)
+
+                # Step 2: 逐页获取
+                for page_idx in range(1, max_pages + 1):
+                    search_resp = await client.post(
+                        f"{api_url}?_csrf={csrf_val}",
+                        json={
+                            "pageIndex": page_idx,
+                            "pageSize": page_size,
+                        },
+                        cookies=cookies,
+                        headers={
+                            "Content-Type": "application/json",
+                            "Referer": link,
+                        },
+                    )
+
+                    if search_resp.status_code != 200:
+                        if page_idx == 1:
+                            logger.debug(
+                                f"[{display_name}] Direct API: HTTP {search_resp.status_code}"
+                            )
+                            return None
+                        break
+
+                    data = search_resp.json()
+
+                    # 用现有 API 分析逻辑找到职位列表
+                    # 临时构造一个 _captured_api_responses 给 _jobs_from_api_responses 使用
+                    tmp_scraper = CompanyCareerScraper(
+                        config=CompanyConfig(
+                            company_id=f"direct_api_{parsed.netloc}",
+                            company_name=display_name,
+                            career_url=link,
+                            page_type=PageType.SPA,
+                            company_industry=self.config.company_industry,
+                            company_size=self.config.company_size,
+                        ),
+                        proxy_url=self.proxy_url,
+                    )
+                    tmp_scraper._captured_api_responses = [
+                        {"url": api_url, "data": data}
+                    ]
+                    jobs = tmp_scraper._jobs_from_api_responses()
+
+                    if not jobs:
+                        if page_idx == 1:
+                            logger.debug(
+                                f"[{display_name}] Direct API: no jobs parsed from response"
+                            )
+                            return None
+                        break
+
+                    total_found += len(jobs)
+
+                    # 标记公司名
+                    for j in jobs:
+                        j.company = display_name or parent_company
+                        if not j.experience_required and j.description:
+                            extracted = self._extract_experience_from_text(j.description)
+                            if extracted:
+                                j.experience_required = extracted
+                        if not j.experience_required:
+                            inferred = self._infer_experience_from_context(
+                                url=link, tags=j.tags,
+                            )
+                            if inferred:
+                                j.experience_required = inferred
+
+                    # 增量保存
+                    if incremental and _db_conn:
+                        saved, dupes, new_jobs = self._save_jobs_incremental(
+                            jobs, _db_conn
+                        )
+                        total_saved += saved
+                        total_dupes += dupes
+                        all_jobs.extend(new_jobs)
+                        self.incremental_stats["total_found"] += len(jobs)
+                        self.incremental_stats["new_saved"] += saved
+                        self.incremental_stats["duplicates"] += dupes
+
+                        logger.info(
+                            f"  -> [{display_name}] API Page {page_idx}: "
+                            f"💾 {saved} new, ⏭ {dupes} duplicates"
+                        )
+
+                        if saved == 0:
+                            logger.info(
+                                f"  -> [{display_name}] Page {page_idx} 全部重复，停止翻页"
+                            )
+                            break
+                    else:
+                        all_jobs.extend(jobs)
+
+                    await asyncio.sleep(0.5)
+
+            logger.success(
+                f"  -> [{display_name}] Direct API 完成: "
+                f"发现 {total_found}, 新增 {total_saved}, 重复 {total_dupes}"
+            )
+            return all_jobs, total_found, total_saved, total_dupes
+
+        except Exception as e:
+            logger.debug(
+                f"[{display_name}] Direct API failed: {e}, will fallback to Playwright"
+            )
+            return None
+
     async def _fetch_from_aggregator(
         self,
         keyword: Optional[str],
@@ -1911,6 +2403,20 @@ class CompanyCareerScraper(BaseScraper):
         except Exception:
             sub_timeout_ms = 15000
 
+        # 每个子站的整体超时（秒），防止单个子站拖垮整个流程
+        per_site_timeout = agg.get("per_site_timeout", 180)
+        try:
+            per_site_timeout = int(per_site_timeout)
+        except Exception:
+            per_site_timeout = 180
+
+        # 连续失败快速终止
+        max_consecutive_failures = agg.get("max_consecutive_failures", 5)
+        try:
+            max_consecutive_failures = int(max_consecutive_failures)
+        except Exception:
+            max_consecutive_failures = 5
+
         sample_details = agg.get("sample_details", 1)
         try:
             sample_details = int(sample_details)
@@ -1920,6 +2426,7 @@ class CompanyCareerScraper(BaseScraper):
 
         parent_company = self.config.company_name
         self.aggregator_results = []
+        consecutive_failures = 0
 
         # 增量模式：打开持久 DB 连接
         _db_conn = None
@@ -1937,6 +2444,14 @@ class CompanyCareerScraper(BaseScraper):
                     logger.info(f"[{self.config.company_name}] Skipping internal domain: {host}")
                     self.aggregator_results.append({"name": sub_name or host, "link": link, "status": "skipped", "job_count": 0, "error": "internal domain"})
                     continue
+
+                # 连续失败快速终止
+                if consecutive_failures >= max_consecutive_failures:
+                    logger.warning(
+                        f"[{self.config.company_name}] 连续 {consecutive_failures} 个子站失败，"
+                        f"跳过剩余 {len(links_with_names) - links_with_names.index((link, sub_name))} 个子站"
+                    )
+                    break
 
                 # 聚合器发现的 sub_name 通常来自 JSON 中的 title/name 字段
                 # 如果 sub_name 为空，从 host 推导（避免用 'Careers'/'Talent' 等无意义值）
@@ -1961,6 +2476,34 @@ class CompanyCareerScraper(BaseScraper):
                     if _dn_lower in _ALI_HOST_CN_MAP:
                         display_name = _ALI_HOST_CN_MAP[_dn_lower]
 
+                logger.info(f"[{self.config.company_name}] Probing: {display_name} ({link})")
+
+                # ========== 策略 1: 尝试 API 直连（无需 Playwright，最快） ==========
+                direct_result = await self._try_direct_api(
+                    link=link,
+                    display_name=display_name,
+                    parent_company=parent_company,
+                    max_pages=max_pages,
+                    incremental=incremental,
+                    _db_conn=_db_conn,
+                )
+
+                if direct_result is not None:
+                    api_jobs, api_found, api_saved, api_dupes = direct_result
+                    all_jobs.extend(api_jobs)
+                    self.aggregator_results.append({
+                        "name": display_name, "link": link,
+                        "status": "success" if api_found > 0 else "zero",
+                        "job_count": api_saved if incremental else api_found,
+                        "error": None,
+                    })
+                    if api_found > 0:
+                        consecutive_failures = 0
+                    else:
+                        consecutive_failures += 1
+                    continue
+
+                # ========== 策略 2: Playwright 探测（带整体超时保护） ==========
                 # 阿里系 SPA 站点使用 CSS Modules 哈希类名，CSS 选择器永远匹配不到
                 # 职位数据通过 API JSON 加载，Playwright 拦截响应即可获取
                 cfg = CompanyConfig(
@@ -1991,15 +2534,18 @@ class CompanyCareerScraper(BaseScraper):
                     custom_js_timeout=5000,
                 )
 
-                logger.info(f"[{self.config.company_name}] Probing: {display_name} ({link})")
                 sub_scraper = CompanyCareerScraper(config=cfg, proxy_url=self.proxy_url, headless=self.headless)
 
                 sub_total_found = 0
                 sub_total_saved = 0
                 sub_total_dupes = 0
                 quality_checked = False
+                site_succeeded = False
 
-                try:
+                async def _probe_site_with_playwright():
+                    """Playwright 探测逻辑，被 asyncio.wait_for 包裹以限制整体耗时。"""
+                    nonlocal sub_total_found, sub_total_saved, sub_total_dupes, quality_checked, site_succeeded
+
                     for page in range(1, max_pages + 1):
                         jobs = await sub_scraper.fetch_job_list(
                             keyword=keyword, city=city, page=page
@@ -2076,6 +2622,7 @@ class CompanyCareerScraper(BaseScraper):
 
                     # 子站汇总日志
                     if sub_total_found > 0 and quality_checked:
+                        site_succeeded = True
                         if incremental:
                             logger.success(
                                 f"  -> [{display_name}] 合计: "
@@ -2104,11 +2651,31 @@ class CompanyCareerScraper(BaseScraper):
                                 logger.warning(f"    [detail_fail] {display_name} {j.title} -> no detail")
                         logger.info(f"    [detail_summary] {display_name}: {ok}/{len(sample)}")
 
+                try:
+                    await asyncio.wait_for(
+                        _probe_site_with_playwright(),
+                        timeout=per_site_timeout,
+                    )
+                except asyncio.TimeoutError:
+                    logger.error(
+                        f"  -> [{display_name}] 整体超时 ({per_site_timeout}s)，强制跳过"
+                    )
+                    self.aggregator_results.append({
+                        "name": display_name, "link": link, "status": "timeout",
+                        "job_count": sub_total_saved if incremental else sub_total_found,
+                        "error": f"per_site_timeout ({per_site_timeout}s)",
+                    })
                 except Exception as e:
                     logger.error(f"  -> [{display_name}] Failed: {e}")
                     self.aggregator_results.append({"name": display_name, "link": link, "status": "failed", "job_count": 0, "error": str(e)})
                 finally:
                     await sub_scraper.close()
+
+                # 更新连续失败计数
+                if site_succeeded:
+                    consecutive_failures = 0
+                else:
+                    consecutive_failures += 1
 
         finally:
             if _db_conn:
@@ -2457,6 +3024,85 @@ class CompanyCareerScraper(BaseScraper):
             logger.debug(f"[{self.config.company_name}] 框架属性提取失败: {e}")
 
         still_missing = [i for i in missing_indices if not jobs[i].url]
+        if not still_missing:
+            return
+
+        # ---------- Step 1.5: 从 React fiber record 提取 ID 字段 + detail_url_template 构造 URL ----------
+        # 适用于 Ant Design Table / React 列表等：行元素的 fiber props 含 record 数据（如 positionId）
+        if still_missing and self.config.detail_url_template:
+            # 从 detail_url_template 提取占位符字段名，如 "{positionId}" -> ["positionId"]
+            import re as _re
+            _placeholders = _re.findall(r'\{(\w+)\}', self.config.detail_url_template)
+            if _placeholders:
+                try:
+                    record_ids = await page.evaluate("""
+                        (selector, idFields) => {
+                            function findFiberKey(el) {
+                                return Object.keys(el).find(k =>
+                                    k.startsWith('__reactFiber') ||
+                                    k.startsWith('__reactInternalInstance') ||
+                                    k.startsWith('__reactProps')
+                                );
+                            }
+                            // 在 fiber 树中搜索包含目标 ID 字段的 record 对象
+                            function findRecordId(el, idFields) {
+                                const fiberKey = findFiberKey(el);
+                                if (!fiberKey) return null;
+                                let fiber = el[fiberKey];
+                                let depth = 0;
+                                while (fiber && depth < 20) {
+                                    const props = fiber.memoizedProps || fiber.pendingProps;
+                                    if (props && typeof props === 'object') {
+                                        // 搜索 props 及其嵌套的 record/data/item 对象
+                                        const searchTargets = [props];
+                                        for (const nestKey of ['record', 'data', 'item', 'job', 'position', 'rowData', 'row']) {
+                                            if (props[nestKey] && typeof props[nestKey] === 'object') {
+                                                searchTargets.push(props[nestKey]);
+                                            }
+                                        }
+                                        // 也搜索 children 中的函数参数（Ant Design Table 的 render 函数）
+                                        for (const target of searchTargets) {
+                                            const result = {};
+                                            let found = false;
+                                            for (const field of idFields) {
+                                                const val = target[field];
+                                                if (val !== undefined && val !== null && String(val).trim()) {
+                                                    result[field] = String(val);
+                                                    found = true;
+                                                }
+                                            }
+                                            if (found) return result;
+                                        }
+                                    }
+                                    fiber = fiber.return;
+                                    depth++;
+                                }
+                                return null;
+                            }
+                            const items = document.querySelectorAll(selector);
+                            return Array.from(items).map(item => findRecordId(item, idFields));
+                        }
+                    """, selector, _placeholders)
+
+                    if record_ids:
+                        resolved_count = 0
+                        for idx in list(still_missing):
+                            if idx < len(record_ids) and record_ids[idx]:
+                                url = self.config.detail_url_template
+                                for field, value in record_ids[idx].items():
+                                    url = url.replace('{' + field + '}', value)
+                                if '{' not in url:  # 所有占位符已替换
+                                    jobs[idx].url = url
+                                    resolved_count += 1
+                        if resolved_count:
+                            logger.info(
+                                f"[{self.config.company_name}] React fiber record + detail_url_template "
+                                f"批量构造 {resolved_count} 个URL"
+                            )
+                            still_missing = [i for i in still_missing if not jobs[i].url]
+                except Exception as e:
+                    logger.debug(f"[{self.config.company_name}] React fiber record ID 提取失败: {e}")
+
         if not still_missing:
             return
 
@@ -3296,6 +3942,8 @@ class CompanyCareerScraper(BaseScraper):
             '/api/index',  # 首页概览 API，通常返回分类摘要而非职位列表
             'dictionary', 'getmultidictionary', 'getdict',  # 字典/元数据API（如腾讯BG列表）
             'enum', 'metadata', 'constant',
+            '/label',  # 标签/分类 API（如快手 /positions/label 返回工作地点列表）
+            'positions/label',  # 快手职位标签接口（返回北京、上海等地点分类，不是职位）
         )
 
         best = None
@@ -3349,18 +3997,36 @@ class CompanyCareerScraper(BaseScraper):
         num_keys = len(arr[0].keys())
         score = 0
 
-        # 字段数量惩罚：分类列表通常只有 2-4 个字段，真实职位列表有 5+ 个字段
+        # 字段数量惩罚：分类列表通常只有 2-6 个字段，真实职位列表有 7+ 个字段
+        # 快手 /positions/label 返回的地点分类只有 10 个字段但不是职位
         if num_keys <= 3:
-            score -= 4
+            score -= 5
         elif num_keys <= 4:
-            score -= 3
+            score -= 4
+        elif num_keys <= 6:
+            score -= 2
 
-        # 元数据/字典特征字段 (-3)：Code, CustomCode, OrderNumber, ParentId 等
-        # 典型于配置/枚举数据（如腾讯 GetMultiDictionary 返回的 BG 列表）
-        meta_hints = ('code', 'customcode', 'ordernumber', 'parentid', 'sortorder', 'keyid')
+        # 元数据/字典特征字段 (-5)：Code, CustomCode, OrderNumber, ParentId 等
+        # 典型于配置/枚举数据（如腾讯 GetMultiDictionary 返回的 BG 列表，快手 /positions/label）
+        meta_hints = ('code', 'customcode', 'ordernumber', 'parentid', 'sortorder', 'keyid',
+                      'parentcode', 'typecode', 'ifactive')  # 快手 label API 特征
         meta_count = sum(1 for k in keys_lower if any(h == k for h in meta_hints))
         if meta_count >= 2:
-            score -= 5  # 多个元数据字段，几乎不可能是职位列表
+            score -= 6  # 多个元数据字段，几乎不可能是职位列表
+
+        # 树形层级结构检测 (-8)：children, parentCode, parentTypeCode 等
+        # 表明数据是层级分类/标签（如地点、职位类别树），而非扁平职位列表
+        # 典型案例：快手 /positions/label 返回 {id, name, children, parentCode, ...}
+        tree_hints = ('children', 'parentcode', 'parenttypecode', 'parentid',
+                      'childcount', 'treelevel', 'treepath', 'childnodes')
+        tree_count = sum(1 for k in keys_lower if any(h == k for h in tree_hints))
+        if tree_count >= 1:
+            score -= 8  # 有任何树形字段都几乎不可能是职位列表
+
+        # 如果数据实际包含 children 子数组，进一步验证
+        sample = arr[0]
+        if isinstance(sample.get('children'), list) or isinstance(sample.get('Children'), list):
+            score -= 10  # 铁证：包含子节点列表的一定是树形分类数据
 
         # 职位名称相关字段 (+3)
         title_hints = (
