@@ -2,21 +2,18 @@
 """
 二线互联网公司爬虫冒烟测试
 
-验证占位符配置的公司（zhihu, xiaohongshu, ctrip, beike, oppo, vivo, weibo, qihoo360, vipshop）
-核心检查项：
-  1. 页面能否正常加载（不被反爬/Cloudflare 拦截）
-  2. API 拦截能否捕获到数据
-  3. 能否解析出有 title 和 URL 的职位
+验证公司爬虫配置，每家公司抽样 2 个职位抓取详情。
+测试完成后可选择将抓取到的职位保存到数据库。
 
 运行方式:
     # 直接运行（推荐）
     python tests/scraper/test_smoke_second_tier.py
 
-    # 通过 pytest（需设置环境变量）
-    COMPANY_SCRAPER_BATCH=1 python -m pytest tests/scraper/test_smoke_second_tier.py -v -s
-
     # 只跑部分公司
     python tests/scraper/test_smoke_second_tier.py --only zhihu,xiaohongshu
+
+    # 通过 pytest
+    COMPANY_SCRAPER_BATCH=1 python -m pytest tests/scraper/test_smoke_second_tier.py -v -s
 """
 import asyncio
 import argparse
@@ -24,7 +21,7 @@ import sys
 import os
 import time
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
@@ -51,6 +48,9 @@ SMOKE_TEST_COMPANIES = [
     "vipshop",      # 唯品会
 ]
 
+# 每家公司抽样抓取详情的职位数
+DETAIL_SAMPLE_SIZE = 2
+
 
 def _quality_stats(jobs) -> Dict[str, Any]:
     """计算数据质量指标"""
@@ -76,22 +76,79 @@ def _pct(num: int, den: int) -> str:
     return f"{num * 100 // den:3d}%"
 
 
-async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120):
+def _print_job_detail(j, index: int, verbose: bool = False):
+    """打印单个职位的详细信息
+
+    Args:
+        j: JobItem
+        index: 序号
+        verbose: True 时输出完整描述/要求等字段
     """
-    对指定公司执行冒烟测试
+    url_mark = "✓" if j.url else "✗"
+    desc_len = len(j.description) if j.description else 0
+    req_len = len(j.job_requirements) if getattr(j, 'job_requirements', None) else 0
+    print(
+        f"      #{index}: {j.title[:45]:<45s} "
+        f"URL:{url_mark}  "
+        f"City:{(j.city or '-')[:12]:<12s}  "
+        f"Desc:{desc_len}字  Req:{req_len}字"
+    )
+    # 额外元数据
+    meta_parts = []
+    if getattr(j, 'education_required', None):
+        meta_parts.append(f"学历={j.education_required}")
+    if getattr(j, 'experience_required', None):
+        meta_parts.append(f"经验={j.experience_required}")
+    if getattr(j, 'salary_raw', None):
+        meta_parts.append(f"薪资={j.salary_raw}")
+    if getattr(j, 'skills', None):
+        meta_parts.append(f"技能={','.join(j.skills[:8])}")
+    if meta_parts:
+        print(f"             {' | '.join(meta_parts)}")
+
+    if verbose:
+        # 完整输出描述和要求
+        if j.description:
+            print(f"             ---- 职位描述 ({desc_len}字) ----")
+            for line in j.description.splitlines():
+                print(f"             {line}")
+        if getattr(j, 'job_requirements', None):
+            print(f"             ---- 任职要求 ({req_len}字) ----")
+            for line in j.job_requirements.splitlines():
+                print(f"             {line}")
+        if getattr(j, 'job_responsibilities', None):
+            resp_len = len(j.job_responsibilities)
+            print(f"             ---- 岗位职责 ({resp_len}字) ----")
+            for line in j.job_responsibilities.splitlines():
+                print(f"             {line}")
+    else:
+        if j.description and desc_len > 0:
+            print(f"             描述: {j.description[:120]}...")
+
+
+async def run_smoke_test(
+    company_ids: List[str],
+    timeout_per_company: int = 120,
+) -> Tuple[Dict, List]:
+    """
+    对指定公司执行冒烟测试，每家公司抽样 2 个职位抓取详情。
 
     Returns:
-        results dict: {"success": [...], "zero": [...], "failed": [...]}
+        (results, all_detail_jobs)
+        results: {"success": [...], "zero": [...], "failed": [...]}
+        all_detail_jobs: 所有成功抓取到详情的职位列表 (JobItem)
     """
     results = {
         "success": [],   # (company_id, name, stats)
         "zero": [],      # (company_id, name)
         "failed": [],    # (company_id, name, error)
     }
+    # 收集所有抽样抓取了详情的职位（用于最后保存）
+    all_detail_jobs = []
 
     total = len(company_ids)
     print(f"\n{'=' * 72}")
-    print(f"  冒烟测试: {total} 家公司")
+    print(f"  冒烟测试: {total} 家公司 (每家抽样 {DETAIL_SAMPLE_SIZE} 个职位抓取详情)")
     print(f"{'=' * 72}")
 
     for idx, company_id in enumerate(company_ids, 1):
@@ -110,19 +167,48 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
         t0 = time.time()
 
         try:
-            # 给每个公司一个总超时
+            # 1) 抓取职位列表
             jobs = await asyncio.wait_for(
                 scraper.fetch_all_jobs(max_pages=1, fetch_details=False),
                 timeout=timeout_per_company,
             )
+
+            # 2) 抽样抓取详情页
+            detail_count = 0
+            if jobs:
+                sample_jobs = [j for j in jobs if j.url][:DETAIL_SAMPLE_SIZE]
+                for sj in sample_jobs:
+                    try:
+                        detail = await asyncio.wait_for(
+                            scraper.fetch_job_detail(sj.url),
+                            timeout=45,
+                        )
+                        if detail:
+                            if detail.description:
+                                sj.description = detail.description
+                            if detail.job_requirements:
+                                sj.job_requirements = detail.job_requirements
+                            if getattr(detail, 'job_responsibilities', None):
+                                sj.job_responsibilities = detail.job_responsibilities
+                            if detail.city and not sj.city:
+                                sj.city = detail.city
+                            if getattr(detail, 'education_required', None) and not getattr(sj, 'education_required', None):
+                                sj.education_required = detail.education_required
+                            if getattr(detail, 'experience_required', None) and not getattr(sj, 'experience_required', None):
+                                sj.experience_required = detail.experience_required
+                            if getattr(detail, 'salary_raw', None) and not getattr(sj, 'salary_raw', None):
+                                sj.salary_raw = detail.salary_raw
+                            detail_count += 1
+                            all_detail_jobs.append(sj)
+                    except Exception as de:
+                        print(f"      详情抓取失败: {sj.title[:20]} -> {str(de)[:60]}")
+
             elapsed = time.time() - t0
             stats = _quality_stats(jobs)
 
-            # 检查 API 拦截数据量
-            api_count = len(getattr(scraper, '_captured_api_responses', []) or [])
-
             if stats["total"] <= 0:
                 results["zero"].append((company_id, name))
+                api_count = len(getattr(scraper, '_captured_api_responses', []) or [])
                 print(f"  -> ⚠️  0 个职位 (API拦截={api_count}条, {elapsed:.1f}s)")
             else:
                 results["success"].append((company_id, name, stats))
@@ -132,17 +218,15 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
                     f"url={_pct(stats['has_url'], stats['total'])}  "
                     f"city={_pct(stats['has_city'], stats['total'])}  "
                     f"desc={_pct(stats['has_desc'], stats['total'])}  "
+                    f"detail={detail_count}/{DETAIL_SAMPLE_SIZE}  "
                     f"({elapsed:.1f}s)"
                 )
 
-                # 打印前 3 个职位样本
-                for i, j in enumerate(jobs[:3], 1):
-                    url_mark = "✓" if j.url else "✗"
-                    print(
-                        f"      #{i}: {j.title[:40]:<40s} "
-                        f"URL:{url_mark}  "
-                        f"City:{(j.city or '-')[:10]}"
-                    )
+                # 打印抽样职位详情
+                for i, j in enumerate(
+                    [j for j in jobs if j in all_detail_jobs][:DETAIL_SAMPLE_SIZE], 1
+                ):
+                    _print_job_detail(j, i, verbose=True)
 
         except asyncio.TimeoutError:
             elapsed = time.time() - t0
@@ -167,6 +251,7 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
     print(f"  ✅ 成功: {len(results['success'])} 家")
     print(f"  ⚠️  0条: {len(results['zero'])} 家")
     print(f"  ❌ 失败: {len(results['failed'])} 家")
+    print(f"  📝 抽样详情: {len(all_detail_jobs)} 个职位")
 
     if results["success"]:
         print(f"\n  --- ✅ 成功 ---")
@@ -182,8 +267,8 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
     if results["zero"]:
         print(f"\n  --- ⚠️  0条结果 (需要排查) ---")
         for cid, name in results["zero"]:
-            config = get_config_by_id(cid)
-            print(f"  {name:10s} ({cid:15s}): {config.career_url if config else '?'}")
+            cfg = get_config_by_id(cid)
+            print(f"  {name:10s} ({cid:15s}): {cfg.career_url if cfg else '?'}")
 
     if results["failed"]:
         print(f"\n  --- ❌ 失败 (需要排查) ---")
@@ -192,18 +277,38 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
             err = item[2] if len(item) > 2 else "unknown"
             print(f"  {name:10s} ({cid:15s}): {err[:80]}")
 
-    # 给出可以加入定时任务的建议
-    if results["success"]:
-        ready_ids = [cid for cid, _, stats in results["success"]
-                     if stats["has_url"] > stats["total"] * 0.3]
-        if ready_ids:
-            print(f"\n  --- 💡 建议加入定时任务 ---")
-            print(f"  以下公司 URL 覆盖率 > 30%, 可以加入 ENABLED_COMPANIES:")
-            print(f'  {ready_ids}')
-
     print(f"\n{'=' * 72}\n")
 
-    return results
+    return results, all_detail_jobs
+
+
+def save_jobs_to_db(jobs: List) -> int:
+    """通过 SSH 隧道将职位保存到数据库。
+
+    复用 CompanyCareerScraper 的 DB 连接逻辑（自动读取 Settings 中的 SSH 配置）。
+    """
+    if not jobs:
+        print("  没有可保存的职位")
+        return 0
+
+    # 用第一个可用的公司配置创建 scraper 实例（只是为了复用 DB 连接逻辑）
+    first_company = jobs[0].company if jobs else None
+    config = None
+    for cid in SMOKE_TEST_COMPANIES:
+        config = get_config_by_id(cid)
+        if config:
+            break
+    if not config:
+        print("  ❌ 找不到任何公司配置")
+        return 0
+
+    scraper = CompanyCareerScraper(config=config, headless=True)
+    try:
+        saved = asyncio.run(scraper.save_jobs_to_db(jobs))
+        return saved
+    except Exception as e:
+        print(f"  ❌ 保存失败: {e}")
+        return 0
 
 
 # ============================================================================
@@ -212,14 +317,9 @@ async def run_smoke_test(company_ids: List[str], timeout_per_company: int = 120)
 def test_smoke_second_tier():
     """pytest 入口 — 可以通过 COMPANY_SCRAPER_BATCH=1 启用"""
     if os.environ.get('COMPANY_SCRAPER_BATCH') != '1':
-        # 默认不在 pytest 中运行（避免 CI 中跑太久）
         return
 
-    results = asyncio.run(run_smoke_test(SMOKE_TEST_COMPANIES))
-
-    # 不 assert 全部通过，只报告（因为这些公司还没验证过）
-    # 如果需要严格模式，取消下面的注释：
-    # assert len(results["failed"]) == 0, f"failed: {results['failed']}"
+    results, _ = asyncio.run(run_smoke_test(SMOKE_TEST_COMPANIES))
 
 
 # ============================================================================
@@ -246,7 +346,48 @@ def main():
     else:
         company_ids = SMOKE_TEST_COMPANIES
 
-    asyncio.run(run_smoke_test(company_ids, timeout_per_company=args.timeout))
+    results, all_detail_jobs = asyncio.run(run_smoke_test(
+        company_ids,
+        timeout_per_company=args.timeout,
+    ))
+
+    # 测试完成后，提示是否保存到数据库
+    if all_detail_jobs:
+        # 统计有描述的职位数
+        with_desc = sum(1 for j in all_detail_jobs
+                        if j.description and len(j.description) > 50)
+        print(f"  共有 {len(all_detail_jobs)} 个抽样职位（{with_desc} 个有描述）")
+        print(f"  来自: {', '.join(sorted(set(j.company for j in all_detail_jobs)))}")
+        print()
+
+        for i, j in enumerate(all_detail_jobs, 1):
+            desc_len = len(j.description) if j.description else 0
+            req_len = len(j.job_requirements) if getattr(j, 'job_requirements', None) else 0
+            edu = getattr(j, 'education_required', None) or '-'
+            exp = getattr(j, 'experience_required', None) or '-'
+            print(
+                f"  {i:2d}. [{j.company}] {j.title[:40]}"
+                f"  | {j.city or '-'}"
+                f"  | desc={desc_len}字"
+                f"  | req={req_len}字"
+                f"  | 学历={edu}  经验={exp}"
+                f"  | {j.url[:50] if j.url else '-'}..."
+            )
+        print()
+
+        try:
+            answer = input("  是否将这些职位保存到数据库？(y/N): ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            answer = "n"
+
+        if answer == "y":
+            print(f"\n  正在通过 SSH 隧道连接数据库...")
+            saved = save_jobs_to_db(all_detail_jobs)
+            print(f"  ✅ 成功保存 {saved}/{len(all_detail_jobs)} 个职位到数据库")
+        else:
+            print("  跳过保存")
+    else:
+        print("  没有抽样到有详情的职位，跳过保存")
 
 
 if __name__ == "__main__":
