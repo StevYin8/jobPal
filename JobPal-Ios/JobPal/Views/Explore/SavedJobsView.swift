@@ -238,13 +238,14 @@ struct SavedJobCard: View {
     
     private func sourceColor(_ source: String) -> String {
         switch source.lowercased() {
-        case "v2ex": return "4A90A4"
-        case "eleduck": return "D4A84B"  // 电鸭柔和金色
+        case "v2ex": return "778087"
+        case "eleduck": return "E8B730"
+        case "guopin": return "CC3333"
         case "boss": return "00BFA5"
-        case "lagou": return "11BE6C"
+        case "lagou": return "19BD6C"
         case "zhipin": return "2D8CF0"
-        case "liepin": return "FF6B35"
-        default: return "8E8E93"
+        case "liepin": return "F26522"
+        default: return "6B7F8E"
         }
     }
 }
