@@ -83,29 +83,29 @@ PRODUCTS = {
     'monthly': {
         'id': 'monthly',
         'name': '月度会员',
-        'price': Decimal('18.00'),
-        'price_usd': Decimal('2.99'),  # iOS 价格
+        'price': Decimal('28.00'),
+        'price_usd': Decimal('3.99'),  # iOS 价格
         'duration_days': 30
     },
     'quarterly': {
         'id': 'quarterly',
         'name': '季度会员',
         'price': Decimal('48.00'),
-        'price_usd': Decimal('7.99'),
+        'price_usd': Decimal('6.99'),
         'duration_days': 90
     },
     'yearly': {
         'id': 'yearly',
         'name': '年度会员',
-        'price': Decimal('98.00'),
-        'price_usd': Decimal('14.99'),
+        'price': Decimal('128.00'),
+        'price_usd': Decimal('19.99'),
         'duration_days': 365
     },
     'lifetime': {
         'id': 'lifetime',
         'name': '终身会员',
-        'price': Decimal('198.00'),
-        'price_usd': Decimal('29.99'),
+        'price': Decimal('398.00'),
+        'price_usd': Decimal('59.99'),
         'duration_days': 36500  # ~100 years
     }
 }
@@ -116,6 +116,14 @@ APPLE_PRODUCT_MAP = {
     'com.jobpal.quarterly.pro': 'quarterly',
     'com.jobpal.yearly.pro': 'yearly',
     'com.jobpal.lifetime.pro': 'lifetime',
+}
+
+# 华为 IAP product ID 映射到内部产品ID
+HUAWEI_PRODUCT_MAP = {
+    'jobpal_monthly': 'monthly',
+    'jobpal_quarterly': 'quarterly',
+    'jobpal_yearly': 'yearly',
+    'jobpal_lifetime': 'lifetime',
 }
 
 
@@ -668,4 +676,252 @@ async def get_user_pro_status(
         "is_pro": user.is_pro,
         "pro_type": user.pro_type,
         "pro_expire_at": user.pro_expire_at.isoformat() if user.pro_expire_at else None
+    }
+
+
+# ================================
+# Huawei IAP Integration
+# ================================
+
+class HuaweiTransactionInfo(BaseModel):
+    """华为 IAP 交易信息，由鸿蒙客户端上报。"""
+    product_id: str = Field(..., description="华为商品ID (e.g., jobpal_monthly)")
+    purchase_token: Optional[str] = Field(None, description="购买凭证")
+    purchase_order_id: Optional[str] = Field(None, description="购买订单ID")
+    product_type: int = Field(..., description="商品类型: 1=非消耗型, 2=自动续期订阅")
+    is_active: bool = Field(True, description="订阅是否生效中")
+
+
+class HuaweiPurchaseSyncRequest(BaseModel):
+    """鸿蒙客户端同步华为 IAP 购买信息请求。"""
+    transactions: List[HuaweiTransactionInfo] = Field(..., description="有效交易列表")
+
+
+class HuaweiPurchaseSyncResponse(BaseModel):
+    """华为 IAP 同步响应。"""
+    success: bool
+    message: str
+    is_pro: bool
+    pro_type: Optional[str] = None
+    pro_expire_at: Optional[str] = None
+    synced_transactions: int = 0
+
+
+def get_current_user_for_harmony(authorization: Optional[str], db: Session) -> Optional[User]:
+    """
+    获取鸿蒙端用户。
+    优先使用 Bearer Token 认证；如无 Token，返回 None。
+    """
+    if authorization and authorization.startswith("Bearer "):
+        return get_current_user_from_token(authorization, db)
+    return None
+
+
+@router.post("/huawei/sync-purchase", response_model=HuaweiPurchaseSyncResponse)
+async def sync_huawei_purchase(
+    request: HuaweiPurchaseSyncRequest,
+    req: Request,
+    authorization: str = Header(None, alias="Authorization"),
+    x_user_id: str = Header(None, alias="X-User-Id"),
+    db: Session = Depends(get_db)
+):
+    """
+    同步华为 IAP 购买信息到服务端。
+
+    鸿蒙端购买成功后调用此接口，将交易记录写入 payment_orders 并更新 users.is_pro。
+    支持 Bearer Token 认证 和 匿名用户（X-User-Id）。
+    """
+    # 1. 获取用户
+    user = get_current_user_for_harmony(authorization, db)
+
+    if not user and x_user_id:
+        # 匿名用户 fallback
+        user = db.query(User).filter(
+            User.provider == 'anonymous',
+            User.provider_user_id == x_user_id
+        ).first()
+        if not user:
+            user = User(
+                provider='anonymous',
+                provider_user_id=x_user_id,
+                device_platform='harmony',
+                last_seen_at=datetime.utcnow(),
+                last_ip=req.client.host if req.client else None
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+
+    if not user:
+        raise HTTPException(status_code=401, detail="未提供有效的用户标识")
+
+    logger.info(f"[HUAWEI_SYNC] 收到同步请求 | user_id={user.id} | transactions={len(request.transactions)}")
+
+    if not request.transactions:
+        return HuaweiPurchaseSyncResponse(
+            success=True,
+            message="没有需要同步的交易",
+            is_pro=user.is_pro,
+            pro_type=user.pro_type,
+            pro_expire_at=user.pro_expire_at.isoformat() if user.pro_expire_at else None,
+            synced_transactions=0
+        )
+
+    synced_count = 0
+    has_lifetime = False
+    best_pro_type: Optional[str] = None
+    best_expire_date: Optional[datetime] = None
+
+    for tx in request.transactions:
+        # 映射华为商品ID到内部产品ID
+        product_id = HUAWEI_PRODUCT_MAP.get(tx.product_id)
+        if not product_id:
+            logger.warning(f"[HUAWEI_SYNC] 未知商品ID | product_id={tx.product_id}")
+            continue
+
+        product = PRODUCTS.get(product_id)
+        if not product:
+            continue
+
+        # 用 purchase_order_id 或 purchase_token 做幂等键
+        order_key = tx.purchase_order_id or tx.purchase_token or ''
+        if order_key:
+            existing = db.query(PaymentOrder).filter(
+                PaymentOrder.transaction_id == order_key
+            ).first()
+            if existing:
+                logger.info(f"[HUAWEI_SYNC] 交易已存在 | transaction_id={order_key}")
+                # 仍然需要考虑该交易的状态
+                if product_id == 'lifetime':
+                    has_lifetime = True
+                    best_pro_type = 'lifetime'
+                elif not has_lifetime and tx.is_active and existing.subscription_end:
+                    if best_expire_date is None or existing.subscription_end > best_expire_date:
+                        best_expire_date = existing.subscription_end
+                        best_pro_type = product_id
+                continue
+
+        now = datetime.utcnow()
+        duration_days = product['duration_days']
+        subscription_end = now + timedelta(days=duration_days) if product_id != 'lifetime' else None
+
+        order = PaymentOrder(
+            order_no=f"HUAWEI_{order_key or uuid.uuid4().hex[:16].upper()}",
+            user_id=user.id,
+            product_id=product_id,
+            product_name=product['name'],
+            original_product_id=tx.product_id,
+            amount=product['price'],
+            currency='CNY',
+            payment_method='huawei',
+            status='paid',
+            transaction_id=order_key or None,
+            subscription_start=now,
+            subscription_end=subscription_end,
+            platform='harmony',
+            paid_at=now,
+            raw_data=json.dumps(tx.model_dump())
+        )
+        db.add(order)
+        synced_count += 1
+
+        logger.info(f"[HUAWEI_SYNC] 保存订单 | order_no={order.order_no} | product={product_id}")
+
+        if product_id == 'lifetime':
+            has_lifetime = True
+            best_pro_type = 'lifetime'
+        elif not has_lifetime and tx.is_active:
+            if subscription_end:
+                if best_expire_date is None or subscription_end > best_expire_date:
+                    best_expire_date = subscription_end
+                    best_pro_type = product_id
+
+    # 更新 Pro 状态
+    if has_lifetime:
+        update_user_pro_status(user, 'lifetime')
+        logger.info(f"[HUAWEI_SYNC] 更新为终身会员 | user_id={user.id}")
+    elif best_pro_type and best_expire_date:
+        update_user_pro_status(user, best_pro_type, best_expire_date)
+        logger.info(f"[HUAWEI_SYNC] 更新Pro状态 | user_id={user.id} | type={best_pro_type} | expire={best_expire_date}")
+
+    db.commit()
+
+    logger.info(f"[HUAWEI_SYNC] 同步完成 | user_id={user.id} | synced={synced_count} | is_pro={user.is_pro}")
+
+    return HuaweiPurchaseSyncResponse(
+        success=True,
+        message="同步成功" if synced_count > 0 else "无新交易需要同步",
+        is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at.isoformat() if user.pro_expire_at else None,
+        synced_transactions=synced_count
+    )
+
+
+@router.post("/huawei/restore-purchases", response_model=HuaweiPurchaseSyncResponse)
+async def restore_huawei_purchases(
+    request: HuaweiPurchaseSyncRequest,
+    req: Request,
+    authorization: str = Header(None, alias="Authorization"),
+    x_user_id: str = Header(None, alias="X-User-Id"),
+    db: Session = Depends(get_db)
+):
+    """
+    恢复华为 IAP 购买。复用 sync 逻辑。
+    """
+    return await sync_huawei_purchase(request, req, authorization, x_user_id, db)
+
+
+@router.get("/huawei/purchase-status")
+async def get_huawei_purchase_status(
+    req: Request,
+    authorization: str = Header(None, alias="Authorization"),
+    x_user_id: str = Header(None, alias="X-User-Id"),
+    db: Session = Depends(get_db)
+):
+    """
+    获取鸿蒙用户的购买状态。
+    """
+    user = get_current_user_for_harmony(authorization, db)
+
+    if not user and x_user_id:
+        user = db.query(User).filter(
+            User.provider == 'anonymous',
+            User.provider_user_id == x_user_id
+        ).first()
+
+    if not user:
+        raise HTTPException(status_code=401, detail="未提供有效的用户标识")
+
+    # 检查订阅过期
+    if user.is_pro and user.pro_expire_at and user.pro_expire_at < datetime.utcnow():
+        if user.pro_expire_at < datetime(9000, 1, 1):
+            user.is_pro = False
+            user.updated_at = datetime.utcnow()
+            db.commit()
+
+    records = db.query(PaymentOrder).filter(
+        PaymentOrder.user_id == user.id,
+        PaymentOrder.status == 'paid'
+    ).order_by(PaymentOrder.paid_at.desc()).limit(10).all()
+
+    return {
+        "is_pro": user.is_pro,
+        "pro_type": user.pro_type,
+        "pro_expire_at": user.pro_expire_at.isoformat() if user.pro_expire_at else None,
+        "purchase_count": len(records),
+        "recent_purchases": [
+            {
+                "order_no": r.order_no,
+                "transaction_id": r.transaction_id,
+                "product_id": r.product_id,
+                "product_name": r.product_name,
+                "payment_method": r.payment_method,
+                "amount": str(r.amount),
+                "currency": r.currency,
+                "paid_at": r.paid_at.isoformat() if r.paid_at else None,
+                "subscription_end": r.subscription_end.isoformat() if r.subscription_end else None
+            }
+            for r in records
+        ]
     }

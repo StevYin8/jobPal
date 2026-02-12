@@ -1,7 +1,8 @@
+import { iap } from '@kit.IAPKit';
 import { common } from '@kit.AbilityKit';
 import { AppColors } from '../../constants/Colors';
 import { dataManager } from '../../services/DataManager';
-import { huaweiIAPService, SubscriptionProductType } from '../../services/HuaweiIAPService';
+import { huaweiIAPService, SubscriptionProductType, PurchaseResult } from '../../services/HuaweiIAPService';
 import { promptAction } from '@kit.ArkUI';
 
 @Entry
@@ -19,7 +20,7 @@ struct SubscriptionPageEntry {
     {
       id: SubscriptionProductType.MONTHLY,
       name: '月度会员',
-      price: '¥18',
+      price: '¥28',
       originalPrice: '',
       period: '/月',
       discount: '',
@@ -28,25 +29,25 @@ struct SubscriptionPageEntry {
     {
       id: SubscriptionProductType.QUARTERLY,
       name: '季度会员',
-      price: '¥38',
-      originalPrice: '¥54',
+      price: '¥48',
+      originalPrice: '¥84',
       period: '/季',
-      discount: '7折',
+      discount: '6折',
       features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步']
     },
     {
       id: SubscriptionProductType.YEARLY,
       name: '年度会员',
       price: '¥128',
-      originalPrice: '¥216',
+      originalPrice: '¥336',
       period: '/年',
-      discount: '6折',
+      discount: '4折',
       features: ['无限AI对话', '高级职位分析', 'JD智能解析', '简历匹配分析', '云端数据同步', '优先客服支持']
     },
     {
       id: SubscriptionProductType.LIFETIME,
       name: '终身会员',
-      price: '¥298',
+      price: '¥398',
       originalPrice: '',
       period: '',
       discount: '买断',
@@ -65,19 +66,41 @@ struct SubscriptionPageEntry {
 
   async initializeIAP(): Promise<void> {
     try {
-      // 不使用华为 IAP
+      // 1. 检查 IAP 环境
       this.isIAPReady = await huaweiIAPService.initialize();
-      
-      // 查询商品信息（仅用于展示）
-      await huaweiIAPService.queryProducts();
-      
-      // 检查当前订阅状态（从本地数据读取）
-      const hasSubscription = await huaweiIAPService.queryCurrentSubscriptions();
-      if (hasSubscription) {
-        this.isPro = true;
+
+      if (this.isIAPReady) {
+        // 2. 查询商品信息（从 IAP 服务器获取真实价格）
+        const products = await huaweiIAPService.queryProducts();
+        // 用 IAP 返回的真实价格更新本地展示
+        if (products.length > 0) {
+          for (const plan of this.plans) {
+            const iapProduct = products.find(p => p.productId === plan.id);
+            if (iapProduct) {
+              plan.price = iapProduct.price;
+              plan.name = iapProduct.productName || plan.name;
+            }
+          }
+        }
+
+        // 3. 检查当前订阅状态（查询 IAP 服务器）
+        const hasSubscription = await huaweiIAPService.queryCurrentSubscriptions();
+        if (hasSubscription) {
+          this.isPro = true;
+        } else {
+          // 4. 检查是否有终身会员
+          const hasLifetime = await huaweiIAPService.queryPurchasedNonConsumables();
+          if (hasLifetime) {
+            this.isPro = true;
+          }
+        }
+
+        // 5. 检查未完成的购买并补发货
+        await huaweiIAPService.checkUnfinishedPurchases();
+        this.isPro = dataManager.isPro;
       }
     } catch (error) {
-      console.error('Initialize error:', JSON.stringify(error));
+      console.error('Initialize IAP error:', JSON.stringify(error));
     }
   }
 
@@ -94,19 +117,19 @@ struct SubscriptionPageEntry {
           // 订阅计划
           this.PlanSelector()
 
-          // 购买提示
-          if (!this.isPro) {
+          // IAP 环境提示
+          if (!this.isIAPReady && !this.isPro) {
             Column() {
               Row({ space: 8 }) {
-                Text('💳')
+                Text('⚠️')
                   .fontSize(20)
-                Text('购买会员')
+                Text('支付环境未就绪')
                   .fontSize(15)
                   .fontColor(AppColors.TEXT_PRIMARY)
                   .fontWeight(FontWeight.Medium)
               }
-              
-              Text('请联系客服购买会员，或通过其他平台购买后同步')
+
+              Text('请确认已登录华为账号且当前地区支持应用内支付')
                 .fontSize(13)
                 .fontColor(AppColors.TEXT_SECONDARY)
                 .margin({ top: 8 })
@@ -120,14 +143,14 @@ struct SubscriptionPageEntry {
           }
 
           // 订阅按钮
-          Button(this.isLoading ? '处理中...' : (this.isPro ? '已订阅' : '联系客服购买'))
+          Button(this.getSubscribeButtonText())
             .width('100%')
             .height(50)
             .fontSize(16)
-            .fontColor(AppColors.TEXT_PRIMARY)
-            .backgroundColor('#FFD700')
+            .fontColor('#FFFFFF')
+            .backgroundColor(this.isPro ? '#AAAAAA' : '#FFD700')
             .borderRadius(25)
-            .enabled(!this.isPro && !this.isLoading)
+            .enabled(!this.isPro && !this.isLoading && this.isIAPReady)
             .margin({ top: 24 })
             .onClick(() => {
               this.subscribe();
@@ -374,16 +397,48 @@ struct SubscriptionPageEntry {
     .margin({ bottom: 16 })
   }
 
+  getSubscribeButtonText(): string {
+    if (this.isLoading) {
+      return '购买中...';
+    }
+    if (this.isPro) {
+      return '已订阅 ✓';
+    }
+    const plan = this.plans.find(p => p.id === this.selectedPlan);
+    if (plan) {
+      return `立即订阅 ${plan.price}${plan.period}`;
+    }
+    return '立即订阅';
+  }
+
   async subscribe(): Promise<void> {
-    // 不使用华为 IAP，提示用户联系客服
-    AlertDialog.show({
-      title: '购买会员',
-      message: '请联系客服购买会员，或通过其他平台（iOS/Web）购买后同步到本设备',
-      confirm: {
-        value: '确定',
-        action: () => {}
+    if (this.isLoading || this.isPro) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.paymentError = '';
+
+    try {
+      // 调用 IAP Kit 发起购买
+      const result: PurchaseResult = await huaweiIAPService.purchase(this.selectedPlan);
+
+      if (result.success) {
+        this.isPro = true;
+        this.paymentError = '';
+        promptAction.showToast({ message: '购买成功，已解锁 Pro 功能！' });
+      } else {
+        // 用户取消不显示错误
+        if (result.errorCode !== iap.IAPErrorCode.USER_CANCELED) {
+          this.paymentError = result.errorMessage || '购买失败';
+        }
       }
-    });
+    } catch (error) {
+      console.error('Subscribe error:', JSON.stringify(error));
+      this.paymentError = '购买过程中出现错误';
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   async restorePurchase(): Promise<void> {
@@ -395,12 +450,13 @@ struct SubscriptionPageEntry {
       if (restored) {
         this.isPro = true;
         this.paymentError = '';
+        promptAction.showToast({ message: '恢复购买成功！' });
       } else {
         this.paymentError = '未找到可恢复的购买记录';
       }
     } catch (error) {
       console.error('Restore purchase error:', JSON.stringify(error));
-      this.paymentError = '恢复购买失败';
+      this.paymentError = '恢复购买失败，请稍后重试';
     } finally {
       this.isLoading = false;
     }

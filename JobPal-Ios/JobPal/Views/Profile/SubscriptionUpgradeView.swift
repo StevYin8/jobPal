@@ -42,13 +42,13 @@ struct SubscriptionUpgradeView: View {
         var price: String {
             switch self {
             case .monthly:
-                return "¥18"
+                return "¥28"
             case .quarterly:
-                return "¥38"
+                return "¥48"
             case .yearly:
                 return "¥128"
             case .lifetime:
-                return "¥298"
+                return "¥398"
             }
         }
         
@@ -57,9 +57,9 @@ struct SubscriptionUpgradeView: View {
             case .monthly:
                 return nil
             case .quarterly:
-                return "¥54"
+                return "¥84"
             case .yearly:
-                return "¥216"
+                return "¥336"
             case .lifetime:
                 return "¥598"
             }
@@ -70,9 +70,9 @@ struct SubscriptionUpgradeView: View {
             case .monthly:
                 return nil
             case .quarterly:
-                return "subscription.save".localized(with: "16")
+                return "subscription.save".localized(with: "36")
             case .yearly:
-                return "subscription.save".localized(with: "88")
+                return "subscription.save".localized(with: "208")
             case .lifetime:
                 return "subscription.limited.offer".localized
             }
