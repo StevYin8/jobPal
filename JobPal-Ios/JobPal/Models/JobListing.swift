@@ -125,17 +125,17 @@ extension JobListingItem {
         }
     }
     
-    /// 来源标签颜色
+    /// 来源标签颜色（各品牌官方色）
     var sourceColor: String {
         switch source.lowercased() {
-        case "v2ex": return "4A90A4"
-        case "eleduck": return "D4A84B"  // 电鸭柔和金色（降低饱和度，更高级感）
-        case "guopin": return "D32F2F"  // 国聘红色（央国企主题色）
-        case "boss": return "00BFA5"
-        case "lagou": return "11BE6C"
-        case "zhipin": return "2D8CF0"
-        case "liepin": return "FF6B35"
-        default: return "8E8E93"
+        case "v2ex": return "778087"    // V2EX 站点灰蓝色调
+        case "eleduck": return "E8B730"  // 电鸭品牌黄
+        case "guopin": return "CC3333"   // 国聘红
+        case "boss": return "00BFA5"     // Boss直聘品牌青绿
+        case "lagou": return "19BD6C"    // 拉勾品牌绿
+        case "zhipin": return "2D8CF0"   // 智联品牌蓝
+        case "liepin": return "F26522"   // 猎聘品牌橙
+        default: return "6B7F8E"         // 石板蓝灰
         }
     }
     
