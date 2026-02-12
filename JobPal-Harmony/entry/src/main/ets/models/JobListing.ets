@@ -239,7 +239,7 @@ export class JobListingDetail {
     }
   }
 
-  get isV2EX
+  get isV2EX(): boolean {
     return this.source.toLowerCase() === 'v2ex';
   }
 
@@ -372,7 +372,7 @@ export class SavedJobItem {
     }
   }
 
-  static fromJSON(json: Record<string, Object>): SavedJobItem
+  static fromJSON(json: Record<string, Object>): SavedJobItem {
     const item = new SavedJobItem();
     item.id = (json['id'] as number) || 0;
     item.jobId = (json['job_id'] as number) || 0;
