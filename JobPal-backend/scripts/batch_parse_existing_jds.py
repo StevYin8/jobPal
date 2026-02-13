@@ -179,7 +179,9 @@ def parse_existing_jds(
                         if result.get("benefits"):
                             job.benefits = result["benefits"]
                         
-                        db.commit()
+                        # 批量commit优化：每10个job才commit一次（减少数据库压力）
+                        if i % 10 == 0:
+                            db.commit()
                         
                         # 日志显示更新的字段
                         updated_fields = ["JD结构"]
@@ -223,6 +225,15 @@ def parse_existing_jds(
                 failed_count += 1
                 if not dry_run:
                     db.rollback()
+        
+        # 最后commit剩余的记录
+        if not dry_run:
+            try:
+                db.commit()
+                logger.info("✅ 最终批次已提交")
+            except Exception as e:
+                logger.error(f"❌ 最终提交失败: {e}")
+                db.rollback()
         
         # 最终统计
         logger.info("=" * 60)

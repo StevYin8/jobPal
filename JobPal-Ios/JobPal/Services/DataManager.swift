@@ -28,6 +28,27 @@ class DataManager: ObservableObject {
         }
     }
     
+    // AI 功能同意状态
+    @Published var aiConsent: Bool {
+        didSet {
+            UserDefaults.standard.set(aiConsent, forKey: "AIConsent")
+            if aiConsent {
+                aiConsentDate = Date()
+            }
+        }
+    }
+    
+    // AI 同意日期
+    @Published var aiConsentDate: Date? {
+        didSet {
+            if let date = aiConsentDate {
+                UserDefaults.standard.set(date, forKey: "AIConsentDate")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "AIConsentDate")
+            }
+        }
+    }
+    
     private let jobsKey = "savedJobs"
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
@@ -56,6 +77,9 @@ class DataManager: ObservableObject {
         self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
         // 初始化数据库同步开关状态
         self.databaseSyncEnabled = UserDefaults.standard.bool(forKey: "DatabaseSyncEnabled")
+        // 初始化 AI 同意状态
+        self.aiConsent = UserDefaults.standard.bool(forKey: "AIConsent")
+        self.aiConsentDate = UserDefaults.standard.object(forKey: "AIConsentDate") as? Date
         
         loadData()
         

@@ -3,12 +3,14 @@ import SwiftUI
 struct AccountSettingsView: View {
     @Environment(\.dismiss) var dismiss
     @ObservedObject private var authService = AuthService.shared
+    @EnvironmentObject var dataManager: DataManager
     
     @State private var showingChangePassword = false
     @State private var showingLogoutAlert = false
     @State private var showingEditUsername = false
     @State private var showingEditPhone = false
     @State private var showingEditEmail = false
+    @State private var showingAIConsentSheet = false
     
     var body: some View {
         ScrollView {
@@ -106,6 +108,9 @@ struct AccountSettingsView: View {
                     .padding(.horizontal, 16)
                 }
                 
+                // AI 功能设置
+                aiFeatureSection
+                
                 // 退出登录
                 Button(action: {
                     showingLogoutAlert = true
@@ -201,6 +206,84 @@ struct AccountSettingsView: View {
         let start = phone.prefix(3)
         let end = phone.suffix(4)
         return "\(start)****\(end)"
+    }
+    
+    // AI 功能设置部分
+    private var aiFeatureSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("AI 功能")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+                .padding(.leading, 16)
+            
+            VStack(spacing: 0) {
+                // AI 功能开关
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("AI 功能")
+                            .font(.system(size: 16))
+                            .foregroundColor(Color.primaryText)
+                        
+                        if dataManager.aiConsent, let date = dataManager.aiConsentDate {
+                            Text("已授权 · \(formatDate(date))")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.tertiaryText)
+                        }
+                    }
+                    
+                    Spacer()
+                    
+                    Toggle("", isOn: Binding(
+                        get: { dataManager.aiConsent },
+                        set: { newValue in
+                            if newValue {
+                                // 打开时显示同意弹窗
+                                showingAIConsentSheet = true
+                            } else {
+                                // 关闭时直接设置
+                                dataManager.aiConsent = false
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                }
+                .padding(16)
+                
+                Divider()
+                    .padding(.leading, 16)
+                
+                // AI 服务提供商
+                HStack {
+                    Text("AI 服务提供商")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                    
+                    Spacer()
+                    
+                    Text("阿里云通义千问")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.tertiaryText)
+                }
+                .padding(16)
+            }
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+            .padding(.horizontal, 16)
+        }
+        .sheet(isPresented: $showingAIConsentSheet) {
+            AIConsentView { agreed in
+                // 只有同意时才设置为 true
+                // 如果拒绝，保持原状态（false）
+            }
+            .environmentObject(dataManager)
+        }
+    }
+    
+    // 格式化日期
+    private func formatDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy/MM/dd"
+        return formatter.string(from: date)
     }
 }
 
