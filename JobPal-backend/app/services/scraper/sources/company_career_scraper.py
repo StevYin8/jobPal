@@ -1866,129 +1866,21 @@ class CompanyCareerScraper(BaseScraper):
             logger.error(f"Failed to connect to database: {e}")
             return None
     
-    async def save_jobs_to_db(self, jobs: List[JobItem]) -> int:
+    async def save_jobs_to_db(self, jobs: List[JobItem], batch_size: int = 50) -> int:
         """
-        保存职位到数据库，使用直接的 pymysql 连接（避免 SQLAlchemy session 超时问题）
+        智能批量保存职位到数据库（优化版 - 2024-02-13）
+        
+        使用通用的批量插入辅助函数
         
         Args:
             jobs: 职位列表
+            batch_size: 批量大小，默认 50
         
         Returns:
             成功保存的数量
         """
-        if not jobs:
-            return 0
-        
-        saved_count = 0
-        conn = self._get_db_connection()
-        
-        if not conn:
-            logger.error("Failed to get database connection")
-            return 0
-        
-        try:
-            with conn.cursor() as cursor:
-                for job in jobs:
-                    try:
-                        # 检查是否已存在
-                        existing = None
-                        if job.source_id:
-                            # 优先用 source + source_id 去重
-                            cursor.execute(
-                                "SELECT id FROM jobs WHERE source = %s AND source_id = %s",
-                                (job.source, job.source_id)
-                            )
-                            existing = cursor.fetchone()
-                        
-                        if not existing and job.url:
-                            # source_id 未命中或为空时，用 url 去重
-                            cursor.execute(
-                                "SELECT id FROM jobs WHERE url = %s LIMIT 1",
-                                (job.url,)
-                            )
-                            existing = cursor.fetchone()
-                        
-                        if existing:
-                            logger.debug(f"Job already exists: {job.source_id or job.url}")
-                            continue
-                        
-                        # 插入新职位
-                        sql = """
-                            INSERT INTO jobs (
-                                title, company, city, salary_min, salary_max,
-                                salary_raw, experience_required,
-                                education_required, job_type, is_remote, remote_type,
-                                description, url, source, source_id, pub_date,
-                                company_size, company_industry,
-                                tags, skills, publisher_name,
-                                contact_email, contact_phone, contact_wechat, contact_info,
-                                company_intro, job_requirements, job_responsibilities,
-                                company_address, application_url, url_hash,
-                                created_at, updated_at
-                            ) VALUES (
-                                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                                %s, NOW(), NOW()
-                            )
-                        """
-                        
-                        # 处理 JSON 字段
-                        import json
-                        import hashlib
-                        # city: 字符串或列表 → JSON 数组
-                        if job.cities:
-                            city_json = json.dumps(job.cities[:5], ensure_ascii=False)
-                        elif job.city:
-                            city_json = json.dumps([job.city], ensure_ascii=False)
-                        else:
-                            city_json = None
-                        tags_json = json.dumps(job.tags, ensure_ascii=False) if job.tags else None
-                        skills_json = json.dumps(job.skills, ensure_ascii=False) if job.skills else None
-                        
-                        # 防御性截断：确保 VARCHAR 字段不超长
-                        edu_val = job.education_required
-                        if edu_val and len(edu_val) > 50:
-                            edu_val = edu_val[:50]
-                        exp_val = job.experience_required
-                        if exp_val and len(exp_val) > 50:
-                            exp_val = exp_val[:50]
-                        
-                        cursor.execute(sql, (
-                            job.title, job.company, city_json,
-                            job.salary_min, job.salary_max, job.salary_raw,
-                            exp_val, edu_val,
-                            job.job_type, job.is_remote, job.remote_type,
-                            job.description, job.url, job.source, job.source_id,
-                            job.pub_date, job.company_size, job.company_industry,
-                            tags_json, skills_json,
-                            job.publisher_name,
-                            job.contact_email, job.contact_phone,
-                            job.contact_wechat, job.contact_info,
-                            job.company_intro, job.job_requirements,
-                            job.job_responsibilities,
-                            job.company_address, job.application_url,
-                            hashlib.md5(job.url.encode()).hexdigest()
-                        ))
-                        
-                        saved_count += 1
-                        
-                    except Exception as e:
-                        logger.error(f"Failed to save job {job.source_id}: {e}")
-                        continue
-                
-                # 提交事务
-                conn.commit()
-                logger.info(f"Saved {saved_count}/{len(jobs)} jobs to database")
-        
-        except Exception as e:
-            logger.error(f"Database error: {e}")
-            conn.rollback()
-        
-        finally:
-            conn.close()
-        
-        return saved_count
+        from app.services.scraper.batch_insert_helper import smart_batch_insert
+        return await smart_batch_insert(jobs, self._get_db_connection, batch_size)
     
     def _save_jobs_incremental(
         self,

@@ -750,94 +750,21 @@ class V2EXPlaywrightScraper(BaseScraper):
         logger.info(f"V2EX Playwright scrape completed: {len(all_jobs)} jobs")
         return all_jobs
     
-    async def save_jobs_to_db(self, jobs: List[JobItem]) -> int:
-        """保存职位到数据库"""
-        import hashlib
-        import json
+    async def save_jobs_to_db(self, jobs: List[JobItem], batch_size: int = 50) -> int:
+        """
+        智能批量保存职位到数据库（优化版 - 2024-02-13）
         
-        if not jobs:
-            return 0
+        使用通用的批量插入辅助函数
         
-        saved = 0
-        max_retries = 3
+        Args:
+            jobs: JobItem 列表
+            batch_size: 批量大小，默认 50
         
-        for job in jobs:
-            for attempt in range(max_retries):
-                conn = None
-                try:
-                    conn = self._get_db_connection()
-                    if conn is None:
-                        logger.warning(f"Failed to get DB connection for job: {job.title[:30]}...")
-                        break
-                    
-                    with conn.cursor() as cursor:
-                        # 检查是否已存在
-                        url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
-                        cursor.execute(
-                            "SELECT 1 FROM jobs WHERE url_hash = %s LIMIT 1",
-                            (url_hash,)
-                        )
-                        if cursor.fetchone():
-                            logger.debug(f"Job already exists: {job.source_id}")
-                            break
-                        
-                        # 准备数据
-                        city_json = json.dumps([job.city], ensure_ascii=False) if job.city else None
-                        tags_json = json.dumps(job.tags, ensure_ascii=False) if job.tags else None
-                        skills_json = json.dumps(job.skills, ensure_ascii=False) if job.skills else None
-                        
-                        # 插入
-                        insert_sql = """
-                            INSERT INTO jobs (
-                                title, company, url, url_hash, source, source_id,
-                                city, salary_min, salary_max, salary_raw,
-                                description, is_remote, job_type,
-                                tags, skills, experience_required,
-                                publisher_name, pub_date,
-                                contact_email, contact_wechat
-                            ) VALUES (
-                                %s, %s, %s, %s, %s, %s,
-                                %s, %s, %s, %s,
-                                %s, %s, %s,
-                                %s, %s, %s,
-                                %s, %s,
-                                %s, %s
-                            )
-                        """
-                        cursor.execute(insert_sql, (
-                            job.title, job.company, job.url, url_hash, job.source, job.source_id,
-                            city_json, job.salary_min, job.salary_max, job.salary_raw,
-                            job.description, 1 if job.is_remote else 0, job.job_type or 'full-time',
-                            tags_json, skills_json, job.experience_required,
-                            job.publisher_name, job.pub_date,
-                            job.contact_email, job.contact_wechat,
-                        ))
-                        conn.commit()
-                        saved += 1
-                        logger.info(f"Saved: {job.title[:40]}... (total: {saved})")
-                        break
-                        
-                except Exception as e:
-                    if conn:
-                        try:
-                            conn.rollback()
-                        except:
-                            pass
-                    
-                    if attempt < max_retries - 1:
-                        logger.warning(f"Error saving job (attempt {attempt + 1}): {e}")
-                        await asyncio.sleep(1)
-                    else:
-                        logger.error(f"Failed to save job after {max_retries} attempts: {e}")
-                    
-                finally:
-                    if conn:
-                        try:
-                            conn.close()
-                        except:
-                            pass
-        
-        return saved
+        Returns:
+            成功保存的数量
+        """
+        from app.services.scraper.batch_insert_helper import smart_batch_insert
+        return await smart_batch_insert(jobs, self._get_db_connection, batch_size)
 
 
 

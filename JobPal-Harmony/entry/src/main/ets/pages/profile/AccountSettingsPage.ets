@@ -47,6 +47,9 @@ struct AccountSettingsPageEntry {
   @State registerEmail: string = '';
   // 手机号登录协议勾选状态
   @State isPhoneAgreementChecked: boolean = false;
+  // AI 功能同意状态
+  @State aiConsent: boolean = false;
+  @State aiConsentDate: string = '';
   
   private countdownTimer: number = -1;
   private deviceId: string = '';  // 风控用设备ID
@@ -89,6 +92,7 @@ struct AccountSettingsPageEntry {
       await dataManager.loadUserProfileFromServer(true);
     }
     await this.loadUserData();
+    await this.loadAIConsentState();  // 加载 AI 同意状态
     if (!this.isLoggedIn) {
       this.getQuickLoginAnonymousPhone();
     }
@@ -156,6 +160,26 @@ struct AccountSettingsPageEntry {
       this.phone = dataManager.userPhone || '';
     } catch (error) {
       console.error('Load user data error:', JSON.stringify(error));
+    }
+  }
+
+  // 加载 AI 同意状态
+  async loadAIConsentState(): Promise<void> {
+    try {
+      this.aiConsent = dataManager.aiConsent;
+      this.aiConsentDate = dataManager.aiConsentDate;
+    } catch (error) {
+      console.error('Load AI consent state error:', JSON.stringify(error));
+    }
+  }
+
+  // 切换 AI 同意状态
+  async toggleAIConsent(enabled: boolean): Promise<void> {
+    try {
+      await dataManager.setAIConsent(enabled);
+      await this.loadAIConsentState();
+    } catch (error) {
+      console.error('Toggle AI consent error:', JSON.stringify(error));
     }
   }
 
@@ -544,6 +568,16 @@ struct AccountSettingsPageEntry {
                 this.SettingItemNavigate('手机号', 'phone')
                 Divider().color(AppColors.SEPARATOR).margin({ left: 16 })
                 this.SettingItemNavigate('邮箱', 'email')
+              }
+              .width('100%')
+              .backgroundColor(AppColors.BACKGROUND_CARD)
+              .borderRadius(12)
+              .margin({ bottom: 16 })
+
+              // AI 功能设置
+              this.SectionHeader('AI 功能')
+              Column() {
+                this.AIConsentSettingItem()
               }
               .width('100%')
               .backgroundColor(AppColors.BACKGROUND_CARD)
@@ -1514,6 +1548,69 @@ struct AccountSettingsPageEntry {
         .width(14)
         .height(14)
         .fillColor('#C7C7CC')
+
+  @Builder
+  AIConsentSettingItem() {
+    Column() {
+      // AI 功能开关
+      Row() {
+        Column({ space: 4 }) {
+          Text('AI 功能')
+            .fontSize(16)
+            .fontColor(AppColors.TEXT_PRIMARY)
+          
+          if (this.aiConsent && this.aiConsentDate) {
+            Text(`已授权 · ${this.formatConsentDate(this.aiConsentDate)}`)
+              .fontSize(12)
+              .fontColor(AppColors.TEXT_TERTIARY)
+          }
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Toggle({ type: ToggleType.Switch, isOn: this.aiConsent })
+          .selectedColor(AppColors.PRIMARY)
+          .onChange((isOn: boolean) => {
+            this.toggleAIConsent(isOn);
+          })
+      }
+      .width('100%')
+      .height(60)
+      .padding({ left: 16, right: 16 })
+
+      Divider().color(AppColors.SEPARATOR).margin({ left: 16 })
+
+      // AI 服务提供商信息
+      Row() {
+        Text('AI 服务提供商')
+          .fontSize(14)
+          .fontColor(AppColors.TEXT_SECONDARY)
+        
+        Blank()
+        
+        Text('阿里云通义千问')
+          .fontSize(14)
+          .fontColor(AppColors.TEXT_TERTIARY)
+      }
+      .width('100%')
+      .height(44)
+      .padding({ left: 16, right: 16 })
+    }
+    .width('100%')
+  }
+
+  // 格式化同意日期
+  formatConsentDate(dateStr: string): string {
+    try {
+      const date = new Date(dateStr);
+      const year = date.getFullYear();
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, '0');
+      return `${year}/${month}/${day}`;
+    } catch (e) {
+      return '';
+    }
+  }
         .margin({ left: 8 })
     }
     .width('100%')

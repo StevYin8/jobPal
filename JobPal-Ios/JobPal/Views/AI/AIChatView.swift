@@ -27,6 +27,8 @@ struct AIChatView: View {
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
     @State private var showLoginPrompt = false
+    @State private var showAIConsentSheet = false
+    @State private var hasCheckedConsent = false
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -43,6 +45,9 @@ struct AIChatView: View {
         // 如果未登录，显示登录提示界面
         if !authService.isLoggedIn {
             loginPromptView
+        } else if !dataManager.aiConsent {
+            // 如果未同意 AI 条款，显示同意提示界面
+            aiConsentRequiredView
         } else {
             mainChatView
         }
@@ -121,6 +126,24 @@ struct AIChatView: View {
         .navigationBarHidden(true)
         .sheet(isPresented: $showLoginPrompt) {
             LoginView()
+        }
+    }
+    
+    // MARK: - AI Consent Required View
+    
+    private var aiConsentRequiredView: some View {
+        AIConsentRequiredView {
+            showAIConsentSheet = true
+        }
+        .navigationBarHidden(true)
+        .sheet(isPresented: $showAIConsentSheet) {
+            AIConsentView { agreed in
+                if !agreed {
+                    // 用户拒绝，保持在同意提示页面
+                    hasCheckedConsent = true
+                }
+            }
+            .environmentObject(dataManager)
         }
     }
     
