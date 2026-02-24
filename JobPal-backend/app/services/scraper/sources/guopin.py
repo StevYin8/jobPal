@@ -1024,132 +1024,21 @@ class GuoPinScraper(BaseScraper):
             logger.warning(f"❌ Failed to create direct DB connection: {e}", exc_info=True)
             return None
 
-    async def save_jobs_to_db(self, jobs: List[JobItem]) -> int:
+    async def save_jobs_to_db(self, jobs: List[JobItem], batch_size: int = 50) -> int:
         """
-        保存职位到数据库，使用直接的 pymysql 连接
+        智能批量保存职位到数据库（优化版 - 2024-02-13）
+        
+        使用通用的批量插入辅助函数
         
         Args:
             jobs: JobItem 列表
+            batch_size: 批量大小，默认 50
         
         Returns:
             成功保存的数量
         """
-        import hashlib
-        import json
-        
-        if not jobs:
-            return 0
-        
-        saved = 0
-        max_retries = 3
-        
-        for job in jobs:
-            for attempt in range(max_retries):
-                conn = None
-                try:
-                    conn = self._get_db_connection()
-                    if conn is None:
-                        logger.warning(f"Failed to get DB connection for job: {job.title[:30]}... (attempt {attempt + 1}/{max_retries})")
-                        if attempt < max_retries - 1:
-                            # 等待后重试（可能是 SSH 隧道需要重建）
-                            await asyncio.sleep(2)
-                            continue
-                        else:
-                            # 最后一次尝试也失败了，跳过这个 job
-                            break
-                    
-                    with conn.cursor() as cursor:
-                        # 检查是否已存在（通过 url_hash）
-                        url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
-                        cursor.execute(
-                            "SELECT id FROM jobs WHERE url_hash = %s LIMIT 1",
-                            (url_hash,)
-                        )
-                        existing = cursor.fetchone()
-                        
-                        if existing:
-                            logger.debug(f"Job already exists: {job.source_id}")
-                            break  # 已存在，跳过
-                        
-                        # 准备数据
-                        job_data = job.to_dict()
-                        job_data['url_hash'] = url_hash
-                        
-                        # 转换 JSON 字段
-                        if job_data.get('city'):
-                            if isinstance(job_data['city'], str):
-                                job_data['city'] = json.dumps([job_data['city']], ensure_ascii=False)
-                            elif isinstance(job_data['city'], list):
-                                job_data['city'] = json.dumps(job_data['city'], ensure_ascii=False)
-                            else:
-                                job_data['city'] = None
-                        else:
-                            job_data['city'] = None
-                        
-                        if job_data.get('tags'):
-                            job_data['tags'] = json.dumps(job_data['tags'], ensure_ascii=False)
-                        else:
-                            job_data['tags'] = None
-                        
-                        if job_data.get('skills'):
-                            job_data['skills'] = json.dumps(job_data['skills'], ensure_ascii=False)
-                        else:
-                            job_data['skills'] = None
-                        
-                        # 设置默认值
-                        if not job_data.get('job_type'):
-                            job_data['job_type'] = 'full-time'
-                        
-                        job_data['is_remote'] = 1 if job_data.get('is_remote') else 0
-                        
-                        # 构建 INSERT 语句
-                        columns = [
-                            'title', 'company', 'url', 'source', 'url_hash',
-                            'city', 'salary_min', 'salary_max', 'salary_raw',
-                            'description', 'benefits',
-                            'company_intro', 'job_requirements', 'job_responsibilities', 'company_address',
-                            'company_size', 'company_industry',
-                            'experience_required', 'education_required', 'job_type', 'is_remote',
-                            'tags', 'skills', 'source_id',
-                            'publisher_name', 'pub_date',
-                            'contact_email', 'contact_phone', 'contact_wechat'
-                        ]
-                        
-                        insert_columns = []
-                        insert_values = []
-                        
-                        for col in columns:
-                            value = job_data.get(col)
-                            if col in ['title', 'company', 'url', 'source', 'url_hash', 'job_type']:
-                                insert_columns.append(col)
-                                insert_values.append(value)
-                            elif value is not None:
-                                insert_columns.append(col)
-                                insert_values.append(value)
-                        
-                        placeholders = ', '.join(['%s'] * len(insert_columns))
-                        column_names = ', '.join(insert_columns)
-                        
-                        insert_sql = f"INSERT INTO jobs ({column_names}) VALUES ({placeholders})"
-                        cursor.execute(insert_sql, tuple(insert_values))
-                        conn.commit()
-                        saved += 1
-                        logger.info(f"Saved job: {job.title[:40]}...")
-                        break  # 成功，跳出重试循环
-                        
-                except Exception as e:
-                    logger.warning(f"Failed to save job (attempt {attempt + 1}/{max_retries}): {e}")
-                    if attempt < max_retries - 1:
-                        await asyncio.sleep(2)  # 重试前等待
-                finally:
-                    if conn:
-                        try:
-                            conn.close()
-                        except:
-                            pass
-        
-        logger.info(f"Saved {saved}/{len(jobs)} jobs to database")
-        return saved
+        from app.services.scraper.batch_insert_helper import smart_batch_insert
+        return await smart_batch_insert(jobs, self._get_db_connection, batch_size)
 
     async def fetch_and_save_jobs_batch(
         self,

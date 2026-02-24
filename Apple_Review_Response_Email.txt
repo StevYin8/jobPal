@@ -1,0 +1,53 @@
+Subject: Re: App Review - JobPal (Submission ID: 4683736e-26de-41d9-aa44-a0b241dbfadc)
+
+Dear App Review Team,
+
+Thank you for your feedback regarding Guidelines 5.1.1(i) and 5.1.2(i). We have immediately addressed the AI data sharing concerns.
+
+ACTIONS TAKEN
+
+1. Updated Privacy Policy (Effective February 13, 2026)
+   - Clearly identifies AI service provider: Alibaba Cloud Tongyi Qianwen
+   - Lists specific data sent: resume text, job descriptions, interview notifications, AI conversations, job matching requests
+   - States data security (HTTPS encryption) and usage restrictions (not used for model training)
+   - Confirms data is only sent when users actively use AI features
+
+2. Implemented AI Consent Mechanism
+   - Before first AI feature use, users see a consent prompt screen
+   - Detailed consent dialog shows: AI provider name, data types sent, security measures, usage restrictions
+   - Users must explicitly agree or decline
+   - If declined, users remain on prompt screen with explanation
+   - "AI Features" section added in Account Settings with toggle to enable/disable
+   - Users can revoke consent anytime
+
+3. Consent Flow
+   - App checks consent status before any AI feature access
+   - If not consented: shows prompt screen
+   - If consented: proceeds to feature
+   - All AI features verify consent before execution
+
+COMPLIANCE VERIFICATION
+
+✓ Discloses what data is sent (detailed list in consent dialog)
+✓ Identifies data recipient (Alibaba Cloud Tongyi Qianwen)
+✓ Obtains user permission before sending data (explicit consent required)
+✓ Privacy policy covers data collection, usage, and third-party sharing
+✓ Users can revoke consent anytime in settings
+
+NEXT STEPS
+
+We will submit version 1.4.2（3） with these improvements.
+
+ADDITIONAL NOTES
+
+- Core features work without AI consent
+- AI features are opt-in only
+- All data transmission uses HTTPS encryption
+
+We believe these changes fully address the concerns raised. Please let us know if you need any clarification.
+
+Thank you for your consideration.
+
+Best regards,
+JobPal Development Team
+Contact: stev_yin@163.com
