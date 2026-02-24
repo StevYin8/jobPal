@@ -290,6 +290,8 @@ class CompanyCareerScraper(BaseScraper):
         self.headless = headless
         self.browser: Optional[Browser] = None
         self.context: Optional[BrowserContext] = None
+        self._playwright = None
+        self._ssh_tunnel = None
         
         # 设置源信息
         self.SOURCE_NAME = "官网"  # 所有官网来源统一标记为"官网"
@@ -302,66 +304,92 @@ class CompanyCareerScraper(BaseScraper):
     
     async def _init_browser(self):
         """初始化浏览器"""
-        if self.browser is not None:
+        if self.browser is not None and self.context is not None:
             return
-        
-        playwright = await async_playwright().start()
-        
-        launch_options = {
-            "headless": self.headless,
-            "args": [
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage",
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
+
+        try:
+            if self._playwright is None:
+                self._playwright = await async_playwright().start()
+
+            launch_options = {
+                "headless": self.headless,
+                "args": [
+                    "--disable-blink-features=AutomationControlled",
+                    "--disable-dev-shm-usage",
+                    "--no-sandbox",
+                    "--disable-setuid-sandbox",
+                ]
+            }
+
+            # 尝试使用系统 Chrome
+            import os
+            chrome_paths = [
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium",
+                "/usr/bin/google-chrome",
+                "/usr/bin/chromium-browser",
             ]
-        }
-        
-        # 尝试使用系统 Chrome
-        import os
-        chrome_paths = [
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Chromium.app/Contents/MacOS/Chromium",
-            "/usr/bin/google-chrome",
-            "/usr/bin/chromium-browser",
-        ]
-        
-        for chrome_path in chrome_paths:
-            if os.path.exists(chrome_path):
-                launch_options["executable_path"] = chrome_path
-                break
-        
-        self.browser = await playwright.chromium.launch(**launch_options)
-        
-        # 创建上下文
-        context_options = {
-            "viewport": {"width": 1920, "height": 1080},
-            "user_agent": (
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            ),
-        }
-        
-        if self.config.headers:
-            context_options["extra_http_headers"] = self.config.headers
-        
-        self.context = await self.browser.new_context(**context_options)
-        
-        # 设置 cookies
-        if self.config.cookies:
-            cookies = []
-            domain = urlparse(self.config.career_url).netloc
-            for name, value in self.config.cookies.items():
-                cookies.append({
-                    "name": name,
-                    "value": value,
-                    "domain": domain,
-                    "path": "/"
-                })
-            await self.context.add_cookies(cookies)
-        
-        logger.info(f"Browser initialized for {self.config.company_name}")
+
+            for chrome_path in chrome_paths:
+                if os.path.exists(chrome_path):
+                    launch_options["executable_path"] = chrome_path
+                    break
+
+            self.browser = await self._playwright.chromium.launch(**launch_options)
+
+            # 创建上下文
+            context_options = {
+                "viewport": {"width": 1920, "height": 1080},
+                "user_agent": (
+                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/120.0.0.0 Safari/537.36"
+                ),
+            }
+
+            if self.config.headers:
+                context_options["extra_http_headers"] = self.config.headers
+
+            self.context = await self.browser.new_context(**context_options)
+
+            # 设置 cookies
+            if self.config.cookies:
+                cookies = []
+                domain = urlparse(self.config.career_url).netloc
+                for name, value in self.config.cookies.items():
+                    cookies.append({
+                        "name": name,
+                        "value": value,
+                        "domain": domain,
+                        "path": "/"
+                    })
+                await self.context.add_cookies(cookies)
+
+            logger.info(f"Browser initialized for {self.config.company_name}")
+
+        except Exception:
+            if self.context:
+                try:
+                    await self.context.close()
+                except Exception:
+                    pass
+                self.context = None
+
+            if self.browser:
+                try:
+                    await self.browser.close()
+                except Exception:
+                    pass
+                self.browser = None
+
+            if self._playwright:
+                try:
+                    await self._playwright.stop()
+                except Exception:
+                    pass
+                self._playwright = None
+
+            raise
     
     async def _get_page(self) -> Page:
         """获取新页面"""
@@ -399,11 +427,29 @@ class CompanyCareerScraper(BaseScraper):
     async def close(self):
         """关闭浏览器"""
         if self.context:
-            await self.context.close()
+            try:
+                await self.context.close()
+            except Exception as e:
+                logger.warning(f"[{self.config.company_name}] Error closing context: {e}")
             self.context = None
         if self.browser:
-            await self.browser.close()
+            try:
+                await self.browser.close()
+            except Exception as e:
+                logger.warning(f"[{self.config.company_name}] Error closing browser: {e}")
             self.browser = None
+        if self._playwright:
+            try:
+                await self._playwright.stop()
+            except Exception as e:
+                logger.warning(f"[{self.config.company_name}] Error stopping playwright: {e}")
+            self._playwright = None
+        if self._ssh_tunnel is not None:
+            try:
+                self._ssh_tunnel.stop()
+            except Exception as e:
+                logger.warning(f"[{self.config.company_name}] Error closing SSH tunnel: {e}")
+            self._ssh_tunnel = None
     
     def _extract_field(
         self, 
@@ -2033,13 +2079,16 @@ class CompanyCareerScraper(BaseScraper):
         
         # 聚合模式：从聚合数据源发现子招聘站点，并汇总抓取
         if self.config.aggregator_config:
-            return await self._fetch_from_aggregator(
-                keyword=keyword,
-                city=city,
-                max_pages=max_pages,
-                fetch_details=fetch_details,
-                incremental=incremental,
-            )
+            try:
+                return await self._fetch_from_aggregator(
+                    keyword=keyword,
+                    city=city,
+                    max_pages=max_pages,
+                    fetch_details=fetch_details,
+                    incremental=incremental,
+                )
+            finally:
+                await self.close()
 
         all_jobs = []
         _db_conn = None
