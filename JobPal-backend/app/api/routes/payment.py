@@ -120,6 +120,13 @@ APPLE_PRODUCT_MAP = {
 
 # 华为 IAP product ID 映射到内部产品ID
 HUAWEI_PRODUCT_MAP = {
+    # 当前鸿蒙商品ID（与 AGC 保持一致）
+    'com.jobpal.monthly.pro': 'monthly',
+    'com.jobpal.quarterly.pro': 'quarterly',
+    'com.jobpal.yearly.pro': 'yearly',
+    'com.jobpal.new.lifetime.pro': 'lifetime',
+    # 兼容历史商品ID，避免老版本客户端同步失败
+    'com.jobpal.lifetime.pro': 'lifetime',
     'jobpal_monthly': 'monthly',
     'jobpal_quarterly': 'quarterly',
     'jobpal_yearly': 'yearly',
@@ -685,7 +692,7 @@ async def get_user_pro_status(
 
 class HuaweiTransactionInfo(BaseModel):
     """华为 IAP 交易信息，由鸿蒙客户端上报。"""
-    product_id: str = Field(..., description="华为商品ID (e.g., jobpal_monthly)")
+    product_id: str = Field(..., description="华为商品ID (e.g., com.jobpal.monthly.pro)")
     purchase_token: Optional[str] = Field(None, description="购买凭证")
     purchase_order_id: Optional[str] = Field(None, description="购买订单ID")
     product_type: int = Field(..., description="商品类型: 1=非消耗型, 2=自动续期订阅")

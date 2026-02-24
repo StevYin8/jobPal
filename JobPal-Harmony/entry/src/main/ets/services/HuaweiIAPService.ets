@@ -12,13 +12,13 @@ import { authService } from './AuthService';
 /** 订阅产品类型（商品ID） */
 export enum SubscriptionProductType {
   /** 月度会员 - 自动续期订阅 */
-  MONTHLY = 'jobpal_monthly',
+  MONTHLY = 'com.jobpal.monthly.pro',
   /** 季度会员 - 自动续期订阅 */
-  QUARTERLY = 'jobpal_quarterly',
+  QUARTERLY = 'com.jobpal.quarterly.pro',
   /** 年度会员 - 自动续期订阅 */
-  YEARLY = 'jobpal_yearly',
+  YEARLY = 'com.jobpal.yearly.pro',
   /** 终身会员 - 非消耗型商品（一次购买永久拥有） */
-  LIFETIME = 'jobpal_lifetime'
+  LIFETIME = 'com.jobpal.new.lifetime.pro'
 }
 
 // ==================== IAP 数据模型 ====================
@@ -898,6 +898,8 @@ export class HuaweiIAPService {
         return '您已拥有该商品';
       case iap.IAPErrorCode.SYSTEM_ERROR:
         return '系统错误，请稍后重试';
+      case iap.IAPErrorCode.INVALID_PRODUCT:
+        return '商品信息无效，请检查商品ID、商品类型和上架状态';
       case iap.IAPErrorCode.NETWORK_ERROR:
         return '网络错误，请检查网络连接';
       case iap.IAPErrorCode.USER_CANCELED:

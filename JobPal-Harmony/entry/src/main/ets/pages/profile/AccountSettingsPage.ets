@@ -56,6 +56,7 @@ struct AccountSettingsPageEntry {
 
   private authPrefs: preferences.Preferences | null = null;
   private readonly API_BASE = 'http://120.55.96.42:8000/api';
+  private readonly TEST_PHONE_LOGIN_ACCOUNT = '12312341234';
   private loginController: loginComponentManager.LoginWithHuaweiIDButtonController = new loginComponentManager.LoginWithHuaweiIDButtonController()
     .setAgreementStatus(loginComponentManager.AgreementStatus.NOT_ACCEPTED)
     .onClickEvent((error: BusinessError) => {
@@ -1290,6 +1291,10 @@ struct AccountSettingsPageEntry {
     .height('100%')
   }
 
+  private isTestAccountPasswordLogin(phone: string, password: string): boolean {
+    return phone === this.TEST_PHONE_LOGIN_ACCOUNT && password === this.TEST_PHONE_LOGIN_ACCOUNT;
+  }
+
   async handlePhoneLogin(): Promise<void> {
     // 登录模式下校验是否已勾选协议（注册模式不需要）
     if (!this.isRegisterMode && !this.isPhoneAgreementChecked) {
@@ -1299,7 +1304,9 @@ struct AccountSettingsPageEntry {
 
     // 验证手机号格式
     const phoneRegex = /^1[3-9]\d{9}$/;
-    if (!this.phoneInput || !phoneRegex.test(this.phoneInput)) {
+    const isTestCredential = !this.isRegisterMode &&
+      this.isTestAccountPasswordLogin(this.phoneInput, this.passwordInput);
+    if (!isTestCredential && (!this.phoneInput || !phoneRegex.test(this.phoneInput))) {
       this.errorMessage = '请输入正确的手机号';
       return;
     }
@@ -1548,6 +1555,15 @@ struct AccountSettingsPageEntry {
         .width(14)
         .height(14)
         .fillColor('#C7C7CC')
+        .margin({ left: 8 })
+    }
+    .width('100%')
+    .height(52)
+    .padding({ left: 16, right: 16 })
+    .onClick(() => {
+      router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
+    })
+  }
 
   @Builder
   AIConsentSettingItem() {
@@ -1610,15 +1626,6 @@ struct AccountSettingsPageEntry {
     } catch (e) {
       return '';
     }
-  }
-        .margin({ left: 8 })
-    }
-    .width('100%')
-    .height(52)
-    .padding({ left: 16, right: 16 })
-    .onClick(() => {
-      router.pushUrl({ url: 'pages/profile/JobIntentionPage' });
-    })
   }
 
   getJobIntentionSummary(): string {

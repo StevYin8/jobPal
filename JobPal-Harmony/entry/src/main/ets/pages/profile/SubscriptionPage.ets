@@ -11,7 +11,7 @@ struct SubscriptionPageEntry {
   @StorageLink('themeVersion') @Watch('onThemeChange') themeVersion: number = 0;
 
   @State isPro: boolean = false;
-  @State selectedPlan: string = 'jobpal_yearly';
+  @State selectedPlan: string = SubscriptionProductType.YEARLY;
   @State isLoading: boolean = false;
   @State paymentError: string = '';
   @State isIAPReady: boolean = false;

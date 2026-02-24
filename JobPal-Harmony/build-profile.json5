@@ -5,26 +5,26 @@
         "name": "default",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.p12",
-          "storePassword": "0000001BD0B7B98D43C1372F48285DD260E364830398A74E96619F8EE3E6BB404D2CA966D980440A829986",
+          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.cer",
           "keyAlias": "jobpalDebugKey",
-          "keyPassword": "0000001BFDE7049826AAE8C5EB5E31AC2F3588B43BCED5A45F1A6F1689E5FE5CA1C371EAE0D3876BB8516F",
-          "signAlg": "SHA256withECDSA",
+          "keyPassword": "0000001B45AFC7D2BBB7819339B8C7737E329EECCCD7D26E1235B5E1F0648B95BBDD6E3C0FED4E01CC1194",
           "profile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debugDebug.p7b",
-          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.cer"
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_debug.p12",
+          "storePassword": "0000001B51872A5771FCC88D4F223CAB2B264A0084F3F58B97EC0B8F5D4FF131626330E4CD2CFF2C5D1894"
         }
       },
       {
         "name": "release",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.p12",
-          "storePassword": "0000001C4A83D9A7BD7066F4DEB9D3A79E078AE1089A5B7087AF6F78B311E97E7D5BC71FA111C09A22337D6D",
+          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.cer",
           "keyAlias": "jobpalReleaseKey",
-          "keyPassword": "0000001C1A86C53540A3B7267ADB5C1333A540B91C8004522DA3FB301652686D3FC4E5F1E81F70014FDA98DD",
-          "signAlg": "SHA256withECDSA",
+          "keyPassword": "0000001C51931F45112473A68A36DA862472995EDDFC4374EF336C809CA8E6C7F9AE07E2F8D65A2D9F3EE4F9",
           "profile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_newRelease.p7b",
-          "certpath": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.cer"
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "/Volumes/T7/Code/JobPal/JobPal-Harmony/signing/jobpal_release_new.p12",
+          "storePassword": "0000001C5CACC7D89D69E59F5DA38454A4BD8813ABAE998B61BCFB5158201AA0116F30B6A407E5FAC74B7D6F"
         }
       }
     ],
