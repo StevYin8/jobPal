@@ -241,7 +241,9 @@ struct AccountSettingsView: View {
                                 showingAIConsentSheet = true
                             } else {
                                 // 关闭时直接设置
-                                dataManager.aiConsent = false
+                                Task {
+                                    _ = await dataManager.setAIConsentWithServerSync(false)
+                                }
                             }
                         }
                     ))

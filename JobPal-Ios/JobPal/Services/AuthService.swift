@@ -746,6 +746,8 @@ struct LoginResult: Codable {
     let is_pro: Bool
     let token: String
     let job_intention_detail: JobIntentionDetail?
+    let ai_consent: Bool?
+    let ai_consent_date: String?
 }
 
 struct JobIntentionDetail: Codable {
@@ -775,6 +777,8 @@ struct UserInfoResponse: Codable {
     let email: String?
     let is_pro: Bool
     let avatar_url: String?
+    let ai_consent: Bool?
+    let ai_consent_date: String?
 }
 
 // MARK: - Notification Names
