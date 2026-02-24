@@ -21,6 +21,7 @@ class AuthService: ObservableObject {
     private let appleUserIdKey = "auth_apple_user_id"
     private let isProKey = "auth_is_pro"
     private let deviceIdKey = "auth_device_id"
+    private let testPhoneLoginAccount = "12312341234"
     
     // MARK: - Device ID (风控用)
     /// 获取设备ID，如果不存在则生成一个新的并持久化
@@ -237,7 +238,7 @@ class AuthService: ObservableObject {
     
     // MARK: - Login with Password
     func loginWithPassword(phone: String, password: String) async throws {
-        guard isValidPhone(phone) else {
+        guard isValidPhone(phone) || isTestAccountPasswordLogin(phone: phone, password: password) else {
             throw AuthError.invalidPhone
         }
         
@@ -483,6 +484,10 @@ class AuthService: ObservableObject {
         let phoneRegex = "^1[3-9]\\d{9}$"
         let phonePredicate = NSPredicate(format: "SELF MATCHES %@", phoneRegex)
         return phonePredicate.evaluate(with: phone)
+    }
+
+    private func isTestAccountPasswordLogin(phone: String, password: String) -> Bool {
+        return phone == testPhoneLoginAccount && password == testPhoneLoginAccount
     }
     
     // MARK: - Change Password
