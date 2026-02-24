@@ -9,13 +9,14 @@ settings = get_settings()
 
 # Create engine with connection pool settings
 # Optimized for Aliyun RDS MySQL with better timeout handling
+# 优化后的连接池配置（2024-02-13）：增加连接池大小以支持批量爬虫操作
 engine = create_engine(
     settings.db_url,
     pool_pre_ping=True,  # Test connections before using them (critical for RDS)
-    pool_recycle=600,     # Recycle connections after 10 minutes (shorter for long-running tasks)
-    pool_size=5,          # Increased pool size for concurrent operations
-    max_overflow=10,      # More overflow connections for scrapers
-    pool_timeout=30,      # Timeout for getting connection from pool
+    pool_recycle=300,     # Recycle connections after 5 minutes (from 10 min, faster recycling)
+    pool_size=20,         # Increased from 5 to 20 for concurrent scraper operations
+    max_overflow=30,      # Increased from 10 to 30 (total 50 connections available)
+    pool_timeout=60,      # Increased from 30 to 60 seconds for getting connection from pool
     echo=settings.log_level == "debug",
     connect_args={
         "connect_timeout": 30,  # Connection timeout

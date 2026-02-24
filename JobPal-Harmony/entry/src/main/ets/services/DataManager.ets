@@ -33,6 +33,8 @@ export class DataManager {
   private readonly HUAWEI_OPEN_ID_KEY = 'huaweiOpenId';
   private readonly JOB_INTENTION_KEY = 'jobIntention';
   private readonly CAREER_PROFILE_KEY = 'careerProfile';
+  private readonly AI_CONSENT_KEY = 'aiConsent';
+  private readonly AI_CONSENT_DATE_KEY = 'aiConsentDate';
   private readonly API_BASE_URL = 'http://120.55.96.42:8000/api';
 
   // 数据存储
@@ -54,6 +56,8 @@ export class DataManager {
   private _huaweiOpenId: string = '';
   private _jobIntention: JobIntention | null = null;
   private _careerProfile: CareerProfile | null = null;
+  private _aiConsent: boolean = false;
+  private _aiConsentDate: string = '';
 
   private constructor() {}
 
@@ -147,6 +151,10 @@ export class DataManager {
 
       // 加载MBTI测试结果
       await this.loadMBTIResults();
+
+      // 加载AI同意状态
+      this._aiConsent = await this.dataPreferences.get(this.AI_CONSENT_KEY, false) as boolean;
+      this._aiConsentDate = await this.dataPreferences.get(this.AI_CONSENT_DATE_KEY, '') as string;
 
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
@@ -794,6 +802,39 @@ export class DataManager {
       await this.dataPreferences.put(this.IS_PRO_KEY, isPro);
       await this.dataPreferences.flush();
     }
+  }
+
+  // ========== AI 同意相关 ==========
+
+  // 获取AI同意状态
+  get aiConsent(): boolean {
+    return this._aiConsent;
+  }
+
+  // 获取AI同意日期
+  get aiConsentDate(): string {
+    return this._aiConsentDate;
+  }
+
+  // 设置AI同意状态
+  async setAIConsent(consent: boolean): Promise<void> {
+    this._aiConsent = consent;
+    if (consent) {
+      this._aiConsentDate = new Date().toISOString();
+    } else {
+      this._aiConsentDate = '';
+    }
+    
+    if (this.dataPreferences) {
+      await this.dataPreferences.put(this.AI_CONSENT_KEY, consent);
+      await this.dataPreferences.put(this.AI_CONSENT_DATE_KEY, this._aiConsentDate);
+      await this.dataPreferences.flush();
+    }
+  }
+
+  // 检查是否需要显示AI同意弹窗
+  shouldShowAIConsent(): boolean {
+    return !this._aiConsent;
   }
 
   // ========== 统计数据 ==========
