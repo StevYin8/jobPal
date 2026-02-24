@@ -163,6 +163,9 @@ class JobScrapeScheduler:
         logger.info("=" * 60)
         
         results = {}
+        eleduck_page_timeout = 20 * 60  # 单页最多 20 分钟，防止卡死
+        guopin_page_timeout = 10 * 60   # 国聘单页最多 10 分钟
+        company_timeout = 20 * 60       # 单公司最多 20 分钟
         
         # ==================== V2EX (已禁用) ====================
         # 原因: V2EX 对数据中心 IP (Railway/阿里云) 有限制，无法访问
@@ -268,11 +271,14 @@ class JobScrapeScheduler:
                 
                 try:
                     # page 参数在 EleduckPlaywrightScraper 中代表滚动次数
-                    page_jobs = await scraper_eleduck.fetch_job_list(
-                        page=page_num,
-                        fetch_detail=True,  # 深度解析
-                        check_duplicate=True,  # 检查重复
-                        save_batch_size=0,  # 不在 fetch 时自动保存，统一在后面保存
+                    page_jobs = await asyncio.wait_for(
+                        scraper_eleduck.fetch_job_list(
+                            page=page_num,
+                            fetch_detail=True,  # 深度解析
+                            check_duplicate=True,  # 检查重复
+                            save_batch_size=0,  # 不在 fetch 时自动保存，统一在后面保存
+                        ),
+                        timeout=eleduck_page_timeout,
                     )
                     
                     if not page_jobs:
@@ -282,6 +288,11 @@ class JobScrapeScheduler:
                     all_eleduck_jobs.extend(page_jobs)
                     logger.info(f"Eleduck page {page_num}: found {len(page_jobs)} new jobs")
                     
+                except asyncio.TimeoutError:
+                    logger.error(
+                        f"Eleduck page {page_num} timed out after {eleduck_page_timeout}s, stopping"
+                    )
+                    break
                 except Exception as e:
                     logger.error(f"Error fetching Eleduck page {page_num}: {e}")
                     break
@@ -366,7 +377,10 @@ class JobScrapeScheduler:
                 
                 try:
                     # 1. 获取职位列表
-                    jobs = await scraper_guopin.fetch_job_list(page=page, page_size=20)
+                    jobs = await asyncio.wait_for(
+                        scraper_guopin.fetch_job_list(page=page, page_size=20),
+                        timeout=guopin_page_timeout,
+                    )
                     
                     if not jobs:
                         logger.info(f"No more jobs on GuoPin page {page}, stopping")
@@ -437,6 +451,11 @@ class JobScrapeScheduler:
                     
                     stats["to_fetch"] += len(new_jobs)
                     
+                except asyncio.TimeoutError:
+                    logger.error(
+                        f"GuoPin page {page} timed out after {guopin_page_timeout}s, stopping"
+                    )
+                    break
                 except Exception as e:
                     logger.error(f"Error on GuoPin page {page}: {e}")
                     break
@@ -517,12 +536,15 @@ class JobScrapeScheduler:
                 
                 # 爬取职位（增量模式：逐页去重+保存，遇到全部重复则停止）
                 max_pages = config.pagination.get("max_pages", 10) if config.pagination else 10
-                new_jobs = await scraper.fetch_all_jobs(
-                    keyword=None,
-                    city=None,
-                    max_pages=max_pages,
-                    fetch_details=False,
-                    incremental=True,
+                new_jobs = await asyncio.wait_for(
+                    scraper.fetch_all_jobs(
+                        keyword=None,
+                        city=None,
+                        max_pages=max_pages,
+                        fetch_details=False,
+                        incremental=True,
+                    ),
+                    timeout=company_timeout,
                 )
                 
                 stats = scraper.incremental_stats
@@ -551,6 +573,14 @@ class JobScrapeScheduler:
                     f"重复 {stats['duplicates']} 个"
                 )
                 
+            except asyncio.TimeoutError:
+                timeout_msg = f"company timeout after {company_timeout}s"
+                logger.error(f"[公司官网] {company_id} 爬取失败: {timeout_msg}")
+                results[company_id] = {"error": timeout_msg, "total_found": 0, "saved": 0}
+                if company_log:
+                    ScrapeLogService.update_log(
+                        db, company_log.id, status="failed", error_message=timeout_msg
+                    )
             except Exception as e:
                 logger.error(f"[公司官网] {company_id} 爬取失败: {e}", exc_info=True)
                 results[company_id] = {"error": str(e), "total_found": 0, "saved": 0}
@@ -675,4 +705,3 @@ def shutdown_scheduler(wait: bool = True):
     if _scheduler:
         _scheduler.shutdown(wait=wait)
         _scheduler = None
-

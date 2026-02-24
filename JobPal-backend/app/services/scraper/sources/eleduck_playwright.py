@@ -60,6 +60,7 @@ class EleduckPlaywrightScraper(BaseScraper):
         self.use_camoufox = use_camoufox and CAMOUFOX_AVAILABLE  # 只有安装了才使用
         self.browser = None
         self.context = None
+        self._playwright = None
         self._camoufox_context = None  # Camoufox 上下文管理器
         self._ssh_tunnel = None  # SSH 隧道对象
         self._capsolver_enabled = False  # CapSolver 是否启用
@@ -723,91 +724,117 @@ class EleduckPlaywrightScraper(BaseScraper):
     async def _init_playwright_browser(self):
         """使用 Playwright Chromium 初始化（备用方案）"""
         logger.info("🌐 Initializing Playwright Chromium browser...")
-        
-        playwright = await async_playwright().start()
-        
-        launch_options = {
-            "headless": self.headless,
-            "args": [
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage",
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-gpu",
+
+        try:
+            if self._playwright is None:
+                self._playwright = await async_playwright().start()
+
+            launch_options = {
+                "headless": self.headless,
+                "args": [
+                    "--disable-blink-features=AutomationControlled",
+                    "--disable-dev-shm-usage",
+                    "--no-sandbox",
+                    "--disable-setuid-sandbox",
+                    "--disable-gpu",
+                ]
+            }
+
+            # 优先使用系统 Chrome（更稳定）
+            import os
+            chrome_paths = [
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Chromium.app/Contents/MacOS/Chromium",
             ]
-        }
-        
-        # 优先使用系统 Chrome（更稳定）
-        import os
-        chrome_paths = [
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-            "/Applications/Chromium.app/Contents/MacOS/Chromium",
-        ]
-        
-        browser_launched = False
-        
-        # 尝试系统 Chrome
-        for chrome_path in chrome_paths:
-            if os.path.exists(chrome_path):
+
+            browser_launched = False
+
+            # 尝试系统 Chrome
+            for chrome_path in chrome_paths:
+                if os.path.exists(chrome_path):
+                    try:
+                        launch_options["executable_path"] = chrome_path
+                        self.browser = await self._playwright.chromium.launch(**launch_options)
+                        logger.info(f"Successfully launched system Chrome from {chrome_path}")
+                        browser_launched = True
+                        break
+                    except Exception as e:
+                        logger.warning(f"Failed to launch Chrome from {chrome_path}: {e}")
+
+            # 如果系统 Chrome 失败，尝试 Playwright Chromium
+            if not browser_launched:
                 try:
-                    launch_options["executable_path"] = chrome_path
-                    self.browser = await playwright.chromium.launch(**launch_options)
-                    logger.info(f"Successfully launched system Chrome from {chrome_path}")
+                    launch_options.pop("executable_path", None)
+                    self.browser = await self._playwright.chromium.launch(**launch_options)
+                    logger.info("Successfully launched Playwright Chromium")
                     browser_launched = True
-                    break
                 except Exception as e:
-                    logger.warning(f"Failed to launch Chrome from {chrome_path}: {e}")
-        
-        # 如果系统 Chrome 失败，尝试 Playwright Chromium
-        if not browser_launched:
-            try:
-                launch_options.pop("executable_path", None)
-                self.browser = await playwright.chromium.launch(**launch_options)
-                logger.info("Successfully launched Playwright Chromium")
-                browser_launched = True
-            except Exception as e:
-                logger.error(f"Failed to launch Playwright Chromium: {e}")
-        
-        if not browser_launched:
-            raise Exception(
-                "Failed to initialize browser. Please try:\n"
-                "1. Install Google Chrome from https://www.google.com/chrome/\n"
-                "2. Or run: playwright install chromium --force"
+                    logger.error(f"Failed to launch Playwright Chromium: {e}")
+
+            if not browser_launched:
+                raise Exception(
+                    "Failed to initialize browser. Please try:\n"
+                    "1. Install Google Chrome from https://www.google.com/chrome/\n"
+                    "2. Or run: playwright install chromium --force"
+                )
+
+            self.context = await self.browser.new_context(
+                user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                viewport={"width": 1920, "height": 1080},
+                locale='zh-CN',
             )
-        
-        self.context = await self.browser.new_context(
-            user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            viewport={"width": 1920, "height": 1080},
-            locale='zh-CN',
-        )
-        
-        # 注入反检测脚本（隐藏 Playwright 特征）
-        await self.context.add_init_script("""
-            // 删除 webdriver 标记
-            Object.defineProperty(navigator, 'webdriver', {
-                get: () => undefined
-            });
-            
-            // 伪装 Chrome 插件
-            Object.defineProperty(navigator, 'plugins', {
-                get: () => [1, 2, 3, 4, 5]
-            });
-            
-            // 伪装语言
-            Object.defineProperty(navigator, 'languages', {
-                get: () => ['zh-CN', 'zh', 'en']
-            });
-            
-            // 删除自动化标记
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
-            delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
-        """)
-        
-        # 尝试加载 cookies（如果存在）
-        await self._load_cookies()
-        
-        logger.info("✅ Playwright Chromium browser initialized")
+
+            # 注入反检测脚本（隐藏 Playwright 特征）
+            await self.context.add_init_script("""
+                // 删除 webdriver 标记
+                Object.defineProperty(navigator, 'webdriver', {
+                    get: () => undefined
+                });
+                
+                // 伪装 Chrome 插件
+                Object.defineProperty(navigator, 'plugins', {
+                    get: () => [1, 2, 3, 4, 5]
+                });
+                
+                // 伪装语言
+                Object.defineProperty(navigator, 'languages', {
+                    get: () => ['zh-CN', 'zh', 'en']
+                });
+                
+                // 删除自动化标记
+                delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
+                delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
+                delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
+            """)
+
+            # 尝试加载 cookies（如果存在）
+            await self._load_cookies()
+
+            logger.info("✅ Playwright Chromium browser initialized")
+
+        except Exception:
+            if self.context:
+                try:
+                    await self.context.close()
+                except Exception:
+                    pass
+                self.context = None
+
+            if self.browser:
+                try:
+                    await self.browser.close()
+                except Exception:
+                    pass
+                self.browser = None
+
+            if self._playwright:
+                try:
+                    await self._playwright.stop()
+                except Exception:
+                    pass
+                self._playwright = None
+
+            raise
     
     def _get_db_connection(self):
         """
@@ -2409,11 +2436,20 @@ class EleduckPlaywrightScraper(BaseScraper):
                     await self.context.close()
                 except Exception as e:
                     logger.warning(f"Error closing context: {e}")
+                self.context = None
             if self.browser:
                 try:
                     await self.browser.close()
                 except Exception as e:
                     logger.warning(f"Error closing browser: {e}")
+                self.browser = None
+        
+        if self._playwright:
+            try:
+                await self._playwright.stop()
+            except Exception as e:
+                logger.warning(f"Error stopping playwright: {e}")
+            self._playwright = None
         
         # 关闭 SSH 隧道
         if self._ssh_tunnel is not None:
