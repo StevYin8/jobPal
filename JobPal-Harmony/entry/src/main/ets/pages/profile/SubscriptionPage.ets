@@ -15,6 +15,28 @@ struct SubscriptionPageEntry {
   @State isLoading: boolean = false;
   @State paymentError: string = '';
   @State isIAPReady: boolean = false;
+  @State dialogPlanName: string = '';
+  @State dialogPlanPrice: string = '';
+  @State dialogRenewalCycle: string = '';
+  @State dialogIsAutoRenewPlan: boolean = true;
+
+  private subscriptionConsentController: CustomDialogController = new CustomDialogController({
+    builder: SubscriptionConsentDialog({
+      planName: $dialogPlanName,
+      planPrice: $dialogPlanPrice,
+      renewalCycle: $dialogRenewalCycle,
+      isAutoRenewPlan: $dialogIsAutoRenewPlan,
+      onDecision: (agreed: boolean) => {
+        if (agreed) {
+          this.subscribe();
+          return;
+        }
+        promptAction.showToast({ message: '已取消开通' });
+      }
+    }),
+    alignment: DialogAlignment.Center,
+    customStyle: true
+  });
 
   private plans: SubscriptionPlan[] = [
     {
@@ -153,7 +175,7 @@ struct SubscriptionPageEntry {
             .enabled(!this.isPro && !this.isLoading && this.isIAPReady)
             .margin({ top: 24 })
             .onClick(() => {
-              this.subscribe();
+              this.openSubscriptionConsentDialog();
             })
 
           // 支付错误提示
@@ -178,36 +200,50 @@ struct SubscriptionPageEntry {
           }
 
           // 说明文字
-          Text('订阅将自动续期，可随时在设置中取消')
+          Text(this.getBottomHintText())
             .fontSize(12)
             .fontColor(AppColors.TEXT_TERTIARY)
             .margin({ top: 12 })
 
-          // 用户协议 - 可点击
-          Row({ space: 4 }) {
-            Text('订阅即表示同意')
+          Column({ space: 6 }) {
+            Text('点击“立即订阅”即表示您已阅读并同意：')
               .fontSize(12)
               .fontColor(AppColors.TEXT_TERTIARY)
-            
-            Text('《用户协议》')
-              .fontSize(12)
-              .fontColor('#007AFF')
-              .decoration({ type: TextDecorationType.Underline })
-              .onClick(() => {
-                this.openUrl('https://stevyin.com/jobpal/terms');
-              })
-            
-            Text('和')
-              .fontSize(12)
-              .fontColor(AppColors.TEXT_TERTIARY)
-            
-            Text('《隐私政策》')
-              .fontSize(12)
-              .fontColor('#007AFF')
-              .decoration({ type: TextDecorationType.Underline })
-              .onClick(() => {
-                this.openUrl('https://stevyin.com/jobpal/privacy');
-              })
+
+            Flex({ wrap: FlexWrap.Wrap }) {
+              Text('《自动续费服务协议》')
+                .fontSize(12)
+                .fontColor('#007AFF')
+                .decoration({ type: TextDecorationType.Underline })
+                .onClick(() => {
+                  this.openUrl('https://stevyin.com/jobpal/subscription');
+                })
+
+              Text('｜')
+                .fontSize(12)
+                .fontColor(AppColors.TEXT_TERTIARY)
+
+              Text('《用户协议》')
+                .fontSize(12)
+                .fontColor('#007AFF')
+                .decoration({ type: TextDecorationType.Underline })
+                .onClick(() => {
+                  this.openUrl('https://stevyin.com/jobpal/terms');
+                })
+
+              Text('｜')
+                .fontSize(12)
+                .fontColor(AppColors.TEXT_TERTIARY)
+
+              Text('《隐私政策》')
+                .fontSize(12)
+                .fontColor('#007AFF')
+                .decoration({ type: TextDecorationType.Underline })
+                .onClick(() => {
+                  this.openUrl('https://stevyin.com/jobpal/privacy');
+                })
+            }
+            .width('100%')
           }
           .margin({ top: 8, bottom: 40 })
         }
@@ -411,6 +447,52 @@ struct SubscriptionPageEntry {
     return '立即订阅';
   }
 
+  getSelectedPlan(): SubscriptionPlan | undefined {
+    return this.plans.find(p => p.id === this.selectedPlan);
+  }
+
+  isAutoRenewPlan(planId: string): boolean {
+    return planId !== SubscriptionProductType.LIFETIME;
+  }
+
+  getRenewalCycleText(planId: string): string {
+    switch (planId) {
+      case SubscriptionProductType.MONTHLY:
+        return '每月自动续费';
+      case SubscriptionProductType.QUARTERLY:
+        return '每季度自动续费';
+      case SubscriptionProductType.YEARLY:
+        return '每年自动续费';
+      default:
+        return '不自动续费';
+    }
+  }
+
+  getBottomHintText(): string {
+    if (this.isAutoRenewPlan(this.selectedPlan)) {
+      return '订阅将自动续费，您可在华为应用市场订阅管理中随时取消。';
+    }
+    return '终身会员为一次性购买，不会自动续费。';
+  }
+
+  openSubscriptionConsentDialog(): void {
+    if (this.isLoading || this.isPro || !this.isIAPReady) {
+      return;
+    }
+
+    const plan = this.getSelectedPlan();
+    if (!plan) {
+      this.paymentError = '未找到可购买的订阅计划';
+      return;
+    }
+
+    this.dialogPlanName = plan.name;
+    this.dialogPlanPrice = `${plan.price}${plan.period}`;
+    this.dialogRenewalCycle = this.getRenewalCycleText(plan.id);
+    this.dialogIsAutoRenewPlan = this.isAutoRenewPlan(plan.id);
+    this.subscriptionConsentController.open();
+  }
+
   async subscribe(): Promise<void> {
     if (this.isLoading || this.isPro) {
       return;
@@ -506,4 +588,78 @@ interface ComparisonItem {
   feature: string;
   free: string;
   pro: string;
+}
+
+@CustomDialog
+struct SubscriptionConsentDialog {
+  controller: CustomDialogController;
+  @Link planName: string;
+  @Link planPrice: string;
+  @Link renewalCycle: string;
+  @Link isAutoRenewPlan: boolean;
+  onDecision: (agreed: boolean) => void = () => {};
+
+  build() {
+    Column({ space: 14 }) {
+      Text('确认开通')
+        .fontSize(19)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppColors.TEXT_PRIMARY)
+
+      Text(`您选择了 ${this.planName}（${this.planPrice}）`)
+        .fontSize(14)
+        .fontColor(AppColors.TEXT_PRIMARY)
+        .lineHeight(22)
+
+      if (this.isAutoRenewPlan) {
+        Column({ space: 6 }) {
+          Text(`续费周期：${this.renewalCycle}`)
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_SECONDARY)
+
+          Text('该订阅为自动续费服务，可在华为应用市场订阅管理中随时取消。')
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .lineHeight(20)
+        }
+        .width('100%')
+      } else {
+        Text('该商品为一次性买断，不自动续费。')
+          .fontSize(13)
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .width('100%')
+      }
+
+      Row({ space: 12 }) {
+        Button('暂不开通')
+          .layoutWeight(1)
+          .height(42)
+          .fontSize(15)
+          .fontColor(AppColors.TEXT_SECONDARY)
+          .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+          .borderRadius(21)
+          .onClick(() => {
+            this.onDecision(false);
+            this.controller.close();
+          })
+
+        Button(this.isAutoRenewPlan ? '同意并开通' : '确认购买')
+          .layoutWeight(1)
+          .height(42)
+          .fontSize(15)
+          .fontColor('#FFFFFF')
+          .backgroundColor('#FFD700')
+          .borderRadius(21)
+          .onClick(() => {
+            this.onDecision(true);
+            this.controller.close();
+          })
+      }
+      .width('100%')
+    }
+    .width('90%')
+    .padding(20)
+    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .borderRadius(16)
+  }
 }
