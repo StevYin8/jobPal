@@ -512,11 +512,10 @@ struct AIChatView: View {
                 }
             }
             .onChange(of: viewModel.messages.last?.content) { newValue in
-                // Only scroll when content actually changes significantly (throttled from ViewModel)
+                // Keep bottom anchored for streaming updates and final long-response replacement.
                 if let lastMessage = viewModel.messages.last,
-                   lastMessage.status == .streaming,
+                   lastMessage.role == .assistant,
                    newValue != nil {
-                    // Use withAnimation sparingly during streaming to reduce overhead
                     proxy.scrollTo(lastMessage.id, anchor: .bottom)
                 }
             }
@@ -860,41 +859,51 @@ struct ModernMessageBubble: View {
                 } else {
                     // Message bubble with themed style for AI
                     if message.role == .assistant {
-                        MarkdownTextView(message.content)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(theme.bubbleBackgroundColor)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
-                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
-                            )
-                            .cornerRadius(theme.bubbleStyle.cornerRadius)
-                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
-                            .shadow(
-                                color: theme.bubbleShadow,
-                                radius: theme.bubbleStyle.shadowRadius,
-                                x: 0,
-                                y: 2
-                            )
-                            .contextMenu {
-                                Button {
-                                    UIPasteboard.general.string = message.content
-                                } label: {
-                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
-                                }
-                                
-                                Button {
-                                    onExportPDF?(message.content)
-                                } label: {
-                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
-                                }
-                                
-                                Button {
-                                    onSaveToResume?(message.content)
-                                } label: {
-                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
-                                }
+                        Group {
+                            // Streaming phase uses plain text to avoid expensive markdown re-parse on every chunk.
+                            if message.status == .streaming {
+                                Text(message.content)
+                                    .font(theme.messageFont)
+                                    .foregroundColor(theme.bubbleTextColor)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                MarkdownTextView(message.content)
                             }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(theme.bubbleBackgroundColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                        )
+                        .cornerRadius(theme.bubbleStyle.cornerRadius)
+                        .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                        .shadow(
+                            color: theme.bubbleShadow,
+                            radius: theme.bubbleStyle.shadowRadius,
+                            x: 0,
+                            y: 2
+                        )
+                        .contextMenu {
+                            Button {
+                                UIPasteboard.general.string = message.content
+                            } label: {
+                                Label("ai.copy".localized, systemImage: "doc.on.doc")
+                            }
+                            
+                            Button {
+                                onExportPDF?(message.content)
+                            } label: {
+                                Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                            }
+                            
+                            Button {
+                                onSaveToResume?(message.content)
+                            } label: {
+                                Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                            }
+                        }
                     } else {
                         // User message with themed primary color
                         Text(message.content)

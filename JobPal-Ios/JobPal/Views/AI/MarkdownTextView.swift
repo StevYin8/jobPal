@@ -68,9 +68,6 @@ struct MarkdownTextView: View {
                 }
             }
         }
-        // 使用 text 作为 id，强制在内容变化时重新创建视图
-        // 这解决了 SwiftUI 视图复用时 @State 缓存不更新的问题
-        .id(text)
         .onAppear {
             updateCacheIfNeeded()
         }

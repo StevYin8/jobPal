@@ -594,53 +594,19 @@ class AIChatViewModel: ObservableObject {
         let characters = Array(displayContent)
         let charCount = characters.count
         
-        // 对于超长内容（>1000字符），跳过动画直接显示
-        // 因为 MarkdownTextView 渲染复杂内容（表格、列表等）非常耗时
-        // 每次 UI 更新都会触发完整的 markdown 重新解析
-        if charCount > 1000 {
-            print("⚡ Long content (\(charCount) chars), skipping animation for better UX")
-            
-            if let index = messages.firstIndex(where: { $0.id == messageId }) {
-                messages[index].content = displayContent
-                messages[index].status = .sent
-            }
-            
-            // Update usage - usageCount 现在是剩余次数（-1 表示无限）
-            if isPro {
-                usageInfo = AIUsageInfo(
-                    callsUsed: 0,
-                    callsLimit: -1,
-                    callsRemaining: -1,
-                    isPro: true
-                )
-            } else {
-                let remaining = max(0, usageCount)
-                let used = freeMonthlyLimit - remaining
-                localUsageCount = used
-                usageInfo = AIUsageInfo(
-                    callsUsed: used,
-                    callsLimit: freeMonthlyLimit,
-                    callsRemaining: remaining,
-                    isPro: false
-                )
-            }
-            
-            isLoading = false
-            print("✅ Content displayed immediately, remaining: \(usageCount)")
-            saveMessages()
-            
-            // 执行操作指令
-            if let action = pendingAction {
-                await executeAIAction(action, messageId: messageId)
-            }
-            return
-        }
-        
-        // 对于中等长度内容，使用更大批次减少 UI 更新次数
+        // 对于中长内容，使用更大批次减少 UI 更新次数
         let batchSize: Int
         let batchDelay: UInt64
         
-        if charCount > 500 {
+        if charCount > 2000 {
+            // 超长内容：每 120 个字符更新一次，间隔 20ms
+            batchSize = 120
+            batchDelay = 20_000_000
+        } else if charCount > 1000 {
+            // 长内容：每 80 个字符更新一次，间隔 22ms
+            batchSize = 80
+            batchDelay = 22_000_000
+        } else if charCount > 500 {
             // 中长内容：每 50 个字符更新一次，间隔 25ms（约20次更新）
             batchSize = 50
             batchDelay = 25_000_000
