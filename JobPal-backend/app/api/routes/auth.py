@@ -5,7 +5,7 @@ import uuid
 import jwt
 import httpx
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -223,6 +223,8 @@ async def login_with_phone(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         token=token
     )
@@ -285,6 +287,8 @@ async def get_profile(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,
@@ -332,6 +336,8 @@ async def update_profile(
         "email": user.email,
         "job_intention": user.job_intention,
         "job_intention_detail_len": len(user.job_intention_detail) if user.job_intention_detail else 0,
+        "ai_consent": user.ai_consent,
+        "ai_consent_date": user.ai_consent_date.isoformat() if user.ai_consent_date else None,
     }
     
     if request.nickname is not None:
@@ -344,6 +350,14 @@ async def update_profile(
         user.job_intention = request.job_intention
     if request.job_intention_detail is not None:
         user.job_intention_detail = json.dumps(request.job_intention_detail.model_dump(), ensure_ascii=False)
+    if request.ai_consent is not None:
+        user.ai_consent = request.ai_consent
+        if request.ai_consent:
+            user.ai_consent_date = request.ai_consent_date or user.ai_consent_date or datetime.utcnow()
+        else:
+            user.ai_consent_date = None
+    elif request.ai_consent_date is not None and user.ai_consent:
+        user.ai_consent_date = request.ai_consent_date
     
     user.updated_at = datetime.utcnow()
     db.commit()
@@ -355,6 +369,8 @@ async def update_profile(
         "email": user.email,
         "job_intention": user.job_intention,
         "job_intention_detail_len": len(user.job_intention_detail) if user.job_intention_detail else 0,
+        "ai_consent": user.ai_consent,
+        "ai_consent_date": user.ai_consent_date.isoformat() if user.ai_consent_date else None,
     }
     elapsed_ms = int((time.perf_counter() - start) * 1000)
     logger.info(
@@ -386,6 +402,8 @@ async def update_profile(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at,
@@ -594,6 +612,8 @@ async def login_with_huawei(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         token=token
     )
@@ -607,7 +627,27 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     """Verify password against hash."""
-    return hash_password(password) == password_hash
+    # 兼容历史无盐哈希（sha256(password)）
+    current_hash = hash_password(password)
+    if current_hash == password_hash:
+        return True
+    legacy_hash = hashlib.sha256(password.encode()).hexdigest()
+    return legacy_hash == password_hash
+
+
+def parse_datetime_value(raw_value) -> datetime | None:
+    """Parse datetime from request payload."""
+    if raw_value is None or raw_value == "":
+        return None
+    if isinstance(raw_value, datetime):
+        return raw_value
+    if isinstance(raw_value, str):
+        normalized = raw_value.replace("Z", "+00:00")
+        parsed = datetime.fromisoformat(normalized)
+        if parsed.tzinfo is not None:
+            return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        return parsed
+    raise ValueError("invalid datetime value")
 
 
 @router.post("/phone-login", response_model=LoginResponse)
@@ -641,6 +681,12 @@ async def login_with_phone_password(
         logger.warning(f"[PHONE_LOGIN] 密码错误 | phone={request.phone[:3]}****{request.phone[-4:]}")
         raise HTTPException(status_code=400, detail="密码错误")
     
+    # 自动升级历史无盐哈希到当前加盐哈希
+    legacy_hash = hashlib.sha256(request.password.encode()).hexdigest()
+    if user.password_hash == legacy_hash:
+        user.password_hash = hash_password(request.password)
+        logger.info(f"[PHONE_LOGIN] 已升级旧版密码哈希 | user_id={user.id}")
+    
     # Update last seen
     user.last_seen_at = datetime.utcnow()
     user.last_ip = client_ip
@@ -671,6 +717,8 @@ async def login_with_phone_password(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         token=token
     )
@@ -739,6 +787,8 @@ async def register_with_phone_password(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=None,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         token=token
     )
@@ -904,6 +954,8 @@ async def login_with_apple(
         email=user.email,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
+        ai_consent=user.ai_consent,
+        ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
         token=token
     )
@@ -1036,7 +1088,10 @@ async def get_user_profile_by_token(
         "email": user.email,
         "avatar_url": user.avatar_url,
         "is_pro": user.is_pro,
-        "job_intention_detail": job_intention_detail
+        "job_intention": user.job_intention,
+        "job_intention_detail": job_intention_detail,
+        "ai_consent": user.ai_consent,
+        "ai_consent_date": user.ai_consent_date
     }
 
 
@@ -1065,13 +1120,36 @@ async def update_user_profile_by_token(
         user.email = body["email"]
     if "avatar_url" in body:
         user.avatar_url = body["avatar_url"]
-    
+    if "ai_consent" in body:
+        ai_consent_value = body["ai_consent"]
+        if not isinstance(ai_consent_value, bool):
+            raise HTTPException(status_code=400, detail="ai_consent 参数格式错误")
+        user.ai_consent = ai_consent_value
+        if ai_consent_value:
+            ai_consent_date_raw = body.get("ai_consent_date")
+            try:
+                user.ai_consent_date = parse_datetime_value(ai_consent_date_raw) or user.ai_consent_date or datetime.utcnow()
+            except ValueError:
+                raise HTTPException(status_code=400, detail="ai_consent_date 时间格式错误")
+        else:
+            user.ai_consent_date = None
+    elif "ai_consent_date" in body and user.ai_consent:
+        try:
+            user.ai_consent_date = parse_datetime_value(body.get("ai_consent_date"))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="ai_consent_date 时间格式错误")
+
     user.updated_at = datetime.utcnow()
     db.commit()
     
     logger.info(f"[USER_PROFILE][PUT] success | user_id={user.id}")
     
-    return {"success": True, "message": "用户信息已更新"}
+    return {
+        "success": True,
+        "message": "用户信息已更新",
+        "ai_consent": user.ai_consent,
+        "ai_consent_date": user.ai_consent_date
+    }
 
 
 @router.post("/change-password")
