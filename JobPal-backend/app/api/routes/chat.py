@@ -16,7 +16,8 @@ from app.models.user import User
 from app.api.dependencies import get_current_user
 from app.services.rate_limiter import RateLimiter, RateLimitExceeded
 from app.schemas.common import ErrorCode
-from app.schemas.chat import ChatRequest
+from app.schemas.chat import ChatRequest, ChatResponse
+from app.schemas.common import APIResponse
 from app.config import get_settings
 from app.services.url_fetcher import fetch_jd_from_url, detect_job_site, URLFetchError
 
@@ -460,6 +461,97 @@ async def stream_with_rate_limit(
         }, "error")
 
 
+async def run_chat_with_rate_limit_sync(
+    user: User,
+    db: Session,
+    request: ChatRequest,
+    messages: list,
+    request_id: Optional[str] = None
+) -> dict:
+    """Run chat once and return aggregated non-streaming result."""
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    rate_limiter = RateLimiter(db)
+    
+    model, is_blocked = rate_limiter.select_model_for_user(user, task_type=request.scene_type)
+    if is_blocked:
+        return {
+            "success": False,
+            "error": {
+                "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+                "message": "请求被风控，请稍后再试"
+            }
+        }
+    
+    try:
+        rate_limiter.check_limit(user)
+    except RateLimitExceeded as e:
+        return {
+            "success": False,
+            "error": {
+                "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+                "message": e.message
+            }
+        }
+    
+    total_input_tokens = 0
+    total_output_tokens = 0
+    full_content_parts = []
+    
+    for chunk in stream_chat_response(messages, model, request_id=request_id):
+        if chunk.get("error"):
+            log.error("AI sync chat error | error={}", chunk.get("error"))
+            return {
+                "success": False,
+                "error": chunk["error"]
+            }
+        
+        if isinstance(chunk.get("content"), str):
+            full_content_parts.append(chunk["content"])
+        
+        if chunk.get("done"):
+            if chunk.get("usage"):
+                total_input_tokens = chunk["usage"]["input_tokens"]
+                total_output_tokens = chunk["usage"]["output_tokens"]
+                
+                rate_limiter.log_ai_call(
+                    user_id=user.id,
+                    task_type=f"chat_{request.scene_type}",
+                    model_name=model,
+                    prompt_tokens=total_input_tokens,
+                    completion_tokens=total_output_tokens,
+                    status="success",
+                    persona_type=request.persona
+                )
+            break
+    
+    full_content = "".join(full_content_parts)
+    current_usage = rate_limiter.get_current_usage(user)
+    
+    if user.is_pro:
+        calls_remaining = -1
+    elif current_usage:
+        calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
+    else:
+        calls_remaining = settings.ai_monthly_call_limit_free
+    
+    log.info(
+        "AI sync chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
+        model,
+        total_input_tokens,
+        total_output_tokens,
+        len(full_content),
+        _truncate_text(full_content, 800),
+    )
+    
+    return {
+        "success": True,
+        "data": ChatResponse(
+            answer=full_content,
+            usage_count=calls_remaining,
+        ).dict()
+    }
+
+
 @router.post("/chat")
 async def stream_chat(
     request: ChatRequest,
@@ -506,6 +598,44 @@ async def stream_chat(
     )
 
 
+@router.post("/chat/sync")
+async def chat_sync(
+    request: ChatRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Non-streaming chat endpoint for clients/networks that cannot consume SSE reliably."""
+    request_id = uuid.uuid4().hex[:12]
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    log.info(
+        "AI sync chat request | device_user_id={} scene_type={} persona={} is_pro={}",
+        request.user_id,
+        request.scene_type,
+        request.persona,
+        request.is_pro,
+    )
+    
+    if request.is_pro != user.is_pro:
+        user.is_pro = request.is_pro
+        db.commit()
+    
+    messages = await build_chat_messages_async(request)
+    log.debug(
+        "AI sync chat messages built | messages={}",
+        _messages_for_log(messages, content_limit=2000),
+    )
+    
+    result = await run_chat_with_rate_limit_sync(user, db, request, messages, request_id=request_id)
+    if result["success"]:
+        return APIResponse.ok(result["data"])
+    
+    err = result["error"]
+    return APIResponse.fail(
+        code=err.get("code", "INTERNAL_ERROR"),
+        message=err.get("message", "未知错误"),
+    )
+
+
 @router.get("/chat/usage")
 async def get_chat_usage(
     user: User = Depends(get_current_user),
@@ -513,7 +643,6 @@ async def get_chat_usage(
 ):
     """Get current user's chat usage information."""
     from app.schemas.chat import UsageInfo
-    from app.schemas.common import APIResponse
     
     rate_limiter = RateLimiter(db)
     usage = rate_limiter.get_current_usage(user)
