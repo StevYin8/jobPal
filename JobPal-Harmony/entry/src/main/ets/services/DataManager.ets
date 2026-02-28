@@ -152,9 +152,8 @@ export class DataManager {
       // 加载MBTI测试结果
       await this.loadMBTIResults();
 
-      // 加载AI同意状态
-      this._aiConsent = await this.dataPreferences.get(this.AI_CONSENT_KEY, false) as boolean;
-      this._aiConsentDate = await this.dataPreferences.get(this.AI_CONSENT_DATE_KEY, '') as string;
+      // 加载AI同意状态（按账号维度）
+      await this.reloadAIConsentForCurrentAccount();
 
     } catch (error) {
       console.error('Load data error:', JSON.stringify(error));
@@ -556,6 +555,15 @@ export class DataManager {
     }
   }
 
+  // 清空求职意向
+  async clearJobIntention(): Promise<void> {
+    this._jobIntention = null;
+    if (this.dataPreferences) {
+      await this.dataPreferences.delete(this.JOB_INTENTION_KEY);
+      await this.dataPreferences.flush();
+    }
+  }
+
   // 获取职业档案
   async getCareerProfile(): Promise<CareerProfile | null> {
     return this._careerProfile;
@@ -680,6 +688,56 @@ export class DataManager {
 
       const body = JSON.stringify(payload);
 
+      // 登录态下使用 token 用户接口，避免按匿名ID误同步到其他账号
+      if (authService.isLoggedIn) {
+        const profilePayload: AuthProfilePayload = {
+          nickname: this._userName,
+          email: this._userEmail
+        };
+
+        const profileResponse = await httpRequest.request(
+          `${this.API_BASE_URL}/auth/user/profile`,
+          {
+            method: http.RequestMethod.PUT,
+            header: authService.getAuthHeaders(),
+            extraData: JSON.stringify(profilePayload),
+            connectTimeout: 10000,
+            readTimeout: 10000
+          }
+        );
+
+        if (profileResponse.responseCode !== 200) {
+          httpRequest.destroy();
+          return false;
+        }
+
+        const intentionPayload: JobIntentionDetail = {
+          job_type: jobIntentionDetail?.job_type ?? JobType.FULL_TIME,
+          work_cities: jobIntentionDetail?.work_cities ?? [],
+          position: jobIntentionDetail?.position ?? this._userTitle,
+          salary_min: jobIntentionDetail?.salary_min ?? 0,
+          salary_max: jobIntentionDetail?.salary_max ?? 0,
+          custom_salary: jobIntentionDetail?.custom_salary ?? '',
+          industry: jobIntentionDetail?.industry ?? '',
+          custom_industry: jobIntentionDetail?.custom_industry ?? '',
+          industries: jobIntentionDetail?.industries ?? []
+        };
+
+        const intentionResponse = await httpRequest.request(
+          `${this.API_BASE_URL}/auth/user/job-intention`,
+          {
+            method: http.RequestMethod.PUT,
+            header: authService.getAuthHeaders(),
+            extraData: JSON.stringify(intentionPayload),
+            connectTimeout: 10000,
+            readTimeout: 10000
+          }
+        );
+
+        httpRequest.destroy();
+        return intentionResponse.responseCode === 200;
+      }
+
       // 根据是否有华为openId决定使用哪个provider
       const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
       const providerId = this._huaweiOpenId || this._anonymousId;
@@ -712,14 +770,19 @@ export class DataManager {
     }
 
     try {
-      // 根据是否有华为openId决定使用哪个provider
-      const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
-      const providerId = this._huaweiOpenId || this._anonymousId;
-
       const httpRequest = http.createHttp();
+      let profileUrl = '';
+      if (authService.isLoggedIn) {
+        profileUrl = `${this.API_BASE_URL}/auth/user/profile`;
+      } else {
+        const provider = this._huaweiOpenId ? 'huawei' : 'anonymous';
+        const providerId = this._huaweiOpenId || this._anonymousId;
+        profileUrl = `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`;
+      }
+
       // 使用 AuthService 获取认证头，登录后会自动添加 Bearer Token
       const response = await httpRequest.request(
-        `${this.API_BASE_URL}/auth/profile?provider_user_id=${providerId}&provider=${provider}`,
+        profileUrl,
         {
           method: http.RequestMethod.GET,
           header: authService.getAuthHeaders(),
@@ -730,31 +793,18 @@ export class DataManager {
 
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as UserProfileResponse;
-        if (result.nickname !== undefined && result.nickname !== null && result.nickname.length > 0) {
-          this._userName = result.nickname;
-          await this.dataPreferences?.put(this.USER_NAME_KEY, result.nickname);
-        }
-
-        if (result.job_intention !== undefined && result.job_intention !== null && result.job_intention.length > 0) {
-          this._userTitle = result.job_intention;
-          await this.dataPreferences?.put(this.USER_TITLE_KEY, result.job_intention);
-        }
-
-        if (result.email !== undefined && result.email !== null && result.email.length > 0) {
-          this._userEmail = result.email;
-          await this.dataPreferences?.put(this.USER_EMAIL_KEY, result.email);
-        }
-
-        // 注意：后端profile接口目前主要返回“账号绑定手机号”。
-        // 账号设置页里的“手机号”更偏向联系方式，本地可保存；因此强制刷新时不要因为服务端空值而清空本地。
-        if (result.phone !== undefined && result.phone !== null && result.phone.length > 0) {
-          this._userPhone = result.phone;
-          await this.dataPreferences?.put(this.USER_PHONE_KEY, result.phone);
-        }
+        this._userName = result.nickname ?? '';
+        this._userTitle = result.job_intention ?? '';
+        this._userEmail = result.email ?? '';
+        this._userPhone = result.phone ?? '';
+        await this.dataPreferences?.put(this.USER_NAME_KEY, this._userName);
+        await this.dataPreferences?.put(this.USER_TITLE_KEY, this._userTitle);
+        await this.dataPreferences?.put(this.USER_EMAIL_KEY, this._userEmail);
+        await this.dataPreferences?.put(this.USER_PHONE_KEY, this._userPhone);
 
         if (result.job_intention_detail) {
           const detail = result.job_intention_detail;
-          const intention = this._jobIntention ?? new JobIntention();
+          const intention = new JobIntention();
 
           if (detail.job_type) {
             intention.jobType = detail.job_type as JobType;
@@ -769,14 +819,25 @@ export class DataManager {
           intention.customSalary = detail.custom_salary ?? '';
           intention.industry = detail.industry ?? '';
           intention.customIndustry = detail.custom_industry ?? '';
+          intention.industries = detail.industries ?? [];
           intention.updatedAt = new Date();
           this._jobIntention = intention;
+          if (!this._userTitle && intention.position) {
+            this._userTitle = intention.position;
+            await this.dataPreferences?.put(this.USER_TITLE_KEY, this._userTitle);
+          }
           await this.dataPreferences?.put(this.JOB_INTENTION_KEY, JSON.stringify(intention.toJSON()));
+        } else {
+          this._jobIntention = null;
+          await this.dataPreferences?.delete(this.JOB_INTENTION_KEY);
         }
 
         if (result.is_pro !== undefined) {
           this._isPro = result.is_pro;
           await this.dataPreferences?.put(this.IS_PRO_KEY, result.is_pro);
+        }
+        if (result.ai_consent !== undefined) {
+          await this.applyAIConsentFromServer(result.ai_consent, result.ai_consent_date ?? '');
         }
         await this.dataPreferences?.flush();
         httpRequest.destroy();
@@ -806,6 +867,174 @@ export class DataManager {
 
   // ========== AI 同意相关 ==========
 
+  private async getAIConsentStorageKeys(): Promise<Record<string, string>> {
+    let suffix = 'guest';
+    if (this.context) {
+      try {
+        const authPrefs = await preferences.getPreferences(this.context, 'auth_settings');
+        const isLoggedIn = await authPrefs.get('isLoggedIn', false) as boolean;
+        if (isLoggedIn) {
+          const openId = await authPrefs.get('openId', '') as string;
+          const phone = await authPrefs.get('phone', '') as string;
+          const userId = await authPrefs.get('userId', 0) as number;
+
+          if (openId && openId.length > 0) {
+            suffix = `huawei_${openId}`;
+          } else if (phone && phone.length > 0) {
+            suffix = `phone_${phone}`;
+          } else if (userId > 0) {
+            suffix = `uid_${userId}`;
+          } else {
+            suffix = 'logged_in';
+          }
+        }
+      } catch (error) {
+        console.error('Resolve AI consent key error:', JSON.stringify(error));
+      }
+    }
+
+    const keys: Record<string, string> = {};
+    keys.consent = `${this.AI_CONSENT_KEY}_${suffix}`;
+    keys.date = `${this.AI_CONSENT_DATE_KEY}_${suffix}`;
+    return keys;
+  }
+
+  async reloadAIConsentForCurrentAccount(): Promise<void> {
+    if (!this.dataPreferences) {
+      return;
+    }
+
+    try {
+      const keys = await this.getAIConsentStorageKeys();
+      const isGuestScope = keys.consent === `${this.AI_CONSENT_KEY}_guest`;
+
+      const scopedConsentRaw = await this.dataPreferences.get(keys.consent, -1) as boolean | number;
+      if (typeof scopedConsentRaw === 'boolean') {
+        this._aiConsent = scopedConsentRaw;
+      } else if (isGuestScope) {
+        // 兼容旧版本设备级存储（仅游客态）
+        this._aiConsent = await this.dataPreferences.get(this.AI_CONSENT_KEY, false) as boolean;
+      } else {
+        this._aiConsent = false;
+      }
+
+      const scopedDateRaw = await this.dataPreferences.get(keys.date, '__unset__') as string;
+      if (scopedDateRaw !== '__unset__') {
+        this._aiConsentDate = scopedDateRaw;
+      } else if (isGuestScope) {
+        // 兼容旧版本设备级存储（仅游客态）
+        this._aiConsentDate = await this.dataPreferences.get(this.AI_CONSENT_DATE_KEY, '') as string;
+      } else {
+        this._aiConsentDate = '';
+      }
+    } catch (error) {
+      console.error('Reload AI consent error:', JSON.stringify(error));
+      this._aiConsent = false;
+      this._aiConsentDate = '';
+    }
+  }
+
+  private async saveAIConsentToCurrentScope(consent: boolean, consentDate: string): Promise<void> {
+    this._aiConsent = consent;
+    this._aiConsentDate = consent ? consentDate : '';
+
+    if (!this.dataPreferences) {
+      return;
+    }
+
+    const keys = await this.getAIConsentStorageKeys();
+    await this.dataPreferences.put(keys.consent, this._aiConsent);
+    await this.dataPreferences.put(keys.date, this._aiConsentDate);
+    await this.dataPreferences.flush();
+  }
+
+  private async applyAIConsentFromServer(consent: boolean, consentDate: string | null | undefined): Promise<void> {
+    const normalizedDate = consentDate ?? '';
+    const resolvedDate = consent ? (normalizedDate.length > 0 ? normalizedDate : new Date().toISOString()) : '';
+    await this.saveAIConsentToCurrentScope(consent, resolvedDate);
+  }
+
+  async syncAIConsentFromServer(): Promise<boolean> {
+    if (!authService.isLoggedIn) {
+      await this.reloadAIConsentForCurrentAccount();
+      return false;
+    }
+
+    const httpRequest = http.createHttp();
+    try {
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/auth/user/profile`,
+        {
+          method: http.RequestMethod.GET,
+          header: authService.getAuthHeaders(),
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      if (response.responseCode !== 200) {
+        return false;
+      }
+
+      const result = JSON.parse(response.result as string) as UserProfileResponse;
+      if (result.ai_consent === undefined) {
+        return false;
+      }
+      await this.applyAIConsentFromServer(result.ai_consent, result.ai_consent_date);
+      return true;
+    } catch (error) {
+      console.error('Sync AI consent from server error:', JSON.stringify(error));
+      return false;
+    } finally {
+      httpRequest.destroy();
+    }
+  }
+
+  private async syncAIConsentToServer(consent: boolean, consentDate: string): Promise<boolean> {
+    if (!authService.isLoggedIn) {
+      return false;
+    }
+
+    const httpRequest = http.createHttp();
+    try {
+      const payload: AIConsentPayload = {
+        ai_consent: consent,
+        ai_consent_date: consent ? consentDate : null
+      };
+      const response = await httpRequest.request(
+        `${this.API_BASE_URL}/auth/user/profile`,
+        {
+          method: http.RequestMethod.PUT,
+          header: authService.getAuthHeaders(),
+          extraData: JSON.stringify(payload),
+          connectTimeout: 10000,
+          readTimeout: 10000
+        }
+      );
+
+      if (response.responseCode !== 200) {
+        return false;
+      }
+
+      try {
+        const result = JSON.parse(response.result as string) as Record<string, Object | null>;
+        if (result.ai_consent !== undefined) {
+          const rawDate = result.ai_consent_date;
+          const serverDate = typeof rawDate === 'string' ? rawDate : null;
+          await this.applyAIConsentFromServer(result.ai_consent as boolean, serverDate);
+        }
+      } catch (parseError) {
+        console.error('Parse AI consent update response error:', JSON.stringify(parseError));
+      }
+      return true;
+    } catch (error) {
+      console.error('Sync AI consent to server error:', JSON.stringify(error));
+      return false;
+    } finally {
+      httpRequest.destroy();
+    }
+  }
+
   // 获取AI同意状态
   get aiConsent(): boolean {
     return this._aiConsent;
@@ -818,17 +1047,14 @@ export class DataManager {
 
   // 设置AI同意状态
   async setAIConsent(consent: boolean): Promise<void> {
-    this._aiConsent = consent;
-    if (consent) {
-      this._aiConsentDate = new Date().toISOString();
-    } else {
-      this._aiConsentDate = '';
-    }
-    
-    if (this.dataPreferences) {
-      await this.dataPreferences.put(this.AI_CONSENT_KEY, consent);
-      await this.dataPreferences.put(this.AI_CONSENT_DATE_KEY, this._aiConsentDate);
-      await this.dataPreferences.flush();
+    const consentDate = consent ? new Date().toISOString() : '';
+    await this.saveAIConsentToCurrentScope(consent, consentDate);
+
+    if (authService.isLoggedIn) {
+      const synced = await this.syncAIConsentToServer(consent, consentDate);
+      if (!synced) {
+        console.error('Sync AI consent to server failed');
+      }
     }
   }
 
@@ -1665,18 +1891,20 @@ interface ExportData {
 
 interface UserProfileResponse {
   user_id: number;
-  anonymous_id: string;
+  anonymous_id?: string;
   phone?: string;
-  phone_verified: boolean;
+  phone_verified?: boolean;
   nickname?: string;
   avatar_url?: string;
   email?: string;
   job_intention?: string;
   job_intention_detail?: JobIntentionDetail | null;
-  is_pro: boolean;
+  ai_consent?: boolean;
+  ai_consent_date?: string | null;
+  is_pro?: boolean;
   pro_type?: string;
   pro_expire_at?: string;
-  created_at: string;
+  created_at?: string;
 }
 
 interface SyncUserProfilePayload {
@@ -1684,6 +1912,16 @@ interface SyncUserProfilePayload {
   job_intention?: string;
   email?: string;
   job_intention_detail: JobIntentionDetail | null;
+}
+
+interface AuthProfilePayload {
+  nickname: string;
+  email: string;
+}
+
+interface AIConsentPayload {
+  ai_consent: boolean;
+  ai_consent_date: string | null;
 }
 
 // MBTI结果数据接口（用于反序列化）

@@ -167,6 +167,14 @@ struct AccountSettingsPageEntry {
   // 加载 AI 同意状态
   async loadAIConsentState(): Promise<void> {
     try {
+      if (this.isLoggedIn) {
+        const synced = await dataManager.syncAIConsentFromServer();
+        if (!synced) {
+          await dataManager.reloadAIConsentForCurrentAccount();
+        }
+      } else {
+        await dataManager.reloadAIConsentForCurrentAccount();
+      }
       this.aiConsent = dataManager.aiConsent;
       this.aiConsentDate = dataManager.aiConsentDate;
     } catch (error) {
@@ -257,60 +265,14 @@ struct AccountSettingsPageEntry {
 
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as LoginResult;
-        this.isLoggedIn = true;
-        
         // 保存华为openId到dataManager
         await dataManager.setHuaweiOpenId(openID);
-        
-        // 立即获取并保存用户信息到本地缓存
-        if (result.nickname) {
-          this.userName = result.nickname;
-          await dataManager.setUserName(result.nickname);
-        }
-        if (result.phone) {
-          this.phone = result.phone;
-          await dataManager.setUserPhone(result.phone);
-        }
-        
-        // 保存会员状态
-        await dataManager.setIsPro(result.is_pro);
-        this.isPro = result.is_pro;
-
-        // 解析登录返回的求职意向详情并写入dataManager
-        if (result.job_intention_detail) {
-          const detail = result.job_intention_detail as Record<string, Object>;
-          const intention = dataManager.jobIntention ?? new JobIntention();
-          if (detail.job_type) {
-            intention.jobType = detail.job_type as JobType;
-          }
-          if (detail.work_cities) {
-            intention.workCities = (detail.work_cities as string[]).slice();
-          }
-          if (detail.position !== undefined && detail.position !== null) {
-            intention.position = detail.position as string;
-          }
-          intention.salaryRange = new SalaryRange((detail.salary_min as number) ?? 0, (detail.salary_max as number) ?? 0);
-          intention.customSalary = (detail.custom_salary as string) ?? '';
-          intention.industry = (detail.industry as string) ?? '';
-          intention.customIndustry = (detail.custom_industry as string) ?? '';
-          if (detail.industries) {
-            intention.industries = (detail.industries as string[]).slice();
-          }
-          intention.updatedAt = new Date();
-          await dataManager.setJobIntention(intention);
-        }
-
-        await this.loadUserData();
 
         if (this.authPrefs) {
-          await this.authPrefs.put('isLoggedIn', true);
-          await this.authPrefs.put('token', result.token);
           await this.authPrefs.put('openId', openID);
-          await this.authPrefs.flush();
         }
-        
-        // 刷新 AuthService 状态，确保后续 API 请求使用正确的 Token
-        await authService.refreshAuthState();
+
+        await this.handleLoginSuccess(result);
         
         // 登录成功后，直接返回到AI界面（Index页面的AI Tab）
         router.back();
@@ -330,12 +292,17 @@ struct AccountSettingsPageEntry {
     if (this.authPrefs) {
       await this.authPrefs.put('isLoggedIn', false);
       await this.authPrefs.delete('token');
+      await this.authPrefs.delete('phone');
+      await this.authPrefs.delete('userId');
+      await this.authPrefs.delete('openId');
       await this.authPrefs.flush();
     }
     // 清除 AuthService 登录状态
     await authService.clearLogin();
     // 退出登录后清空华为openId，后续按匿名用户处理
     await dataManager.setHuaweiOpenId('');
+    await dataManager.reloadAIConsentForCurrentAccount();
+    await this.loadAIConsentState();
     this.getQuickLoginAnonymousPhone();
   }
 
@@ -893,37 +860,32 @@ struct AccountSettingsPageEntry {
     if (this.authPrefs) {
       await this.authPrefs.put('isLoggedIn', true);
       await this.authPrefs.put('token', result.token);
-      await this.authPrefs.put('phone', result.phone);
+      await this.authPrefs.put('phone', result.phone || '');
+      await this.authPrefs.put('userId', result.user_id);
       await this.authPrefs.flush();
     }
     
     // 刷新 AuthService 状态，确保后续 API 请求使用正确的 Token
     await authService.refreshAuthState();
 
-    // 更新 dataManager
-    if (result.nickname) {
-      await dataManager.setUserName(result.nickname);
-      this.userName = result.nickname;
-    }
-    if (result.phone) {
-      await dataManager.setUserPhone(result.phone);
-      this.phone = result.phone;
-    }
+    // 先用登录响应覆盖本地缓存，避免跨账号残留
+    this.userName = result.nickname ?? '';
+    this.phone = result.phone ?? '';
+    this.email = result.email ?? '';
+    await dataManager.setUserName(this.userName);
+    await dataManager.setUserPhone(this.phone);
+    await dataManager.setUserEmail(this.email);
 
     // 保存会员状态
     await dataManager.setIsPro(result.is_pro);
     this.isPro = result.is_pro;
 
-    // 解析求职意向详情
+    // 解析并覆盖求职意向详情
     if (result.job_intention_detail) {
       const detail = result.job_intention_detail as Record<string, Object>;
-      const intention = dataManager.jobIntention ?? new JobIntention();
-      if (detail.job_type) {
-        intention.jobType = detail.job_type as JobType;
-      }
-      if (detail.work_cities) {
-        intention.workCities = (detail.work_cities as string[]).slice();
-      }
+      const intention = new JobIntention();
+      intention.jobType = (detail.job_type as JobType) ?? JobType.FULL_TIME;
+      intention.workCities = (detail.work_cities as string[]) ?? [];
       if (detail.position !== undefined && detail.position !== null) {
         intention.position = detail.position as string;
       }
@@ -931,12 +893,17 @@ struct AccountSettingsPageEntry {
       intention.customSalary = (detail.custom_salary as string) ?? '';
       intention.industry = (detail.industry as string) ?? '';
       intention.customIndustry = (detail.custom_industry as string) ?? '';
-      if (detail.industries) {
-        intention.industries = (detail.industries as string[]).slice();
-      }
+      intention.industries = (detail.industries as string[]) ?? [];
       intention.updatedAt = new Date();
       await dataManager.setJobIntention(intention);
+      await dataManager.setUserTitle((result.job_intention ?? intention.position) ?? '');
+    } else {
+      await dataManager.clearJobIntention();
+      await dataManager.setUserTitle(result.job_intention ?? '');
     }
+
+    // 强制从数据库刷新一次，确保登录后展示的数据与后端一致
+    await dataManager.loadUserProfileFromServer(true);
 
     // 重置状态
     this.showPhoneLogin = false;
@@ -951,6 +918,7 @@ struct AccountSettingsPageEntry {
     this.isCodeMode = true;
 
     await this.loadUserData();
+    await this.loadAIConsentState();
 
     // 触发全局刷新
     const trigger = AppStorage.get<number>('profileRefreshTrigger') || 0;
@@ -1377,39 +1345,7 @@ struct AccountSettingsPageEntry {
 
       if (response.responseCode === 200) {
         const result = JSON.parse(response.result as string) as LoginResult;
-        this.isLoggedIn = true;
-
-        // 保存登录状态
-        if (this.authPrefs) {
-          await this.authPrefs.put('isLoggedIn', true);
-          await this.authPrefs.put('token', result.token);
-          await this.authPrefs.put('phone', result.phone);
-          await this.authPrefs.flush();
-        }
-
-        // 更新 dataManager
-        if (result.nickname) {
-          await dataManager.setUserName(result.nickname);
-          this.userName = result.nickname;
-        }
-        if (result.phone) {
-          await dataManager.setUserPhone(result.phone);
-          this.phone = result.phone;
-        }
-
-        // 重置状态
-        this.showPhoneLogin = false;
-        this.phoneInput = '';
-        this.passwordInput = '';
-        this.passwordConfirmInput = '';
-        this.registerUsername = '';
-        this.registerNickname = '';
-        this.registerEmail = '';
-        this.isRegisterMode = false;
-
-        // 触发全局刷新
-        const trigger = AppStorage.get<number>('profileRefreshTrigger') || 0;
-        AppStorage.setOrCreate('profileRefreshTrigger', trigger + 1);
+        await this.handleLoginSuccess(result);
 
       } else {
         // 处理非200响应
@@ -1679,6 +1615,7 @@ interface LoginResult {
   anonymous_id: string;
   phone: string;
   nickname: string | null;
+  email?: string | null;
   job_intention?: string | null;
   job_intention_detail?: JobIntentionDetailResponse | null;
   is_pro: boolean;
@@ -1694,6 +1631,7 @@ interface JobIntentionDetailResponse {
   custom_salary?: string;
   industry?: string;
   custom_industry?: string;
+  industries?: string[];
 }
 
 interface SendCodeResponse {
