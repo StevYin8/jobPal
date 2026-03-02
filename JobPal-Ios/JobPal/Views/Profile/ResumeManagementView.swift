@@ -57,8 +57,9 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // AI 简历制作/优化按钮
+                    // AI 简历制作/优化按钮 - 明确标识
                     Button(action: {
+                        print("AI 按钮被点击！") // 调试日志
                         // 检查免费版限制
                         if !dataManager.getSubscriptionStatus() {
                             showingUpgradePrompt = true
@@ -252,6 +253,7 @@ struct ResumeManagementView: View {
                 // 重置状态，确保没有残留的 sheet 状态
                 showPreview = false
                 previewURL = nil
+                print("ResumeManagementView loaded - AI button should be visible!") // 调试日志
             }
             
             // 升级提示弹窗
