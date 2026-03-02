@@ -39,6 +39,13 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Models/ResumeInfo.swift,
+				Services/ResumePDFService.swift,
+				ViewModels/ResumeBuilderViewModel.swift,
+				Views/Resume/ResumeBuilderView.swift,
+				Views/Resume/ResumeInfoFormView.swift,
+				Views/Resume/ResumeManagementView.swift,
+				Views/Resume/ResumePreviewView.swift,
 			);
 			target = EA276E4A2DACEF13008A8EF2 /* JobPal */;
 		};
