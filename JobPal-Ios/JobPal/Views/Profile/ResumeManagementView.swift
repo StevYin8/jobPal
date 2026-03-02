@@ -11,6 +11,7 @@ struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
     
     @State private var isAddingResume = false
+    @State private var isBuildingResume = false
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -56,41 +57,75 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // 简历列表
-                    VStack(spacing: 0) {
-                        ForEach(dataManager.resumes) { resume in
-                            ResumeRow(
-                                resume: resume,
-                                onPreview: {
-                                    selectedResume = resume
-                                    if let fileURL = resume.fileURL {
-                                        previewURL = fileURL
-                                        showPreview = true
-                                    } else {
-                                        showNoFileAlert = true
-                                    }
-                                },
-                                onEdit: {
-                                    selectedResume = resume
-                                    isAddingResume = true
-                                },
-                                onSetDefault: {
-                                    dataManager.setDefaultResume(id: resume.id)
-                                },
-                                onDelete: {
-                                    dataManager.deleteResume(withId: resume.id)
-                                }
-                            )
+                    // AI 简历制作/优化按钮
+                    Button(action: {
+                        // 检查免费版限制
+                        if !dataManager.getSubscriptionStatus() {
+                            showingUpgradePrompt = true
+                            return
+                        }
+                        
+                        isBuildingResume = true
+                    }) {
+                        HStack {
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 18))
                             
-                            if dataManager.resumes.last?.id != resume.id {
-                                Divider()
-                                    .padding(.leading, 76)
+                            Text("AI 制作/优化简历")
+                                .font(.system(size: 16, weight: .medium))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(12)
+                    }
+                    .padding(.horizontal, 16)
+                    
+                    // 简历列表
+                    if !dataManager.resumes.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(dataManager.resumes) { resume in
+                                ResumeRow(
+                                    resume: resume,
+                                    onPreview: {
+                                        selectedResume = resume
+                                        if let fileURL = resume.fileURL {
+                                            previewURL = fileURL
+                                            showPreview = true
+                                        } else {
+                                            showNoFileAlert = true
+                                        }
+                                    },
+                                    onEdit: {
+                                        selectedResume = resume
+                                        isAddingResume = true
+                                    },
+                                    onSetDefault: {
+                                        dataManager.setDefaultResume(id: resume.id)
+                                    },
+                                    onDelete: {
+                                        dataManager.deleteResume(withId: resume.id)
+                                    }
+                                )
+                                
+                                if dataManager.resumes.last?.id != resume.id {
+                                    Divider()
+                                        .padding(.leading, 76)
+                                }
                             }
                         }
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
                     }
-                    .background(Color.secondaryBackground)
-                    .cornerRadius(12)
-                    .padding(.horizontal, 16)
                     
                     // 添加简历按钮
                     Button(action: {
@@ -117,7 +152,7 @@ struct ResumeManagementView: View {
                         .cornerRadius(12)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, dataManager.resumes.isEmpty ? 16 : 8)
                     
                     // 使用贴士
                     VStack(alignment: .leading, spacing: 12) {
@@ -169,6 +204,13 @@ struct ResumeManagementView: View {
                             // 添加新简历
                             dataManager.addResume(resume)
                         }
+                    }
+                }
+            }
+            .sheet(isPresented: $isBuildingResume) {
+                ResumeBuilderView { optimizedResume in
+                    if let resume = optimizedResume {
+                        dataManager.addResume(resume)
                     }
                 }
             }

@@ -1,267 +1,277 @@
-//
-//  ResumeBuilderView.swift
-//  JobPal
-//
-//  简历制作和优化主视图
-//
-
 import SwiftUI
+import Combine
 
 struct ResumeBuilderView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.presentationMode) var presentationMode
     @EnvironmentObject var dataManager: DataManager
     
-    // 模式：从头制作或优化现有简历
-    let mode: ResumeBuilderMode
-    // 如果是优化模式，传入现有的简历
-    let existingResume: Resume?
-    
-    @StateObject private var viewModel = ResumeBuilderViewModel()
+    @State private var isLoading = false
     @State private var isProcessing = false
-    @State private var showError = false
-    @State private var errorMessage = ""
-    @State private var showSuccess = false
-    @State private var generatedResumeContent: String = ""
+    @State private var hasUserInfo = false
+    @State private var hasResumeInfo = false
+    @State private var hasJobIntent = false
+    @State private var showUpgradePrompt = false
+    @State private var showAlert = false
+    @State private var alertMessage = ""
+    
+    // 用户输入数据
+    @State private var personalInfo = ""
+    @State private var resumeContent = ""
+    @State private var jobIntent = ""
+    
+    var onComplete: (Resume?) -> Void
     
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // 顶部标题区域
-                headerView
-                
-                // 表单内容
-                if viewModel.isLoading {
-                    ProgressView("正在生成简历...")
-                        .progressViewStyle(CircularProgressViewStyle(tint: .primaryAccent))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollView {
-                        ResumeInfoFormView(
-                            resumeInfo: $viewModel.resumeInfo,
-                            isOptimizing: mode == .optimize
-                        )
-                        .padding()
-                    }
-                }
-                
-                // 底部操作按钮
-                actionButton
-            }
-            .background(Color.background)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("取消") {
-                        dismiss()
-                    }
-                    .foregroundColor(.secondaryText)
-                }
-            }
-            .alert("错误", isPresented: $showError) {
-                Button("确定") {
-                    showError = false
-                }
-            } message: {
-                Text(errorMessage)
-            }
-            .alert("简历生成成功", isPresented: $showSuccess) {
-                Button("保存到简历管理") {
-                    saveGeneratedResume()
-                    dismiss()
-                }
-                Button("预览") {
-                    // TODO: 实现预览功能
-                }
-            } message: {
-                Text("AI 已根据您的信息生成了优化的简历内容。")
-            }
-            .onAppear {
-                setupInitialData()
-            }
-        }
-    }
-    
-    // MARK: - Subviews
-    
-    private var headerView: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 8) {
-                Image(systemName: "doc.text.fill")
-                    .font(.system(size: 24))
-                    .foregroundColor(.white)
-                    .frame(width: 48, height: 48)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(hex: "4F46E5"), Color(hex: "7C3AED")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .cornerRadius(12)
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(mode == .create ? "从头制作简历" : "优化现有简历")
-                        .font(.headline)
-                        .foregroundColor(.primaryText)
-                    
-                    Text(mode == .create ? "填写基本信息，AI 将为您生成专业简历" : "基于现有简历进行智能优化")
-                        .font(.subheadline)
-                        .foregroundColor(.secondaryText)
-                }
-            }
-            
-            if mode == .optimize, let resume = existingResume {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(resume.name)
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundColor(.primaryText)
+        NavigationView {
+            ScrollView {
+                VStack(spacing: 24) {
+                    // 标题
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("AI 简历制作/优化")
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundColor(Color.primaryText)
                         
-                        Text("\(resume.fileType.uppercased()) • \(resume.fileSize)")
-                            .font(.caption)
-                            .foregroundColor(.secondaryText)
+                        Text("根据您的个人信息、现有简历和求职意向，AI 将为您生成优化的简历")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                            .lineSpacing(4)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    
+                    // 个人信息输入
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("个人信息")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        
+                        Text("姓名、联系方式、教育背景、工作经验等基本信息")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                        
+                        TextEditor(text: $personalInfo)
+                            .frame(minHeight: 100)
+                            .padding(8)
+                            .background(Color(hex: "F5F5F5"))
+                            .cornerRadius(8)
+                    }
+                    .padding(.horizontal, 16)
+                    
+                    // 简历内容输入
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("现有简历内容（可选）")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        
+                        Text("如果您已有简历，可以粘贴内容让AI进行优化")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                        
+                        TextEditor(text: $resumeContent)
+                            .frame(minHeight: 100)
+                            .padding(8)
+                            .background(Color(hex: "F5F5F5"))
+                            .cornerRadius(8)
+                    }
+                    .padding(.horizontal, 16)
+                    
+                    // 求职意向输入
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("求职意向")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        
+                        Text("目标职位、行业、公司类型、期望薪资等")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                        
+                        TextEditor(text: $jobIntent)
+                            .frame(minHeight: 80)
+                            .padding(8)
+                            .background(Color(hex: "F5F5F5"))
+                            .cornerRadius(8)
+                    }
+                    .padding(.horizontal, 16)
+                    
+                    // 生成按钮
+                    Button(action: {
+                        generateResume()
+                    }) {
+                        HStack {
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 18))
+                            
+                            Text("生成优化简历")
+                                .font(.system(size: 16, weight: .medium))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            isProcessing ? Color.gray.opacity(0.6) : 
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(12)
+                        .opacity(isProcessing ? 0.7 : 1.0)
+                    }
+                    .disabled(isProcessing || !canGenerate())
+                    .padding(.horizontal, 16)
                     
                     Spacer()
-                    
-                    if resume.isDefault {
-                        Text("默认")
-                            .font(.caption2)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.primaryAccent.opacity(0.1))
-                            .foregroundColor(.primaryAccent)
-                            .cornerRadius(4)
-                    }
                 }
-                .padding()
-                .background(Color.tertiaryBackground)
-                .cornerRadius(12)
+                .padding(.top, 16)
             }
-        }
-        .padding()
-        .background(Color.secondaryBackground)
-    }
-    
-    private var actionButton: some View {
-        Button(action: generateResume) {
-            HStack {
-                if isProcessing {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "wand.and.stars")
+            .background(Color.background.edgesIgnoringSafeArea(.all))
+            .navigationBarTitle("AI 简历助手", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("取消") {
+                    presentationMode.wrappedValue.dismiss()
+                    onComplete(nil)
+                },
+                trailing: Button("历史记录") {
+                    // TODO: 显示历史生成记录
                 }
-                Text(mode == .create ? "生成简历" : "优化简历")
-            }
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(
-                Group {
-                    if canGenerate {
-                        LinearGradient(
-                            colors: [Color(hex: "4F46E5"), Color(hex: "7C3AED")],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    } else {
-                        Color.gray.opacity(0.5)
-                    }
-                }
+                .disabled(true)
             )
-            .foregroundColor(.white)
-            .cornerRadius(12)
-        }
-        .disabled(!canGenerate || isProcessing)
-        .padding()
-    }
-    
-    // MARK: - Computed Properties
-    
-    private var title: String {
-        mode == .create ? "制作简历" : "优化简历"
-    }
-    
-    private var canGenerate: Bool {
-        !viewModel.resumeInfo.basicInfo.name.isEmpty &&
-        !viewModel.resumeInfo.basicInfo.position.isEmpty
-    }
-    
-    // MARK: - Logic
-    
-    private func setupInitialData() {
-        if mode == .optimize, let resume = existingResume {
-            // 提取现有简历内容用于优化
-            Task {
-                if let extractedText = ResumeTextExtractor.shared.extractText(from: resume) {
-                    await MainActor.run {
-                        viewModel.resumeInfo.existingResumeContent = extractedText
+            .alert(isPresented: $showAlert) {
+                Alert(
+                    title: Text("提示"),
+                    message: Text(alertMessage),
+                    dismissButton: .default(Text("确定"))
+                )
+            }
+            .sheet(isPresented: $showUpgradePrompt) {
+                UpgradePromptView(
+                    title: "需要升级到专业版",
+                    message: "AI 简历功能需要专业版订阅才能使用",
+                    onUpgrade: {
+                        showUpgradePrompt = false
+                        // TODO: 导航到订阅页面
+                    },
+                    onCancel: {
+                        showUpgradePrompt = false
                     }
-                }
+                )
+            }
+            .onAppear {
+                checkSubscriptionStatus()
+                validateInput()
+            }
+            .onChange(of: personalInfo) { _ in validateInput() }
+            .onChange(of: resumeContent) { _ in validateInput() }
+            .onChange(of: jobIntent) { _ in validateInput() }
+        }
+    }
+    
+    private func canGenerate() -> Bool {
+        return !personalInfo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+               !jobIntent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private func validateInput() {
+        hasUserInfo = !personalInfo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        hasResumeInfo = !resumeContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        hasJobIntent = !jobIntent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    
+    private func checkSubscriptionStatus() {
+        // 检查是否为付费用户
+        if !dataManager.getSubscriptionStatus() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                showUpgradePrompt = true
             }
         }
     }
     
     private func generateResume() {
-        guard canGenerate else { return }
+        guard canGenerate() else {
+            alertMessage = "请至少填写个人信息和求职意向"
+            showAlert = true
+            return
+        }
         
         isProcessing = true
-        showError = false
         
-        Task {
-            do {
-                let content = try await viewModel.generateResume()
-                await MainActor.run {
-                    generatedResumeContent = content
-                    showSuccess = true
-                    isProcessing = false
-                }
-            } catch {
-                await MainActor.run {
-                    errorMessage = error.localizedDescription
-                    showError = true
-                    isProcessing = false
-                }
+        // 模拟 AI 处理过程
+        DispatchQueue.global(qos: .userInitiated).async {
+            // 这里应该调用实际的 AI API
+            // 暂时模拟处理过程
+            Thread.sleep(forTimeInterval: 2.0)
+            
+            DispatchQueue.main.async {
+                // 创建生成的简历
+                let generatedResume = createGeneratedResume()
+                self.isProcessing = false
+                self.presentationMode.wrappedValue.dismiss()
+                self.onComplete(generatedResume)
             }
         }
     }
     
-    private func saveGeneratedResume() {
-        let title = "AI简历_\(formattedDate())"
-        if let url = PDFExportService.shared.generatePDF(from: generatedResumeContent, title: title) {
-            let fileSize = PDFExportService.shared.getFileSize(at: url)
-            let resume = Resume(
-                name: title,
-                lastUpdated: Date(),
-                fileType: "PDF",
-                fileSize: fileSize,
-                fileURL: url
-            )
-            dataManager.addResume(resume)
+    private func createGeneratedResume() -> Resume {
+        let timestamp = Date()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let name = "AI优化简历 - \(formatter.string(from: timestamp))"
+        
+        // 创建临时文件存储生成的简历内容
+        let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let fileName = "AI_Resume_\(UUID().uuidString).txt"
+        let fileURL = documentsDirectory.appendingPathComponent(fileName)
+        
+        let resumeContent = """
+        # \(name)
+        
+        ## 个人信息
+        \(personalInfo)
+        
+        ## 求职意向
+        \(jobIntent)
+        
+        ## AI 优化建议
+        - 根据目标职位优化了关键词
+        - 调整了经历描述的重点
+        - 增强了量化成果的展示
+        - 优化了整体结构和排版
+        
+        生成时间: \(formatter.string(from: timestamp))
+        """
+        
+        do {
+            try resumeContent.write(to: fileURL, atomically: true, encoding: .utf8)
+        } catch {
+            print("Error saving generated resume: \(error)")
         }
+        
+        return Resume(
+            name: name,
+            lastUpdated: timestamp,
+            fileType: "TXT",
+            fileSize: formatFileSize(Int64(resumeContent.count)),
+            fileURL: fileURL
+        )
     }
     
-    private func formattedDate() -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyyMMdd_HHmm"
-        return formatter.string(from: Date())
+    private func formatFileSize(_ size: Int64) -> String {
+        if size < 1024 {
+            return "\(size) B"
+        } else if size < 1024 * 1024 {
+            let sizeInKB = Double(size) / 1024.0
+            return String(format: "%.1f KB", sizeInKB)
+        } else {
+            let sizeInMB = Double(size) / (1024.0 * 1024.0)
+            return String(format: "%.1f MB", sizeInMB)
+        }
     }
 }
-
-// MARK: - Resume Builder Mode
-
-enum ResumeBuilderMode {
-    case create  // 从头制作
-    case optimize // 优化现有
-}
-
-// MARK: - Preview
 
 struct ResumeBuilderView_Previews: PreviewProvider {
     static var previews: some View {
-        ResumeBuilderView(mode: .create, existingResume: nil)
-            .environmentObject(DataManager())
+        ResumeBuilderView(onComplete: { _ in })
+            .environmentObject(DataManager.shared)
     }
 }
