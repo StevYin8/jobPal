@@ -548,6 +548,6 @@ private struct AIResumeSelectionRow: View {
 struct ResumeBuilderView_Previews: PreviewProvider {
     static var previews: some View {
         ResumeBuilderView(onComplete: { _ in })
-            .environmentObject(DataManager.shared)
+            .environmentObject(DataManager())
     }
 }
