@@ -5,8 +5,8 @@ import QuickLook
 import WebKit
 import PDFKit
 
-
-
+// MARK: - Resume Management View
+/// 简历管理主视图，包含简历列表、添加、预览和AI优化功能
 struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
     
@@ -262,9 +262,9 @@ struct ResumeManagementView: View {
             }
         }
     }
-
 }
 
+// MARK: - Resume Preview View
 // 修改简历预览视图，增加返回按钮
 struct ResumePreviewView: View {
     var fileURL: URL
@@ -398,6 +398,7 @@ struct ResumePreviewView: View {
     }
 }
 
+// MARK: - QuickLook Preview
 // QuickLook预览
 struct QuickLookPreview: UIViewControllerRepresentable {
     var url: URL
@@ -445,6 +446,7 @@ struct QuickLookPreview: UIViewControllerRepresentable {
     }
 }
 
+// MARK: - Resume Row
 struct ResumeRow: View {
     var resume: Resume
     var onPreview: () -> Void
@@ -590,6 +592,7 @@ struct ResumeRow: View {
     }
 }
 
+// MARK: - Add Resume View
 struct AddResumeView: View {
     @Environment(\.presentationMode) var presentationMode
     
@@ -725,6 +728,7 @@ struct AddResumeView: View {
     }
 }
 
+// MARK: - Document Picker
 // 文档选择器
 struct DocumentPicker: UIViewControllerRepresentable {
     @Binding var selectedFileURL: URL?
@@ -843,6 +847,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
     }
 }
 
+// MARK: - UTType Extensions
 // 支持旧版本iOS的UTType扩展
 extension UTType {
     static var docx: UTType {
@@ -854,8 +859,9 @@ extension UTType {
     }
 }
 
+// MARK: - Previews
 struct ResumeManagementView_Previews: PreviewProvider {
     static var previews: some View {
         ResumeManagementView()
     }
-} 
+}
