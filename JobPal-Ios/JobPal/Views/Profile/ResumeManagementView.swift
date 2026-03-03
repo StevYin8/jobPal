@@ -209,11 +209,12 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                ResumeBuilderView { optimizedResume in
+                ResumeBuilderView(onComplete: { optimizedResume in
                     if let resume = optimizedResume {
                         dataManager.addResume(resume)
                     }
-                }
+                })
+                .environmentObject(dataManager)
             }
             .sheet(isPresented: $showPreview, onDismiss: {
                 // 清理状态
