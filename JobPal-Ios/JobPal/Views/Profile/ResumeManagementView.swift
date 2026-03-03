@@ -209,7 +209,7 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                ResumeBuilderView(onComplete: { optimizedResume in
+                AIResumeBuilderView(onComplete: { optimizedResume in
                     if let resume = optimizedResume {
                         dataManager.addResume(resume)
                     }
