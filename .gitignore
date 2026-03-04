@@ -22,3 +22,7 @@ build/
 
 # Logs
 *.log
+
+# Local assistant artifacts
+.openclaw/
+.build/
