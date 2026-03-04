@@ -2,6 +2,8 @@ import Foundation
 import Combine
 
 class DataManager: ObservableObject {
+    static let shared = DataManager()
+
     @Published var jobs: [Job] = []
     @Published var interviews: [Interview] = []
     @Published var resumes: [Resume] = []
