@@ -44,8 +44,10 @@ struct AIResumeBuilderView: View {
     @State private var selectedResumeId: UUID?
     @State private var selectedResumeText = ""
     @State private var selectedTargetJobId: UUID?
+    @State private var showAddResumeSheet = false
 
     @State private var showUpgradePrompt = false
+    @State private var showSubscriptionUpgrade = false
     @State private var showAlert = false
     @State private var alertMessage = ""
 
@@ -108,17 +110,32 @@ struct AIResumeBuilderView: View {
                     message: "AI 简历功能需要专业版订阅才能使用",
                     onUpgrade: {
                         showUpgradePrompt = false
+                        showSubscriptionUpgrade = true
                     },
                     onCancel: {
                         showUpgradePrompt = false
                     }
                 )
             }
+            .sheet(isPresented: $showSubscriptionUpgrade) {
+                NavigationView {
+                    SubscriptionUpgradeView()
+                        .environmentObject(dataManager)
+                }
+            }
             .sheet(isPresented: $showResultPreview) {
                 resultPreviewSheet
             }
             .sheet(isPresented: $showHistorySheet) {
                 historySheet
+            }
+            .sheet(isPresented: $showAddResumeSheet) {
+                AddResumeView(existingResume: nil) { newResume in
+                    if let newResume {
+                        dataManager.addResume(newResume)
+                        selectResume(newResume)
+                    }
+                }
             }
             .onAppear {
                 checkSubscriptionStatus()
@@ -295,8 +312,7 @@ struct AIResumeBuilderView: View {
 
                 if dataManager.resumes.isEmpty {
                     Button(action: {
-                        presentationMode.wrappedValue.dismiss()
-                        onComplete(nil)
+                        showAddResumeSheet = true
                     }) {
                         Text("去上传简历")
                             .font(.system(size: 12, weight: .medium))
@@ -406,6 +422,51 @@ struct AIResumeBuilderView: View {
         .padding(.horizontal, 16)
     }
 
+    private func diffSection(title: String, original: String, optimized: String, adopted: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Text(adopted ? "已采纳" : "已忽略")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(adopted ? Color.green : Color.secondaryText)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background((adopted ? Color.green : Color.gray).opacity(0.12))
+                    .cornerRadius(8)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("原文")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color.secondaryText)
+                Text(original.isEmpty ? "（空）" : original)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(3)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(hex: "F3F4F6"))
+            .cornerRadius(8)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("优化")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color.secondaryText)
+                Text(optimized.isEmpty ? "（空）" : optimized)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(3)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(hex: "ECFDF5"))
+            .cornerRadius(8)
+        }
+    }
+
     private var resultPreviewSheet: some View {
         NavigationView {
             ScrollView {
@@ -451,24 +512,38 @@ struct AIResumeBuilderView: View {
                     .cornerRadius(10)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("原始输入摘要")
+                        Text("Diff 视图（原文 vs 优化）")
                             .font(.system(size: 16, weight: .semibold))
-                        Text(String(buildOptimizationInput().prefix(500)) + (buildOptimizationInput().count > 500 ? "..." : ""))
-                            .font(.system(size: 12))
-                            .foregroundColor(Color.secondaryText)
-                            .lineSpacing(3)
-                    }
-                    .padding(12)
-                    .background(Color(hex: "F8F8F8"))
-                    .cornerRadius(10)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("优化结果预览")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text(String(buildAdoptedResumeTextPreview().prefix(1200)) + (buildAdoptedResumeTextPreview().count > 1200 ? "..." : ""))
-                            .font(.system(size: 12))
-                            .foregroundColor(Color.primaryText)
-                            .lineSpacing(3)
+                        diffSection(
+                            title: "Summary",
+                            original: originalSummaryForDiff,
+                            optimized: optimizedSummaryForDiff,
+                            adopted: useRawMarkdown || adoptSummary
+                        )
+
+                        diffSection(
+                            title: "Projects",
+                            original: originalProjectsForDiff,
+                            optimized: optimizedProjectsForDiff,
+                            adopted: useRawMarkdown || adoptProjects
+                        )
+
+                        diffSection(
+                            title: "Skills",
+                            original: originalSkillsForDiff,
+                            optimized: optimizedSkillsForDiff,
+                            adopted: useRawMarkdown || adoptSkills
+                        )
+
+                        if useRawMarkdown {
+                            diffSection(
+                                title: "Full Markdown",
+                                original: String(buildOptimizationInput().prefix(400)),
+                                optimized: String((generatedOptimizedResume?.rawMarkdown ?? "").prefix(400)),
+                                adopted: true
+                            )
+                        }
                     }
                     .padding(12)
                     .background(Color(hex: "F8F8F8"))
@@ -595,6 +670,36 @@ struct AIResumeBuilderView: View {
         }
 
         return reasons
+    }
+
+    private var originalSummaryForDiff: String {
+        if let resume = selectedResume {
+            return "来源简历：\(resume.name)"
+        }
+        return "无现有简历，基于职业档案与求职意向生成"
+    }
+
+    private var optimizedSummaryForDiff: String {
+        generatedOptimizedResume?.summary ?? "（无）"
+    }
+
+    private var originalProjectsForDiff: String {
+        selectedResumeText.isEmpty ? "（无可提取项目文本）" : String(selectedResumeText.prefix(180))
+    }
+
+    private var optimizedProjectsForDiff: String {
+        guard let projects = generatedOptimizedResume?.projects, !projects.isEmpty else { return "（无）" }
+        return projects.map { "\($0.title)：\($0.content)" }.joined(separator: "\n")
+    }
+
+    private var originalSkillsForDiff: String {
+        let skills = careerProfileService.profile.skills.map(\.name).filter { !$0.isEmpty }
+        return skills.isEmpty ? "（无）" : skills.joined(separator: "、")
+    }
+
+    private var optimizedSkillsForDiff: String {
+        let skills = generatedOptimizedResume?.skills ?? []
+        return skills.isEmpty ? "（无）" : skills.joined(separator: "、")
     }
 
     private var careerProfileSummary: String {
@@ -724,35 +829,70 @@ struct AIResumeBuilderView: View {
     }
 
     private func generateResume() {
+        let generateStart = Date()
         guard canGenerate else {
             alertMessage = generationBlockingReasons.first ?? "请先完善必要信息后再生成"
             showAlert = true
+            AIResumeTelemetry.shared.record(stage: "precheck", durationMs: 0, errorCode: "PRECHECK_MISSING_REQUIRED")
             return
         }
 
         isProcessing = true
+        AIResumeTelemetry.shared.record(stage: "precheck", durationMs: 0, errorCode: nil)
 
         Task {
             do {
+                let apiStart = Date()
+                let input = buildOptimizationInput()
                 let response = try await AIService.shared.optimizeResume(
-                    resumeText: buildOptimizationInput(),
+                    resumeText: input,
                     targetJobTitle: normalizedString(selectedTargetJob?.position) ?? normalizedString(userProfileManager.jobIntention?.position),
                     targetJdText: normalizedString(selectedTargetJob?.description),
                     language: "zh",
                     tone: "professional"
                 )
+                AIResumeTelemetry.shared.record(stage: "api_roundtrip", durationMs: Int(Date().timeIntervalSince(apiStart) * 1000), errorCode: nil)
+
+                let validateStart = Date()
+                var optimized = response.optimizedResume
+
+                if !isOptimizedOutputValid(optimized) {
+                    AIResumeTelemetry.shared.record(stage: "result_validate", durationMs: Int(Date().timeIntervalSince(validateStart) * 1000), errorCode: "OUTPUT_SCHEMA_INVALID")
+
+                    let retryApiStart = Date()
+                    let retryResponse = try await AIService.shared.optimizeResume(
+                        resumeText: input + "\n\n【输出要求】请确保返回完整结构，至少包含 raw_markdown 或 summary/projects/skills 三者中的两个。",
+                        targetJobTitle: normalizedString(selectedTargetJob?.position) ?? normalizedString(userProfileManager.jobIntention?.position),
+                        targetJdText: normalizedString(selectedTargetJob?.description),
+                        language: "zh",
+                        tone: "professional"
+                    )
+                    AIResumeTelemetry.shared.record(stage: "api_roundtrip_retry", durationMs: Int(Date().timeIntervalSince(retryApiStart) * 1000), errorCode: nil)
+
+                    if isOptimizedOutputValid(retryResponse.optimizedResume) {
+                        optimized = retryResponse.optimizedResume
+                    } else {
+                        optimized = buildFallbackOptimizedResume()
+                        AIResumeTelemetry.shared.record(stage: "result_validate", durationMs: Int(Date().timeIntervalSince(validateStart) * 1000), errorCode: "OUTPUT_FALLBACK_USED")
+                    }
+                }
 
                 await MainActor.run {
-                    generatedOptimizedResume = response.optimizedResume
-                    useRawMarkdown = !(response.optimizedResume.rawMarkdown?.isEmpty ?? true)
-                    adoptSummary = response.optimizedResume.summary?.isEmpty == false
-                    adoptProjects = !(response.optimizedResume.projects?.isEmpty ?? true)
-                    adoptSkills = !(response.optimizedResume.skills?.isEmpty ?? true)
+                    generatedOptimizedResume = optimized
+                    useRawMarkdown = !(optimized.rawMarkdown?.isEmpty ?? true)
+                    adoptSummary = optimized.summary?.isEmpty == false
+                    adoptProjects = !(optimized.projects?.isEmpty ?? true)
+                    adoptSkills = !(optimized.skills?.isEmpty ?? true)
                     selectedSaveFormat = .markdown
                     isProcessing = false
                     showResultPreview = true
                 }
+
+                AIResumeTelemetry.shared.record(stage: "preview_render", durationMs: Int(Date().timeIntervalSince(generateStart) * 1000), errorCode: nil)
             } catch let error as AIServiceError {
+                let mappedError = mapGenerationErrorCode(error)
+                AIResumeTelemetry.shared.record(stage: "api_roundtrip", durationMs: Int(Date().timeIntervalSince(generateStart) * 1000), errorCode: mappedError)
+
                 await MainActor.run {
                     isProcessing = false
                     alertMessage = error.errorDescription ?? "简历优化失败，请稍后重试"
@@ -762,6 +902,7 @@ struct AIResumeBuilderView: View {
                     }
                 }
             } catch {
+                AIResumeTelemetry.shared.record(stage: "api_roundtrip", durationMs: Int(Date().timeIntervalSince(generateStart) * 1000), errorCode: "NETWORK_TIMEOUT")
                 await MainActor.run {
                     isProcessing = false
                     alertMessage = error.localizedDescription
@@ -795,6 +936,88 @@ struct AIResumeBuilderView: View {
         return sections.joined(separator: "\n\n")
     }
 
+    private func isOptimizedOutputValid(_ optimized: OptimizedResume) -> Bool {
+        if let raw = normalizedString(optimized.rawMarkdown), !raw.isEmpty {
+            return true
+        }
+
+        var validModuleCount = 0
+        if let summary = normalizedString(optimized.summary), !summary.isEmpty {
+            validModuleCount += 1
+        }
+        if let projects = optimized.projects, !projects.isEmpty {
+            validModuleCount += 1
+        }
+        if let skills = optimized.skills, !skills.isEmpty {
+            validModuleCount += 1
+        }
+
+        return validModuleCount >= 2
+    }
+
+    private func buildFallbackOptimizedResume() -> OptimizedResume {
+        let profileHeadline = normalizedString(careerProfileService.profile.headline) ?? "候选人"
+        let intentionPosition = normalizedString(userProfileManager.jobIntention?.position) ?? "目标岗位"
+        let fallbackSummary = "\(profileHeadline) 方向，面向 \(intentionPosition) 进行首版简历生成。建议后续结合真实项目成果进一步增强量化结果。"
+
+        let fallbackProjects = [
+            ProjectItem(
+                title: "项目经历（待补充）",
+                content: "请补充与你目标岗位最相关的 1-2 个项目，建议包含：背景、你的职责、可量化成果。"
+            )
+        ]
+
+        let fallbackSkills = ["沟通协作", "问题拆解", "持续学习"]
+
+        let fallbackMarkdown = """
+        # AI 生成简历（兜底稿）
+
+        ## 个人简介
+        \(fallbackSummary)
+
+        ## 项目经历
+        ### 项目经历（待补充）
+        请补充与你目标岗位最相关的 1-2 个项目，建议包含：背景、你的职责、可量化成果。
+
+        ## 核心技能
+        \(fallbackSkills.joined(separator: "、"))
+        """
+
+        return OptimizedResume(
+            summary: fallbackSummary,
+            projects: fallbackProjects,
+            skills: fallbackSkills,
+            rawMarkdown: fallbackMarkdown
+        )
+    }
+
+    private func mapGenerationErrorCode(_ error: AIServiceError) -> String {
+        switch error {
+        case .rateLimitExceeded:
+            return "RATE_LIMIT_EXCEEDED"
+        case .permissionDenied:
+            return "PERMISSION_DENIED"
+        case .invalidInput:
+            return "INVALID_INPUT"
+        case .modelError:
+            return "MODEL_ERROR"
+        case .outputSchemaInvalid:
+            return "OUTPUT_SCHEMA_INVALID"
+        case .outputEmpty:
+            return "OUTPUT_EMPTY"
+        case .outputParseFailed:
+            return "OUTPUT_PARSE_FAILED"
+        case .networkError:
+            return "NETWORK_TIMEOUT"
+        case .decodingError, .invalidResponse:
+            return "OUTPUT_PARSE_FAILED"
+        case .serverError:
+            return "MODEL_ERROR"
+        case .unknown:
+            return "UNKNOWN"
+        }
+    }
+
     private func buildAdoptedResumeTextPreview() -> String {
         guard let optimized = generatedOptimizedResume else { return "暂无可预览内容" }
         return buildAdoptedResumeText(from: optimized, generatedAt: Date(), formatter: DateFormatter())
@@ -804,22 +1027,27 @@ struct AIResumeBuilderView: View {
         guard let generatedOptimizedResume else {
             alertMessage = "没有可保存的优化结果"
             showAlert = true
+            AIResumeTelemetry.shared.record(stage: "save_file", durationMs: 0, errorCode: "OUTPUT_EMPTY")
             return
         }
 
         guard selectedSaveFormat.isAvailable else {
             alertMessage = "当前格式暂不支持，请选择 Markdown 或 TXT"
             showAlert = true
+            AIResumeTelemetry.shared.record(stage: "save_file", durationMs: 0, errorCode: "SAVE_FORMAT_UNAVAILABLE")
             return
         }
 
+        let saveStart = Date()
         do {
             let generatedResume = try createGeneratedResume(from: generatedOptimizedResume)
             appendHistoryRecord(from: generatedOptimizedResume)
+            AIResumeTelemetry.shared.record(stage: "save_file", durationMs: Int(Date().timeIntervalSince(saveStart) * 1000), errorCode: nil)
             showResultPreview = false
             presentationMode.wrappedValue.dismiss()
             onComplete(generatedResume)
         } catch {
+            AIResumeTelemetry.shared.record(stage: "save_file", durationMs: Int(Date().timeIntervalSince(saveStart) * 1000), errorCode: "SAVE_IO_ERROR")
             alertMessage = error.localizedDescription
             showAlert = true
         }
@@ -1049,6 +1277,37 @@ private struct AIResumeHistoryRecord: Codable, Identifiable {
             skills: skills,
             rawMarkdown: rawMarkdown
         )
+    }
+}
+
+private struct AIResumeTelemetryEvent: Codable {
+    let ts: Date
+    let stage: String
+    let durationMs: Int
+    let errorCode: String?
+}
+
+private final class AIResumeTelemetry {
+    static let shared = AIResumeTelemetry()
+    private let storageKey = "ai_resume_generate_stage_events_v1"
+
+    private init() {}
+
+    func record(stage: String, durationMs: Int, errorCode: String?) {
+        var events = loadEvents()
+        let event = AIResumeTelemetryEvent(ts: Date(), stage: stage, durationMs: durationMs, errorCode: errorCode)
+        events.insert(event, at: 0)
+        if events.count > 200 {
+            events = Array(events.prefix(200))
+        }
+        if let data = try? JSONEncoder().encode(events) {
+            UserDefaults.standard.set(data, forKey: storageKey)
+        }
+    }
+
+    private func loadEvents() -> [AIResumeTelemetryEvent] {
+        guard let data = UserDefaults.standard.data(forKey: storageKey) else { return [] }
+        return (try? JSONDecoder().decode([AIResumeTelemetryEvent].self, from: data)) ?? []
     }
 }
 

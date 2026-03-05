@@ -42,6 +42,36 @@ struct AIResumePolicyTests {
         }
     }
 
+    @Test("错误码映射：OUTPUT_SCHEMA_INVALID")
+    func errorCodeMappingOutputSchemaInvalid() {
+        let mapped = AIService.mapAPIError(code: "OUTPUT_SCHEMA_INVALID", message: "结构异常")
+        if case .outputSchemaInvalid(let message) = mapped {
+            #expect(message == "结构异常")
+        } else {
+            Issue.record("expected outputSchemaInvalid")
+        }
+    }
+
+    @Test("错误码映射：OUTPUT_EMPTY")
+    func errorCodeMappingOutputEmpty() {
+        let mapped = AIService.mapAPIError(code: "OUTPUT_EMPTY", message: "输出为空")
+        if case .outputEmpty(let message) = mapped {
+            #expect(message == "输出为空")
+        } else {
+            Issue.record("expected outputEmpty")
+        }
+    }
+
+    @Test("错误码映射：OUTPUT_PARSE_FAILED")
+    func errorCodeMappingOutputParseFailed() {
+        let mapped = AIService.mapAPIError(code: "OUTPUT_PARSE_FAILED", message: "解析失败")
+        if case .outputParseFailed(let message) = mapped {
+            #expect(message == "解析失败")
+        } else {
+            Issue.record("expected outputParseFailed")
+        }
+    }
+
     @Test("保存格式策略：Markdown/TXT 可用，PDF 预留")
     func saveFormatPolicy() {
         #expect(AIResumeSaveFormat.markdown.isAvailable)

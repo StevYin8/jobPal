@@ -20,6 +20,9 @@ enum AIServiceError: LocalizedError {
     case permissionDenied(String)
     case invalidInput(String)
     case modelError(String)
+    case outputSchemaInvalid(String)
+    case outputEmpty(String)
+    case outputParseFailed(String)
     case decodingError(Error)
     case unknown
     
@@ -38,6 +41,12 @@ enum AIServiceError: LocalizedError {
         case .invalidInput(let message):
             return message
         case .modelError(let message):
+            return message
+        case .outputSchemaInvalid(let message):
+            return message
+        case .outputEmpty(let message):
+            return message
+        case .outputParseFailed(let message):
             return message
         case .decodingError(let error):
             return "数据解析错误: \(error.localizedDescription)"
@@ -339,6 +348,12 @@ class AIService {
             return .invalidInput(message)
         case "MODEL_ERROR":
             return .modelError(message)
+        case "OUTPUT_SCHEMA_INVALID":
+            return .outputSchemaInvalid(message)
+        case "OUTPUT_EMPTY":
+            return .outputEmpty(message)
+        case "OUTPUT_PARSE_FAILED":
+            return .outputParseFailed(message)
         default:
             return .serverError(message)
         }
