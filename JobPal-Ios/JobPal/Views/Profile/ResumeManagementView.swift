@@ -12,6 +12,7 @@ struct ResumeManagementView: View {
     
     @State private var isAddingResume = false
     @State private var isBuildingResume = false
+    @State private var aiEntryMode: AIResumeBuilderView.EntryMode = .optimizeExisting
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -57,35 +58,61 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // AI 简历制作/优化按钮 - 明确标识
-                    Button(action: {
-                        print("AI 按钮被点击！") // 调试日志
-                        // 检查免费版限制
-                        if !dataManager.getSubscriptionStatus() {
-                            showingUpgradePrompt = true
-                            return
-                        }
-                        
-                        isBuildingResume = true
-                    }) {
-                        HStack {
-                            Image(systemName: "wand.and.stars")
-                                .font(.system(size: 18))
-                            
-                            Text("AI 制作/优化简历")
-                                .font(.system(size: 16, weight: .medium))
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                                startPoint: .leading,
-                                endPoint: .trailing
+                    // AI 简历入口分流（FR-01）
+                    VStack(spacing: 10) {
+                        Button(action: {
+                            if !dataManager.getSubscriptionStatus() {
+                                showingUpgradePrompt = true
+                                return
+                            }
+                            aiEntryMode = .optimizeExisting
+                            isBuildingResume = true
+                        }) {
+                            HStack {
+                                Image(systemName: "wand.and.stars")
+                                    .font(.system(size: 18))
+
+                                Text("AI 优化已有简历")
+                                    .font(.system(size: 16, weight: .medium))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
                             )
-                        )
-                        .cornerRadius(12)
+                            .cornerRadius(12)
+                        }
+
+                        Button(action: {
+                            if !dataManager.getSubscriptionStatus() {
+                                showingUpgradePrompt = true
+                                return
+                            }
+                            aiEntryMode = .createFromProfile
+                            isBuildingResume = true
+                        }) {
+                            HStack {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 18))
+
+                                Text("AI 新建简历（从职业档案）")
+                                    .font(.system(size: 16, weight: .medium))
+                            }
+                            .foregroundColor(Color.primaryAccent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color.primaryAccent.opacity(0.08))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.primaryAccent.opacity(0.35), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
+                        }
                     }
                     .padding(.horizontal, 16)
                     
@@ -209,7 +236,7 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                AIResumeBuilderView(onComplete: { optimizedResume in
+                AIResumeBuilderView(entryMode: aiEntryMode, onComplete: { optimizedResume in
                     if let resume = optimizedResume {
                         dataManager.addResume(resume)
                     }
@@ -742,17 +769,14 @@ struct DocumentPicker: UIViewControllerRepresentable {
         let picker: UIDocumentPickerViewController
         
         if #available(iOS 16.0, *) {
-            // iOS 16及以上版本使用UTType
-            let supportedTypes: [UTType] = [.pdf, .docx, .doc, .rtf, .plainText]
+            // FR-04 方案B：上传阶段仅允许可解析类型（PDF/TXT）
+            let supportedTypes: [UTType] = [.pdf, .plainText]
             picker = UIDocumentPickerViewController(forOpeningContentTypes: supportedTypes)
         } else {
-            // iOS 15使用Uniform Type Identifiers的字符串表示
+            // iOS 15使用UTI字符串
             let documentTypes = [
-                "com.adobe.pdf",                              // PDF
-                "org.openxmlformats.wordprocessingml.document", // DOCX
-                "com.microsoft.word.doc",                     // DOC
-                "public.rtf",                                 // RTF
-                "public.plain-text"                           // TXT
+                "com.adobe.pdf",    // PDF
+                "public.plain-text" // TXT
             ]
             picker = UIDocumentPickerViewController(documentTypes: documentTypes, in: .open)
         }

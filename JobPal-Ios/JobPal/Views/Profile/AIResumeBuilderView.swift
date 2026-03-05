@@ -1,6 +1,38 @@
 import SwiftUI
 
 struct AIResumeBuilderView: View {
+    enum EntryMode {
+        case optimizeExisting
+        case createFromProfile
+
+        var title: String {
+            switch self {
+            case .optimizeExisting:
+                return "AI 简历优化"
+            case .createFromProfile:
+                return "AI 新建简历"
+            }
+        }
+
+        var resumeTitle: String {
+            switch self {
+            case .optimizeExisting:
+                return "现有简历文件（必选）"
+            case .createFromProfile:
+                return "现有简历文件（可选）"
+            }
+        }
+
+        var resumeHint: String {
+            switch self {
+            case .optimizeExisting:
+                return "请选择你已经上传的简历文件，AI 会直接基于该文件进行优化"
+            case .createFromProfile:
+                return "可选：选择现有简历作为参考；不选择也可从职业档案直接生成"
+            }
+        }
+    }
+
     @Environment(\.presentationMode) private var presentationMode
     @EnvironmentObject private var dataManager: DataManager
 
@@ -11,18 +43,39 @@ struct AIResumeBuilderView: View {
     @State private var isLoadingRemoteProfile = false
     @State private var selectedResumeId: UUID?
     @State private var selectedResumeText = ""
+    @State private var selectedTargetJobId: UUID?
 
     @State private var showUpgradePrompt = false
     @State private var showAlert = false
     @State private var alertMessage = ""
 
+    @State private var showResultPreview = false
+    @State private var generatedOptimizedResume: OptimizedResume?
+    @State private var useRawMarkdown = true
+    @State private var adoptSummary = true
+    @State private var adoptProjects = true
+    @State private var adoptSkills = true
+    @State private var selectedSaveFormat: AIResumeSaveFormat = .markdown
+
+    @State private var showHistorySheet = false
+    @State private var historyRecords: [AIResumeHistoryRecord] = []
+
+    private let historyStorageKey = "ai_resume_optimization_history_v2"
+
+    let entryMode: EntryMode
     var onComplete: (Resume?) -> Void
+
+    init(entryMode: EntryMode = .optimizeExisting, onComplete: @escaping (Resume?) -> Void) {
+        self.entryMode = entryMode
+        self.onComplete = onComplete
+    }
 
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 24) {
                     headerSection
+                    targetJobSection
                     careerProfileSection
                     jobIntentionSection
                     resumeSelectionSection
@@ -39,9 +92,8 @@ struct AIResumeBuilderView: View {
                     onComplete(nil)
                 },
                 trailing: Button("历史记录") {
-                    // TODO: 历史记录页
+                    showHistorySheet = true
                 }
-                .disabled(true)
             )
             .alert(isPresented: $showAlert) {
                 Alert(
@@ -56,17 +108,23 @@ struct AIResumeBuilderView: View {
                     message: "AI 简历功能需要专业版订阅才能使用",
                     onUpgrade: {
                         showUpgradePrompt = false
-                        // TODO: 导航到订阅页面
                     },
                     onCancel: {
                         showUpgradePrompt = false
                     }
                 )
             }
+            .sheet(isPresented: $showResultPreview) {
+                resultPreviewSheet
+            }
+            .sheet(isPresented: $showHistorySheet) {
+                historySheet
+            }
             .onAppear {
                 checkSubscriptionStatus()
                 bootstrapLocalData()
                 refreshRemoteProfile()
+                loadHistory()
             }
             .onChange(of: dataManager.resumes) { _ in
                 if selectedResume == nil {
@@ -78,16 +136,78 @@ struct AIResumeBuilderView: View {
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("AI 简历制作/优化")
+            Text(entryMode.title)
                 .font(.system(size: 24, weight: .bold))
                 .foregroundColor(Color.primaryText)
 
-            Text("自动联动职业档案、求职意向和现有简历文件，无需手动粘贴文本")
+            Text("自动联动职业档案、求职意向和简历文件，支持按目标岗位定向优化")
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
                 .lineSpacing(4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+    }
+
+    private var targetJobSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("目标岗位（可选）")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text("可选择已有职位，自动注入岗位名称和 JD 信息进行定向优化")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            if availableTargetJobs.isEmpty {
+                Text("暂无可选职位，将按通用模式优化")
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(8)
+            } else {
+                Menu {
+                    Button("不指定目标岗位") {
+                        selectedTargetJobId = nil
+                    }
+                    ForEach(availableTargetJobs) { job in
+                        Button("\(job.position) @ \(job.companyName)") {
+                            selectedTargetJobId = job.id
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(selectedTargetJobLabel)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.primaryText)
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(8)
+                }
+
+                if let selectedTargetJob {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("已选择：\(selectedTargetJob.position) @ \(selectedTargetJob.companyName)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                        Text("JD 注入：\(selectedTargetJob.description?.isEmpty == false ? "是" : "否（将仅注入岗位名称）")")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(8)
+                }
+            }
+        }
         .padding(.horizontal, 16)
     }
 
@@ -167,7 +287,7 @@ struct AIResumeBuilderView: View {
     private var resumeSelectionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("现有简历文件（必选）")
+                Text(entryMode.resumeTitle)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(Color.primaryText)
 
@@ -185,7 +305,7 @@ struct AIResumeBuilderView: View {
                 }
             }
 
-            Text("请选择你已经上传的简历文件，AI 会直接基于该文件进行优化")
+            Text(entryMode.resumeHint)
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
 
@@ -286,13 +406,162 @@ struct AIResumeBuilderView: View {
         .padding(.horizontal, 16)
     }
 
+    private var resultPreviewSheet: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("优化结果预览")
+                        .font(.system(size: 22, weight: .bold))
+
+                    if let selectedTargetJob {
+                        Text("目标岗位：\(selectedTargetJob.position) @ \(selectedTargetJob.companyName)")
+                            .font(.system(size: 13))
+                            .foregroundColor(Color.secondaryText)
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("采纳策略")
+                            .font(.system(size: 16, weight: .semibold))
+                        Toggle("优先使用完整优化稿（raw markdown）", isOn: $useRawMarkdown)
+                            .disabled(generatedOptimizedResume?.rawMarkdown?.isEmpty ?? true)
+                        if !useRawMarkdown {
+                            Toggle("采纳个人简介", isOn: $adoptSummary)
+                            Toggle("采纳项目经历", isOn: $adoptProjects)
+                            Toggle("采纳核心技能", isOn: $adoptSkills)
+                        }
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(10)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("保存格式")
+                            .font(.system(size: 16, weight: .semibold))
+                        Picker("保存格式", selection: $selectedSaveFormat) {
+                            ForEach(AIResumeSaveFormat.allCases, id: \.self) { format in
+                                Text(format.displayName)
+                                    .tag(format)
+                                    .disabled(!format.isAvailable)
+                            }
+                        }
+                        .pickerStyle(SegmentedPickerStyle())
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(10)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("原始输入摘要")
+                            .font(.system(size: 16, weight: .semibold))
+                        Text(String(buildOptimizationInput().prefix(500)) + (buildOptimizationInput().count > 500 ? "..." : ""))
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                            .lineSpacing(3)
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(10)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("优化结果预览")
+                            .font(.system(size: 16, weight: .semibold))
+                        Text(String(buildAdoptedResumeTextPreview().prefix(1200)) + (buildAdoptedResumeTextPreview().count > 1200 ? "..." : ""))
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.primaryText)
+                            .lineSpacing(3)
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(10)
+                }
+                .padding(16)
+            }
+            .navigationBarTitle("结果预览", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("取消") {
+                    showResultPreview = false
+                },
+                trailing: Button("保存") {
+                    saveGeneratedResume()
+                }
+                .disabled(!selectedSaveFormat.isAvailable)
+            )
+        }
+    }
+
+    private var historySheet: some View {
+        NavigationView {
+            List {
+                if historyRecords.isEmpty {
+                    Text("暂无历史记录")
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(historyRecords) { item in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(item.title)
+                                .font(.system(size: 15, weight: .semibold))
+                            Text("\(item.createdAtText) · \(item.saveFormat.displayName)")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                            HStack {
+                                Button("恢复预览") {
+                                    restoreFromHistory(item)
+                                }
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Color.secondaryAccent)
+                            }
+                        }
+                        .padding(.vertical, 6)
+                    }
+                    .onDelete(perform: deleteHistory)
+                }
+            }
+            .navigationBarTitle("历史记录", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("关闭") {
+                    showHistorySheet = false
+                },
+                trailing: Button("清空") {
+                    historyRecords.removeAll()
+                    persistHistory()
+                }
+                .disabled(historyRecords.isEmpty)
+            )
+        }
+    }
+
+    private var availableTargetJobs: [Job] {
+        dataManager.jobs
+            .filter { !$0.isArchived }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    private var selectedTargetJob: Job? {
+        guard let selectedTargetJobId else { return nil }
+        return availableTargetJobs.first(where: { $0.id == selectedTargetJobId })
+    }
+
+    private var selectedTargetJobLabel: String {
+        guard let selectedTargetJob else { return "不指定目标岗位（通用优化）" }
+        return "\(selectedTargetJob.position) @ \(selectedTargetJob.companyName)"
+    }
+
     private var selectedResume: Resume? {
         guard let selectedResumeId else { return nil }
         return dataManager.resumes.first(where: { $0.id == selectedResumeId })
     }
 
     private var canGenerate: Bool {
-        selectedResume != nil && !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        switch entryMode {
+        case .optimizeExisting:
+            return selectedResume != nil && !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .createFromProfile:
+            return hasAnyCreationContext
+        }
+    }
+
+    private var hasAnyCreationContext: Bool {
+        !careerProfileMissing || !jobIntentionMissing || !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var careerProfileMissing: Bool {
@@ -305,15 +574,26 @@ struct AIResumeBuilderView: View {
 
     private var generationBlockingReasons: [String] {
         var reasons: [String] = []
+
         if careerProfileMissing {
             reasons.append("职业档案信息不完整，建议先补充。")
         }
+
         if jobIntentionMissing {
             reasons.append("求职意向缺失，建议先完善目标岗位和城市。")
         }
-        if selectedResume == nil || selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            reasons.append("需要先选择并成功读取一份简历文件。")
+
+        switch entryMode {
+        case .optimizeExisting:
+            if selectedResume == nil || selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                reasons.append("需要先选择并成功读取一份简历文件。")
+            }
+        case .createFromProfile:
+            if !hasAnyCreationContext {
+                reasons.append("至少补充职业档案、求职意向或上传一份可读取简历后再生成。")
+            }
         }
+
         return reasons
     }
 
@@ -426,6 +706,14 @@ struct AIResumeBuilderView: View {
     private func selectResume(_ resume: Resume) {
         selectedResumeId = resume.id
 
+        let fileExtension = resume.fileURL?.pathExtension.lowercased() ?? ""
+        if !fileExtension.isEmpty && !ResumeTextExtractor.isSupportedForAI(fileExtension: fileExtension) {
+            selectedResumeText = ""
+            alertMessage = "当前仅支持 PDF / TXT 参与 AI 优化。请上传可解析格式文件。"
+            showAlert = true
+            return
+        }
+
         if let extractedText = ResumeTextExtractor.shared.extractText(from: resume), !extractedText.isEmpty {
             selectedResumeText = extractedText
         } else {
@@ -437,7 +725,7 @@ struct AIResumeBuilderView: View {
 
     private func generateResume() {
         guard canGenerate else {
-            alertMessage = "请先选择可读取内容的现有简历文件"
+            alertMessage = generationBlockingReasons.first ?? "请先完善必要信息后再生成"
             showAlert = true
             return
         }
@@ -448,24 +736,30 @@ struct AIResumeBuilderView: View {
             do {
                 let response = try await AIService.shared.optimizeResume(
                     resumeText: buildOptimizationInput(),
-                    targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
-                    targetJdText: nil,
+                    targetJobTitle: normalizedString(selectedTargetJob?.position) ?? normalizedString(userProfileManager.jobIntention?.position),
+                    targetJdText: normalizedString(selectedTargetJob?.description),
                     language: "zh",
                     tone: "professional"
                 )
 
-                let generatedResume = try createGeneratedResume(from: response.optimizedResume)
-
                 await MainActor.run {
+                    generatedOptimizedResume = response.optimizedResume
+                    useRawMarkdown = !(response.optimizedResume.rawMarkdown?.isEmpty ?? true)
+                    adoptSummary = response.optimizedResume.summary?.isEmpty == false
+                    adoptProjects = !(response.optimizedResume.projects?.isEmpty ?? true)
+                    adoptSkills = !(response.optimizedResume.skills?.isEmpty ?? true)
+                    selectedSaveFormat = .markdown
                     isProcessing = false
-                    presentationMode.wrappedValue.dismiss()
-                    onComplete(generatedResume)
+                    showResultPreview = true
                 }
             } catch let error as AIServiceError {
                 await MainActor.run {
                     isProcessing = false
                     alertMessage = error.errorDescription ?? "简历优化失败，请稍后重试"
                     showAlert = true
+                    if error.isRateLimitError || error.isPermissionDeniedError {
+                        showUpgradePrompt = true
+                    }
                 }
             } catch {
                 await MainActor.run {
@@ -480,16 +774,55 @@ struct AIResumeBuilderView: View {
     private func buildOptimizationInput() -> String {
         var sections: [String] = []
 
-        if let resume = selectedResume {
+        if let resume = selectedResume, !selectedResumeText.isEmpty {
             sections.append("【现有简历（文件：\(resume.name)）】\n\(selectedResumeText)")
-        } else {
+        } else if !selectedResumeText.isEmpty {
             sections.append("【现有简历】\n\(selectedResumeText)")
+        } else if entryMode == .createFromProfile {
+            sections.append("【现有简历】\n当前用户暂无可读取简历文件，请基于职业档案与求职意向生成首版简历。")
         }
 
         sections.append("【职业档案】\n\(careerProfileSummary)")
         sections.append("【求职意向】\n\(jobIntentionSummary)")
 
+        if let selectedTargetJob {
+            sections.append("【目标岗位】\n职位：\(selectedTargetJob.position)\n公司：\(selectedTargetJob.companyName)\n地点：\(selectedTargetJob.location ?? "未提供")\n薪资：\(selectedTargetJob.salary)")
+            if let jd = normalizedString(selectedTargetJob.description) {
+                sections.append("【目标岗位JD】\n\(jd)")
+            }
+        }
+
         return sections.joined(separator: "\n\n")
+    }
+
+    private func buildAdoptedResumeTextPreview() -> String {
+        guard let optimized = generatedOptimizedResume else { return "暂无可预览内容" }
+        return buildAdoptedResumeText(from: optimized, generatedAt: Date(), formatter: DateFormatter())
+    }
+
+    private func saveGeneratedResume() {
+        guard let generatedOptimizedResume else {
+            alertMessage = "没有可保存的优化结果"
+            showAlert = true
+            return
+        }
+
+        guard selectedSaveFormat.isAvailable else {
+            alertMessage = "当前格式暂不支持，请选择 Markdown 或 TXT"
+            showAlert = true
+            return
+        }
+
+        do {
+            let generatedResume = try createGeneratedResume(from: generatedOptimizedResume)
+            appendHistoryRecord(from: generatedOptimizedResume)
+            showResultPreview = false
+            presentationMode.wrappedValue.dismiss()
+            onComplete(generatedResume)
+        } catch {
+            alertMessage = error.localizedDescription
+            showAlert = true
+        }
     }
 
     private func createGeneratedResume(from optimizedResume: OptimizedResume) throws -> Resume {
@@ -498,10 +831,12 @@ struct AIResumeBuilderView: View {
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
 
         let name = "AI优化简历 - \(formatter.string(from: timestamp))"
-        let content = buildOptimizedResumeText(from: optimizedResume, generatedAt: timestamp, formatter: formatter)
+        let content = buildAdoptedResumeText(from: optimizedResume, generatedAt: timestamp, formatter: formatter)
 
         let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let fileName = "AI_Resume_\(UUID().uuidString).txt"
+        let ext = AIResumeSaveFormatPolicy.fileExtension(for: selectedSaveFormat)
+        let fileType = AIResumeSaveFormatPolicy.fileTypeLabel(for: selectedSaveFormat)
+        let fileName = "AI_Resume_\(UUID().uuidString).\(ext)"
         let fileURL = documentsDirectory.appendingPathComponent(fileName)
 
         try content.write(to: fileURL, atomically: true, encoding: .utf8)
@@ -509,14 +844,14 @@ struct AIResumeBuilderView: View {
         return Resume(
             name: name,
             lastUpdated: timestamp,
-            fileType: "TXT",
+            fileType: fileType,
             fileSize: formatFileSize(Int64(content.utf8.count)),
             fileURL: fileURL
         )
     }
 
-    private func buildOptimizedResumeText(from optimizedResume: OptimizedResume, generatedAt: Date, formatter: DateFormatter) -> String {
-        if let rawMarkdown = normalizedString(optimizedResume.rawMarkdown), !rawMarkdown.isEmpty {
+    private func buildAdoptedResumeText(from optimizedResume: OptimizedResume, generatedAt: Date, formatter: DateFormatter) -> String {
+        if useRawMarkdown, let rawMarkdown = normalizedString(optimizedResume.rawMarkdown), !rawMarkdown.isEmpty {
             return rawMarkdown
         }
 
@@ -524,13 +859,13 @@ struct AIResumeBuilderView: View {
         lines.append("# AI 优化简历")
         lines.append("")
 
-        if let summary = normalizedString(optimizedResume.summary), !summary.isEmpty {
+        if adoptSummary, let summary = normalizedString(optimizedResume.summary), !summary.isEmpty {
             lines.append("## 个人简介")
             lines.append(summary)
             lines.append("")
         }
 
-        if let projects = optimizedResume.projects, !projects.isEmpty {
+        if adoptProjects, let projects = optimizedResume.projects, !projects.isEmpty {
             lines.append("## 项目经历")
             for project in projects {
                 lines.append("### \(project.title)")
@@ -539,7 +874,7 @@ struct AIResumeBuilderView: View {
             }
         }
 
-        if let skills = optimizedResume.skills, !skills.isEmpty {
+        if adoptSkills, let skills = optimizedResume.skills, !skills.isEmpty {
             lines.append("## 核心技能")
             lines.append(skills.joined(separator: "、"))
             lines.append("")
@@ -549,10 +884,72 @@ struct AIResumeBuilderView: View {
         if let resume = selectedResume {
             lines.append("- 来源简历：\(resume.name)")
         }
-        lines.append("- 求职意向：\(normalizedString(userProfileManager.jobIntention?.position) ?? "未设置")")
+        if let selectedTargetJob {
+            lines.append("- 目标岗位：\(selectedTargetJob.position) @ \(selectedTargetJob.companyName)")
+        } else {
+            lines.append("- 目标岗位：\(normalizedString(userProfileManager.jobIntention?.position) ?? "未设置")")
+        }
         lines.append("- 生成时间：\(formatter.string(from: generatedAt))")
+        lines.append("- 保存格式：\(selectedSaveFormat.displayName)")
 
         return lines.joined(separator: "\n")
+    }
+
+    private func appendHistoryRecord(from optimizedResume: OptimizedResume) {
+        let projectItems = (optimizedResume.projects ?? []).map {
+            AIResumeHistoryRecord.ProjectSnapshot(title: $0.title, content: $0.content)
+        }
+
+        let record = AIResumeHistoryRecord(
+            id: UUID(),
+            createdAt: Date(),
+            title: selectedTargetJob?.position ?? normalizedString(userProfileManager.jobIntention?.position) ?? "通用优化",
+            saveFormat: selectedSaveFormat,
+            summary: optimizedResume.summary,
+            projects: projectItems,
+            skills: optimizedResume.skills ?? [],
+            rawMarkdown: optimizedResume.rawMarkdown
+        )
+
+        historyRecords.insert(record, at: 0)
+        if historyRecords.count > 30 {
+            historyRecords = Array(historyRecords.prefix(30))
+        }
+        persistHistory()
+    }
+
+    private func restoreFromHistory(_ record: AIResumeHistoryRecord) {
+        generatedOptimizedResume = record.toOptimizedResume()
+        selectedSaveFormat = record.saveFormat
+        useRawMarkdown = !(record.rawMarkdown?.isEmpty ?? true)
+        adoptSummary = !(record.summary?.isEmpty ?? true)
+        adoptProjects = !record.projects.isEmpty
+        adoptSkills = !record.skills.isEmpty
+        showHistorySheet = false
+        showResultPreview = true
+    }
+
+    private func deleteHistory(at offsets: IndexSet) {
+        historyRecords.remove(atOffsets: offsets)
+        persistHistory()
+    }
+
+    private func loadHistory() {
+        guard let data = UserDefaults.standard.data(forKey: historyStorageKey) else { return }
+        do {
+            historyRecords = try JSONDecoder().decode([AIResumeHistoryRecord].self, from: data)
+        } catch {
+            historyRecords = []
+        }
+    }
+
+    private func persistHistory() {
+        do {
+            let data = try JSONEncoder().encode(historyRecords)
+            UserDefaults.standard.set(data, forKey: historyStorageKey)
+        } catch {
+            print("⚠️ failed to persist AI resume history: \(error)")
+        }
     }
 
     private func normalizedString(_ value: String?) -> String? {
@@ -624,9 +1021,40 @@ private struct AIResumeBuilderSelectionRow: View {
     }
 }
 
+private struct AIResumeHistoryRecord: Codable, Identifiable {
+    struct ProjectSnapshot: Codable {
+        let title: String
+        let content: String
+    }
+
+    let id: UUID
+    let createdAt: Date
+    let title: String
+    let saveFormat: AIResumeSaveFormat
+    let summary: String?
+    let projects: [ProjectSnapshot]
+    let skills: [String]
+    let rawMarkdown: String?
+
+    var createdAtText: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: createdAt)
+    }
+
+    func toOptimizedResume() -> OptimizedResume {
+        OptimizedResume(
+            summary: summary,
+            projects: projects.map { ProjectItem(title: $0.title, content: $0.content) },
+            skills: skills,
+            rawMarkdown: rawMarkdown
+        )
+    }
+}
+
 struct AIResumeBuilderView_Previews: PreviewProvider {
     static var previews: some View {
-        AIResumeBuilderView(onComplete: { _ in })
+        AIResumeBuilderView(entryMode: .optimizeExisting, onComplete: { _ in })
             .environmentObject(DataManager())
     }
 }
