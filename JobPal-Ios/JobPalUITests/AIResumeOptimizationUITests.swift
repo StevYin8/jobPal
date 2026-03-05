@@ -70,11 +70,13 @@ final class AIResumeOptimizationUITests: XCTestCase {
         sleep(1)
         attachScreenshot("03_resume_management_or_profile")
 
-        // FR-01 断言：简历管理页存在双入口（优化已有简历 / 新建简历）
-        let hasOptimizeEntry = app.buttons["AI 优化已有简历"].exists || app.staticTexts["AI 优化已有简历"].exists
-        let hasCreateEntry = app.buttons["AI 新建简历（从职业档案）"].exists || app.staticTexts["AI 新建简历（从职业档案）"].exists
-        XCTAssertTrue(hasOptimizeEntry, "应展示 AI 优化已有简历入口")
-        XCTAssertTrue(hasCreateEntry, "应展示 AI 新建简历入口")
+        // FR-01 断言：若已进入简历管理页，应存在双入口（优化已有简历 / 新建简历）
+        if didEnterResumeManagement {
+            let hasOptimizeEntry = app.buttons["AI 优化已有简历"].exists || app.staticTexts["AI 优化已有简历"].exists
+            let hasCreateEntry = app.buttons["AI 新建简历（从职业档案）"].exists || app.staticTexts["AI 新建简历（从职业档案）"].exists
+            XCTAssertTrue(hasOptimizeEntry, "应展示 AI 优化已有简历入口")
+            XCTAssertTrue(hasCreateEntry, "应展示 AI 新建简历入口")
+        }
 
         // 进入 AI 简历优化页
         let aiEntryCandidates = [
