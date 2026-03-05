@@ -86,6 +86,21 @@ final class AIResumeOptimizationUITests: XCTestCase {
         }
 
         sleep(1)
+
+        // P0 可用性断言：至少有一个“去完善”动作可见
+        let hasImproveAction =
+            app.staticTexts["去完善职业档案"].exists ||
+            app.staticTexts["去完善求职意向"].exists ||
+            app.staticTexts["去上传简历"].exists ||
+            app.buttons["去完善职业档案"].exists ||
+            app.buttons["去完善求职意向"].exists ||
+            app.buttons["去上传简历"].exists
+        XCTAssertTrue(hasImproveAction, "AI简历页应提供至少一个“去完善”快捷入口")
+
+        // P0 可解释性断言：空态时应显示生成前提示
+        let hasBlockingHint = app.staticTexts["生成前请先完善："].exists
+        XCTAssertTrue(hasBlockingHint, "AI简历页应展示生成前缺失项提示")
+
         attachScreenshot("04_ai_resume_builder_or_current")
     }
 }
