@@ -100,6 +100,15 @@ struct AIResumeBuilderView: View {
 
                 Spacer()
 
+                if careerProfileMissing {
+                    NavigationLink(destination: CareerProfileView()) {
+                        Text("去完善职业档案")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.secondaryAccent)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+
                 if isLoadingRemoteProfile {
                     ProgressView()
                         .scaleEffect(0.8)
@@ -123,9 +132,22 @@ struct AIResumeBuilderView: View {
 
     private var jobIntentionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("求职意向（自动读取）")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Color.primaryText)
+            HStack {
+                Text("求职意向（自动读取）")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+
+                Spacer()
+
+                if jobIntentionMissing {
+                    NavigationLink(destination: JobIntentionEditView()) {
+                        Text("去完善求职意向")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.secondaryAccent)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
 
             Text("自动读取你已设置的目标岗位、城市、行业、薪资等信息")
                 .font(.system(size: 12))
@@ -144,9 +166,24 @@ struct AIResumeBuilderView: View {
 
     private var resumeSelectionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("现有简历文件（必选）")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Color.primaryText)
+            HStack {
+                Text("现有简历文件（必选）")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+
+                Spacer()
+
+                if dataManager.resumes.isEmpty {
+                    Button(action: {
+                        presentationMode.wrappedValue.dismiss()
+                        onComplete(nil)
+                    }) {
+                        Text("去上传简历")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.secondaryAccent)
+                    }
+                }
+            }
 
             Text("请选择你已经上传的简历文件，AI 会直接基于该文件进行优化")
                 .font(.system(size: 12))
@@ -194,38 +231,58 @@ struct AIResumeBuilderView: View {
     }
 
     private var generateButton: some View {
-        Button(action: generateResume) {
-            HStack {
-                if isProcessing {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 18))
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            if !generationBlockingReasons.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("生成前请先完善：")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Color(hex: "FF8C42"))
 
-                Text(isProcessing ? "正在生成中..." : "生成优化简历")
-                    .font(.system(size: 16, weight: .medium))
+                    ForEach(generationBlockingReasons, id: \.self) { reason in
+                        Text("• \(reason)")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(Color(hex: "FFF7ED"))
+                .cornerRadius(8)
             }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(
-                canGenerate
-                ? LinearGradient(
-                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                    startPoint: .leading,
-                    endPoint: .trailing
+
+            Button(action: generateResume) {
+                HStack {
+                    if isProcessing {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    } else {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 18))
+                    }
+
+                    Text(isProcessing ? "正在生成中..." : "生成优化简历")
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    canGenerate
+                    ? LinearGradient(
+                        colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    : LinearGradient(
+                        colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
                 )
-                : LinearGradient(
-                    colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .cornerRadius(12)
+                .cornerRadius(12)
+            }
+            .disabled(!canGenerate || isProcessing)
         }
-        .disabled(!canGenerate || isProcessing)
         .padding(.horizontal, 16)
     }
 
@@ -236,6 +293,28 @@ struct AIResumeBuilderView: View {
 
     private var canGenerate: Bool {
         selectedResume != nil && !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var careerProfileMissing: Bool {
+        !hasCareerProfileContent(careerProfileService.profile)
+    }
+
+    private var jobIntentionMissing: Bool {
+        !(userProfileManager.jobIntention?.hasAnyContent ?? false)
+    }
+
+    private var generationBlockingReasons: [String] {
+        var reasons: [String] = []
+        if careerProfileMissing {
+            reasons.append("职业档案信息不完整，建议先补充。")
+        }
+        if jobIntentionMissing {
+            reasons.append("求职意向缺失，建议先完善目标岗位和城市。")
+        }
+        if selectedResume == nil || selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            reasons.append("需要先选择并成功读取一份简历文件。")
+        }
+        return reasons
     }
 
     private var careerProfileSummary: String {
