@@ -736,17 +736,14 @@ struct DocumentPicker: UIViewControllerRepresentable {
         let picker: UIDocumentPickerViewController
         
         if #available(iOS 16.0, *) {
-            // iOS 16及以上版本使用UTType
-            let supportedTypes: [UTType] = [.pdf, .docx, .doc, .rtf, .plainText]
+            // FR-04 方案B：上传阶段仅允许可解析类型（PDF/TXT）
+            let supportedTypes: [UTType] = [.pdf, .plainText]
             picker = UIDocumentPickerViewController(forOpeningContentTypes: supportedTypes)
         } else {
-            // iOS 15使用Uniform Type Identifiers的字符串表示
+            // iOS 15使用UTI字符串
             let documentTypes = [
-                "com.adobe.pdf",                              // PDF
-                "org.openxmlformats.wordprocessingml.document", // DOCX
-                "com.microsoft.word.doc",                     // DOC
-                "public.rtf",                                 // RTF
-                "public.plain-text"                           // TXT
+                "com.adobe.pdf",    // PDF
+                "public.plain-text" // TXT
             ]
             picker = UIDocumentPickerViewController(documentTypes: documentTypes, in: .open)
         }

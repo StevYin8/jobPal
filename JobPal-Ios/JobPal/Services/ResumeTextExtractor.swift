@@ -10,11 +10,16 @@ import PDFKit
 
 class ResumeTextExtractor {
     static let shared = ResumeTextExtractor()
-    
+    static let aiSupportedExtensions: Set<String> = ["pdf", "txt"]
+
     private let maxTextLength = 3000 // Limit text length for API calls
     
     private init() {}
     
+    static func isSupportedForAI(fileExtension: String) -> Bool {
+        aiSupportedExtensions.contains(fileExtension.lowercased())
+    }
+
     /// Extract text from a resume file
     /// - Parameter resume: The resume to extract text from
     /// - Returns: Extracted text content, or nil if extraction fails
