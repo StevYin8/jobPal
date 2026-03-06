@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # Pro 用户：qwen3-max（高质量）→ qwen-plus（降级）→ qwen-flash（兜底）
     # 免费用户：qwen-plus
     ai_model_name: str = "qwen-plus"  # 默认模型（免费用户）
+    ai_resume_strongest_model: str = "qwen-max-latest"  # 简历优化固定最强模型（不降级）
     ai_model_pro_primary: str = "qwen3-max-2026-01-23"  # Pro 用户主模型
     ai_model_pro_fallback: str = "qwen-plus"  # Pro 用户降级模型
     ai_model_pro_budget: str = "qwen-flash"  # Pro 用户兜底模型

@@ -1,0 +1,3 @@
+# OpenClaw Test
+This is a test file created by OpenClaw agent.
+

@@ -5,12 +5,13 @@ import QuickLook
 import WebKit
 import PDFKit
 
-
-
+// MARK: - Resume Management View
+/// 简历管理主视图，包含简历列表、添加、预览和AI优化功能
 struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
     
     @State private var isAddingResume = false
+    @State private var isBuildingResume = false
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -56,41 +57,73 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // 简历列表
-                    VStack(spacing: 0) {
-                        ForEach(dataManager.resumes) { resume in
-                            ResumeRow(
-                                resume: resume,
-                                onPreview: {
-                                    selectedResume = resume
-                                    if let fileURL = resume.fileURL {
-                                        previewURL = fileURL
-                                        showPreview = true
-                                    } else {
-                                        showNoFileAlert = true
-                                    }
-                                },
-                                onEdit: {
-                                    selectedResume = resume
-                                    isAddingResume = true
-                                },
-                                onSetDefault: {
-                                    dataManager.setDefaultResume(id: resume.id)
-                                },
-                                onDelete: {
-                                    dataManager.deleteResume(withId: resume.id)
-                                }
+                    // AI 入口收敛（FR-02）：仅保留单按钮，模式分流移至 AI 助手页
+                    Button(action: {
+                        if !dataManager.getSubscriptionStatus() {
+                            showingUpgradePrompt = true
+                            return
+                        }
+                        isBuildingResume = true
+                    }) {
+                        HStack {
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 18))
+
+                            Text("AI 优化已有简历")
+                                .font(.system(size: 16, weight: .medium))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .leading,
+                                endPoint: .trailing
                             )
-                            
-                            if dataManager.resumes.last?.id != resume.id {
-                                Divider()
-                                    .padding(.leading, 76)
+                        )
+                        .cornerRadius(12)
+                    }
+                    .padding(.horizontal, 16)
+                    
+                    // 简历列表
+                    if !dataManager.resumes.isEmpty {
+                        VStack(spacing: 0) {
+                            ForEach(dataManager.resumes) { resume in
+                                ResumeRow(
+                                    resume: resume,
+                                    onPreview: {
+                                        selectedResume = resume
+                                        if let fileURL = resume.fileURL {
+                                            previewURL = fileURL
+                                            showPreview = true
+                                        } else {
+                                            showNoFileAlert = true
+                                        }
+                                    },
+                                    onEdit: {
+                                        selectedResume = resume
+                                        isAddingResume = true
+                                    },
+                                    onSetDefault: {
+                                        dataManager.setDefaultResume(id: resume.id)
+                                    },
+                                    onDelete: {
+                                        dataManager.deleteResume(withId: resume.id)
+                                    }
+                                )
+                                
+                                if dataManager.resumes.last?.id != resume.id {
+                                    Divider()
+                                        .padding(.leading, 76)
+                                }
                             }
                         }
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 16)
                     }
-                    .background(Color.secondaryBackground)
-                    .cornerRadius(12)
-                    .padding(.horizontal, 16)
                     
                     // 添加简历按钮
                     Button(action: {
@@ -117,7 +150,7 @@ struct ResumeManagementView: View {
                         .cornerRadius(12)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, dataManager.resumes.isEmpty ? 16 : 8)
                     
                     // 使用贴士
                     VStack(alignment: .leading, spacing: 12) {
@@ -172,6 +205,14 @@ struct ResumeManagementView: View {
                     }
                 }
             }
+            .sheet(isPresented: $isBuildingResume) {
+                AIResumeBuilderView(onComplete: { optimizedResume in
+                    if let resume = optimizedResume {
+                        dataManager.addResume(resume)
+                    }
+                })
+                .environmentObject(dataManager)
+            }
             .sheet(isPresented: $showPreview, onDismiss: {
                 // 清理状态
                 previewURL = nil
@@ -210,6 +251,7 @@ struct ResumeManagementView: View {
                 // 重置状态，确保没有残留的 sheet 状态
                 showPreview = false
                 previewURL = nil
+                print("ResumeManagementView loaded - AI button should be visible!") // 调试日志
             }
             
             // 升级提示弹窗
@@ -218,9 +260,9 @@ struct ResumeManagementView: View {
             }
         }
     }
-
 }
 
+// MARK: - Resume Preview View
 // 修改简历预览视图，增加返回按钮
 struct ResumePreviewView: View {
     var fileURL: URL
@@ -354,6 +396,7 @@ struct ResumePreviewView: View {
     }
 }
 
+// MARK: - QuickLook Preview
 // QuickLook预览
 struct QuickLookPreview: UIViewControllerRepresentable {
     var url: URL
@@ -401,6 +444,7 @@ struct QuickLookPreview: UIViewControllerRepresentable {
     }
 }
 
+// MARK: - Resume Row
 struct ResumeRow: View {
     var resume: Resume
     var onPreview: () -> Void
@@ -546,6 +590,7 @@ struct ResumeRow: View {
     }
 }
 
+// MARK: - Add Resume View
 struct AddResumeView: View {
     @Environment(\.presentationMode) var presentationMode
     
@@ -681,6 +726,7 @@ struct AddResumeView: View {
     }
 }
 
+// MARK: - Document Picker
 // 文档选择器
 struct DocumentPicker: UIViewControllerRepresentable {
     @Binding var selectedFileURL: URL?
@@ -693,17 +739,14 @@ struct DocumentPicker: UIViewControllerRepresentable {
         let picker: UIDocumentPickerViewController
         
         if #available(iOS 16.0, *) {
-            // iOS 16及以上版本使用UTType
-            let supportedTypes: [UTType] = [.pdf, .docx, .doc, .rtf, .plainText]
+            // FR-04 方案B：上传阶段仅允许可解析类型（PDF/TXT）
+            let supportedTypes: [UTType] = [.pdf, .plainText]
             picker = UIDocumentPickerViewController(forOpeningContentTypes: supportedTypes)
         } else {
-            // iOS 15使用Uniform Type Identifiers的字符串表示
+            // iOS 15使用UTI字符串
             let documentTypes = [
-                "com.adobe.pdf",                              // PDF
-                "org.openxmlformats.wordprocessingml.document", // DOCX
-                "com.microsoft.word.doc",                     // DOC
-                "public.rtf",                                 // RTF
-                "public.plain-text"                           // TXT
+                "com.adobe.pdf",    // PDF
+                "public.plain-text" // TXT
             ]
             picker = UIDocumentPickerViewController(documentTypes: documentTypes, in: .open)
         }
@@ -799,6 +842,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
     }
 }
 
+// MARK: - UTType Extensions
 // 支持旧版本iOS的UTType扩展
 extension UTType {
     static var docx: UTType {
@@ -810,8 +854,9 @@ extension UTType {
     }
 }
 
+// MARK: - Previews
 struct ResumeManagementView_Previews: PreviewProvider {
     static var previews: some View {
         ResumeManagementView()
     }
-} 
+}
