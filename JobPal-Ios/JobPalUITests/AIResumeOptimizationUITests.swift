@@ -59,8 +59,17 @@ final class AIResumeOptimizationUITests: XCTestCase {
         }
 
         if !didEnterResumeManagement {
-            // 兜底：尝试点击包含“简历”字样元素
-            let maybeResumeElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '简历'"))
+            // 兜底1：点击“简历管理”所在行
+            let resumeManageText = app.staticTexts["简历管理"]
+            if resumeManageText.exists {
+                resumeManageText.tap()
+                didEnterResumeManagement = true
+            }
+        }
+
+        if !didEnterResumeManagement {
+            // 兜底2：尝试点击包含“简历”字样且可点击的元素
+            let maybeResumeElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '简历' AND hittable == true"))
             if maybeResumeElement.count > 0 {
                 maybeResumeElement.element(boundBy: 0).tap()
                 didEnterResumeManagement = true
