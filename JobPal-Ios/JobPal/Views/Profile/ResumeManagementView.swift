@@ -12,7 +12,6 @@ struct ResumeManagementView: View {
     
     @State private var isAddingResume = false
     @State private var isBuildingResume = false
-    @State private var aiEntryMode: AIResumeBuilderView.EntryMode = .optimizeExisting
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -58,61 +57,32 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // AI 简历入口分流（FR-01）
-                    VStack(spacing: 10) {
-                        Button(action: {
-                            if !dataManager.getSubscriptionStatus() {
-                                showingUpgradePrompt = true
-                                return
-                            }
-                            aiEntryMode = .optimizeExisting
-                            isBuildingResume = true
-                        }) {
-                            HStack {
-                                Image(systemName: "wand.and.stars")
-                                    .font(.system(size: 18))
-
-                                Text("AI 优化已有简历")
-                                    .font(.system(size: 16, weight: .medium))
-                            }
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(
-                                LinearGradient(
-                                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .cornerRadius(12)
+                    // AI 入口收敛（FR-02）：仅保留单按钮，模式分流移至 AI 助手页
+                    Button(action: {
+                        if !dataManager.getSubscriptionStatus() {
+                            showingUpgradePrompt = true
+                            return
                         }
+                        isBuildingResume = true
+                    }) {
+                        HStack {
+                            Image(systemName: "wand.and.stars")
+                                .font(.system(size: 18))
 
-                        Button(action: {
-                            if !dataManager.getSubscriptionStatus() {
-                                showingUpgradePrompt = true
-                                return
-                            }
-                            aiEntryMode = .createFromProfile
-                            isBuildingResume = true
-                        }) {
-                            HStack {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 18))
-
-                                Text("AI 新建简历（从职业档案）")
-                                    .font(.system(size: 16, weight: .medium))
-                            }
-                            .foregroundColor(Color.primaryAccent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.primaryAccent.opacity(0.08))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.primaryAccent.opacity(0.35), lineWidth: 1)
-                            )
-                            .cornerRadius(12)
+                            Text("AI 优化已有简历")
+                                .font(.system(size: 16, weight: .medium))
                         }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(12)
                     }
                     .padding(.horizontal, 16)
                     
@@ -236,7 +206,7 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                AIResumeBuilderView(entryMode: aiEntryMode, onComplete: { optimizedResume in
+                AIResumeBuilderView(onComplete: { optimizedResume in
                     if let resume = optimizedResume {
                         dataManager.addResume(resume)
                     }

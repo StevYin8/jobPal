@@ -79,46 +79,64 @@ final class AIResumeOptimizationUITests: XCTestCase {
         sleep(1)
         attachScreenshot("03_resume_management_or_profile")
 
-        // FR-01 断言：若已进入简历管理页，应存在双入口（优化已有简历 / 新建简历）
+        // FR-02 断言：若已进入简历管理页，应仅保留单入口按钮
         if didEnterResumeManagement {
             let hasOptimizeEntry = app.buttons["AI 优化已有简历"].exists || app.staticTexts["AI 优化已有简历"].exists
             let hasCreateEntry = app.buttons["AI 新建简历（从职业档案）"].exists || app.staticTexts["AI 新建简历（从职业档案）"].exists
             XCTAssertTrue(hasOptimizeEntry, "应展示 AI 优化已有简历入口")
-            XCTAssertTrue(hasCreateEntry, "应展示 AI 新建简历入口")
+            XCTAssertFalse(hasCreateEntry, "简历管理页不应再展示 AI 新建简历入口")
         }
 
-        // 进入 AI 简历优化页
-        let aiEntryCandidates = [
-            app.buttons["AI 优化已有简历"],
-            app.staticTexts["AI 优化已有简历"],
-            app.buttons["AI 制作/优化简历"],
-            app.staticTexts["AI 制作/优化简历"],
-            app.buttons["AI 简历助手"],
-            app.staticTexts["AI 简历助手"],
-            app.buttons["生成优化简历"],
-            app.staticTexts["生成优化简历"]
-        ]
-
-        for entry in aiEntryCandidates where entry.exists {
-            entry.tap()
-            break
+        // 进入 AI 简历优化页（优先点击单按钮）
+        var enteredAIPage = false
+        let optimizeButton = app.buttons["AI 优化已有简历"]
+        if optimizeButton.waitForExistence(timeout: 3) {
+            optimizeButton.tap()
+        } else if app.staticTexts["AI 优化已有简历"].exists {
+            app.staticTexts["AI 优化已有简历"].tap()
         }
 
         sleep(1)
+        enteredAIPage =
+            app.navigationBars["AI 简历助手"].exists ||
+            app.staticTexts["输入准备区"].exists ||
+            app.staticTexts["生成策略区"].exists
 
-        // P0 可用性断言：至少有一个“去完善”动作可见
-        let hasImproveAction =
-            app.staticTexts["去完善职业档案"].exists ||
-            app.staticTexts["去完善求职意向"].exists ||
-            app.staticTexts["去上传简历"].exists ||
-            app.buttons["去完善职业档案"].exists ||
-            app.buttons["去完善求职意向"].exists ||
-            app.buttons["去上传简历"].exists
-        XCTAssertTrue(hasImproveAction, "AI简历页应提供至少一个“去完善”快捷入口")
+        if !enteredAIPage {
+            // 兜底：再尝试点击一次主按钮
+            if optimizeButton.exists {
+                optimizeButton.tap()
+                sleep(1)
+                enteredAIPage =
+                    app.navigationBars["AI 简历助手"].exists ||
+                    app.staticTexts["输入准备区"].exists ||
+                    app.staticTexts["生成策略区"].exists
+            }
+        }
 
-        // P0 可解释性断言：空态时应显示生成前提示
-        let hasBlockingHint = app.staticTexts["生成前请先完善："].exists
-        XCTAssertTrue(hasBlockingHint, "AI简历页应展示生成前缺失项提示")
+        XCTAssertTrue(enteredAIPage, "应能从简历管理进入 AI 简历助手页")
+
+        if enteredAIPage {
+            // FR-03 断言：AI 页内应支持模式切换
+            let hasModeSwitch = app.buttons["优化已有简历"].exists || app.staticTexts["优化已有简历"].exists
+            let hasCreateMode = app.buttons["从职业档案新建"].exists || app.staticTexts["从职业档案新建"].exists
+            XCTAssertTrue(hasModeSwitch, "AI 页应展示“优化已有简历”模式")
+            XCTAssertTrue(hasCreateMode, "AI 页应展示“从职业档案新建”模式")
+
+            // P0 可用性断言：至少有一个“去完善”动作可见
+            let hasImproveAction =
+                app.staticTexts["去完善职业档案"].exists ||
+                app.staticTexts["去完善求职意向"].exists ||
+                app.staticTexts["去上传简历"].exists ||
+                app.buttons["去完善职业档案"].exists ||
+                app.buttons["去完善求职意向"].exists ||
+                app.buttons["去上传简历"].exists
+            XCTAssertTrue(hasImproveAction, "AI简历页应提供至少一个“去完善”快捷入口")
+
+            // P0 可解释性断言：空态时应显示生成前提示
+            let hasBlockingHint = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '生成前请先完善'")).firstMatch.exists
+            XCTAssertTrue(hasBlockingHint, "AI简历页应展示生成前缺失项提示")
+        }
 
         attachScreenshot("04_ai_resume_builder_or_current")
     }

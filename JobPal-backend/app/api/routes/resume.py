@@ -53,7 +53,7 @@ async def optimize_resume(
         rate_limiter.log_ai_call(
             user_id=user.id,
             task_type="resume_optimize",
-            model_name=ai_service.model,
+            model_name=ai_service.resume_strongest_model,
             prompt_tokens=0,
             completion_tokens=0,
             status="rate_limited",
@@ -81,7 +81,7 @@ async def optimize_resume(
         rate_limiter.log_ai_call(
             user_id=user.id,
             task_type="resume_optimize",
-            model_name=ai_service.model,
+            model_name=token_usage.get("model_name", ai_service.resume_strongest_model),
             prompt_tokens=token_usage["input_tokens"],
             completion_tokens=token_usage["output_tokens"],
             status="success"
@@ -111,7 +111,7 @@ async def optimize_resume(
         rate_limiter.log_ai_call(
             user_id=user.id,
             task_type="resume_optimize",
-            model_name=ai_service.model,
+            model_name=ai_service.resume_strongest_model,
             prompt_tokens=0,
             completion_tokens=0,
             status="error",

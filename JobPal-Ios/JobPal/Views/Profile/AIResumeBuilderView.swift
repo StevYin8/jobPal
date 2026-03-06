@@ -58,35 +58,39 @@ struct AIResumeBuilderView: View {
     @State private var adoptProjects = true
     @State private var adoptSkills = true
     @State private var selectedSaveFormat: AIResumeSaveFormat = .markdown
+    @State private var lastInputStats = AIResumeInputStats.empty
+    @State private var showAutoSwitchedModeHint = false
 
     @State private var showHistorySheet = false
     @State private var historyRecords: [AIResumeHistoryRecord] = []
 
     private let historyStorageKey = "ai_resume_optimization_history_v2"
+    private let initialEntryMode: EntryMode
+    @State private var currentMode: EntryMode
 
-    let entryMode: EntryMode
     var onComplete: (Resume?) -> Void
 
     init(entryMode: EntryMode = .optimizeExisting, onComplete: @escaping (Resume?) -> Void) {
-        self.entryMode = entryMode
+        self.initialEntryMode = entryMode
+        self._currentMode = State(initialValue: entryMode)
         self.onComplete = onComplete
     }
 
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(spacing: 24) {
-                    headerSection
-                    targetJobSection
-                    careerProfileSection
-                    jobIntentionSection
-                    resumeSelectionSection
-                    generateButton
-                    Spacer(minLength: 0)
+                VStack(spacing: 14) {
+                    taskCardSection
+                    inputPreparationSection
+                    strategySection
                 }
                 .padding(.top, 16)
+                .padding(.bottom, 90)
             }
             .background(Color.background.edgesIgnoringSafeArea(.all))
+            .safeAreaInset(edge: .bottom) {
+                fixedActionBar
+            }
             .navigationBarTitle("AI 简历助手", displayMode: .inline)
             .navigationBarItems(
                 leading: Button("取消") {
@@ -139,6 +143,7 @@ struct AIResumeBuilderView: View {
             }
             .onAppear {
                 checkSubscriptionStatus()
+                applyInitialModeRules()
                 bootstrapLocalData()
                 refreshRemoteProfile()
                 loadHistory()
@@ -147,23 +152,202 @@ struct AIResumeBuilderView: View {
                 if selectedResume == nil {
                     bootstrapLocalData()
                 }
+                if dataManager.resumes.isEmpty && currentMode != .createFromProfile {
+                    currentMode = .createFromProfile
+                    showAutoSwitchedModeHint = true
+                }
             }
         }
     }
 
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(entryMode.title)
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(Color.primaryText)
+    private var taskCardSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(currentMode.title)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(Color.primaryText)
+                Spacer()
+                Text(canGenerate ? "就绪" : "待补充")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(canGenerate ? Color.green : Color(hex: "FF8C42"))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background((canGenerate ? Color.green : Color(hex: "FF8C42")).opacity(0.12))
+                    .cornerRadius(10)
+            }
 
-            Text("自动联动职业档案、求职意向和简历文件，支持按目标岗位定向优化")
+            Text("本次目标：生成结构清晰、可直接投递的岗位定向简历")
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
-                .lineSpacing(4)
+
+            Text("预计耗时：30-60 秒")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            if showAutoSwitchedModeHint {
+                Text("检测到当前无简历文件，已自动切换为「从职业档案新建」模式")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryAccent)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.primaryAccent.opacity(0.08))
+                    .cornerRadius(8)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .cornerRadius(14)
         .padding(.horizontal, 16)
+    }
+
+    private var inputPreparationSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("输入准备区")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            readinessChipsSection
+            targetJobSection
+            careerProfileSection
+            jobIntentionSection
+            resumeSelectionSection
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .cornerRadius(14)
+        .padding(.horizontal, 16)
+    }
+
+    private var strategySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("生成策略区")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Picker("模式", selection: $currentMode) {
+                Text("优化已有简历").tag(EntryMode.optimizeExisting)
+                Text("从职业档案新建").tag(EntryMode.createFromProfile)
+            }
+            .pickerStyle(SegmentedPickerStyle())
+
+            if !canGenerate {
+                Text("当前模式未满足生成条件，请先根据上方 chip 补全必填项。")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color(hex: "FF8C42"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(Color(hex: "FFF7ED"))
+                    .cornerRadius(8)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("本次送模内容统计")
+                    .font(.system(size: 13, weight: .medium))
+                Text("字符数：\(lastInputStats.inputChars) · 页数：\(lastInputStats.resumePages) · 分段数：\(lastInputStats.inputChunks) · 截断：\(lastInputStats.truncated ? "是" : "否")")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                Text("风险评分：\(String(format: "%.2f", lastInputStats.riskScore))")
+                    .font(.system(size: 12))
+                    .foregroundColor(lastInputStats.riskScore >= 0.7 ? Color.red : Color.secondaryText)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(hex: "F5F5F5"))
+            .cornerRadius(8)
+
+            Text("模型策略：固定 strongest model，不自动降级")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .cornerRadius(14)
+        .padding(.horizontal, 16)
+    }
+
+    private var readinessChipsSection: some View {
+        HStack(spacing: 8) {
+            if careerProfileMissing {
+                NavigationLink(destination: CareerProfileView()) {
+                    statusChip("去完善职业档案", color: Color(hex: "F59E0B"))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+
+            if jobIntentionMissing {
+                NavigationLink(destination: JobIntentionEditView()) {
+                    statusChip("去完善求职意向", color: Color(hex: "F59E0B"))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+
+            if dataManager.resumes.isEmpty {
+                Button(action: {
+                    showAddResumeSheet = true
+                }) {
+                    statusChip("去上传简历", color: Color(hex: "F59E0B"))
+                }
+            }
+        }
+    }
+
+    private func statusChip(_ title: String, color: Color) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(color.opacity(0.14))
+            .cornerRadius(12)
+    }
+
+    private var fixedActionBar: some View {
+        VStack(spacing: 8) {
+            if !generationBlockingReasons.isEmpty {
+                Text("生成前请先完善：\(generationBlockingReasons.joined(separator: "；"))")
+                    .font(.system(size: 11))
+                    .foregroundColor(Color.secondaryText)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Button(action: generateResume) {
+                HStack {
+                    if isProcessing {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    } else {
+                        Image(systemName: "wand.and.stars")
+                            .font(.system(size: 18))
+                    }
+
+                    Text(isProcessing ? "正在生成中..." : "生成优化简历")
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    canGenerate
+                    ? LinearGradient(
+                        colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    : LinearGradient(
+                        colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .cornerRadius(12)
+            }
+            .disabled(!canGenerate || isProcessing)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(.ultraThinMaterial)
     }
 
     private var targetJobSection: some View {
@@ -304,7 +488,7 @@ struct AIResumeBuilderView: View {
     private var resumeSelectionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(entryMode.resumeTitle)
+                Text(currentMode.resumeTitle)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(Color.primaryText)
 
@@ -321,12 +505,12 @@ struct AIResumeBuilderView: View {
                 }
             }
 
-            Text(entryMode.resumeHint)
+            Text(currentMode.resumeHint)
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
 
             if dataManager.resumes.isEmpty {
-                Text("还没有简历文件，请先到简历管理页上传简历")
+                Text(currentMode == .optimizeExisting ? "还没有简历文件，请先上传简历后再优化" : "当前可直接基于职业档案新建简历；也可上传简历作为参考")
                     .font(.system(size: 13))
                     .foregroundColor(Color.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -362,62 +546,6 @@ struct AIResumeBuilderView: View {
                 .background(Color(hex: "F8F8F8"))
                 .cornerRadius(8)
             }
-        }
-        .padding(.horizontal, 16)
-    }
-
-    private var generateButton: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !generationBlockingReasons.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("生成前请先完善：")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Color(hex: "FF8C42"))
-
-                    ForEach(generationBlockingReasons, id: \.self) { reason in
-                        Text("• \(reason)")
-                            .font(.system(size: 12))
-                            .foregroundColor(Color.secondaryText)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(Color(hex: "FFF7ED"))
-                .cornerRadius(8)
-            }
-
-            Button(action: generateResume) {
-                HStack {
-                    if isProcessing {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    } else {
-                        Image(systemName: "wand.and.stars")
-                            .font(.system(size: 18))
-                    }
-
-                    Text(isProcessing ? "正在生成中..." : "生成优化简历")
-                        .font(.system(size: 16, weight: .medium))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(
-                    canGenerate
-                    ? LinearGradient(
-                        colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                    : LinearGradient(
-                        colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .cornerRadius(12)
-            }
-            .disabled(!canGenerate || isProcessing)
         }
         .padding(.horizontal, 16)
     }
@@ -479,6 +607,20 @@ struct AIResumeBuilderView: View {
                             .font(.system(size: 13))
                             .foregroundColor(Color.secondaryText)
                     }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("本次送模内容统计")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("字符数：\(lastInputStats.inputChars) · 页数：\(lastInputStats.resumePages) · 分段数：\(lastInputStats.inputChunks) · 截断：\(lastInputStats.truncated ? "是" : "否")")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                        Text("风险评分：\(String(format: "%.2f", lastInputStats.riskScore))")
+                            .font(.system(size: 12))
+                            .foregroundColor(lastInputStats.riskScore >= 0.7 ? .red : Color.secondaryText)
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(10)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("采纳策略")
@@ -627,7 +769,7 @@ struct AIResumeBuilderView: View {
     }
 
     private var canGenerate: Bool {
-        switch entryMode {
+        switch currentMode {
         case .optimizeExisting:
             return selectedResume != nil && !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .createFromProfile:
@@ -658,7 +800,7 @@ struct AIResumeBuilderView: View {
             reasons.append("求职意向缺失，建议先完善目标岗位和城市。")
         }
 
-        switch entryMode {
+        switch currentMode {
         case .optimizeExisting:
             if selectedResume == nil || selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 reasons.append("需要先选择并成功读取一份简历文件。")
@@ -808,6 +950,14 @@ struct AIResumeBuilderView: View {
         }
     }
 
+    private func applyInitialModeRules() {
+        currentMode = initialEntryMode
+        if dataManager.resumes.isEmpty {
+            currentMode = .createFromProfile
+            showAutoSwitchedModeHint = true
+        }
+    }
+
     private func selectResume(_ resume: Resume) {
         selectedResumeId = resume.id
 
@@ -842,10 +992,20 @@ struct AIResumeBuilderView: View {
 
         Task {
             do {
+                let extractStart = Date()
+                let payload = buildOptimizationPayload()
+                await MainActor.run {
+                    lastInputStats = payload.stats
+                }
+                AIResumeTelemetry.shared.record(stage: "resume_extract", durationMs: Int(Date().timeIntervalSince(extractStart) * 1000), errorCode: nil)
+
+                if payload.stats.riskScore >= 0.95 {
+                    throw AIServiceError.invalidInput("检测到高风险输入，请清理异常指令文本后重试")
+                }
+
                 let apiStart = Date()
-                let input = buildOptimizationInput()
                 let response = try await AIService.shared.optimizeResume(
-                    resumeText: input,
+                    resumeText: payload.prompt,
                     targetJobTitle: normalizedString(selectedTargetJob?.position) ?? normalizedString(userProfileManager.jobIntention?.position),
                     targetJdText: normalizedString(selectedTargetJob?.description),
                     language: "zh",
@@ -861,7 +1021,7 @@ struct AIResumeBuilderView: View {
 
                     let retryApiStart = Date()
                     let retryResponse = try await AIService.shared.optimizeResume(
-                        resumeText: input + "\n\n【输出要求】请确保返回完整结构，至少包含 raw_markdown 或 summary/projects/skills 三者中的两个。",
+                        resumeText: payload.prompt + "\n\n【输出要求】请确保返回完整结构，至少包含 raw_markdown 或 summary/projects/skills 三者中的两个。",
                         targetJobTitle: normalizedString(selectedTargetJob?.position) ?? normalizedString(userProfileManager.jobIntention?.position),
                         targetJdText: normalizedString(selectedTargetJob?.description),
                         language: "zh",
@@ -913,13 +1073,30 @@ struct AIResumeBuilderView: View {
     }
 
     private func buildOptimizationInput() -> String {
-        var sections: [String] = []
+        buildOptimizationPayload().prompt
+    }
 
-        if let resume = selectedResume, !selectedResumeText.isEmpty {
-            sections.append("【现有简历（文件：\(resume.name)）】\n\(selectedResumeText)")
-        } else if !selectedResumeText.isEmpty {
-            sections.append("【现有简历】\n\(selectedResumeText)")
-        } else if entryMode == .createFromProfile {
+    private func buildOptimizationPayload() -> AIResumeInputPayload {
+        let cleanedResume = sanitizeInputText(selectedResumeText)
+        let chunks = AIResumeInputChunkPolicy.splitText(cleanedResume)
+        let usedChunks = Array(chunks.prefix(AIResumeInputChunkPolicy.maxChunks))
+        let truncated = chunks.count > AIResumeInputChunkPolicy.maxChunks
+
+        let resumePages = selectedResume.map { ResumeTextExtractor.shared.estimatedPageCount(from: $0) } ?? 0
+        let riskSource = [cleanedResume, normalizedString(selectedTargetJob?.description) ?? ""].joined(separator: "\n")
+        let riskScore = AIResumeInputSecurityPolicy.riskScore(in: riskSource)
+
+        var sections: [String] = []
+        sections.append("【模式】\n\(currentMode == .optimizeExisting ? "优化已有简历" : "从职业档案新建简历")")
+
+        if let resume = selectedResume, !cleanedResume.isEmpty {
+            let chunkBody = usedChunks.enumerated().map { index, chunk in
+                "[Chunk \(index + 1)/\(usedChunks.count)]\n\(chunk)"
+            }.joined(separator: "\n\n")
+            sections.append("【现有简历（文件：\(resume.name)）】\n\(chunkBody)")
+        } else if !cleanedResume.isEmpty {
+            sections.append("【现有简历】\n\(cleanedResume)")
+        } else if currentMode == .createFromProfile {
             sections.append("【现有简历】\n当前用户暂无可读取简历文件，请基于职业档案与求职意向生成首版简历。")
         }
 
@@ -929,11 +1106,31 @@ struct AIResumeBuilderView: View {
         if let selectedTargetJob {
             sections.append("【目标岗位】\n职位：\(selectedTargetJob.position)\n公司：\(selectedTargetJob.companyName)\n地点：\(selectedTargetJob.location ?? "未提供")\n薪资：\(selectedTargetJob.salary)")
             if let jd = normalizedString(selectedTargetJob.description) {
-                sections.append("【目标岗位JD】\n\(jd)")
+                sections.append("【目标岗位JD】\n\(sanitizeInputText(jd))")
             }
         }
 
-        return sections.joined(separator: "\n\n")
+        sections.append("【送模统计】\ninput_chars=\(cleanedResume.count)\ninput_chunks=\(usedChunks.count)\ntruncated=\(truncated)\nresume_pages=\(resumePages)\nrisk_score=\(String(format: "%.2f", riskScore))")
+
+        let stats = AIResumeInputStats(
+            inputChars: cleanedResume.count,
+            inputChunks: usedChunks.count,
+            truncated: truncated,
+            resumePages: resumePages,
+            riskScore: riskScore
+        )
+
+        return AIResumeInputPayload(prompt: sections.joined(separator: "\n\n"), stats: stats)
+    }
+
+    private func sanitizeInputText(_ text: String) -> String {
+        let withoutControlChars = text.unicodeScalars.filter {
+            if CharacterSet.controlCharacters.contains($0) {
+                return $0 == "\n" || $0 == "\t"
+            }
+            return true
+        }
+        return String(String.UnicodeScalarView(withoutControlChars)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func isOptimizedOutputValid(_ optimized: OptimizedResume) -> Bool {

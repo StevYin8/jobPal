@@ -38,6 +38,7 @@ class FakeRateLimiter:
 class FakeAIService:
     def __init__(self):
         self.model = "qwen-plus"
+        self.resume_strongest_model = "qwen-max-latest"
 
     def optimize_resume(self, **_kwargs):
         return (
@@ -47,7 +48,7 @@ class FakeAIService:
                 "skills": ["Python", "FastAPI"],
                 "raw_markdown": "# 优化简历\n- 内容",
             },
-            {"input_tokens": 10, "output_tokens": 20, "total_tokens": 30},
+            {"input_tokens": 10, "output_tokens": 20, "total_tokens": 30, "model_name": "qwen-max-latest"},
         )
 
 
