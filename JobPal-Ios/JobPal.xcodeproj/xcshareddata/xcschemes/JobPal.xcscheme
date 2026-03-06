@@ -36,7 +36,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "EA276E572DACEF15008A8EF2"
-               BuildableName = "JobPalTests.app"
+               BuildableName = "JobPalTests.xctest"
                BlueprintName = "JobPalTests"
                ReferencedContainer = "container:JobPal.xcodeproj">
             </BuildableReference>

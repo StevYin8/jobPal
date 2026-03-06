@@ -17,7 +17,12 @@ enum AIServiceError: LocalizedError {
     case invalidResponse
     case serverError(String)
     case rateLimitExceeded(String)
+    case permissionDenied(String)
     case invalidInput(String)
+    case modelError(String)
+    case outputSchemaInvalid(String)
+    case outputEmpty(String)
+    case outputParseFailed(String)
     case decodingError(Error)
     case unknown
     
@@ -31,7 +36,17 @@ enum AIServiceError: LocalizedError {
             return message
         case .rateLimitExceeded(let message):
             return message
+        case .permissionDenied(let message):
+            return message
         case .invalidInput(let message):
+            return message
+        case .modelError(let message):
+            return message
+        case .outputSchemaInvalid(let message):
+            return message
+        case .outputEmpty(let message):
+            return message
+        case .outputParseFailed(let message):
             return message
         case .decodingError(let error):
             return "数据解析错误: \(error.localizedDescription)"
@@ -42,6 +57,13 @@ enum AIServiceError: LocalizedError {
     
     var isRateLimitError: Bool {
         if case .rateLimitExceeded = self {
+            return true
+        }
+        return false
+    }
+
+    var isPermissionDeniedError: Bool {
+        if case .permissionDenied = self {
             return true
         }
         return false
@@ -316,6 +338,27 @@ class AIService {
         return request
     }
     
+    static func mapAPIError(code: String, message: String) -> AIServiceError {
+        switch code {
+        case "RATE_LIMIT_EXCEEDED":
+            return .rateLimitExceeded(message)
+        case "PERMISSION_DENIED":
+            return .permissionDenied(message)
+        case "INVALID_INPUT":
+            return .invalidInput(message)
+        case "MODEL_ERROR":
+            return .modelError(message)
+        case "OUTPUT_SCHEMA_INVALID":
+            return .outputSchemaInvalid(message)
+        case "OUTPUT_EMPTY":
+            return .outputEmpty(message)
+        case "OUTPUT_PARSE_FAILED":
+            return .outputParseFailed(message)
+        default:
+            return .serverError(message)
+        }
+    }
+
     private func performRequest<T: Decodable>(_ request: URLRequest) async throws -> T {
         do {
             let (data, response) = try await session.data(for: request)
@@ -338,14 +381,7 @@ class AIService {
                 return responseData
             } else if let error = apiResponse.error {
                 // 处理特定错误码
-                switch error.code {
-                case "RATE_LIMIT_EXCEEDED":
-                    throw AIServiceError.rateLimitExceeded(error.message)
-                case "INVALID_INPUT":
-                    throw AIServiceError.invalidInput(error.message)
-                default:
-                    throw AIServiceError.serverError(error.message)
-                }
+                throw AIService.mapAPIError(code: error.code, message: error.message)
             } else {
                 throw AIServiceError.invalidResponse
             }
