@@ -12,8 +12,6 @@ class ResumeTextExtractor {
     static let shared = ResumeTextExtractor()
     static let aiSupportedExtensions: Set<String> = ["pdf", "txt"]
 
-    private let maxTextLength = 3000 // Limit text length for API calls
-    
     private init() {}
     
     static func isSupportedForAI(fileExtension: String) -> Bool {
@@ -76,11 +74,6 @@ class ResumeTextExtractor {
                 extractedText += pageText
                 extractedText += "\n"
             }
-            
-            // Stop if we've extracted enough text
-            if extractedText.count >= maxTextLength {
-                break
-            }
         }
         
         // Clean up the text
@@ -91,8 +84,8 @@ class ResumeTextExtractor {
             return nil
         }
         
-        print("✅ Extracted \(cleanedText.count) characters from PDF")
-        return String(cleanedText.prefix(maxTextLength))
+        print("✅ Extracted \(cleanedText.count) characters from PDF (full content)")
+        return cleanedText
     }
     
     /// Extract text from plain text file
@@ -100,13 +93,30 @@ class ResumeTextExtractor {
         do {
             let text = try String(contentsOf: url, encoding: .utf8)
             let cleanedText = cleanText(text)
-            return String(cleanedText.prefix(maxTextLength))
+            return cleanedText
         } catch {
             print("❌ Failed to read text file: \(error)")
             return nil
         }
     }
     
+    /// 估算简历页数，用于输入统计展示
+    func estimatedPageCount(from resume: Resume) -> Int {
+        guard let fileURL = resume.fileURL else { return 0 }
+        let fileExtension = fileURL.pathExtension.lowercased()
+
+        if fileExtension == "pdf", let pdfDocument = PDFDocument(url: fileURL) {
+            return max(1, pdfDocument.pageCount)
+        }
+
+        if fileExtension == "txt", let text = try? String(contentsOf: fileURL, encoding: .utf8) {
+            let lineCount = text.components(separatedBy: .newlines).count
+            return max(1, Int(ceil(Double(lineCount) / 45.0)))
+        }
+
+        return 1
+    }
+
     /// Clean extracted text
     private func cleanText(_ text: String) -> String {
         // Remove excessive whitespace and newlines
