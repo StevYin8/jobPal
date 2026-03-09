@@ -1,47 +1,42 @@
-"""
-Scheduled Tasks - APScheduler integration for automated job scraping.
+"""Scraper scheduler with staggered jobs, runtime gates, and circuit breaker protection."""
+from __future__ import annotations
 
-This module manages:
-- Daily scheduled job scraping at 1:00 AM
-- Manual trigger capabilities via API
-- Graceful shutdown handling
-- Job scrape logs recording
-"""
 import asyncio
-from datetime import datetime
-from typing import Optional, Dict, Any
+import hashlib
+import inspect
+from datetime import datetime, timedelta
+from typing import Any, Dict, Optional
 
+from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, JobExecutionEvent
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
-from apscheduler.events import EVENT_JOB_EXECUTED, EVENT_JOB_ERROR, JobExecutionEvent
+from apscheduler.triggers.date import DateTrigger
 from loguru import logger
 
+from app.config import Settings, get_settings
 from app.database import SessionLocal
 from app.services.job_service import ScrapeLogService
+from app.services.scraper_runtime import (
+    ProcessRunLock,
+    ScraperStateStore,
+    apply_process_priority,
+    capture_system_pressure,
+    evaluate_system_pressure,
+    validate_linux_runtime_limits,
+)
+
+SUPPORTED_SOURCES = ("companies", "eleduck", "guopin")
 
 
 class JobScrapeScheduler:
-    """
-    Scheduler for automated job scraping.
-    
-    Default schedule: Every day at 1:00 AM (China Standard Time)
-    
-    Usage:
-        scheduler = JobScrapeScheduler()
-        scheduler.start()
-        # ... application runs ...
-        scheduler.shutdown()
-    """
-    
-    _instance: Optional['JobScrapeScheduler'] = None
-    
+    _instance: Optional["JobScrapeScheduler"] = None
+
     def __new__(cls, *args, **kwargs):
-        """Singleton pattern to ensure only one scheduler instance."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._initialized = False
         return cls._instance
-    
+
     def __init__(
         self,
         hour: int = 1,
@@ -50,493 +45,382 @@ class JobScrapeScheduler:
         fetch_details: bool = True,
         max_days: int = 30,
         proxy_url: Optional[str] = None,
+        settings: Optional[Settings] = None,
     ):
-        """
-        Initialize the scheduler.
-        
-        Args:
-            hour: Hour to run (0-23), default 1 (1:00 AM)
-            minute: Minute to run (0-59), default 0
-            max_pages: Maximum pages to scrape per source
-            fetch_details: Whether to fetch detailed job info
-            max_days: Only keep jobs from last N days
-            proxy_url: Optional proxy URL for scrapers
-        """
         if self._initialized:
             return
-            
+
+        self.settings = settings or get_settings()
         self.hour = hour
         self.minute = minute
         self.max_pages = max_pages
         self.fetch_details = fetch_details
         self.max_days = max_days
-        self.proxy_url = proxy_url
-        
+        self.proxy_url = proxy_url or self.settings.scraper_proxy_url or None
+
         self.scheduler = AsyncIOScheduler(
-            timezone="Asia/Shanghai",
+            timezone=self.settings.scraper_timezone,
             job_defaults={
-                'coalesce': True,  # Merge missed runs
-                'max_instances': 1,  # Only one instance at a time
-                'misfire_grace_time': 3600,  # 1 hour grace period
-            }
+                "coalesce": True,
+                "max_instances": 1,
+                "misfire_grace_time": 3600,
+            },
         )
-        
         self._is_running = False
         self._last_run_result: Optional[Dict[str, Any]] = None
+        self._state_store = ScraperStateStore(self.settings.scraper_state_file)
+        self._run_lock = ProcessRunLock(self.settings.scraper_lock_file)
         self._initialized = True
-        
-    def _on_job_executed(self, event: JobExecutionEvent):
-        """Handle successful job execution."""
-        if event.job_id == "daily_scrape":
-            logger.info(f"Daily scrape job completed successfully at {datetime.now()}")
-            if event.retval:
-                self._last_run_result = {
-                    "status": "success",
-                    "timestamp": datetime.now().isoformat(),
-                    "results": event.retval
-                }
-    
-    def _on_job_error(self, event: JobExecutionEvent):
-        """Handle job execution errors."""
-        if event.job_id == "daily_scrape":
-            logger.error(f"Daily scrape job failed: {event.exception}")
+
+    def _on_job_executed(self, event: JobExecutionEvent) -> None:
+        logger.info(f"Scraper job executed: {event.job_id}")
+        if event.retval:
             self._last_run_result = {
-                "status": "error",
+                "status": "success",
                 "timestamp": datetime.now().isoformat(),
-                "error": str(event.exception)
+                "results": event.retval,
             }
-    
+
+    def _on_job_error(self, event: JobExecutionEvent) -> None:
+        logger.error(f"Scraper job failed: {event.job_id} -> {event.exception}")
+        self._last_run_result = {
+            "status": "error",
+            "timestamp": datetime.now().isoformat(),
+            "error": str(event.exception),
+        }
+
     def start(self):
-        """Start the scheduler."""
         if self._is_running:
             logger.warning("Scheduler is already running")
             return
-        
-        # Add daily scrape job
-        self.scheduler.add_job(
-            self._run_daily_scrape,
-            trigger=CronTrigger(hour=self.hour, minute=self.minute),
-            id="daily_scrape",
-            name="Daily Job Scrape",
-            replace_existing=True
+
+        apply_process_priority(self.settings.scraper_nice)
+        validate_linux_runtime_limits(
+            self.settings.scraper_expected_memory_max_mb,
+            self.settings.scraper_expected_cpu_quota_percent,
         )
-        
-        # Add event listeners
+
+        self.scheduler.add_job(
+            self._run_scheduled_source,
+            trigger=CronTrigger.from_crontab(
+                self.settings.scraper_schedule_companies,
+                timezone=self.settings.scraper_timezone,
+            ),
+            args=["companies"],
+            id="scrape_companies",
+            name="Companies Scraper",
+            replace_existing=True,
+        )
+        self.scheduler.add_job(
+            self._run_scheduled_source,
+            trigger=CronTrigger.from_crontab(
+                self.settings.scraper_schedule_eleduck,
+                timezone=self.settings.scraper_timezone,
+            ),
+            args=["eleduck"],
+            id="scrape_eleduck",
+            name="Eleduck Scraper",
+            replace_existing=True,
+        )
+        self.scheduler.add_job(
+            self._run_scheduled_source,
+            trigger=CronTrigger.from_crontab(
+                self.settings.scraper_schedule_guopin,
+                timezone=self.settings.scraper_timezone,
+            ),
+            args=["guopin"],
+            id="scrape_guopin",
+            name="Guopin Scraper",
+            replace_existing=True,
+        )
+
         self.scheduler.add_listener(self._on_job_executed, EVENT_JOB_EXECUTED)
         self.scheduler.add_listener(self._on_job_error, EVENT_JOB_ERROR)
-        
         self.scheduler.start()
         self._is_running = True
-        
-        next_run = self.scheduler.get_job("daily_scrape").next_run_time
-        logger.info(f"Job scrape scheduler started. Next run: {next_run}")
-    
+
+        next_runs = {
+            job.id: job.next_run_time.isoformat() if job and job.next_run_time else None
+            for job in [
+                self.scheduler.get_job("scrape_companies"),
+                self.scheduler.get_job("scrape_eleduck"),
+                self.scheduler.get_job("scrape_guopin"),
+            ]
+            if job
+        }
+        logger.info(f"Scraper scheduler started: {next_runs}")
+
     def shutdown(self, wait: bool = True):
-        """
-        Shutdown the scheduler.
-        
-        Args:
-            wait: Whether to wait for running jobs to complete
-        """
         if not self._is_running:
             return
-            
-        logger.info("Shutting down job scrape scheduler...")
+        logger.info("Shutting down scraper scheduler...")
         self.scheduler.shutdown(wait=wait)
         self._is_running = False
-        logger.info("Job scrape scheduler stopped")
-    
-    async def _run_daily_scrape(self) -> Dict[str, Any]:
-        """
-        Run the daily scrape job.
-        
-        This is called by APScheduler at the scheduled time.
-        Scrapes both V2EX and Eleduck:
-        - V2EX: Uses fetch_all_jobs_with_details() with httpx
-        - Eleduck: Uses Playwright 页面爬虫（深度解析）
-        
-        All scrape runs are recorded in job_scrape_logs table.
-        """
-        logger.info("=" * 60)
-        logger.info("Starting scheduled daily job scrape...")
-        logger.info(f"Time: {datetime.now()}")
-        logger.info("=" * 60)
-        
-        results = {}
-        eleduck_page_timeout = 20 * 60  # 单页最多 20 分钟，防止卡死
-        guopin_page_timeout = 10 * 60   # 国聘单页最多 10 分钟
-        company_timeout = 20 * 60       # 单公司最多 20 分钟
-        
-        # ==================== V2EX (已禁用) ====================
-        # 原因: V2EX 对数据中心 IP (Railway/阿里云) 有限制，无法访问
-        # 解决方案: 在本地 Mac 挂梯子运行 test_v2ex.py 手动爬取
-        # 如需恢复，取消下方注释即可
-        logger.info("V2EX scraper is DISABLED (IP restriction issue)")
-        results["v2ex"] = {"status": "disabled", "reason": "IP restriction - run locally with VPN"}
-        
-        # -------------------- V2EX 代码（已注释）--------------------
-        # db = SessionLocal()
-        # v2ex_log = None
-        # try:
-        #     from app.services.scraper.sources.v2ex_playwright import V2EXPlaywrightScraper
-        #     
-        #     # Create scrape log
-        #     v2ex_log = ScrapeLogService.create_log(db, source="v2ex")
-        #     logger.info(f"Created V2EX scrape log: id={v2ex_log.id}")
-        #     
-        #     scraper_v2ex = V2EXPlaywrightScraper(proxy_url=self.proxy_url, headless=True)
-        #     
-        #     logger.info(f"Running V2EX Playwright scraper: max_pages={self.max_pages}, days_limit={self.max_days}")
-        #     
-        #     # 使用 Playwright 页面爬虫，抓取多页
-        #     all_v2ex_jobs = []
-        #     
-        #     for page_num in range(1, self.max_pages + 1):
-        #         logger.info(f"Fetching V2EX page {page_num}/{self.max_pages}")
-        #         
-        #         try:
-        #             page_jobs = await scraper_v2ex.fetch_job_list(
-        #                 page=page_num,
-        #                 fetch_detail=True,
-        #                 check_duplicate=True,
-        #             )
-        #             
-        #             if not page_jobs:
-        #                 logger.info(f"No more new jobs on V2EX page {page_num}, stopping")
-        #                 break
-        #             
-        #             all_v2ex_jobs.extend(page_jobs)
-        #             logger.info(f"V2EX page {page_num}: found {len(page_jobs)} new jobs")
-        #             
-        #         except Exception as e:
-        #             logger.error(f"Error fetching V2EX page {page_num}: {e}")
-        #             break
-        #         
-        #         await asyncio.sleep(3)  # 页面间隔
-        #     
-        #     # 保存到数据库
-        #     saved_count = 0
-        #     if all_v2ex_jobs:
-        #         saved_count = await scraper_v2ex.save_jobs_to_db(all_v2ex_jobs)
-        #     
-        #     await scraper_v2ex.close()
-        #     
-        #     results["v2ex"] = {
-        #         "total_found": len(all_v2ex_jobs),
-        #         "saved": saved_count,
-        #     }
-        #     
-        #     # Update scrape log
-        #     ScrapeLogService.update_log(
-        #         db, 
-        #         v2ex_log.id,
-        #         total_found=len(all_v2ex_jobs),
-        #         new_added=saved_count,
-        #         status="completed"
-        #     )
-        #     
-        #     logger.info(f"V2EX: Found {len(all_v2ex_jobs)} jobs, saved {saved_count} new")
-        #     
-        # except Exception as e:
-        #     logger.error(f"V2EX scraper failed: {e}", exc_info=True)
-        #     results["v2ex"] = {"error": str(e), "total_found": 0, "saved": 0}
-        #     if v2ex_log:
-        #         ScrapeLogService.update_log(
-        #             db, v2ex_log.id, status="failed", error_message=str(e)
-        #         )
-        # finally:
-        #     db.close()
-        # -------------------- V2EX 代码结束 --------------------
-        
-        # ==================== Eleduck (Playwright) ====================
-        db = SessionLocal()
-        eleduck_log = None
-        try:
-            from app.services.scraper.sources.eleduck_playwright import EleduckPlaywrightScraper
-            
-            # Create scrape log
-            eleduck_log = ScrapeLogService.create_log(db, source="eleduck")
-            logger.info(f"Created Eleduck scrape log: id={eleduck_log.id}")
-            
-            scraper_eleduck = EleduckPlaywrightScraper(proxy_url=self.proxy_url, headless=True)
-            
-            logger.info("Running Eleduck Playwright scraper (页面爬虫，深度解析)")
-            
-            # 使用 Playwright 页面爬虫，抓取多页
-            all_eleduck_jobs = []
-            max_eleduck_pages = 10  # 每次最多抓取10页（滚动次数）
-            
-            for page_num in range(1, max_eleduck_pages + 1):
-                logger.info(f"Fetching Eleduck page {page_num}/{max_eleduck_pages}")
-                
-                try:
-                    # page 参数在 EleduckPlaywrightScraper 中代表滚动次数
-                    page_jobs = await asyncio.wait_for(
-                        scraper_eleduck.fetch_job_list(
-                            page=page_num,
-                            fetch_detail=True,  # 深度解析
-                            check_duplicate=True,  # 检查重复
-                            save_batch_size=0,  # 不在 fetch 时自动保存，统一在后面保存
-                        ),
-                        timeout=eleduck_page_timeout,
-                    )
-                    
-                    if not page_jobs:
-                        logger.info(f"No more new jobs on Eleduck page {page_num}, stopping")
-                        break
-                    
-                    all_eleduck_jobs.extend(page_jobs)
-                    logger.info(f"Eleduck page {page_num}: found {len(page_jobs)} new jobs")
-                    
-                except asyncio.TimeoutError:
-                    logger.error(
-                        f"Eleduck page {page_num} timed out after {eleduck_page_timeout}s, stopping"
-                    )
-                    break
-                except Exception as e:
-                    logger.error(f"Error fetching Eleduck page {page_num}: {e}")
-                    break
-                
-                await asyncio.sleep(2)  # 页面间隔
-            
-            # 保存到数据库
-            saved_count = 0
-            if all_eleduck_jobs:
-                saved_count = await scraper_eleduck.save_jobs_to_db(all_eleduck_jobs)
-            
-            await scraper_eleduck.close()
-            
-            results["eleduck"] = {
-                "total_found": len(all_eleduck_jobs),
-                "saved": saved_count,
-                "duplicates": len(all_eleduck_jobs) - saved_count,
-            }
-            
-            # Update scrape log
-            ScrapeLogService.update_log(
-                db,
-                eleduck_log.id,
-                total_found=len(all_eleduck_jobs),
-                new_added=saved_count,
-                updated=len(all_eleduck_jobs) - saved_count,
-                status="completed"
+        logger.info("Scraper scheduler stopped")
+
+    async def _run_scheduled_source(self, source: str) -> Dict[str, Any]:
+        return await self._run_source(source=source, manual=False, retry_count=0)
+
+    async def run_now(self, source: Optional[str] = None, manual: bool = True) -> Dict[str, Any]:
+        if source is not None and source not in SUPPORTED_SOURCES:
+            raise ValueError(f"Unsupported source: {source}")
+
+        if source:
+            return await self._run_source(source=source, manual=manual, retry_count=0)
+
+        results: Dict[str, Any] = {}
+        for current_source in SUPPORTED_SOURCES:
+            results[current_source] = await self._run_source(
+                source=current_source,
+                manual=manual,
+                retry_count=0,
             )
-            
-            logger.info(f"Eleduck: Found {len(all_eleduck_jobs)} jobs, saved {saved_count} new")
-            
-        except Exception as e:
-            logger.error(f"Eleduck scraper failed: {e}", exc_info=True)
-            results["eleduck"] = {"error": str(e), "total_found": 0, "saved": 0}
-            if eleduck_log:
-                ScrapeLogService.update_log(
-                    db, eleduck_log.id, status="failed", error_message=str(e)
-                )
-        finally:
-            db.close()
-        
-        # ==================== GuoPin (国聘网) ====================
-        # 使用优化的爬虫逻辑：
-        # - 爬取 50 页
-        # - 连续 5 页没有新数据时自动停止
-        # - 每 10 个职位一批存入数据库
-        # - 使用 SSH 隧道连接数据库
-        db = SessionLocal()
-        guopin_log = None
+        return results
+
+    async def _run_source(
+        self,
+        source: str,
+        manual: bool,
+        retry_count: int,
+    ) -> Dict[str, Any]:
+        if source not in SUPPORTED_SOURCES:
+            raise ValueError(f"Unsupported source: {source}")
+
+        source_state = self._state_store.get_source_state(source)
+        low_load_mode = self._state_store.should_use_low_load(source)
+
+        if not manual and self._state_store.is_circuit_open(source):
+            result = {
+                "status": "skipped_circuit_open",
+                "source": source,
+                "circuit_open_until": source_state.get("circuit_open_until"),
+            }
+            logger.warning(f"[{source}] skipped because circuit is open")
+            return result
+
+        if not self._run_lock.acquire():
+            result = {
+                "status": "skipped_due_to_mutex",
+                "source": source,
+                "reason": "another scraper run is in progress",
+            }
+            logger.warning(f"[{source}] skipped because another scraper run holds the lock")
+            return result
+
+        started_at = datetime.now()
+        round_timeout_seconds = self.settings.scraper_budget_round_minutes * 60
+        peak_cpu_percent = 0.0
+        peak_memory_mb = 0.0
+
         try:
-            from app.services.scraper.sources.guopin import GuoPinScraper
-            
-            # Create scrape log
-            guopin_log = ScrapeLogService.create_log(db, source="guopin")
-            logger.info(f"Created GuoPin scrape log: id={guopin_log.id}")
-            
-            scraper_guopin = GuoPinScraper(proxy_url=self.proxy_url)
-            
-            logger.info("Running GuoPin scraper (国聘网爬虫 - 优化版)")
-            logger.info("  - 最大页数: 50")
-            logger.info("  - 批量大小: 10")
-            logger.info("  - 停止条件: 连续 5 页无新数据")
-            
-            # 统计信息
-            stats = {
-                "total_found": 0,
-                "already_exists": 0,
-                "to_fetch": 0,
-                "fetched": 0,
-                "saved": 0,
-                "failed": 0,
-                "pages_processed": 0,
-            }
-            
-            max_pages = 50
-            batch_size = 10
-            max_consecutive_empty = 5
-            consecutive_empty_pages = 0
-            
-            for page in range(1, max_pages + 1):
-                logger.info(f"GuoPin page {page}/{max_pages}")
-                
-                try:
-                    # 1. 获取职位列表
-                    jobs = await asyncio.wait_for(
-                        scraper_guopin.fetch_job_list(page=page, page_size=20),
-                        timeout=guopin_page_timeout,
+            jitter_seconds = 0 if manual else self._calculate_jitter_seconds(source)
+            if jitter_seconds:
+                logger.info(f"[{source}] applying jitter delay: {jitter_seconds}s")
+                await asyncio.sleep(jitter_seconds)
+
+            health = self.preflight_health_check()
+            peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_1m_percent") or 0.0))
+            peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_5m_percent") or 0.0))
+            peak_memory_mb = max(peak_memory_mb, float(health["details"].get("peak_process_memory_mb") or 0.0))
+
+            if not health["healthy"] and not manual:
+                if retry_count < self.settings.scraper_health_max_retries:
+                    retry_at = datetime.now() + timedelta(minutes=self.settings.scraper_health_retry_delay_minutes)
+                    self._schedule_retry(source, retry_count + 1, retry_at)
+                    logger.warning(
+                        f"[{source}] delayed due to system pressure, retry at {retry_at.isoformat()}"
                     )
-                    
-                    if not jobs:
-                        logger.info(f"No more jobs on GuoPin page {page}, stopping")
-                        break
-                    
-                    stats["total_found"] += len(jobs)
-                    stats["pages_processed"] = page
-                    logger.info(f"  Found {len(jobs)} jobs")
-                    
-                    # 2. 检查数据库，过滤已存在的职位
-                    job_urls = [job.url for job in jobs]
-                    existing_urls = await scraper_guopin.check_existing_jobs(job_urls)
-                    
-                    # 过滤出需要抓取详情的职位
-                    new_jobs = [job for job in jobs if job.url not in existing_urls]
-                    stats["already_exists"] += len(existing_urls)
-                    
-                    logger.info(f"  After filtering: {len(new_jobs)} new jobs")
-                    
-                    if not new_jobs:
-                        consecutive_empty_pages += 1
-                        logger.info(f"  ⚠️  No new jobs (consecutive: {consecutive_empty_pages}/{max_consecutive_empty})")
-                        
-                        if consecutive_empty_pages >= max_consecutive_empty:
-                            logger.info(f"  🛑 Stopping: {max_consecutive_empty} consecutive pages with no new data")
-                            break
-                        
-                        await asyncio.sleep(2)
-                        continue
-                    else:
-                        consecutive_empty_pages = 0  # 重置计数
-                    
-                    # 3. 抓取详情并按批次保存
-                    logger.info(f"  Fetching details...")
-                    
-                    valid_jobs = []  # 当前批次的职位
-                    
-                    for i in range(0, len(new_jobs), batch_size):
-                        batch = new_jobs[i:i + batch_size]
-                        batch_num = i // batch_size + 1
-                        total_batches = (len(new_jobs) + batch_size - 1) // batch_size
-                        
-                        logger.info(f"  Batch {batch_num}/{total_batches}: processing {len(batch)} jobs")
-                        
-                        for j, job in enumerate(batch, 1):
-                            try:
-                                detail = await scraper_guopin.fetch_job_detail(job.url)
-                                
-                                if detail:
-                                    stats["fetched"] += 1
-                                    valid_jobs.append(detail)
-                                else:
-                                    stats["failed"] += 1
-                                
-                                await asyncio.sleep(1)
-                                
-                            except Exception as e:
-                                stats["failed"] += 1
-                                logger.error(f"    Error fetching detail: {e}")
-                        
-                        # 保存当前批次
-                        if valid_jobs:
-                            logger.info(f"  💾 Saving {len(valid_jobs)} jobs to database...")
-                            saved_count = await scraper_guopin.save_jobs_to_db(valid_jobs)
-                            stats["saved"] += saved_count
-                            logger.info(f"  ✅ Saved {saved_count} jobs")
-                            valid_jobs = []  # 清空已保存的
-                    
-                    stats["to_fetch"] += len(new_jobs)
-                    
-                except asyncio.TimeoutError:
-                    logger.error(
-                        f"GuoPin page {page} timed out after {guopin_page_timeout}s, stopping"
-                    )
-                    break
-                except Exception as e:
-                    logger.error(f"Error on GuoPin page {page}: {e}")
-                    break
-                
-                # 页面间延迟
-                if page < max_pages:
-                    await asyncio.sleep(2)
-            
-            await scraper_guopin.close()
-            
-            results["guopin"] = {
-                "total_found": stats["total_found"],
-                "saved": stats["saved"],
-                "duplicates": stats["already_exists"],
-                "failed": stats["failed"],
-                "pages_processed": stats["pages_processed"],
-            }
-            
-            # Update scrape log
-            ScrapeLogService.update_log(
-                db,
-                guopin_log.id,
-                total_found=stats["total_found"],
-                new_added=stats["saved"],
-                failed=stats["failed"],
-                status="completed"
-            )
-            
-            logger.info(f"GuoPin: Found {stats['total_found']} jobs, saved {stats['saved']} new")
-            
-        except Exception as e:
-            logger.error(f"GuoPin scraper failed: {e}", exc_info=True)
-            results["guopin"] = {"error": str(e), "total_found": 0, "saved": 0}
-            if guopin_log:
-                ScrapeLogService.update_log(
-                    db, guopin_log.id, status="failed", error_message=str(e)
+                    return {
+                        "status": "delayed_due_to_system_pressure",
+                        "source": source,
+                        "retry_at": retry_at.isoformat(),
+                        "details": health["details"],
+                    }
+
+                metrics = {
+                    "peak_cpu_percent": peak_cpu_percent,
+                    "peak_memory_mb": peak_memory_mb,
+                    "system_pressure": health["details"],
+                }
+                self._state_store.record_anomaly(
+                    source=source,
+                    reason="skipped_due_to_system_pressure",
+                    metrics=metrics,
+                    threshold=self.settings.scraper_circuit_break_threshold,
+                    break_hours=self.settings.scraper_circuit_break_hours,
+                    peak_cpu_alert_percent=self.settings.scraper_peak_cpu_alert_percent,
+                    alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
                 )
+                logger.warning(f"[{source}] skipped due to system pressure: {health['reason']}")
+                return {
+                    "status": "skipped_due_to_system_pressure",
+                    "source": source,
+                    "details": health["details"],
+                }
+
+            if not health["healthy"] and manual:
+                logger.warning(f"[{source}] manual override under system pressure: {health['reason']}")
+
+            run_result = await asyncio.wait_for(
+                self._execute_source_run(source, low_load_mode),
+                timeout=round_timeout_seconds,
+            )
+
+            finished_snapshot = capture_system_pressure()
+            peak_cpu_percent = max(
+                peak_cpu_percent,
+                finished_snapshot.cpu_1m_percent,
+                finished_snapshot.cpu_5m_percent,
+                float(run_result.get("metrics", {}).get("peak_cpu_percent") or 0.0),
+            )
+            peak_memory_mb = max(
+                peak_memory_mb,
+                finished_snapshot.peak_process_memory_mb,
+                float(run_result.get("metrics", {}).get("peak_memory_mb") or 0.0),
+            )
+
+            duration_seconds = (datetime.now() - started_at).total_seconds()
+            metrics = {
+                **run_result.get("metrics", {}),
+                "duration_seconds": round(duration_seconds, 2),
+                "peak_cpu_percent": round(peak_cpu_percent, 2),
+                "peak_memory_mb": round(peak_memory_mb, 2),
+                "low_load_mode": low_load_mode,
+            }
+            run_result["metrics"] = metrics
+
+            anomaly_reason = run_result.get("anomaly_reason")
+            if anomaly_reason:
+                self._state_store.record_anomaly(
+                    source=source,
+                    reason=anomaly_reason,
+                    metrics=metrics,
+                    threshold=self.settings.scraper_circuit_break_threshold,
+                    break_hours=self.settings.scraper_circuit_break_hours,
+                    peak_cpu_alert_percent=self.settings.scraper_peak_cpu_alert_percent,
+                    alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
+                )
+            else:
+                self._state_store.record_success(
+                    source=source,
+                    metrics=metrics,
+                    peak_cpu_alert_percent=self.settings.scraper_peak_cpu_alert_percent,
+                    alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
+                )
+
+            logger.info(
+                f"[{source}] completed status={run_result['status']} duration={metrics['duration_seconds']}s "
+                f"peak_cpu={metrics['peak_cpu_percent']} peak_mem={metrics['peak_memory_mb']}MB"
+            )
+            return run_result
+
+        except asyncio.TimeoutError:
+            duration_seconds = (datetime.now() - started_at).total_seconds()
+            metrics = {
+                "duration_seconds": round(duration_seconds, 2),
+                "peak_cpu_percent": round(peak_cpu_percent, 2),
+                "peak_memory_mb": round(peak_memory_mb, 2),
+                "low_load_mode": low_load_mode,
+            }
+            self._state_store.record_anomaly(
+                source=source,
+                reason="budget_exceeded",
+                metrics=metrics,
+                threshold=self.settings.scraper_circuit_break_threshold,
+                break_hours=self.settings.scraper_circuit_break_hours,
+                peak_cpu_alert_percent=self.settings.scraper_peak_cpu_alert_percent,
+                alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
+            )
+            logger.error(f"[{source}] budget exceeded after {duration_seconds:.2f}s")
+            return {
+                "status": "budget_exceeded",
+                "source": source,
+                "metrics": metrics,
+                "anomaly_reason": "budget_exceeded",
+            }
         finally:
-            db.close()
-        
-        # ==================== 公司官网爬虫 (Company Career Scraper) ====================
-        # 当前已启用的公司列表（测试通过后再添加更多公司）
-        # 要新增公司：在下方列表加上 company_id 即可（需要在 company_configs.py 中有对应配置）
-        ENABLED_COMPANIES = [
-            "alibaba",     # 阿里巴巴（聚合模式，自动发现子站）
-            "tencent",     # 腾讯（Vue SPA，需要专用 TencentScraper）
-            "bytedance",   # 字节跳动
-            "meituan",     # 美团
-            "baidu",       # 百度
-            "pinduoduo",   # 拼多多
-            "didi",        # 滴滴（React SPA，API fallback）
-            "kuaishou",    # 快手（Ant Design Table + custom_js API）
-            "xiaomi",      # 小米（飞书招聘 SaaS，API 拦截）
-            "bilibili",    # B站（Vue SPA，API 拦截）
-            "xiaohongshu", # 小红书（自建招聘平台，API 拦截）
-        ]
-        
-        company_total_saved = 0
-        
-        for company_id in ENABLED_COMPANIES:
+            self._run_lock.release()
+
+    def _schedule_retry(self, source: str, retry_count: int, retry_at: datetime) -> None:
+        job_id = f"retry_{source}_{int(retry_at.timestamp())}"
+        self.scheduler.add_job(
+            self._run_source,
+            trigger=DateTrigger(run_date=retry_at, timezone=self.settings.scraper_timezone),
+            kwargs={"source": source, "manual": False, "retry_count": retry_count},
+            id=job_id,
+            name=f"Retry {source}",
+            replace_existing=True,
+        )
+
+    def preflight_health_check(self) -> Dict[str, Any]:
+        snapshot = capture_system_pressure()
+        result = evaluate_system_pressure(
+            snapshot=snapshot,
+            cpu_5m_threshold_percent=self.settings.scraper_health_cpu_5m_threshold_percent,
+            memory_available_threshold_percent=self.settings.scraper_health_memory_available_threshold_percent,
+            load1_per_cpu_threshold=self.settings.scraper_health_load1_per_cpu_threshold,
+        )
+        return {
+            "healthy": result.healthy,
+            "reason": result.reason,
+            "details": result.details,
+        }
+
+    async def _execute_source_run(self, source: str, low_load_mode: bool) -> Dict[str, Any]:
+        if source == "companies":
+            return await self._run_companies(low_load_mode)
+        if source == "eleduck":
+            return await self._run_eleduck(low_load_mode)
+        if source == "guopin":
+            return await self._run_guopin(low_load_mode)
+        raise ValueError(f"Unsupported source: {source}")
+
+    async def _run_companies(self, low_load_mode: bool) -> Dict[str, Any]:
+        from app.services.scraper.sources.company_configs import get_config_by_id
+
+        company_ids = self._split_csv(self.settings.scraper_company_ids)
+        if low_load_mode:
+            keep = max(1, (len(company_ids) + self.settings.scraper_low_load_divisor - 1) // self.settings.scraper_low_load_divisor)
+            company_ids = company_ids[:keep]
+
+        max_pages = self.settings.scraper_company_max_pages
+        if low_load_mode:
+            max_pages = max(1, max_pages // self.settings.scraper_low_load_divisor)
+
+        metrics: Dict[str, Any] = {
+            "company_durations": {},
+            "saved_by_company": {},
+            "peak_cpu_percent": 0.0,
+            "peak_memory_mb": 0.0,
+        }
+        results: Dict[str, Any] = {}
+        failure_count = 0
+        saved_total = 0
+
+        for company_id in company_ids:
+            company_started = datetime.now()
+            snapshot = capture_system_pressure()
+            metrics["peak_cpu_percent"] = max(
+                metrics["peak_cpu_percent"],
+                snapshot.cpu_1m_percent,
+                snapshot.cpu_5m_percent,
+            )
+            metrics["peak_memory_mb"] = max(
+                metrics["peak_memory_mb"],
+                snapshot.peak_process_memory_mb,
+            )
+
             db = SessionLocal()
             company_log = None
+            scraper = None
             try:
-                from app.services.scraper.sources.company_configs import get_config_by_id
-                
                 config = get_config_by_id(company_id)
                 if not config:
-                    logger.warning(f"[公司官网] 未找到配置: {company_id}，跳过")
-                    results[company_id] = {"error": "config not found", "total_found": 0, "saved": 0}
-                    continue
-                
-                # Create scrape log
+                    raise RuntimeError("config not found")
+
                 company_log = ScrapeLogService.create_log(db, source=company_id)
-                logger.info(f"[公司官网] 开始爬取: {config.company_name} (id={company_id}, log={company_log.id})")
-                
-                # 根据 config.scraper_class 自动选择专用爬虫或通用爬虫
                 scraper = config.create_scraper(headless=True)
-                
-                # 爬取职位（增量模式：逐页去重+保存，遇到全部重复则停止）
-                max_pages = config.pagination.get("max_pages", 10) if config.pagination else 10
-                new_jobs = await asyncio.wait_for(
+                await asyncio.wait_for(
                     scraper.fetch_all_jobs(
                         keyword=None,
                         city=None,
@@ -544,163 +428,389 @@ class JobScrapeScheduler:
                         fetch_details=False,
                         incremental=True,
                     ),
-                    timeout=company_timeout,
+                    timeout=self.settings.scraper_budget_company_timeout_seconds,
                 )
-                
-                stats = scraper.incremental_stats
-                saved_count = stats["new_saved"]
-                company_total_saved += saved_count
-                
+
+                stats = getattr(scraper, "incremental_stats", {}) or {}
+                saved_count = int(stats.get("new_saved") or 0)
+                saved_total += saved_count
                 results[company_id] = {
-                    "total_found": stats["total_found"],
+                    "total_found": int(stats.get("total_found") or 0),
                     "saved": saved_count,
-                    "duplicates": stats["duplicates"],
+                    "duplicates": int(stats.get("duplicates") or 0),
                 }
-                
-                # Update scrape log
+                metrics["saved_by_company"][company_id] = saved_count
+
                 ScrapeLogService.update_log(
                     db,
                     company_log.id,
-                    total_found=stats["total_found"],
+                    total_found=results[company_id]["total_found"],
                     new_added=saved_count,
-                    updated=stats["duplicates"],
-                    status="completed"
+                    updated=results[company_id]["duplicates"],
+                    status="completed",
                 )
-                
-                logger.info(
-                    f"[公司官网] {config.company_name}: "
-                    f"发现 {stats['total_found']} 个职位, 新增 {saved_count} 个, "
-                    f"重复 {stats['duplicates']} 个"
-                )
-                
             except asyncio.TimeoutError:
-                timeout_msg = f"company timeout after {company_timeout}s"
-                logger.error(f"[公司官网] {company_id} 爬取失败: {timeout_msg}")
-                results[company_id] = {"error": timeout_msg, "total_found": 0, "saved": 0}
+                failure_count += 1
+                results[company_id] = {"error": "timeout_failed", "saved": 0}
                 if company_log:
                     ScrapeLogService.update_log(
-                        db, company_log.id, status="failed", error_message=timeout_msg
+                        db,
+                        company_log.id,
+                        status="failed",
+                        error_message="timeout_failed",
                     )
-            except Exception as e:
-                logger.error(f"[公司官网] {company_id} 爬取失败: {e}", exc_info=True)
-                results[company_id] = {"error": str(e), "total_found": 0, "saved": 0}
+            except Exception as exc:
+                failure_count += 1
+                results[company_id] = {"error": str(exc), "saved": 0}
                 if company_log:
                     ScrapeLogService.update_log(
-                        db, company_log.id, status="failed", error_message=str(e)
+                        db,
+                        company_log.id,
+                        status="failed",
+                        error_message=str(exc),
                     )
             finally:
+                if scraper is not None:
+                    await self._maybe_await(getattr(scraper, "close", None))
                 db.close()
-            
-            # 公司之间间隔，避免并发压力
-            await asyncio.sleep(5)
-        
-        # Log summary
-        v2ex_status = results.get("v2ex", {}).get("status", "")
-        v2ex_saved = results.get("v2ex", {}).get("saved", 0) if v2ex_status != "disabled" else 0
-        eleduck_saved = results.get("eleduck", {}).get("saved", 0)
-        guopin_saved = results.get("guopin", {}).get("saved", 0)
-        
-        logger.info("=" * 60)
-        logger.info("Daily scrape completed!")
-        if v2ex_status == "disabled":
-            logger.info("V2EX: DISABLED (IP restriction)")
-        else:
-            logger.info(f"V2EX: {v2ex_saved} jobs")
-        logger.info(f"Eleduck: {eleduck_saved} new jobs")
-        logger.info(f"GuoPin: {guopin_saved} new jobs")
-        
-        # 公司官网爬虫汇总
-        for cid in ENABLED_COMPANIES:
-            cid_saved = results.get(cid, {}).get("saved", 0)
-            cid_status = results.get(cid, {}).get("error", None)
-            if cid_status:
-                logger.info(f"{cid}: FAILED ({cid_status})")
-            else:
-                logger.info(f"{cid}: {cid_saved} new jobs")
-        
-        total_saved = eleduck_saved + guopin_saved + company_total_saved
-        logger.info(f"Total: {total_saved} jobs")
-        logger.info("=" * 60)
-        
-        return results
-    
-    async def run_now(self) -> Dict[str, Any]:
-        """
-        Manually trigger a scrape run immediately.
-        
-        Returns:
-            dict: Scrape results
-        """
-        logger.info("Manual scrape triggered")
-        return await self._run_daily_scrape()
-    
-    def get_status(self) -> Dict[str, Any]:
-        """
-        Get scheduler status information.
-        
-        Returns:
-            dict: Scheduler status including next run time and last result
-        """
-        status = {
-            "is_running": self._is_running,
-            "schedule": f"Daily at {self.hour:02d}:{self.minute:02d} (Asia/Shanghai)",
-            "config": {
-                "max_pages": self.max_pages,
-                "fetch_details": self.fetch_details,
-                "max_days": self.max_days,
-            }
+
+            metrics["company_durations"][company_id] = round(
+                (datetime.now() - company_started).total_seconds(), 2
+            )
+            after_snapshot = capture_system_pressure()
+            metrics["peak_cpu_percent"] = max(
+                metrics["peak_cpu_percent"],
+                after_snapshot.cpu_1m_percent,
+                after_snapshot.cpu_5m_percent,
+            )
+            metrics["peak_memory_mb"] = max(
+                metrics["peak_memory_mb"],
+                after_snapshot.peak_process_memory_mb,
+            )
+            await asyncio.sleep(2)
+
+        anomaly_reason = "timeout_failed" if failure_count else None
+        status = "completed_low_load" if low_load_mode and not failure_count else "completed"
+        if failure_count:
+            status = "partial_failed"
+
+        return {
+            "status": status,
+            "source": "companies",
+            "results": results,
+            "saved_total": saved_total,
+            "metrics": metrics,
+            "anomaly_reason": anomaly_reason,
         }
-        
-        if self._is_running:
-            job = self.scheduler.get_job("daily_scrape")
-            if job:
-                status["next_run"] = job.next_run_time.isoformat() if job.next_run_time else None
-        
-        if self._last_run_result:
-            status["last_run"] = self._last_run_result
-        
-        return status
+
+    async def _run_eleduck(self, low_load_mode: bool) -> Dict[str, Any]:
+        from app.services.scraper.sources.eleduck_playwright import EleduckPlaywrightScraper
+
+        max_pages = self.settings.scraper_eleduck_max_pages
+        if low_load_mode:
+            max_pages = max(1, max_pages // self.settings.scraper_low_load_divisor)
+
+        db = SessionLocal()
+        scrape_log = None
+        scraper = None
+        metrics: Dict[str, Any] = {
+            "pages_processed": 0,
+            "peak_cpu_percent": 0.0,
+            "peak_memory_mb": 0.0,
+        }
+        all_jobs = []
+
+        try:
+            scrape_log = ScrapeLogService.create_log(db, source="eleduck")
+            scraper = EleduckPlaywrightScraper(proxy_url=self.proxy_url, headless=True)
+
+            for page_num in range(1, max_pages + 1):
+                page_jobs = await asyncio.wait_for(
+                    scraper.fetch_job_list(
+                        page=page_num,
+                        fetch_detail=True,
+                        check_duplicate=True,
+                        save_batch_size=0,
+                    ),
+                    timeout=self.settings.scraper_eleduck_page_timeout_seconds,
+                )
+                metrics["pages_processed"] = page_num
+                snapshot = capture_system_pressure()
+                metrics["peak_cpu_percent"] = max(
+                    metrics["peak_cpu_percent"],
+                    snapshot.cpu_1m_percent,
+                    snapshot.cpu_5m_percent,
+                )
+                metrics["peak_memory_mb"] = max(
+                    metrics["peak_memory_mb"],
+                    snapshot.peak_process_memory_mb,
+                )
+
+                if not page_jobs:
+                    break
+                all_jobs.extend(page_jobs)
+                await asyncio.sleep(2)
+
+            saved_count = 0
+            if all_jobs:
+                saved_count = await scraper.save_jobs_to_db(all_jobs)
+
+            ScrapeLogService.update_log(
+                db,
+                scrape_log.id,
+                total_found=len(all_jobs),
+                new_added=saved_count,
+                updated=len(all_jobs) - saved_count,
+                status="completed",
+            )
+            return {
+                "status": "completed_low_load" if low_load_mode else "completed",
+                "source": "eleduck",
+                "results": {
+                    "eleduck": {
+                        "total_found": len(all_jobs),
+                        "saved": saved_count,
+                        "duplicates": len(all_jobs) - saved_count,
+                    }
+                },
+                "metrics": metrics,
+                "anomaly_reason": None,
+            }
+        except asyncio.TimeoutError:
+            if scrape_log:
+                ScrapeLogService.update_log(
+                    db,
+                    scrape_log.id,
+                    total_found=len(all_jobs),
+                    new_added=0,
+                    status="failed",
+                    error_message="timeout_failed",
+                )
+            return {
+                "status": "failed",
+                "source": "eleduck",
+                "results": {"eleduck": {"error": "timeout_failed"}},
+                "metrics": metrics,
+                "anomaly_reason": "timeout_failed",
+            }
+        except Exception as exc:
+            if scrape_log:
+                ScrapeLogService.update_log(
+                    db,
+                    scrape_log.id,
+                    total_found=len(all_jobs),
+                    new_added=0,
+                    status="failed",
+                    error_message=str(exc),
+                )
+            return {
+                "status": "failed",
+                "source": "eleduck",
+                "results": {"eleduck": {"error": str(exc)}},
+                "metrics": metrics,
+                "anomaly_reason": "timeout_failed",
+            }
+        finally:
+            if scraper is not None:
+                await self._maybe_await(getattr(scraper, "close", None))
+            db.close()
+
+    async def _run_guopin(self, low_load_mode: bool) -> Dict[str, Any]:
+        from app.services.scraper.sources.guopin import GuoPinScraper
+
+        max_pages = self.settings.scraper_guopin_max_pages
+        if low_load_mode:
+            max_pages = max(1, max_pages // self.settings.scraper_low_load_divisor)
+
+        db = SessionLocal()
+        scrape_log = None
+        scraper = None
+        metrics: Dict[str, Any] = {
+            "pages_processed": 0,
+            "peak_cpu_percent": 0.0,
+            "peak_memory_mb": 0.0,
+            "failed_details": 0,
+        }
+        stats = {
+            "total_found": 0,
+            "already_exists": 0,
+            "saved": 0,
+        }
+
+        try:
+            scrape_log = ScrapeLogService.create_log(db, source="guopin")
+            scraper = GuoPinScraper(proxy_url=self.proxy_url)
+
+            for page_num in range(1, max_pages + 1):
+                jobs = await asyncio.wait_for(
+                    scraper.fetch_job_list(page=page_num, page_size=20),
+                    timeout=self.settings.scraper_guopin_page_timeout_seconds,
+                )
+                metrics["pages_processed"] = page_num
+                snapshot = capture_system_pressure()
+                metrics["peak_cpu_percent"] = max(
+                    metrics["peak_cpu_percent"],
+                    snapshot.cpu_1m_percent,
+                    snapshot.cpu_5m_percent,
+                )
+                metrics["peak_memory_mb"] = max(
+                    metrics["peak_memory_mb"],
+                    snapshot.peak_process_memory_mb,
+                )
+
+                if not jobs:
+                    break
+
+                stats["total_found"] += len(jobs)
+                existing_urls = await scraper.check_existing_jobs([job.url for job in jobs])
+                new_jobs = [job for job in jobs if job.url not in existing_urls]
+                stats["already_exists"] += len(existing_urls)
+
+                detailed_jobs = []
+                for job in new_jobs:
+                    try:
+                        detail = await asyncio.wait_for(
+                            scraper.fetch_job_detail(job.url),
+                            timeout=self.settings.scraper_guopin_detail_timeout_seconds,
+                        )
+                        if detail:
+                            detailed_jobs.append(detail)
+                    except asyncio.TimeoutError:
+                        metrics["failed_details"] += 1
+                    except Exception:
+                        metrics["failed_details"] += 1
+                    await asyncio.sleep(1)
+
+                if detailed_jobs:
+                    stats["saved"] += await scraper.save_jobs_to_db(detailed_jobs)
+
+                await asyncio.sleep(2)
+
+            ScrapeLogService.update_log(
+                db,
+                scrape_log.id,
+                total_found=stats["total_found"],
+                new_added=stats["saved"],
+                updated=stats["already_exists"],
+                failed=metrics["failed_details"],
+                status="completed",
+            )
+            return {
+                "status": "completed_low_load" if low_load_mode else "completed",
+                "source": "guopin",
+                "results": {
+                    "guopin": {
+                        "total_found": stats["total_found"],
+                        "saved": stats["saved"],
+                        "duplicates": stats["already_exists"],
+                        "failed": metrics["failed_details"],
+                    }
+                },
+                "metrics": metrics,
+                "anomaly_reason": None,
+            }
+        except asyncio.TimeoutError:
+            if scrape_log:
+                ScrapeLogService.update_log(
+                    db,
+                    scrape_log.id,
+                    total_found=stats["total_found"],
+                    new_added=stats["saved"],
+                    status="failed",
+                    error_message="timeout_failed",
+                )
+            return {
+                "status": "failed",
+                "source": "guopin",
+                "results": {"guopin": {"error": "timeout_failed"}},
+                "metrics": metrics,
+                "anomaly_reason": "timeout_failed",
+            }
+        except Exception as exc:
+            if scrape_log:
+                ScrapeLogService.update_log(
+                    db,
+                    scrape_log.id,
+                    total_found=stats["total_found"],
+                    new_added=stats["saved"],
+                    status="failed",
+                    error_message=str(exc),
+                )
+            return {
+                "status": "failed",
+                "source": "guopin",
+                "results": {"guopin": {"error": str(exc)}},
+                "metrics": metrics,
+                "anomaly_reason": "timeout_failed",
+            }
+        finally:
+            if scraper is not None:
+                await self._maybe_await(getattr(scraper, "close", None))
+            db.close()
+
+    def get_status(self) -> Dict[str, Any]:
+        next_runs: Dict[str, Optional[str]] = {}
+        for job_id in ("scrape_companies", "scrape_eleduck", "scrape_guopin"):
+            job = self.scheduler.get_job(job_id)
+            next_runs[job_id] = job.next_run_time.isoformat() if job and job.next_run_time else None
+
+        return {
+            "is_running": self._is_running,
+            "timezone": self.settings.scraper_timezone,
+            "schedules": {
+                "companies": self.settings.scraper_schedule_companies,
+                "eleduck": self.settings.scraper_schedule_eleduck,
+                "guopin": self.settings.scraper_schedule_guopin,
+            },
+            "next_runs": next_runs,
+            "circuit_state": self._state_store.load().get("sources", {}),
+            "last_run": self._last_run_result,
+        }
+
+    def _calculate_jitter_seconds(self, source: str) -> int:
+        jitter_minutes = self.settings.scraper_schedule_jitter_minutes
+        if jitter_minutes <= 0:
+            return 0
+        seed = f"{datetime.now().strftime('%Y-%m-%d')}:{source}"
+        digest = hashlib.md5(seed.encode("utf-8")).hexdigest()
+        offset = int(digest[:8], 16) % (jitter_minutes * 2 + 1)
+        offset -= jitter_minutes
+        return offset * 60
+
+    def _split_csv(self, value: str) -> list[str]:
+        return [item.strip() for item in value.split(",") if item.strip()]
+
+    async def _maybe_await(self, maybe_callable) -> Any:
+        if maybe_callable is None:
+            return None
+        value = maybe_callable() if callable(maybe_callable) else maybe_callable
+        if inspect.isawaitable(value):
+            return await value
+        return value
 
 
-# Global scheduler instance
 _scheduler: Optional[JobScrapeScheduler] = None
 
 
 def get_scheduler() -> JobScrapeScheduler:
-    """Get the global scheduler instance."""
     global _scheduler
     if _scheduler is None:
-        _scheduler = JobScrapeScheduler()
+        _scheduler = JobScrapeScheduler(settings=get_settings())
     return _scheduler
 
 
-def start_scheduler(
-    enabled: bool = True,
-    hour: int = 1,
-    minute: int = 0,
-    **kwargs
-):
-    """
-    Start the global scheduler.
-    
-    Args:
-        enabled: Whether to enable the scheduler
-        hour: Hour to run (0-23)
-        minute: Minute to run (0-59)
-        **kwargs: Additional arguments passed to JobScrapeScheduler
-    """
+def start_scheduler(enabled: bool = True, hour: int = 1, minute: int = 0, **kwargs):
     if not enabled:
         logger.info("Job scrape scheduler is disabled via configuration")
         return None
-    
+
     global _scheduler
-    _scheduler = JobScrapeScheduler(hour=hour, minute=minute, **kwargs)
+    _scheduler = JobScrapeScheduler(hour=hour, minute=minute, settings=get_settings(), **kwargs)
     _scheduler.start()
     return _scheduler
 
 
 def shutdown_scheduler(wait: bool = True):
-    """Shutdown the global scheduler."""
     global _scheduler
     if _scheduler:
         _scheduler.shutdown(wait=wait)

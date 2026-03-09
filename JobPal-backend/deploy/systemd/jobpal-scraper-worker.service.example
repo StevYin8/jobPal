@@ -1,0 +1,24 @@
+[Unit]
+Description=JobPal Scraper Worker
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/jobpal/JobPal-backend
+EnvironmentFile=/opt/jobpal/JobPal-backend/.env
+ExecStart=/opt/jobpal/venv/bin/python run_scraper_worker.py
+Restart=on-failure
+RestartSec=10
+User=jobpal
+Group=jobpal
+Nice=10
+CPUQuota=35%
+CPUWeight=20
+MemoryMax=900M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
