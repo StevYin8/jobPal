@@ -95,7 +95,24 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - ReDoc 文档: http://localhost:8000/api/redoc
 - 健康检查: http://localhost:8000/api/health
 
-### 5. 测试爬虫功能（可选）
+### 5. 运行独立 Scraper Worker
+
+```bash
+python run_scraper_worker.py
+```
+
+默认设计：
+- Web 进程默认不启动定时爬虫（`SCRAPER_RUN_IN_WEB=false`）
+- Scraper Worker 独立运行分时任务：`01:00 companies`、`03:00 eleduck`、`04:00 guopin`
+- 每个任务带 `±10 分钟` 抖动、系统负载门禁、单轮预算、熔断与低负载恢复
+
+生产建议：
+- 使用独立 `worker` 进程部署爬虫，不与 API Web 共进程
+- 在 Linux/systemd 下为 worker 设置 `MemoryMax=900M`、`CPUQuota=35%`、`CPUWeight=20`、`Nice=10`
+- Worker 启动时会校验 cgroup 资源限制并输出 ERROR 日志
+- 可直接参考示例单元：`deploy/systemd/jobpal-scraper-worker.service.example`
+
+### 6. 测试爬虫功能（可选）
 
 ```bash
 # 测试批量写入爬虫
