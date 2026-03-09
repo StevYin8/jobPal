@@ -81,11 +81,11 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables initialized")
     
-    # Start scraper scheduler
+    # Start scraper scheduler only when explicitly enabled in web process
     from app.services.scheduler import start_scheduler, shutdown_scheduler
     
     scheduler = start_scheduler(
-        enabled=settings.scraper_scheduler_enabled,
+        enabled=settings.scraper_scheduler_enabled and settings.scraper_run_in_web,
         hour=settings.scraper_schedule_hour,
         minute=settings.scraper_schedule_minute,
         max_pages=settings.scraper_max_pages,
@@ -94,7 +94,9 @@ async def lifespan(app: FastAPI):
         proxy_url=settings.scraper_proxy_url or None,
     )
     if scheduler:
-        logger.info(f"Scraper scheduler started - will run daily at {settings.scraper_schedule_hour:02d}:{settings.scraper_schedule_minute:02d}")
+        logger.info("Scraper scheduler started inside web process")
+    else:
+        logger.info("Scraper scheduler not started in web process")
     
     yield
     

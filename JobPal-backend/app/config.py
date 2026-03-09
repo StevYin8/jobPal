@@ -104,13 +104,54 @@ class Settings(BaseSettings):
     openobserve_password: str = ""
     
     # Scraper Scheduler Configuration
-    scraper_scheduler_enabled: bool = True  # Enable/disable scheduler
-    scraper_schedule_hour: int = 1          # Run at 1:00 AM (0-23)
-    scraper_schedule_minute: int = 0        # Minute (0-59)
-    scraper_max_pages: int = 20             # Max pages per source
-    scraper_fetch_details: bool = True      # Fetch job details
-    scraper_max_days: int = 30              # Keep jobs from last N days
-    scraper_proxy_url: str = ""             # Optional proxy URL
+    scraper_scheduler_enabled: bool = True
+    scraper_run_in_web: bool = False
+    scraper_timezone: str = "Asia/Shanghai"
+    scraper_schedule_hour: int = 1
+    scraper_schedule_minute: int = 0
+    scraper_max_pages: int = 20
+    scraper_fetch_details: bool = True
+    scraper_max_days: int = 30
+    scraper_proxy_url: str = ""
+
+    # Staggered schedules
+    scraper_schedule_companies: str = "0 1 * * *"
+    scraper_schedule_eleduck: str = "0 3 * * *"
+    scraper_schedule_guopin: str = "0 4 * * *"
+    scraper_schedule_jitter_minutes: int = 10
+
+    # Runtime guardrails
+    scraper_nice: int = 10
+    scraper_expected_memory_max_mb: int = 900
+    scraper_expected_cpu_quota_percent: int = 35
+    scraper_expected_cpu_weight: int = 20
+    scraper_lock_file: str = "/tmp/jobpal_scraper_worker.lock"
+    scraper_state_file: str = "/tmp/jobpal_scraper_state.json"
+
+    # Preflight health gates
+    scraper_health_cpu_5m_threshold_percent: float = 65.0
+    scraper_health_memory_available_threshold_percent: float = 25.0
+    scraper_health_load1_per_cpu_threshold: float = 1.2
+    scraper_health_retry_delay_minutes: int = 30
+    scraper_health_max_retries: int = 1
+
+    # Round budgets
+    scraper_budget_round_minutes: int = 20
+    scraper_budget_company_timeout_seconds: int = 300
+    scraper_company_max_pages: int = 2
+    scraper_company_ids: str = "alibaba,tencent,bytedance"
+    scraper_eleduck_max_pages: int = 2
+    scraper_eleduck_page_timeout_seconds: int = 300
+    scraper_guopin_max_pages: int = 2
+    scraper_guopin_page_timeout_seconds: int = 300
+    scraper_guopin_detail_timeout_seconds: int = 60
+
+    # Circuit breaker
+    scraper_circuit_break_threshold: int = 3
+    scraper_circuit_break_hours: int = 6
+    scraper_low_load_divisor: int = 2
+    scraper_peak_cpu_alert_percent: float = 80.0
+    scraper_high_cpu_alert_streak: int = 2
     
     class Config:
         env_file = ".env"
