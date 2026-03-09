@@ -330,7 +330,10 @@ async def get_scheduler_status():
 
 
 @router.post("/scheduler/trigger")
-async def trigger_scrape(background_tasks: BackgroundTasks):
+async def trigger_scrape(
+    background_tasks: BackgroundTasks,
+    source: Optional[str] = Query(None, description="指定触发的数据源：companies, eleduck, guopin"),
+):
     """
     手动触发爬虫任务
     
@@ -338,22 +341,13 @@ async def trigger_scrape(background_tasks: BackgroundTasks):
     """
     try:
         scheduler = get_scheduler()
-        
-        if not scheduler._is_running:
-            raise HTTPException(
-                status_code=503, 
-                detail="调度器未运行，请检查配置"
-            )
-        
-        # Run scrape in background
-        background_tasks.add_task(scheduler.run_now)
+        background_tasks.add_task(scheduler.run_now, source, True)
         
         return {
             "success": True,
-            "message": "爬虫任务已触发，正在后台运行"
+            "message": "爬虫任务已触发，正在后台运行",
+            "source": source or "all",
         }
-    except HTTPException:
-        raise
     except Exception as e:
         logger.error(f"Failed to trigger scrape: {e}")
         raise HTTPException(status_code=500, detail=f"触发爬虫失败: {str(e)}")
