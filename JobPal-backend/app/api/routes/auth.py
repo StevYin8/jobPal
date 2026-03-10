@@ -1002,7 +1002,9 @@ async def get_job_intention(
             "position": "",
             "salary_min": 0,
             "salary_max": 0,
-            "industries": []
+            "industries": [],
+            "experience": "junior",
+            "education": "bachelor"
         }
     
     try:
@@ -1016,7 +1018,9 @@ async def get_job_intention(
             "position": "",
             "salary_min": 0,
             "salary_max": 0,
-            "industries": []
+            "industries": [],
+            "experience": "junior",
+            "education": "bachelor"
         }
 
 
@@ -1046,7 +1050,9 @@ async def update_job_intention(
         "position": body.get("position", ""),
         "salary_min": body.get("salary_min", 0),
         "salary_max": body.get("salary_max", 0),
-        "industries": body.get("industries", [])
+        "industries": body.get("industries", []),
+        "experience": body.get("experience", "junior"),
+        "education": body.get("education", "bachelor")
     }
     
     # Update user
