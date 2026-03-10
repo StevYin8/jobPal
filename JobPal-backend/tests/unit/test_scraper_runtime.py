@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from app.services.scraper_runtime import (
     ScraperStateStore,
@@ -101,6 +102,100 @@ class TestScraperRuntime(unittest.TestCase):
                 alert_streak_threshold=2,
             )
             self.assertFalse(updated["low_load_next"])
+
+    def test_high_cpu_alert_webhook_payload_emitted(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_path = Path(tmpdir) / "scraper_state.json"
+            store = ScraperStateStore(
+                str(state_path),
+                alert_webhook_url="https://example.com/hooks/scraper",
+                memory_events_paths=[],
+            )
+            response = Mock()
+            response.raise_for_status = Mock()
+
+            with patch("app.services.scraper_runtime.requests.post", return_value=response) as post_mock:
+                store.record_success(
+                    source="guopin",
+                    metrics={"peak_cpu_percent": 85.0, "peak_memory_mb": 256.0},
+                    peak_cpu_alert_percent=80.0,
+                    alert_streak_threshold=2,
+                )
+                store.record_success(
+                    source="guopin",
+                    metrics={"peak_cpu_percent": 86.0, "peak_memory_mb": 260.0},
+                    peak_cpu_alert_percent=80.0,
+                    alert_streak_threshold=2,
+                )
+
+            self.assertEqual(post_mock.call_count, 1)
+            payload = post_mock.call_args.kwargs["json"]
+            self.assertEqual(payload["source"], "guopin")
+            self.assertEqual(payload["event"], "consecutive_high_cpu")
+            self.assertIn("timestamp", payload)
+            self.assertEqual(payload["metrics"]["high_cpu_streak"], 2)
+            self.assertEqual(payload["metrics"]["high_cpu_threshold"], 2)
+            self.assertGreater(payload["metrics"]["peak_cpu_percent"], 80.0)
+
+    def test_alert_noop_when_webhook_not_configured(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_path = Path(tmpdir) / "scraper_state.json"
+            store = ScraperStateStore(str(state_path), memory_events_paths=[])
+
+            with patch("app.services.scraper_runtime.requests.post") as post_mock:
+                store.record_success(
+                    source="companies",
+                    metrics={"peak_cpu_percent": 90.0, "peak_memory_mb": 300.0},
+                    peak_cpu_alert_percent=80.0,
+                    alert_streak_threshold=1,
+                )
+
+            post_mock.assert_not_called()
+
+    def test_oom_delta_detected_from_temp_memory_events_fixture(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_path = Path(tmpdir) / "scraper_state.json"
+            memory_events_path = Path(tmpdir) / "memory.events"
+            memory_events_path.write_text(
+                "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n",
+                encoding="utf-8",
+            )
+
+            store = ScraperStateStore(
+                str(state_path),
+                alert_webhook_url="https://example.com/hooks/scraper",
+                memory_events_paths=[str(memory_events_path)],
+            )
+            response = Mock()
+            response.raise_for_status = Mock()
+
+            with patch("app.services.scraper_runtime.requests.post", return_value=response) as post_mock:
+                store.record_success(
+                    source="eleduck",
+                    metrics={"peak_cpu_percent": 10.0, "peak_memory_mb": 120.0},
+                    peak_cpu_alert_percent=80.0,
+                    alert_streak_threshold=2,
+                )
+                self.assertEqual(post_mock.call_count, 0)
+
+                memory_events_path.write_text(
+                    "low 0\nhigh 0\nmax 0\noom 2\noom_kill 1\n",
+                    encoding="utf-8",
+                )
+                state = store.record_success(
+                    source="eleduck",
+                    metrics={"peak_cpu_percent": 12.0, "peak_memory_mb": 130.0},
+                    peak_cpu_alert_percent=80.0,
+                    alert_streak_threshold=2,
+                )
+
+            self.assertEqual(post_mock.call_count, 1)
+            payload = post_mock.call_args.kwargs["json"]
+            self.assertEqual(payload["event"], "oom_counter_increase")
+            self.assertEqual(payload["metrics"]["oom_delta"]["oom"], 2)
+            self.assertEqual(payload["metrics"]["oom_delta"]["oom_kill"], 1)
+            self.assertEqual(state["last_oom_delta"]["oom"], 2)
+            self.assertEqual(state["last_oom_delta"]["oom_kill"], 1)
 
 
 if __name__ == "__main__":

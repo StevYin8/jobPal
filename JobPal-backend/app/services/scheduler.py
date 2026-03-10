@@ -68,7 +68,11 @@ class JobScrapeScheduler:
         )
         self._is_running = False
         self._last_run_result: Optional[Dict[str, Any]] = None
-        self._state_store = ScraperStateStore(self.settings.scraper_state_file)
+        self._state_store = ScraperStateStore(
+            self.settings.scraper_state_file,
+            alert_webhook_url=self.settings.scraper_alert_webhook_url,
+            alert_timeout_seconds=self.settings.scraper_alert_timeout_seconds,
+        )
         self._run_lock = ProcessRunLock(self.settings.scraper_lock_file)
         self._initialized = True
 

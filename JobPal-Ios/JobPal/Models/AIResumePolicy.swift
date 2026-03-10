@@ -8,20 +8,18 @@ enum AIResumeSaveFormat: String, CaseIterable, Codable {
     var displayName: String {
         switch self {
         case .markdown:
-            return "Markdown（默认）"
+            return "Markdown"
         case .txt:
             return "TXT"
         case .pdf:
-            return "PDF（预留）"
+            return "PDF"
         }
     }
 
     var isAvailable: Bool {
         switch self {
-        case .markdown, .txt:
+        case .markdown, .txt, .pdf:
             return true
-        case .pdf:
-            return false
         }
     }
 }

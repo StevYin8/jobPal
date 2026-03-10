@@ -48,6 +48,7 @@ struct SavedChatMessage: Codable {
     let content: String
     let timestamp: Date
     let sceneType: String?
+    let actionCards: [AIAgentCard]?
     
     init(from message: ChatMessage) {
         self.id = message.id
@@ -55,6 +56,7 @@ struct SavedChatMessage: Codable {
         self.content = message.content
         self.timestamp = message.timestamp
         self.sceneType = message.sceneType?.rawValue
+        self.actionCards = message.actionCards
     }
     
     func toChatMessage() -> ChatMessage {
@@ -64,7 +66,8 @@ struct SavedChatMessage: Codable {
             content: content,
             timestamp: timestamp,
             status: .sent,
-            sceneType: sceneType.flatMap { ChatSceneType(rawValue: $0) }
+            sceneType: sceneType.flatMap { ChatSceneType(rawValue: $0) },
+            actionCards: actionCards
         )
     }
 }
@@ -84,6 +87,7 @@ class AIChatViewModel: ObservableObject {
     @Published var chatSessions: [ChatSession] = []
     @Published var currentSessionId: UUID?
     @Published var showPersonaSelection: Bool = false
+    @Published var latestJobCards: [JobListingItem] = []
     
     // MARK: - Persona
     
@@ -292,33 +296,19 @@ class AIChatViewModel: ObservableObject {
         inputText = ""
         let scene = selectedScene ?? .general
         selectedScene = nil
-        
-        // Create loading message
-        let loadingMessage = ChatMessage.loadingMessage()
-        messages.append(loadingMessage)
-        
-        isLoading = true
-        errorMessage = nil
-        
-        // Get conversation history (excluding loading message)
-        let history = messages.filter { 
-            $0.role != .system && 
-            $0.status != .streaming &&
-            $0.id != loadingMessage.id
-        }
-        
-        // Build context
-        let context = dataManager.flatMap { AIChatService.buildContextSummary(from: $0) }
-        
-        // Start streaming
+
         currentTask = Task {
-            await streamChat(
-                message: text,
-                scene: scene,
-                context: context,
-                history: history,
-                loadingMessageId: loadingMessage.id
-            )
+            if scene == .general, await handleLocalAgentIntentIfNeeded(text) {
+                await MainActor.run {
+                    self.isLoading = false
+                    self.saveMessages()
+                }
+                return
+            }
+
+            await MainActor.run {
+                self.startStreamingMessage(text: text, scene: scene)
+            }
         }
     }
     
@@ -330,6 +320,32 @@ class AIChatViewModel: ObservableObject {
         }
     }
     
+    private func startStreamingMessage(text: String, scene: ChatSceneType) {
+        let loadingMessage = ChatMessage.loadingMessage()
+        messages.append(loadingMessage)
+
+        isLoading = true
+        errorMessage = nil
+
+        let history = messages.filter {
+            $0.role != .system &&
+            $0.status != .streaming &&
+            $0.id != loadingMessage.id
+        }
+
+        let context = dataManager.flatMap { AIChatService.buildContextSummary(from: $0) }
+
+        currentTask = Task {
+            await streamChat(
+                message: text,
+                scene: scene,
+                context: context,
+                history: history,
+                loadingMessageId: loadingMessage.id
+            )
+        }
+    }
+
     /// Retry failed message
     func retryMessage(_ messageId: UUID) {
         guard let index = messages.firstIndex(where: { $0.id == messageId }),
@@ -729,6 +745,630 @@ class AIChatViewModel: ObservableObject {
         }
     }
     
+    // MARK: - Local Agent Intents
+
+    private func handleLocalAgentIntentIfNeeded(_ text: String) async -> Bool {
+        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return false }
+
+        if isResumeIntent(normalized) {
+            return handleResumeIntent(normalized)
+        }
+
+        if isJobSearchIntent(normalized) {
+            return await handleJobSearchIntent(normalized)
+        }
+
+        if normalized.contains("查看") && (normalized.contains("职位") || normalized.contains("详情")) {
+            return handleViewJobDetailIntent(normalized)
+        }
+
+        if normalized.contains("取消收藏") || normalized.contains("移除收藏") {
+            return await handleUnsaveJobIntent(normalized)
+        }
+
+        if normalized.contains("收藏") {
+            return await handleSaveJobIntent(normalized)
+        }
+
+        if normalized.contains("加入首页") || normalized.contains("加入首页管理") || normalized.contains("加入求职管理") {
+            return await handleAddJobToDashboardIntent(normalized)
+        }
+
+        return false
+    }
+
+    private func isResumeIntent(_ text: String) -> Bool {
+        text.contains("简历") || text.contains("职业档案") || text.contains("上传文件")
+    }
+
+    private func isJobSearchIntent(_ text: String) -> Bool {
+        (text.contains("找") && (text.contains("工作") || text.contains("职位") || text.contains("岗位"))) ||
+        text.contains("搜职位") || text.contains("搜工作") || text.contains("推荐职位")
+    }
+
+    private func handleResumeIntent(_ text: String) -> Bool {
+        let wantsParse = text.contains("解析职业档案") || text.contains("补全职业档案") || text.contains("解析档案")
+        let wantsOptimize = text.contains("优化简历") || text.contains("改简历") || text.contains("润色简历")
+
+        let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first
+        let resumeName = latestResume?.name
+
+        let content: String
+        if wantsParse {
+            content = resumeName == nil
+                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以帮你解析职业档案。"
+                : "我识别到你要解析职业档案。你可以直接用当前简历继续，或者上传替换文件。"
+        } else if wantsOptimize {
+            content = resumeName == nil
+                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以开始优化。"
+                : "我识别到你要优化简历。你可以直接基于当前简历优化，或上传新文件替换。"
+        } else {
+            content = "你可以在这里直接上传简历文件（PDF/TXT），然后我帮你优化简历或解析职业档案。"
+        }
+
+        var buttons: [AIAgentCardButton] = [
+            AIAgentCardButton(
+                title: "上传并优化简历",
+                action: AIAgentAction(
+                    actionType: .optimizeResume,
+                    cardType: .resumeFile,
+                    payload: ["source": "chat_resume_card"],
+                    confirmRequired: true,
+                    successCallback: "已进入简历优化",
+                    errorCallback: "进入简历优化失败"
+                )
+            ),
+            AIAgentCardButton(
+                title: "上传并解析职业档案",
+                action: AIAgentAction(
+                    actionType: .parseResumeProfile,
+                    cardType: .resumeFile,
+                    payload: ["source": "chat_resume_card"],
+                    confirmRequired: true,
+                    successCallback: "已进入职业档案解析",
+                    errorCallback: "进入职业档案解析失败"
+                )
+            )
+        ]
+
+        if let resumeName {
+            buttons.append(
+                AIAgentCardButton(
+                    title: "直接优化当前简历（\(resumeName)）",
+                    action: AIAgentAction(
+                        actionType: .optimizeResume,
+                        cardType: .resumeFile,
+                        payload: ["source": "existing_resume", "resume_name": resumeName],
+                        confirmRequired: true,
+                        successCallback: "已进入简历优化",
+                        errorCallback: "进入简历优化失败"
+                    )
+                )
+            )
+        }
+
+        appendAssistantCardMessage(
+            content: content,
+            cards: [
+                AIAgentCard(
+                    cardType: .resumeFile,
+                    title: "简历文件卡",
+                    subtitle: resumeName.map { "当前文件：\($0)" } ?? "当前未上传文件",
+                    body: "支持 PDF/TXT。上传后可直接优化简历，或解析职业档案。",
+                    status: resumeName == nil ? "待上传" : "可执行",
+                    buttons: buttons
+                )
+            ]
+        )
+
+        return true
+    }
+
+    private func handleJobSearchIntent(_ text: String) async -> Bool {
+        let keyword = extractJobKeyword(from: text) ?? UserProfileManager.shared.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines)
+        let city = extractCity(from: text) ?? UserProfileManager.shared.jobIntention?.workCities.first(where: { !$0.isEmpty && $0 != "远程" })
+        let acceptsRemote = text.contains("远程") || UserProfileManager.shared.jobIntention?.workCities.contains("远程") == true
+
+        guard let resolvedKeyword = keyword, !resolvedKeyword.isEmpty else {
+            appendAssistantCardMessage(
+                content: "我可以直接帮你搜职位。先补一个关键信息：你想找什么岗位？",
+                cards: [
+                    AIAgentCard(
+                        cardType: .form,
+                        title: "先补岗位方向",
+                        subtitle: city.map { "当前城市偏好：\($0)" } ?? "当前还没拿到岗位关键词",
+                        body: "你也可以直接点下面常用岗位，少打一轮字。",
+                        status: "待填写",
+                        buttons: quickSearchButtons(city: city, acceptsRemote: acceptsRemote)
+                    )
+                ]
+            )
+            return true
+        }
+
+        var filter = JobSearchFilter()
+        filter.keyword = resolvedKeyword
+        filter.city = city
+        filter.isRemote = acceptsRemote ? true : nil
+        filter.days = 30
+
+        do {
+            let response = try await JobListingService.shared.fetchJobs(filter: filter, page: 1, pageSize: 6)
+            let items = Array(response.items.prefix(2))
+            latestJobCards = items
+
+            guard !items.isEmpty else {
+                appendAssistantCardMessage(
+                    content: "我按“\(resolvedKeyword)”帮你搜了一轮，暂时没找到合适结果。你可以换个岗位关键词，或者告诉我目标城市。",
+                    cards: [
+                        AIAgentCard(
+                            cardType: .suggestion,
+                            title: "下一步建议",
+                            subtitle: "换关键词 / 补城市",
+                            body: "例如：‘产品经理，上海’ / ‘iOS，深圳，可远程’",
+                            status: "待调整"
+                        )
+                    ]
+                )
+                return true
+            }
+
+            let cards = items.enumerated().map { index, item in
+                jobCard(for: item, index: index)
+            }
+
+            let cityText = city ?? (acceptsRemote ? "远程优先" : "不限城市")
+            appendAssistantCardMessage(
+                content: "我先按“\(resolvedKeyword)”给你筛了 2 个可操作结果。你可以直接点卡片收藏，或者继续说‘收藏第 2 个职位’、‘把第 1 个职位加入首页’。",
+                cards: cards,
+                sceneType: .general
+            )
+            appendAssistantMessage("当前筛选：岗位=\(resolvedKeyword)；城市=\(cityText)")
+            return true
+        } catch {
+            appendAssistantMessage("职位搜索失败：\(error.localizedDescription)。你可以稍后再试，或者先换一个更具体的岗位关键词。")
+            return true
+        }
+    }
+
+    private func handleSaveJobIntent(_ text: String, confirmed: Bool = false) async -> Bool {
+        guard !latestJobCards.isEmpty else {
+            appendAssistantMessage("我这边还没有可引用的职位结果。先说一句“帮我找产品经理职位”之类的，我再继续收藏。")
+            return true
+        }
+        guard let item = resolveReferencedJob(from: text),
+              let index = extractOrdinalIndex(from: text) ?? latestJobCards.firstIndex(where: { $0.id == item.id }) else {
+            appendAssistantMessage("我当前只保留了最近这轮展示的 \(latestJobCards.count) 个职位结果。你可以说‘收藏第 1 个职位’，或者先重新搜一轮。")
+            return true
+        }
+
+        if !confirmed {
+            appendAssistantCardMessage(
+                content: "你是要收藏这个职位吗？我先等你确认再写入收藏。",
+                cards: [confirmationCard(for: item, index: index, actionType: .saveJob, title: "确认收藏职位")]
+            )
+            return true
+        }
+
+        let success = await SavedJobsService.shared.saveJob(jobId: item.id)
+        updateAgentCard(
+            jobId: item.id,
+            cardType: .confirm,
+            matchingActionType: .saveJob,
+            status: success ? "已确认并收藏" : "收藏失败",
+            collapse: true
+        )
+        updateAgentCard(
+            jobId: item.id,
+            cardType: .jobResult,
+            matchingActionType: .saveJob,
+            status: success ? "已收藏" : "收藏失败",
+            disableMatchingActions: success ? [.saveJob] : []
+        )
+        appendAssistantMessage(success ? "已帮你收藏：\(item.company) / \(item.title)" : "收藏失败：\(item.company) / \(item.title)。你可以稍后重试。")
+        return true
+    }
+
+    private func handleViewJobDetailIntent(_ text: String) -> Bool {
+        guard !latestJobCards.isEmpty else {
+            appendAssistantMessage("我这边还没有职位结果。先搜一轮职位，我再帮你打开详情。")
+            return true
+        }
+        guard let item = resolveReferencedJob(from: text),
+              let index = extractOrdinalIndex(from: text) ?? latestJobCards.firstIndex(where: { $0.id == item.id }) else {
+            appendAssistantMessage("我当前只保留了最近这轮展示的 \(latestJobCards.count) 个职位结果。你可以先说‘查看第 1 个职位详情’。")
+            return true
+        }
+
+        appendAssistantCardMessage(
+            content: "我帮你定位到这个职位了，点下面按钮就能查看完整 JD 详情。",
+            cards: [
+                AIAgentCard(
+                    cardType: .jobResult,
+                    title: "查看职位详情",
+                    subtitle: "\(item.company) · \(item.title)",
+                    body: "地点：\(item.formattedCity ?? "城市待定")｜薪资：\(item.formattedSalary)",
+                    status: item.matchScore.map { "匹配度 \(Int($0))" } ?? "可查看",
+                    buttons: [
+                        AIAgentCardButton(
+                            title: "查看详情",
+                            action: AIAgentAction(
+                                actionType: .viewJobDetail,
+                                cardType: .jobResult,
+                                payload: ["job_id": String(item.id), "index": String(index + 1)],
+                                confirmRequired: false,
+                                successCallback: "已打开职位详情",
+                                errorCallback: "打开职位详情失败"
+                            )
+                        )
+                    ]
+                )
+            ]
+        )
+        return true
+    }
+
+    private func handleUnsaveJobIntent(_ text: String, confirmed: Bool = false) async -> Bool {
+        guard !latestJobCards.isEmpty else {
+            appendAssistantMessage("我这边还没有可引用的职位结果。先搜一轮职位，我再继续取消收藏。")
+            return true
+        }
+        guard let item = resolveReferencedJob(from: text),
+              let index = extractOrdinalIndex(from: text) ?? latestJobCards.firstIndex(where: { $0.id == item.id }) else {
+            appendAssistantMessage("我当前只保留了最近这轮展示的 \(latestJobCards.count) 个职位结果。你可以先重新搜一轮，再指定要取消收藏的职位。")
+            return true
+        }
+
+        if !confirmed {
+            appendAssistantCardMessage(
+                content: "你是要取消收藏这个职位吗？我先等你确认。",
+                cards: [confirmationCard(for: item, index: index, actionType: .unsaveJob, title: "确认取消收藏")]
+            )
+            return true
+        }
+
+        let success = await SavedJobsService.shared.unsaveJob(jobId: item.id)
+        updateAgentCard(
+            jobId: item.id,
+            cardType: .confirm,
+            matchingActionType: .unsaveJob,
+            status: success ? "已确认并取消收藏" : "取消收藏失败",
+            collapse: true
+        )
+        updateAgentCard(jobId: item.id, cardType: .jobResult, status: success ? "已取消收藏" : "取消收藏失败")
+        appendAssistantMessage(success ? "已取消收藏：\(item.company) / \(item.title)" : "取消收藏失败：\(item.company) / \(item.title)。你可以稍后重试。")
+        return true
+    }
+
+    private func handleAddJobToDashboardIntent(_ text: String, confirmed: Bool = false) async -> Bool {
+        guard let dataManager else { return false }
+        guard !latestJobCards.isEmpty else {
+            appendAssistantMessage("我这边还没有可引用的职位结果。先搜一轮职位，我再帮你加入首页职位管理。")
+            return true
+        }
+        guard let item = resolveReferencedJob(from: text),
+              let index = extractOrdinalIndex(from: text) ?? latestJobCards.firstIndex(where: { $0.id == item.id }) else {
+            appendAssistantMessage("我当前只保留了最近这轮展示的 \(latestJobCards.count) 个职位结果。你可以先重新搜一轮，再指定要加入首页的职位。")
+            return true
+        }
+
+        if !confirmed {
+            appendAssistantCardMessage(
+                content: "这个动作会把职位写入首页职位管理，我先等你确认。",
+                cards: [confirmationCard(for: item, index: index, actionType: .addJobToDashboard, title: "确认加入首页职位管理")]
+            )
+            return true
+        }
+
+        if !dataManager.canAddNewJob() {
+            updateAgentCard(
+                jobId: item.id,
+                cardType: .confirm,
+                matchingActionType: .addJobToDashboard,
+                status: "加入失败：已达上限",
+                collapse: true
+            )
+            appendAssistantMessage("加入首页失败：已达到当前可添加职位上限。")
+            return true
+        }
+
+        let job = Job(
+            companyName: item.company,
+            position: item.title,
+            status: .wishlist,
+            salary: item.formattedSalary,
+            location: item.formattedCity,
+            description: nil,
+            jobUrl: item.url
+        )
+        dataManager.addJob(job)
+        updateAgentCard(
+            jobId: item.id,
+            cardType: .confirm,
+            matchingActionType: .addJobToDashboard,
+            status: "已确认并加入首页",
+            collapse: true
+        )
+        updateAgentCard(
+            jobId: item.id,
+            cardType: .jobResult,
+            matchingActionType: .addJobToDashboard,
+            status: "已加入首页",
+            disableMatchingActions: [.addJobToDashboard]
+        )
+        appendAssistantMessage("已加入首页求职管理：\(item.company) / \(item.title)")
+        return true
+    }
+
+    func beginViewingJobDetail(with action: AIAgentAction) -> Int? {
+        guard let jobIdString = action.payload["job_id"], let jobId = Int(jobIdString) else {
+            appendAssistantMessage(action.errorCallback ?? "打开职位详情失败")
+            return nil
+        }
+
+        let openedStatus = action.successCallback ?? "已打开职位详情"
+        updateAgentCard(
+            jobId: jobId,
+            cardType: .jobResult,
+            matchingActionType: .viewJobDetail,
+            status: openedStatus
+        )
+
+        let ordinalText = action.payload["index"].map { "第\($0)个职位" } ?? "这个职位"
+        appendAssistantMessage("\(ordinalText)详情已打开。你看完后还可以继续收藏或加入首页。")
+        return jobId
+    }
+
+    func finishViewingJobDetail(jobId: Int) {
+        updateAgentCard(
+            jobId: jobId,
+            cardType: .jobResult,
+            matchingActionType: .viewJobDetail,
+            status: "已查看详情，可继续操作"
+        )
+    }
+
+    func handleAgentCardAction(_ action: AIAgentAction) {
+        Task {
+            switch action.actionType {
+            case .saveJob:
+                let confirmed = action.payload["confirmed"] == "1"
+                _ = await handleSaveJobIntent("收藏第\(action.payload["index"] ?? "1")个职位", confirmed: confirmed)
+            case .unsaveJob:
+                let confirmed = action.payload["confirmed"] == "1"
+                _ = await handleUnsaveJobIntent("取消收藏第\(action.payload["index"] ?? "1")个职位", confirmed: confirmed)
+            case .addJobToDashboard:
+                let confirmed = action.payload["confirmed"] == "1"
+                _ = await handleAddJobToDashboardIntent("把第\(action.payload["index"] ?? "1")个职位加入首页", confirmed: confirmed)
+            case .searchJobs:
+                if let keyword = action.payload["keyword"] {
+                    var query = "帮我找\(keyword)职位"
+                    if let city = action.payload["city"], !city.isEmpty {
+                        query += "，\(city)"
+                    }
+                    if action.payload["remote"] == "1" {
+                        query += "，远程"
+                    }
+                    _ = await handleJobSearchIntent(query)
+                }
+            case .viewJobDetail:
+                _ = beginViewingJobDetail(with: action)
+            case .optimizeResume:
+                appendAssistantMessage("准备进入简历优化流程…")
+            case .parseResumeProfile:
+                appendAssistantMessage("准备进入职业档案解析流程…")
+            case .collectPreference:
+                if let jobIdString = action.payload["job_id"],
+                   let jobId = Int(jobIdString),
+                   let targetRawValue = action.payload["target_action"],
+                   let targetAction = AIAgentActionType(rawValue: targetRawValue) {
+                    updateAgentCard(
+                        jobId: jobId,
+                        cardType: .confirm,
+                        matchingActionType: targetAction,
+                        status: "已取消",
+                        collapse: true
+                    )
+                }
+                appendAssistantMessage(action.payload["message"] ?? "已取消操作")
+            }
+        }
+    }
+
+    private func jobCard(for item: JobListingItem, index: Int) -> AIAgentCard {
+        AIAgentCard(
+            cardType: .jobResult,
+            title: "第\(index + 1)个职位：\(item.title)",
+            subtitle: "\(item.company) · \(item.formattedCity ?? "城市待定") · \(item.formattedSalary)",
+            body: item.matchReasons?.joined(separator: "、") ?? "来源：\(item.sourceDisplayName)",
+            status: item.matchScore.map { "匹配度 \(Int($0))" } ?? "可操作",
+            buttons: [
+                AIAgentCardButton(
+                    title: "查看详情",
+                    action: AIAgentAction(
+                        actionType: .viewJobDetail,
+                        cardType: .jobResult,
+                        payload: ["job_id": String(item.id), "index": String(index + 1)],
+                        confirmRequired: false,
+                        successCallback: "已打开职位详情",
+                        errorCallback: "打开职位详情失败"
+                    )
+                ),
+                AIAgentCardButton(
+                    title: "收藏职位",
+                    action: AIAgentAction(
+                        actionType: .saveJob,
+                        cardType: .jobResult,
+                        payload: ["job_id": String(item.id), "index": String(index + 1)],
+                        confirmRequired: true,
+                        successCallback: "已收藏职位",
+                        errorCallback: "收藏失败"
+                    )
+                ),
+                AIAgentCardButton(
+                    title: "加入首页职位管理",
+                    action: AIAgentAction(
+                        actionType: .addJobToDashboard,
+                        cardType: .jobResult,
+                        payload: ["job_id": String(item.id), "index": String(index + 1)],
+                        confirmRequired: true,
+                        successCallback: "已加入首页",
+                        errorCallback: "加入首页失败"
+                    )
+                )
+            ]
+        )
+    }
+
+    private func confirmationCard(for item: JobListingItem, index: Int, actionType: AIAgentActionType, title: String) -> AIAgentCard {
+        AIAgentCard(
+            cardType: .confirm,
+            title: title,
+            subtitle: "\(item.company) · \(item.title)",
+            body: "确认后会执行写入动作。",
+            status: "待确认",
+            buttons: [
+                AIAgentCardButton(
+                    title: "确认",
+                    action: AIAgentAction(
+                        actionType: actionType,
+                        cardType: .confirm,
+                        payload: ["job_id": String(item.id), "index": String(index + 1), "confirmed": "1"],
+                        confirmRequired: false
+                    )
+                ),
+                AIAgentCardButton(
+                    title: "取消",
+                    action: AIAgentAction(
+                        actionType: .collectPreference,
+                        cardType: .confirm,
+                        payload: [
+                            "message": "已取消这次操作",
+                            "job_id": String(item.id),
+                            "index": String(index + 1),
+                            "target_action": actionType.rawValue
+                        ],
+                        confirmRequired: false
+                    )
+                )
+            ]
+        )
+    }
+
+    private func quickSearchButtons(city: String?, acceptsRemote: Bool) -> [AIAgentCardButton] {
+        let roles = ["产品经理", "iOS 工程师", "运营", "设计师"]
+        return roles.map { role in
+            var payload: [String: String] = ["keyword": role]
+            if let city, !city.isEmpty {
+                payload["city"] = city
+            }
+            if acceptsRemote {
+                payload["remote"] = "1"
+            }
+            return AIAgentCardButton(
+                title: role,
+                action: AIAgentAction(
+                    actionType: .searchJobs,
+                    cardType: .form,
+                    payload: payload,
+                    confirmRequired: false,
+                    successCallback: "已发起职位搜索",
+                    errorCallback: "职位搜索失败"
+                )
+            )
+        }
+    }
+
+    private func appendAssistantCardMessage(content: String, cards: [AIAgentCard], sceneType: ChatSceneType? = nil) {
+        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: cards)
+        messages.append(message)
+    }
+
+    private func appendAssistantMessage(_ content: String) {
+        let message = ChatMessage(role: .assistant, content: content, status: .sent)
+        messages.append(message)
+    }
+
+    private func updateAgentCard(
+        jobId: Int,
+        cardType: AIAgentCardType,
+        matchingActionType: AIAgentActionType? = nil,
+        status: String,
+        collapse: Bool = false,
+        disableMatchingActions: Set<AIAgentActionType> = []
+    ) {
+        let jobIdString = String(jobId)
+
+        for messageIndex in stride(from: messages.count - 1, through: 0, by: -1) {
+            guard var cards = messages[messageIndex].actionCards else { continue }
+            var updated = false
+
+            for cardIndex in cards.indices {
+                guard cards[cardIndex].cardType == cardType else { continue }
+                let matches = cards[cardIndex].buttons.contains { button in
+                    guard button.action.payload["job_id"] == jobIdString else { return false }
+                    if let matchingActionType {
+                        return button.action.actionType == matchingActionType
+                    }
+                    return true
+                }
+                guard matches else { continue }
+
+                if collapse {
+                    cards[cardIndex] = cards[cardIndex].consumed(status: status)
+                } else if !disableMatchingActions.isEmpty {
+                    cards[cardIndex] = cards[cardIndex].disablingActions(disableMatchingActions, status: status)
+                } else {
+                    cards[cardIndex].status = status
+                }
+                updated = true
+            }
+
+            if updated {
+                messages[messageIndex].actionCards = cards
+                break
+            }
+        }
+    }
+
+    private func resolveReferencedJob(from text: String) -> JobListingItem? {
+        guard !latestJobCards.isEmpty else { return nil }
+        if let ordinal = extractOrdinalIndex(from: text) {
+            guard ordinal >= 0, ordinal < latestJobCards.count else { return nil }
+            return latestJobCards[ordinal]
+        }
+        return latestJobCards.first
+    }
+
+    private func extractOrdinalIndex(from text: String) -> Int? {
+        if let match = text.range(of: #"第\s*(\d+)\s*个"#, options: .regularExpression) {
+            let fragment = String(text[match])
+            if let digitMatch = fragment.range(of: #"\d+"#, options: .regularExpression),
+               let number = Int(fragment[digitMatch]) {
+                return max(0, number - 1)
+            }
+        }
+        let mapping: [String: Int] = ["第一": 0, "第二": 1, "第三": 2, "第四": 3]
+        for (key, value) in mapping where text.contains(key) {
+            return value
+        }
+        return nil
+    }
+
+    private func extractCity(from text: String) -> String? {
+        let knownCities = ["北京", "上海", "深圳", "广州", "杭州", "成都", "南京", "苏州", "武汉", "西安"]
+        return knownCities.first(where: { text.contains($0) })
+    }
+
+    private func extractJobKeyword(from text: String) -> String? {
+        let keywords = ["产品经理", "产品", "iOS", "Android", "运营", "设计", "前端", "后端", "测试", "数据分析"]
+        if let hit = keywords.first(where: { text.localizedCaseInsensitiveContains($0) }) {
+            return hit
+        }
+        return nil
+    }
+
     // MARK: - Persistence
     
     private func loadSessions() {
