@@ -12,8 +12,9 @@ cryptography==41.0.7
 # Alibaba Cloud DashScope (Tongyi Qianwen)
 dashscope==1.14.1
 
-# HTTP Client (for URL fetching)
+# HTTP Client (for URL fetching / webhook alerts)
 httpx==0.26.0
+requests==2.31.0
 beautifulsoup4==4.12.3
 lxml==5.1.0
 

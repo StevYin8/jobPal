@@ -69,7 +69,7 @@ struct ResumeManagementView: View {
                             Image(systemName: "wand.and.stars")
                                 .font(.system(size: 18))
 
-                            Text("AI 优化已有简历")
+                            Text("AI 简历助手")
                                 .font(.system(size: 16, weight: .medium))
                         }
                         .foregroundColor(.white)
