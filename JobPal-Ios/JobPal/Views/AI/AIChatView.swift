@@ -8,6 +8,11 @@
 import SwiftUI
 import Combine
 
+private struct PresentedJobDetail: Identifiable {
+    let jobId: Int
+    let id = UUID()
+}
+
 struct AIChatView: View {
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject var viewModel: AIChatViewModel
@@ -23,6 +28,16 @@ struct AIChatView: View {
     @State private var showShareSheet = false
     @State private var showPersonaSelection = false
     @State private var showAddInterviewSheet = false
+    @State private var showAddResumeSheet = false
+    @State private var showAIResumeBuilderSheet = false
+    @State private var pendingUploadedResumeId: UUID?
+    @State private var presentedJobDetail: PresentedJobDetail?
+    @State private var lastViewedJobId: Int?
+    @State private var pendingAutoParseAfterUpload = false
+    @State private var pendingAutoGenerateAfterUpload = false
+    @State private var showCardActionConfirm = false
+    @State private var pendingCardAction: AIAgentAction?
+    @State private var pendingCardActionPrompt = ""
     @State private var interviewInputText = ""
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
@@ -276,6 +291,32 @@ struct AIChatView: View {
             }
             .environmentObject(dataManager)
         }
+        .sheet(isPresented: $showAddResumeSheet) {
+            AddResumeView(existingResume: nil) { newResume in
+                if let newResume {
+                    dataManager.addResume(newResume)
+                    pendingUploadedResumeId = newResume.id
+                    showAIResumeBuilderSheet = true
+                }
+            }
+        }
+        .sheet(isPresented: $showAIResumeBuilderSheet) {
+            AIResumeBuilderView(
+                entryMode: .optimizeExisting,
+                preferredResumeId: pendingUploadedResumeId,
+                autoParseAfterAppear: pendingAutoParseAfterUpload,
+                autoGenerateAfterAppear: pendingAutoGenerateAfterUpload
+            ) { _ in
+                showAIResumeBuilderSheet = false
+            }
+            .environmentObject(dataManager)
+        }
+        .sheet(item: $presentedJobDetail, onDismiss: handleJobDetailDismissed) { detail in
+            NavigationView {
+                JobListingDetailView(jobId: detail.jobId)
+                    .environmentObject(dataManager)
+            }
+        }
         .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
             Button("common.ok".localized, role: .cancel) {}
         } message: {
@@ -285,6 +326,22 @@ struct AIChatView: View {
             Button("common.ok".localized, role: .cancel) {}
         } message: {
             Text("ai.export.error.message".localized)
+        }
+        .alert("确认执行", isPresented: $showCardActionConfirm) {
+            Button("取消", role: .cancel) {
+                pendingCardAction = nil
+                pendingCardActionPrompt = ""
+            }
+            Button("确认") {
+                if var action = pendingCardAction {
+                    action.payload["confirmed"] = "1"
+                    performCardAction(action)
+                }
+                pendingCardAction = nil
+                pendingCardActionPrompt = ""
+            }
+        } message: {
+            Text(pendingCardActionPrompt)
         }
     }
     
@@ -473,6 +530,69 @@ struct AIChatView: View {
         interviewSelectedJob = nil
     }
     
+    private func handleCardAction(_ action: AIAgentAction) {
+        if shouldUseNativeConfirm(for: action) {
+            pendingCardAction = action
+            pendingCardActionPrompt = confirmationPrompt(for: action)
+            showCardActionConfirm = true
+            return
+        }
+        performCardAction(action)
+    }
+
+    private func shouldUseNativeConfirm(for action: AIAgentAction) -> Bool {
+        guard action.confirmRequired, action.payload["confirmed"] != "1" else { return false }
+        return action.actionType == .optimizeResume || action.actionType == .parseResumeProfile
+    }
+
+    private func confirmationPrompt(for action: AIAgentAction) -> String {
+        switch action.actionType {
+        case .optimizeResume:
+            return "将进入简历优化流程，是否继续？"
+        case .parseResumeProfile:
+            return "将进入职业档案解析流程，是否继续？"
+        default:
+            return "是否继续执行该操作？"
+        }
+    }
+
+    private func performCardAction(_ action: AIAgentAction) {
+        switch action.actionType {
+        case .optimizeResume:
+            viewModel.handleAgentCardAction(action)
+            pendingAutoParseAfterUpload = false
+            pendingAutoGenerateAfterUpload = true
+            if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                pendingUploadedResumeId = latest.id
+                showAIResumeBuilderSheet = true
+            } else {
+                showAddResumeSheet = true
+            }
+        case .parseResumeProfile:
+            viewModel.handleAgentCardAction(action)
+            pendingAutoParseAfterUpload = true
+            pendingAutoGenerateAfterUpload = false
+            if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                pendingUploadedResumeId = latest.id
+                showAIResumeBuilderSheet = true
+            } else {
+                showAddResumeSheet = true
+            }
+        case .viewJobDetail:
+            guard let jobId = viewModel.beginViewingJobDetail(with: action) else { return }
+            lastViewedJobId = jobId
+            presentedJobDetail = PresentedJobDetail(jobId: jobId)
+        default:
+            viewModel.handleAgentCardAction(action)
+        }
+    }
+
+    private func handleJobDetailDismissed() {
+        guard let jobId = lastViewedJobId else { return }
+        viewModel.finishViewingJobDetail(jobId: jobId)
+        lastViewedJobId = nil
+    }
+
     // MARK: - Messages List
     
     private var messagesListView: some View {
@@ -495,6 +615,9 @@ struct AIChatView: View {
                             },
                             onSaveToResume: { content in
                                 saveToResume(content: content)
+                            },
+                            onCardAction: { action in
+                                handleCardAction(action)
                             }
                         )
                         .id(message.id)
@@ -817,6 +940,7 @@ struct ModernMessageBubble: View {
     let onRetry: () -> Void
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
+    var onCardAction: ((AIAgentAction) -> Void)?
     
     @Environment(\.aiTheme) private var theme
     
@@ -860,41 +984,53 @@ struct ModernMessageBubble: View {
                 } else {
                     // Message bubble with themed style for AI
                     if message.role == .assistant {
-                        MarkdownTextView(message.content)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(theme.bubbleBackgroundColor)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
-                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
-                            )
-                            .cornerRadius(theme.bubbleStyle.cornerRadius)
-                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
-                            .shadow(
-                                color: theme.bubbleShadow,
-                                radius: theme.bubbleStyle.shadowRadius,
-                                x: 0,
-                                y: 2
-                            )
-                            .contextMenu {
-                                Button {
-                                    UIPasteboard.general.string = message.content
-                                } label: {
-                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
-                                }
-                                
-                                Button {
-                                    onExportPDF?(message.content)
-                                } label: {
-                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
-                                }
-                                
-                                Button {
-                                    onSaveToResume?(message.content)
-                                } label: {
-                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                        VStack(alignment: .leading, spacing: 10) {
+                            MarkdownTextView(message.content)
+
+                            if let cards = message.actionCards, !cards.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    ForEach(cards) { card in
+                                        AIAgentCardView(card: card) { action in
+                                            onCardAction?(action)
+                                        }
+                                    }
                                 }
                             }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(theme.bubbleBackgroundColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                        )
+                        .cornerRadius(theme.bubbleStyle.cornerRadius)
+                        .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                        .shadow(
+                            color: theme.bubbleShadow,
+                            radius: theme.bubbleStyle.shadowRadius,
+                            x: 0,
+                            y: 2
+                        )
+                        .contextMenu {
+                            Button {
+                                UIPasteboard.general.string = message.content
+                            } label: {
+                                Label("ai.copy".localized, systemImage: "doc.on.doc")
+                            }
+                            
+                            Button {
+                                onExportPDF?(message.content)
+                            } label: {
+                                Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                            }
+                            
+                            Button {
+                                onSaveToResume?(message.content)
+                            } label: {
+                                Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                            }
+                        }
                     } else {
                         // User message with themed primary color
                         Text(message.content)
@@ -951,6 +1087,63 @@ struct ModernMessageBubble: View {
                 Spacer(minLength: 20)
             }
         }
+    }
+}
+
+// MARK: - Agent Card View
+
+struct AIAgentCardView: View {
+    let card: AIAgentCard
+    let onAction: (AIAgentAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(card.title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.primaryText)
+
+            if let subtitle = card.subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondaryText)
+            }
+
+            if !card.isCollapsed, let body = card.body, !body.isEmpty {
+                Text(body)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondaryText)
+                    .lineSpacing(3)
+            }
+
+            if let status = card.status, !status.isEmpty {
+                Text(status)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondaryAccent)
+            }
+
+            if !card.isCollapsed && !card.buttons.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(card.buttons) { button in
+                        Button(button.title) {
+                            onAction(button.action)
+                        }
+                        .disabled(button.isDisabled)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(button.isDisabled ? .tertiaryText : .secondaryAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background((button.isDisabled ? Color.tertiaryText : Color.secondaryAccent).opacity(0.10))
+                        .cornerRadius(8)
+                    }
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: "F7F7F8"))
+        .cornerRadius(10)
     }
 }
 
@@ -1177,13 +1370,15 @@ struct MessageBubbleWrapper: View, Equatable {
     let onRetry: () -> Void
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
+    var onCardAction: ((AIAgentAction) -> Void)?
     
     static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
         // Only compare message properties that affect rendering
         lhs.message.id == rhs.message.id &&
         lhs.message.content == rhs.message.content &&
         lhs.message.status == rhs.message.status &&
-        lhs.message.role == rhs.message.role
+        lhs.message.role == rhs.message.role &&
+        lhs.message.actionCards == rhs.message.actionCards
     }
     
     var body: some View {
@@ -1191,7 +1386,8 @@ struct MessageBubbleWrapper: View, Equatable {
             message: message,
             onRetry: onRetry,
             onExportPDF: onExportPDF,
-            onSaveToResume: onSaveToResume
+            onSaveToResume: onSaveToResume,
+            onCardAction: onCardAction
         )
     }
 }

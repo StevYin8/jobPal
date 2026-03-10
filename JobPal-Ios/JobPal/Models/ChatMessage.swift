@@ -104,6 +104,7 @@ struct ChatMessage: Identifiable, Equatable {
     let timestamp: Date
     var status: ChatMessageStatus
     var sceneType: ChatSceneType?
+    var actionCards: [AIAgentCard]?
     
     init(
         id: UUID = UUID(),
@@ -111,7 +112,8 @@ struct ChatMessage: Identifiable, Equatable {
         content: String,
         timestamp: Date = Date(),
         status: ChatMessageStatus = .sent,
-        sceneType: ChatSceneType? = nil
+        sceneType: ChatSceneType? = nil,
+        actionCards: [AIAgentCard]? = nil
     ) {
         self.id = id
         self.role = role
@@ -119,6 +121,7 @@ struct ChatMessage: Identifiable, Equatable {
         self.timestamp = timestamp
         self.status = status
         self.sceneType = sceneType
+        self.actionCards = actionCards
     }
     
     static func == (lhs: ChatMessage, rhs: ChatMessage) -> Bool {
@@ -126,7 +129,8 @@ struct ChatMessage: Identifiable, Equatable {
         lhs.role == rhs.role &&
         lhs.content == rhs.content &&
         lhs.timestamp == rhs.timestamp &&
-        lhs.status == rhs.status
+        lhs.status == rhs.status &&
+        lhs.actionCards == rhs.actionCards
     }
     
     // Create a welcome message based on persona with personalized greeting

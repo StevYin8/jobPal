@@ -105,6 +105,7 @@ python run_scraper_worker.py
 - Web 进程默认不启动定时爬虫（`SCRAPER_RUN_IN_WEB=false`）
 - Scraper Worker 独立运行分时任务：`01:00 companies`、`03:00 eleduck`、`04:00 guopin`
 - 每个任务带 `±10 分钟` 抖动、系统负载门禁、单轮预算、熔断与低负载恢复
+- 可选启用外部告警 webhook（`SCRAPER_ALERT_WEBHOOK_URL`），上报连续高 CPU 与 cgroup OOM 计数增长事件
 
 生产建议：
 - 使用独立 `worker` 进程部署爬虫，不与 API Web 共进程

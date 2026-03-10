@@ -49,9 +49,10 @@ struct RootView: View {
     init() {
         let hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "hasCompletedOnboarding")
         let isLoggedIn = AuthService.shared.isLoggedIn
-        
-        _needsOnboarding = State(initialValue: !hasCompletedOnboarding)
-        _needsLogin = State(initialValue: !isLoggedIn)
+        let isUITestMode = JobPalUITestConfiguration.isEnabled
+
+        _needsOnboarding = State(initialValue: isUITestMode ? false : !hasCompletedOnboarding)
+        _needsLogin = State(initialValue: isUITestMode ? false : !isLoggedIn)
     }
     
     var body: some View {
@@ -93,9 +94,179 @@ struct RootView: View {
                     }
             }
         }
+        .onAppear {
+            JobPalUITestConfiguration.bootstrapIfNeeded(dataManager: dataManager)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .userDidLogout)) { _ in
             // 用户登出时，需要重新登录
             needsLogin = true
         }
+    }
+}
+
+enum JobPalUITestConfiguration {
+    private static var didBootstrap = false
+
+    static var isEnabled: Bool {
+        let processInfo = ProcessInfo.processInfo
+        return processInfo.arguments.contains("-jobpal-ui-test-mode") ||
+            processInfo.environment["JOBPAL_UI_TEST_MODE"] == "1"
+    }
+
+    static var isResumeFlowEnabled: Bool {
+        let processInfo = ProcessInfo.processInfo
+        return isEnabled && (
+            processInfo.arguments.contains("-jobpal-ui-test-resume-flow") ||
+            processInfo.environment["JOBPAL_UI_TEST_RESUME_FLOW"] == "1"
+        )
+    }
+
+    static var shouldMockAIResult: Bool {
+        let processInfo = ProcessInfo.processInfo
+        return processInfo.arguments.contains("-jobpal-ui-test-fake-result") ||
+            processInfo.environment["JOBPAL_UI_TEST_FAKE_RESULT"] == "1"
+    }
+
+    static var startTab: Int? {
+        let rawValue = ProcessInfo.processInfo.environment["JOBPAL_UI_TEST_START_TAB"]?.lowercased()
+        switch rawValue {
+        case "profile":
+            return 4
+        case "ai":
+            return 2
+        case "explore":
+            return 1
+        case "analytics":
+            return 3
+        case "home":
+            return 0
+        default:
+            return nil
+        }
+    }
+
+    static func bootstrapIfNeeded(dataManager: DataManager) {
+        guard isEnabled, !didBootstrap else { return }
+        didBootstrap = true
+
+        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
+
+        let authService = AuthService.shared
+        authService.isLoggedIn = true
+        authService.isPro = true
+        authService.nickname = "UI Test"
+        authService.phone = "18800000000"
+
+        dataManager.isSubscriptionActive = true
+        dataManager.aiConsent = true
+
+        seedCareerProfileIfNeeded()
+        seedResumeIfNeeded(using: dataManager)
+
+        if let startTab {
+            DispatchQueue.main.async {
+                NavigationCoordinator.shared.selectedTab = startTab
+            }
+        }
+    }
+
+    private static func seedCareerProfileIfNeeded() {
+        let service = CareerProfileService.shared
+        if hasCareerProfileContent(service.profile) {
+            return
+        }
+
+        var profile = service.profile
+        profile.headline = "iOS Product Engineer"
+        profile.bio = "5 年 iOS 与求职产品经验，擅长 AI 体验、数据驱动优化与跨团队协作。"
+        profile.location = "上海"
+        profile.yearsOfExperience = 5
+        profile.skills = [
+            Skill(name: "Swift", level: 4, category: "language"),
+            Skill(name: "SwiftUI", level: 4, category: "framework"),
+            Skill(name: "Product Strategy", level: 4, category: "general")
+        ]
+
+        var experience = Experience()
+        experience.company = "JobPal"
+        experience.position = "iOS Engineer"
+        experience.startDate = "2023-01"
+        experience.endDate = ""
+        experience.isCurrent = true
+        experience.description = "负责 AI 求职助手、简历体验与核心增长链路。"
+        profile.experiences = [experience]
+
+        var project = Project()
+        project.name = "AI Resume Assistant"
+        project.role = "Owner"
+        project.startDate = "2025-10"
+        project.endDate = "2026-03"
+        project.description = "重构 AI 简历新建/优化流程并打通 PDF 导出。"
+        project.techStack = ["SwiftUI", "UIKit", "PDFKit"]
+        profile.projects = [project]
+
+        service.profile = profile
+        service.saveToLocal()
+    }
+
+    private static func hasCareerProfileContent(_ profile: CareerProfile) -> Bool {
+        !profile.headline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            !profile.bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            !profile.location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            profile.yearsOfExperience > 0 ||
+            !profile.skills.isEmpty ||
+            !profile.educations.isEmpty ||
+            !profile.experiences.isEmpty ||
+            !profile.projects.isEmpty
+    }
+
+    private static func seedResumeIfNeeded(using dataManager: DataManager) {
+        if dataManager.resumes.contains(where: { $0.name == "UI Test Resume" }) {
+            return
+        }
+
+        guard let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            return
+        }
+
+        let sampleText = """
+        UI Test Resume
+        Email: ui-test@jobpal.ai
+        Phone: +86 13800138000
+        Location: Shanghai
+        Summary: Product-minded iOS engineer with 5 years of experience shipping AI features.
+        Skills: Swift, SwiftUI, Product Strategy, Analytics
+        Experience
+        JobPal
+        Senior iOS Engineer
+        2023-01 - Present
+        Built AI resume and job search experiences for job seekers.
+        Project Experience
+        Resume PDF Export
+        Owner
+        2025-12 - 2026-03
+        Designed a production-ready resume PDF template.
+        """
+
+        let fileURL = documentsDirectory.appendingPathComponent("jobpal-ui-test-resume.txt")
+        do {
+            try sampleText.write(to: fileURL, atomically: true, encoding: .utf8)
+            let resume = Resume(
+                name: "UI Test Resume",
+                lastUpdated: Date(),
+                fileType: "TXT",
+                fileSize: formattedFileSize(for: sampleText),
+                fileURL: fileURL
+            )
+            dataManager.addResume(resume)
+        } catch {
+            print("❌ Failed to seed UI test resume: \(error)")
+        }
+    }
+
+    private static func formattedFileSize(for content: String) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: Int64(content.utf8.count))
     }
 }
