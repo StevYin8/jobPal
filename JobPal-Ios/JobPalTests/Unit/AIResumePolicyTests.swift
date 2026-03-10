@@ -93,15 +93,69 @@ struct AIResumePolicyTests {
         #expect(injectedScore >= 0.25)
     }
 
-    @Test("保存格式策略：Markdown/TXT 可用，PDF 预留")
+    @Test("保存格式策略：Markdown/TXT/PDF 均可用")
     func saveFormatPolicy() {
         #expect(AIResumeSaveFormat.markdown.isAvailable)
         #expect(AIResumeSaveFormat.txt.isAvailable)
-        #expect(!AIResumeSaveFormat.pdf.isAvailable)
+        #expect(AIResumeSaveFormat.pdf.isAvailable)
 
         #expect(AIResumeSaveFormatPolicy.fileExtension(for: .markdown) == "md")
         #expect(AIResumeSaveFormatPolicy.fileExtension(for: .txt) == "txt")
+        #expect(AIResumeSaveFormatPolicy.fileExtension(for: .pdf) == "pdf")
         #expect(AIResumeSaveFormatPolicy.fileTypeLabel(for: .markdown) == "MD")
         #expect(AIResumeSaveFormatPolicy.fileTypeLabel(for: .txt) == "TXT")
+        #expect(AIResumeSaveFormatPolicy.fileTypeLabel(for: .pdf) == "PDF")
+    }
+
+    @Test("隐式模式策略：选中简历=优化，未选=新建")
+    func modePolicyFromResumeSelection() {
+        #expect(AIResumeModePolicy.mode(hasSelectedResume: true) == .optimizeExisting)
+        #expect(AIResumeModePolicy.mode(hasSelectedResume: false) == .createFromProfile)
+    }
+
+    @Test("简历解析：可识别中英文关键词并抽取技能")
+    func resumeProfileParserExtractSkillsAndLanguage() {
+        let resume = """
+        John Doe
+        Email: john@example.com
+        Skills: Swift, SwiftUI, Product Design
+        工作经历
+        Apple · iOS Engineer
+        """
+
+        let parsed = ResumeProfileParser.parse(text: resume, sourceResumeName: "sample.pdf")
+        #expect(parsed.languageHint == "中英混合")
+        #expect(parsed.candidateEmail == "john@example.com")
+        #expect(parsed.skills.contains(where: { $0.lowercased().contains("swift") }))
+    }
+
+    @Test("解析合并：默认追加，不覆盖已有基础信息")
+    func resumeProfileMergeAppendsWithoutOverwrite() {
+        var profile = CareerProfile()
+        profile.headline = "现有标题"
+
+        let draft = ResumeProfileParseDraft(
+            sourceResumeName: "demo.pdf",
+            languageHint: "中文",
+            candidateName: "张三",
+            candidateEmail: nil,
+            candidatePhone: nil,
+            headline: "新标题",
+            bio: "新简介",
+            location: "上海",
+            yearsOfExperience: 5,
+            skills: ["Swift"],
+            educations: [],
+            experiences: [],
+            projects: []
+        )
+
+        var selection = ResumeProfileMergeSelection()
+        selection.applyBasicInfo = true
+        let merged = ResumeProfileParser.merge(draft: draft, into: profile, selection: selection)
+
+        #expect(merged.headline == "现有标题")
+        #expect(merged.skills.contains(where: { $0.name == "Swift" }))
     }
 }
+
