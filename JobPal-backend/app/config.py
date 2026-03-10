@@ -152,6 +152,8 @@ class Settings(BaseSettings):
     scraper_low_load_divisor: int = 2
     scraper_peak_cpu_alert_percent: float = 80.0
     scraper_high_cpu_alert_streak: int = 2
+    scraper_alert_webhook_url: str = ""
+    scraper_alert_timeout_seconds: int = 3
     
     class Config:
         env_file = ".env"

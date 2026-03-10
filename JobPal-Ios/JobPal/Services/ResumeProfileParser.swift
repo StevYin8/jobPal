@@ -73,8 +73,8 @@ enum ResumeProfileParser {
         let phone = detectPhone(in: normalized)
         let location = detectLocation(in: lines)
         let years = detectYearsOfExperience(in: normalized)
-        let headline = detectHeadline(from: lines, summarySection: sections["summary"] ?? [])
-        let bio = buildBio(from: sections["summary"] ?? [], fallbackHeadline: headline)
+        let headline = detectHeadline(from: lines, summarySection: sections["summary"] ?? [], detectedName: detectedName)
+        let bio = buildBio(from: sections["summary"] ?? [], fallbackHeadline: headline, detectedName: detectedName)
         let skills = extractSkills(from: sections["skills"] ?? [])
         let educations = extractEducations(from: sections["education"] ?? [])
         let experiences = extractExperiences(from: sections["experience"] ?? [])
@@ -287,14 +287,14 @@ enum ResumeProfileParser {
         return 0
     }
 
-    private static func detectHeadline(from lines: [String], summarySection: [String]) -> String {
-        if let summaryLine = summarySection.first, summaryLine.count <= 40 {
+    private static func detectHeadline(from lines: [String], summarySection: [String], detectedName: String?) -> String {
+        if let summaryLine = summarySection.first(where: { isMeaningfulHeadlineLine($0, detectedName: detectedName) }), summaryLine.count <= 60 {
             return summaryLine
         }
 
-        for line in lines.prefix(10) {
+        for line in lines.prefix(12) where isMeaningfulHeadlineLine(line, detectedName: detectedName) {
             let lower = line.lowercased()
-            if lower.contains("工程师") || lower.contains("经理") || lower.contains("设计") || lower.contains("developer") || lower.contains("engineer") || lower.contains("manager") {
+            if lower.contains("工程师") || lower.contains("经理") || lower.contains("设计") || lower.contains("developer") || lower.contains("engineer") || lower.contains("manager") || lower.contains("lead") || lower.contains("specialist") {
                 return line
             }
         }
@@ -302,12 +302,37 @@ enum ResumeProfileParser {
         return ""
     }
 
-    private static func buildBio(from summaryLines: [String], fallbackHeadline: String) -> String {
-        let joined = summaryLines.prefix(4).joined(separator: " ")
+    private static func buildBio(from summaryLines: [String], fallbackHeadline: String, detectedName: String?) -> String {
+        let filtered = summaryLines.filter { line in
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return false }
+            if let detectedName, trimmed == detectedName { return false }
+            let lower = trimmed.lowercased()
+            if lower.hasPrefix("email") || lower.hasPrefix("邮箱") || lower.hasPrefix("phone") || lower.hasPrefix("电话") || lower.hasPrefix("location") || lower.hasPrefix("地点") || lower.hasPrefix("城市") {
+                return false
+            }
+            return true
+        }
+
+        let joined = filtered.prefix(4).joined(separator: " ")
         if !joined.isEmpty {
             return joined
         }
         return fallbackHeadline
+    }
+
+    private static func isMeaningfulHeadlineLine(_ line: String, detectedName: String?) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if let detectedName, trimmed == detectedName { return false }
+
+        let lower = trimmed.lowercased()
+        if lower.hasPrefix("email") || lower.hasPrefix("邮箱") || lower.hasPrefix("phone") || lower.hasPrefix("电话") || lower.hasPrefix("location") || lower.hasPrefix("地点") || lower.hasPrefix("城市") {
+            return false
+        }
+        if lower.contains("@") { return false }
+        if trimmed.range(of: #"\d{6,}"#, options: .regularExpression) != nil { return false }
+        return true
     }
 
     private static func extractSkills(from lines: [String]) -> [String] {

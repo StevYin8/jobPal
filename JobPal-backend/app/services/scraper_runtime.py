@@ -9,9 +9,16 @@ import subprocess
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence
+
+import requests
 
 from loguru import logger
+
+DEFAULT_LINUX_MEMORY_EVENTS_PATHS = (
+    "/sys/fs/cgroup/memory.events",
+    "/sys/fs/cgroup/memory/memory.events",
+)
 
 
 @dataclass
@@ -61,9 +68,20 @@ class ProcessRunLock:
 
 
 class ScraperStateStore:
-    def __init__(self, path: str):
+    def __init__(
+        self,
+        path: str,
+        alert_webhook_url: Optional[str] = None,
+        alert_timeout_seconds: int = 3,
+        memory_events_paths: Optional[Sequence[str]] = None,
+    ):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.alert_webhook_url = (alert_webhook_url or "").strip()
+        self.alert_timeout_seconds = max(1, int(alert_timeout_seconds))
+        self.memory_events_paths = list(
+            memory_events_paths or DEFAULT_LINUX_MEMORY_EVENTS_PATHS
+        )
 
     def load(self) -> Dict[str, Any]:
         if not self.path.exists():
@@ -81,21 +99,33 @@ class ScraperStateStore:
 
     def _ensure_source(self, source: str) -> Dict[str, Any]:
         state = self.load()
-        sources = state.setdefault("sources", {})
-        source_state = sources.setdefault(
-            source,
-            {
-                "consecutive_anomalies": 0,
-                "circuit_open_until": None,
-                "low_load_next": False,
-                "skip_reasons": {},
-                "circuit_trips": 0,
-                "high_cpu_streak": 0,
-                "last_result": None,
-                "last_metrics": {},
-            },
-        )
+        source_state = self._get_or_create_source_state(state, source)
         self.save(state)
+        return source_state
+
+    def _default_source_state(self) -> Dict[str, Any]:
+        return {
+            "consecutive_anomalies": 0,
+            "circuit_open_until": None,
+            "low_load_next": False,
+            "skip_reasons": {},
+            "circuit_trips": 0,
+            "high_cpu_streak": 0,
+            "last_result": None,
+            "last_metrics": {},
+            "last_oom_counters": {},
+            "last_oom_delta": {},
+        }
+
+    def _get_or_create_source_state(self, state: Dict[str, Any], source: str) -> Dict[str, Any]:
+        sources = state.setdefault("sources", {})
+        defaults = self._default_source_state()
+        source_state = sources.setdefault(source, defaults.copy())
+        for key, value in defaults.items():
+            if isinstance(value, dict):
+                source_state.setdefault(key, {})
+            else:
+                source_state.setdefault(key, value)
         return source_state
 
     def get_source_state(self, source: str) -> Dict[str, Any]:
@@ -121,8 +151,9 @@ class ScraperStateStore:
         peak_cpu_alert_percent: float,
         alert_streak_threshold: int,
     ) -> Dict[str, Any]:
+        now = datetime.now()
         state = self.load()
-        source_state = state.setdefault("sources", {}).setdefault(source, {})
+        source_state = self._get_or_create_source_state(state, source)
         peak_cpu = float(metrics.get("peak_cpu_percent") or 0.0)
         high_cpu_streak = int(source_state.get("high_cpu_streak") or 0)
         high_cpu_streak = high_cpu_streak + 1 if peak_cpu > peak_cpu_alert_percent else 0
@@ -133,15 +164,38 @@ class ScraperStateStore:
                 "high_cpu_streak": high_cpu_streak,
                 "last_result": "success",
                 "last_metrics": metrics,
-                "last_completed_at": datetime.now().isoformat(),
+                "last_completed_at": now.isoformat(),
                 "low_load_next": False,
             }
         )
+        oom_event_metrics = self._collect_oom_event_metrics(source_state, metrics)
         self.save(state)
 
-        if high_cpu_streak >= alert_streak_threshold:
+        if self._should_emit_high_cpu_alert(high_cpu_streak, alert_streak_threshold):
             logger.error(
                 f"[{source}] consecutive high CPU alert: streak={high_cpu_streak}, peak_cpu={peak_cpu:.1f}%"
+            )
+            self._emit_alert(
+                source=source,
+                event="consecutive_high_cpu",
+                metrics={
+                    **metrics,
+                    "high_cpu_streak": high_cpu_streak,
+                    "high_cpu_threshold": alert_streak_threshold,
+                    "peak_cpu_alert_percent": peak_cpu_alert_percent,
+                },
+                source_state=source_state,
+                occurred_at=now,
+            )
+
+        if oom_event_metrics:
+            logger.error(f"[{source}] detected cgroup OOM counter increase: {oom_event_metrics['oom_delta']}")
+            self._emit_alert(
+                source=source,
+                event="oom_counter_increase",
+                metrics=oom_event_metrics,
+                source_state=source_state,
+                occurred_at=now,
             )
 
         return source_state
@@ -156,8 +210,9 @@ class ScraperStateStore:
         peak_cpu_alert_percent: float,
         alert_streak_threshold: int,
     ) -> Dict[str, Any]:
+        now = datetime.now()
         state = self.load()
-        source_state = state.setdefault("sources", {}).setdefault(source, {})
+        source_state = self._get_or_create_source_state(state, source)
         skip_reasons = source_state.setdefault("skip_reasons", {})
         skip_reasons[reason] = int(skip_reasons.get(reason) or 0) + 1
 
@@ -172,12 +227,12 @@ class ScraperStateStore:
                 "high_cpu_streak": high_cpu_streak,
                 "last_result": reason,
                 "last_metrics": metrics,
-                "last_completed_at": datetime.now().isoformat(),
+                "last_completed_at": now.isoformat(),
             }
         )
 
         if anomalies >= threshold:
-            open_until = datetime.now() + timedelta(hours=break_hours)
+            open_until = now + timedelta(hours=break_hours)
             source_state.update(
                 {
                     "consecutive_anomalies": 0,
@@ -190,14 +245,106 @@ class ScraperStateStore:
                 f"[{source}] circuit opened until {open_until.isoformat()} after reason={reason}"
             )
 
+        oom_event_metrics = self._collect_oom_event_metrics(source_state, metrics)
         self.save(state)
 
-        if high_cpu_streak >= alert_streak_threshold:
+        if self._should_emit_high_cpu_alert(high_cpu_streak, alert_streak_threshold):
             logger.error(
                 f"[{source}] consecutive high CPU alert: streak={high_cpu_streak}, peak_cpu={peak_cpu:.1f}%"
             )
+            self._emit_alert(
+                source=source,
+                event="consecutive_high_cpu",
+                metrics={
+                    **metrics,
+                    "high_cpu_streak": high_cpu_streak,
+                    "high_cpu_threshold": alert_streak_threshold,
+                    "peak_cpu_alert_percent": peak_cpu_alert_percent,
+                    "anomaly_reason": reason,
+                },
+                source_state=source_state,
+                occurred_at=now,
+            )
+
+        if oom_event_metrics:
+            logger.error(f"[{source}] detected cgroup OOM counter increase: {oom_event_metrics['oom_delta']}")
+            self._emit_alert(
+                source=source,
+                event="oom_counter_increase",
+                metrics=oom_event_metrics,
+                source_state=source_state,
+                occurred_at=now,
+            )
 
         return source_state
+
+    def _should_emit_high_cpu_alert(self, high_cpu_streak: int, alert_streak_threshold: int) -> bool:
+        return alert_streak_threshold > 0 and high_cpu_streak == alert_streak_threshold
+
+    def _collect_oom_event_metrics(
+        self,
+        source_state: Dict[str, Any],
+        metrics: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        counters = read_linux_oom_counters(self.memory_events_paths)
+        if counters is None:
+            return None
+
+        previous = source_state.get("last_oom_counters") or {}
+        delta: Dict[str, int] = {}
+        for key, current_value in counters.items():
+            try:
+                previous_value = int(previous.get(key) or 0)
+            except (TypeError, ValueError):
+                previous_value = 0
+            increased = current_value - previous_value
+            if increased > 0:
+                delta[key] = increased
+
+        source_state["last_oom_counters"] = counters
+        source_state["last_oom_delta"] = delta
+        if not delta:
+            return None
+
+        return {
+            **metrics,
+            "oom_delta": delta,
+            "oom_counters": counters,
+        }
+
+    def _emit_alert(
+        self,
+        source: str,
+        event: str,
+        metrics: Dict[str, Any],
+        source_state: Dict[str, Any],
+        occurred_at: datetime,
+    ) -> None:
+        if not self.alert_webhook_url:
+            return
+
+        payload = {
+            "source": source,
+            "event": event,
+            "timestamp": occurred_at.isoformat(),
+            "metrics": metrics,
+            "state": {
+                "consecutive_anomalies": source_state.get("consecutive_anomalies"),
+                "high_cpu_streak": source_state.get("high_cpu_streak"),
+                "circuit_open_until": source_state.get("circuit_open_until"),
+                "low_load_next": source_state.get("low_load_next"),
+                "last_result": source_state.get("last_result"),
+            },
+        }
+        try:
+            response = requests.post(
+                self.alert_webhook_url,
+                json=payload,
+                timeout=self.alert_timeout_seconds,
+            )
+            response.raise_for_status()
+        except Exception as exc:
+            logger.warning(f"Failed to send scraper alert webhook ({event}): {exc}")
 
 
 def apply_process_priority(nice_value: int) -> None:
@@ -426,3 +573,25 @@ def _parse_datetime(value: Optional[str]) -> Optional[datetime]:
         return datetime.fromisoformat(value)
     except ValueError:
         return None
+
+
+def read_linux_oom_counters(
+    memory_events_paths: Optional[Sequence[str]] = None,
+) -> Optional[Dict[str, int]]:
+    raw_content = _read_first_existing(list(memory_events_paths or DEFAULT_LINUX_MEMORY_EVENTS_PATHS))
+    if raw_content is None:
+        return None
+
+    counters: Dict[str, int] = {}
+    for line in raw_content.splitlines():
+        parts = line.strip().split()
+        if len(parts) != 2:
+            continue
+        key, raw_value = parts
+        if not key.startswith("oom"):
+            continue
+        try:
+            counters[key] = int(raw_value)
+        except ValueError:
+            continue
+    return counters or None

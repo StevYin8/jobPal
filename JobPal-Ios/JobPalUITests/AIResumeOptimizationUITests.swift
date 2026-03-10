@@ -11,144 +11,139 @@ final class AIResumeOptimizationUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        persistScreenshotIfNeeded(screenshot, named: name)
+    }
+
+    private func persistScreenshotIfNeeded(_ screenshot: XCUIScreenshot, named name: String) {
+        guard let directory = ProcessInfo.processInfo.environment["JOBPAL_SHARED_ARTIFACTS_DIR"], !directory.isEmpty else {
+            return
+        }
+
+        let dirURL = URL(fileURLWithPath: directory, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        let fileName = name.replacingOccurrences(of: " ", with: "_") + ".png"
+        let targetURL = dirURL.appendingPathComponent(fileName)
+        try? screenshot.pngRepresentation.write(to: targetURL)
+    }
+
+    private func tapProfileTab(in app: XCUIApplication) {
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 8), "应展示底部 TabBar")
+
+        let profileCandidates = ["我的", "Profile", "个人中心"]
+        for name in profileCandidates {
+            let button = tabBar.buttons[name]
+            if button.exists {
+                button.tap()
+                return
+            }
+        }
+
+        XCTAssertGreaterThan(tabBar.buttons.count, 0, "TabBar 至少应包含一个按钮")
+        let fallbackIndex = min(4, tabBar.buttons.count - 1)
+        tabBar.buttons.element(boundBy: fallbackIndex).tap()
+    }
+
+    private func tapFirstExisting(_ elements: [XCUIElement], failureMessage: String) {
+        for element in elements where element.waitForExistence(timeout: 3) {
+            element.tap()
+            return
+        }
+        XCTFail(failureMessage)
     }
 
     @MainActor
     func testAIResumeOptimizationFlowSnapshots() throws {
         let app = XCUIApplication()
+        app.launchArguments += [
+            "-jobpal-ui-test-mode",
+            "-jobpal-ui-test-resume-flow",
+            "-jobpal-ui-test-fake-result"
+        ]
+        app.launchEnvironment["JOBPAL_UI_TEST_MODE"] = "1"
+        app.launchEnvironment["JOBPAL_UI_TEST_RESUME_FLOW"] = "1"
+        app.launchEnvironment["JOBPAL_UI_TEST_FAKE_RESULT"] = "1"
+        app.launchEnvironment["JOBPAL_UI_TEST_START_TAB"] = "profile"
         app.launch()
 
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         attachScreenshot("01_app_launch")
 
-        // 进入“我的 / Profile”页
-        let tabBar = app.tabBars.firstMatch
-        if tabBar.waitForExistence(timeout: 8) {
-            let profileCandidates = ["我的", "Profile", "个人中心"]
-            var tapped = false
-            for name in profileCandidates {
-                let btn = tabBar.buttons[name]
-                if btn.exists {
-                    btn.tap()
-                    tapped = true
-                    break
-                }
-            }
-            if !tapped, tabBar.buttons.count > 0 {
-                let idx = min(4, tabBar.buttons.count - 1)
-                tabBar.buttons.element(boundBy: idx).tap()
-            }
-            sleep(1)
-            attachScreenshot("02_profile_tab")
-        }
-
-        // 尝试进入简历管理页
-        let resumeEntryCandidates = [
-            app.staticTexts["简历管理"],
-            app.staticTexts["Resume Management"],
-            app.staticTexts["resume.management.title"],
-            app.buttons["简历管理"],
-            app.buttons["Resume Management"]
-        ]
-
-        var didEnterResumeManagement = false
-        for entry in resumeEntryCandidates where entry.exists {
-            entry.tap()
-            didEnterResumeManagement = true
-            break
-        }
-
-        if !didEnterResumeManagement {
-            // 兜底1：点击“简历管理”所在行
-            let resumeManageText = app.staticTexts["简历管理"]
-            if resumeManageText.exists {
-                resumeManageText.tap()
-                didEnterResumeManagement = true
-            }
-        }
-
-        if !didEnterResumeManagement {
-            // 兜底2：尝试点击包含“简历”字样且可点击的元素
-            let maybeResumeElement = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '简历'"))
-            if maybeResumeElement.count > 0 {
-                maybeResumeElement.element(boundBy: 0).tap()
-                didEnterResumeManagement = true
-            }
-        }
-
+        tapProfileTab(in: app)
         sleep(1)
-        attachScreenshot("03_resume_management_or_profile")
+        attachScreenshot("02_profile_tab")
 
-        // FR-02 断言：若已进入简历管理页，应保留单入口“AI 简历助手”
-        guard didEnterResumeManagement else {
-            throw XCTSkip("当前启动路径未进入简历管理页，跳过 AI 简历助手链路断言")
-        }
+        tapFirstExisting(
+            [
+                app.staticTexts["简历管理"],
+                app.staticTexts["Resume Management"],
+                app.buttons["简历管理"],
+                app.buttons["Resume Management"]
+            ],
+            failureMessage: "应可进入简历管理页"
+        )
+        sleep(1)
+        attachScreenshot("03_resume_management")
 
-        let hasAssistantEntry = app.buttons["AI 简历助手"].exists || app.staticTexts["AI 简历助手"].exists
-        let hasLegacyCreateEntry = app.buttons["AI 新建简历（从职业档案）"].exists || app.staticTexts["AI 新建简历（从职业档案）"].exists
-        XCTAssertTrue(hasAssistantEntry, "应展示 AI 简历助手入口")
-        XCTAssertFalse(hasLegacyCreateEntry, "简历管理页不应再展示旧版 AI 新建简历入口")
+        XCTAssertTrue(
+            app.buttons["AI 简历助手"].waitForExistence(timeout: 8) ||
+            app.staticTexts["AI 简历助手"].waitForExistence(timeout: 8),
+            "简历管理页应展示 AI 简历助手入口"
+        )
 
-        // 进入 AI 简历助手页（优先点击单入口）
-        var enteredAIPage = false
-        let assistantButton = app.buttons["AI 简历助手"]
-        if assistantButton.waitForExistence(timeout: 3) {
-            assistantButton.tap()
-        } else if app.staticTexts["AI 简历助手"].exists {
+        if app.buttons["AI 简历助手"].exists {
+            app.buttons["AI 简历助手"].tap()
+        } else {
             app.staticTexts["AI 简历助手"].tap()
         }
 
-        sleep(1)
-        enteredAIPage =
-            app.navigationBars["AI 简历助手"].exists ||
-            app.staticTexts["输入准备区"].exists ||
-            app.staticTexts["需求备注区（可选）"].exists ||
-            app.staticTexts["AI 生成结果区"].exists
+        let enteredAIPage =
+            app.navigationBars["AI 简历助手"].waitForExistence(timeout: 8) ||
+            app.staticTexts["输入准备区"].waitForExistence(timeout: 8) ||
+            app.staticTexts["需求备注区（可选）"].waitForExistence(timeout: 8) ||
+            app.staticTexts["AI 生成结果区"].waitForExistence(timeout: 8)
+        XCTAssertTrue(enteredAIPage, "应进入 AI 简历助手页")
+        attachScreenshot("04_ai_resume_builder")
 
-        if !enteredAIPage {
-            if assistantButton.exists {
-                assistantButton.tap()
-                sleep(1)
-                enteredAIPage =
-                    app.navigationBars["AI 简历助手"].exists ||
-                    app.staticTexts["输入准备区"].exists ||
-                    app.staticTexts["需求备注区（可选）"].exists ||
-                    app.staticTexts["AI 生成结果区"].exists
-            }
+        XCTAssertFalse(
+            app.buttons["优化已有简历"].exists || app.staticTexts["优化已有简历"].exists,
+            "不应再展示旧版显式模式切换"
+        )
+        XCTAssertTrue(app.staticTexts["不使用现有简历（新建）"].exists || app.buttons["不使用现有简历（新建）"].exists)
+        XCTAssertTrue(app.staticTexts["上传简历并解析职业档案"].exists || app.buttons["上传简历并解析职业档案"].exists)
+        XCTAssertTrue(app.staticTexts["需求备注区（可选）"].exists)
+        XCTAssertTrue(app.staticTexts["AI 生成结果区"].exists)
+
+        let noResumeButton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "不使用现有简历（新建）")).firstMatch
+        if noResumeButton.exists {
+            noResumeButton.tap()
+        } else if app.staticTexts["不使用现有简历（新建）"].exists {
+            app.staticTexts["不使用现有简历（新建）"].tap()
         }
 
-        guard enteredAIPage else {
-            throw XCTSkip("当前页面结构未命中 AI 简历助手入口，跳过页内细项断言")
+        let createModeLabel = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "当前模式：新建")).firstMatch
+        XCTAssertTrue(createModeLabel.waitForExistence(timeout: 5), "选择“无”后应进入新建模式")
+
+        let seededResumeButton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UI Test Resume")).firstMatch
+        if seededResumeButton.waitForExistence(timeout: 5) {
+            seededResumeButton.tap()
+        } else {
+            let seededResumeText = app.staticTexts["UI Test Resume"]
+            XCTAssertTrue(seededResumeText.waitForExistence(timeout: 5), "应展示 UI Test Resume 供优化模式选择")
+            seededResumeText.tap()
         }
 
-        if enteredAIPage {
-            // FR-01/FR-02：不再展示显式模式切换，改为“是否选择简历”隐式分流
-            let hasLegacyModeSwitch = app.buttons["优化已有简历"].exists || app.staticTexts["优化已有简历"].exists
-            let hasLegacyCreateMode = app.buttons["从职业档案新建"].exists || app.staticTexts["从职业档案新建"].exists
-            XCTAssertFalse(hasLegacyModeSwitch && hasLegacyCreateMode, "新交互不应再依赖显式模式切换控件")
+        let optimizeModeLabel = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "当前模式：优化")).firstMatch
+        XCTAssertTrue(optimizeModeLabel.waitForExistence(timeout: 5), "选择已有简历后应切换为优化模式")
+        attachScreenshot("05_optimize_mode")
 
-            let hasNoResumeOption = app.staticTexts["不使用现有简历（新建）"].exists || app.buttons["不使用现有简历（新建）"].exists
-            XCTAssertTrue(hasNoResumeOption, "应提供“不使用现有简历（新建）”选项")
+        let exportPDFButton = app.buttons["导出 PDF"]
+        XCTAssertTrue(exportPDFButton.waitForExistence(timeout: 5), "应展示导出 PDF 按钮")
+        XCTAssertTrue(exportPDFButton.isEnabled, "在测试夹具结果下导出 PDF 按钮应可用")
+        exportPDFButton.tap()
 
-            // FR-03：应有上传并解析职业档案入口
-            let hasParseEntry = app.buttons["上传简历并解析职业档案"].exists || app.staticTexts["上传简历并解析职业档案"].exists
-            XCTAssertTrue(hasParseEntry, "应提供上传简历并解析职业档案入口")
-
-            // FR-05/FR-06：应有备注区与结果区入口
-            XCTAssertTrue(app.staticTexts["需求备注区（可选）"].exists, "应展示需求备注区")
-            XCTAssertTrue(app.staticTexts["AI 生成结果区"].exists, "应展示 AI 生成结果区")
-
-            // 可用性断言：至少有一个“去完善”动作可见
-            let hasImproveAction =
-                app.staticTexts["去完善职业档案"].exists ||
-                app.staticTexts["去完善求职意向"].exists ||
-                app.staticTexts["去上传简历"].exists ||
-                app.buttons["去完善职业档案"].exists ||
-                app.buttons["去完善求职意向"].exists ||
-                app.buttons["去上传简历"].exists
-            XCTAssertTrue(hasImproveAction, "AI简历页应提供至少一个“去完善”快捷入口")
-        }
-
-        attachScreenshot("04_ai_resume_builder_or_current")
+        let generatedResumeRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "AI优化简历 - ")).firstMatch
+        XCTAssertTrue(generatedResumeRow.waitForExistence(timeout: 8), "导出 PDF 后应回到简历管理页并出现新生成的简历")
+        attachScreenshot("06_pdf_export_success")
     }
 }
