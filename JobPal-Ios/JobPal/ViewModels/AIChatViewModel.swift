@@ -94,12 +94,14 @@ class AIChatViewModel: ObservableObject {
     @Published var selectedPersona: AIPersonaType {
         didSet {
             savePersona()
+            memoryManager.updatePreferredPersona(selectedPersona)
         }
     }
     
     // MARK: - Dependencies
     
     private let chatService = AIChatService.shared
+    private let memoryManager: AIMemoryManager
     private weak var dataManager: DataManager?
     private var currentTask: Task<Void, Never>?
     private var welcomeTask: Task<Void, Never>?
@@ -176,8 +178,9 @@ class AIChatViewModel: ObservableObject {
     
     // MARK: - Initialization
     
-    init(dataManager: DataManager? = nil) {
+    init(dataManager: DataManager? = nil, memoryManager: AIMemoryManager = .shared) {
         self.dataManager = dataManager
+        self.memoryManager = memoryManager
         
         // Load saved persona
         if let savedRawValue = UserDefaults.standard.string(forKey: "ai_selected_persona"),
@@ -187,8 +190,11 @@ class AIChatViewModel: ObservableObject {
             self.selectedPersona = .eunuchMode
         }
         
+        memoryManager.cleanupExpiredMemories()
         loadSessions()
         loadCurrentSession()
+        latestJobCards = memoryManager.restoreCurrentSearchResults(for: currentSessionId)
+        memoryManager.updatePreferredPersona(selectedPersona)
         
         // 欢迎消息由 onTabAppear 处理，初始化时不添加
         
@@ -233,6 +239,7 @@ class AIChatViewModel: ObservableObject {
     
     func setDataManager(_ dataManager: DataManager) {
         self.dataManager = dataManager
+        refreshLongTermMemorySnapshot()
     }
     
     // MARK: - Public Methods
@@ -288,6 +295,7 @@ class AIChatViewModel: ObservableObject {
             sceneType: selectedScene
         )
         messages.append(userMessage)
+        rememberUserHints(from: text)
         
         // 标记用户已回复开场白（使临时开场白变为正式消息）
         markUserRepliedToGreeting()
@@ -385,6 +393,8 @@ class AIChatViewModel: ObservableObject {
     func clearMessages() {
         // 保存当前会话到历史（如果有内容）
         saveCurrentSessionToHistory()
+        memoryManager.clearSessionMemories()
+        latestJobCards = []
         
         // 创建新会话
         startNewSession()
@@ -402,6 +412,8 @@ class AIChatViewModel: ObservableObject {
         let newSession = ChatSession(personaType: selectedPersona)
         currentSessionId = newSession.id
         messages = []
+        latestJobCards = []
+        memoryManager.clearSessionMemories()
         
         // Stream welcome message with typing animation
         streamWelcomeMessage(for: selectedPersona)
@@ -422,6 +434,7 @@ class AIChatViewModel: ObservableObject {
         currentSessionId = session.id
         let loadedMessages = session.messages.suffix(maxMessagesPerSession).map { $0.toChatMessage() }
         messages = Array(loadedMessages)
+        latestJobCards = memoryManager.restoreCurrentSearchResults(for: session.id)
         
         // 切换到该会话使用的人格
         selectedPersona = session.personaType
@@ -751,8 +764,20 @@ class AIChatViewModel: ObservableObject {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return false }
 
+        if isProgressIntent(normalized) {
+            return handleProgressIntent()
+        }
+
+        if isInterviewPrepIntent(normalized) {
+            return handleInterviewPrepIntent()
+        }
+
         if isResumeIntent(normalized) {
             return handleResumeIntent(normalized)
+        }
+
+        if await handlePendingSearchInquiryIfNeeded(normalized) {
+            return true
         }
 
         if isJobSearchIntent(normalized) {
@@ -778,6 +803,106 @@ class AIChatViewModel: ObservableObject {
         return false
     }
 
+    private func handlePendingSearchInquiryIfNeeded(_ text: String) async -> Bool {
+        guard let sessionId = currentSessionId,
+              let inquiryState = memoryManager.inquiryState,
+              inquiryState.sessionId == sessionId.uuidString,
+              inquiryState.data.currentIntent == "search_jobs" else {
+            return false
+        }
+
+        let extractedPosition = extractJobKeyword(from: text)
+        let extractedCity = extractCity(from: text)
+        let containsRemotePreference = text.contains("远程") || text.contains("remote") || text.contains("不限")
+        let isLikelySearchFollowUp = extractedPosition != nil || extractedCity != nil || containsRemotePreference
+
+        guard isLikelySearchFollowUp else {
+            return false
+        }
+
+        var collectedParams = inquiryState.data.collectedParams
+        if let extractedPosition, collectedParams["position"]?.isEmpty != false {
+            collectedParams["position"] = extractedPosition
+        }
+        if let extractedCity {
+            collectedParams["city"] = extractedCity
+        }
+        if containsRemotePreference {
+            collectedParams["remote"] = "1"
+        }
+
+        let historyItem = inquiryState.data.lastInquiry.map {
+            AIInquiryHistoryItem(asked: $0, answered: text)
+        }
+
+        var missingParams: [String] = []
+        if (collectedParams["position"] ?? "").isEmpty {
+            missingParams.append("position")
+        }
+        if (collectedParams["city"] ?? "").isEmpty && collectedParams["remote"] != "1" {
+            missingParams.append("city")
+        }
+
+        if missingParams.contains("position") {
+            memoryManager.setInquiryState(
+                sessionId: currentSessionId,
+                intent: "search_jobs",
+                requiredParams: ["position", "city"],
+                collectedParams: collectedParams,
+                missingParams: ["position"],
+                lastInquiry: "你想找什么岗位？",
+                appendHistory: historyItem
+            )
+            appendAssistantMessage("我先记下你的偏好，还差一个关键信息：你想找什么岗位？")
+            return true
+        }
+
+        if missingParams.contains("city") {
+            memoryManager.setInquiryState(
+                sessionId: currentSessionId,
+                intent: "search_jobs",
+                requiredParams: ["position", "city"],
+                collectedParams: collectedParams,
+                missingParams: ["city"],
+                lastInquiry: "在哪个城市？",
+                appendHistory: historyItem
+            )
+            let position = collectedParams["position"] ?? "这个岗位"
+            appendAssistantCardMessage(
+                content: "收到，先按“\(position)”继续。还差一个条件：你想在哪个城市找？",
+                cards: [
+                    AIAgentCard(
+                        cardType: .form,
+                        title: "补充目标城市",
+                        subtitle: "一次只补一个关键条件",
+                        body: "你也可以直接回复：上海 / 深圳 / 杭州 / 远程。",
+                        status: "待填写",
+                        buttons: quickCityButtons(keyword: position)
+                    )
+                ]
+            )
+            return true
+        }
+
+        memoryManager.clearInquiryState()
+
+        var query = "帮我找\(collectedParams["position"] ?? text)职位"
+        if let city = collectedParams["city"], !city.isEmpty {
+            query += "，\(city)"
+        } else if collectedParams["remote"] == "1" {
+            query += "，远程"
+        }
+        return await handleJobSearchIntent(query)
+    }
+
+    private func isProgressIntent(_ text: String) -> Bool {
+        text.contains("求职进度") || text.contains("投递统计") || text.contains("投递情况") || text.contains("进度")
+    }
+
+    private func isInterviewPrepIntent(_ text: String) -> Bool {
+        text.contains("面试准备") || (text.contains("准备") && text.contains("面试")) || text.contains("帮我准备面试")
+    }
+
     private func isResumeIntent(_ text: String) -> Bool {
         text.contains("简历") || text.contains("职业档案") || text.contains("上传文件")
     }
@@ -785,6 +910,125 @@ class AIChatViewModel: ObservableObject {
     private func isJobSearchIntent(_ text: String) -> Bool {
         (text.contains("找") && (text.contains("工作") || text.contains("职位") || text.contains("岗位"))) ||
         text.contains("搜职位") || text.contains("搜工作") || text.contains("推荐职位")
+    }
+
+    private func handleProgressIntent() -> Bool {
+        guard let dataManager else {
+            appendAssistantMessage("当前还拿不到求职数据，稍后再试一次。")
+            return true
+        }
+
+        let activeJobs = dataManager.jobs.filter { !$0.isArchived }
+        let applications = activeJobs.filter { $0.status != .wishlist }.count
+        let interviews = dataManager.interviews.filter { interview in
+            activeJobs.contains(where: { $0.id == interview.jobId })
+        }
+        let offers = activeJobs.filter { $0.status == .offer }.count
+        let interviewingJobs = activeJobs.filter { $0.status == .interviewing }.count
+        let responseRate = applications > 0 ? Double(interviewingJobs + offers) / Double(applications) : 0
+        let interviewRate = applications > 0 ? Double(interviews.count) / Double(applications) : 0
+
+        memoryManager.recordFeatureUsage("track_progress")
+        appendAssistantCardMessage(
+            content: "这是你当前的求职进度，我先把关键数字摊平给你。",
+            cards: [
+                AIAgentCard(
+                    cardType: .progress,
+                    title: "求职进度卡",
+                    subtitle: "投递 \(applications) · 面试 \(interviews.count) · Offer \(offers)",
+                    body: "响应率：\(Int(responseRate * 100))%\n面试率：\(Int(interviewRate * 100))%\n进行中岗位：\(interviewingJobs)",
+                    status: applications == 0 ? "建议先开始投递" : "可继续推进",
+                    buttons: [
+                        AIAgentCardButton(
+                            title: "继续搜职位",
+                            action: AIAgentAction(
+                                actionType: .searchJobs,
+                                cardType: .progress,
+                                payload: ["keyword": memoryManager.userProfile?.data.jobIntent?.position ?? memoryManager.latestMentionedPosition() ?? "产品经理"],
+                                confirmRequired: false,
+                                successCallback: "已开始搜索职位",
+                                errorCallback: "搜索职位失败"
+                            )
+                        ),
+                        AIAgentCardButton(
+                            title: "继续优化简历",
+                            action: AIAgentAction(
+                                actionType: .optimizeResume,
+                                cardType: .progress,
+                                payload: ["source": "progress_card"],
+                                confirmRequired: true,
+                                successCallback: "已进入简历优化",
+                                errorCallback: "进入简历优化失败"
+                            )
+                        )
+                    ]
+                )
+            ]
+        )
+        return true
+    }
+
+    private func handleInterviewPrepIntent() -> Bool {
+        guard let dataManager else {
+            appendAssistantMessage("当前还拿不到面试数据，稍后再试一次。")
+            return true
+        }
+
+        let now = Date()
+        let upcomingInterviews = dataManager.interviews
+            .filter { $0.date >= now && ($0.status == .scheduled || $0.status == .rescheduled) }
+            .sorted { $0.date < $1.date }
+
+        guard let interview = upcomingInterviews.first else {
+            appendAssistantCardMessage(
+                content: "你当前没有待准备的面试，我建议先继续投递或补强简历。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .interviewPrep,
+                        title: "面试准备入口",
+                        subtitle: "当前没有即将到来的面试",
+                        body: "等你有新的面试安排，我会优先帮你整理公司背景、常见问题和项目故事。",
+                        status: "待触发"
+                    )
+                ],
+                sceneType: .interviewPrep
+            )
+            return true
+        }
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "MM-dd HH:mm"
+        let interviewTime = formatter.string(from: interview.date)
+
+        memoryManager.recordFeatureUsage("prepare_interview")
+        appendAssistantCardMessage(
+            content: "我先帮你锁定最近这场面试，准备重点已经给你列出来了。",
+            cards: [
+                AIAgentCard(
+                    cardType: .interviewPrep,
+                    title: "最近面试准备",
+                    subtitle: "\(interview.companyName) · \(interview.jobTitle) · \(interviewTime)",
+                    body: "建议准备：\n1. 公司背景与业务\n2. 该岗位常见问题\n3. 你的项目故事与亮点\n4. 针对性自我介绍",
+                    status: "待准备",
+                    buttons: [
+                        AIAgentCardButton(
+                            title: "继续优化简历",
+                            action: AIAgentAction(
+                                actionType: .optimizeResume,
+                                cardType: .interviewPrep,
+                                payload: ["source": "interview_prep"],
+                                confirmRequired: true,
+                                successCallback: "已进入简历优化",
+                                errorCallback: "进入简历优化失败"
+                            )
+                        )
+                    ]
+                )
+            ],
+            sceneType: .interviewPrep
+        )
+        return true
     }
 
     private func handleResumeIntent(_ text: String) -> Bool {
@@ -866,11 +1110,26 @@ class AIChatViewModel: ObservableObject {
     }
 
     private func handleJobSearchIntent(_ text: String) async -> Bool {
-        let keyword = extractJobKeyword(from: text) ?? UserProfileManager.shared.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines)
-        let city = extractCity(from: text) ?? UserProfileManager.shared.jobIntention?.workCities.first(where: { !$0.isEmpty && $0 != "远程" })
-        let acceptsRemote = text.contains("远程") || UserProfileManager.shared.jobIntention?.workCities.contains("远程") == true
+        let recentSearch = memoryManager.latestRecentSearch()
+        let keyword = extractJobKeyword(from: text)
+            ?? UserProfileManager.shared.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines)
+            ?? memoryManager.latestMentionedPosition()
+            ?? recentSearch?.filters.keyword
+        let city = extractCity(from: text)
+            ?? UserProfileManager.shared.jobIntention?.workCities.first(where: { !$0.isEmpty && $0 != "远程" })
+            ?? memoryManager.latestMentionedCity()
+            ?? recentSearch?.filters.city
+        let acceptsRemote = text.contains("远程") || UserProfileManager.shared.jobIntention?.workCities.contains("远程") == true || recentSearch?.filters.remote == true
 
         guard let resolvedKeyword = keyword, !resolvedKeyword.isEmpty else {
+            memoryManager.setInquiryState(
+                sessionId: currentSessionId,
+                intent: "search_jobs",
+                requiredParams: ["position", "city"],
+                collectedParams: city.map { ["city": $0] } ?? [:],
+                missingParams: ["position"],
+                lastInquiry: "你想找什么岗位？"
+            )
             appendAssistantCardMessage(
                 content: "我可以直接帮你搜职位。先补一个关键信息：你想找什么岗位？",
                 cards: [
@@ -899,6 +1158,18 @@ class AIChatViewModel: ObservableObject {
             latestJobCards = items
 
             guard !items.isEmpty else {
+                var collectedParams: [String: String] = ["position": resolvedKeyword]
+                if let city {
+                    collectedParams["city"] = city
+                }
+                memoryManager.setInquiryState(
+                    sessionId: currentSessionId,
+                    intent: "search_jobs",
+                    requiredParams: ["position", "city"],
+                    collectedParams: collectedParams,
+                    missingParams: city == nil ? ["city"] : [],
+                    lastInquiry: city == nil ? "在哪个城市？" : nil
+                )
                 appendAssistantCardMessage(
                     content: "我按“\(resolvedKeyword)”帮你搜了一轮，暂时没找到合适结果。你可以换个岗位关键词，或者告诉我目标城市。",
                     cards: [
@@ -919,6 +1190,14 @@ class AIChatViewModel: ObservableObject {
             }
 
             let cityText = city ?? (acceptsRemote ? "远程优先" : "不限城市")
+            memoryManager.clearInquiryState()
+            memoryManager.recordSearch(
+                query: [resolvedKeyword, city].compactMap { $0 }.joined(separator: " "),
+                filter: filter,
+                results: items,
+                displayedCount: cards.count,
+                sessionId: currentSessionId
+            )
             appendAssistantCardMessage(
                 content: "我先按“\(resolvedKeyword)”给你筛了 2 个可操作结果。你可以直接点卡片收藏，或者继续说‘收藏第 2 个职位’、‘把第 1 个职位加入首页’。",
                 cards: cards,
@@ -1155,8 +1434,16 @@ class AIChatViewModel: ObservableObject {
             case .viewJobDetail:
                 _ = beginViewingJobDetail(with: action)
             case .optimizeResume:
+                if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                    memoryManager.recordResumeUsage(latestResume, usageType: "优化")
+                }
+                memoryManager.recordFeatureUsage("optimize_resume")
                 appendAssistantMessage("准备进入简历优化流程…")
             case .parseResumeProfile:
+                if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                    memoryManager.recordResumeUsage(latestResume, usageType: "解析")
+                }
+                memoryManager.recordFeatureUsage("parse_resume_profile")
                 appendAssistantMessage("准备进入职业档案解析流程…")
             case .collectPreference:
                 if let jobIdString = action.payload["job_id"],
@@ -1280,14 +1567,168 @@ class AIChatViewModel: ObservableObject {
         }
     }
 
+    private func quickCityButtons(keyword: String) -> [AIAgentCardButton] {
+        let cities = ["上海", "北京", "深圳", "杭州", "远程"]
+        return cities.map { city in
+            var payload: [String: String] = ["keyword": keyword]
+            if city == "远程" {
+                payload["remote"] = "1"
+            } else {
+                payload["city"] = city
+            }
+            return AIAgentCardButton(
+                title: city,
+                action: AIAgentAction(
+                    actionType: .searchJobs,
+                    cardType: .form,
+                    payload: payload,
+                    confirmRequired: false,
+                    successCallback: "已补充搜索条件",
+                    errorCallback: "补充搜索条件失败"
+                )
+            )
+        }
+    }
+
     private func appendAssistantCardMessage(content: String, cards: [AIAgentCard], sceneType: ChatSceneType? = nil) {
         let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: cards)
         messages.append(message)
     }
 
+    private func appendStageSuggestionIfNeeded() {
+        guard let profile = memoryManager.userProfile else { return }
+
+        let stage = profile.data.userStage
+        let position = profile.data.jobIntent?.position ?? memoryManager.latestMentionedPosition() ?? "产品经理"
+        let city = profile.data.jobIntent?.city ?? memoryManager.latestMentionedCity()
+        let hasResume = !(dataManager?.resumes.isEmpty ?? true)
+
+        switch stage {
+        case "刚开始找工作":
+            var buttons: [AIAgentCardButton] = [
+                AIAgentCardButton(
+                    title: "搜\(position)职位",
+                    action: AIAgentAction(
+                        actionType: .searchJobs,
+                        cardType: .suggestion,
+                        payload: mergePayload(["keyword": position], extra: city.map { ["city": $0] } ?? [:]),
+                        confirmRequired: false,
+                        successCallback: "已开始搜索职位",
+                        errorCallback: "搜索职位失败"
+                    )
+                )
+            ]
+            buttons.append(
+                AIAgentCardButton(
+                    title: hasResume ? "优化当前简历" : "上传并优化简历",
+                    action: AIAgentAction(
+                        actionType: .optimizeResume,
+                        cardType: .suggestion,
+                        payload: ["source": "stage_suggestion"],
+                        confirmRequired: true,
+                        successCallback: "已进入简历优化",
+                        errorCallback: "进入简历优化失败"
+                    )
+                )
+            )
+            appendAssistantCardMessage(
+                content: "我看你还在起步阶段，先把求职链路跑起来会更高效。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .suggestion,
+                        title: "建议你先做这两步",
+                        subtitle: city.map { "目标岗位：\(position) · \($0)" } ?? "目标岗位：\(position)",
+                        body: "先搜一轮目标岗位，再把简历针对性优化，闭环最快。",
+                        status: "建议执行",
+                        buttons: buttons
+                    )
+                ]
+            )
+        case "已投递":
+            appendAssistantCardMessage(
+                content: "你已经进入投递阶段了，别只聊天，继续推进更关键。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .suggestion,
+                        title: "当前建议",
+                        subtitle: "已投递 \(profile.data.stats.totalApplications) 个岗位",
+                        body: "建议继续补投目标岗位，或者优化当前简历提升响应率。",
+                        status: "可继续推进",
+                        buttons: [
+                            AIAgentCardButton(
+                                title: "继续搜\(position)职位",
+                                action: AIAgentAction(
+                                    actionType: .searchJobs,
+                                    cardType: .suggestion,
+                                    payload: mergePayload(["keyword": position], extra: city.map { ["city": $0] } ?? [:]),
+                                    confirmRequired: false,
+                                    successCallback: "已开始搜索职位",
+                                    errorCallback: "搜索职位失败"
+                                )
+                            ),
+                            AIAgentCardButton(
+                                title: hasResume ? "继续优化简历" : "上传简历",
+                                action: AIAgentAction(
+                                    actionType: .optimizeResume,
+                                    cardType: .suggestion,
+                                    payload: ["source": "stage_suggestion"],
+                                    confirmRequired: true,
+                                    successCallback: "已进入简历优化",
+                                    errorCallback: "进入简历优化失败"
+                                )
+                            )
+                        ]
+                    )
+                ]
+            )
+        case "面试中":
+            appendAssistantCardMessage(
+                content: "你已经进到面试阶段，重点不是多问，而是把准备做扎实。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .suggestion,
+                        title: "面试阶段建议",
+                        subtitle: "已有 \(profile.data.stats.totalInterviews) 场面试记录",
+                        body: "当前版本先建议你继续搜保底机会、同步优化简历；面试准备卡我下一步接。",
+                        status: "进行中"
+                    )
+                ]
+            )
+        case "已拿 Offer":
+            appendAssistantCardMessage(
+                content: "你已经拿到 Offer 了，后面更像决策与对比问题。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .suggestion,
+                        title: "Offer 阶段建议",
+                        subtitle: "当前 Offer 数：\(profile.data.stats.totalOffers)",
+                        body: "当前版本还没接 Offer 对比卡，先保留这条线，后面我会把进度/对比卡补上。",
+                        status: "待扩展"
+                    )
+                ]
+            )
+        default:
+            break
+        }
+    }
+
     private func appendAssistantMessage(_ content: String) {
         let message = ChatMessage(role: .assistant, content: content, status: .sent)
         messages.append(message)
+    }
+
+    private func rememberUserHints(from text: String) {
+        if let position = extractJobKeyword(from: text) {
+            memoryManager.recordMentionedPosition(position)
+        }
+        if let city = extractCity(from: text) {
+            memoryManager.recordMentionedCity(city)
+        }
+        refreshLongTermMemorySnapshot()
+    }
+
+    private func mergePayload(_ base: [String: String], extra: [String: String]) -> [String: String] {
+        base.merging(extra) { _, new in new }
     }
 
     private func updateAgentCard(
@@ -1397,6 +1838,7 @@ class AIChatViewModel: ObservableObject {
             // 限制加载的消息数量，防止内存溢出
             let loadedMessages = session.messages.suffix(maxMessagesPerSession).map { $0.toChatMessage() }
             messages = Array(loadedMessages)
+            latestJobCards = memoryManager.restoreCurrentSearchResults(for: sessionId)
             // 恢复该会话使用的人格
             selectedPersona = session.personaType
         } else {
@@ -1460,6 +1902,7 @@ class AIChatViewModel: ObservableObject {
     
     func saveMessages() {
         saveCurrentSessionToHistory()
+        syncSessionMemory()
     }
     
     private func currentMonthString() -> String {
@@ -1876,6 +2319,7 @@ class AIChatViewModel: ObservableObject {
             // 没有用户消息，清空并显示新开场白
             messages.removeAll()
             addTemporaryGreeting()
+            appendStageSuggestionIfNeeded()
         } else {
             // 有用户消息，在底部添加临时开场白
             addTemporaryGreeting()
@@ -1904,6 +2348,26 @@ class AIChatViewModel: ObservableObject {
         saveMessages()
         
         print("👋 AI Tab disappeared")
+    }
+
+    private func syncSessionMemory() {
+        memoryManager.storeSessionMessages(
+            sessionId: currentSessionId,
+            messages: messages,
+            currentIntent: memoryManager.inquiryState?.data.currentIntent,
+            collectedParams: memoryManager.inquiryState?.data.collectedParams ?? [:],
+            missingParams: memoryManager.inquiryState?.data.missingParams ?? []
+        )
+        refreshLongTermMemorySnapshot()
+    }
+
+    private func refreshLongTermMemorySnapshot() {
+        guard let dataManager else { return }
+        memoryManager.updateUserProfile(
+            jobIntention: UserProfileManager.shared.jobIntention,
+            jobs: dataManager.jobs,
+            interviews: dataManager.interviews
+        )
     }
     
     /// 添加临时开场白（带打字动画）
