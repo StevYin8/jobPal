@@ -17,6 +17,8 @@ enum AIAgentCardType: String, Codable {
     case resumeFile = "resume_file_card"
     case resumeResult = "resume_result_card"
     case suggestion = "suggestion_card"
+    case progress = "progress_card"
+    case interviewPrep = "interview_prep_card"
     case confirm = "confirm_card"
 }
 
