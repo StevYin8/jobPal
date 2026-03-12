@@ -89,13 +89,15 @@ struct AIResumeBuilderView: View {
     @State private var currentMode: EntryMode
 
     var onComplete: (Resume?) -> Void
+    var onProfileParsed: ((Resume?) -> Void)?
 
     init(
         entryMode: EntryMode = .optimizeExisting,
         preferredResumeId: UUID? = nil,
         autoParseAfterAppear: Bool = false,
         autoGenerateAfterAppear: Bool = false,
-        onComplete: @escaping (Resume?) -> Void
+        onComplete: @escaping (Resume?) -> Void,
+        onProfileParsed: ((Resume?) -> Void)? = nil
     ) {
         self.initialEntryMode = entryMode
         self.preferredResumeId = preferredResumeId
@@ -103,6 +105,7 @@ struct AIResumeBuilderView: View {
         self.autoGenerateAfterAppear = autoGenerateAfterAppear
         self._currentMode = State(initialValue: entryMode)
         self.onComplete = onComplete
+        self.onProfileParsed = onProfileParsed
     }
 
     private var isUITestResumeFlow: Bool {
@@ -1768,6 +1771,7 @@ struct AIResumeBuilderView: View {
         Task { _ = await careerProfileService.saveProfile() }
 
         showParseProfileSheet = false
+        onProfileParsed?(selectedResume)
     }
 
     private var parseProfileReviewSheet: some View {

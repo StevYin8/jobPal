@@ -1,0 +1,1953 @@
+import SwiftUI
+
+struct ResumeTemplateBuilderView: View {
+    @Environment(\.presentationMode) private var presentationMode
+    @EnvironmentObject private var dataManager: DataManager
+
+    @StateObject private var careerProfileService = CareerProfileService.shared
+    @StateObject private var userProfileManager = UserProfileManager.shared
+
+    @State private var isProcessing = false
+    @State private var isLoadingRemoteProfile = false
+    @State private var selectedResumeId: UUID?
+    @State private var selectedResumeText = ""
+    @State private var selectedTemplate: ResumeTemplate = .professional
+    @State private var currentMode: AIResumeBuilderView.EntryMode = .createFromProfile
+
+    @State private var showUpgradePrompt = false
+    @State private var showAlert = false
+    @State private var alertMessage = ""
+    @State private var generatedDocument: ResumeDocument?
+    @State private var showSuggestionsSheet = false
+    @State private var pendingExportAction: WorkspaceExportAction?
+    @State private var showExportConfirmation = false
+    @State private var activeTuneTarget: EditorTuneTarget?
+    @State private var tuneInstruction = ""
+    @State private var isTuningSection = false
+
+    var onComplete: (Resume?) -> Void
+
+    private enum WorkspaceExportAction {
+        case saveDraft
+        case exportPDF
+
+        var buttonTitle: String {
+            switch self {
+            case .saveDraft:
+                return "保存文本稿"
+            case .exportPDF:
+                return "导出 PDF"
+            }
+        }
+
+        var format: ExportFormat {
+            switch self {
+            case .saveDraft:
+                return .txt
+            case .exportPDF:
+                return .pdf
+            }
+        }
+    }
+
+    private enum EditorTuneTarget: Identifiable {
+        case summary
+        case workExperience(UUID)
+        case project(UUID)
+        case skills
+
+        var id: String {
+            switch self {
+            case .summary:
+                return "summary"
+            case .workExperience(let id):
+                return "work_\(id.uuidString)"
+            case .project(let id):
+                return "project_\(id.uuidString)"
+            case .skills:
+                return "skills"
+            }
+        }
+
+        var sectionKey: String {
+            switch self {
+            case .summary:
+                return "summary"
+            case .workExperience:
+                return "work_experience"
+            case .project:
+                return "project"
+            case .skills:
+                return "skills"
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .summary:
+                return "微调个人简介"
+            case .workExperience:
+                return "微调工作经历"
+            case .project:
+                return "微调项目经历"
+            case .skills:
+                return "微调技能证书"
+            }
+        }
+    }
+
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(spacing: 24) {
+                    headerSection
+                    templateSelectionSection
+                    modeSelectionSection
+                    careerProfileSection
+                    jobIntentionSection
+                    resumeSelectionSection
+                    generateButton
+
+                    if generatedDocument != nil {
+                        workspaceOverviewSection
+                        basicInfoSection
+                        educationSection
+                        summaryEditorSection
+                        experienceSection
+                        projectsSection
+                        skillsSection
+                        suggestionEntrySection
+                        exportActionSection
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+            }
+            .background(Color.background.edgesIgnoringSafeArea(.all))
+            .navigationBarTitle("AI 简历工作台", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("取消") {
+                    presentationMode.wrappedValue.dismiss()
+                    onComplete(nil)
+                },
+                trailing: Button(generatedDocument == nil ? "建议补充项" : "查看建议") {
+                    showSuggestionsSheet = true
+                }
+                .disabled(generatedDocument == nil)
+            )
+            .alert(isPresented: $showAlert) {
+                Alert(
+                    title: Text("提示"),
+                    message: Text(alertMessage),
+                    dismissButton: .default(Text("确定"))
+                )
+            }
+            .alert("继续导出？", isPresented: $showExportConfirmation, presenting: pendingExportAction) { action in
+                Button("取消", role: .cancel) {
+                    pendingExportAction = nil
+                }
+                Button(action.buttonTitle) {
+                    executeExport(action)
+                }
+            } message: { _ in
+                Text(alertMessage)
+            }
+            .sheet(isPresented: $showUpgradePrompt) {
+                UpgradePromptView(
+                    title: "需要升级到专业版",
+                    message: "AI 简历功能需要专业版订阅才能使用",
+                    onUpgrade: {
+                        showUpgradePrompt = false
+                    },
+                    onCancel: {
+                        showUpgradePrompt = false
+                    }
+                )
+            }
+            .sheet(isPresented: $showSuggestionsSheet) {
+                NavigationView {
+                    SuggestionListView(
+                        suggestions: suggestionsBinding,
+                        onAccept: { item in
+                            acceptSuggestion(item)
+                        },
+                        onEdit: { _ in
+                        },
+                        onReject: { item in
+                            rejectSuggestion(item)
+                        }
+                    )
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭") {
+                                showSuggestionsSheet = false
+                            }
+                        }
+                    }
+                }
+            }
+            .sheet(item: $activeTuneTarget) { target in
+                NavigationView {
+                    sectionTuneSheet(for: target)
+                }
+            }
+            .onAppear {
+                checkSubscriptionStatus()
+                applyInitialModeRules()
+                bootstrapLocalData()
+                refreshRemoteProfile()
+            }
+            .onChange(of: currentMode) { _ in
+                bootstrapLocalData()
+            }
+            .onChange(of: dataManager.resumes) { _ in
+                if selectedResume == nil {
+                    bootstrapLocalData()
+                }
+            }
+            .onChange(of: selectedTemplate) { template in
+                updateDocument { document in
+                    document.currentTemplate = template
+                }
+            }
+        }
+    }
+
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("AI 简历工作台")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(Color.primaryText)
+
+            Text("模板先行、结构化生成、建议补全、可反复导出 PDF。")
+                .font(.system(size: 14))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+    }
+
+    private var templateSelectionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("选择简历模板")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text("先选择模板，再准备内容，AI 会按模板结构生成简历。")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                ForEach(ResumeTemplate.allCases, id: \.self) { template in
+                    ResumeTemplateCard(
+                        template: template,
+                        isSelected: selectedTemplate == template
+                    ) {
+                        selectedTemplate = template
+                    }
+                }
+            }
+            .padding(.horizontal, -8)
+        }
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("resume_workspace_template_selection")
+    }
+
+    private var modeSelectionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("选择生成模式")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Picker("生成模式", selection: $currentMode) {
+                Text("优化已有").tag(AIResumeBuilderView.EntryMode.optimizeExisting)
+                Text("新建简历").tag(AIResumeBuilderView.EntryMode.createFromProfile)
+            }
+            .pickerStyle(.segmented)
+
+            Text(AIResumeModePolicy.statusText(for: currentMode))
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var careerProfileSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("职业档案（自动读取）")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+
+                Spacer()
+
+                if isLoadingRemoteProfile {
+                    ProgressView()
+                        .scaleEffect(0.8)
+                }
+            }
+
+            Text("自动读取你在职业档案中填写的信息。")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            Text(careerProfileSummary)
+                .font(.system(size: 13))
+                .foregroundColor(Color.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(hex: "F5F5F5"))
+                .cornerRadius(8)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var jobIntentionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("求职意向（自动读取）")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text("自动读取你已设置的目标岗位、城市、行业、薪资等信息。")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            Text(jobIntentionSummary)
+                .font(.system(size: 13))
+                .foregroundColor(Color.primaryText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(hex: "F5F5F5"))
+                .cornerRadius(8)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var resumeSelectionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(currentMode.resumeTitle)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text(currentMode.resumeHint)
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            if dataManager.resumes.isEmpty {
+                Text("还没有简历文件，将基于职业档案和求职意向创建新简历。")
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Color(hex: "F5F5F5"))
+                    .cornerRadius(8)
+            } else {
+                VStack(spacing: 10) {
+                    ForEach(dataManager.resumes) { resume in
+                        AIResumeSelectionRow(
+                            resume: resume,
+                            isSelected: selectedResumeId == resume.id
+                        ) {
+                            selectResume(resume)
+                        }
+                    }
+                }
+            }
+
+            if !selectedResumeText.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("简历内容预览")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+
+                    Text(String(selectedResumeText.prefix(220)) + (selectedResumeText.count > 220 ? "..." : ""))
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(Color(hex: "F8F8F8"))
+                .cornerRadius(8)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var generateButton: some View {
+        Button(action: generateResume) {
+            HStack {
+                if isProcessing {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 18))
+                }
+
+                Text(isProcessing ? "正在生成中..." : AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil))
+                    .font(.system(size: 16, weight: .medium))
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(
+                canGenerate
+                ? LinearGradient(
+                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                : LinearGradient(
+                    colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .cornerRadius(12)
+        }
+        .disabled(!canGenerate || isProcessing)
+        .padding(.horizontal, 16)
+        .accessibilityIdentifier("resume_workspace_generate_button")
+    }
+
+    private var workspaceOverviewSection: some View {
+        guard let document = generatedDocument else {
+            return AnyView(EmptyView())
+        }
+
+        let pendingCount = document.suggestedItems.filter { $0.status == .pending }.count
+        let exportCount = document.exportHistory.count
+
+        return AnyView(
+            VStack(alignment: .leading, spacing: 12) {
+                Text("结构化编辑区")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+
+                Text("当前模板：\(document.currentTemplate.displayName) · 版本 v\(document.version)")
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.secondaryText)
+
+                HStack(spacing: 12) {
+                    WorkspaceMetricPill(title: "模块", value: "\(document.sections.nonEmptySectionNames.count)")
+                    WorkspaceMetricPill(title: "待处理建议", value: "\(pendingCount)")
+                    WorkspaceMetricPill(title: "导出记录", value: "\(exportCount)")
+                }
+
+                Text(document.sections.nonEmptySectionNames.joined(separator: " · "))
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color.tertiaryBackground)
+            .cornerRadius(12)
+            .padding(.horizontal, 16)
+            .accessibilityIdentifier("resume_workspace_editor")
+        )
+    }
+
+    private var basicInfoSection: some View {
+        guard generatedDocument != nil else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "基本信息",
+                subtitle: "结构化工作台已接入可编辑字段，可直接修改后导出。"
+            ) {
+                VStack(spacing: 10) {
+                    WorkspaceInputField(title: "姓名", text: documentBinding(default: "", get: { $0.sections.basicInfo.name }, set: { $0.sections.basicInfo.name = $1 }))
+                    WorkspaceInputField(title: "邮箱", text: documentBinding(default: "", get: { $0.sections.basicInfo.email }, set: { $0.sections.basicInfo.email = $1 }))
+                    WorkspaceInputField(title: "电话", text: documentBinding(default: "", get: { $0.sections.basicInfo.phone }, set: { $0.sections.basicInfo.phone = $1 }))
+                    WorkspaceInputField(title: "所在地", text: documentBinding(default: "", get: { $0.sections.basicInfo.location }, set: { $0.sections.basicInfo.location = $1 }))
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var educationSection: some View {
+        guard let document = generatedDocument else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "教育背景",
+                subtitle: document.sections.education.items.isEmpty ? "当前没有教育背景，可直接补充。" : "支持直接改学校、学历、专业和描述。"
+            ) {
+                VStack(spacing: 10) {
+                    if document.sections.education.items.isEmpty {
+                        emptyWorkspaceText("暂无教育背景，点下方按钮可补一条。")
+                    } else {
+                        ForEach(document.sections.education.items) { item in
+                            VStack(spacing: 8) {
+                                WorkspaceInputField(title: "学校", text: educationBinding(for: item.id, default: "", get: { $0.school }, set: { $0.school = $1 }))
+                                WorkspaceInputField(title: "学历", text: educationBinding(for: item.id, default: "", get: { $0.degree }, set: { $0.degree = $1 }))
+                                WorkspaceInputField(title: "专业", text: educationBinding(for: item.id, default: "", get: { $0.major }, set: { $0.major = $1 }))
+                                WorkspaceMultilineField(
+                                    title: "描述",
+                                    text: educationBinding(for: item.id, default: "", get: { $0.description }, set: { $0.description = $1 }),
+                                    minHeight: 72
+                                )
+                                workspaceActionRow(
+                                    primaryTitle: "删除这一段",
+                                    primarySystemImage: "trash",
+                                    primaryRole: .destructive,
+                                    primaryAction: { removeEducationItem(item.id) }
+                                )
+                            }
+                            .padding(12)
+                            .background(Color(hex: "F8F8F8"))
+                            .cornerRadius(10)
+                        }
+                    }
+
+                    Button(action: addEducationItem) {
+                        Label("新增教育背景", systemImage: "plus.circle")
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var summaryEditorSection: some View {
+        guard generatedDocument != nil else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "个人简介",
+                subtitle: "可以直接微调 AI 生成的摘要，也可以再点一次 AI 微调这一段。"
+            ) {
+                VStack(spacing: 10) {
+                    WorkspaceMultilineField(
+                        title: "摘要",
+                        text: documentBinding(default: "", get: { $0.sections.summary.content }, set: { $0.sections.summary.content = $1 }),
+                        minHeight: 120
+                    )
+                    workspaceActionRow(
+                        primaryTitle: "AI 微调这一段",
+                        primarySystemImage: "sparkles",
+                        primaryAction: { openTuneSheet(.summary) }
+                    )
+                    .accessibilityIdentifier("resume_workspace_summary_tune_button")
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var experienceSection: some View {
+        guard let document = generatedDocument else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "工作经历",
+                subtitle: document.sections.workExperience.items.isEmpty ? "当前没有读取到工作经历。" : "已接成可编辑卡片，可逐段微调。"
+            ) {
+                VStack(spacing: 10) {
+                    if document.sections.workExperience.items.isEmpty {
+                        emptyWorkspaceText("未读取到工作经历，可在职业档案中补充后重新生成，或先手动补一条。")
+                    } else {
+                        ForEach(document.sections.workExperience.items) { item in
+                            VStack(spacing: 8) {
+                                WorkspaceInputField(title: "公司", text: workExperienceBinding(for: item.id, default: "", get: { $0.company }, set: { $0.company = $1 }))
+                                WorkspaceInputField(title: "岗位", text: workExperienceBinding(for: item.id, default: "", get: { $0.position }, set: { $0.position = $1 }))
+                                Text(formattedDateRange(item.startDate, item.endDate, isCurrent: item.isCurrent))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Color.secondaryText)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                WorkspaceMultilineField(
+                                    title: "经历描述",
+                                    text: workExperienceBinding(for: item.id, default: "", get: { $0.description }, set: { $0.description = $1 }),
+                                    minHeight: 96
+                                )
+                                workspaceActionRow(
+                                    primaryTitle: "AI 微调这段",
+                                    primarySystemImage: "sparkles",
+                                    primaryAction: { openTuneSheet(.workExperience(item.id)) },
+                                    secondaryTitle: "删除",
+                                    secondarySystemImage: "trash",
+                                    secondaryRole: .destructive,
+                                    secondaryAction: { removeWorkExperienceItem(item.id) }
+                                )
+                            }
+                            .padding(12)
+                            .background(Color(hex: "F8F8F8"))
+                            .cornerRadius(10)
+                        }
+                    }
+
+                    Button(action: addWorkExperienceItem) {
+                        Label("新增工作经历", systemImage: "plus.circle")
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var projectsSection: some View {
+        guard let document = generatedDocument else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "项目经历",
+                subtitle: document.sections.projects.items.isEmpty ? "当前没有结构化项目内容。" : "优先展示 AI 重写后的项目成果，并允许继续逐段微调。"
+            ) {
+                VStack(spacing: 10) {
+                    if document.sections.projects.items.isEmpty {
+                        emptyWorkspaceText("暂无项目经历，可先手动补一条，再让 AI 帮你润色。")
+                    } else {
+                        ForEach(document.sections.projects.items) { item in
+                            VStack(spacing: 8) {
+                                WorkspaceInputField(title: "项目名称", text: projectBinding(for: item.id, default: "", get: { $0.name }, set: { $0.name = $1 }))
+                                WorkspaceInputField(title: "角色定位", text: projectBinding(for: item.id, default: "", get: { $0.role }, set: { $0.role = $1 }))
+                                WorkspaceMultilineField(
+                                    title: "项目描述",
+                                    text: projectBinding(for: item.id, default: "", get: { $0.description }, set: { $0.description = $1 }),
+                                    minHeight: 96
+                                )
+                                workspaceActionRow(
+                                    primaryTitle: "AI 微调这段",
+                                    primarySystemImage: "sparkles",
+                                    primaryAction: { openTuneSheet(.project(item.id)) },
+                                    secondaryTitle: "删除",
+                                    secondarySystemImage: "trash",
+                                    secondaryRole: .destructive,
+                                    secondaryAction: { removeProjectItem(item.id) }
+                                )
+                            }
+                            .padding(12)
+                            .background(Color(hex: "F8F8F8"))
+                            .cornerRadius(10)
+                        }
+                    }
+
+                    Button(action: addProjectItem) {
+                        Label("新增项目经历", systemImage: "plus.circle")
+                            .font(.system(size: 13, weight: .medium))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var skillsSection: some View {
+        guard generatedDocument != nil else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "技能证书",
+                subtitle: "支持直接编辑技能标签，也能让 AI 帮你压缩成更适合投递的表达。"
+            ) {
+                VStack(spacing: 10) {
+                    WorkspaceMultilineField(
+                        title: "技能标签（逗号或换行分隔）",
+                        text: skillsTextBinding,
+                        minHeight: 90
+                    )
+                    if let skills = generatedDocument?.sections.skills.technicalSkills.flatMap(\.skills), !skills.isEmpty {
+                        FlexibleTagView(tags: skills)
+                    }
+                    workspaceActionRow(
+                        primaryTitle: "AI 微调这一段",
+                        primarySystemImage: "sparkles",
+                        primaryAction: { openTuneSheet(.skills) }
+                    )
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var suggestionEntrySection: some View {
+        guard let document = generatedDocument else {
+            return AnyView(EmptyView())
+        }
+
+        let pendingCount = document.suggestedItems.filter { $0.status == .pending }.count
+        let resolvedCount = document.suggestedItems.count - pendingCount
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "建议补充项",
+                subtitle: "补全缺失信息前，导出会给出风险提醒。"
+            ) {
+                HStack {
+                    WorkspaceMetricPill(title: "待处理", value: "\(pendingCount)")
+                    WorkspaceMetricPill(title: "已处理", value: "\(resolvedCount)")
+                    Spacer()
+                }
+
+                Button(action: {
+                    showSuggestionsSheet = true
+                }) {
+                    HStack {
+                        Text(pendingCount == 0 ? "查看已处理建议" : "查看 \(pendingCount) 条待处理建议")
+                            .font(.system(size: 14, weight: .medium))
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .foregroundColor(.primaryAccent)
+                    .padding(.top, 8)
+                }
+                .accessibilityIdentifier("resume_workspace_suggestion_button")
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var exportActionSection: some View {
+        guard generatedDocument != nil else {
+            return AnyView(EmptyView())
+        }
+
+        return AnyView(
+            VStack(spacing: 12) {
+                Button(action: {
+                    requestExport(.saveDraft)
+                }) {
+                    Text("保存文本稿到简历库")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(Color.primaryAccent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.primaryAccent.opacity(0.08))
+                        .cornerRadius(12)
+                }
+
+                Button(action: {
+                    requestExport(.exportPDF)
+                }) {
+                    HStack {
+                        Image(systemName: "doc.richtext")
+                        Text("导出 PDF 并保存")
+                            .font(.system(size: 16, weight: .medium))
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(12)
+                }
+                .accessibilityIdentifier("resume_workspace_export_pdf_button")
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    @ViewBuilder
+    private func workspaceActionRow(
+        primaryTitle: String,
+        primarySystemImage: String,
+        primaryRole: ButtonRole? = nil,
+        primaryAction: @escaping () -> Void,
+        secondaryTitle: String? = nil,
+        secondarySystemImage: String? = nil,
+        secondaryRole: ButtonRole? = nil,
+        secondaryAction: (() -> Void)? = nil
+    ) -> some View {
+        HStack(spacing: 12) {
+            Button(role: primaryRole, action: primaryAction) {
+                Label(primaryTitle, systemImage: primarySystemImage)
+                    .font(.system(size: 12, weight: .medium))
+            }
+
+            if let secondaryTitle, let secondarySystemImage, let secondaryAction {
+                Button(role: secondaryRole, action: secondaryAction) {
+                    Label(secondaryTitle, systemImage: secondarySystemImage)
+                        .font(.system(size: 12, weight: .medium))
+                }
+            }
+
+            Spacer()
+        }
+    }
+
+    private func emptyWorkspaceText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundColor(Color.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color(hex: "F8F8F8"))
+            .cornerRadius(8)
+    }
+
+    private var selectedResume: Resume? {
+        guard let selectedResumeId else { return nil }
+        return dataManager.resumes.first(where: { $0.id == selectedResumeId })
+    }
+
+    private var canGenerate: Bool {
+        let hasResumeText = !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if currentMode == .optimizeExisting {
+            return hasResumeText
+        }
+        return !careerProfileSummary.contains("未读取到完整职业档案") ||
+        !jobIntentionSummary.contains("未读取到求职意向") ||
+        hasResumeText
+    }
+
+    private var careerProfileSummary: String {
+        let profile = careerProfileService.profile
+        if !hasCareerProfileContent(profile) {
+            return "未读取到完整职业档案。你可以先到“职业档案”中补充教育、经历、项目和技能信息。"
+        }
+
+        var lines: [String] = []
+        if !profile.headline.isEmpty { lines.append("职业定位：\(profile.headline)") }
+        if !profile.location.isEmpty { lines.append("工作地点：\(profile.location)") }
+        if profile.yearsOfExperience > 0 { lines.append("工作年限：\(profile.yearsOfExperience)年") }
+        if !profile.bio.isEmpty { lines.append("个人简介：\(profile.bio)") }
+
+        if !profile.skills.isEmpty {
+            let skills = profile.skills.map(\.name).filter { !$0.isEmpty }.prefix(10).joined(separator: "、")
+            if !skills.isEmpty {
+                lines.append("核心技能：\(skills)")
+            }
+        }
+
+        if let latestEducation = profile.educations.first {
+            var educationParts: [String] = []
+            if !latestEducation.school.isEmpty { educationParts.append(latestEducation.school) }
+            if !latestEducation.major.isEmpty { educationParts.append(latestEducation.major) }
+            if !latestEducation.degreeText.isEmpty { educationParts.append(latestEducation.degreeText) }
+            if !educationParts.isEmpty {
+                lines.append("教育背景：\(educationParts.joined(separator: " / "))")
+            }
+        }
+
+        if let latestExperience = profile.experiences.first {
+            var experienceParts: [String] = []
+            if !latestExperience.company.isEmpty { experienceParts.append(latestExperience.company) }
+            if !latestExperience.position.isEmpty { experienceParts.append(latestExperience.position) }
+            if !experienceParts.isEmpty {
+                lines.append("最近经历：\(experienceParts.joined(separator: " / "))")
+            }
+        }
+
+        return lines.joined(separator: "\n")
+    }
+
+    private var jobIntentionSummary: String {
+        guard let intention = userProfileManager.jobIntention, intention.hasAnyContent else {
+            return "未读取到求职意向。你可以先到“求职意向”页面完善目标岗位、城市和薪资。"
+        }
+
+        var lines: [String] = []
+        if !intention.position.isEmpty { lines.append("目标岗位：\(intention.position)") }
+        if !intention.workCities.isEmpty { lines.append("目标城市：\(intention.workCities.joined(separator: "、"))") }
+        if !intention.industries.isEmpty { lines.append("目标行业：\(intention.industries.joined(separator: "、"))") }
+        if intention.salaryRange.min > 0 || intention.salaryRange.max > 0 {
+            lines.append("期望薪资：\(intention.salaryRange.displayText)")
+        }
+        lines.append("经验要求：\(intention.experience.displayName)")
+        lines.append("学历要求：\(intention.education.displayName)")
+        lines.append("工作类型：\(intention.jobType.displayName)")
+
+        return lines.joined(separator: "\n")
+    }
+
+    private var suggestionsBinding: Binding<[SuggestedItem]> {
+        Binding(
+            get: { generatedDocument?.suggestedItems ?? [] },
+            set: { newValue in
+                updateDocument { document in
+                    document.suggestedItems = newValue
+                }
+            }
+        )
+    }
+
+    private var skillsTextBinding: Binding<String> {
+        Binding(
+            get: {
+                generatedDocument?.sections.skills.technicalSkills
+                    .flatMap(\.skills)
+                    .joined(separator: ", ") ?? ""
+            },
+            set: { newValue in
+                let skills = newValue
+                    .split(whereSeparator: { $0 == "," || $0 == "\n" })
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                updateDocument { document in
+                    if skills.isEmpty {
+                        document.sections.skills.technicalSkills = []
+                    } else {
+                        document.sections.skills.technicalSkills = [
+                            SkillCategory(name: "核心技能", skills: skills)
+                        ]
+                    }
+                }
+            }
+        )
+    }
+
+    private func documentBinding<Value>(
+        default defaultValue: Value,
+        get: @escaping (ResumeDocument) -> Value,
+        set: @escaping (inout ResumeDocument, Value) -> Void
+    ) -> Binding<Value> {
+        Binding(
+            get: {
+                generatedDocument.map(get) ?? defaultValue
+            },
+            set: { newValue in
+                updateDocument { document in
+                    set(&document, newValue)
+                }
+            }
+        )
+    }
+
+    private func educationBinding<Value>(
+        for id: UUID,
+        default defaultValue: Value,
+        get: @escaping (EducationItem) -> Value,
+        set: @escaping (inout EducationItem, Value) -> Void
+    ) -> Binding<Value> {
+        Binding(
+            get: {
+                guard let item = generatedDocument?.sections.education.items.first(where: { $0.id == id }) else {
+                    return defaultValue
+                }
+                return get(item)
+            },
+            set: { newValue in
+                updateDocument { document in
+                    guard let index = document.sections.education.items.firstIndex(where: { $0.id == id }) else { return }
+                    set(&document.sections.education.items[index], newValue)
+                }
+            }
+        )
+    }
+
+    private func workExperienceBinding<Value>(
+        for id: UUID,
+        default defaultValue: Value,
+        get: @escaping (WorkExperienceItem) -> Value,
+        set: @escaping (inout WorkExperienceItem, Value) -> Void
+    ) -> Binding<Value> {
+        Binding(
+            get: {
+                guard let item = generatedDocument?.sections.workExperience.items.first(where: { $0.id == id }) else {
+                    return defaultValue
+                }
+                return get(item)
+            },
+            set: { newValue in
+                updateDocument { document in
+                    guard let index = document.sections.workExperience.items.firstIndex(where: { $0.id == id }) else { return }
+                    set(&document.sections.workExperience.items[index], newValue)
+                }
+            }
+        )
+    }
+
+    private func projectBinding<Value>(
+        for id: UUID,
+        default defaultValue: Value,
+        get: @escaping (ResumeProjectEntry) -> Value,
+        set: @escaping (inout ResumeProjectEntry, Value) -> Void
+    ) -> Binding<Value> {
+        Binding(
+            get: {
+                guard let item = generatedDocument?.sections.projects.items.first(where: { $0.id == id }) else {
+                    return defaultValue
+                }
+                return get(item)
+            },
+            set: { newValue in
+                updateDocument { document in
+                    guard let index = document.sections.projects.items.firstIndex(where: { $0.id == id }) else { return }
+                    set(&document.sections.projects.items[index], newValue)
+                }
+            }
+        )
+    }
+
+    private func updateDocument(_ updates: (inout ResumeDocument) -> Void) {
+        guard var document = generatedDocument else { return }
+        updates(&document)
+        document.touch()
+        generatedDocument = document
+    }
+
+    private func addEducationItem() {
+        updateDocument { document in
+            document.sections.education.items.append(EducationItem())
+        }
+    }
+
+    private func removeEducationItem(_ id: UUID) {
+        updateDocument { document in
+            document.sections.education.items.removeAll { $0.id == id }
+        }
+    }
+
+    private func addWorkExperienceItem() {
+        updateDocument { document in
+            document.sections.workExperience.items.append(WorkExperienceItem())
+        }
+    }
+
+    private func removeWorkExperienceItem(_ id: UUID) {
+        updateDocument { document in
+            document.sections.workExperience.items.removeAll { $0.id == id }
+        }
+    }
+
+    private func addProjectItem() {
+        updateDocument { document in
+            document.sections.projects.items.append(ResumeProjectEntry())
+        }
+    }
+
+    private func removeProjectItem(_ id: UUID) {
+        updateDocument { document in
+            document.sections.projects.items.removeAll { $0.id == id }
+        }
+    }
+
+    private func openTuneSheet(_ target: EditorTuneTarget) {
+        guard dataManager.getSubscriptionStatus() else {
+            showUpgradePrompt = true
+            return
+        }
+        tuneInstruction = ""
+        activeTuneTarget = target
+    }
+
+    @ViewBuilder
+    private func sectionTuneSheet(for target: EditorTuneTarget) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(target.title)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundColor(Color.primaryText)
+
+            Text("当前内容")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+
+            ScrollView {
+                Text(currentTuneContent(for: target))
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.primaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(10)
+            }
+            .frame(maxHeight: 180)
+
+            WorkspaceMultilineField(
+                title: "告诉 AI 你想怎么改",
+                text: $tuneInstruction,
+                minHeight: 120
+            )
+
+            Button(action: {
+                tuneSection(target)
+            }) {
+                HStack {
+                    if isTuningSection {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    }
+                    Text(isTuningSection ? "AI 微调中..." : "开始微调")
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(Color.primaryAccent)
+                .cornerRadius(12)
+            }
+            .disabled(isTuningSection || tuneInstruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("resume_workspace_section_tune_submit")
+
+            Spacer()
+        }
+        .padding(16)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("关闭") {
+                    activeTuneTarget = nil
+                }
+            }
+        }
+    }
+
+    private func currentTuneContent(for target: EditorTuneTarget) -> String {
+        guard let document = generatedDocument else { return "" }
+        switch target {
+        case .summary:
+            return document.sections.summary.content
+        case .workExperience(let id):
+            return document.sections.workExperience.items.first(where: { $0.id == id })?.description ?? ""
+        case .project(let id):
+            return document.sections.projects.items.first(where: { $0.id == id })?.description ?? ""
+        case .skills:
+            return document.sections.skills.technicalSkills.flatMap(\.skills).joined(separator: "、")
+        }
+    }
+
+    private func tuneSection(_ target: EditorTuneTarget) {
+        let currentContent = currentTuneContent(for: target).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !currentContent.isEmpty else {
+            alertMessage = "当前这一段还没有内容，先补一些基础信息再让 AI 微调。"
+            showAlert = true
+            return
+        }
+
+        isTuningSection = true
+        let instruction = tuneInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        Task {
+            do {
+                let optimizedText: String
+                if JobPalUITestConfiguration.isResumeFlowEnabled, JobPalUITestConfiguration.shouldMockAIResult {
+                    optimizedText = "[Mock AI 微调]\n" + currentContent
+                } else {
+                    let response = try await AIService.shared.tuneResumeSection(
+                        sectionKey: target.sectionKey,
+                        sectionContent: currentContent,
+                        instruction: instruction,
+                        contextText: buildOptimizationInput(),
+                        targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
+                        template: selectedTemplate.rawValue,
+                        language: "zh",
+                        tone: "professional"
+                    )
+                    optimizedText = response.tunedSection.optimizedText
+                }
+
+                await MainActor.run {
+                    applyTunedText(optimizedText, to: target)
+                    isTuningSection = false
+                    activeTuneTarget = nil
+                }
+            } catch let error as AIServiceError {
+                await MainActor.run {
+                    isTuningSection = false
+                    alertMessage = error.errorDescription ?? "AI 微调失败，请稍后重试"
+                    showAlert = true
+                }
+            } catch {
+                await MainActor.run {
+                    isTuningSection = false
+                    alertMessage = error.localizedDescription
+                    showAlert = true
+                }
+            }
+        }
+    }
+
+    private func applyTunedText(_ text: String, to target: EditorTuneTarget) {
+        updateDocument { document in
+            switch target {
+            case .summary:
+                document.sections.summary.content = text
+            case .workExperience(let id):
+                guard let index = document.sections.workExperience.items.firstIndex(where: { $0.id == id }) else { return }
+                document.sections.workExperience.items[index].description = text
+            case .project(let id):
+                guard let index = document.sections.projects.items.firstIndex(where: { $0.id == id }) else { return }
+                document.sections.projects.items[index].description = text
+            case .skills:
+                let skills = text
+                    .split(whereSeparator: { $0 == "," || $0 == "、" || $0 == "\n" })
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if skills.isEmpty {
+                    document.sections.skills.technicalSkills = []
+                } else {
+                    document.sections.skills.technicalSkills = [SkillCategory(name: "核心技能", skills: skills)]
+                }
+            }
+        }
+    }
+
+    private func acceptSuggestion(_ item: SuggestedItem) {
+        updateDocument { document in
+            guard let index = document.suggestedItems.firstIndex(where: { $0.id == item.id }) else { return }
+            document.suggestedItems[index].accept()
+        }
+    }
+
+    private func rejectSuggestion(_ item: SuggestedItem) {
+        updateDocument { document in
+            guard let index = document.suggestedItems.firstIndex(where: { $0.id == item.id }) else { return }
+            document.suggestedItems[index].reject()
+        }
+    }
+
+    private func hasCareerProfileContent(_ profile: CareerProfile) -> Bool {
+        !profile.headline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !profile.bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !profile.location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        profile.yearsOfExperience > 0 ||
+        !profile.skills.isEmpty ||
+        !profile.educations.isEmpty ||
+        !profile.experiences.isEmpty ||
+        !profile.projects.isEmpty
+    }
+
+    private func applyInitialModeRules() {
+        currentMode = dataManager.resumes.isEmpty ? .createFromProfile : .optimizeExisting
+    }
+
+    private func bootstrapLocalData() {
+        guard currentMode == .optimizeExisting else { return }
+        guard selectedResume == nil else { return }
+
+        if let defaultResume = dataManager.getDefaultResume() {
+            selectResume(defaultResume)
+            return
+        }
+
+        if let firstResume = dataManager.resumes.first {
+            selectResume(firstResume)
+        }
+    }
+
+    private func refreshRemoteProfile() {
+        isLoadingRemoteProfile = true
+
+        Task {
+            async let fetchCareerProfile: Void = careerProfileService.fetchProfile()
+            async let fetchJobIntention: Void = userProfileManager.loadJobIntentionFromServer()
+            _ = await (fetchCareerProfile, fetchJobIntention)
+
+            await MainActor.run {
+                isLoadingRemoteProfile = false
+            }
+        }
+    }
+
+    private func checkSubscriptionStatus() {
+        if !dataManager.getSubscriptionStatus() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                showUpgradePrompt = true
+            }
+        }
+    }
+
+    private func selectResume(_ resume: Resume) {
+        selectedResumeId = resume.id
+
+        if let extractedText = ResumeTextExtractor.shared.extractText(from: resume), !extractedText.isEmpty {
+            selectedResumeText = extractedText
+        } else {
+            selectedResumeText = ""
+            alertMessage = "无法读取所选简历内容，请确认文件有效（建议使用可复制文字的 PDF/TXT）。"
+            showAlert = true
+        }
+    }
+
+    private func generateResume() {
+        guard canGenerate else {
+            alertMessage = currentMode == .optimizeExisting
+                ? "请先选择一份可解析的简历文件，再执行优化"
+                : "请先完善职业档案或求职意向，或选择有效的简历文件"
+            showAlert = true
+            return
+        }
+
+        isProcessing = true
+
+        Task {
+            do {
+                let optimizedResume: OptimizedResume
+                if JobPalUITestConfiguration.isResumeFlowEnabled, JobPalUITestConfiguration.shouldMockAIResult {
+                    optimizedResume = makeUITestOptimizedResume()
+                } else {
+                    let response = try await AIService.shared.optimizeResumeWithTemplate(
+                        resumeText: buildOptimizationInput(),
+                        targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
+                        template: selectedTemplate.rawValue,
+                        language: "zh",
+                        tone: "professional"
+                    )
+                    optimizedResume = response.optimizedResume
+                }
+
+                let document = buildResumeDocument(from: optimizedResume)
+
+                await MainActor.run {
+                    isProcessing = false
+                    generatedDocument = document
+                }
+            } catch let error as AIServiceError {
+                await MainActor.run {
+                    isProcessing = false
+                    alertMessage = error.errorDescription ?? "简历生成失败，请稍后重试"
+                    showAlert = true
+                }
+            } catch {
+                await MainActor.run {
+                    isProcessing = false
+                    alertMessage = error.localizedDescription
+                    showAlert = true
+                }
+            }
+        }
+    }
+
+    private func buildOptimizationInput() -> String {
+        var sections: [String] = []
+
+        if let resume = selectedResume {
+            sections.append("【现有简历（文件：\(resume.name)）】\n\(selectedResumeText)")
+        } else if !selectedResumeText.isEmpty {
+            sections.append("【现有简历】\n\(selectedResumeText)")
+        }
+
+        sections.append("【职业档案】\n\(careerProfileSummary)")
+        sections.append("【求职意向】\n\(jobIntentionSummary)")
+
+        return sections.joined(separator: "\n\n")
+    }
+
+    private func buildResumeDocument(from optimizedResume: OptimizedResume) -> ResumeDocument {
+        let profile = careerProfileService.profile
+        let intention = userProfileManager.jobIntention
+
+        var document = ResumeDocument()
+        document.currentTemplate = selectedTemplate
+
+        let socialLinks = Dictionary(uniqueKeysWithValues: profile.socialLinks.map { ($0.key.lowercased(), $0.value) })
+        document.sections.basicInfo = BasicInfoSection(
+            name: normalizedString(AuthService.shared.nickname) ?? normalizedString(profile.headline) ?? "未命名候选人",
+            email: normalizedString(AuthService.shared.email) ?? "",
+            phone: normalizedString(AuthService.shared.phone) ?? "",
+            location: normalizedString(profile.location) ?? normalizedString(intention?.workCities.first) ?? "",
+            linkedIn: normalizedString(socialLinks["linkedin"]) ?? "",
+            github: normalizedString(socialLinks["github"]) ?? "",
+            website: normalizedString(socialLinks["website"]) ?? ""
+        )
+
+        document.sections.education.items = profile.educations.map { education in
+            EducationItem(
+                school: education.school,
+                degree: education.degreeText.isEmpty ? education.degree : education.degreeText,
+                major: education.major,
+                startDate: parseYearMonth(education.startDate) ?? Date(),
+                endDate: parseYearMonth(education.endDate),
+                gpa: "",
+                honors: [],
+                description: education.description
+            )
+        }
+
+        document.sections.workExperience.items = profile.experiences.map { experience in
+            WorkExperienceItem(
+                company: experience.company,
+                position: experience.position,
+                startDate: parseYearMonth(experience.startDate) ?? Date(),
+                endDate: parseYearMonth(experience.endDate),
+                isCurrent: experience.isCurrent,
+                description: experience.description,
+                achievements: experience.achievements
+            )
+        }
+
+        document.sections.projects.items = buildProjectEntries(profileProjects: profile.projects, optimizedProjects: optimizedResume.projects)
+
+        let skillValues = Array(Set((profile.skills.map(\.name) + (optimizedResume.skills ?? [])).filter { !$0.isEmpty })).sorted()
+        if !skillValues.isEmpty {
+            document.sections.skills.technicalSkills = [SkillCategory(name: "核心技能", skills: skillValues)]
+        }
+        document.sections.skills.languages = profile.languages
+        document.sections.skills.certifications = profile.certifications.map { certification in
+            Certification(name: certification, issuer: "", date: nil, credentialId: "")
+        }
+
+        document.sections.summary.content = normalizedString(optimizedResume.summary) ?? normalizedString(profile.bio) ?? ""
+        document.sections.summary.highlights = buildSummaryHighlights(from: optimizedResume.projects)
+        document.suggestedItems = SuggestionEngine.generateSuggestions(
+            for: document,
+            targetPosition: normalizedString(intention?.position)
+        )
+        document.hasUnexportedChanges = true
+
+        return document
+    }
+
+    private func buildProjectEntries(
+        profileProjects: [Project],
+        optimizedProjects: [ProjectItem]?
+    ) -> [ResumeProjectEntry] {
+        var results: [ResumeProjectEntry] = profileProjects.map { project in
+            ResumeProjectEntry(
+                name: project.name,
+                role: project.role,
+                description: project.description,
+                technologies: project.techStack,
+                startDate: parseYearMonth(project.startDate) ?? Date(),
+                endDate: parseYearMonth(project.endDate),
+                highlights: project.highlights
+            )
+        }
+
+        for project in optimizedProjects ?? [] {
+            let normalizedName = project.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !normalizedName.isEmpty else { continue }
+            if results.contains(where: { $0.name == normalizedName }) {
+                continue
+            }
+
+            results.append(
+                ResumeProjectEntry(
+                    name: normalizedName,
+                    role: "AI 重写",
+                    description: project.content,
+                    technologies: [],
+                    startDate: Date(),
+                    endDate: nil,
+                    highlights: extractHighlights(from: project.content)
+                )
+            )
+        }
+
+        return results
+    }
+
+    private func buildSummaryHighlights(from projects: [ProjectItem]?) -> [String] {
+        Array((projects ?? []).map(\.title).prefix(3))
+    }
+
+    private func parseYearMonth(_ value: String) -> Date? {
+        guard let value = normalizedString(value) else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy-MM"
+        return formatter.date(from: value)
+    }
+
+    private func extractHighlights(from text: String) -> [String] {
+        text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    private func requestExport(_ action: WorkspaceExportAction) {
+        guard let document = generatedDocument else { return }
+        let exportGate = ExportManager.shared.checkExportAllowed(suggestions: document.suggestedItems)
+        if let warning = exportGate.warning, document.suggestedItems.contains(where: { $0.status == .pending }) {
+            alertMessage = warning
+            pendingExportAction = action
+            showExportConfirmation = true
+            return
+        }
+        executeExport(action)
+    }
+
+    private func executeExport(_ action: WorkspaceExportAction) {
+        guard let document = generatedDocument else { return }
+
+        Task {
+            do {
+                switch action {
+                case .saveDraft:
+                    let savedResume = try createDraftResume(from: document)
+                    await MainActor.run {
+                        finishSavingResume(savedResume, format: action.format)
+                    }
+                case .exportPDF:
+                    let url = try await PDFExportService.shared.exportToPDF(
+                        document: document,
+                        template: selectedTemplate
+                    )
+                    let savedResume = createPDFResume(from: url)
+                    await MainActor.run {
+                        finishSavingResume(savedResume, format: action.format)
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    alertMessage = error.localizedDescription
+                    showAlert = true
+                }
+            }
+        }
+    }
+
+    private func finishSavingResume(_ resume: Resume, format: ExportFormat) {
+        guard var document = generatedDocument else { return }
+
+        dataManager.addResume(resume)
+
+        let fileSize = resume.fileURL.flatMap { url -> Int64? in
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+                return nil
+            }
+            return attributes[.size] as? Int64
+        }
+        let record = ExportManager.shared.createExportRecord(
+            format: format,
+            template: selectedTemplate,
+            documentVersion: document.version,
+            suggestions: document.suggestedItems,
+            filePath: resume.fileURL?.path,
+            fileSize: fileSize,
+            note: format == .pdf ? "结构化工作台导出 PDF" : "结构化工作台保存文本稿"
+        )
+        document.addExportRecord(record)
+        generatedDocument = document
+
+        presentationMode.wrappedValue.dismiss()
+        onComplete(resume)
+    }
+
+    private func createDraftResume(from document: ResumeDocument) throws -> Resume {
+        let timestamp = Date()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+
+        let name = "AI结构化简历 - \(selectedTemplate.displayName) - \(formatter.string(from: timestamp))"
+        let content = renderDocumentAsPlainText(document)
+        let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let fileURL = documentsDirectory.appendingPathComponent("AI_Structured_Resume_\(UUID().uuidString).txt")
+
+        try content.write(to: fileURL, atomically: true, encoding: .utf8)
+
+        return Resume(
+            name: name,
+            lastUpdated: timestamp,
+            fileType: "TXT",
+            fileSize: formatFileSize(Int64(content.utf8.count)),
+            fileURL: fileURL
+        )
+    }
+
+    private func createPDFResume(from fileURL: URL) -> Resume {
+        let timestamp = Date()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let fileSize = ((try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size] as? Int64) ?? 0) ?? 0
+
+        return Resume(
+            name: "AI结构化简历 - \(selectedTemplate.displayName) - \(formatter.string(from: timestamp))",
+            lastUpdated: timestamp,
+            fileType: "PDF",
+            fileSize: formatFileSize(fileSize),
+            fileURL: fileURL
+        )
+    }
+
+    private func renderDocumentAsPlainText(_ document: ResumeDocument) -> String {
+        var lines: [String] = []
+
+        lines.append("# \(document.sections.basicInfo.name.isEmpty ? "AI 结构化简历" : document.sections.basicInfo.name)")
+        lines.append("")
+
+        let contactParts = [
+            document.sections.basicInfo.email,
+            document.sections.basicInfo.phone,
+            document.sections.basicInfo.location
+        ].filter { !$0.isEmpty }
+        if !contactParts.isEmpty {
+            lines.append(contactParts.joined(separator: " | "))
+            lines.append("")
+        }
+
+        if !document.sections.summary.content.isEmpty {
+            lines.append("## 个人简介")
+            lines.append(document.sections.summary.content)
+            lines.append("")
+        }
+
+        if !document.sections.workExperience.items.isEmpty {
+            lines.append("## 工作经历")
+            for item in document.sections.workExperience.items {
+                lines.append("### \(item.company) · \(item.position)")
+                lines.append(formattedDateRange(item.startDate, item.endDate, isCurrent: item.isCurrent))
+                if !item.description.isEmpty {
+                    lines.append(item.description)
+                }
+                for achievement in item.achievements where !achievement.isEmpty {
+                    lines.append("- \(achievement)")
+                }
+                lines.append("")
+            }
+        }
+
+        if !document.sections.projects.items.isEmpty {
+            lines.append("## 项目经历")
+            for item in document.sections.projects.items {
+                lines.append("### \(item.name)")
+                if !item.role.isEmpty {
+                    lines.append(item.role)
+                }
+                if !item.description.isEmpty {
+                    lines.append(item.description)
+                }
+                for highlight in item.highlights where !highlight.isEmpty {
+                    lines.append("- \(highlight)")
+                }
+                lines.append("")
+            }
+        }
+
+        let skills = document.sections.skills.technicalSkills.flatMap(\.skills)
+        if !skills.isEmpty {
+            lines.append("## 核心技能")
+            lines.append(skills.joined(separator: "、"))
+            lines.append("")
+        }
+
+        lines.append("## 生成上下文")
+        lines.append("- 模板类型：\(selectedTemplate.displayName)")
+        lines.append("- 求职意向：\(normalizedString(userProfileManager.jobIntention?.position) ?? "未设置")")
+
+        return lines.joined(separator: "\n")
+    }
+
+    private func makeUITestOptimizedResume() -> OptimizedResume {
+        OptimizedResume(
+            summary: "5 年 iOS 与 AI 求职产品经验，擅长把求职流程产品化，并能通过数据驱动优化结果。",
+            projects: [
+                ProjectItem(
+                    title: "AI Resume Workspace",
+                    content: "设计模板先行的结构化工作台，支持建议补全、可编辑摘要与 PDF 导出。"
+                ),
+                ProjectItem(
+                    title: "Chat Agent Card Flow",
+                    content: "打通欢迎语、阶段建议卡和简历动作卡，让对话可以直接进入执行闭环。"
+                )
+            ],
+            skills: ["Swift", "SwiftUI", "Product Thinking", "Analytics"],
+            rawMarkdown: """
+            # AI 结构化简历
+
+            ## 个人简介
+            5 年 iOS 与 AI 求职产品经验，擅长把求职流程产品化，并能通过数据驱动优化结果。
+
+            ## 项目经历
+            - AI Resume Workspace：设计模板先行的结构化工作台，支持建议补全、可编辑摘要与 PDF 导出。
+            - Chat Agent Card Flow：打通欢迎语、阶段建议卡和简历动作卡，让对话可以直接进入执行闭环。
+
+            ## 核心技能
+            Swift、SwiftUI、Product Thinking、Analytics
+            """
+        )
+    }
+
+    private func normalizedString(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalized.isEmpty ? nil : normalized
+    }
+
+    private func formattedDateRange(_ startDate: Date, _ endDate: Date?, isCurrent: Bool = false) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy.MM"
+        let start = formatter.string(from: startDate)
+        if isCurrent {
+            return "\(start) - 至今"
+        }
+        guard let endDate else {
+            return start
+        }
+        return "\(start) - \(formatter.string(from: endDate))"
+    }
+
+    private func formatFileSize(_ size: Int64) -> String {
+        if size < 1024 {
+            return "\(size) B"
+        } else if size < 1024 * 1024 {
+            let sizeInKB = Double(size) / 1024.0
+            return String(format: "%.1f KB", sizeInKB)
+        } else {
+            let sizeInMB = Double(size) / (1024.0 * 1024.0)
+            return String(format: "%.1f MB", sizeInMB)
+        }
+    }
+}
+
+private struct ResumeTemplateCard: View {
+    let template: ResumeTemplate
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
+
+                    Text(template.displayName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.primaryText)
+
+                    Spacer()
+                }
+
+                Text(template.description)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondaryText)
+                    .lineLimit(2)
+
+                Spacer()
+
+                HStack {
+                    ForEach(template.tags.prefix(2), id: \.self) { tag in
+                        Text(tag)
+                            .font(.caption2)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.primaryAccent.opacity(0.1))
+                            .foregroundColor(.primaryAccent)
+                            .cornerRadius(4)
+                    }
+                    Spacer()
+                }
+            }
+            .padding(12)
+            .frame(height: 120)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isSelected ? Color.primaryAccent.opacity(0.08) : Color(hex: "F5F5F5"))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(isSelected ? Color.primaryAccent : Color.clear, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+private struct AIResumeSelectionRow: View {
+    let resume: Resume
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(resume.name)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                            .lineLimit(1)
+
+                        if resume.isDefault {
+                            Text("默认")
+                                .font(.caption2)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.primaryAccent.opacity(0.1))
+                                .foregroundColor(.primaryAccent)
+                                .cornerRadius(4)
+                        }
+                    }
+
+                    Text("\(resume.fileType.uppercased()) · \(resume.fileSize)")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                }
+
+                Spacer()
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isSelected ? Color.primaryAccent.opacity(0.08) : Color(hex: "F5F5F5"))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(isSelected ? Color.primaryAccent : Color.clear, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+
+private struct WorkspaceSectionCard<Content: View>: View {
+    let title: String
+    let subtitle: String
+    let content: Content
+
+    init(
+        title: String,
+        subtitle: String,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text(subtitle)
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color.tertiaryBackground)
+        .cornerRadius(12)
+    }
+}
+
+private struct WorkspaceInputField: View {
+    let title: String
+    @Binding var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+            TextField("请输入\(title)", text: $text)
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+}
+
+private struct WorkspaceMultilineField: View {
+    let title: String
+    @Binding var text: String
+    let minHeight: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color.secondaryText)
+            TextEditor(text: $text)
+                .frame(minHeight: minHeight)
+                .padding(8)
+                .background(Color.white)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.black.opacity(0.06), lineWidth: 1)
+                )
+                .cornerRadius(8)
+        }
+    }
+}
+
+private struct WorkspaceInfoCard: View {
+    let title: String
+    let subtitle: String
+    let contentText: String
+
+    var bodyView: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+            }
+
+            Text(contentText)
+                .font(.system(size: 13))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(hex: "F8F8F8"))
+        .cornerRadius(10)
+    }
+
+    var body: some View {
+        bodyView
+    }
+}
+
+private struct WorkspaceMetricPill: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            Text(title)
+                .font(.system(size: 11))
+                .foregroundColor(Color.secondaryText)
+        }
+        .frame(minWidth: 72)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(Color(hex: "F8F8F8"))
+        .cornerRadius(10)
+    }
+}
+
+private struct FlexibleTagView: View {
+    let tags: [String]
+
+    var body: some View {
+        HStack {
+            Text(tags.joined(separator: "、"))
+                .font(.system(size: 13))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(4)
+            Spacer()
+        }
+        .padding(12)
+        .background(Color(hex: "F8F8F8"))
+        .cornerRadius(10)
+    }
+}
+
+struct ResumeTemplateBuilderView_Previews: PreviewProvider {
+    static var previews: some View {
+        ResumeTemplateBuilderView(onComplete: { _ in })
+            .environmentObject(DataManager())
+    }
+}

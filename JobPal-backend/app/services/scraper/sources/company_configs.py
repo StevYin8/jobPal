@@ -483,16 +483,17 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         company_id="jd",
         company_name="京东",
         company_name_en="JD.com",
-        career_url="https://zhaopin.jd.com/web/job/job_list",
+        career_url="https://zhaopin.jd.com/web/job/job_info_list/3",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector=".line",
         list_fields={
-            "title": ".job-title, .position-name, h3",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, .location",
+            "title": FieldSelector(selector=".info .post"),
+            "url": FieldSelector(selector=".apply-btn", attribute="positionid"),
+            "city": FieldSelector(selector=".info span.sel:last-of-type"),
+            "description": FieldSelector(selector=".detail .par:first-of-type"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for=".line",
+        wait_time=5000,
         company_industry="互联网",
         company_size="10000人以上",
     ),
@@ -864,13 +865,20 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         company_name_en="Beike",
         career_url="https://campus.ke.com/campus/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item, [class*='job'], [class*='position']",
+        prefer_html_parse=True,
+        detail_url_template="https://campus.ke.com/campus/jobs#job-{JobAdId}",
+        job_item_selector="[class*='STListItem-editor']",
         list_fields={
-            "title": ".job-title, [class*='title'], [class*='name']",
+            "title": FieldSelector(selector="[class*='STJobTitle-editor']"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, [class*='location'], [class*='city']",
+            "city": FieldSelector(
+                selector="[class*='STLabelText-editor']",
+                multiple=True,
+                join_separator="|",
+                regex=r"(?:^|\|)((?:[\u4e00-\u9fa5]+省·)?[\u4e00-\u9fa5]+市)(?:\||$)",
+            ),
         },
-        wait_for="[class*='job'], [class*='position']",
+        wait_for="[class*='STJobList-editor'], [class*='STListItem-editor']",
         wait_time=5000,
         company_industry="互联网",
         company_size="10000人以上",
@@ -963,9 +971,9 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
                 selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
                 type=SelectorType.REGEX,
             ),
-            # 城市重复拼接: "北京市北京市" → 用 backreference 匹配
+            # 兼容重复城市（北京市北京市）和单城市（北京市）两种展示
             "city": FieldSelector(
-                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)(?:\1)?',
                 type=SelectorType.REGEX,
             ),
         },
@@ -987,6 +995,7 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         company_name="360",
         company_name_en="Qihoo 360",
         career_url="https://360campus.zhiye.com/jobs",
+        detail_url_template="https://360campus.zhiye.com/jobs#job-{jobId}",
         page_type=PageType.SPA,
         job_item_selector="[class*='jobItem'], [class*='job-item'], [class*='JobCard'], [class*='job-card'], [class*='position-item'], [class*='positionItem']",
         list_fields={
@@ -1018,9 +1027,9 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
                 selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
                 type=SelectorType.REGEX,
             ),
-            # 城市重复拼接: "广东·广州市广东·广州市" → 用 backreference 匹配
+            # 兼容重复城市（广东·广州市广东·广州市）和单城市（广东·广州市）两种展示
             "city": FieldSelector(
-                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)(?:\1)?',
                 type=SelectorType.REGEX,
             ),
         },
@@ -1050,6 +1059,7 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_name="米哈游",
         company_name_en="miHoYo",
         career_url="https://jobs.mihoyo.com/#/position",
+        detail_url_template="https://jobs.mihoyo.com/#/position/{id}",
         page_type=PageType.SPA,
         job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
         list_fields={
@@ -1071,15 +1081,16 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="tencent_games",
         company_name="腾讯游戏",
         company_name_en="Tencent Games",
-        career_url="https://careers.tencent.com/jobopportunity.html",
+        career_url="https://careers.tencent.com/search.html?query=at_1",
         page_type=PageType.SPA,
-        job_item_selector="[class*='job'], [class*='Job'], [class*='recruit'], [class*='Recruit'], [class*='position'], [class*='Position']",
+        job_item_selector=".recruit-list-link",
         list_fields={
-            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
+            "title": ".job-recruit-title",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".job-recruit-location",
+            "description": ".recruit-text",
         },
-        wait_for="[class*='job'], [class*='recruit'], [class*='position']",
+        wait_for=".recruit-list-link",
         wait_time=5000,
         company_industry="游戏",
         company_size="10000人以上",
@@ -1093,15 +1104,15 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="netease_games",
         company_name="网易游戏",
         company_name_en="NetEase Games",
-        career_url="https://hr.163.com/",
+        career_url="https://hr.163.com/job-list.html",
         page_type=PageType.SPA,
-        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
+        job_item_selector=".posi-list-card",
         list_fields={
-            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
+            "title": ".f-title",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
+            "city": ".tag.f-toe",
         },
-        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        wait_for=".posi-list-card",
         wait_time=5000,
         company_industry="游戏",
         company_size="10000人以上",
@@ -1242,7 +1253,7 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="sensetime",
         company_name="商汤科技",
         company_name_en="SenseTime",
-        career_url="https://hr.sensetime.com/SenseTalent/socialRecruitment",
+        career_url="https://hr.sensetime.com/SU60fa3bdabef57c1023fc1cbc/pb/social.html",
         page_type=PageType.SPA,
         job_item_selector=".job-item, .position-card",
         list_fields={
@@ -1336,16 +1347,21 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="birentech",
         company_name="壁仞科技",
         company_name_en="Biren Technology",
-        career_url="https://www.birentech.com/joinus",
+        career_url="https://app.mokahr.com/social-recruitment/biren/44726#/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
         company_industry="AI/芯片",
         company_size="500-1000人",
     ),
@@ -1381,16 +1397,17 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="dji",
         company_name="大疆",
         company_name_en="DJI",
-        career_url="https://we.dji.com/zh-CN/social-recruitment",
+        career_url="https://we.dji.com/zh-CN/social",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-card",
+        job_item_selector='a[href*="/position/detail"]',
         list_fields={
-            "title": ".job-title",
+            "title": FieldSelector(selector="[class*='PositionCard_title'] [class*='PositionCard_text']"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": FieldSelector(selector="[class*='PositionCard_keyword']", regex=r"^([^|]+)"),
+            "description": FieldSelector(selector="[class*='PositionCard_phase']"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/position/detail"]',
+        wait_time=5000,
         company_industry="硬件设备",
         company_size="10000人以上",
     ),
@@ -1400,7 +1417,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="honor",
         company_name="荣耀",
         company_name_en="Honor",
-        career_url="https://career.hihonor.com/SU61ee45e09a925026b5c2e5c9/pb/social.html",
+        career_url="https://career.honor.com/SU5ff669649b0d78e6f4296c9a/pb/social.html",
         page_type=PageType.SPA,
         job_item_selector=".job-item",
         list_fields={
@@ -1438,7 +1455,7 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="hikvision",
         company_name="海康威视",
         company_name_en="Hikvision",
-        career_url="https://job.hikvision.com/",
+        career_url="https://talent.hikvision.com/society/index",
         page_type=PageType.SPA,
         job_item_selector=".job-item",
         list_fields={
@@ -2363,6 +2380,37 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
 }
 
 
+# 阶段二目标公司池（与 PRD 口径对齐）
+COMPANY_P0_IDS = (
+    "ctrip",
+    "beike",
+    "oppo",
+    "vivo",
+    "weibo",
+    "qihoo360",
+    "vipshop",
+    "mihoyo",
+    "birentech",  # 2026-03-12 新增：壁仞科技，满足准入标准（url/city/desc完整）
+)
+
+COMPANY_P1_IDS = (
+    "dji",
+    "honor",
+    "lenovo",
+    "nio",
+    "lixiang",
+    "xpeng",
+)
+
+COMPANY_BATCHES = {
+    "companies_batch_a": ("ctrip", "beike", "oppo"),
+    "companies_batch_b": ("vivo", "weibo", "qihoo360"),
+    "companies_batch_c": ("vipshop", "mihoyo", "dji"),
+}
+
+DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
+
+
 # 按类别分组（暂时排除远程平台和招聘聚合）
 COMPANY_CATEGORIES = {
     "tech_giant": TECH_GIANTS,
@@ -2396,6 +2444,19 @@ def get_configs_by_category(category: str) -> Dict[str, CompanyConfig]:
 def get_all_company_ids() -> List[str]:
     """获取所有公司 ID 列表"""
     return list(COMPANY_CONFIGS.keys())
+
+
+def get_stage2_target_company_ids(include_p1: bool = True) -> List[str]:
+    """获取阶段二 PRD 目标公司池。"""
+    company_ids = list(COMPANY_P0_IDS)
+    if include_p1:
+        company_ids.extend(COMPANY_P1_IDS)
+    return company_ids
+
+
+def get_company_batch_ids(batch_name: str) -> List[str]:
+    """获取 batch A/B/C 对应的公司列表。"""
+    return list(COMPANY_BATCHES.get(batch_name, ()))
 
 
 def get_all_company_urls() -> Dict[str, str]:

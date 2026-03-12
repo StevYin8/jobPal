@@ -142,10 +142,12 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
     /// Number of welcome message variations per persona
     private static let welcomeVariationCount = 3
     
-    /// Get a random welcome message with the user's name
-    /// - Parameter userName: The user's name to include in the greeting
-    /// - Returns: A personalized welcome message
-    func getWelcomeMessage(userName: String? = nil) -> String {
+    /// Get a random welcome message with the user's name and stage-aware suggestions
+    /// - Parameters:
+    ///   - userName: The user's name to include in the greeting
+    ///   - userStage: The user's current job search stage for personalized suggestions
+    /// - Returns: A personalized welcome message with stage-appropriate suggestions
+    func getWelcomeMessage(userName: String? = nil, userStage: String? = nil) -> String {
         // Get random variation index (1-3)
         let variationIndex = Int.random(in: 1...Self.welcomeVariationCount)
         
@@ -157,7 +159,75 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
             ? userName! 
             : UserProfileManager.shared.displayName
         
-        return template.replacingOccurrences(of: "{{name}}", with: displayName)
+        var message = template.replacingOccurrences(of: "{{name}}", with: displayName)
+        
+        // Add stage-aware suggestion if available
+        if let stage = userStage {
+            let suggestion = getStageSuggestion(for: stage)
+            if !suggestion.isEmpty {
+                message += "\n\n" + suggestion
+            }
+        }
+        
+        return message
+    }
+    
+    /// Get stage-aware suggestion based on user's current job search stage
+    /// - Parameter stage: The user's current stage
+    /// - Returns: A personalized suggestion string
+    private func getStageSuggestion(for stage: String) -> String {
+        switch stage {
+        case "刚开始找工作":
+            return getStageStartSuggestion()
+        case "已投递":
+            return getStageAppliedSuggestion()
+        case "面试中":
+            return getStageInterviewSuggestion()
+        case "已拿 Offer":
+            return getStageOfferSuggestion()
+        default:
+            return ""
+        }
+    }
+    
+    /// Suggestion for users just starting their job search
+    private func getStageStartSuggestion() -> String {
+        let suggestions = [
+            "建议你先完善求职意向，我可以帮你推荐合适的职位。",
+            "要不要先上传简历，让我帮你优化一下？",
+            "我可以帮你搜索目标岗位，告诉我你想找什么工作？"
+        ]
+        return suggestions.randomElement() ?? ""
+    }
+    
+    /// Suggestion for users who have applied to jobs
+    private func getStageAppliedSuggestion() -> String {
+        let suggestions = [
+            "你的投递进展如何？需要我帮你跟进吗？",
+            "要不要看看有没有新的匹配职位？",
+            "简历响应率不高的话，我可以帮你优化。"
+        ]
+        return suggestions.randomElement() ?? ""
+    }
+    
+    /// Suggestion for users with interviews scheduled
+    private func getStageInterviewSuggestion() -> String {
+        let suggestions = [
+            "有面试要准备吗？我可以帮你生成面试题库。",
+            "要不要我帮你了解一下目标公司的背景？",
+            "面试准备材料准备好了吗？"
+        ]
+        return suggestions.randomElement() ?? ""
+    }
+    
+    /// Suggestion for users with offers
+    private func getStageOfferSuggestion() -> String {
+        let suggestions = [
+            "恭喜拿到 Offer！需要我帮你对比分析吗？",
+            "有多个 Offer 的话，我可以帮你做决策分析。",
+            "拿到 Offer 后还有什么需要帮忙的吗？"
+        ]
+        return suggestions.randomElement() ?? ""
     }
     
     /// Get welcome message template for a specific variation
