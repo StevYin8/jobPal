@@ -57,7 +57,7 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // AI 入口收敛（FR-02）：仅保留单按钮，模式分流移至 AI 助手页
+                    // AI 入口：模板入口与结构化工作台合并到单入口
                     Button(action: {
                         if !dataManager.getSubscriptionStatus() {
                             showingUpgradePrompt = true
@@ -65,12 +65,19 @@ struct ResumeManagementView: View {
                         }
                         isBuildingResume = true
                     }) {
-                        HStack {
+                        HStack(alignment: .center, spacing: 12) {
                             Image(systemName: "wand.and.stars")
                                 .font(.system(size: 18))
 
-                            Text("AI 简历助手")
-                                .font(.system(size: 16, weight: .medium))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("AI 简历助手")
+                                    .font(.system(size: 16, weight: .medium))
+                                Text("模板先行 · 结构化工作台")
+                                    .font(.system(size: 12))
+                                    .opacity(0.85)
+                            }
+
+                            Spacer()
                         }
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
@@ -85,6 +92,7 @@ struct ResumeManagementView: View {
                         .cornerRadius(12)
                     }
                     .padding(.horizontal, 16)
+                    .accessibilityIdentifier("resume_management_ai_workspace_button")
                     
                     // 简历列表
                     if !dataManager.resumes.isEmpty {
@@ -206,11 +214,7 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                AIResumeBuilderView(onComplete: { optimizedResume in
-                    if let resume = optimizedResume {
-                        dataManager.addResume(resume)
-                    }
-                })
+                ResumeTemplateBuilderView(onComplete: { _ in })
                 .environmentObject(dataManager)
             }
             .sheet(isPresented: $showPreview, onDismiss: {

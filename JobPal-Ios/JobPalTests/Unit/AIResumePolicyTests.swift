@@ -113,6 +113,14 @@ struct AIResumePolicyTests {
         #expect(AIResumeModePolicy.mode(hasSelectedResume: false) == .createFromProfile)
     }
 
+    @Test("模式文案策略：优化与新建动作标题稳定")
+    func modePolicyActionTitles() {
+        #expect(AIResumeModePolicy.statusText(for: .optimizeExisting).contains("优化"))
+        #expect(AIResumeModePolicy.statusText(for: .createFromProfile).contains("新建"))
+        #expect(AIResumeModePolicy.actionTitle(for: .optimizeExisting, hasGeneratedResult: false) == "生成优化简历")
+        #expect(AIResumeModePolicy.actionTitle(for: .createFromProfile, hasGeneratedResult: false) == "生成新简历")
+    }
+
     @Test("简历解析：可识别中英文关键词并抽取技能")
     func resumeProfileParserExtractSkillsAndLanguage() throws {
         let resume = """

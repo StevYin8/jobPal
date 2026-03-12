@@ -1,0 +1,21 @@
+/Users/stev/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+2026-03-12 18:23:35.548 | DEBUG    | app.services.scraper.factory:register:30 - Registered scraper: v2ex -> V2EXScraper
+2026-03-12 18:23:35.549 | DEBUG    | app.services.scraper.factory:register:30 - Registered scraper: eleduck -> EleduckScraper
+2026-03-12 18:23:35.550 | DEBUG    | app.services.scraper.factory:register:30 - Registered scraper: guopin -> GuoPinScraper
+.................2026-03-12 18:23:35.618 | WARNING  | app.services.scheduler:_run_source:276 - [companies] delayed due to system pressure, retry at 2026-03-12T18:24:35.618220
+2026-03-12 18:23:35.620 | WARNING  | app.services.scheduler:_run_source:300 - [companies] skipped due to system pressure: cpu_5m>65.0%
+.2026-03-12 18:23:35.623 | ERROR    | app.services.scraper_runtime:record_anomaly:252 - [companies] consecutive high CPU alert: streak=2, peak_cpu=85.0%
+2026-03-12 18:23:35.623 | ERROR    | app.services.scraper_runtime:record_anomaly:244 - [companies] circuit opened until 2026-03-13T00:23:35.623645 after reason=timeout_failed
+2026-03-12 18:23:35.629 | INFO     | app.services.scheduler:_run_source:357 - [companies] completed status=completed duration=0.0s peak_cpu=20.0 peak_mem=180.0MB
+........2026-03-12 18:23:35.637 | WARNING  | app.services.scraper_runtime:apply_process_priority:357 - Failed to apply process nice value: [Errno 1] Operation not permitted
+2026-03-12 18:23:35.638 | WARNING  | app.services.scraper_runtime:validate_linux_runtime_limits:429 - Linux runtime limit validation skipped on non-Linux platform
+2026-03-12 18:23:35.638 | INFO     | app.services.scheduler:start:157 - Eleduck scraper is mocked (temporarily disabled)
+2026-03-12 18:23:35.639 | INFO     | app.services.scheduler:start:187 - Scraper scheduler started: {'scrape_companies_batch_a': '2026-03-13T01:20:00+08:00', 'scrape_companies_batch_b': '2026-03-13T03:20:00+08:00', 'scrape_companies_batch_c': '2026-03-13T05:20:00+08:00', 'scrape_guopin': '2026-03-13T04:00:00+08:00'}
+2026-03-12 18:23:35.640 | INFO     | app.services.scheduler:shutdown:192 - Shutting down scraper scheduler...
+2026-03-12 18:23:35.640 | INFO     | app.services.scheduler:shutdown:195 - Scraper scheduler stopped
+.
+----------------------------------------------------------------------
+Ran 27 tests in 0.056s
+
+OK

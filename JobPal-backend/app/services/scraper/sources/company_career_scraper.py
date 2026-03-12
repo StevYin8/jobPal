@@ -139,6 +139,7 @@ class CompanyConfig:
     custom_js: Optional[str] = None        # 可选：页面加载后执行的自定义 JS（用于点 Tab/关闭弹窗/触发渲染）
     custom_js_timeout: int = 10000         # custom_js 执行超时 (毫秒)
     init_js: Optional[str] = None          # 可选：页面脚本执行前注入的 JS（通过 add_init_script，用于拦截 SSR 数据等）
+    prefer_html_parse: bool = False        # SPA 场景下优先走 DOM 解析，再按需回退 API
     
     # 反爬配置
     use_stealth: bool = True               # 使用 stealth 模式
@@ -494,6 +495,10 @@ class CompanyCareerScraper(BaseScraper):
             elif selector_config.type == SelectorType.REGEX:
                 text = element.get_text() if hasattr(element, 'get_text') else str(element)
                 match = re.search(selector_config.selector, text)
+                # 某些职位卡片存在无换行 / 重复标签文本，标准 regex 没命中时，
+                # 对城市字段再做一次宽松匹配兜底
+                if not match and selector_config.selector and '市' in selector_config.selector:
+                    match = re.search(r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)', text)
                 if match:
                     # 支持多组 alternation：取第一个非 None 的捕获组
                     if match.groups():
@@ -904,7 +909,7 @@ class CompanyCareerScraper(BaseScraper):
             # 这是最常见的成功路径（阿里系 SPA 站点的数据都通过 API JSON 加载）
             if self.config.page_type == PageType.SPA and getattr(self, '_captured_api_responses', None):
                 early_jobs = self._jobs_from_api_responses()
-                if early_jobs:
+                if early_jobs and not self.config.prefer_html_parse:
                     logger.info(
                         f"[{self.config.company_name}] API 拦截提前命中 {len(early_jobs)} 个职位，跳过 HTML 解析"
                     )
@@ -931,6 +936,10 @@ class CompanyCareerScraper(BaseScraper):
                             if extracted:
                                 j.experience_required = extracted
                     return jobs
+                if early_jobs and self.config.prefer_html_parse:
+                    logger.info(
+                        f"[{self.config.company_name}] API 已命中 {len(early_jobs)} 个职位，但按配置继续走 HTML 解析补字段"
+                    )
 
             # 获取页面内容（带超时保护，防止页面导航时无限阻塞）
             content = None
@@ -1055,7 +1064,8 @@ class CompanyCareerScraper(BaseScraper):
                                         const rawHref = el.getAttribute('href') || '';
                                         // 也检查 data 属性中的 job ID
                                         const dataId = el.dataset.jobId || el.dataset.id || '';
-                                        return { href: rawHref, dataId: dataId };
+                                        const text = (el.innerText || el.textContent || '').trim();
+                                        return { href: rawHref, dataId: dataId, text: text };
                                     });
                                 }
                             """, _sel)
@@ -1087,6 +1097,11 @@ class CompanyCareerScraper(BaseScraper):
                                         jobs[_pi].url = f"{_base}#/job/{_jid}"
                                         _resolved_count += 1
 
+                                    if not jobs[_pi].city and _ph.get('text'):
+                                        _city_m = re.search(r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)', _ph['text'])
+                                        if _city_m:
+                                            jobs[_pi].city = _city_m.group(1)
+
                                 if _resolved_count:
                                     logger.info(
                                         f"[{self.config.company_name}] Playwright + hash-routing "
@@ -1114,14 +1129,14 @@ class CompanyCareerScraper(BaseScraper):
                                     f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
                                     f"（{api_url_count}个含URL），使用API数据"
                                 )
-                                jobs = api_jobs
+                                jobs = self._merge_jobs_by_title(api_jobs, jobs)
                             else:
                                 # API有数据但缺URL → 用API数据（更完整）+ 点击发现URL
                                 logger.info(
                                     f"[{self.config.company_name}] API响应包含 {len(api_jobs)} 个职位"
                                     f"（缺URL），使用API数据 + 点击发现URL"
                                 )
-                                jobs = api_jobs
+                                jobs = self._merge_jobs_by_title(api_jobs, jobs)
                                 selector = self.config.job_item_selector.split(',')[0].strip()
                                 api_missing = [i for i, j in enumerate(jobs) if not j.url]
                                 await self._resolve_urls_by_click_navigation(
@@ -1133,6 +1148,47 @@ class CompanyCareerScraper(BaseScraper):
                             await self._resolve_urls_by_click_navigation(
                                 browser_page, selector, jobs, jobs_missing_url_indices
                             )
+
+                # 无论 URL 是否已补齐，只要还有城市缺失，就尝试从 Playwright 活 DOM 按标题补 city
+                jobs_missing_city_indices = [i for i, j in enumerate(jobs) if not j.city]
+                if jobs_missing_city_indices and '#/' in self.config.career_url:
+                    try:
+                        _sel = self.config.job_item_selector.split(',')[0].strip()
+                        _pw_cards = await browser_page.evaluate("""
+                            (selector) => {
+                                const items = document.querySelectorAll(selector);
+                                return Array.from(items).map(el => ({
+                                    text: (el.innerText || el.textContent || '').trim()
+                                }));
+                            }
+                        """, _sel)
+                        if _pw_cards:
+                            _city_by_title = {}
+                            for _card in _pw_cards:
+                                _text = _card.get('text') or ''
+                                _lines = [s.strip() for s in _text.split('\n') if s and s.strip()]
+                                if not _lines:
+                                    continue
+                                _title = next((ln for ln in _lines if len(ln) >= 3 and '发布于' not in ln and ln != '急'), None)
+                                _city_m = re.search(r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)', _text)
+                                if _title and _city_m:
+                                    _city_by_title[self._normalize_job_title_for_merge(_title)] = _city_m.group(1)
+                            _city_filled = 0
+                            for _job in jobs:
+                                if _job.city:
+                                    continue
+                                _city = _city_by_title.get(self._normalize_job_title_for_merge(_job.title))
+                                if _city:
+                                    _job.city = _city
+                                    _city_filled += 1
+                            if _city_filled:
+                                logger.info(
+                                    f"[{self.config.company_name}] Playwright 活DOM按标题补齐了 {_city_filled} 个城市字段"
+                                )
+                    except Exception as _pw_city_err:
+                        logger.debug(
+                            f"[{self.config.company_name}] Playwright 城市补全失败: {_pw_city_err}"
+                        )
 
             # 给职位打默认标签（如 校招/社招/实习）并推断经验要求
             for j in jobs:
@@ -1346,6 +1402,29 @@ class CompanyCareerScraper(BaseScraper):
                 jobs = unique_jobs
 
         return jobs
+
+    def _normalize_job_title_for_merge(self, title: Optional[str]) -> str:
+        return re.sub(r"\s+", "", title or "").strip().lower()
+
+    def _merge_jobs_by_title(
+        self,
+        primary_jobs: List[JobItem],
+        reference_jobs: List[JobItem],
+        fields: tuple[str, ...] = ("city", "experience_required", "education_required", "job_type"),
+    ) -> List[JobItem]:
+        reference_map = {
+            self._normalize_job_title_for_merge(job.title): job
+            for job in reference_jobs
+            if getattr(job, "title", None)
+        }
+        for job in primary_jobs:
+            ref = reference_map.get(self._normalize_job_title_for_merge(job.title))
+            if not ref:
+                continue
+            for field in fields:
+                if not getattr(job, field, None) and getattr(ref, field, None):
+                    setattr(job, field, getattr(ref, field))
+        return primary_jobs
     
     def _parse_job_item(self, item: BeautifulSoup) -> Optional[JobItem]:
         """解析单个职位项"""
@@ -1369,6 +1448,20 @@ class CompanyCareerScraper(BaseScraper):
                 return None
         
         title = fields.get("title", "").strip()
+
+        raw_text_for_fallback = item.get_text(" ", strip=True) if hasattr(item, 'get_text') else str(item)
+
+        city_value = fields.get("city")
+        if isinstance(city_value, str) and city_value:
+            _dup_m = re.fullmatch(r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)\1', city_value)
+            if _dup_m:
+                city_value = _dup_m.group(1)
+            fields["city"] = city_value
+        if not fields.get("city"):
+            _city_matches = re.findall(r'(?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市', raw_text_for_fallback)
+            if _city_matches:
+                # 取最后一个城市片段，避开前面公司/标签等噪音；重复值自动去重
+                fields["city"] = _city_matches[-1]
         
         # 🔍 过滤导航元素：这些不是真正的职位
         invalid_titles = [
@@ -1441,7 +1534,11 @@ class CompanyCareerScraper(BaseScraper):
 
         # 转换为绝对URL
         if url and not url.startswith("http"):
-            url = urljoin(self.config.career_url, url)
+            if url.startswith("#/") and '#/' in self.config.career_url:
+                _base = self.config.career_url.split('#')[0]
+                url = f"{_base}{url}"
+            else:
+                url = urljoin(self.config.career_url, url)
 
         # 🔧 Hash-routing SPA 修正 (Moka 等平台)
         # 当 career_url 使用 hash 路由 (如 ...#/jobs) 且 href 是 path 形式 (如 /path/job/{id})
@@ -4043,13 +4140,21 @@ class CompanyCareerScraper(BaseScraper):
                 # 如果还没有发现模板，留空——由 _resolve_urls_by_click_navigation 处理
 
             city_val = item.get(city_key) if city_key else ''
+            if not city_val:
+                for alt_key in (
+                    'LocNames', 'locNames', 'locationNames', 'workPlaceNames',
+                    'addressDetailList', 'addressList', 'cityList'
+                ):
+                    if alt_key in item and item.get(alt_key):
+                        city_val = item.get(alt_key)
+                        break
             if isinstance(city_val, list):
                 # 处理列表型城市（如美团 cityList: [{'name': '北京市', ...}]）
                 names = []
                 for c in city_val:
                     if isinstance(c, dict):
                         name = (c.get('name') or c.get('city') or c.get('cityName')
-                                or c.get('label') or '')
+                                or c.get('addressDetail') or c.get('label') or '')
                         if isinstance(name, str) and name.strip():
                             names.append(name.strip())
                     elif c and str(c).strip():
@@ -4057,8 +4162,8 @@ class CompanyCareerScraper(BaseScraper):
                 city_val = ', '.join(names)
             elif isinstance(city_val, dict):
                 city_val = (city_val.get('name') or city_val.get('city')
-                            or city_val.get('cityName') or city_val.get('label')
-                            or str(city_val))
+                            or city_val.get('cityName') or city_val.get('addressDetail')
+                            or city_val.get('label') or str(city_val))
             city_val = str(city_val).strip() if city_val else None
 
             # 注意：item.get(key) 当 key 存在但值为 None 时返回 None，

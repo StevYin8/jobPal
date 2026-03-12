@@ -100,6 +100,40 @@ struct ResumeOptimizeRequest: Encodable {
     }
 }
 
+struct ResumeTemplateOptimizeRequest: Encodable {
+    let resumeText: String
+    let targetJobTitle: String?
+    let template: String
+    let language: String
+    let tone: String
+    
+    enum CodingKeys: String, CodingKey {
+        case resumeText = "resume_text"
+        case targetJobTitle = "target_job_title"
+        case template, language, tone
+    }
+}
+
+struct ResumeSectionTuneRequest: Encodable {
+    let sectionKey: String
+    let sectionContent: String
+    let instruction: String
+    let contextText: String?
+    let targetJobTitle: String?
+    let template: String?
+    let language: String
+    let tone: String
+
+    enum CodingKeys: String, CodingKey {
+        case sectionKey = "section_key"
+        case sectionContent = "section_content"
+        case instruction
+        case contextText = "context_text"
+        case targetJobTitle = "target_job_title"
+        case template, language, tone
+    }
+}
+
 struct ResumeOptimizeResponse: Decodable {
     let optimizedResume: OptimizedResume
     
@@ -123,6 +157,26 @@ struct OptimizedResume: Decodable {
 struct ProjectItem: Decodable {
     let title: String
     let content: String
+}
+
+struct ResumeSectionTuneResponse: Decodable {
+    let tunedSection: TunedResumeSection
+
+    enum CodingKeys: String, CodingKey {
+        case tunedSection = "tuned_section"
+    }
+}
+
+struct TunedResumeSection: Decodable {
+    let sectionKey: String
+    let optimizedText: String
+    let highlights: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case sectionKey = "section_key"
+        case optimizedText = "optimized_text"
+        case highlights
+    }
 }
 
 // MARK: - JD Match Models
@@ -421,6 +475,71 @@ class AIService {
         print("📤 Optimizing resume...")
         #endif
         
+        return try await performRequest(request)
+    }
+    
+    /// 使用模板优化简历
+    /// - Parameters:
+    ///   - resumeText: 简历文本
+    ///   - targetJobTitle: 目标职位（可选）
+    ///   - template: 简历模板类型
+    ///   - language: 语言（默认中文）
+    ///   - tone: 语调（默认专业）
+    /// - Returns: 优化后的简历
+    func optimizeResumeWithTemplate(
+        resumeText: String,
+        targetJobTitle: String? = nil,
+        template: String,
+        language: String = "zh",
+        tone: String = "professional"
+    ) async throws -> ResumeOptimizeResponse {
+        let requestBody = ResumeTemplateOptimizeRequest(
+            resumeText: resumeText,
+            targetJobTitle: targetJobTitle,
+            template: template,
+            language: language,
+            tone: tone
+        )
+        
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/resume/optimize-with-template", body: body)
+        
+        #if DEBUG
+        print("📤 Optimizing resume with template: \(template)...")
+        #endif
+        
+        return try await performRequest(request)
+    }
+
+    /// 编辑器内 AI 微调单个模块
+    func tuneResumeSection(
+        sectionKey: String,
+        sectionContent: String,
+        instruction: String,
+        contextText: String? = nil,
+        targetJobTitle: String? = nil,
+        template: String? = nil,
+        language: String = "zh",
+        tone: String = "professional"
+    ) async throws -> ResumeSectionTuneResponse {
+        let requestBody = ResumeSectionTuneRequest(
+            sectionKey: sectionKey,
+            sectionContent: sectionContent,
+            instruction: instruction,
+            contextText: contextText,
+            targetJobTitle: targetJobTitle,
+            template: template,
+            language: language,
+            tone: tone
+        )
+
+        let body = try encoder.encode(requestBody)
+        let request = createRequest(path: "/ai/resume/tune-section", body: body)
+
+        #if DEBUG
+        print("📤 Tuning resume section: \(sectionKey)...")
+        #endif
+
         return try await performRequest(request)
     }
     

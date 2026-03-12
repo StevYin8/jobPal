@@ -38,6 +38,14 @@ AI_ASSISTANT_BASE_PROMPT = """你是 JobPal 的 AI 求职助手，帮助用户�
 - 分数格式：直接写"78分"或"78/100分"，不要加任何符号包裹
 - 回复简洁有条理，控制在 800 字以内
 
+【阶段一交互规则】
+- 先判断用户是在提问，还是在给你下达任务
+- 用户在下达任务时，优先给结果、动作或下一步，不要先输出大段背景
+- 引导类回复默认尽量控制在 15 字以内；确认类回复尽量控制在 30 字以内
+- 如果缺少信息，只追问 1 个关键问题；不要一口气追问多个字段
+- 如果系统上下文里已经给出岗位、城市、简历、阶段等信息，不要重复追问
+- 结果类优先给简短结论；不要用冗长铺垫
+
 【工具能力】
 你可以通过在回复末尾添加特殊指令来执行操作。当用户要求添加职位时，必须在回复最后添加：
 <<<ACTION:ADD_JOB>>>
@@ -149,32 +157,138 @@ def extract_job_urls(text: str) -> list:
     return full_urls
 
 
+def render_context_summary(context_summary: Optional[str]) -> str:
+    """将前端传来的 JSON 上下文摘要压缩成更容易被模型执行的纯文本提示。"""
+    if not context_summary:
+        return ""
+
+    try:
+        payload = json.loads(context_summary)
+    except json.JSONDecodeError:
+        trimmed = context_summary.strip()
+        if not trimmed:
+            return ""
+        return f"【用户上下文摘要】\n{trimmed[:2000]}"
+
+    lines = []
+    profile = payload.get("profile") or {}
+    job_intent = profile.get("jobIntent") or {}
+    cities = [city for city in (job_intent.get("cities") or []) if city]
+
+    if profile.get("userStage"):
+        lines.append(f"- 当前求职阶段：{profile['userStage']}")
+        strategy = stage_strategy_hint(profile["userStage"])
+        if strategy:
+            lines.append(f"- 当前阶段优先策略：{strategy}")
+
+    if profile.get("responseStyle"):
+        lines.append(f"- 回复风格偏好：{profile['responseStyle']}")
+
+    if profile.get("preferredPersona"):
+        lines.append(f"- 当前人格偏好：{profile['preferredPersona']}")
+
+    job_intent_parts = []
+    if job_intent.get("position"):
+        job_intent_parts.append(f"目标岗位={job_intent['position']}")
+    if cities:
+        job_intent_parts.append(f"目标城市={','.join(cities)}")
+    if job_intent.get("salaryMin") or job_intent.get("salaryMax"):
+        salary_min = job_intent.get("salaryMin") or 0
+        salary_max = job_intent.get("salaryMax") or 0
+        job_intent_parts.append(f"期望薪资={salary_min}-{salary_max}K")
+    if job_intent.get("workType"):
+        job_intent_parts.append(f"工作类型={job_intent['workType']}")
+    if job_intent.get("remoteAcceptable"):
+        job_intent_parts.append("接受远程")
+    if job_intent_parts:
+        lines.append("- 已知求职意向：" + "；".join(job_intent_parts))
+        lines.append("- 已知求职意向除非用户主动修改，否则不要重复追问。")
+
+    recent_search = payload.get("recentSearch") or {}
+    if recent_search.get("query"):
+        recent_search_parts = [f"query={recent_search['query']}"]
+        if recent_search.get("city"):
+            recent_search_parts.append(f"city={recent_search['city']}")
+        if recent_search.get("remote"):
+            recent_search_parts.append("remote=1")
+        if recent_search.get("resultCount") is not None:
+            recent_search_parts.append(f"result_count={recent_search['resultCount']}")
+        lines.append("- 最近一次搜索：" + "；".join(recent_search_parts))
+
+    mentioned_hints = payload.get("mentionedHints") or {}
+    hint_parts = []
+    if mentioned_hints.get("position"):
+        hint_parts.append(f"最近提到岗位={mentioned_hints['position']}")
+    if mentioned_hints.get("city"):
+        hint_parts.append(f"最近提到城市={mentioned_hints['city']}")
+    if hint_parts:
+        lines.append("- 最近提到的偏好：" + "；".join(hint_parts))
+
+    if payload.get("defaultResume"):
+        default_resume = payload["defaultResume"]
+        lines.append(f"- 已有默认简历：{default_resume.get('name', '未命名简历')}")
+
+    upcoming_interviews = payload.get("upcomingInterviews") or []
+    if upcoming_interviews:
+        interview = upcoming_interviews[0]
+        lines.append(
+            "- 最近面试："
+            f"{interview.get('companyName', '未知公司')} / {interview.get('position', '未知岗位')} / {interview.get('date', '未知时间')}"
+        )
+
+    jobs_by_status = payload.get("jobsByStatus") or {}
+    if jobs_by_status:
+        lines.append(f"- 当前求职状态统计：{jobs_by_status}")
+
+    if not lines:
+        return ""
+
+    return "【用户上下文摘要】\n" + "\n".join(lines) + "\n【使用要求】\n- 优先利用已知上下文，避免重复追问。\n- 缺信息时一次只追问 1 个关键字段。\n- 若用户是在下任务，先执行或给下一步。"
+
+
+def stage_strategy_hint(stage: Optional[str]) -> str:
+    if stage == "刚开始找工作":
+        return "优先帮助用户明确岗位/城市，尽快完成搜职位或优化简历的第一步闭环。"
+    if stage == "已投递":
+        return "优先帮助用户继续补投、跟进进展、提升简历响应率。"
+    if stage == "面试中":
+        return "优先帮助用户准备面试、复盘表现、补齐项目表达。"
+    if stage == "已拿 Offer":
+        return "优先帮助用户做 Offer 对比、决策和风险评估。"
+    return ""
+
+
+def build_scene_context(scene_type: str) -> str:
+    scene_prompts = {
+        "resume_optimize": "用户希望优化简历。优先给可执行修改建议，不要空泛鼓励。",
+        "job_analysis": "用户希望分析职位/JD。优先输出匹配判断、关键要求和下一步建议。",
+        "interview_prep": "用户希望准备面试。优先给高频问题、回答框架和准备重点。",
+        "interview_summary": "用户希望总结面试。优先提炼亮点、问题和改进建议。",
+        "offer_compare": "用户希望比较多个 Offer。优先比较关键维度并给判断建议。"
+    }
+    prompt = scene_prompts.get(scene_type)
+    if not prompt:
+        return ""
+    return f"【当前场景】\n- {prompt}"
+
+
 async def build_chat_messages_async(request: ChatRequest) -> list:
     """Build message list for the AI model."""
     # Get system prompt with persona customization
     system_prompt = get_system_prompt_with_persona(request.persona_prompt)
-    
+
     messages = [
         {"role": "system", "content": system_prompt}
     ]
-    
-    # Add context summary if provided
-    context_intro = ""
-    if request.context_summary:
-        context_intro = f"\n\n## 用户求职数据摘要\n{request.context_summary}\n\n"
-    
-    # Add scene-specific context
-    scene_context = ""
-    scene_prompts = {
-        "resume_optimize": "用户希望优化简历。",
-        "job_analysis": "用户希望分析职位/JD。",
-        "interview_prep": "用户希望准备面试。",
-        "interview_summary": "用户希望总结面试。",
-        "offer_compare": "用户希望比较多个Offer。"
-    }
-    if request.scene_type in scene_prompts:
-        scene_context = f"**当前场景**：{scene_prompts[request.scene_type]}\n\n"
-    
+
+    context_intro = render_context_summary(request.context_summary)
+    if context_intro:
+        messages.append({"role": "system", "content": context_intro})
+
+    scene_context = build_scene_context(request.scene_type)
+    if scene_context:
+        messages.append({"role": "system", "content": scene_context})
+
     # Add conversation history
     if request.history:
         for msg in request.history[-5:]:  # Only keep last 5 messages
@@ -182,11 +296,11 @@ async def build_chat_messages_async(request: ChatRequest) -> list:
                 "role": msg.role,
                 "content": msg.content
             })
-    
+
     # Check if user message contains job URLs and fetch content
     user_message = request.message
     job_urls = extract_job_urls(user_message)
-    
+
     fetched_content = ""
     if job_urls:
         for url in job_urls[:1]:  # 只处理第一个链接
@@ -201,14 +315,12 @@ async def build_chat_messages_async(request: ChatRequest) -> list:
                 fetched_content = f"\n\n【系统提示】无法从该链接获取职位内容（{e.message}），请让用户直接粘贴 JD 文本。"
             except Exception as e:
                 logger.error(f"抓取职位链接异常: {str(e)}")
-    
-    # Add current user message with context and fetched content
-    full_user_message = f"{context_intro}{scene_context}{user_message}{fetched_content}"
+
     messages.append({
         "role": "user",
-        "content": full_user_message
+        "content": f"{user_message}{fetched_content}"
     })
-    
+
     return messages
 
 

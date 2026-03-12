@@ -133,11 +133,11 @@ struct ChatMessage: Identifiable, Equatable {
         lhs.actionCards == rhs.actionCards
     }
     
-    // Create a welcome message based on persona with personalized greeting
-    static func welcomeMessage(for persona: AIPersonaType? = nil, userName: String? = nil) -> ChatMessage {
+    // Create a welcome message based on persona with personalized greeting and stage-aware suggestions
+    static func welcomeMessage(for persona: AIPersonaType? = nil, userName: String? = nil, userStage: String? = nil) -> ChatMessage {
         let content: String
         if let persona = persona {
-            content = persona.getWelcomeMessage(userName: userName)
+            content = persona.getWelcomeMessage(userName: userName, userStage: userStage)
         } else {
             content = "ai.welcome.message".localized
         }
@@ -209,25 +209,58 @@ struct JobContextSummary: Encodable {
     let recentJobs: [RecentJobInfo]
     let defaultResume: ResumeInfo?
     let upcomingInterviews: [UpcomingInterviewInfo]
-    
+    let profile: ProfileSnapshot?
+    let recentSearch: RecentSearchSnapshot?
+    let mentionedHints: MentionedHints?
+
     struct RecentJobInfo: Encodable {
         let companyName: String
         let position: String
         let status: String
         let lastInterviewDate: String?
     }
-    
+
     struct ResumeInfo: Encodable {
         let name: String
         let lastUpdated: String
         let content: String? // Extracted text content from resume
     }
-    
+
     struct UpcomingInterviewInfo: Encodable {
         let companyName: String
         let position: String
         let date: String
         let type: String
+    }
+
+    struct ProfileSnapshot: Encodable {
+        let userStage: String
+        let responseStyle: String?
+        let preferredPersona: String?
+        let jobIntent: JobIntentSnapshot?
+    }
+
+    struct JobIntentSnapshot: Encodable {
+        let position: String?
+        let cities: [String]
+        let salaryMin: Int?
+        let salaryMax: Int?
+        let workType: String?
+        let remoteAcceptable: Bool
+    }
+
+    struct RecentSearchSnapshot: Encodable {
+        let query: String
+        let keyword: String?
+        let city: String?
+        let remote: Bool?
+        let resultCount: Int
+        let timestamp: String
+    }
+
+    struct MentionedHints: Encodable {
+        let position: String?
+        let city: String?
     }
 }
 
