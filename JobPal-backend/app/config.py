@@ -6,6 +6,19 @@ import os
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
+# 从 company_configs 导入公司池配置，保持单一数据源
+from app.services.scraper.sources.company_configs import (
+    COMPANY_P0_IDS,
+    COMPANY_P1_IDS,
+    COMPANY_BATCHES,
+)
+
+# 批次配置从 COMPANY_BATCHES 导出
+DEFAULT_COMPANY_BATCH_A_IDS = ",".join(COMPANY_BATCHES["companies_batch_a"])
+DEFAULT_COMPANY_BATCH_B_IDS = ",".join(COMPANY_BATCHES["companies_batch_b"])
+DEFAULT_COMPANY_BATCH_C_IDS = ",".join(COMPANY_BATCHES["companies_batch_c"])
+DEFAULT_ACTIVE_COMPANY_IDS = ",".join(COMPANY_P0_IDS + COMPANY_P1_IDS)
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -115,10 +128,17 @@ class Settings(BaseSettings):
     scraper_proxy_url: str = ""
 
     # Staggered schedules
-    scraper_schedule_companies: str = "0 1 * * *"
+    scraper_schedule_companies: str = "0 1 * * *"  # legacy aggregate schedule (manual compatibility)
+    scraper_schedule_companies_batch_a: str = "20 1 * * *"
+    scraper_schedule_companies_batch_b: str = "20 3 * * *"
+    scraper_schedule_companies_batch_c: str = "20 5 * * *"
     scraper_schedule_eleduck: str = "0 3 * * *"
     scraper_schedule_guopin: str = "0 4 * * *"
     scraper_schedule_jitter_minutes: int = 10
+    
+    # Mock sources (临时禁用，专注于公司扩容)
+    scraper_mock_eleduck: bool = True
+    scraper_mock_v2ex: bool = True
 
     # Runtime guardrails
     scraper_nice: int = 10
@@ -139,7 +159,11 @@ class Settings(BaseSettings):
     scraper_budget_round_minutes: int = 20
     scraper_budget_company_timeout_seconds: int = 300
     scraper_company_max_pages: int = 2
-    scraper_company_ids: str = "alibaba,tencent,bytedance"
+    scraper_company_detail_sample_size: int = 3
+    scraper_company_ids: str = DEFAULT_ACTIVE_COMPANY_IDS
+    scraper_company_batch_a_ids: str = DEFAULT_COMPANY_BATCH_A_IDS
+    scraper_company_batch_b_ids: str = DEFAULT_COMPANY_BATCH_B_IDS
+    scraper_company_batch_c_ids: str = DEFAULT_COMPANY_BATCH_C_IDS
     scraper_eleduck_max_pages: int = 2
     scraper_eleduck_page_timeout_seconds: int = 300
     scraper_guopin_max_pages: int = 2

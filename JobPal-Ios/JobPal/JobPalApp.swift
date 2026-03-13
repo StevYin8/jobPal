@@ -161,6 +161,7 @@ enum JobPalUITestConfiguration {
         dataManager.aiConsent = true
 
         seedCareerProfileIfNeeded()
+        seedJobIntentionIfNeeded()
         seedResumeIfNeeded(using: dataManager)
 
         if let startTab {
@@ -268,5 +269,23 @@ enum JobPalUITestConfiguration {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         return formatter.string(fromByteCount: Int64(content.utf8.count))
+    }
+
+    private static func seedJobIntentionIfNeeded() {
+        let manager = UserProfileManager.shared
+        if manager.jobIntention?.hasAnyContent == true {
+            return
+        }
+
+        let intention = JobIntention(
+            jobType: .fullTime,
+            workCities: ["上海", "远程"],
+            position: "iOS 产品工程师",
+            salaryRange: SalaryRange(min: 30, max: 45),
+            industries: ["互联网/IT"],
+            experience: .senior,
+            education: .bachelor
+        )
+        manager.setJobIntention(intention, syncToServer: false)
     }
 }

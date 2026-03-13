@@ -2,9 +2,10 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, patch, call
 
 from app.config import Settings
+from app.services.scraper.base import JobItem
 from app.services.scraper_runtime import SystemPressureSnapshot
 import app.services.scheduler as scheduler_module
 
@@ -131,6 +132,81 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "completed")
         self.assertTrue(result["metrics"]["low_load_mode"])
         self.assertFalse(self.scheduler._state_store.get_source_state("companies")["low_load_next"])
+
+    async def test_run_now_without_source_uses_batch_sources_only(self):
+        run_source_mock = AsyncMock(side_effect=lambda source, manual, retry_count: {"source": source})
+
+        with patch.object(self.scheduler, "_run_source", run_source_mock):
+            result = await self.scheduler.run_now(source=None, manual=True)
+
+        self.assertEqual(
+            list(result.keys()),
+            ["companies_batch_a", "companies_batch_b", "companies_batch_c", "eleduck", "guopin"],
+        )
+        run_source_mock.assert_has_awaits(
+            [
+                call(source="companies_batch_a", manual=True, retry_count=0),
+                call(source="companies_batch_b", manual=True, retry_count=0),
+                call(source="companies_batch_c", manual=True, retry_count=0),
+                call(source="eleduck", manual=True, retry_count=0),
+                call(source="guopin", manual=True, retry_count=0),
+            ]
+        )
+
+    def test_get_status_exposes_company_batches(self):
+        status = self.scheduler.get_status()
+
+        self.assertEqual(status["company_batches"]["companies_batch_a"], ["ctrip", "beike", "oppo"])
+        self.assertEqual(status["company_batches"]["companies_batch_b"], ["vivo", "weibo", "qihoo360"])
+        self.assertEqual(status["company_batches"]["companies_batch_c"], ["vipshop", "mihoyo", "dji"])
+
+    def test_build_company_quality_summary(self):
+        jobs = [
+            JobItem(title="后端工程师", company="携程", url="https://example.com/1", source="companies", city="上海", description="desc"),
+            JobItem(title="测试工程师", company="携程", url="https://example.com/2", source="companies", city="北京"),
+        ]
+
+        summary = self.scheduler._build_company_quality_summary(jobs)
+
+        self.assertEqual(summary["observed_jobs"], 2)
+        self.assertEqual(summary["required_fields_present"]["title"], 2)
+        self.assertEqual(summary["required_fields_present"]["url"], 2)
+        self.assertEqual(summary["required_fields_present"]["city"], 2)
+        self.assertEqual(summary["required_fields_present"]["description"], 1)
+        self.assertEqual(summary["fully_complete_jobs"], 1)
+        self.assertAlmostEqual(summary["required_field_completeness_rate"], 0.875)
+        self.assertAlmostEqual(summary["fully_complete_rate"], 0.5)
+
+    async def test_sample_company_detail_metrics(self):
+        class DetailScraper:
+            async def fetch_job_detail(self, url):
+                if url.endswith("1"):
+                    return JobItem(
+                        title="后端工程师",
+                        company="携程",
+                        url=url,
+                        source="companies",
+                        description="full detail",
+                    )
+                return JobItem(title="空详情", company="携程", url=url, source="companies")
+
+            async def close(self):
+                return None
+
+        class DummyConfig:
+            def create_scraper(self, **kwargs):
+                return DetailScraper()
+
+        jobs = [
+            JobItem(title="A", company="携程", url="https://example.com/1", source="companies"),
+            JobItem(title="B", company="携程", url="https://example.com/2", source="companies"),
+        ]
+
+        metrics = await self.scheduler._sample_company_detail_metrics(DummyConfig(), jobs)
+
+        self.assertEqual(metrics["detail_sample_size"], 2)
+        self.assertEqual(metrics["detail_sample_success"], 1)
+        self.assertAlmostEqual(metrics["detail_success_rate"], 0.5)
 
 
 if __name__ == "__main__":

@@ -489,9 +489,16 @@ extension AIChatService {
         let jobs = dataManager.jobs.filter { !$0.isArchived }
         let interviews = dataManager.interviews
         let resumes = dataManager.resumes
-        
+        let memoryManager = AIMemoryManager.shared
+        let userProfileMemory = memoryManager.userProfile
+        let preferenceMemory = memoryManager.aiPreferences
+        let latestSearchMemory = memoryManager.latestRecentSearch()
+        let latestMentionedPosition = memoryManager.latestMentionedPosition()
+        let latestMentionedCity = memoryManager.latestMentionedCity()
+        let userJobIntention = UserProfileManager.shared.jobIntention
+
         print("📋 Building context - Jobs: \(jobs.count), Resumes: \(resumes.count), Interviews: \(interviews.count)")
-        
+
         // Count jobs by status
         var statusCounts: [String: Int] = [:]
         for status in JobStatus.allCases {
@@ -500,7 +507,7 @@ extension AIChatService {
                 statusCounts[status.displayName] = count
             }
         }
-        
+
         // Get recent jobs (last 5)
         let recentJobs = jobs.sorted { $0.createdAt > $1.createdAt }.prefix(5).map { job in
             JobContextSummary.RecentJobInfo(
@@ -510,16 +517,16 @@ extension AIChatService {
                 lastInterviewDate: job.interviews.last.map { formatDate($0.date) }
             )
         }
-        
+
         // Get default resume with extracted text content
         // 优先使用默认简历，如果没有默认简历则使用第一个简历
         let targetResume = resumes.first { $0.isDefault } ?? resumes.first
-        
+
         let defaultResume: JobContextSummary.ResumeInfo?
         if let resume = targetResume {
             print("📄 Found resume: \(resume.name), isDefault: \(resume.isDefault)")
             let resumeContent = ResumeTextExtractor.shared.extractText(from: resume)
-            
+
             // 不再截断简历内容，发送完整简历给后端
             // 后端会根据需要进行智能处理（如摘要提取）
             if let content = resumeContent {
@@ -527,7 +534,7 @@ extension AIChatService {
             } else {
                 print("⚠️ Failed to extract resume content")
             }
-            
+
             defaultResume = JobContextSummary.ResumeInfo(
                 name: resume.name,
                 lastUpdated: formatDate(resume.lastUpdated),
@@ -537,7 +544,7 @@ extension AIChatService {
             print("⚠️ No resume found in DataManager")
             defaultResume = nil
         }
-        
+
         // Get upcoming interviews (next 7 days)
         let now = Date()
         let weekLater = Calendar.current.date(byAdding: .day, value: 7, to: now)!
@@ -553,30 +560,72 @@ extension AIChatService {
                     type: interview.typeDisplayName
                 )
             }
-        
+
+        let profileSnapshot = JobContextSummary.ProfileSnapshot(
+            userStage: userProfileMemory?.data.userStage ?? "刚开始找工作",
+            responseStyle: preferenceMemory?.data.responseStyle,
+            preferredPersona: preferenceMemory?.data.preferredPersona,
+            jobIntent: JobContextSummary.JobIntentSnapshot(
+                position: userProfileMemory?.data.jobIntent?.position ?? (userJobIntention?.position.isEmpty == false ? userJobIntention?.position : nil),
+                cities: userJobIntention?.workCities.isEmpty == false
+                    ? userJobIntention?.workCities ?? []
+                    : [userProfileMemory?.data.jobIntent?.city].compactMap { $0 },
+                salaryMin: userProfileMemory?.data.jobIntent?.salaryMin ?? ((userJobIntention?.salaryRange.min ?? 0) > 0 ? userJobIntention?.salaryRange.min : nil),
+                salaryMax: userProfileMemory?.data.jobIntent?.salaryMax ?? ((userJobIntention?.salaryRange.max ?? 0) > 0 ? userJobIntention?.salaryRange.max : nil),
+                workType: userProfileMemory?.data.jobIntent?.workType ?? userJobIntention?.jobType.displayName,
+                remoteAcceptable: userProfileMemory?.data.jobIntent?.remoteAcceptable ?? (userJobIntention?.workCities.contains("远程") == true)
+            )
+        )
+
+        let recentSearchSnapshot = latestSearchMemory.map {
+            JobContextSummary.RecentSearchSnapshot(
+                query: $0.query,
+                keyword: $0.filters.keyword,
+                city: $0.filters.city,
+                remote: $0.filters.remote,
+                resultCount: $0.resultCount,
+                timestamp: formatDateTime($0.timestamp)
+            )
+        }
+
+        let mentionedHints: JobContextSummary.MentionedHints? = {
+            let hint = JobContextSummary.MentionedHints(position: latestMentionedPosition, city: latestMentionedCity)
+            return hint.position == nil && hint.city == nil ? nil : hint
+        }()
+
         let summary = JobContextSummary(
             totalJobs: jobs.count,
             jobsByStatus: statusCounts,
             recentJobs: Array(recentJobs),
             defaultResume: defaultResume,
-            upcomingInterviews: Array(upcomingInterviews)
+            upcomingInterviews: Array(upcomingInterviews),
+            profile: profileSnapshot,
+            recentSearch: recentSearchSnapshot,
+            mentionedHints: mentionedHints
         )
-        
+
         guard let data = try? JSONEncoder().encode(summary),
               let jsonString = String(data: data, encoding: .utf8) else {
             print("❌ Failed to encode context summary")
             return nil
         }
-        
+
         print("📋 Context summary built, length: \(jsonString.count) chars")
         print("📋 Has resume content: \(defaultResume?.content != nil)")
-        
+        print("📋 Has long-term profile: \(profileSnapshot.jobIntent?.position != nil || recentSearchSnapshot != nil || mentionedHints != nil)")
+
         return jsonString
     }
     
     private static func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private static func formatDateTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return formatter.string(from: date)
     }
 }

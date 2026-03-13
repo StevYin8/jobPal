@@ -4,11 +4,15 @@ enum AIAgentActionType: String, Codable {
     case searchJobs = "search_jobs"
     case saveJob = "save_job"
     case unsaveJob = "unsave_job"
+    case applyJob = "apply_job"
     case addJobToDashboard = "add_job_to_dashboard"
     case optimizeResume = "optimize_resume"
     case parseResumeProfile = "parse_resume_profile"
     case collectPreference = "collect_preference"
     case viewJobDetail = "view_job_detail"
+    case submitForm = "submit_form"
+    case compareOffers = "compare_offers"
+    case viewRecommendations = "view_recommendations"
 }
 
 enum AIAgentCardType: String, Codable {
@@ -17,7 +21,89 @@ enum AIAgentCardType: String, Codable {
     case resumeFile = "resume_file_card"
     case resumeResult = "resume_result_card"
     case suggestion = "suggestion_card"
+    case progress = "progress_card"
+    case interviewPrep = "interview_prep_card"
     case confirm = "confirm_card"
+    case offerComparison = "offer_comparison_card"
+}
+
+enum AIAgentFormFieldType: String, Codable {
+    case radio = "radio"
+    case multiSelect = "multi_select"
+    case text = "text"
+    case slider = "slider"
+}
+
+struct AIAgentFormOption: Codable, Equatable, Identifiable {
+    var id: String { value }
+    var label: String
+    var value: String
+}
+
+struct AIAgentFormField: Codable, Equatable, Identifiable {
+    var id: UUID = UUID()
+    var fieldId: String
+    var fieldType: AIAgentFormFieldType
+    var label: String
+    var placeholder: String?
+    var required: Bool = false
+    var options: [AIAgentFormOption] = []
+    var textValue: String?
+    var selectedValue: String?
+    var selectedValues: [String] = []
+    var sliderValue: Double?
+    var minValue: Double?
+    var maxValue: Double?
+    var step: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case fieldId = "field_id"
+        case fieldType = "field_type"
+        case label
+        case placeholder
+        case required
+        case options
+        case textValue = "text_value"
+        case selectedValue = "selected_value"
+        case selectedValues = "selected_values"
+        case sliderValue = "slider_value"
+        case minValue = "min_value"
+        case maxValue = "max_value"
+        case step
+    }
+
+    init(
+        id: UUID = UUID(),
+        fieldId: String,
+        fieldType: AIAgentFormFieldType,
+        label: String,
+        placeholder: String? = nil,
+        required: Bool = false,
+        options: [AIAgentFormOption] = [],
+        textValue: String? = nil,
+        selectedValue: String? = nil,
+        selectedValues: [String] = [],
+        sliderValue: Double? = nil,
+        minValue: Double? = nil,
+        maxValue: Double? = nil,
+        step: Double? = nil
+    ) {
+        self.id = id
+        self.fieldId = fieldId
+        self.fieldType = fieldType
+        self.label = label
+        self.placeholder = placeholder
+        self.required = required
+        self.options = options
+        self.textValue = textValue
+        self.selectedValue = selectedValue
+        self.selectedValues = selectedValues
+        self.sliderValue = sliderValue
+        self.minValue = minValue
+        self.maxValue = maxValue
+        self.step = step
+    }
 }
 
 struct AIAgentAction: Codable, Equatable {
@@ -107,6 +193,7 @@ struct AIAgentCard: Codable, Equatable, Identifiable {
     var status: String?
     var isCollapsed: Bool = false
     var buttons: [AIAgentCardButton] = []
+    var formFields: [AIAgentFormField]?
 
     init(
         id: UUID = UUID(),
@@ -116,7 +203,8 @@ struct AIAgentCard: Codable, Equatable, Identifiable {
         body: String? = nil,
         status: String? = nil,
         isCollapsed: Bool = false,
-        buttons: [AIAgentCardButton] = []
+        buttons: [AIAgentCardButton] = [],
+        formFields: [AIAgentFormField]? = nil
     ) {
         self.id = id
         self.cardType = cardType
@@ -126,6 +214,7 @@ struct AIAgentCard: Codable, Equatable, Identifiable {
         self.status = status
         self.isCollapsed = isCollapsed
         self.buttons = buttons
+        self.formFields = formFields
     }
 
     func consumed(status: String, collapsed: Bool = true) -> AIAgentCard {
