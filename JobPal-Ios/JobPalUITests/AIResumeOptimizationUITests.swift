@@ -86,63 +86,62 @@ final class AIResumeOptimizationUITests: XCTestCase {
         attachScreenshot("03_resume_management")
 
         XCTAssertTrue(
+            app.buttons["resume_management_ai_workspace_button"].waitForExistence(timeout: 8) ||
             app.buttons["AI 简历助手"].waitForExistence(timeout: 8) ||
             app.staticTexts["AI 简历助手"].waitForExistence(timeout: 8),
             "简历管理页应展示 AI 简历助手入口"
         )
 
-        if app.buttons["AI 简历助手"].exists {
+        if app.buttons["resume_management_ai_workspace_button"].exists {
+            app.buttons["resume_management_ai_workspace_button"].tap()
+        } else if app.buttons["AI 简历助手"].exists {
             app.buttons["AI 简历助手"].tap()
         } else {
             app.staticTexts["AI 简历助手"].tap()
         }
 
         let enteredAIPage =
-            app.navigationBars["AI 简历助手"].waitForExistence(timeout: 8) ||
-            app.staticTexts["输入准备区"].waitForExistence(timeout: 8) ||
-            app.staticTexts["需求备注区（可选）"].waitForExistence(timeout: 8) ||
-            app.staticTexts["AI 生成结果区"].waitForExistence(timeout: 8)
-        XCTAssertTrue(enteredAIPage, "应进入 AI 简历助手页")
-        attachScreenshot("04_ai_resume_builder")
+            app.navigationBars["AI 简历工作台"].waitForExistence(timeout: 8) ||
+            app.staticTexts["选择简历模板"].waitForExistence(timeout: 8) ||
+            app.otherElements["resume_workspace_template_selection"].waitForExistence(timeout: 8)
+        XCTAssertTrue(enteredAIPage, "应进入 AI 简历工作台页")
+        attachScreenshot("04_resume_workspace_entry")
 
-        XCTAssertFalse(
-            app.buttons["优化已有简历"].exists || app.staticTexts["优化已有简历"].exists,
-            "不应再展示旧版显式模式切换"
+        XCTAssertTrue(app.staticTexts["选择简历模板"].exists)
+        XCTAssertTrue(app.staticTexts["职业档案（自动读取）"].exists)
+        XCTAssertTrue(app.staticTexts["求职意向（自动读取）"].exists)
+
+        let generateButton = app.buttons["resume_workspace_generate_button"]
+        XCTAssertTrue(generateButton.waitForExistence(timeout: 5), "应展示生成按钮")
+        generateButton.tap()
+
+        let workspaceEditor =
+            app.otherElements["resume_workspace_editor"].waitForExistence(timeout: 8) ||
+            app.staticTexts["结构化编辑区"].waitForExistence(timeout: 8)
+        XCTAssertTrue(workspaceEditor, "应展示结构化工作台结果")
+        attachScreenshot("05_structured_workspace")
+
+        let suggestionButton = app.buttons["resume_workspace_suggestion_button"]
+        XCTAssertTrue(
+            suggestionButton.waitForExistence(timeout: 5) ||
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "查看")).firstMatch.exists,
+            "应展示建议补充项入口"
         )
-        XCTAssertTrue(app.staticTexts["不使用现有简历（新建）"].exists || app.buttons["不使用现有简历（新建）"].exists)
-        XCTAssertTrue(app.staticTexts["上传简历并解析职业档案"].exists || app.buttons["上传简历并解析职业档案"].exists)
-        XCTAssertTrue(app.staticTexts["需求备注区（可选）"].exists)
-        XCTAssertTrue(app.staticTexts["AI 生成结果区"].exists)
 
-        let noResumeButton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "不使用现有简历（新建）")).firstMatch
-        if noResumeButton.exists {
-            noResumeButton.tap()
-        } else if app.staticTexts["不使用现有简历（新建）"].exists {
-            app.staticTexts["不使用现有简历（新建）"].tap()
-        }
+        let sectionTuneButton = app.buttons["resume_workspace_summary_tune_button"]
+        XCTAssertTrue(sectionTuneButton.waitForExistence(timeout: 5), "应展示编辑器内 AI 微调入口")
 
-        let createModeLabel = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "当前模式：新建")).firstMatch
-        XCTAssertTrue(createModeLabel.waitForExistence(timeout: 5), "选择“无”后应进入新建模式")
-
-        let seededResumeButton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "UI Test Resume")).firstMatch
-        if seededResumeButton.waitForExistence(timeout: 5) {
-            seededResumeButton.tap()
-        } else {
-            let seededResumeText = app.staticTexts["UI Test Resume"]
-            XCTAssertTrue(seededResumeText.waitForExistence(timeout: 5), "应展示 UI Test Resume 供优化模式选择")
-            seededResumeText.tap()
-        }
-
-        let optimizeModeLabel = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "当前模式：优化")).firstMatch
-        XCTAssertTrue(optimizeModeLabel.waitForExistence(timeout: 5), "选择已有简历后应切换为优化模式")
-        attachScreenshot("05_optimize_mode")
-
-        let exportPDFButton = app.buttons["导出 PDF"]
+        let exportPDFButton = app.buttons["resume_workspace_export_pdf_button"]
         XCTAssertTrue(exportPDFButton.waitForExistence(timeout: 5), "应展示导出 PDF 按钮")
         XCTAssertTrue(exportPDFButton.isEnabled, "在测试夹具结果下导出 PDF 按钮应可用")
         exportPDFButton.tap()
 
-        let generatedResumeRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "AI优化简历 - ")).firstMatch
+        let exportAlert = app.alerts["继续导出？"]
+        if exportAlert.waitForExistence(timeout: 5) {
+            exportAlert.buttons["导出 PDF"].tap()
+        }
+
+        let generatedResumeRow = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "AI结构化简历 - ")).firstMatch
         XCTAssertTrue(generatedResumeRow.waitForExistence(timeout: 8), "导出 PDF 后应回到简历管理页并出现新生成的简历")
         attachScreenshot("06_pdf_export_success")
     }

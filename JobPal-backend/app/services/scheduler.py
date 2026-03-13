@@ -5,7 +5,7 @@ import asyncio
 import hashlib
 import inspect
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, List
 
 from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, JobExecutionEvent
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -14,6 +14,7 @@ from apscheduler.triggers.date import DateTrigger
 from loguru import logger
 
 from app.config import Settings, get_settings
+from app.services.scraper.base import JobItem
 from app.database import SessionLocal
 from app.services.job_service import ScrapeLogService
 from app.services.scraper_runtime import (
@@ -25,7 +26,24 @@ from app.services.scraper_runtime import (
     validate_linux_runtime_limits,
 )
 
-SUPPORTED_SOURCES = ("companies", "eleduck", "guopin")
+SUPPORTED_SOURCES = (
+    "companies",  # legacy aggregate/manual compatibility
+    "companies_batch_a",
+    "companies_batch_b",
+    "companies_batch_c",
+    "eleduck",
+    "guopin",
+)
+
+COMPANY_BATCH_SOURCE_TO_JOB_ID = {
+    "companies_batch_a": "scrape_companies_batch_a",
+    "companies_batch_b": "scrape_companies_batch_b",
+    "companies_batch_c": "scrape_companies_batch_c",
+}
+COMPANY_BATCH_SOURCES = ("companies_batch_a", "companies_batch_b", "companies_batch_c")
+ALL_COMPANY_SOURCES = ("companies", *COMPANY_BATCH_SOURCES)
+ALL_SUPPORTED_SOURCES = (*ALL_COMPANY_SOURCES, "eleduck", "guopin")
+DEFAULT_RUN_NOW_SOURCES = (*COMPANY_BATCH_SOURCES, "eleduck", "guopin")
 
 
 class JobScrapeScheduler:
@@ -104,28 +122,40 @@ class JobScrapeScheduler:
             self.settings.scraper_expected_cpu_quota_percent,
         )
 
-        self.scheduler.add_job(
-            self._run_scheduled_source,
-            trigger=CronTrigger.from_crontab(
-                self.settings.scraper_schedule_companies,
-                timezone=self.settings.scraper_timezone,
-            ),
-            args=["companies"],
-            id="scrape_companies",
-            name="Companies Scraper",
-            replace_existing=True,
-        )
-        self.scheduler.add_job(
-            self._run_scheduled_source,
-            trigger=CronTrigger.from_crontab(
-                self.settings.scraper_schedule_eleduck,
-                timezone=self.settings.scraper_timezone,
-            ),
-            args=["eleduck"],
-            id="scrape_eleduck",
-            name="Eleduck Scraper",
-            replace_existing=True,
-        )
+        company_batch_schedules = {
+            "companies_batch_a": self.settings.scraper_schedule_companies_batch_a,
+            "companies_batch_b": self.settings.scraper_schedule_companies_batch_b,
+            "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
+        }
+        for batch_source, cron_expr in company_batch_schedules.items():
+            self.scheduler.add_job(
+                self._run_scheduled_source,
+                trigger=CronTrigger.from_crontab(
+                    cron_expr,
+                    timezone=self.settings.scraper_timezone,
+                ),
+                args=[batch_source],
+                id=f"scrape_{batch_source}",
+                name=f"{batch_source} Scraper",
+                replace_existing=True,
+            )
+
+        # Mock eleduck if configured
+        if not self.settings.scraper_mock_eleduck:
+            self.scheduler.add_job(
+                self._run_scheduled_source,
+                trigger=CronTrigger.from_crontab(
+                    self.settings.scraper_schedule_eleduck,
+                    timezone=self.settings.scraper_timezone,
+                ),
+                args=["eleduck"],
+                id="scrape_eleduck",
+                name="Eleduck Scraper",
+                replace_existing=True,
+            )
+        else:
+            logger.info("Eleduck scraper is mocked (temporarily disabled)")
+        
         self.scheduler.add_job(
             self._run_scheduled_source,
             trigger=CronTrigger.from_crontab(
@@ -146,7 +176,9 @@ class JobScrapeScheduler:
         next_runs = {
             job.id: job.next_run_time.isoformat() if job and job.next_run_time else None
             for job in [
-                self.scheduler.get_job("scrape_companies"),
+                self.scheduler.get_job("scrape_companies_batch_a"),
+                self.scheduler.get_job("scrape_companies_batch_b"),
+                self.scheduler.get_job("scrape_companies_batch_c"),
                 self.scheduler.get_job("scrape_eleduck"),
                 self.scheduler.get_job("scrape_guopin"),
             ]
@@ -166,14 +198,14 @@ class JobScrapeScheduler:
         return await self._run_source(source=source, manual=False, retry_count=0)
 
     async def run_now(self, source: Optional[str] = None, manual: bool = True) -> Dict[str, Any]:
-        if source is not None and source not in SUPPORTED_SOURCES:
+        if source is not None and source not in ALL_SUPPORTED_SOURCES:
             raise ValueError(f"Unsupported source: {source}")
 
         if source:
             return await self._run_source(source=source, manual=manual, retry_count=0)
 
         results: Dict[str, Any] = {}
-        for current_source in SUPPORTED_SOURCES:
+        for current_source in DEFAULT_RUN_NOW_SOURCES:
             results[current_source] = await self._run_source(
                 source=current_source,
                 manual=manual,
@@ -187,8 +219,18 @@ class JobScrapeScheduler:
         manual: bool,
         retry_count: int,
     ) -> Dict[str, Any]:
-        if source not in SUPPORTED_SOURCES:
+        if source not in ALL_SUPPORTED_SOURCES:
             raise ValueError(f"Unsupported source: {source}")
+
+        # Check if source is mocked
+        if source == "eleduck" and self.settings.scraper_mock_eleduck:
+            result = {
+                "status": "mocked",
+                "source": source,
+                "reason": "temporarily_disabled_for_company_expansion",
+            }
+            logger.info(f"[{source}] skipped because it is mocked")
+            return result
 
         source_state = self._state_store.get_source_state(source)
         low_load_mode = self._state_store.should_use_low_load(source)
@@ -371,18 +413,124 @@ class JobScrapeScheduler:
         }
 
     async def _execute_source_run(self, source: str, low_load_mode: bool) -> Dict[str, Any]:
-        if source == "companies":
-            return await self._run_companies(low_load_mode)
+        if source in ALL_COMPANY_SOURCES:
+            return await self._run_companies(low_load_mode, source=source)
         if source == "eleduck":
             return await self._run_eleduck(low_load_mode)
         if source == "guopin":
             return await self._run_guopin(low_load_mode)
         raise ValueError(f"Unsupported source: {source}")
 
-    async def _run_companies(self, low_load_mode: bool) -> Dict[str, Any]:
+    def _get_company_ids_for_source(self, source: str) -> list[str]:
+        source_to_ids = {
+            "companies": self.settings.scraper_company_ids,
+            "companies_batch_a": self.settings.scraper_company_batch_a_ids,
+            "companies_batch_b": self.settings.scraper_company_batch_b_ids,
+            "companies_batch_c": self.settings.scraper_company_batch_c_ids,
+        }
+        company_ids = source_to_ids.get(source)
+        if company_ids is None:
+            raise ValueError(f"Unsupported company source: {source}")
+        return self._split_csv(company_ids)
+
+    def _build_company_quality_summary(self, jobs: List[JobItem]) -> Dict[str, Any]:
+        total = len(jobs)
+        if total == 0:
+            return {
+                "observed_jobs": 0,
+                "required_fields_present": {
+                    "title": 0,
+                    "url": 0,
+                    "city": 0,
+                    "description": 0,
+                },
+                "required_field_completeness_rate": None,
+                "fully_complete_jobs": 0,
+                "fully_complete_rate": None,
+            }
+
+        title_ok = sum(1 for job in jobs if bool(getattr(job, "title", None)))
+        url_ok = sum(1 for job in jobs if bool(getattr(job, "url", None)))
+        city_ok = sum(
+            1
+            for job in jobs
+            if bool(getattr(job, "city", None)) or bool(getattr(job, "cities", None))
+        )
+        description_ok = sum(
+            1
+            for job in jobs
+            if bool(getattr(job, "description", None))
+            or bool(getattr(job, "job_requirements", None))
+            or bool(getattr(job, "job_responsibilities", None))
+        )
+        fully_complete = sum(
+            1
+            for job in jobs
+            if bool(getattr(job, "title", None))
+            and bool(getattr(job, "url", None))
+            and (bool(getattr(job, "city", None)) or bool(getattr(job, "cities", None)))
+            and (
+                bool(getattr(job, "description", None))
+                or bool(getattr(job, "job_requirements", None))
+                or bool(getattr(job, "job_responsibilities", None))
+            )
+        )
+        total_required_slots = total * 4
+        present_required_slots = title_ok + url_ok + city_ok + description_ok
+
+        return {
+            "observed_jobs": total,
+            "required_fields_present": {
+                "title": title_ok,
+                "url": url_ok,
+                "city": city_ok,
+                "description": description_ok,
+            },
+            "required_field_completeness_rate": round(present_required_slots / total_required_slots, 4),
+            "fully_complete_jobs": fully_complete,
+            "fully_complete_rate": round(fully_complete / total, 4),
+        }
+
+    async def _sample_company_detail_metrics(self, config, jobs: List[JobItem]) -> Dict[str, Any]:
+        sample_size = max(0, int(self.settings.scraper_company_detail_sample_size))
+        sample_jobs = [job for job in jobs if getattr(job, "url", None)][:sample_size]
+        if not sample_jobs:
+            return {
+                "detail_sample_size": 0,
+                "detail_sample_success": 0,
+                "detail_success_rate": None,
+            }
+
+        detail_scraper = config.create_scraper(headless=True)
+        success = 0
+        try:
+            for job in sample_jobs:
+                try:
+                    detail = await asyncio.wait_for(
+                        detail_scraper.fetch_job_detail(job.url),
+                        timeout=min(45, self.settings.scraper_budget_company_timeout_seconds),
+                    )
+                    if detail and (
+                        getattr(detail, "description", None)
+                        or getattr(detail, "job_requirements", None)
+                        or getattr(detail, "job_responsibilities", None)
+                    ):
+                        success += 1
+                except Exception:
+                    continue
+        finally:
+            await self._maybe_await(getattr(detail_scraper, "close", None))
+
+        return {
+            "detail_sample_size": len(sample_jobs),
+            "detail_sample_success": success,
+            "detail_success_rate": round(success / len(sample_jobs), 4) if sample_jobs else None,
+        }
+
+    async def _run_companies(self, low_load_mode: bool, source: str = "companies") -> Dict[str, Any]:
         from app.services.scraper.sources.company_configs import get_config_by_id
 
-        company_ids = self._split_csv(self.settings.scraper_company_ids)
+        company_ids = self._get_company_ids_for_source(source)
         if low_load_mode:
             keep = max(1, (len(company_ids) + self.settings.scraper_low_load_divisor - 1) // self.settings.scraper_low_load_divisor)
             company_ids = company_ids[:keep]
@@ -394,6 +542,7 @@ class JobScrapeScheduler:
         metrics: Dict[str, Any] = {
             "company_durations": {},
             "saved_by_company": {},
+            "quality_by_company": {},
             "peak_cpu_percent": 0.0,
             "peak_memory_mb": 0.0,
         }
@@ -424,7 +573,7 @@ class JobScrapeScheduler:
 
                 company_log = ScrapeLogService.create_log(db, source=company_id)
                 scraper = config.create_scraper(headless=True)
-                await asyncio.wait_for(
+                jobs = await asyncio.wait_for(
                     scraper.fetch_all_jobs(
                         keyword=None,
                         city=None,
@@ -438,12 +587,21 @@ class JobScrapeScheduler:
                 stats = getattr(scraper, "incremental_stats", {}) or {}
                 saved_count = int(stats.get("new_saved") or 0)
                 saved_total += saved_count
+                quality_summary = self._build_company_quality_summary(jobs)
+                detail_summary = await self._sample_company_detail_metrics(config, jobs)
                 results[company_id] = {
                     "total_found": int(stats.get("total_found") or 0),
                     "saved": saved_count,
                     "duplicates": int(stats.get("duplicates") or 0),
+                    **quality_summary,
+                    **detail_summary,
+                    "validation_basis": "new_jobs_only",
                 }
                 metrics["saved_by_company"][company_id] = saved_count
+                metrics["quality_by_company"][company_id] = {
+                    **quality_summary,
+                    **detail_summary,
+                }
 
                 ScrapeLogService.update_log(
                     db,
@@ -500,7 +658,9 @@ class JobScrapeScheduler:
 
         return {
             "status": status,
-            "source": "companies",
+            "source": source,
+            "batch": source if source != "companies" else None,
+            "target_companies": company_ids,
             "results": results,
             "saved_total": saved_total,
             "metrics": metrics,
@@ -754,19 +914,48 @@ class JobScrapeScheduler:
 
     def get_status(self) -> Dict[str, Any]:
         next_runs: Dict[str, Optional[str]] = {}
-        for job_id in ("scrape_companies", "scrape_eleduck", "scrape_guopin"):
+        for job_id in (
+            "scrape_companies_batch_a",
+            "scrape_companies_batch_b",
+            "scrape_companies_batch_c",
+            "scrape_eleduck",
+            "scrape_guopin",
+        ):
             job = self.scheduler.get_job(job_id)
             next_runs[job_id] = job.next_run_time.isoformat() if job and job.next_run_time else None
+
+        # Add mocked sources status
+        mocked_sources = {}
+        if self.settings.scraper_mock_eleduck:
+            mocked_sources["eleduck"] = {
+                "status": "mocked",
+                "reason": "temporarily_disabled_for_company_expansion"
+            }
+        if self.settings.scraper_mock_v2ex:
+            mocked_sources["v2ex"] = {
+                "status": "mocked",
+                "reason": "temporarily_disabled_for_company_expansion"
+            }
 
         return {
             "is_running": self._is_running,
             "timezone": self.settings.scraper_timezone,
             "schedules": {
                 "companies": self.settings.scraper_schedule_companies,
+                "companies_batch_a": self.settings.scraper_schedule_companies_batch_a,
+                "companies_batch_b": self.settings.scraper_schedule_companies_batch_b,
+                "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
                 "eleduck": self.settings.scraper_schedule_eleduck,
                 "guopin": self.settings.scraper_schedule_guopin,
             },
+            "company_batches": {
+                "companies": self._split_csv(self.settings.scraper_company_ids),
+                "companies_batch_a": self._split_csv(self.settings.scraper_company_batch_a_ids),
+                "companies_batch_b": self._split_csv(self.settings.scraper_company_batch_b_ids),
+                "companies_batch_c": self._split_csv(self.settings.scraper_company_batch_c_ids),
+            },
             "next_runs": next_runs,
+            "mocked_sources": mocked_sources,
             "circuit_state": self._state_store.load().get("sources", {}),
             "last_run": self._last_run_result,
         }

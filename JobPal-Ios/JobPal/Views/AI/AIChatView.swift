@@ -14,6 +14,7 @@ private struct PresentedJobDetail: Identifiable {
 }
 
 struct AIChatView: View {
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject var dataManager: DataManager
     @ObservedObject var viewModel: AIChatViewModel
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
@@ -234,6 +235,11 @@ struct AIChatView: View {
             // App 回到前台时，如果流式已完成，保存消息
             viewModel.saveMessages()
         }
+        .onChange(of: viewModel.pendingApplyURL?.absoluteString) { value in
+            guard let value, let url = URL(string: value) else { return }
+            openURL(url)
+            viewModel.clearPendingApplyURL()
+        }
         .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
             Button("common.ok".localized, role: .cancel) {}
         } message: {
@@ -302,13 +308,24 @@ struct AIChatView: View {
         }
         .sheet(isPresented: $showAIResumeBuilderSheet) {
             AIResumeBuilderView(
-                entryMode: .optimizeExisting,
+                entryMode: AIResumeModePolicy.mode(hasSelectedResume: pendingUploadedResumeId != nil),
                 preferredResumeId: pendingUploadedResumeId,
                 autoParseAfterAppear: pendingAutoParseAfterUpload,
-                autoGenerateAfterAppear: pendingAutoGenerateAfterUpload
-            ) { _ in
-                showAIResumeBuilderSheet = false
-            }
+                autoGenerateAfterAppear: pendingAutoGenerateAfterUpload,
+                onComplete: { optimizedResume in
+                    if let optimizedResume {
+                        dataManager.addResume(optimizedResume)
+                        pendingUploadedResumeId = optimizedResume.id
+                        viewModel.handleResumeBuilderCompletion(savedResume: optimizedResume)
+                    }
+                    pendingAutoParseAfterUpload = false
+                    pendingAutoGenerateAfterUpload = false
+                    showAIResumeBuilderSheet = false
+                },
+                onProfileParsed: { parsedResume in
+                    viewModel.handleResumeProfileParseCompletion(sourceResume: parsedResume)
+                }
+            )
             .environmentObject(dataManager)
         }
         .sheet(item: $presentedJobDetail, onDismiss: handleJobDetailDismissed) { detail in
@@ -562,7 +579,12 @@ struct AIChatView: View {
             viewModel.handleAgentCardAction(action)
             pendingAutoParseAfterUpload = false
             pendingAutoGenerateAfterUpload = true
-            if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            if let resumeId = action.payload["resume_id"],
+               let uuid = UUID(uuidString: resumeId),
+               let resume = dataManager.getResume(byId: uuid) {
+                pendingUploadedResumeId = resume.id
+                showAIResumeBuilderSheet = true
+            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
                 pendingUploadedResumeId = latest.id
                 showAIResumeBuilderSheet = true
             } else {
@@ -572,7 +594,12 @@ struct AIChatView: View {
             viewModel.handleAgentCardAction(action)
             pendingAutoParseAfterUpload = true
             pendingAutoGenerateAfterUpload = false
-            if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            if let resumeId = action.payload["resume_id"],
+               let uuid = UUID(uuidString: resumeId),
+               let resume = dataManager.getResume(byId: uuid) {
+                pendingUploadedResumeId = resume.id
+                showAIResumeBuilderSheet = true
+            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
                 pendingUploadedResumeId = latest.id
                 showAIResumeBuilderSheet = true
             } else {
@@ -1096,6 +1123,42 @@ struct AIAgentCardView: View {
     let card: AIAgentCard
     let onAction: (AIAgentAction) -> Void
 
+    @State private var textValues: [String: String]
+    @State private var singleValues: [String: String]
+    @State private var multiValues: [String: Set<String>]
+    @State private var sliderValues: [String: Double]
+
+    init(card: AIAgentCard, onAction: @escaping (AIAgentAction) -> Void) {
+        self.card = card
+        self.onAction = onAction
+
+        let fields = card.formFields ?? []
+        _textValues = State(
+            initialValue: Dictionary(uniqueKeysWithValues: fields.compactMap { field in
+                guard field.fieldType == .text else { return nil }
+                return (field.fieldId, field.textValue ?? "")
+            })
+        )
+        _singleValues = State(
+            initialValue: Dictionary(uniqueKeysWithValues: fields.compactMap { field in
+                guard field.fieldType == .radio else { return nil }
+                return (field.fieldId, field.selectedValue ?? "")
+            })
+        )
+        _multiValues = State(
+            initialValue: Dictionary(uniqueKeysWithValues: fields.compactMap { field in
+                guard field.fieldType == .multiSelect else { return nil }
+                return (field.fieldId, Set(field.selectedValues))
+            })
+        )
+        _sliderValues = State(
+            initialValue: Dictionary(uniqueKeysWithValues: fields.compactMap { field in
+                guard field.fieldType == .slider else { return nil }
+                return (field.fieldId, field.sliderValue ?? field.minValue ?? 0)
+            })
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(card.title)
@@ -1121,13 +1184,22 @@ struct AIAgentCardView: View {
                     .foregroundColor(.secondaryAccent)
             }
 
+            if !card.isCollapsed, let formFields = card.formFields, !formFields.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(formFields) { field in
+                        formFieldView(field)
+                    }
+                }
+                .padding(.top, 2)
+            }
+
             if !card.isCollapsed && !card.buttons.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(card.buttons) { button in
                         Button(button.title) {
-                            onAction(button.action)
+                            onAction(resolvedAction(for: button.action))
                         }
-                        .disabled(button.isDisabled)
+                        .disabled(button.isDisabled || isSubmitDisabled(for: button.action))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(button.isDisabled ? .tertiaryText : .secondaryAccent)
                         .padding(.horizontal, 10)
@@ -1144,6 +1216,126 @@ struct AIAgentCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(hex: "F7F7F8"))
         .cornerRadius(10)
+    }
+
+    @ViewBuilder
+    private func formFieldView(_ field: AIAgentFormField) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(field.label)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.primaryText)
+
+            switch field.fieldType {
+            case .text:
+                TextField(field.placeholder ?? "请输入", text: Binding(
+                    get: { textValues[field.fieldId] ?? "" },
+                    set: { textValues[field.fieldId] = $0 }
+                ))
+                .textFieldStyle(.roundedBorder)
+            case .radio:
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(field.options) { option in
+                        Button {
+                            singleValues[field.fieldId] = option.value
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: singleValues[field.fieldId] == option.value ? "largecircle.fill.circle" : "circle")
+                                Text(option.label)
+                                    .font(.system(size: 12))
+                                Spacer()
+                            }
+                            .foregroundColor(.primaryText)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            case .multiSelect:
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(field.options) { option in
+                        Button {
+                            var selected = multiValues[field.fieldId] ?? []
+                            if selected.contains(option.value) {
+                                selected.remove(option.value)
+                            } else {
+                                selected.insert(option.value)
+                            }
+                            multiValues[field.fieldId] = selected
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: (multiValues[field.fieldId] ?? []).contains(option.value) ? "checkmark.square.fill" : "square")
+                                Text(option.label)
+                                    .font(.system(size: 12))
+                                Spacer()
+                            }
+                            .foregroundColor(.primaryText)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            case .slider:
+                let minValue = field.minValue ?? 0
+                let maxValue = field.maxValue ?? max(minValue, 100)
+                let step = field.step ?? 1
+                let sliderBinding = Binding(
+                    get: { sliderValues[field.fieldId] ?? field.sliderValue ?? minValue },
+                    set: { sliderValues[field.fieldId] = $0 }
+                )
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Slider(value: sliderBinding, in: minValue...maxValue, step: step)
+                    Text("当前：\(Int(sliderBinding.wrappedValue))K")
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondaryText)
+                }
+            }
+        }
+    }
+
+    private func resolvedAction(for action: AIAgentAction) -> AIAgentAction {
+        guard let formFields = card.formFields, !formFields.isEmpty else { return action }
+
+        var mergedPayload = action.payload
+        for field in formFields {
+            switch field.fieldType {
+            case .text:
+                mergedPayload[field.fieldId] = textValues[field.fieldId]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            case .radio:
+                mergedPayload[field.fieldId] = singleValues[field.fieldId] ?? ""
+            case .multiSelect:
+                let values = Array(multiValues[field.fieldId] ?? []).sorted()
+                mergedPayload[field.fieldId] = values.joined(separator: ",")
+            case .slider:
+                if let value = sliderValues[field.fieldId] {
+                    mergedPayload[field.fieldId] = String(Int(value))
+                }
+            }
+        }
+
+        return AIAgentAction(
+            actionType: action.actionType,
+            cardType: action.cardType,
+            payload: mergedPayload,
+            confirmRequired: action.confirmRequired,
+            successCallback: action.successCallback,
+            errorCallback: action.errorCallback
+        )
+    }
+
+    private func isSubmitDisabled(for action: AIAgentAction) -> Bool {
+        guard action.actionType == .submitForm, let formFields = card.formFields else { return false }
+        return formFields.contains { field in
+            guard field.required else { return false }
+            switch field.fieldType {
+            case .text:
+                return (textValues[field.fieldId] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            case .radio:
+                return (singleValues[field.fieldId] ?? "").isEmpty
+            case .multiSelect:
+                return (multiValues[field.fieldId] ?? []).isEmpty
+            case .slider:
+                return sliderValues[field.fieldId] == nil
+            }
+        }
     }
 }
 

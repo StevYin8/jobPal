@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="ie=edge" http-equiv="X-UA-Compatible"/>
+<title>社会招聘</title>
+<link href="/zhaopin/css/post-list.css" rel="stylesheet"/>
+<link href="/zhaopin/css/common.css" rel="stylesheet"/>
+<link href="http://www.360buy.com/favicon.ico" rel="shortcut icon"/>
+<link charset="utf-8" href="https://zhaopin.jd.com/zhaopin/css/calendar/calendar.css" rel="stylesheet"/></head>
+<body>
+<!-- widget header begin -->
+<script async="" src="//wl.jd.com/joya.js" type="text/javascript"></script><script src="/zhaopin/js/header.js"></script>
+<div class="header clearfix develop-header">
+<div class="header-content">
+<div class="header-title"><a href="/home" title="京东招聘"></a></div>
+<div class="header-nav">
+<ul>
+<li><a class="nav-li" href="/">首 页</a></li>
+<li><a class="nav-li" href="/web/static/develop/2">发展在京东</a></li>
+<li><a class="nav-li curr" href="/web/job/job_info_list/3">社会招聘</a></li>
+<li><a class="nav-li" href="http://campus.jd.com/home" target="_blank">校园招聘</a></li>
+<li><a class="nav-li" href="https://campus.jd.com/#/jobs?selProjects=45">实习生招聘</a></li>
+</ul>
+</div>
+<div class="header-user">
+<div class="user-mc">
+<a class="nonuser-name" href="javascript:;" onclick="login();">登录</a> / <a ;="" class="nonuser-name" href="javascript:;" onclick="register();" title="注册后需要重新登录招聘系统 ">注册</a>
+</div>
+<span class="verti-line"></span>
+<a class="about-us" href="javascript:;">
+<span class="nam">关注我们</span>
+<div class="us-hover">
+<div class="code-pic">
+<img src="/zhaopin/css/i/swipe-code.jpg"/>
+</div>
+<span class="arrow-up"><i></i></span>
+</div>
+</a>
+</div>
+</div>
+</div>
+<div class="swiper-banner">
+<input id="styleIndex" type="hidden" value="3"/>
+<div class="banner-pic swiper-container">
+<ul class="swiper-wrapper" data-ui="slide-wrap " style="width: 9600px; height: 500px; transform: translate3d(-3840px, 0px, 0px); transition-duration: 0.3s;"><li class="swiper-slide swiper-slide-duplicate" data-ui="slide-item" style="width: 1920px; height: 500px;">
+<a href="http://zhaopin.jd.com/web/job/trainee_job_info_list/5" target="_blank">
+<img src="http://storage.jd.com/public.rec.obj.jd.com/1920500-banner-img4.png"/>
+</a>
+</li>
+<li class="swiper-slide" data-ui="slide-item" style="width: 1920px; height: 500px;">
+<a href="http://campus.jd.com/" target="_blank">
+<img src="http://storage.jd.com/public.rec.obj.jd.com/1920500-banner-img5.png"/>
+</a>
+</li>
+<li class="swiper-slide swiper-slide-visible swiper-slide-active" data-ui="slide-item" style="width: 1920px; height: 500px;">
+<a href="http://zhaopin.jd.com/web/job/job_info_list/3" target="_blank">
+<img src="http://storage.jd.com/public.rec.obj.jd.com/1920500-banner-img3.png"/>
+</a>
+</li>
+<li class="swiper-slide" data-ui="slide-item" style="width: 1920px; height: 500px;">
+<a href="http://zhaopin.jd.com/web/job/trainee_job_info_list/5" target="_blank">
+<img src="http://storage.jd.com/public.rec.obj.jd.com/1920500-banner-img4.png"/>
+</a>
+</li>
+<li class="swiper-slide swiper-slide-duplicate" data-ui="slide-item" style="width: 1920px; height: 500px;">
+<a href="http://campus.jd.com/" target="_blank">
+<img src="http://storage.jd.com/public.rec.obj.jd.com/1920500-banner-img5.png"/>
+</a>
+</li></ul>
+<div class="pagination"><span class="swiper-pagination-switch"></span><span class="swiper-pagination-switch swiper-visible-switch swiper-active-switch"></span><span class="swiper-pagination-switch"></span></div>
+<a class="btn-prev" data-ui="btn-prev" href="javascript:;"></a>
+<a class="btn-next" data-ui="btn-next" href="javascript:;"></a>
+</div>
+</div>
+<div class="wrapper">
+<input id="isLogin" type="hidden" value="0"/>
+<div class="main-content">
+<h2 class="f-title">社会招聘</h2>
+<div class="search-con">
+<form class="search-bar">
+<div class="sc-m">
+<input class="search-ipt" id="search-key" name="" type="text" value=""/><a class="search-btn" href="javascript:;"></a>
+</div>
+<p class="hot-words">热门搜索：<a class="key-words" href="javascript:;" id="产品经理">产品经理</a><a class="key-words" href="javascript:;" id="工程师">工程师</a><a class="key-words" href="javascript:;" id="运营">运营</a><a class="key-words" href="javascript:;" id="开发">开发</a></p>
+</form>
+</div>
+<div class="table-box">
+<input id="totalJobCount" type="hidden" value="3606"/>
+<input id="jobTypeParam" type="hidden" value=""/>
+<input id="workCityParam" type="hidden" value=""/>
+<input id="deptCodeParam" type="hidden" value=""/>
+<div class="table-wp">
+<div class="table-th">
+<ul class="th-ul">
+<li class="post ta-l">职位名称</li>
+<li class="sel">
+<div class="suggess-sel">
+<input class="sug-ipt" name="" readonly="true" type="text" value="所属业务"/>
+<i class="arrow-down"></i>
+</div>
+<div class="sug-dropdown" id="depCode"><ul><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00013807"/><label for="">京东零售</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00029430"/><label for="">京东物流</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00008987"/><label for="">京东科技</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00062014"/><label for="">京东健康</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00073776"/><label for="">国际事业部</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00002786"/><label for="">京东产发</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00096670"/><label for="">京东工业</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00123547"/><label for="">京东创新零售</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00142238"/><label for="">探索研究院</label></li><li class="drop-item"><input class="param_li" name="depCode_li" type="checkbox" value="00000010"/><label for="">京东集团</label></li></ul></div>
+</li>
+<li class="sel">
+<div class="suggess-sel">
+<input class="sug-ipt" name="" readonly="true" type="text" value="职位类别"/>
+<i class="arrow-down"></i>
+</div>
+<div class="sug-dropdown" id="jobType"><ul><li class="drop-item"><input class="select-all-params" type="checkbox"/><label for="">全部</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="ZHINENG"/><label for="">职能类</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="CAIXIAO"/><label for="">采销类</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="KEFU"/><label for="">客服类</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="JINRONGYW"/><label for="">金融业务类</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="YANFA"/><label for="">研发类</label></li><li class="drop-item"><input class="param_li" name="jobtype_li" type="checkbox" value="YUNGYUN"/><label for="">运营类</label></li></ul></div>
+</li>
+<li class="sel">
+<div class="suggess-sel">
+<input class="sug-ipt" name="" readonly="true" type="text" value="工作地点"/>
+<i class="arrow-down"></i>
+</div>
+<div class="sug-dropdown" id="workCity"><ul><li class="drop-item"><input class="select-all-params" type="checkbox"/><label for="">全部</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="11"/><label for="">北京市</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="12"/><label for="">天津市</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="13"/><label for="">河北省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="14"/><label for="">山西省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="15"/><label for="">内蒙古自治区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="21"/><label for="">辽宁省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="22"/><label for="">吉林省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="23"/><label for="">黑龙江省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="31"/><label for="">上海市</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="32"/><label for="">江苏省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="33"/><label for="">浙江省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="34"/><label for="">安徽省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="35"/><label for="">福建省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="36"/><label for="">江西省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="37"/><label for="">山东省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="41"/><label for="">河南省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="42"/><label for="">湖北省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="43"/><label for="">湖南省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="44"/><label for="">广东省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="45"/><label for="">广西壮族自治区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="46"/><label for="">海南省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="50"/><label for="">重庆市</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="51"/><label for="">四川省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="52"/><label for="">贵州省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="53"/><label for="">云南省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="54"/><label for="">西藏自治区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="61"/><label for="">陕西省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="62"/><label for="">甘肃省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="63"/><label for="">青海省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="64"/><label for="">宁夏回族自治区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="65"/><label for="">新疆维吾尔自治区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="71"/><label for="">台湾省</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="81"/><label for="">香港特别行政区</label></li><li class="drop-item"><input class="param_li" name="workcity_li" type="checkbox" value="82"/><label for="">澳门特别行政区</label></li></ul></div>
+</li>
+<li class="ta-l">发布时间</li>
+<li>收藏</li>
+<li class="option">操作</li>
+</ul>
+</div>
+<div class="table-main"><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213393"/><span class="post ta-l" title="雇主品牌">雇主品牌<b class="drop-down"></b></span><span class="sel">京东集团</span><span class="sel">职能类</span><span class="sel">北京市</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213319" recrequirementid="213393">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1. 雇主品牌建设与传播：根据组织及业务发展需求，制定并执行各阶段雇主品牌建设策略，策划并落地品牌传播活动，传递京东雇主核心价值，涵盖技术品牌建设、蓝领品牌建设等。</p><p>2. 新媒体运营与内容创作：社交媒体内容策划、编辑、复盘，提升平台活跃度与影响力。</p><p>3. 细分领域品牌建设：主导一线蓝领及顶尖技术方向雇主品牌建设，深入理解目标人群需求，策划并产出贴合其特点的传播内容与活动，提升人才吸引力。</p><p>4. 跨部门协作：协同校招、社招团队等多部门，传播校招、文化等信息，处理相关舆情，优化面试官行为，提升雇主品牌影响力。</p><p>5. 传播效果复盘与优化：定期分析传播与招聘数据，复盘内容转化效果，持续优化传播策略与执行方式，提升品牌传播效能。</p></div><div class="par"><h3>任职要求：</h3><p>1. 全日制本科及以上学历，6年以上人力资源或雇主品牌相关工作经验，有互联网行业背景者优先；</p><p>2. 熟悉新媒体平台运营，具备优秀的文案创作能力与基础设计能力，网感好；</p><p>3. 具备良好的语言表达和沟通协调能力、执行能力与抗压能力，责任心强，亲和力佳；</p><p>4. 有系统性思维，能独立完成内容策划与传播执行，具备一定的舆情处理与数据分析能力。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213243"/><span class="post ta-l" title="数据产品运营">数据产品运营<b class="drop-down"></b></span><span class="sel">京东零售</span><span class="sel">研发类</span><span class="sel">北京市</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213169" recrequirementid="213243">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1.负责京东零售数据中台团队内部数据应用产品、工具型产品的产品运营；</p><p>2.面向消费型用户的应用产品运营：产品全生命周期运营，搭建运营体系，联动产研优化迭代，助力核心业务指标达成。围绕行业及品类差异化形成不同行业的数据产品解决方案及产品建议、策划推广及用户引导方案，提升内部使用率与活跃度，收集反馈形成运营闭环；</p><p>3.面向生产用户的数据工具产品运营：负责BI、指标平台、行为分析工具等工具型产品的运营，基于工具特点、用户标准化生产等完善生产及产品使用标准及应用推广，推动产品高效、标准使用及生产；跟踪使用成效，输出复盘方案，助力生产降本增效；</p><p>4.通用运营：搭建运营指标体系，输出数据分析报告，为决策提供支撑；推动跨部门协作，沉淀运营方法论，优化工作流程。</p></div><div class="par"><h3>任职要求：</h3><p>1.本科及以上，统计学、计算机、电商等相关专业优先；1-3年数据产品/互联网产品运营经验，零售、供应链领域经验加分；</p><p>2.数据敏感度强，熟练使用Excel、SQL，掌握可视化工具者优先，可独立输出分析报告；</p><p>3.逻辑清晰，具备优秀的跨部门沟通、需求挖掘及项目推动能力，执行力强；</p><p>4.具备良好文字撰写能力，抗压性强，能适应业务快速迭代。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213245"/><span class="post ta-l" title="前端开发工程师">前端开发工程师<b class="drop-down"></b></span><span class="sel">京东零售</span><span class="sel">研发类</span><span class="sel">北京市</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213171" recrequirementid="213245">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1.负责京东零售数据中台业务的前端开发工作，确保用户界面的高效、动态和响应式设计；</p><p>2.深入理解业务需求和用户场景，负责相关系统的分析与前端架构设计，保证系统的可扩展性和维护性；</p><p>3.开发和维护前端代码框架及工具库，持续优化前端性能，提升用户体验；</p><p>4.关注并研究前端技术发展趋势，探索新技术在业务中的应用，解决技术难题，推动创新。</p></div><div class="par"><h3>任职要求：</h3><p>1.本科及以上学历，有扎实的前端技术和计算机基础，包括但不限于 HTML / CSS / JavaScript / DOM / HTTP / 数据结构等；</p><p>2.熟悉使用 AI Coding工具，对技术充满好奇心，乐于学习，愿意分享；具备良好的服务意识，责任心，团队沟通和协作能力、发现并解决问题的能力；</p><p>3.使用 React 开发过大型项目或者复杂单页面应用者优先；</p><p>4.有一定的工程化思维和实践经验，深入掌握工作中常用的工具或技术，例如 Grunt / Gulp / Webpack / Babel / Rollup 等；</p><p>5.加分项：1）精通使用各类 AI Coding工具，有丰富的业务落地经验；2）有过数据产品相关开发经验者优先；3）有自己的技术产品、开源作品或活跃的开源社区贡献者优先。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213374"/><span class="post ta-l" title="资产处置岗">资产处置岗<b class="drop-down"></b></span><span class="sel">京东科技</span><span class="sel">金融业务</span><span class="sel">北京市</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213300" recrequirementid="213374">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>部门介绍:</p><p>我们是京东科技智能资管，致力于建设全中国最大的不良资产管理平台，始终肩负用最文明的方式化解金融风险、修复资产价值、稳定社会信用体系的核心使命，致力于以科技驱动资产管理的专业化与人性化，构建更健康、可持续，有温度的金融生态。 依托数据、技术、资本、AMC牌照四大核心优势，为金融机构及资产持有方提供全周期、多模式、数字化的资产处置解决方案。通过科技与金融的深度融合，我们不仅助力金融机构化解不良资产、优化资产负债结构，更致力维护金融市场秩序，构建金融新生态，推动其文明、长期、稳健发展。目前我们已服务包含京东消费金融以及外部多家大型金融机构，处置的资产规模居于行业前列，切实实现了风险化解、资产盘活与社会效益的协同共赢。 期待不良资产商务拓展、贷后策略与模型、AI产品与技术、贷后运营等领域的优秀人才加入我们，一起构建更健康、更文明、更可持续的不良资产管理行业的未来！</p><p></p><p>岗位职责:</p><p>1.通过电话、外访、诉讼等手段，针对不良资产项目进行清收处置;</p><p>2.结合案件基本情况形成初步的处置思路；</p><p>3.能够独立代理案件，独立跟进案件的全周期；</p><p>4.工作认真负责，具备快速学习能力，执行力强，有良好的团队合作意识。</p></div><div class="par"><h3>任职要求：</h3><p>岗位要求：</p><p>1.本科及以上学历，金融、法律等相关专业优先；</p><p>2.参与过不良资产处置项目，或有重大纠纷项目谈判经验，能够独立处理较为复杂的清收项目；</p><p>3.有3年及以上不良资产处置相关工作经验；</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213380"/><span class="post ta-l" title="1">1<b class="drop-down"></b></span><span class="sel">京东物流</span><span class="sel">运营类</span><span class="sel">河北省</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213306" recrequirementid="213380">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>营业部站长</p><p>岗位职责及目标</p><p>1. 负责营业部的日常运营管理，确保各项业务指标的达成，提升营业部的整体运营效率与服务质量；</p><p>2. 制定并实施营业部的发展战略与计划，通过市场分析与客户需求调研，优化业务流程，推动业务增长；</p><p>3. 领导和管理营业部团队，通过有效的团队建设与人才培养，提升团队的专业能力与服务水平；</p><p>4. 与上级部门及其他相关部门保持紧密沟通，确保信息的有效传递与资源的合理配置，共同推动公司整体目标的实现；</p><p>5. 跟踪行业动态，分析竞争对手情况，及时调整营业部的运营策略，保持业务的竞争优势。</p></div><div class="par"><h3>任职要求：</h3><p>任职要求</p><p>1. 教育背景</p><p>学历要求：专科及以上学历，专业不限；</p><p>2. 工作经验</p><p>工作经验：具备3-5年相关工作经验，拥有团队管理经验者优先；</p><p>3. 能力要求：</p><p>管理能力：具备良好的团队管理能力，能够有效组织和领导团队完成各项工作任务；</p><p>沟通协调：具备出色的沟通协调能力，能够与上级、同事及外部合作伙伴建立良好的工作关系；</p><p>问题解决：具备较强的分析和解决问题的能力，能够在复杂环境下做出合理决策；</p><p>战略规划：具备一定的战略规划能力，能够根据公司整体战略制定本部门的发展规划；</p><p>4. 基本素质</p><p>责任心：具有强烈的责任心，能够承担工作中的压力，确保各项工作顺利进行；</p><p>团队合作：具备良好的团队合作精神，能够与团队成员共同努力，达成团队目标；</p><p>适应能力：具备较强的适应能力，能够快速适应工作环境的变化；</p><p>创新意识：具备创新意识，能够不断探索和尝试新的工作方法，提升工作效率。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213323"/><span class="post ta-l" title="解决方案2B销售">解决方案2B销售<b class="drop-down"></b></span><span class="sel">京东物流</span><span class="sel">运营类</span><span class="sel">河南省</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213249" recrequirementid="213323">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>岗位职责及目标</p><p>1、负责区域内快递、快运销售业务，负责头部客户洽谈及同行动态洞察；</p><p>2、负责区域快递、快运商家的异常处理工作，保障商家业务稳定运营，提升商家满意度；</p><p>3、负责区域快递、快运商家的结算回款情况，提升客户回款率；</p><p>4、协助部门其它项目业务开展及组织安排的其它事宜。</p><p></p></div><div class="par"><h3>任职要求：</h3><p></p><p>任职要求</p><p>1、大专及以上学历，2年以上物流销售及管理经验或头部快消公司大客户经理；</p><p>2、对快递、快运等物流产品有一定了解；</p><p>3、具备相关行业销售工作背景，具有方案销售或大客户开拓经验者优先；</p><p>4、认可京东文化，有很强团队意识，有激情、责任心。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213321"/><span class="post ta-l" title="解决方案2B销售">解决方案2B销售<b class="drop-down"></b></span><span class="sel">京东物流</span><span class="sel">运营类</span><span class="sel">河南省</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213247" recrequirementid="213321">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>岗位职责及目标</p><p>1、负责区域内快递、快运销售业务，负责头部客户洽谈及同行动态洞察；</p><p>2、负责区域快递、快运商家的异常处理工作，保障商家业务稳定运营，提升商家满意度；</p><p>3、负责区域快递、快运商家的结算回款情况，提升客户回款率；</p><p>4、协助部门其它项目业务开展及组织安排的其它事宜。</p><p></p></div><div class="par"><h3>任职要求：</h3><p></p><p>任职要求</p><p>1、大专及以上学历，2年以上物流销售及管理经验或头部快消公司大客户经理；</p><p>2、对快递、快运等物流产品有一定了解；</p><p>3、具备相关行业销售工作背景，具有方案销售或大客户开拓经验者优先；</p><p>4、认可京东文化，有很强团队意识，有激情、责任心。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="212220"/><span class="post ta-l" title="嵌入式工程师">嵌入式工程师<b class="drop-down"></b></span><span class="sel">京东物流</span><span class="sel">研发类</span><span class="sel">广东省</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 212146" recrequirementid="212220">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1、主导无人机智能系统架构设计和软件开发，实现各类产品和用户需求;</p><p>2、对无人机智能软件系统进行深度优化，发掘有限资源下的系统性能；</p><p>3、实现无人机智能系统所需的各类组件和工具，有效提升产品研发效率;</p><p>4、构建大模型端&amp;云侧协同计算平台，支撑云&amp;边端平台的深度学习计算；</p><p>5、部署落地，打造计算机视觉在边缘计算行业的核心竞争力和解决方案;</p></div><div class="par"><h3>任职要求：</h3><p>1、计算机、软件、电子等相关专业，本科及以上学学历，三年以上相关行业工作经验;</p><p>2、扎实的计算机基础知识，熟练掌握C/C++、Python等编程语言，熟悉进程通信和多线程编程，熟悉计算机软硬件系统;</p><p>3、熟悉Linux操作系统下的C++开发，有大规模代码的调试经验，熟悉qdb等开发调试工具，有丰富的深入调试疑难问题经验者优先;</p><p>4、熟悉无人机智能系统框架设计、各功能模块原理，熟悉GNSS/camera/lidar/radar等传感器基本原理，有实际开发经验者优先(自动驾驶、无人车、机器人等);</p><p>5、有较强的工程能力，对复杂软件系统感兴趣，有大型开源项目维护经历优先;</p><p>6、有行业无人机/自动驾驶产品落地经验，有志于将无人机智能技术落地者优先；</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213056"/><span class="post ta-l" title="行业经理岗">行业经理岗<b class="drop-down"></b></span><span class="sel">京东集团</span><span class="sel">运营类</span><span class="sel">北京市</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 212982" recrequirementid="213056">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1. 负责电力及能源行业客户的开发与维护，通过深入了解客户需求，制定并实施有效的客户拓展策略，提升客户满意度与合作深度；</p><p>2. 分析行业动态与市场趋势，挖掘潜在商业机会，制定行业解决方案，推动业务增长；</p><p>3. 与内部团队（如销售、产品、技术支持等）紧密合作，确保客户需求得到有效响应与解决，促进项目顺利实施；</p><p>4. 管理并优化客户关系，建立长期合作伙伴关系，通过持续的客户服务与支持，提升客户忠诚度；</p><p>5. 定期汇报工作进展与市场反馈，为公司制定行业发展战略提供数据支持与建议。</p></div><div class="par"><h3>任职要求：</h3><p>1. 教育背景</p><p>   学历要求：本科及以上学历，能源、电力、市场营销、工商管理等相关专业优先；</p><p>2. 工作经验</p><p>   工作经验：5-10年相关行业工作经验，具备电力及能源行业客户管理或销售经验者优先；</p><p>3. 能力要求：</p><p>   行业知识：深刻理解电力及能源行业市场动态，具备丰富的行业资源和客户网络；</p><p>   客户管理：具备优秀的客户管理能力，能够有效维护和拓展客户关系，推动业务增长；</p><p>   项目管理：有成功的项目管理经验，能够独立负责项目的策划、执行与跟踪，确保项目目标的达成；</p><p>   沟通协调：具备出色的沟通协调能力，能够与内部团队及外部客户进行高效沟通，解决合作过程中遇到的问题；</p><p>4. 基本素质</p><p>   团队合作：具备良好的团队合作精神，能够在团队中发挥积极作用，促进团队目标的实现；</p><p>   问题解决：具备独立分析和解决问题的能力，面对复杂的市场环境和客户需求，能够迅速提出有效的解决方案；</p><p>   责任心：具有强烈的责任心和使命感，对工作高度负责，能够承受较大的工作压力；</p><p>   创新思维：具备创新意识，善于从市场变化中发现机会，推动业务模式的创新与优化。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div><div class="line"><div class="info"><input id="requemtId" type="hidden" value="213194"/><span class="post ta-l" title="客户经理">客户经理<b class="drop-down"></b></span><span class="sel">京东集团</span><span class="sel">运营类</span><span class="sel">湖北省</span><span>2026-03-11</span><span><i class="star-icon"></i></span><span><a class="apply-btn" href="javascript:;" onclick="applyBtn(this)" positionid=" 213120" recrequirementid="213194">立即申请</a></span></div><div class="detail"><div class="par"><h3>岗位描述：</h3><p>1. 负责与湖北省内的消费品及运营商客户建立并维护良好的合作关系，确保客户满意度和业务增长；  </p><p>2. 深入了解客户需求，制定并实施有效的客户开发与维护策略，提升客户粘性与忠诚度；  </p><p>3. 协调内外部资源，推动项目的顺利实施，确保项目按时按质完成，达成既定销售目标；  </p><p>4. 分析市场动态与竞争对手情况，为团队提供市场洞察，指导销售策略的调整与优化；  </p><p>5. 领导团队成员，通过有效的团队管理与激励机制，提升团队整体业绩与战斗力；  </p><p>6. 定期汇报工作进展与市场反馈，参与制定区域市场的发展规划，推动业务持续健康发展。</p></div><div class="par"><h3>任职要求：</h3><p>1. 教育背景</p><p>   学历要求：本科及以上学历，市场营销、工商管理、国际贸易等相关专业优先，专业不限亦可考虑；</p><p>2. 工作经验</p><p>   工作经验：5-10年相关工作经验，具备客户管理、销售或市场拓展等相关领域的工作背景，拥有大客户管理经验者优先；</p><p>3. 能力要求：</p><p>   客户管理能力：具备优秀的客户关系管理能力，能够有效维护和拓展客户资源，促进业务增长；</p><p>   沟通协调能力：具备出色的沟通技巧和谈判能力，能够与客户建立良好的合作关系；</p><p>   市场分析能力：具备较强的市场分析能力，能够准确把握市场动态，制定有效的市场策略；</p><p>   项目管理能力：具备项目管理经验，能够独立负责项目的规划、执行与跟踪，确保项目目标的达成；</p><p>4. 基本素质</p><p>   团队合作精神：具备良好的团队合作精神，能够在团队中发挥积极作用，共同实现团队目标；</p><p>   独立解决问题的能力：具备独立分析和解决问题的能力，能够在面对挑战时提出有效的解决方案；</p><p>   责任心与抗压能力：具有强烈的责任心和良好的抗压能力，能够在高压环境下保持高效工作；</p><p>   创新与学习能力：具备创新思维，持续关注行业动态，积极学习新知识、新技能，不断提升个人能力。</p><p></p><p>符合京东价值观：客户为先、创新、拼搏、担当、感恩、诚信。</p></div></div></div></div>
+</div>
+<div class="page-area"><div class="page-skip"><span class="skip">跳至<input class="skip_page" name="" type="text"/>页</span><a class="sure-btn" href="javascript:showSkipPage()">确定</a></div><div class="pagination" id="pagination"><span class="current prev">&lt;</span><span class="current">1</span><a href="javascript:showJobInfosIndex();">2</a><a href="javascript:showJobInfosIndex();">3</a><a href="javascript:showJobInfosIndex();">4</a><span>...</span><a href="javascript:showJobInfosIndex();">361</a><a class="next" href="javascript:showJobInfosIndex();">&gt;</a></div></div>
+</div>
+</div>
+</div>
+<!-- 收藏成功弹层 -->
+<div class="toast success">
+<span></span>
+<i>收藏成功</i>
+</div>
+<!-- 收藏失败弹层 -->
+<div class="toast cancel">
+<span></span>
+<i>取消收藏</i>
+</div>
+<!-- widget footer begin -->
+<div class="footer">
+<div class="footer-cm">
+<div class="ft-line">
+<div class="fl">
+<div>
+<span class="rct-icon1"></span> <span class="gap-line">|</span> 友情链接 <i class="triangle"></i> <a class="link-w" href="https://www.jd.com/" target="_blank">京东 JD.COM</a><a class="link-w" href="http://campus.jd.com/home" target="_blank">京东校招</a><a class="link-w" href="http://gongyi.jd.com" target="_blank">京东公益</a><span class="gap-line">|</span>京东版权所有 Copyright © 2018 JD.COM
+                </div>
+<div>
+                    Powered by <span class="rct-icon2"></span>
+</div>
+</div>
+<div class="fr">
+<a class="share-item linkin" href="https://www.linkedin.com/company/jd.com/" target="_blank"></a>
+<a class="share-item zhihu" href="//www.zhihu.com/org/jing-dong-zhao-pin/activities
+" target="_blank"></a>
+<a class="share-item weixin" href="javascript:;">
+<div class="weixin-hover">
+<div class="code-pic">
+<img src="/zhaopin/css/i/swipe-code.jpg"/>
+</div>
+<span class="arrow-up"><i></i></span>
+</div>
+</a>
+<a class="share-item weibo" href="//weibo.com/p/1006065310871548/home?from=page_100606&amp;mod=TAB&amp;is_all=1#place
+" target="_blank"></a>
+</div>
+</div>
+<div class="ft-bt">
+<div class="fl">
+                京ICP备1123581321号-01 <span class="gap-line">|</span> 京ICP证1123581321号-02 <span class="gap-line">|</span> 京公网安备1123581321345589号
+            </div>
+<div class="fr">
+</div>
+</div>
+</div>
+<script type="text/javascript">
+        var jaq = jaq || [];
+        jaq.push(['account', 'JA2018_1131048']);
+        jaq.push(['domain', 'jd.com']);
+        (function () {
+            var ja = document.createElement('script');
+            ja.type = 'text/javascript';
+            ja.async = true;
+            ja.src = '//wl.jd.com/joya.js';
+            var s = document.getElementsByTagName('script')[0];
+            s.parentNode.insertBefore(ja, s);
+        })();
+    </script>
+</div>
+<!-- widget footer end -->
+<!-- 确认是否拒绝弹窗 -->
+<script id="refuse-dlg" type="text/template">
+    <div class="line clearfix">
+        <p class="p">请选择拒offer原因（必填）：</p>
+        <div class="eb-item">
+            <div class="vali-box">
+                <select class="ipt select">
+                    <option>请选择...</option>
+                    <option>技能培训</option>
+                    <option>拓展培训</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    <div class="line clearfix txta">
+        <p class="p">具体原因描述（选填）：</p>
+        <div class="eb-item">
+            <textarea placeholder="请输入..."></textarea>
+        </div>
+    </div>
+</script>
+<!-- 查看解决offer原因弹窗 -->
+<script id="refuse-reason" type="text/template">
+    <div class="line clearfix">
+        <p class="p">请选择拒offer原因（必填）：临时变卦</p>
+    </div>
+    <div class="line clearfix txta">
+        <p class="p">具体原因描述（选填）：择拒offer原因择拒offer原因择拒offer原因择拒offer原因择拒offer原因</p>
+    </div>
+</script>
+<script id="fail-dlg" type="text/template">
+    <div class="addsubmit">
+        <div class="add-icon fail-face"></div>
+        <p>很遗憾！虽然您已拒绝Offer，<br>但是期望以后能够和你一起工作！</p>
+    </div>
+</script>
+<script id="succ-dlg" type="text/template">
+    <div class="addsubmit">
+        <div class="add-icon suc-face"></div>
+        <p>恭喜您已成功接受OFFE，京东期待你的加入！</p>
+        <p class="tip-msg">请您务必在收到《京东聘用意向函》的2个工作日内完成下一步背景调查和入职信息相关资料，否则将影响您的入职，对于您的个人信息，我们将予以保密。</p>
+    </div>
+</script>
+<script src="/zhaopin/js/lib/jquery.min.js" type="text/javascript"></script>
+<script src="/zhaopin/js/lib/sea.js" type="text/javascript"></script>
+<script src="/zhaopin/jsutils/dateformat.js" type="text/javascript"></script>
+<script src="/zhaopin/js/job-info-index.js" type="text/javascript"></script>
+<script src="/zhaopin/js/common.js" type="text/javascript"></script>
+<script src="/zhaopin/js/site.tips.js" type="text/javascript"></script>
+<script src="/zhaopin/js/lib/swiper.min.js" type="text/javascript"></script>
+<script type="text/javascript">
+    seajs.use('/zhaopin/js/post-list.js');
+</script>
+</body></html>

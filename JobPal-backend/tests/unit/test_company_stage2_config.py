@@ -1,0 +1,118 @@
+import asyncio
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.config import (
+    DEFAULT_ACTIVE_COMPANY_IDS,
+    DEFAULT_COMPANY_BATCH_A_IDS,
+    DEFAULT_COMPANY_BATCH_B_IDS,
+    DEFAULT_COMPANY_BATCH_C_IDS,
+    Settings,
+)
+from app.services.scraper.sources.company_configs import (
+    COMPANY_BATCHES,
+    COMPANY_CONFIGS,
+    COMPANY_P0_IDS,
+    COMPANY_P1_IDS,
+)
+import app.services.scheduler as scheduler_module
+
+
+class TestCompanyStage2Config(unittest.TestCase):
+    def test_prd_stage2_company_pools_exist_in_configs(self):
+        # P0 池会随新公司达标而扩展，不再写死数量
+        self.assertGreaterEqual(len(COMPANY_P0_IDS), 8)
+        self.assertGreaterEqual(len(COMPANY_P1_IDS), 6)
+
+        for company_id in [*COMPANY_P0_IDS, *COMPANY_P1_IDS]:
+            self.assertIn(company_id, COMPANY_CONFIGS)
+
+    def test_batch_mapping_matches_expected_prd_distribution(self):
+        self.assertEqual(COMPANY_BATCHES["companies_batch_a"], ("ctrip", "beike", "oppo"))
+        self.assertEqual(COMPANY_BATCHES["companies_batch_b"], ("vivo", "weibo", "qihoo360"))
+        self.assertEqual(COMPANY_BATCHES["companies_batch_c"], ("vipshop", "mihoyo", "dji"))
+        self.assertTrue(all(len(batch) <= 3 for batch in COMPANY_BATCHES.values()))
+
+    def test_default_active_company_ids_align_with_stage2_targets(self):
+        active_ids = tuple(item.strip() for item in DEFAULT_ACTIVE_COMPANY_IDS.split(",") if item.strip())
+        self.assertEqual(active_ids, (*COMPANY_P0_IDS, *COMPANY_P1_IDS))
+        self.assertEqual(
+            tuple(DEFAULT_COMPANY_BATCH_A_IDS.split(",")),
+            COMPANY_BATCHES["companies_batch_a"],
+        )
+        self.assertEqual(
+            tuple(DEFAULT_COMPANY_BATCH_B_IDS.split(",")),
+            COMPANY_BATCHES["companies_batch_b"],
+        )
+        self.assertEqual(
+            tuple(DEFAULT_COMPANY_BATCH_C_IDS.split(",")),
+            COMPANY_BATCHES["companies_batch_c"],
+        )
+
+
+class TestSchedulerBatchRegistration(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        scheduler_module.JobScrapeScheduler._instance = None
+        scheduler_module._scheduler = None
+        self.settings = Settings(
+            scraper_state_file=str(Path(self.tmpdir.name) / "scraper_state.json"),
+            scraper_lock_file=str(Path(self.tmpdir.name) / "scraper.lock"),
+            scraper_mock_eleduck=True,
+            scraper_alert_webhook_url="",
+        )
+        self.scheduler = scheduler_module.JobScrapeScheduler(settings=self.settings)
+
+    def tearDown(self):
+        if getattr(self.scheduler, "_is_running", False):
+            self.scheduler.shutdown(wait=False)
+        self.tmpdir.cleanup()
+        scheduler_module.JobScrapeScheduler._instance = None
+        scheduler_module._scheduler = None
+
+    def test_start_registers_three_company_batches(self):
+        loop = asyncio.new_event_loop()
+        try:
+            asyncio.set_event_loop(loop)
+            self.scheduler.start()
+            for job_id in (
+                "scrape_companies_batch_a",
+                "scrape_companies_batch_b",
+                "scrape_companies_batch_c",
+                "scrape_guopin",
+            ):
+                self.assertIsNotNone(self.scheduler.scheduler.get_job(job_id))
+            self.assertIsNone(self.scheduler.scheduler.get_job("scrape_eleduck"))
+            self.scheduler.shutdown(wait=False)
+        finally:
+            asyncio.set_event_loop(None)
+            loop.close()
+
+    def test_get_status_reports_batch_schedules_and_mocked_sources(self):
+        status = self.scheduler.get_status()
+        self.assertIn("companies_batch_a", status["schedules"])
+        self.assertIn("companies_batch_b", status["schedules"])
+        self.assertIn("companies_batch_c", status["schedules"])
+        self.assertEqual(
+            status["mocked_sources"]["eleduck"]["status"],
+            "mocked",
+        )
+
+    def test_get_company_ids_for_source_uses_stage2_batches(self):
+        self.assertEqual(
+            self.scheduler._get_company_ids_for_source("companies_batch_a"),
+            ["ctrip", "beike", "oppo"],
+        )
+        self.assertEqual(
+            self.scheduler._get_company_ids_for_source("companies_batch_b"),
+            ["vivo", "weibo", "qihoo360"],
+        )
+        self.assertEqual(
+            self.scheduler._get_company_ids_for_source("companies_batch_c"),
+            ["vipshop", "mihoyo", "dji"],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
