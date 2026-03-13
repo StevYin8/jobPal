@@ -2449,8 +2449,9 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
 
 
 # 阶段二目标公司池（与 PRD 口径对齐）
-# 更新时间：2026-03-13 14:52
+# 更新时间：2026-03-13 15:25
 # 已验证公司列表（基于实际烟雾测试结果）
+# 准入标准：URL有且属于此职位、岗位名称、公司名称、JD>50字、城市
 
 COMPANY_P0_IDS = (
     # 原有 P0
@@ -2473,17 +2474,17 @@ COMPANY_P0_IDS = (
 )
 
 COMPANY_P1_IDS = (
-    "dji",        # ✅ 已验证 (10 jobs)
-    "honor",      # ✅ 已验证 (15 jobs)
-    "lenovo",     # ❌ 待修复
+    "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
+    "honor",      # ❌ 待修复: 无独立职位详情页URL
+    "lenovo",     # ❌ 待修复: 官网无社招入口
     "nio",
     "lixiang",
     "xpeng",
     # 新增已验证 P1
     "zhihu",      # ✅ 已验证
     "xiaohongshu", # ✅ 已验证
-    "giant",      # ✅ 已验证 (28 jobs)
-    "gbits",      # ✅ 已验证 (5 jobs)
+    "giant",      # ⚠️ 部分满足: 有URL但城市提取有问题
+    "gbits",      # ⚠️ 部分满足: 无URL
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
