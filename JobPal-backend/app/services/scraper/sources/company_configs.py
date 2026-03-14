@@ -2472,6 +2472,8 @@ COMPANY_P0_IDS = (
     "cainiao",    # ⚠️ 待验证
     "bilibili",   # ✅ 已验证 (10 jobs)
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
+    "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
+    "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
 )
 
 COMPANY_P1_IDS = (
