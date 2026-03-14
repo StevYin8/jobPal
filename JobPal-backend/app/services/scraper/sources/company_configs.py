@@ -2474,6 +2474,8 @@ COMPANY_P0_IDS = (
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
     "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
+    "pinduoduo",  # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "kuaishou",   # ✅ 已验证 (10 jobs, URL+城市+JD)
 )
 
 COMPANY_P1_IDS = (
@@ -2484,7 +2486,7 @@ COMPANY_P1_IDS = (
     "nio",
     "lixiang",
     "xpeng",
-    "zhihu",      # ⚠️ 待验证
+    # zhihu 移除: JD 缺失、城市不完整
     # giant 移除: 城市提取有问题
     # gbits 移除: 无URL
 )
@@ -2493,11 +2495,11 @@ COMPANY_P1_IDS = (
 # 每批次间隔 10-15 分钟执行
 COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
-    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji"),
-    # Batch B：P0 公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo"),
-    # Batch C：P1 + 其他已验证公司
-    "companies_batch_c": ("honor", "sensetime", "birentech", "jd", "cainiao", "zhihu", "xiaohongshu"),
+    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu"),
+    # Batch B：核心互联网公司
+    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou"),
+    # Batch C：其余已验证/在跑公司
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
