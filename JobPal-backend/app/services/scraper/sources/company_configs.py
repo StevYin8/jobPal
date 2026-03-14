@@ -2483,6 +2483,7 @@ COMPANY_P0_IDS = (
 COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
+    "hypergryph", # ✅ 已验证 (URL+城市+JD)
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2501,7 +2502,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
