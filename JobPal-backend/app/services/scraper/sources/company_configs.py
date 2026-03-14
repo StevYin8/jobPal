@@ -2476,13 +2476,13 @@ COMPANY_P0_IDS = (
 
 COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
+    "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
     "lixiang",
     "xpeng",
     "zhihu",      # ⚠️ 待验证
-    "xiaohongshu", # ⚠️ 待验证
     # giant 移除: 城市提取有问题
     # gbits 移除: 无URL
 )
