@@ -2471,6 +2471,7 @@ COMPANY_P0_IDS = (
     "jd",         # ⚠️ 待验证
     "cainiao",    # ⚠️ 待验证
     "bilibili",   # ✅ 已验证 (10 jobs)
+    "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
 )
 
 COMPANY_P1_IDS = (
