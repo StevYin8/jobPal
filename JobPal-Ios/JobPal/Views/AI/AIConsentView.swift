@@ -100,9 +100,11 @@ struct AIConsentView: View {
                     // 按钮
                     VStack(spacing: 12) {
                         Button {
-                            dataManager.aiConsent = true
-                            onConsent(true)
-                            dismiss()
+                            Task { @MainActor in
+                                _ = await dataManager.setAIConsentWithServerSync(true)
+                                onConsent(true)
+                                dismiss()
+                            }
                         } label: {
                             Text("同意并继续")
                                 .font(.system(size: 17, weight: .semibold))

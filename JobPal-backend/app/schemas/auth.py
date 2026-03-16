@@ -37,6 +37,8 @@ class LoginResponse(BaseModel):
     email: Optional[str] = None
     job_intention: Optional[str] = None
     job_intention_detail: Optional['JobIntentionDetail'] = None
+    ai_consent: bool = False
+    ai_consent_date: Optional[datetime] = None
     is_pro: bool = False
     token: str = Field(..., description="JWT access token")
 
@@ -75,6 +77,8 @@ class UserProfileResponse(BaseModel):
     email: Optional[str] = None
     job_intention: Optional[str] = None
     job_intention_detail: Optional[JobIntentionDetail] = None
+    ai_consent: bool = False
+    ai_consent_date: Optional[datetime] = None
     is_pro: bool = False
     pro_type: Optional[str] = None
     pro_expire_at: Optional[datetime] = None
@@ -88,6 +92,8 @@ class UpdateProfileRequest(BaseModel):
     email: Optional[str] = Field(None, max_length=128, description="邮箱")
     job_intention: Optional[str] = Field(None, max_length=128, description="求职意向")
     job_intention_detail: Optional[JobIntentionDetail] = Field(None, description="求职意向详情")
+    ai_consent: Optional[bool] = Field(None, description="AI功能使用同意状态")
+    ai_consent_date: Optional[datetime] = Field(None, description="AI功能同意时间")
 
 
 class BindPhoneRequest(BaseModel):

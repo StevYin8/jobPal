@@ -33,9 +33,17 @@ class DataManager: ObservableObject {
     // AI 功能同意状态
     @Published var aiConsent: Bool {
         didSet {
-            UserDefaults.standard.set(aiConsent, forKey: "AIConsent")
+            guard !isReloadingAIConsent else { return }
+            let keys = aiConsentStorageKeys()
+            UserDefaults.standard.set(aiConsent, forKey: keys.consentKey)
             if aiConsent {
-                aiConsentDate = Date()
+                if aiConsentDate == nil {
+                    aiConsentDate = Date()
+                } else {
+                    UserDefaults.standard.set(aiConsentDate, forKey: keys.dateKey)
+                }
+            } else {
+                aiConsentDate = nil
             }
         }
     }
@@ -43,10 +51,12 @@ class DataManager: ObservableObject {
     // AI 同意日期
     @Published var aiConsentDate: Date? {
         didSet {
+            guard !isReloadingAIConsent else { return }
+            let keys = aiConsentStorageKeys()
             if let date = aiConsentDate {
-                UserDefaults.standard.set(date, forKey: "AIConsentDate")
+                UserDefaults.standard.set(date, forKey: keys.dateKey)
             } else {
-                UserDefaults.standard.removeObject(forKey: "AIConsentDate")
+                UserDefaults.standard.removeObject(forKey: keys.dateKey)
             }
         }
     }
@@ -55,7 +65,20 @@ class DataManager: ObservableObject {
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
     private let subscriptionKey = "subscriptionActive"
+    private let aiConsentBaseKey = "AIConsent"
+    private let aiConsentDateBaseKey = "AIConsentDate"
     private let apiBase = "http://120.55.96.42:8000/api"
+    private var isReloadingAIConsent = false
+    private let iso8601FormatterWithFractionalSeconds: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private let iso8601Formatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
     
     // 免费版本的职位数量限制
     private let freeJobLimit = 3
@@ -80,8 +103,9 @@ class DataManager: ObservableObject {
         // 初始化数据库同步开关状态
         self.databaseSyncEnabled = UserDefaults.standard.bool(forKey: "DatabaseSyncEnabled")
         // 初始化 AI 同意状态
-        self.aiConsent = UserDefaults.standard.bool(forKey: "AIConsent")
-        self.aiConsentDate = UserDefaults.standard.object(forKey: "AIConsentDate") as? Date
+        self.aiConsent = false
+        self.aiConsentDate = nil
+        self.reloadAIConsentForCurrentAccount()
         
         loadData()
         
@@ -107,6 +131,13 @@ class DataManager: ObservableObject {
             name: .userDidLogin,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleUserLogout),
+            name: .userDidLogout,
+            object: nil
+        )
         
         // 监听 App Store 购买同步通知
         NotificationCenter.default.addObserver(
@@ -120,6 +151,8 @@ class DataManager: ObservableObject {
     @objc private func handleUserLogin() {
         // 登录成功后同步订阅状态和加载数据
         Task { @MainActor in
+            reloadAIConsentForCurrentAccount()
+            _ = await syncAIConsentFromServer()
             // 同步后端的 Pro 状态
             if AuthService.shared.isPro {
                 isSubscriptionActive = true
@@ -127,6 +160,12 @@ class DataManager: ObservableObject {
             }
             
             await loadDataFromServer()
+        }
+    }
+
+    @objc private func handleUserLogout() {
+        Task { @MainActor in
+            reloadAIConsentForCurrentAccount()
         }
     }
     
@@ -153,6 +192,147 @@ class DataManager: ObservableObject {
                 productIDs.contains(StoreKitManager.yearlyProProductID)
             }
             .assign(to: &$isSubscriptionActive)
+    }
+
+    private func currentAIConsentAccountKey() -> String {
+        guard AuthService.shared.isLoggedIn else {
+            return "guest"
+        }
+
+        if let userId = AuthService.shared.userId {
+            return "uid_\(userId)"
+        }
+        if let phone = AuthService.shared.phone, !phone.isEmpty {
+            return "phone_\(phone)"
+        }
+        if let appleUserId = AuthService.shared.appleUserId, !appleUserId.isEmpty {
+            return "apple_\(appleUserId)"
+        }
+        return "logged_in"
+    }
+
+    private func aiConsentStorageKeys() -> (consentKey: String, dateKey: String) {
+        let suffix = currentAIConsentAccountKey()
+        return ("\(aiConsentBaseKey)_\(suffix)", "\(aiConsentDateBaseKey)_\(suffix)")
+    }
+
+    func reloadAIConsentForCurrentAccount() {
+        let scope = currentAIConsentAccountKey()
+        let keys = aiConsentStorageKeys()
+        isReloadingAIConsent = true
+        if UserDefaults.standard.object(forKey: keys.consentKey) != nil {
+            aiConsent = UserDefaults.standard.bool(forKey: keys.consentKey)
+            aiConsentDate = UserDefaults.standard.object(forKey: keys.dateKey) as? Date
+        } else if scope == "guest" {
+            // 兼容旧版本设备级存储（仅游客态）
+            aiConsent = UserDefaults.standard.bool(forKey: aiConsentBaseKey)
+            aiConsentDate = UserDefaults.standard.object(forKey: aiConsentDateBaseKey) as? Date
+        } else {
+            aiConsent = false
+            aiConsentDate = nil
+        }
+        if !aiConsent {
+            aiConsentDate = nil
+        }
+        isReloadingAIConsent = false
+    }
+
+    private func parseISO8601Date(_ value: String?) -> Date? {
+        guard let value, !value.isEmpty else { return nil }
+        if let date = iso8601FormatterWithFractionalSeconds.date(from: value) {
+            return date
+        }
+        return iso8601Formatter.date(from: value)
+    }
+
+    private func iso8601String(from date: Date) -> String {
+        return iso8601FormatterWithFractionalSeconds.string(from: date)
+    }
+
+    @MainActor
+    private func applyServerAIConsent(consent: Bool, dateString: String?) {
+        aiConsent = consent
+        if consent {
+            if let serverDate = parseISO8601Date(dateString) {
+                aiConsentDate = serverDate
+            } else if aiConsentDate == nil {
+                aiConsentDate = Date()
+            }
+        } else {
+            aiConsentDate = nil
+        }
+    }
+
+    @MainActor
+    func syncAIConsentFromServer() async -> Bool {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            reloadAIConsentForCurrentAccount()
+            return false
+        }
+
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                return false
+            }
+
+            let profile = try JSONDecoder().decode(AIConsentProfileResponse.self, from: data)
+            guard let consent = profile.ai_consent else {
+                return false
+            }
+            applyServerAIConsent(consent: consent, dateString: profile.ai_consent_date)
+            return true
+        } catch {
+            print("[DataManager] 同步 AI 同意状态失败: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    @MainActor
+    func setAIConsentWithServerSync(_ consent: Bool) async -> Bool {
+        aiConsent = consent
+        let localDateString = aiConsentDate.map { iso8601String(from: $0) }
+
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            return true
+        }
+
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 10
+
+            var body: [String: Any] = ["ai_consent": consent]
+            body["ai_consent_date"] = consent ? (localDateString ?? iso8601String(from: Date())) : NSNull()
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                return false
+            }
+
+            if let serverResult = try? JSONDecoder().decode(AIConsentUpdateResponse.self, from: data),
+               let serverConsent = serverResult.ai_consent {
+                applyServerAIConsent(consent: serverConsent, dateString: serverResult.ai_consent_date)
+            }
+            return true
+        } catch {
+            print("[DataManager] 更新 AI 同意状态失败: \(error.localizedDescription)")
+            return false
+        }
     }
     
     // MARK: - Server Sync
@@ -1312,6 +1492,16 @@ struct SyncDataUpload: Encodable {
     enum CodingKeys: String, CodingKey {
         case jobs, resumes, mbtiResults, savedJobIds, settings, syncTime
     }
+}
+
+private struct AIConsentProfileResponse: Codable {
+    let ai_consent: Bool?
+    let ai_consent_date: String?
+}
+
+private struct AIConsentUpdateResponse: Codable {
+    let ai_consent: Bool?
+    let ai_consent_date: String?
 }
 
 // AnyCodable 用于处理动态类型

@@ -16,9 +16,16 @@ from app.models.user import User
 from app.api.dependencies import get_current_user
 from app.services.rate_limiter import RateLimiter, RateLimitExceeded
 from app.schemas.common import ErrorCode
-from app.schemas.chat import ChatRequest
+from app.schemas.chat import ChatRequest, ChatResponse
+from app.schemas.common import APIResponse
 from app.config import get_settings
 from app.services.url_fetcher import fetch_jd_from_url, detect_job_site, URLFetchError
+from app.services.prompts import (
+    PERSONA_PROMPT_CONFIG,
+    build_persona_system_prompt,
+    normalize_stage_label,
+    stage_strategy_hint as persona_stage_strategy_hint,
+)
 
 import dashscope
 from dashscope import Generation
@@ -135,11 +142,13 @@ def convert_markdown_to_plain(text: str) -> str:
     return result.strip()
 
 
-def get_system_prompt_with_persona(persona_prompt: str = None) -> str:
+def get_system_prompt_with_persona(persona_type: str = None, persona_prompt: str = None) -> str:
     """Get the system prompt with optional persona customization."""
-    if persona_prompt:
-        return AI_ASSISTANT_BASE_PROMPT + f"\n\n{persona_prompt}"
-    return AI_ASSISTANT_SYSTEM_PROMPT
+    # Backward compatibility for legacy call pattern: get_system_prompt_with_persona(custom_prompt)
+    if persona_type and persona_type not in PERSONA_PROMPT_CONFIG and persona_prompt is None:
+        persona_prompt = persona_type
+        persona_type = None
+    return build_persona_system_prompt(persona_type=persona_type, persona_prompt=persona_prompt)
 
 
 def create_sse_message(data: dict, event: str = "message") -> str:
@@ -176,7 +185,12 @@ def render_context_summary(context_summary: Optional[str]) -> str:
     cities = [city for city in (job_intent.get("cities") or []) if city]
 
     if profile.get("userStage"):
-        lines.append(f"- 当前求职阶段：{profile['userStage']}")
+        raw_stage = profile["userStage"]
+        normalized_stage = normalize_stage_label(raw_stage)
+        if normalized_stage and normalized_stage != raw_stage:
+            lines.append(f"- 当前求职阶段：{raw_stage}（{normalized_stage}）")
+        else:
+            lines.append(f"- 当前求职阶段：{raw_stage}")
         strategy = stage_strategy_hint(profile["userStage"])
         if strategy:
             lines.append(f"- 当前阶段优先策略：{strategy}")
@@ -247,15 +261,7 @@ def render_context_summary(context_summary: Optional[str]) -> str:
 
 
 def stage_strategy_hint(stage: Optional[str]) -> str:
-    if stage == "刚开始找工作":
-        return "优先帮助用户明确岗位/城市，尽快完成搜职位或优化简历的第一步闭环。"
-    if stage == "已投递":
-        return "优先帮助用户继续补投、跟进进展、提升简历响应率。"
-    if stage == "面试中":
-        return "优先帮助用户准备面试、复盘表现、补齐项目表达。"
-    if stage == "已拿 Offer":
-        return "优先帮助用户做 Offer 对比、决策和风险评估。"
-    return ""
+    return persona_stage_strategy_hint(stage)
 
 
 def build_scene_context(scene_type: str) -> str:
@@ -275,7 +281,7 @@ def build_scene_context(scene_type: str) -> str:
 async def build_chat_messages_async(request: ChatRequest) -> list:
     """Build message list for the AI model."""
     # Get system prompt with persona customization
-    system_prompt = get_system_prompt_with_persona(request.persona_prompt)
+    system_prompt = get_system_prompt_with_persona(request.persona, request.persona_prompt)
 
     messages = [
         {"role": "system", "content": system_prompt}
@@ -572,6 +578,97 @@ async def stream_with_rate_limit(
         }, "error")
 
 
+async def run_chat_with_rate_limit_sync(
+    user: User,
+    db: Session,
+    request: ChatRequest,
+    messages: list,
+    request_id: Optional[str] = None
+) -> dict:
+    """Run chat once and return aggregated non-streaming result."""
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    rate_limiter = RateLimiter(db)
+    
+    model, is_blocked = rate_limiter.select_model_for_user(user, task_type=request.scene_type)
+    if is_blocked:
+        return {
+            "success": False,
+            "error": {
+                "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+                "message": "请求被风控，请稍后再试"
+            }
+        }
+    
+    try:
+        rate_limiter.check_limit(user)
+    except RateLimitExceeded as e:
+        return {
+            "success": False,
+            "error": {
+                "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+                "message": e.message
+            }
+        }
+    
+    total_input_tokens = 0
+    total_output_tokens = 0
+    full_content_parts = []
+    
+    for chunk in stream_chat_response(messages, model, request_id=request_id):
+        if chunk.get("error"):
+            log.error("AI sync chat error | error={}", chunk.get("error"))
+            return {
+                "success": False,
+                "error": chunk["error"]
+            }
+        
+        if isinstance(chunk.get("content"), str):
+            full_content_parts.append(chunk["content"])
+        
+        if chunk.get("done"):
+            if chunk.get("usage"):
+                total_input_tokens = chunk["usage"]["input_tokens"]
+                total_output_tokens = chunk["usage"]["output_tokens"]
+                
+                rate_limiter.log_ai_call(
+                    user_id=user.id,
+                    task_type=f"chat_{request.scene_type}",
+                    model_name=model,
+                    prompt_tokens=total_input_tokens,
+                    completion_tokens=total_output_tokens,
+                    status="success",
+                    persona_type=request.persona
+                )
+            break
+    
+    full_content = "".join(full_content_parts)
+    current_usage = rate_limiter.get_current_usage(user)
+    
+    if user.is_pro:
+        calls_remaining = -1
+    elif current_usage:
+        calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
+    else:
+        calls_remaining = settings.ai_monthly_call_limit_free
+    
+    log.info(
+        "AI sync chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
+        model,
+        total_input_tokens,
+        total_output_tokens,
+        len(full_content),
+        _truncate_text(full_content, 800),
+    )
+    
+    return {
+        "success": True,
+        "data": ChatResponse(
+            answer=full_content,
+            usage_count=calls_remaining,
+        ).dict()
+    }
+
+
 @router.post("/chat")
 async def stream_chat(
     request: ChatRequest,
@@ -618,6 +715,44 @@ async def stream_chat(
     )
 
 
+@router.post("/chat/sync")
+async def chat_sync(
+    request: ChatRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Non-streaming chat endpoint for clients/networks that cannot consume SSE reliably."""
+    request_id = uuid.uuid4().hex[:12]
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    log.info(
+        "AI sync chat request | device_user_id={} scene_type={} persona={} is_pro={}",
+        request.user_id,
+        request.scene_type,
+        request.persona,
+        request.is_pro,
+    )
+    
+    if request.is_pro != user.is_pro:
+        user.is_pro = request.is_pro
+        db.commit()
+    
+    messages = await build_chat_messages_async(request)
+    log.debug(
+        "AI sync chat messages built | messages={}",
+        _messages_for_log(messages, content_limit=2000),
+    )
+    
+    result = await run_chat_with_rate_limit_sync(user, db, request, messages, request_id=request_id)
+    if result["success"]:
+        return APIResponse.ok(result["data"])
+    
+    err = result["error"]
+    return APIResponse.fail(
+        code=err.get("code", "INTERNAL_ERROR"),
+        message=err.get("message", "未知错误"),
+    )
+
+
 @router.get("/chat/usage")
 async def get_chat_usage(
     user: User = Depends(get_current_user),
@@ -625,7 +760,6 @@ async def get_chat_usage(
 ):
     """Get current user's chat usage information."""
     from app.schemas.chat import UsageInfo
-    from app.schemas.common import APIResponse
     
     rate_limiter = RateLimiter(db)
     usage = rate_limiter.get_current_usage(user)

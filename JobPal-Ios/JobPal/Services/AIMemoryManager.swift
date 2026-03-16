@@ -370,19 +370,15 @@ final class AIMemoryManager {
         }
     }
 
-    func updateUserProfile(jobIntention: JobIntention?, jobs: [Job], interviews: [Interview]) {
+    func updateUserProfile(jobIntention: JobIntention?, jobs: [Job], interviews: [Interview], resumes: [Resume]) {
+        let stage = AIJobSearchStage.infer(
+            jobIntention: jobIntention,
+            jobs: jobs,
+            interviews: interviews,
+            resumes: resumes
+        )
         let applications = jobs.filter { $0.status != .wishlist }.count
         let offers = jobs.filter { $0.status == .offer }.count
-        let stage: String
-        if offers > 0 {
-            stage = "已拿 Offer"
-        } else if interviews.contains(where: { $0.status == .scheduled || $0.status == .rescheduled }) || jobs.contains(where: { $0.status == .interviewing }) {
-            stage = "面试中"
-        } else if applications > 0 {
-            stage = "已投递"
-        } else {
-            stage = "刚开始找工作"
-        }
 
         let remoteAcceptable = jobIntention?.workCities.contains("远程") == true
         let city = jobIntention?.workCities.first(where: { !$0.isEmpty && $0 != "远程" })
@@ -398,7 +394,7 @@ final class AIMemoryManager {
             version: "1.0",
             updatedAt: Date(),
             data: AIUserProfileMemoryData(
-                userStage: stage,
+                userStage: stage.rawValue,
                 jobIntent: jobIntention.map {
                     AIJobIntentMemoryData(
                         position: $0.position.isEmpty ? nil : $0.position,

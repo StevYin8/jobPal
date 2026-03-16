@@ -783,6 +783,10 @@
 "ai.suggestion.resume" = "帮我优化一下简历，让它更有竞争力";
 "ai.suggestion.interview" = "我有一场面试要准备，帮我预测可能的问题";
 "ai.suggestion.jd" = "帮我分析一下这个职位的要求和匹配度";
+"ai.home.stage.label" = "当前阶段";
+"ai.home.quick.actions.title" = "先选一个轻动作";
+"ai.home.today.focus" = "今日重点建议";
+"ai.home.daily.package" = "今日推荐包";
 
 /* AI Chat History */
 "ai.new.chat" = "新建会话";
@@ -813,26 +817,30 @@
 "ai.persona.subtitle" = "不同人格会以独特的方式与你对话，让求职体验更有趣";
 "ai.persona.select" = "人格模式";
 "ai.persona.preview" = "开场白预览";
+"ai.persona.recommend.stage" = "适合阶段";
+"ai.persona.preview.findjob" = "如果你说：帮我找工作";
+"ai.persona.preview.anxious" = "如果你说：我有点焦虑";
+"ai.persona.preview.offer" = "如果你说：帮我比较 Offer";
 
 /* Persona Names */
 "ai.persona.ice.queen.name" = "高冷御姐";
-"ai.persona.sweet.girl.name" = "甜心萌妹";
+"ai.persona.sweet.girl.name" = "甜妹";
 "ai.persona.eunuch.name" = "太监模式";
 "ai.persona.bestie.name" = "闺蜜姐姐";
 "ai.persona.ceo.name" = "霸道总裁";
-"ai.persona.puppy.name" = "年下小奶狗";
-"ai.persona.royal.name" = "陛下侍从";
-"ai.persona.consultant.name" = "咨询顾问";
+"ai.persona.puppy.name" = "小奶狗";
+"ai.persona.royal.name" = "皇家侍从";
+"ai.persona.consultant.name" = "专业顾问";
 
 /* Persona Descriptions */
-"ai.persona.ice.queen.desc" = "简洁冷静，傲娇但专业";
-"ai.persona.sweet.girl.desc" = "温柔甜美，贴心鼓励";
-"ai.persona.eunuch.desc" = "恭敬讨好，自称奴才";
-"ai.persona.bestie.desc" = "轻松有经验，给情绪价值";
-"ai.persona.ceo.desc" = "强势可靠，点醒式建议";
-"ai.persona.puppy.desc" = "热情乖巧，努力帮忙";
-"ai.persona.royal.desc" = "古风端庄，忠诚稳重";
-"ai.persona.consultant.desc" = "麦肯锡式专业咨询";
+"ai.persona.ice.queen.desc" = "高标准直给，擅长拆问题";
+"ai.persona.sweet.girl.desc" = "高情绪价值，温柔推进";
+"ai.persona.eunuch.desc" = "恭敬执行，替你先筛后呈";
+"ai.persona.bestie.desc" = "全阶段通用，情绪与策略平衡";
+"ai.persona.ceo.desc" = "强势推进，专治拖延";
+"ai.persona.puppy.desc" = "执行拉满，适合补投推进";
+"ai.persona.royal.desc" = "稳重权衡，适合定方向";
+"ai.persona.consultant.desc" = "结构化分析，适合策略决策";
 
 /* Persona Welcome Messages - Variation 1 */
 "ai.persona.ice.queen.welcome.1" = "{{name}}，你来了？坐下吧。把你的求职情况说清楚，我会告诉你应该怎么做。";
@@ -1768,4 +1776,3 @@
 "job.edu.master" = "硕士";
 "job.edu.phd" = "博士";
 "job.edu.unlimited" = "不限";
-

@@ -351,9 +351,10 @@ class RateLimiter:
             if row.total_tokens and row.model_name:
                 # 使用 calculate_cost 计算
                 # 简化：假设 input:output = 3:1
-                tokens = row.total_tokens or 0
-                input_tokens = int(tokens * 0.75)
-                output_tokens = int(tokens * 0.25)
+                # total_tokens 可能是 Decimal，统一转为 int，避免 Decimal * float 异常
+                tokens = int(row.total_tokens or 0)
+                input_tokens = (tokens * 3) // 4
+                output_tokens = tokens - input_tokens
                 total_cost += self.calculate_cost(row.model_name, input_tokens, output_tokens)
         
         return total_cost

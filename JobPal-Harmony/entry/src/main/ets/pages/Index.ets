@@ -1823,6 +1823,7 @@ struct AIChatPage {
   @State remainingCalls: number = 15;
   @State isPro: boolean = false;
   @State isLoggedIn: boolean = false;
+  @State hasAIConsent: boolean = false;
   @State chatHistory: AIChatHistoryRecord[] = [];
   private scroller: Scroller = new Scroller();
   private temporaryGreetingId: string = '';
@@ -1830,9 +1831,9 @@ struct AIChatPage {
   private welcomeTimerId: number = -1;
   private readonly freeMonthlyLimit: number = 15;
 
-  onRefreshChange(): void {
-    // 当refreshTrigger变化时，重新检查登录状态
-    this.checkLoginStatus();
+  async onRefreshChange(): Promise<void> {
+    // 当refreshTrigger变化时，重新检查登录状态与AI同意状态
+    await this.refreshAIAccessState();
   }
 
   async aboutToAppear(): Promise<void> {
@@ -1841,13 +1842,26 @@ struct AIChatPage {
     this.isPro = dataManager.isPro;
     this.remainingCalls = dataManager.getRemainingAICalls();
     
-    // 检查登录状态
-    await this.checkLoginStatus();
+    // 检查登录状态与AI同意状态
+    await this.refreshAIAccessState();
     
-    // 只有登录后才显示欢迎消息
-    if (this.isLoggedIn) {
+    // 只有登录且已同意AI条款后才显示欢迎消息
+    if (this.isLoggedIn && this.hasAIConsent) {
       this.streamWelcomeMessage();
     }
+  }
+
+  async refreshAIAccessState(): Promise<void> {
+    await this.checkLoginStatus();
+    if (this.isLoggedIn) {
+      const synced = await dataManager.syncAIConsentFromServer();
+      if (!synced) {
+        await dataManager.reloadAIConsentForCurrentAccount();
+      }
+    } else {
+      await dataManager.reloadAIConsentForCurrentAccount();
+    }
+    this.hasAIConsent = dataManager.aiConsent;
   }
 
   async checkLoginStatus(): Promise<void> {
@@ -2178,6 +2192,70 @@ struct AIChatPage {
         .height('100%')
         .backgroundColor('rgba(255, 255, 255, 0.95)')
         .justifyContent(FlexAlign.Center)
+      } else if (!this.hasAIConsent) {
+        Column() {
+          Column({ space: 14 }) {
+            Text('🛡️')
+              .fontSize(56)
+
+            Text('使用 AI 功能前需先同意条款')
+              .fontSize(22)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .textAlign(TextAlign.Center)
+
+            Text('为了保障你的数据安全，使用 AI 前请先阅读并同意《用户协议》和《隐私政策》。')
+              .fontSize(14)
+              .lineHeight(22)
+              .fontColor(AppColors.TEXT_SECONDARY)
+              .textAlign(TextAlign.Center)
+              .padding({ left: 8, right: 8 })
+
+            Row() {
+              Text('《用户协议》')
+                .fontSize(14)
+                .fontColor(AppColors.PRIMARY)
+                .onClick(() => {
+                  this.openPolicyUrl('https://stevyin.com/jobpal/terms');
+                })
+
+              Text('  和  ')
+                .fontSize(14)
+                .fontColor(AppColors.TEXT_SECONDARY)
+
+              Text('《隐私政策》')
+                .fontSize(14)
+                .fontColor(AppColors.PRIMARY)
+                .onClick(() => {
+                  this.openPolicyUrl('https://stevyin.com/jobpal/privacy');
+                })
+            }
+            .justifyContent(FlexAlign.Center)
+
+            Button('同意并开始使用')
+              .width(220)
+              .height(44)
+              .fontSize(16)
+              .fontColor('#FFFFFF')
+              .backgroundColor(AppColors.PRIMARY)
+              .borderRadius(22)
+              .margin({ top: 8 })
+              .onClick(async () => {
+                await dataManager.setAIConsent(true);
+                this.hasAIConsent = true;
+                if (this.messages.length === 0) {
+                  this.streamWelcomeMessage();
+                }
+              })
+          }
+          .width('100%')
+          .padding({ left: 24, right: 24 })
+          .justifyContent(FlexAlign.Center)
+        }
+        .width('100%')
+        .height('100%')
+        .backgroundColor('rgba(255, 255, 255, 0.95)')
+        .justifyContent(FlexAlign.Center)
       }
     }
     .width('100%')
@@ -2486,6 +2564,11 @@ struct AIChatPage {
     const text = this.inputText.trim();
     if (text.length === 0 || this.isLoading) return;
 
+    // 必须登录且同意AI条款后才能使用
+    if (!this.isLoggedIn || !this.hasAIConsent) {
+      return;
+    }
+
     // 检查AI使用限制
     if (!this.isPro && dataManager.hasReachedAILimit()) {
       console.info('Index AIChatPage: sendMessage limit reached');
@@ -2628,6 +2711,17 @@ struct AIChatPage {
 
     // 清空当前对话
     this.clearChat();
+  }
+
+  openPolicyUrl(url: string): void {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      context.openLink(url, {
+        appLinkingOnly: false
+      });
+    } catch (error) {
+      console.error('AIChatPage open policy url error:', JSON.stringify(error));
+    }
   }
 
   scrollToBottom(): void {

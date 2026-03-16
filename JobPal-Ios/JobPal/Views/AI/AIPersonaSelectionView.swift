@@ -101,12 +101,10 @@ struct ThemedPreviewSection: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(.secondaryText)
             
-            // Preview bubble with theme
+            // Persona voice preview
             HStack {
                 VStack(alignment: .leading, spacing: 8) {
-                    // Header with avatar and badge
                     HStack(spacing: 8) {
-                        // Mini avatar
                         ZStack {
                             Circle()
                                 .fill(theme.avatarGradient)
@@ -122,7 +120,7 @@ struct ThemedPreviewSection: View {
                             .foregroundColor(.primaryText)
                     }
                     
-                    Text(persona.welcomeMessage)
+                    Text(persona.profile.sampleLine)
                         .font(.system(size: 14, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                         .foregroundColor(.primaryText)
                         .lineSpacing(4)
@@ -142,6 +140,45 @@ struct ThemedPreviewSection: View {
                 )
                 
                 Spacer()
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("ai.persona.recommend.stage".localized)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.secondaryText)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(persona.stageFitLabels, id: \.self) { stage in
+                            Text(stage)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(theme.primaryColor)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(theme.primaryColor.opacity(0.12))
+                                .cornerRadius(8)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(AIPersonaPreviewScenario.allCases) { scenario in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(scenario.title)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.secondaryText)
+                        Text(persona.previewReply(for: scenario))
+                            .font(.system(size: 12))
+                            .foregroundColor(.primaryText)
+                            .lineSpacing(2)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.secondaryBackground.opacity(0.7))
+                    .cornerRadius(10)
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -196,6 +233,12 @@ struct PersonaCard: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+
+                Text(persona.profile.sampleLine)
+                    .font(.system(size: 10))
+                    .foregroundColor(.secondaryText)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
@@ -256,4 +299,17 @@ struct PersonaBadge: View {
         viewModel: AIChatViewModel(),
         isPresented: .constant(true)
     )
+}
+
+private extension AIPersonaPreviewScenario {
+    var title: String {
+        switch self {
+        case .findJob:
+            return "ai.persona.preview.findjob".localized
+        case .anxious:
+            return "ai.persona.preview.anxious".localized
+        case .compareOffer:
+            return "ai.persona.preview.offer".localized
+        }
+    }
 }
