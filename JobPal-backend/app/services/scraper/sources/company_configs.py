@@ -2477,11 +2477,11 @@ COMPANY_P0_IDS = (
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
     "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
-    "pinduoduo",  # ✅ 已验证 (10 jobs, URL+城市+JD)
-    "kuaishou",   # ✅ 已验证 (10 jobs, URL+城市+JD)
+    # pinduoduo 暂时移出：按 Stev 要求重新测试验证后再入白名单
+    # kuaishou 暂时移出：按 Stev 要求重新测试验证后再入白名单
     "baidu",      # ✅ 已验证 (10 jobs, SSR字段完整)
-    "didi",       # ✅ 已验证 (16 jobs, URL+城市+JD)
-    "xiaomi",     # ✅ 已验证 (10 jobs, 100%完整)
+    # didi 暂时移出：按 Stev 要求重新测试验证后再入白名单
+    # xiaomi 暂时移出：按 Stev 要求重新测试验证后再入白名单
 )
 
 COMPANY_P1_IDS = (
@@ -2506,9 +2506,9 @@ COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu"),
     # Batch B：核心互联网公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou", "xiaomi"),
+    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph", "huya", "lilith"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
