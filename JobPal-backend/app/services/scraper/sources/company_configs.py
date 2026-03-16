@@ -728,23 +728,23 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
     # 小米社招已迁移到飞书招聘 (Feishu Hire) SaaS 平台
     # 旧地址 hr.mi.com/social-recruit -> hr.xiaomi.com/social-recruit 返回 404
     # 新地址: https://xiaomi.jobs.f.mioffice.cn/index
-    # 页面是 React SPA，职位数据通过 XHR/fetch JSON API 加载
-    # 详情页路由: /position/:id/detail
+    # 页面是 React SPA，职位卡外层是 <a data-id=... href="/index/position/:id/detail"> 包裹 div.positionItem
+    # 之前选择器过宽，把标题块/职位ID/描述块都误识别成职位项，导致脏数据混入
     "xiaomi": CompanyConfig(
         company_id="xiaomi",
         company_name="小米",
         company_name_en="Xiaomi",
         career_url="https://xiaomi.jobs.f.mioffice.cn/index",
         page_type=PageType.SPA,
-        # 飞书招聘官网使用 CSS Modules (哈希类名)，主要依赖 API 拦截
-        # 以下选择器作为降级方案
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard']",
+        # 直接匹配外层 <a>，避免把内部 title/subTitle/jobDesc 节点误识别成职位项
+        job_item_selector="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard']",
+        wait_for="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         wait_time=5000,
         detail_url_template="https://xiaomi.jobs.f.mioffice.cn/index/position/{id}/detail",
         company_industry="互联网",
@@ -2478,6 +2478,7 @@ COMPANY_P0_IDS = (
     "kuaishou",   # ✅ 已验证 (10 jobs, URL+城市+JD)
     "baidu",      # ✅ 已验证 (10 jobs, SSR字段完整)
     "didi",       # ✅ 已验证 (16 jobs, URL+城市+JD)
+    "xiaomi",     # ✅ 已验证 (10 jobs, 100%完整)
 )
 
 COMPANY_P1_IDS = (
@@ -2500,7 +2501,7 @@ COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu"),
     # Batch B：核心互联网公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou"),
+    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou", "xiaomi"),
     # Batch C：其余已验证/在跑公司
     "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph"),
 }
