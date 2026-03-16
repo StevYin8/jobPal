@@ -1284,22 +1284,24 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     
     # 虎牙直播
     # 社招入口: hr.huya.com/SocialRecruit/recruitList
-    # 职位列表直接包含描述信息，结构清晰
+    # 真实职位卡是外层 <a href="/SocialRecruit/detail/<uuid>"> 包裹 .recruit-job-list
+    # 之前 URL 抓不到，是因为 selector 在卡片内向下找 a，实际 a 在父节点
     "huya": CompanyConfig(
         company_id="huya",
         company_name="虎牙直播",
         company_name_en="Huya Live",
         career_url="https://hr.huya.com/SocialRecruit/recruitList",
         page_type=PageType.SPA,
-        job_item_selector=".recruit-job-list",
+        job_item_selector="a[href*='/SocialRecruit/detail/']",
         list_fields={
             "title": ".recruit-job-job",
-            "url": FieldSelector(selector="a", attribute="href"),
+            "url": FieldSelector(selector="self::a", attribute="href"),
             "city": ".recruit-job-industry",
             "description": ".recruit-job-require",
         },
-        wait_for=".recruit-job-list",
+        wait_for="a[href*='/SocialRecruit/detail/']",
         wait_time=5000,
+        detail_url_template="https://hr.huya.com/SocialRecruit/detail/{id}",
         company_industry="游戏",
         company_size="1000-5000人",
     ),
@@ -2485,6 +2487,7 @@ COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
+    "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2503,7 +2506,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou", "xiaomi"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph", "huya"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
