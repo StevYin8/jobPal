@@ -562,7 +562,7 @@ extension AIChatService {
             }
 
         let profileSnapshot = JobContextSummary.ProfileSnapshot(
-            userStage: userProfileMemory?.data.userStage ?? "刚开始找工作",
+            userStage: userProfileMemory?.data.userStage ?? AIJobSearchStage.exploring.rawValue,
             responseStyle: preferenceMemory?.data.responseStyle,
             preferredPersona: preferenceMemory?.data.preferredPersona,
             jobIntent: JobContextSummary.JobIntentSnapshot(

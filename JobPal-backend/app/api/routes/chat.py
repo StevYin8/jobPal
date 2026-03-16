@@ -20,6 +20,12 @@ from app.schemas.chat import ChatRequest, ChatResponse
 from app.schemas.common import APIResponse
 from app.config import get_settings
 from app.services.url_fetcher import fetch_jd_from_url, detect_job_site, URLFetchError
+from app.services.prompts import (
+    PERSONA_PROMPT_CONFIG,
+    build_persona_system_prompt,
+    normalize_stage_label,
+    stage_strategy_hint as persona_stage_strategy_hint,
+)
 
 import dashscope
 from dashscope import Generation
@@ -136,11 +142,13 @@ def convert_markdown_to_plain(text: str) -> str:
     return result.strip()
 
 
-def get_system_prompt_with_persona(persona_prompt: str = None) -> str:
+def get_system_prompt_with_persona(persona_type: str = None, persona_prompt: str = None) -> str:
     """Get the system prompt with optional persona customization."""
-    if persona_prompt:
-        return AI_ASSISTANT_BASE_PROMPT + f"\n\n{persona_prompt}"
-    return AI_ASSISTANT_SYSTEM_PROMPT
+    # Backward compatibility for legacy call pattern: get_system_prompt_with_persona(custom_prompt)
+    if persona_type and persona_type not in PERSONA_PROMPT_CONFIG and persona_prompt is None:
+        persona_prompt = persona_type
+        persona_type = None
+    return build_persona_system_prompt(persona_type=persona_type, persona_prompt=persona_prompt)
 
 
 def create_sse_message(data: dict, event: str = "message") -> str:
@@ -177,7 +185,12 @@ def render_context_summary(context_summary: Optional[str]) -> str:
     cities = [city for city in (job_intent.get("cities") or []) if city]
 
     if profile.get("userStage"):
-        lines.append(f"- 当前求职阶段：{profile['userStage']}")
+        raw_stage = profile["userStage"]
+        normalized_stage = normalize_stage_label(raw_stage)
+        if normalized_stage and normalized_stage != raw_stage:
+            lines.append(f"- 当前求职阶段：{raw_stage}（{normalized_stage}）")
+        else:
+            lines.append(f"- 当前求职阶段：{raw_stage}")
         strategy = stage_strategy_hint(profile["userStage"])
         if strategy:
             lines.append(f"- 当前阶段优先策略：{strategy}")
@@ -248,15 +261,7 @@ def render_context_summary(context_summary: Optional[str]) -> str:
 
 
 def stage_strategy_hint(stage: Optional[str]) -> str:
-    if stage == "刚开始找工作":
-        return "优先帮助用户明确岗位/城市，尽快完成搜职位或优化简历的第一步闭环。"
-    if stage == "已投递":
-        return "优先帮助用户继续补投、跟进进展、提升简历响应率。"
-    if stage == "面试中":
-        return "优先帮助用户准备面试、复盘表现、补齐项目表达。"
-    if stage == "已拿 Offer":
-        return "优先帮助用户做 Offer 对比、决策和风险评估。"
-    return ""
+    return persona_stage_strategy_hint(stage)
 
 
 def build_scene_context(scene_type: str) -> str:
@@ -276,7 +281,7 @@ def build_scene_context(scene_type: str) -> str:
 async def build_chat_messages_async(request: ChatRequest) -> list:
     """Build message list for the AI model."""
     # Get system prompt with persona customization
-    system_prompt = get_system_prompt_with_persona(request.persona_prompt)
+    system_prompt = get_system_prompt_with_persona(request.persona, request.persona_prompt)
 
     messages = [
         {"role": "system", "content": system_prompt}

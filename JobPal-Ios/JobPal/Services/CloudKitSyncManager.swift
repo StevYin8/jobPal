@@ -987,8 +987,8 @@ class CloudKitSyncManager: ObservableObject {
         let title = record["title"] as? String ?? ""
         let createdAt = record["createdAt"] as? Date ?? Date()
         let updatedAt = record["updatedAt"] as? Date ?? Date()
-        let personaTypeRaw = record["personaType"] as? String ?? "eunuch_mode"
-        let personaType = AIPersonaType(rawValue: personaTypeRaw) ?? .eunuchMode
+        let personaTypeRaw = record["personaType"] as? String ?? "bestie_big_sis"
+        let personaType = AIPersonaType(rawValue: personaTypeRaw) ?? .bestieBigSis
         
         // 解析消息 JSON
         var messages: [SavedChatMessage] = []
