@@ -322,7 +322,30 @@ struct MarkdownTextView: View {
             failurePolicy: .returnPartiallyParsedIfPossible
         )
 
-        return try? AttributedString(markdown: text, options: options)
+        guard var attributed = try? AttributedString(markdown: text, options: options) else {
+            return nil
+        }
+
+        for run in attributed.runs {
+            let range = run.range
+            guard let intent = run.inlinePresentationIntent else { continue }
+
+            if intent.contains(.stronglyEmphasized) {
+                attributed[range].font = .system(.body, design: .default).weight(.semibold)
+            } else if intent.contains(.emphasized) {
+                attributed[range].font = .system(.body, design: .default).italic()
+            }
+
+            if intent.contains(.code) {
+                attributed[range].font = .system(.callout, design: .monospaced)
+                attributed[range].foregroundColor = isUserMessage ? Color.white : theme.primaryColor
+                attributed[range].backgroundColor = isUserMessage
+                    ? Color.white.opacity(0.18)
+                    : theme.primaryColor.opacity(0.12)
+            }
+        }
+
+        return attributed
     }
 
     private func lightweightSanitizeMarkdown(_ text: String) -> String {
