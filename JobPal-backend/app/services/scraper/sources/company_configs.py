@@ -1120,21 +1120,21 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     # 旧域名 www.lilith.com/career 返回 XML 错误
     # jobs.lilith.com 返回 OSS NoSuchKey (SPA 资源已下线)
     # 社招使用飞书招聘平台: lilithgames.jobs.feishu.cn
-    # 校招飞书: lilithgames.jobs.feishu.cn/intern
+    # 页面结构与小米同源，真实职位卡是外层 <a data-id ... href="/career/position/:id/detail">
     "lilith": CompanyConfig(
         company_id="lilith",
         company_name="莉莉丝",
         company_name_en="Lilith Games",
         career_url="https://lilithgames.jobs.feishu.cn/",
         page_type=PageType.SPA,
-        # 飞书招聘平台使用 CSS Modules (哈希类名)，主要依赖 API 拦截
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
+        job_item_selector="a[data-id][href*='/career/position/'], a[href*='/career/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_for="a[data-id][href*='/career/position/'], a[href*='/career/position/'][data-id]",
         wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
@@ -1165,20 +1165,21 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     # 旧域名 www.papergames.cn/joinus 无法访问
     # papergames.jobs.feishu.cn 会跳转到 career.papegames.com (自定义域名)
     # 首页 /social 是公司介绍，职位列表在 /social/position
-    # 页面 SSR 渲染，职位卡片直接在 HTML 中，含职位名称/城市/分类/描述
+    # 页面结构与小米同源，真实职位卡是外层 <a data-id ... href="/social/position/:id/detail">
     "papergames": CompanyConfig(
         company_id="papergames",
         company_name="叠纸游戏",
         company_name_en="Papergames",
         career_url="https://career.papegames.com/social/position",
         page_type=PageType.SPA,
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
+        job_item_selector="a[data-id][href*='/social/position/'], a[href*='/social/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_for="a[data-id][href*='/social/position/'], a[href*='/social/position/'][data-id]",
         wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
@@ -2488,6 +2489,7 @@ COMPANY_P1_IDS = (
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
     "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "lilith",     # ✅ 已验证 (10 jobs, URL+城市+JD)
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2506,7 +2508,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou", "xiaomi"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph", "huya"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph", "huya", "lilith"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
