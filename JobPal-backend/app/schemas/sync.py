@@ -82,7 +82,7 @@ class ChatSessionSyncSchema(BaseModel):
     """Chat session data for sync."""
     id: str = Field(..., description="客户端UUID")
     title: Optional[str] = None
-    personaType: Optional[str] = "eunuch_mode"
+    personaType: Optional[str] = "bestie_big_sis"
     messages: List[ChatMessageSchema] = []
     isDeleted: bool = False
     createdAt: str

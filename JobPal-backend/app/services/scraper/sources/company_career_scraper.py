@@ -228,6 +228,32 @@ class CompanyCareerScraper(BaseScraper):
         r'(pageIndex|pageNo|pageNum|page_index|page_no|pageNumber|page)=(\d+)',
         re.IGNORECASE,
     )
+    # URL中包含这些关键词的API更可能是职位列表
+    _JOB_API_URL_BOOST_HINTS = ('position', 'job', 'search', 'recruit', 'vacancy', 'career')
+    # URL中包含这些关键词的API几乎不可能是职位列表
+    _JOB_API_URL_REJECT_HINTS = (
+        'issue', 'feedback', 'config', 'main-page', 'subsidiary-main',
+        'getissue', 'monitor', 'aplus', 'tracker', 'log', 'analytics',
+        'comment', 'captcha', 'login', 'auth', 'token',
+        'category', 'category/list',  # 职位分类列表，不是职位列表
+        '/api/index',  # 首页概览 API，通常返回分类摘要而非职位列表
+        'dictionary', 'getmultidictionary', 'getdict',  # 字典/元数据API（如腾讯BG列表）
+        'enum', 'metadata', 'constant',
+        '/label',  # 标签/分类 API（如快手 /positions/label 返回工作地点列表）
+        'positions/label',  # 快手职位标签接口（返回北京、上海等地点分类，不是职位）
+        'getemployeestory',  # 携程员工故事 API，不是职位列表
+        'entityitem',  # vivo 城市树/字典数据 API
+        'getjobcount',  # 携程职位分类计数，不是职位列表
+        'getlocation', 'getcategory',  # 携程地点/分类元数据
+        'privacy-policy', 'callingcodes',  # Moka 平台隐私协议/电话区号
+        'apollo-proxy', 'findenumlist', 'aggenumlist',  # 小红书/通用枚举/配置API
+        'jobcategory', 'jobyoe',  # vivo 职位分类/经验要求元数据
+        '/env',  # Moka 环境配置
+    )
+    # API 响应捕获限流：避免在复杂 SPA 上解析大量无关 JSON 导致 CPU 飙升
+    _MAX_CAPTURED_API_RESPONSES = 30
+    _UNKNOWN_API_CAPTURE_BUDGET = 6
+    _MAX_CAPTURED_API_BYTES = 2_000_000
 
     def _resolve_list_entry_urls(self, current_url: str) -> list:
         """智能把"入口页"解析成更可能的"职位列表页"。
@@ -302,6 +328,49 @@ class CompanyCareerScraper(BaseScraper):
         # 聚合模式子链接爬取结果（供外部测试工具读取）
         # 每项: {"name": str, "link": str, "status": "success"|"zero"|"failed"|"skipped", "job_count": int, "error": str|None}
         self.aggregator_results: List[Dict[str, Any]] = []
+        # 运行态缓存：每次抓列表页前会重置
+        self._captured_api_responses: List[Dict[str, Any]] = []
+        self._captured_ssr_html: Optional[str] = None
+        self._spa_job_api_url: Optional[str] = None
+        self._discovered_url_pattern: Optional[tuple[str, str]] = None
+
+    def _should_capture_api_response(
+        self,
+        response_url: str,
+        content_type: str,
+        captured_count: int,
+        content_length: Optional[str],
+    ) -> bool:
+        """判断一个 API 响应是否值得解析并缓存。"""
+        if captured_count >= self._MAX_CAPTURED_API_RESPONSES:
+            return False
+
+        ct = (content_type or "").lower()
+        if "json" not in ct:
+            return False
+
+        resp_url = (response_url or "").lower()
+        if any(resp_url.endswith(ext) for ext in (".js", ".css", ".map")):
+            return False
+
+        if any(h in resp_url for h in self._JOB_API_URL_REJECT_HINTS):
+            return False
+
+        # 未命中职位相关关键词的URL只允许少量采样，避免在复杂站点上解析过多配置接口
+        if (
+            not any(h in resp_url for h in self._JOB_API_URL_BOOST_HINTS)
+            and captured_count >= self._UNKNOWN_API_CAPTURE_BUDGET
+        ):
+            return False
+
+        if content_length:
+            try:
+                if int(content_length) > self._MAX_CAPTURED_API_BYTES:
+                    return False
+            except (TypeError, ValueError):
+                pass
+
+        return True
     
     async def _init_browser(self):
         """初始化浏览器"""
@@ -800,11 +869,16 @@ class CompanyCareerScraper(BaseScraper):
                                 except:
                                     pass
                             # 捕获 JSON API 响应
-                            if 'json' in ct:
-                                if not any(resp_url.endswith(ext) for ext in ('.js', '.css', '.map')):
-                                    body = await response.json()
-                                    if isinstance(body, (dict, list)):
-                                        self._captured_api_responses.append({'url': resp_url, 'data': body})
+                            captured_count = len(self._captured_api_responses)
+                            if self._should_capture_api_response(
+                                response_url=resp_url,
+                                content_type=ct,
+                                captured_count=captured_count,
+                                content_length=response.headers.get('content-length'),
+                            ):
+                                body = await response.json()
+                                if isinstance(body, (dict, list)):
+                                    self._captured_api_responses.append({'url': resp_url, 'data': body})
                     except:
                         pass
                 browser_page.on('response', _on_api_response)
@@ -2055,8 +2129,8 @@ class CompanyCareerScraper(BaseScraper):
                         existing = None
                         if job.source_id:
                             cursor.execute(
-                                "SELECT id FROM jobs WHERE source = %s AND source_id = %s",
-                                (job.source, job.source_id)
+                                "SELECT id FROM jobs WHERE source = %s AND company = %s AND source_id = %s LIMIT 1",
+                                (job.source, job.company, job.source_id)
                             )
                             existing = cursor.fetchone()
                         
@@ -2756,15 +2830,35 @@ class CompanyCareerScraper(BaseScraper):
                 sub_total_dupes = 0
                 quality_checked = False
                 site_succeeded = False
+                # 单页超时保护：避免单页卡住时拖到整个子站超时
+                per_page_timeout_s = max(
+                    15,
+                    min(per_site_timeout, int(sub_timeout_ms / 1000) + 10),
+                )
 
                 async def _probe_site_with_playwright():
                     """Playwright 探测逻辑，被 asyncio.wait_for 包裹以限制整体耗时。"""
                     nonlocal sub_total_found, sub_total_saved, sub_total_dupes, quality_checked, site_succeeded
 
                     for page in range(1, max_pages + 1):
-                        jobs = await sub_scraper.fetch_job_list(
-                            keyword=keyword, city=city, page=page
-                        )
+                        try:
+                            jobs = await asyncio.wait_for(
+                                sub_scraper.fetch_job_list(
+                                    keyword=keyword, city=city, page=page
+                                ),
+                                timeout=per_page_timeout_s,
+                            )
+                        except asyncio.TimeoutError:
+                            logger.error(
+                                f"  -> [{display_name}] Page {page} 超时 "
+                                f"({per_page_timeout_s}s)，停止该子站翻页"
+                            )
+                            if page == 1 and sub_total_found == 0:
+                                self.aggregator_results.append({
+                                    "name": display_name, "link": link, "status": "timeout",
+                                    "job_count": 0, "error": f"page timeout ({per_page_timeout_s}s)",
+                                })
+                            break
 
                         if not jobs:
                             if page == 1:
@@ -4067,8 +4161,8 @@ class CompanyCareerScraper(BaseScraper):
                 else:
                     numeric_id = job_id_raw
 
-            # 用于 source_id 存储（优先用 track_id，否则用 numeric_id）
-            source_id_val = track_id or numeric_id or job_id_raw
+            # 用于 source_id 存储：优先稳定的业务ID（numeric_id），再退化到其他ID
+            source_id_val = numeric_id or job_id_raw or track_id
             # 用于 URL 构造（优先用 numeric_id）
             url_position_id = numeric_id or job_id_raw
 
@@ -4255,29 +4349,6 @@ class CompanyCareerScraper(BaseScraper):
         Returns:
             (job_list: List[dict], api_url: str) 或 (None, None)
         """
-        # URL中包含这些关键词的API更可能是职位列表
-        _URL_BOOST_HINTS = ('position', 'job', 'search', 'recruit', 'vacancy', 'career')
-        # URL中包含这些关键词的API几乎不可能是职位列表
-        _URL_REJECT_HINTS = (
-            'issue', 'feedback', 'config', 'main-page', 'subsidiary-main',
-            'getissue', 'monitor', 'aplus', 'tracker', 'log', 'analytics',
-            'comment', 'captcha', 'login', 'auth', 'token',
-            'category', 'category/list',  # 职位分类列表，不是职位列表
-            '/api/index',  # 首页概览 API，通常返回分类摘要而非职位列表
-            'dictionary', 'getmultidictionary', 'getdict',  # 字典/元数据API（如腾讯BG列表）
-            'enum', 'metadata', 'constant',
-            '/label',  # 标签/分类 API（如快手 /positions/label 返回工作地点列表）
-            'positions/label',  # 快手职位标签接口（返回北京、上海等地点分类，不是职位）
-            'getemployeestory',  # 携程员工故事 API，不是职位列表
-            'entityitem',  # vivo 城市树/字典数据 API
-            'getjobcount',  # 携程职位分类计数，不是职位列表
-            'getlocation', 'getcategory',  # 携程地点/分类元数据
-            'privacy-policy', 'callingcodes',  # Moka 平台隐私协议/电话区号
-            'apollo-proxy', 'findEnumList', 'aggEnumList',  # 小红书/通用枚举/配置API
-            'jobcategory', 'jobyoe',  # vivo 职位分类/经验要求元数据
-            '/env',  # Moka 环境配置
-        )
-
         best = None
         best_score = 0
         best_url = None
@@ -4286,7 +4357,7 @@ class CompanyCareerScraper(BaseScraper):
             resp_url = resp['url'].lower()
 
             # 快速跳过明显不是职位列表的API
-            if any(h in resp_url for h in _URL_REJECT_HINTS):
+            if any(h in resp_url for h in self._JOB_API_URL_REJECT_HINTS):
                 continue
 
             for arr in self._iter_arrays_in_json(resp['data']):
@@ -4295,7 +4366,7 @@ class CompanyCareerScraper(BaseScraper):
                 score = self._score_as_job_list(arr)
 
                 # URL加分：如果URL包含职位相关关键词
-                if any(h in resp_url for h in _URL_BOOST_HINTS):
+                if any(h in resp_url for h in self._JOB_API_URL_BOOST_HINTS):
                     score += 2
 
                 if score > best_score:

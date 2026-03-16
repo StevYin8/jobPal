@@ -58,11 +58,70 @@ class AIChatService {
     private let baseURL = AIServiceConfig.baseURL
     private let session: URLSession
     
+    private struct SyncChatData: Decodable {
+        let answer: String
+        let usageCount: Int
+        
+        enum CodingKeys: String, CodingKey {
+            case answer
+            case usageCount = "usage_count"
+        }
+    }
+    
+    private struct SyncChatAPIError: Decodable {
+        let code: String
+        let message: String
+    }
+    
+    private struct SyncChatAPIResponse: Decodable {
+        let success: Bool
+        let data: SyncChatData?
+        let error: SyncChatAPIError?
+    }
+    
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 120  // Longer timeout for streaming
         config.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: config)
+    }
+    
+    private func requestChatSync(bodyData: Data) async throws -> SyncChatData {
+        let syncURL = URL(string: baseURL + "/ai/chat/sync")!
+        var request = URLRequest(url: syncURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        request.httpBody = bodyData
+        
+        print("🔁 Fallback to sync chat endpoint: \(syncURL)")
+        
+        let (data, response) = try await session.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIChatError.invalidResponse
+        }
+        
+        guard httpResponse.statusCode == 200 else {
+            throw AIChatError.serverError("HTTP \(httpResponse.statusCode)")
+        }
+        
+        let decoder = JSONDecoder()
+        let apiResponse = try decoder.decode(SyncChatAPIResponse.self, from: data)
+        
+        if apiResponse.success, let syncData = apiResponse.data {
+            return syncData
+        }
+        
+        if let apiError = apiResponse.error {
+            if apiError.code == "RATE_LIMIT_EXCEEDED" {
+                throw AIChatError.rateLimitExceeded(apiError.message)
+            }
+            throw AIChatError.serverError(apiError.message)
+        }
+        
+        throw AIChatError.invalidResponse
     }
     
     // MARK: - Stream Chat
@@ -201,106 +260,95 @@ class AIChatService {
             request.httpBody = bodyData
             
             print("📤 Starting async chat stream to: \(url)")
+            let hasAuth = request.value(forHTTPHeaderField: "Authorization") != nil
+            let hasUserId = request.value(forHTTPHeaderField: "X-User-Id") != nil
+            print("📤 Chat auth headers | Authorization=\(hasAuth) X-User-Id=\(hasUserId)")
             
-            // Use URLSession's lines API for proper UTF-8 streaming
             Task {
                 do {
                     print("📡 Sending request...")
-                    
-                    // 添加超时机制：90秒内必须收到响应
-                    let streamTimeout: TimeInterval = 90
-                    let (bytes, response) = try await withThrowingTaskGroup(of: (URLSession.AsyncBytes, URLResponse).self) { group in
-                        group.addTask {
-                            return try await self.session.bytes(for: request)
-                        }
-                        group.addTask {
-                            try await Task.sleep(nanoseconds: UInt64(streamTimeout * 1_000_000_000))
-                            throw AIChatError.streamingError("请求超时，请稍后重试")
-                        }
-                        
-                        // 返回第一个完成的任务结果
-                        let result = try await group.next()!
-                        group.cancelAll()
-                        return result
-                    }
+                    let (data, response) = try await self.session.data(for: request)
                     
                     print("📡 Got response status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
                     
-                    guard let httpResponse = response as? HTTPURLResponse,
-                          httpResponse.statusCode == 200 else {
-                        continuation.finish(throwing: AIChatError.invalidResponse)
-                        return
+                    guard let httpResponse = response as? HTTPURLResponse else {
+                        throw AIChatError.invalidResponse
                     }
                     
-                    var currentEvent = "message"
-                    var currentData = ""
-                    var isFinished = false
+                    guard httpResponse.statusCode == 200 else {
+                        print("❌ Chat HTTP status: \(httpResponse.statusCode)")
+                        print("❌ Chat response headers: \(httpResponse.allHeaderFields)")
+                        throw AIChatError.serverError("HTTP \(httpResponse.statusCode)")
+                    }
                     
-                    // Helper function to process and yield current event
-                    func processCurrentEvent() {
-                        guard !currentData.isEmpty, !isFinished else { return }
-                        
-                        let eventString = "event: \(currentEvent)\ndata: \(currentData)"
-                        print("🔄 Processing event: \(currentEvent), data length: \(currentData.count)")
-                        
-                        if let event = self.parseSSEMessage(eventString) {
-                            print("✅ Yielding event: \(event)")
-                            continuation.yield(event)
-                            
-                            if case .done = event {
-                                print("🏁 Done event received, finishing stream")
-                                isFinished = true
-                                continuation.finish()
-                            }
-                            if case .error = event {
-                                print("❌ Error event received, finishing stream")
-                                isFinished = true
-                                continuation.finish()
-                            }
-                        } else {
-                            print("⚠️ Failed to parse SSE event: \(eventString.prefix(100))")
+                    guard !data.isEmpty else {
+                        throw AIChatError.invalidResponse
+                    }
+                    
+                    guard let text = String(data: data, encoding: .utf8) else {
+                        throw AIChatError.invalidResponse
+                    }
+                    
+                    let normalizedText = text.replacingOccurrences(of: "\r\n", with: "\n")
+                    let rawEvents = normalizedText.components(separatedBy: "\n\n")
+                    
+                    var yieldedAnyEvent = false
+                    for rawEvent in rawEvents {
+                        if Task.isCancelled {
+                            continuation.finish()
+                            return
                         }
-                    }
-                    
-                    // Use lines API for proper UTF-8 handling
-                    for try await line in bytes.lines {
-                        if isFinished { break }
                         
-                        print("📥 SSE line: \(line)")
-                        
-                        // Empty line means end of SSE message
-                        if line.isEmpty {
-                            processCurrentEvent()
-                            currentEvent = "message"
-                            currentData = ""
+                        guard let event = self.parseSSEMessage(rawEvent) else {
                             continue
                         }
                         
-                        // Parse SSE fields
-                        if line.hasPrefix("event:") {
-                            // If we have pending data, process it before starting new event
-                            // This handles cases where empty lines are filtered out
-                            if !currentData.isEmpty {
-                                processCurrentEvent()
-                                currentData = ""
-                            }
-                            currentEvent = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
-                        } else if line.hasPrefix("data:") {
-                            currentData = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+                        yieldedAnyEvent = true
+                        continuation.yield(event)
+                        
+                        if case .done = event {
+                            continuation.finish()
+                            return
+                        }
+                        if case .error = event {
+                            continuation.finish()
+                            return
                         }
                     }
                     
-                    // Process any remaining content
-                    if !isFinished {
-                        print("🔄 Processing remaining content after loop")
-                        processCurrentEvent()
+                    if !yieldedAnyEvent {
+                        // 某些错误路径可能返回 JSON 而不是 SSE
+                        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                           let error = json["error"] as? [String: Any],
+                           let code = error["code"] as? String,
+                           let message = error["message"] as? String {
+                            continuation.yield(.error(code: code, message: message))
+                            continuation.finish()
+                            return
+                        } else {
+                            print("⚠️ No SSE events parsed. Raw response preview: \(normalizedText.prefix(300))")
+                            throw AIChatError.invalidResponse
+                        }
                     }
                     
-                    if !isFinished {
-                        print("🏁 Stream ended without done event, finishing")
+                    continuation.finish()
+                    
+                } catch is CancellationError {
+                    continuation.finish()
+                } catch let urlError as URLError where urlError.code == .cannotParseResponse {
+                    print("⚠️ SSE transport parse failed (-1017), trying sync fallback")
+                    do {
+                        let syncData = try await self.requestChatSync(bodyData: bodyData)
+                        continuation.yield(.message(content: syncData.answer, done: true, truncated: false))
+                        continuation.yield(.done(usageCount: syncData.usageCount))
                         continuation.finish()
+                    } catch let chatError as AIChatError {
+                        continuation.finish(throwing: chatError)
+                    } catch {
+                        continuation.finish(throwing: AIChatError.networkError(error))
                     }
-                    
+                } catch let chatError as AIChatError {
+                    continuation.finish(throwing: chatError)
                 } catch {
                     print("❌ Stream error: \(error)")
                     continuation.finish(throwing: AIChatError.networkError(error))
@@ -308,7 +356,6 @@ class AIChatService {
             }
         }
     }
-    
     // MARK: - Get Usage
     
     func getUsage() async throws -> AIUsageInfo {
@@ -378,15 +425,21 @@ class AIChatService {
     }
     
     private func parseSSEMessage(_ message: String) -> SSEEvent? {
-        let lines = message.components(separatedBy: "\n")
+        let normalizedMessage = message.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalizedMessage.components(separatedBy: "\n")
         var eventType = "message"
         var dataStr = ""
         
         for line in lines {
-            if line.hasPrefix("event: ") {
-                eventType = String(line.dropFirst(7))
-            } else if line.hasPrefix("data: ") {
-                dataStr = String(line.dropFirst(6))
+            if line.hasPrefix("event:") {
+                eventType = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
+            } else if line.hasPrefix("data:") {
+                let piece = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+                if dataStr.isEmpty {
+                    dataStr = piece
+                } else {
+                    dataStr += "\n" + piece
+                }
             }
         }
         
@@ -509,7 +562,7 @@ extension AIChatService {
             }
 
         let profileSnapshot = JobContextSummary.ProfileSnapshot(
-            userStage: userProfileMemory?.data.userStage ?? "刚开始找工作",
+            userStage: userProfileMemory?.data.userStage ?? AIJobSearchStage.exploring.rawValue,
             responseStyle: preferenceMemory?.data.responseStyle,
             preferredPersona: preferenceMemory?.data.preferredPersona,
             jobIntent: JobContextSummary.JobIntentSnapshot(

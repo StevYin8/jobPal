@@ -136,7 +136,7 @@ class UserChatSession(Base):
     
     # Session info
     title = Column(String(255), nullable=True, comment="会话标题")
-    persona_type = Column(String(50), nullable=True, default="eunuch_mode", comment="AI人格类型")
+    persona_type = Column(String(50), nullable=True, default="bestie_big_sis", comment="AI人格类型")
     
     # Messages stored as JSON
     messages_json = Column(Text, nullable=True, comment="消息列表JSON")

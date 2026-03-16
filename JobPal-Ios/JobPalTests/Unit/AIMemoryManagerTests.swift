@@ -180,17 +180,17 @@ struct AIMemoryManagerTests {
             notes: ""
         )
 
-        manager.updateUserProfile(jobIntention: intention, jobs: [job], interviews: [interview])
+        manager.updateUserProfile(jobIntention: intention, jobs: [job], interviews: [interview], resumes: [])
 
-        #expect(manager.userProfile?.data.userStage == "面试中")
+        #expect(manager.userProfile?.data.userStage == AIJobSearchStage.interviewPreparing.rawValue)
         #expect(manager.userProfile?.data.jobIntent?.position == "产品经理")
         #expect(manager.userProfile?.data.jobIntent?.city == "杭州")
         #expect(manager.userProfile?.data.stats.totalApplications == 1)
     }
 
     @MainActor
-    @Test("空会话进入 AI 页时会附带阶段建议卡")
-    func onTabAppearAppendsStageSuggestionForFreshSession() {
+    @Test("空会话进入 AI 页时展示轻量首页入口")
+    func onTabAppearKeepsFreshSessionEmpty() {
         let manager = makeManager()
         manager.clearAllMemories()
         defer { manager.clearAllMemories() }
@@ -200,7 +200,7 @@ struct AIMemoryManagerTests {
             version: "1.0",
             updatedAt: Date(),
             data: AIUserProfileMemoryData(
-                userStage: "刚开始找工作",
+                userStage: AIJobSearchStage.exploring.rawValue,
                 jobIntent: AIJobIntentMemoryData(
                     position: "产品经理",
                     city: "杭州",
@@ -224,8 +224,6 @@ struct AIMemoryManagerTests {
         viewModel.messages = []
         viewModel.onTabAppear()
 
-        let suggestionMessage = viewModel.messages.first(where: { $0.actionCards?.first?.cardType == .suggestion })
-        #expect(suggestionMessage != nil)
-        #expect(suggestionMessage?.actionCards?.first?.title == "建议你先做这两步")
+        #expect(viewModel.messages.isEmpty)
     }
 }
