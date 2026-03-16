@@ -18,7 +18,7 @@ struct ChatSession: Codable, Identifiable {
     var updatedAt: Date
     var personaType: AIPersonaType
     
-    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date(), personaType: AIPersonaType = .eunuchMode) {
+    init(id: UUID = UUID(), title: String = "", messages: [SavedChatMessage] = [], createdAt: Date = Date(), updatedAt: Date = Date(), personaType: AIPersonaType = .bestieBigSis) {
         self.id = id
         self.title = title
         self.messages = messages
@@ -212,7 +212,7 @@ class AIChatViewModel: ObservableObject {
            let persona = AIPersonaType(rawValue: savedRawValue) {
             self.selectedPersona = persona
         } else {
-            self.selectedPersona = .eunuchMode
+            self.selectedPersona = .bestieBigSis
         }
         
         memoryManager.cleanupExpiredMemories()
@@ -265,6 +265,64 @@ class AIChatViewModel: ObservableObject {
     func setDataManager(_ dataManager: DataManager) {
         self.dataManager = dataManager
         refreshLongTermMemorySnapshot()
+    }
+
+    var currentJobStage: AIJobSearchStage {
+        AIJobSearchStage.fromStoredStage(memoryManager.userProfile?.data.userStage)
+    }
+
+    var entryHeadline: String {
+        selectedPersona.stageOpening(for: currentJobStage)
+    }
+
+    var entrySuggestion: String {
+        selectedPersona.stageSuggestion(for: currentJobStage)
+    }
+
+    var entrySuggestionReason: String {
+        selectedPersona.recommendationReason(for: currentJobStage, keyword: preferredPositionForEntry)
+    }
+
+    var entryQuickChips: [String] {
+        Array(selectedPersona.homeQuickChips(for: currentJobStage).prefix(6))
+    }
+
+    var dailyRecommendationPackage: [String] {
+        let nextAction = selectedPersona.proactiveReminder(for: currentJobStage)
+
+        switch currentJobStage {
+        case .exploring, .resumePolishing:
+            return [
+                "今日推荐岗位 3 个：先从\(preferredPositionForEntry ?? "目标岗位")开始。",
+                "今日可跟进 1 项：完成一次简历关键段改写。",
+                "今日最建议动作：\(nextAction)"
+            ]
+        case .activeApplying:
+            return [
+                "今日推荐岗位 3 个：扩大相邻岗位池，避免重复机会。",
+                "今日可跟进 2 个：优先联系等待超过 3 天的投递。",
+                "今日最建议动作：\(nextAction)"
+            ]
+        case .interviewPreparing:
+            return [
+                "今日推荐岗位 3 个：保底投递不断档。",
+                "今日可跟进 2 个：同步维护已有投递进展。",
+                "今日最建议动作：\(nextAction)"
+            ]
+        case .waitingResults:
+            return [
+                "今日推荐岗位 3 个：补齐等待期的机会池。",
+                "今日可跟进 2 个：已面试或已投递岗位各 1 个。",
+                "今日最建议动作：\(nextAction)"
+            ]
+        case .decisionComparing:
+            let offerCount = memoryManager.userProfile?.data.stats.totalOffers ?? 0
+            return [
+                "今日推荐岗位 3 个：保留议价和谈判筹码。",
+                "今日可跟进 2 个：确认 Offer 细节与入职条件。",
+                "今日最建议动作：当前有 \(offerCount) 个 Offer，优先完成结构化比较。"
+            ]
+        }
     }
     
     // MARK: - Public Methods
@@ -1848,9 +1906,10 @@ class AIChatViewModel: ObservableObject {
             case .compareOffers:
                 appendAssistantMessage(action.payload["suggestion"] ?? "建议优先比较薪资、地点和成长性，再决定最终去向。")
             case .viewRecommendations:
-                if action.payload["stage"] == "interviewing" {
+                let stagePayload = action.payload["stage"] ?? ""
+                if stagePayload == "interviewing" || stagePayload == AIJobSearchStage.interviewPreparing.rawValue {
                     _ = handleInterviewPrepIntent()
-                } else if action.payload["stage"] == "applied" {
+                } else if stagePayload == "applied" || stagePayload == AIJobSearchStage.activeApplying.rawValue {
                     _ = handleFollowUpApplicationsIntent()
                 } else {
                     appendStageSuggestionIfNeeded()
@@ -2262,6 +2321,16 @@ class AIChatViewModel: ObservableObject {
         }
     }
 
+    private var preferredPositionForEntry: String? {
+        if let value = memoryManager.userProfile?.data.jobIntent?.position, !value.isEmpty {
+            return value
+        }
+        if let value = memoryManager.latestMentionedPosition(), !value.isEmpty {
+            return value
+        }
+        return nil
+    }
+
     private func quickCityButtons(keyword: String) -> [AIAgentCardButton] {
         let cities = ["上海", "北京", "深圳", "杭州", "远程"]
         return cities.map { city in
@@ -2286,163 +2355,175 @@ class AIChatViewModel: ObservableObject {
     }
 
     private func appendAssistantCardMessage(content: String, cards: [AIAgentCard], sceneType: ChatSceneType? = nil) {
-        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: cards)
+        let personaCards = cards.map(personaStyledCard(_:))
+        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards)
         messages.append(message)
+    }
+
+    private func personaStyledCard(_ card: AIAgentCard) -> AIAgentCard {
+        var styled = card
+
+        switch styled.cardType {
+        case .suggestion, .progress, .interviewPrep, .offerComparison, .resumeResult, .resumeFile:
+            if !styled.title.hasPrefix("\(selectedPersona.displayName) · ") {
+                styled.title = "\(selectedPersona.displayName) · \(styled.title)"
+            }
+        default:
+            break
+        }
+
+        if styled.cardType == .offerComparison, let template = selectedPersona.sceneTemplate(for: .offer) {
+            styled.title = "\(selectedPersona.displayName) · \(template.title)"
+            if styled.body == nil || styled.body?.isEmpty == true {
+                styled.body = template.opening
+            }
+        }
+
+        if styled.cardType == .interviewPrep, let template = selectedPersona.sceneTemplate(for: .interview) {
+            styled.title = "\(selectedPersona.displayName) · \(template.title)"
+        }
+
+        if (styled.cardType == .resumeResult || styled.cardType == .resumeFile),
+           let template = selectedPersona.sceneTemplate(for: .resume) {
+            styled.title = "\(selectedPersona.displayName) · \(template.title)"
+        }
+
+        if styled.cardType == .suggestion {
+            let reason = selectedPersona.recommendationReason(for: currentJobStage, keyword: preferredPositionForEntry)
+            if let body = styled.body, !body.contains("推荐理由：") {
+                styled.body = "\(body)\n推荐理由：\(reason)"
+            } else if styled.body == nil {
+                styled.body = "推荐理由：\(reason)"
+            }
+        }
+
+        styled.buttons = styled.buttons.map { button in
+            var copy = button
+            if let replacement = personaActionTitle(for: copy.action.actionType) {
+                copy.title = replacement
+            }
+            return copy
+        }
+
+        return styled
+    }
+
+    private func personaActionTitle(for actionType: AIAgentActionType) -> String? {
+        switch actionType {
+        case .searchJobs:
+            return selectedPersona.actionTitle(for: .search)
+        case .optimizeResume, .parseResumeProfile:
+            return selectedPersona.actionTitle(for: .resume)
+        case .compareOffers:
+            return selectedPersona.actionTitle(for: .offer)
+        case .viewRecommendations:
+            return selectedPersona.actionTitle(for: .followUp)
+        default:
+            return nil
+        }
     }
 
     private func appendStageSuggestionIfNeeded() {
         guard let profile = memoryManager.userProfile else { return }
 
-        let stage = profile.data.userStage
+        let stage = AIJobSearchStage.fromStoredStage(profile.data.userStage)
         let position = profile.data.jobIntent?.position ?? memoryManager.latestMentionedPosition() ?? "产品经理"
         let city = profile.data.jobIntent?.city ?? memoryManager.latestMentionedCity()
-        let hasResume = !(dataManager?.resumes.isEmpty ?? true)
+        let stageSuggestion = selectedPersona.stageSuggestion(for: stage)
+        let reason = selectedPersona.recommendationReason(for: stage, keyword: position)
+        let packageText = dailyRecommendationPackage.joined(separator: "\n")
 
-        switch stage {
-        case "刚开始找工作":
-            var buttons: [AIAgentCardButton] = [
+        var buttons: [AIAgentCardButton] = [
+            AIAgentCardButton(
+                title: selectedPersona.actionTitle(for: .search),
+                action: AIAgentAction(
+                    actionType: .searchJobs,
+                    cardType: .suggestion,
+                    payload: mergePayload(["keyword": position], extra: city.map { ["city": $0] } ?? [:]),
+                    confirmRequired: false,
+                    successCallback: "已开始搜索职位",
+                    errorCallback: "搜索职位失败"
+                )
+            ),
+            AIAgentCardButton(
+                title: selectedPersona.actionTitle(for: .resume),
+                action: AIAgentAction(
+                    actionType: .optimizeResume,
+                    cardType: .suggestion,
+                    payload: ["source": "stage_suggestion"],
+                    confirmRequired: true,
+                    successCallback: "已进入简历优化",
+                    errorCallback: "进入简历优化失败"
+                )
+            ),
+            AIAgentCardButton(
+                title: selectedPersona.actionTitle(for: .followUp),
+                action: AIAgentAction(
+                    actionType: .viewRecommendations,
+                    cardType: .suggestion,
+                    payload: ["stage": stage.rawValue],
+                    confirmRequired: false,
+                    successCallback: "已刷新主动建议",
+                    errorCallback: "刷新主动建议失败"
+                )
+            )
+        ]
+
+        if stage == .interviewPreparing {
+            buttons.insert(
                 AIAgentCardButton(
-                    title: "搜\(position)职位",
+                    title: selectedPersona.actionTitle(for: .interview),
                     action: AIAgentAction(
-                        actionType: .searchJobs,
-                        cardType: .suggestion,
-                        payload: mergePayload(["keyword": position], extra: city.map { ["city": $0] } ?? [:]),
+                        actionType: .viewRecommendations,
+                        cardType: .interviewPrep,
+                        payload: ["stage": "interviewing"],
                         confirmRequired: false,
-                        successCallback: "已开始搜索职位",
-                        errorCallback: "搜索职位失败"
+                        successCallback: "已生成面试建议",
+                        errorCallback: "生成面试建议失败"
                     )
-                )
-            ]
-            buttons.append(
-                AIAgentCardButton(
-                    title: hasResume ? "优化当前简历" : "上传并优化简历",
-                    action: AIAgentAction(
-                        actionType: .optimizeResume,
-                        cardType: .suggestion,
-                        payload: ["source": "stage_suggestion"],
-                        confirmRequired: true,
-                        successCallback: "已进入简历优化",
-                        errorCallback: "进入简历优化失败"
-                    )
-                )
+                ),
+                at: 0
             )
-            appendAssistantCardMessage(
-                content: "我看你还在起步阶段，先把求职链路跑起来会更高效。",
-                cards: [
-                    buildJobSearchPreferenceFormCard(
-                        title: "画像补全卡",
-                        subtitle: city.map { "目标岗位：\(position) · \($0)" } ?? "先补岗位 / 城市 / 薪资底线",
-                        keyword: position,
-                        city: city,
-                        acceptsRemote: false
-                    ),
-                    AIAgentCard(
-                        cardType: .suggestion,
-                        title: "建议你先做这两步",
-                        subtitle: city.map { "目标岗位：\(position) · \($0)" } ?? "目标岗位：\(position)",
-                        body: "先搜一轮目标岗位，再把简历针对性优化，闭环最快。",
-                        status: "建议执行",
-                        buttons: buttons
-                    )
-                ]
+        }
+
+        var cards: [AIAgentCard] = [
+            AIAgentCard(
+                cardType: .suggestion,
+                title: "阶段建议",
+                subtitle: "\(stage.displayName) · 目标岗位：\(position)",
+                body: "\(stageSuggestion)\n推荐理由：\(reason)",
+                status: "建议执行",
+                buttons: buttons
+            ),
+            AIAgentCard(
+                cardType: .suggestion,
+                title: "今日推荐包",
+                subtitle: "3 岗位 + 2 跟进 + 1 关键动作",
+                body: packageText,
+                status: "动态更新"
             )
-        case "已投递":
-            appendAssistantCardMessage(
-                content: "你已经进入投递阶段了，别只聊天，继续推进更关键。",
-                cards: [
-                    AIAgentCard(
-                        cardType: .suggestion,
-                        title: "当前建议",
-                        subtitle: "已投递 \(profile.data.stats.totalApplications) 个岗位",
-                        body: "建议继续补投目标岗位，或者优化当前简历提升响应率。",
-                        status: "可继续推进",
-                        buttons: [
-                            AIAgentCardButton(
-                                title: "继续搜\(position)职位",
-                                action: AIAgentAction(
-                                    actionType: .searchJobs,
-                                    cardType: .suggestion,
-                                    payload: mergePayload(["keyword": position], extra: city.map { ["city": $0] } ?? [:]),
-                                    confirmRequired: false,
-                                    successCallback: "已开始搜索职位",
-                                    errorCallback: "搜索职位失败"
-                                )
-                            ),
-                            AIAgentCardButton(
-                                title: "查看主动建议",
-                                action: AIAgentAction(
-                                    actionType: .viewRecommendations,
-                                    cardType: .suggestion,
-                                    payload: ["stage": "applied"],
-                                    confirmRequired: false,
-                                    successCallback: "已刷新主动建议",
-                                    errorCallback: "刷新主动建议失败"
-                                )
-                            ),
-                            AIAgentCardButton(
-                                title: hasResume ? "继续优化简历" : "上传简历",
-                                action: AIAgentAction(
-                                    actionType: .optimizeResume,
-                                    cardType: .suggestion,
-                                    payload: ["source": "stage_suggestion"],
-                                    confirmRequired: true,
-                                    successCallback: "已进入简历优化",
-                                    errorCallback: "进入简历优化失败"
-                                )
-                            )
-                        ]
-                    )
-                ]
-            )
-        case "面试中":
-            appendAssistantCardMessage(
-                content: "你已经进到面试阶段，重点不是多问，而是把准备做扎实。",
-                cards: [
-                    AIAgentCard(
-                        cardType: .suggestion,
-                        title: "面试阶段建议",
-                        subtitle: "已有 \(profile.data.stats.totalInterviews) 场面试记录",
-                        body: "我会优先推面试准备、保底投递和简历刷新三条线，避免只顾当前一场面试。",
-                        status: "进行中",
-                        buttons: [
-                            AIAgentCardButton(
-                                title: "准备最近一场面试",
-                                action: AIAgentAction(
-                                    actionType: .viewRecommendations,
-                                    cardType: .interviewPrep,
-                                    payload: ["stage": "interviewing"],
-                                    confirmRequired: false,
-                                    successCallback: "已生成面试建议",
-                                    errorCallback: "生成面试建议失败"
-                                )
-                            )
-                        ]
-                    )
-                ]
-            )
-        case "已拿 Offer":
+        ]
+
+        if stage == .decisionComparing {
             if let offerCard = buildOfferComparisonCard() {
-                appendAssistantCardMessage(
-                    content: "你已经拿到 Offer 了，先把几个选择放到一张卡里会更清楚。",
-                    cards: [offerCard]
-                )
+                cards.append(offerCard)
             } else {
-                appendAssistantCardMessage(
-                    content: "你已经拿到 Offer 了，后面更像决策与对比问题。",
-                    cards: [
-                        AIAgentCard(
-                            cardType: .offerComparison,
-                            title: "Offer 对比卡",
-                            subtitle: "当前 Offer 数：\(profile.data.stats.totalOffers)",
-                            body: "至少要有 2 个 Offer，我才能直接帮你放进同一张对比卡里。",
-                            status: "待触发"
-                        )
-                    ]
+                cards.append(
+                    AIAgentCard(
+                        cardType: .offerComparison,
+                        title: "Offer 对比",
+                        subtitle: "当前 Offer 数：\(profile.data.stats.totalOffers)",
+                        body: "至少需要 2 个 Offer 才能自动对比，我先继续帮你维护机会池。",
+                        status: "待触发"
+                    )
                 )
             }
-        default:
-            break
         }
+
+        appendAssistantCardMessage(
+            content: selectedPersona.stageOpening(for: stage),
+            cards: cards
+        )
     }
 
     private func appendAssistantMessage(_ content: String) {
@@ -2897,7 +2978,7 @@ class AIChatViewModel: ObservableObject {
         // Mark any streaming welcome message as sent
         if let index = messages.firstIndex(where: { $0.status == .streaming && $0.role == .assistant }) {
             if messages[index].content.isEmpty {
-                messages[index].content = selectedPersona.getWelcomeMessage()
+                messages[index].content = selectedPersona.getWelcomeMessage(userStage: currentJobStage.rawValue)
             }
             messages[index].status = .sent
         }
@@ -3113,10 +3194,10 @@ class AIChatViewModel: ObservableObject {
         let hasUserMessages = messages.contains { $0.role == .user }
         
         if !hasUserMessages {
-            // 没有用户消息，清空并显示新开场白
+            // 没有用户消息时，保持空白首页入口，交给 AIChatView 以轻量芯片方式展示
             messages.removeAll()
-            addTemporaryGreeting()
-            appendStageSuggestionIfNeeded()
+            temporaryGreetingId = nil
+            userHasRepliedToGreeting = false
         } else {
             // 有用户消息，在底部添加临时开场白
             addTemporaryGreeting()
@@ -3163,7 +3244,8 @@ class AIChatViewModel: ObservableObject {
         memoryManager.updateUserProfile(
             jobIntention: UserProfileManager.shared.jobIntention,
             jobs: dataManager.jobs,
-            interviews: dataManager.interviews
+            interviews: dataManager.interviews,
+            resumes: dataManager.resumes
         )
     }
     
@@ -3178,7 +3260,7 @@ class AIChatViewModel: ObservableObject {
         temporaryGreetingId = greetingMessage.id
         
         // 获取完整的欢迎内容
-        let fullContent = selectedPersona.getWelcomeMessage()
+        let fullContent = selectedPersona.getWelcomeMessage(userStage: currentJobStage.rawValue)
         let messageId = greetingMessage.id
         
         // 开始打字动画

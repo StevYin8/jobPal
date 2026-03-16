@@ -784,6 +784,10 @@
 "ai.suggestion.resume" = "Help me improve my resume to be more competitive";
 "ai.suggestion.interview" = "I have an interview coming up, help me prepare";
 "ai.suggestion.jd" = "Analyze this job posting and check my fit";
+"ai.home.stage.label" = "Current Stage";
+"ai.home.quick.actions.title" = "Pick a lightweight action";
+"ai.home.today.focus" = "Today's Focus";
+"ai.home.daily.package" = "Daily Recommendation Pack";
 
 /* AI Chat History */
 "ai.new.chat" = "New Chat";
@@ -814,6 +818,10 @@
 "ai.persona.subtitle" = "Different personas chat with unique styles, making your job search more engaging";
 "ai.persona.select" = "Persona Mode";
 "ai.persona.preview" = "Welcome Preview";
+"ai.persona.recommend.stage" = "Best For";
+"ai.persona.preview.findjob" = "If you say: Help me find jobs";
+"ai.persona.preview.anxious" = "If you say: I'm feeling anxious";
+"ai.persona.preview.offer" = "If you say: Compare my offers";
 
 /* Persona Names */
 "ai.persona.ice.queen.name" = "Ice Queen";
@@ -821,19 +829,19 @@
 "ai.persona.eunuch.name" = "Eunuch Mode";
 "ai.persona.bestie.name" = "Bestie Big Sis";
 "ai.persona.ceo.name" = "CEO Alpha";
-"ai.persona.puppy.name" = "Younger Puppy";
+"ai.persona.puppy.name" = "Puppy Sidekick";
 "ai.persona.royal.name" = "Royal Servant";
-"ai.persona.consultant.name" = "Consultant Pro";
+"ai.persona.consultant.name" = "Professional Consultant";
 
 /* Persona Descriptions */
-"ai.persona.ice.queen.desc" = "Cool, calm, tsundere but professional";
-"ai.persona.sweet.girl.desc" = "Sweet, caring, encouraging";
-"ai.persona.eunuch.desc" = "Humble, respectful, attentive";
-"ai.persona.bestie.desc" = "Relaxed, experienced, supportive";
-"ai.persona.ceo.desc" = "Strong, reliable, wake-up calls";
-"ai.persona.puppy.desc" = "Eager, obedient, hardworking";
-"ai.persona.royal.desc" = "Classical, dignified, loyal";
-"ai.persona.consultant.desc" = "McKinsey-style professional";
+"ai.persona.ice.queen.desc" = "High standards, direct and sharp";
+"ai.persona.sweet.girl.desc" = "Warm, uplifting, low-pressure push";
+"ai.persona.eunuch.desc" = "Respectful executor, pre-screens for you";
+"ai.persona.bestie.desc" = "Balanced support across all stages";
+"ai.persona.ceo.desc" = "Result-first, cuts low-value actions";
+"ai.persona.puppy.desc" = "Task-heavy, fast execution partner";
+"ai.persona.royal.desc" = "Steady strategist with clear tradeoffs";
+"ai.persona.consultant.desc" = "Structured analysis for key decisions";
 
 /* Persona Welcome Messages - Variation 1 */
 "ai.persona.ice.queen.welcome.1" = "{{name}}, you're here? Sit down. Tell me about your job search clearly, and I'll tell you what to do.";

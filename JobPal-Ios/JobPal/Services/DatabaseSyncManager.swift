@@ -665,8 +665,8 @@ class DatabaseSyncManager: ObservableObject {
         }
         
         let title = dict["title"] as? String ?? ""
-        let personaTypeRaw = dict["personaType"] as? String ?? "eunuch_mode"
-        let personaType = AIPersonaType(rawValue: personaTypeRaw) ?? .eunuchMode
+        let personaTypeRaw = dict["personaType"] as? String ?? "bestie_big_sis"
+        let personaType = AIPersonaType(rawValue: personaTypeRaw) ?? .bestieBigSis
         
         var messages: [SavedChatMessage] = []
         if let messagesArray = dict["messages"] as? [[String: Any]] {

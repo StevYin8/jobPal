@@ -676,71 +676,97 @@ struct AIChatView: View {
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        VStack(spacing: 20) {
-            // AI greeting bubble
-            HStack {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Image(systemName: "hand.wave.fill")
-                            .font(.system(size: 16))
-                            .foregroundColor(.primaryAccent)
-                        Text("ai.welcome.greeting".localized)
-                            .font(.system(size: 15, weight: .medium))
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(currentTheme.primaryColor)
+                        Text(viewModel.entryHeadline)
+                            .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
                             .foregroundColor(.primaryText)
+                            .lineLimit(2)
                     }
-                    
-                    Text("ai.welcome.description".localized)
+
+                    Text(viewModel.entrySuggestion)
                         .font(.system(size: 14))
                         .foregroundColor(.secondaryText)
-                        .lineSpacing(4)
+                        .lineSpacing(3)
                 }
-                .padding(16)
-                .background(Color.tertiaryBackground)
-                .cornerRadius(16)
-                
-                Spacer(minLength: 40)
+                Spacer()
             }
-            
-            // Quick action suggestions
-            VStack(spacing: 10) {
-                ForEach(quickSuggestions, id: \.self) { suggestion in
+            .padding(14)
+            .background(Color.tertiaryBackground)
+            .cornerRadius(14)
+
+            HStack(spacing: 6) {
+                Text("ai.home.stage.label".localized)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondaryText)
+                Text(viewModel.currentJobStage.displayName)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(currentTheme.primaryColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(currentTheme.primaryColor.opacity(0.12))
+                    .cornerRadius(8)
+            }
+
+            Text("ai.home.quick.actions.title".localized)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(.secondaryText)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(viewModel.entryQuickChips, id: \.self) { chip in
                     Button {
-                        viewModel.inputText = suggestion
+                        viewModel.inputText = chip
                     } label: {
-                        HStack {
-                            Text(suggestion)
-                                .font(.system(size: 14))
-                                .foregroundColor(.primaryText)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                            
-                            Spacer()
-                            
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.secondaryText)
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(Color.secondaryBackground)
-                        .cornerRadius(12)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.divider, lineWidth: 1)
-                        )
+                        Text(chip)
+                            .font(.system(size: 13))
+                            .foregroundColor(.primaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 9)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.divider.opacity(0.6), lineWidth: 1)
+                            )
+                            .cornerRadius(10)
                     }
                 }
             }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ai.home.today.focus".localized)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                Text(viewModel.entrySuggestionReason)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                    .lineSpacing(3)
+            }
+            .padding(12)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ai.home.daily.package".localized)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                ForEach(viewModel.dailyRecommendationPackage, id: \.self) { item in
+                    Text("• \(item)")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                }
+            }
+            .padding(12)
+            .background(Color.secondaryBackground.opacity(0.7))
+            .cornerRadius(12)
         }
-        .padding(.top, 20)
-    }
-    
-    private var quickSuggestions: [String] {
-        [
-            "ai.suggestion.resume".localized,
-            "ai.suggestion.interview".localized,
-            "ai.suggestion.jd".localized
-        ]
+        .padding(.top, 12)
     }
     
     // MARK: - Input Area
