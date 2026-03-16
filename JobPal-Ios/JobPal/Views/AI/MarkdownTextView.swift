@@ -55,7 +55,7 @@ struct MarkdownTextView: View {
         Group {
             if useSimpleRendering {
                 // Simple text for long content - much faster, no memory issues
-                Text(text)
+                Text(lightweightSanitizeMarkdown(text))
                     .font(.body)
                     .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
                     .fixedSize(horizontal: false, vertical: true)
@@ -297,13 +297,79 @@ struct MarkdownTextView: View {
         }
     }
     
+    @ViewBuilder
     private func renderInlineText(_ text: String) -> some View {
-        // Skip inline markdown parsing for performance - just render plain text
-        // The overhead of regex parsing is not worth it for most content
-        Text(text)
-            .font(.body)
-            .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
-            .fixedSize(horizontal: false, vertical: true)
+        let displayText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let attributed = tryParseInlineMarkdown(displayText) {
+            Text(attributed)
+                .font(.body)
+                .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(lightweightSanitizeMarkdown(displayText))
+                .font(.body)
+                .foregroundColor(isUserMessage ? .white : theme.bubbleTextColor)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func tryParseInlineMarkdown(_ text: String) -> AttributedString? {
+        guard !text.isEmpty else { return nil }
+
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace,
+            failurePolicy: .returnPartiallyParsedIfPossible
+        )
+
+        guard var attributed = try? AttributedString(markdown: text, options: options) else {
+            return nil
+        }
+
+        for run in attributed.runs {
+            let range = run.range
+            guard let intent = run.inlinePresentationIntent else { continue }
+
+            if intent.contains(.stronglyEmphasized) {
+                attributed[range].font = .system(.body, design: .default).weight(.semibold)
+            } else if intent.contains(.emphasized) {
+                attributed[range].font = .system(.body, design: .default).italic()
+            }
+
+            if intent.contains(.code) {
+                attributed[range].font = .system(.callout, design: .monospaced)
+                attributed[range].foregroundColor = isUserMessage ? Color.white : theme.primaryColor
+                attributed[range].backgroundColor = isUserMessage
+                    ? Color.white.opacity(0.18)
+                    : theme.primaryColor.opacity(0.12)
+            }
+        }
+
+        return attributed
+    }
+
+    private func lightweightSanitizeMarkdown(_ text: String) -> String {
+        guard !text.isEmpty else { return text }
+
+        var sanitized = text
+
+        let replacements: [(String, String)] = [
+            (#"\*\*(.*?)\*\*"#, "$1"),
+            (#"__(.*?)__"#, "$1"),
+            (#"(?<!\*)\*(?!\s)(.*?)(?<!\s)\*(?!\*)"#, "$1"),
+            (#"(?<!_)_(?!\s)(.*?)(?<!\s)_(?!_)"#, "$1"),
+            (#"`([^`]+)`"#, "$1")
+        ]
+
+        for (pattern, template) in replacements {
+            sanitized = sanitized.replacingOccurrences(
+                of: pattern,
+                with: template,
+                options: .regularExpression
+            )
+        }
+
+        return sanitized
     }
     
     private func renderBulletList(_ items: [String]) -> some View {
