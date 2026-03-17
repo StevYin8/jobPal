@@ -18,6 +18,7 @@
 """
 
 from datetime import datetime, timedelta
+import re
 from typing import Optional, List, Dict, Any, Tuple, Set
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_, and_, cast, String
@@ -148,10 +149,217 @@ class JobRankingService:
         # 测试
         "测试": ["测试", "qa", "自动化测试", "测试开发"],
     }
+
+    # ============ 公司别名 / 岗位词典 ============
+    COMPANY_ALIASES = {
+        "字节跳动": ["字节", "字节跳动", "抖音", "bytedance"],
+        "小红书": ["小红书", "red", "rednote", "小红薯"],
+        "腾讯": ["腾讯", "tencent", "腾讯科技"],
+        "阿里云": ["阿里云", "阿里", "aliyun", "阿里巴巴云"],
+        "阿里巴巴": ["阿里巴巴", "阿里", "淘宝", "天猫", "alibaba"],
+        "DJI": ["dji", "大疆", "大疆创新"],
+        "滴滴": ["滴滴", "滴滴出行", "didi"],
+        "华为": ["华为", "huawei"],
+        "百度": ["百度", "baidu"],
+        "快手": ["快手", "kuaishou", "可灵"],
+        "哔哩哔哩": ["哔哩哔哩", "bilibili", "b站"],
+        "网易": ["网易", "netease"],
+        "旷视科技": ["旷视", "megvii", "旷视科技"],
+        "寒武纪": ["寒武纪", "cambricon"],
+        "叠纸游戏": ["叠纸", "papergames", "叠纸游戏"],
+        "鹰角网络": ["鹰角", "hypergryph", "鹰角网络"],
+        "巨人网络": ["巨人", "giant", "巨人网络"],
+    }
+
+    ROLE_ALIASES = {
+        "产品经理": ["产品经理", "pm", "product manager", "产品"],
+        "后端工程师": ["后端", "后端开发", "后端工程师", "backend", "服务端", "服务端开发"],
+        "前端工程师": ["前端", "前端开发", "前端工程师", "frontend", "web前端"],
+        "算法工程师": ["算法", "算法工程师", "ai", "机器学习", "深度学习"],
+        "数据分析师": ["数据分析", "数据分析师", "bi", "商分"],
+        "运营": ["运营", "用户运营", "内容运营", "增长运营"],
+        "设计师": ["设计", "ui", "ux", "视觉", "交互"],
+        "测试工程师": ["测试", "qa", "测试开发", "自动化测试"],
+        "golang": ["golang", "go"],
+        "java": ["java"],
+        "python": ["python"],
+        "c++": ["c++", "cpp"],
+    }
     
     def __init__(self):
         self.category_matcher = category_matcher
         self.city_matcher = city_matcher
+        self.company_alias_to_canonical = self._build_company_alias_map()
+        self.role_alias_to_canonical = self._build_role_alias_map()
+
+    def _build_company_alias_map(self) -> Dict[str, str]:
+        alias_map: Dict[str, str] = {}
+        for canonical, aliases in self.COMPANY_ALIASES.items():
+            alias_map[canonical.lower()] = canonical
+            for alias in aliases:
+                alias_map[alias.lower()] = canonical
+        return alias_map
+
+    def _build_role_alias_map(self) -> Dict[str, str]:
+        alias_map: Dict[str, str] = {}
+        for canonical, aliases in self.ROLE_ALIASES.items():
+            alias_map[canonical.lower()] = canonical
+            for alias in aliases:
+                alias_map[alias.lower()] = canonical
+        return alias_map
+
+    def _normalize_query(self, query: str) -> str:
+        if not query:
+            return ""
+        normalized = query.strip().lower()
+        normalized = normalized.replace("/", " ").replace("，", " ").replace(",", " ")
+        normalized = normalized.replace("（", " ").replace("）", " ").replace("(", " ").replace(")", " ")
+        normalized = re.sub(r'([a-zA-Z]+)([一-龥])', r'\1 \2', normalized)
+        normalized = re.sub(r'([一-龥])([a-zA-Z]+)', r'\1 \2', normalized)
+        normalized = re.sub(r'\s+', ' ', normalized)
+        return normalized.strip()
+
+    def _tokenize_query(self, query: str) -> List[str]:
+        normalized = self._normalize_query(query)
+        if not normalized:
+            return []
+        tokens = [t for t in normalized.split(' ') if t]
+        # 追加中文连写片段，方便处理“小红书产品经理”这类无空格输入
+        compact = normalized.replace(' ', '')
+        if compact and compact not in tokens:
+            tokens.append(compact)
+        return tokens
+
+    def _analyze_query(self, query: str) -> Dict[str, Any]:
+        normalized = self._normalize_query(query)
+        tokens = self._tokenize_query(query)
+        company_terms: List[str] = []
+        role_terms: List[str] = []
+        skill_terms: List[str] = []
+        city_terms: List[str] = []
+        company_canonicals: Set[str] = set()
+        role_canonicals: Set[str] = set()
+
+        for alias, canonical in self.company_alias_to_canonical.items():
+            if alias and (alias in normalized or alias in ''.join(tokens)):
+                company_terms.append(alias)
+                company_canonicals.add(canonical)
+
+        for alias, canonical in self.role_alias_to_canonical.items():
+            if alias and (alias in normalized or alias in ''.join(tokens)):
+                role_terms.append(alias)
+                role_canonicals.add(canonical)
+
+        for key, synonyms in self.KEYWORD_SYNONYMS.items():
+            syns = [key.lower(), *[s.lower() for s in synonyms]]
+            if any(s in normalized for s in syns):
+                skill_terms.extend(syns)
+
+        compact_query = normalized.replace(' ', '')
+        for city in ALL_CHINA_CITIES:
+            normalized_city = normalize_city(city).lower()
+            if normalized_city in normalized or normalized_city in compact_query:
+                city_terms.append(normalize_city(city))
+
+        company_terms = sorted(set(company_terms))
+        role_terms = sorted(set(role_terms))
+        skill_terms = sorted(set(skill_terms))
+        city_terms = sorted(set(city_terms))
+
+        has_company = bool(company_terms or company_canonicals)
+        has_role = bool(role_terms or role_canonicals)
+        has_skill = bool(skill_terms)
+        has_city = bool(city_terms)
+
+        if has_company and (has_role or has_skill or has_city):
+            query_type = 'mixed_query'
+        elif has_role:
+            query_type = 'role_query'
+        elif has_skill and has_city:
+            query_type = 'mixed_query'
+        elif has_skill:
+            query_type = 'skill_query'
+        elif has_company:
+            query_type = 'company_query'
+        elif has_city:
+            query_type = 'city_query'
+        else:
+            query_type = 'unknown_query'
+
+        free_terms = [t for t in tokens if t not in company_terms and t not in role_terms and t not in skill_terms and t not in [c.lower() for c in city_terms]]
+
+        return {
+            'raw_query': query,
+            'normalized_query': normalized,
+            'tokens': tokens,
+            'company_terms': company_terms,
+            'company_canonicals': sorted(company_canonicals),
+            'role_terms': role_terms,
+            'role_canonicals': sorted(role_canonicals),
+            'skill_terms': skill_terms,
+            'city_terms': city_terms,
+            'free_terms': free_terms,
+            'query_type': query_type,
+        }
+
+    def _match_company(self, job: Job, query_info: Dict[str, Any]) -> str:
+        company_lower = (job.company or '').lower()
+        normalized_query = query_info.get('normalized_query', '')
+        canonicals = [c.lower() for c in query_info.get('company_canonicals', [])]
+        aliases = [a.lower() for a in query_info.get('company_terms', [])]
+
+        if not company_lower or not (canonicals or aliases):
+            return 'none'
+
+        if any(c == company_lower for c in canonicals):
+            return 'exact'
+        if any(c in company_lower or company_lower in c for c in canonicals):
+            return 'canonical'
+
+        for canonical in query_info.get('company_canonicals', []):
+            for alias in self.COMPANY_ALIASES.get(canonical, []):
+                alias_lower = alias.lower()
+                if alias_lower == company_lower:
+                    return 'exact'
+                if alias_lower in company_lower:
+                    return 'alias'
+
+        if any(a == company_lower for a in aliases):
+            return 'exact'
+        if any(a in company_lower for a in aliases):
+            return 'alias'
+        if normalized_query and normalized_query in company_lower:
+            return 'phrase'
+        return 'none'
+
+    def _match_role(self, job: Job, query_info: Dict[str, Any]) -> str:
+        title_lower = (job.title or '').lower()
+        description_lower = (job.description or '').lower()
+        normalized_query = query_info.get('normalized_query', '')
+        role_terms = query_info.get('role_terms', []) + query_info.get('skill_terms', []) + query_info.get('free_terms', [])
+        title_compact = title_lower.replace(' ', '')
+        query_compact = normalized_query.replace(' ', '')
+
+        if not title_lower or not (normalized_query or role_terms):
+            return 'none'
+
+        if normalized_query and (normalized_query == title_lower or query_compact == title_compact):
+            return 'exact'
+        if normalized_query and (normalized_query in title_lower or query_compact in title_compact):
+            return 'phrase'
+        if any(term and (term in title_lower or term in title_compact) for term in role_terms):
+            return 'title'
+
+        tags = [*(job.skills or []), *(job.tags or [])]
+        tags_lower = ' '.join(str(t).lower() for t in tags)
+        if any(term and term in tags_lower for term in role_terms):
+            return 'tags'
+        if any(term and term in description_lower for term in role_terms):
+            return 'description'
+        return 'none'
+
+    def _build_text_conditions(self, field, terms: List[str]):
+        return [field.ilike(f'%{term}%') for term in sorted({t for t in terms if t})]
     
     def search_and_rank(
         self,
@@ -211,13 +419,17 @@ class JobRankingService:
         
         # 确定搜索关键词
         search_term = keyword or user_intention.get("position", "")
+        query_info = self._analyze_query(search_term)
+        if not target_cities and query_info.get('city_terms'):
+            target_cities = query_info['city_terms']
         
-        logger.info(f"[JobRanking] 开始搜索: keyword={search_term}, cities={target_cities}")
+        logger.info(f"[JobRanking] 开始搜索: keyword={search_term}, query_type={query_info.get('query_type')}, cities={target_cities}")
         
         # ===== 阶段1：召回（硬过滤） =====
         recalled_jobs = self._recall_jobs(
             db=db,
             search_term=search_term,
+            query_info=query_info,
             target_cities=target_cities,
             source=source,
             salary_min=salary_min,
@@ -245,6 +457,7 @@ class JobRankingService:
             score, score_details, city_priority, match_reasons = self._calculate_job_score(
                 job=job,
                 search_term=search_term,
+                query_info=query_info,
                 user_intention=user_intention,
                 target_cities=target_cities,
             )
@@ -302,6 +515,7 @@ class JobRankingService:
         self,
         db: Session,
         search_term: str,
+        query_info: Dict[str, Any],
         target_cities: List[str],
         source: Optional[str],
         salary_min: Optional[int],
@@ -311,12 +525,12 @@ class JobRankingService:
         exclude_ids: Optional[List[int]],
     ) -> List[Job]:
         """
-        召回阶段：硬过滤不相关职位
+        召回阶段：基于查询意图做多路召回。
         
-        核心规则：
-        1. 必须包含搜索关键词（或同义词）
-        2. 不跨国推荐
-        3. 应用其他筛选条件
+        P0 重点：
+        1. 公司词要命中公司字段
+        2. 岗位词优先命中标题
+        3. 组合搜索优先走交集召回
         """
         query = db.query(Job).filter(Job.is_active == True)
         
@@ -324,25 +538,50 @@ class JobRankingService:
         if exclude_ids:
             query = query.filter(~Job.id.in_(exclude_ids))
         
-        # ===== 关键词过滤（核心：确保相关性）=====
+        # ===== 查询理解驱动的召回 =====
         if search_term:
-            # 扩展关键词
-            expanded_keywords = self._expand_keywords(search_term)
-            logger.debug(f"[Recall] 扩展关键词: {expanded_keywords}")
-            
-            # 构建关键词匹配条件
-            keyword_conditions = []
-            for kw in expanded_keywords:
-                pattern = f"%{kw}%"
-                keyword_conditions.extend([
-                    Job.title.ilike(pattern),
-                    cast(Job.skills, String).ilike(pattern),
-                    cast(Job.tags, String).ilike(pattern),
-                ])
-            
-            # 必须匹配至少一个关键词
-            if keyword_conditions:
-                query = query.filter(or_(*keyword_conditions))
+            normalized_query = query_info.get('normalized_query', '')
+            company_terms = query_info.get('company_terms', []) + [c.lower() for c in query_info.get('company_canonicals', [])]
+            role_terms = query_info.get('role_terms', [])
+            skill_terms = query_info.get('skill_terms', [])
+            free_terms = query_info.get('free_terms', [])
+            query_type = query_info.get('query_type')
+
+            company_conditions = self._build_text_conditions(Job.company, company_terms)
+            title_conditions = self._build_text_conditions(Job.title, role_terms + skill_terms + free_terms)
+            tag_conditions = self._build_text_conditions(cast(Job.tags, String), role_terms + skill_terms)
+            skill_conditions = self._build_text_conditions(cast(Job.skills, String), role_terms + skill_terms)
+            desc_conditions = self._build_text_conditions(Job.description, free_terms)
+
+            if query_type == 'company_query':
+                query = query.filter(or_(*(company_conditions or self._build_text_conditions(Job.company, [normalized_query]))))
+            elif query_type in {'role_query', 'skill_query'}:
+                role_bucket = title_conditions + tag_conditions + skill_conditions + desc_conditions
+                if role_bucket:
+                    query = query.filter(or_(*role_bucket))
+            elif query_type == 'mixed_query':
+                filters = []
+                if company_conditions:
+                    filters.append(or_(*company_conditions))
+                role_bucket = title_conditions + tag_conditions + skill_conditions
+                if role_bucket:
+                    filters.append(or_(*role_bucket))
+                if filters:
+                    query = query.filter(and_(*filters))
+                else:
+                    fallback_bucket = self._build_text_conditions(Job.title, [normalized_query]) + self._build_text_conditions(Job.company, [normalized_query])
+                    if fallback_bucket:
+                        query = query.filter(or_(*fallback_bucket))
+            else:
+                broad_bucket = (
+                    self._build_text_conditions(Job.title, [normalized_query]) +
+                    self._build_text_conditions(Job.company, [normalized_query]) +
+                    self._build_text_conditions(cast(Job.tags, String), [normalized_query]) +
+                    self._build_text_conditions(cast(Job.skills, String), [normalized_query]) +
+                    self._build_text_conditions(Job.description, [normalized_query])
+                )
+                if broad_bucket:
+                    query = query.filter(or_(*broad_bucket))
         
         # ===== 地区过滤（不跨国）=====
         if target_cities:
@@ -443,6 +682,7 @@ class JobRankingService:
         self,
         job: Job,
         search_term: str,
+        query_info: Dict[str, Any],
         user_intention: Dict,
         target_cities: List[str],
     ) -> Tuple[float, Dict, int, List[str]]:
@@ -455,7 +695,9 @@ class JobRankingService:
         match_reasons = []  # 匹配原因列表
         
         # 1. 相关性得分
-        relevance_score = self._calculate_relevance(job, search_term)
+        relevance_score = self._calculate_relevance(job, search_term, query_info)
+        hard_bonus, hard_reasons = self._calculate_hard_match_bonus(job, query_info)
+        match_reasons.extend(hard_reasons)
         
         # 2. 匹配度得分（同时收集匹配原因）
         match_score, match_reason_details = self._calculate_match_with_reasons(job, user_intention, target_cities)
@@ -482,13 +724,14 @@ class JobRankingService:
         
         # 应用城市惩罚
         city_penalty = self.CITY_PENALTY.get(city_priority, 0)
-        final_score = max(0, base_score - city_penalty)
+        final_score = max(0, base_score - city_penalty + hard_bonus)
         
         score_details = {
             "relevance": round(relevance_score, 1),
             "match": round(match_score, 1),
             "freshness": round(freshness_score, 1),
             "quality": round(quality_score, 1),
+            "hard_bonus": hard_bonus,
             "city_penalty": city_penalty,
         }
         
@@ -621,70 +864,107 @@ class JobRankingService:
         
         return (score / max_score) * 100 if max_score > 0 else 50, reasons
     
-    def _calculate_relevance(self, job: Job, search_term: str) -> float:
+    def _calculate_relevance(self, job: Job, search_term: str, query_info: Dict[str, Any]) -> float:
         """
-        计算相关性得分（最重要的维度）
-        
-        权重分配：
-        - 标题精确匹配：+50分
-        - 标题包含关键词：+35分
-        - 技能/标签匹配：最多+30分
-        - 描述匹配：+10分
-        - 类目相关性：加/减分
+        计算相关性得分（P0 强化版）
+
+        核心原则：
+        - 公司词：company 字段优先于 description
+        - 岗位词：title 字段优先于 tags/skills，再优先于 description
+        - 混合词：公司 + 岗位双命中优先
         """
         if not search_term:
-            return 50  # 无关键词时返回中等分
-        
+            return 50
+
         score = 0
-        search_lower = search_term.lower()
-        title_lower = job.title.lower() if job.title else ""
-        
-        # 1. 标题匹配（最高权重）
-        if search_lower == title_lower:
-            score += 50  # 精确匹配
-        elif search_lower in title_lower:
-            score += 35  # 标题包含关键词
+        query_type = query_info.get('query_type')
+        company_match = self._match_company(job, query_info)
+        role_match = self._match_role(job, query_info)
+
+        company_score_map = {
+            'exact': 100,
+            'canonical': 92,
+            'alias': 85,
+            'phrase': 75,
+            'none': 0,
+        }
+        role_score_map = {
+            'exact': 100,
+            'phrase': 92,
+            'title': 82,
+            'tags': 68,
+            'description': 35,
+            'none': 0,
+        }
+
+        if query_type == 'company_query':
+            score += company_score_map.get(company_match, 0) * 0.75
+            score += role_score_map.get(role_match, 0) * 0.10
+        elif query_type in {'role_query', 'skill_query'}:
+            score += role_score_map.get(role_match, 0) * 0.80
+            score += company_score_map.get(company_match, 0) * 0.05
+            if role_match == 'description':
+                score -= 10
+        elif query_type == 'mixed_query':
+            score += company_score_map.get(company_match, 0) * 0.40
+            score += role_score_map.get(role_match, 0) * 0.45
+            if company_match != 'none' and role_match in {'exact', 'phrase', 'title', 'tags'}:
+                score += 12
+            elif company_match != 'none' or role_match != 'none':
+                score += 4
         else:
-            # 扩展关键词匹配
-            expanded = self._expand_keywords(search_term)
-            matched_in_title = sum(1 for kw in expanded if kw.lower() in title_lower)
-            score += min(25, matched_in_title * 10)
-        
-        # 2. 技能/标签匹配
-        all_tags = []
-        if job.skills:
-            all_tags.extend([s.lower() for s in job.skills])
-        if job.tags:
-            all_tags.extend([t.lower() for t in job.tags])
-        
-        expanded_keywords = self._expand_keywords(search_term)
-        matched_tags = 0
-        for kw in expanded_keywords:
-            for tag in all_tags:
-                if kw.lower() in tag or tag in kw.lower():
-                    matched_tags += 1
-                    break
-        
-        score += min(30, matched_tags * 6)
-        
-        # 3. 描述匹配（权重较低）
-        if job.description and search_lower in job.description.lower():
-            score += 10
-        
-        # 4. 类目相关性检查
+            title_lower = (job.title or '').lower()
+            company_lower = (job.company or '').lower()
+            normalized_query = query_info.get('normalized_query', '')
+            if normalized_query and normalized_query in title_lower:
+                score += 55
+            if normalized_query and normalized_query in company_lower:
+                score += 45
+            if normalized_query and job.description and normalized_query in job.description.lower():
+                score += 10
+
         user_category = self.category_matcher.detect_category(search_term)
         job_category = self.category_matcher.detect_category(job.title)
-        
         if user_category and job_category:
             if user_category[1] == job_category[1]:
-                score += 5  # 同一子类目加分
-            elif self.category_matcher.is_category_related(user_category, job_category):
-                pass  # 相关类目不加不减
-            else:
-                score -= 20  # 不相关类目大幅扣分
-        
+                score += 5
+            elif not self.category_matcher.is_category_related(user_category, job_category):
+                score -= 12
+
         return min(100, max(0, score))
-    
+
+    def _calculate_hard_match_bonus(self, job: Job, query_info: Dict[str, Any]) -> Tuple[float, List[str]]:
+        bonus = 0.0
+        reasons: List[str] = []
+        query_type = query_info.get('query_type')
+        company_match = self._match_company(job, query_info)
+        role_match = self._match_role(job, query_info)
+
+        if query_type == 'company_query':
+            if company_match == 'exact':
+                bonus += 18
+                reasons.append('公司精确命中')
+            elif company_match in {'canonical', 'alias'}:
+                bonus += 12
+                reasons.append('公司命中')
+        elif query_type in {'role_query', 'skill_query'}:
+            if role_match == 'exact':
+                bonus += 16
+                reasons.append('岗位精确命中')
+            elif role_match in {'phrase', 'title'}:
+                bonus += 10
+                reasons.append('岗位标题命中')
+        elif query_type == 'mixed_query':
+            if company_match != 'none' and role_match in {'exact', 'phrase', 'title'}:
+                bonus += 22
+                reasons.append('公司岗位双命中')
+            elif company_match != 'none':
+                bonus += 8
+            elif role_match in {'exact', 'phrase', 'title'}:
+                bonus += 8
+
+        return bonus, reasons
+
     def _calculate_match(self, job: Job, user_intention: Dict) -> float:
         """
         计算与用户画像的匹配度
