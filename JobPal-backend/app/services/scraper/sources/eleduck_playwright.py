@@ -1830,8 +1830,14 @@ class EleduckPlaywrightScraper(BaseScraper):
             # 如果没找到包含关键词的，返回第一个有效部分
             for part in parts:
                 part_clean = re.sub(r'^[/|｜\s]+', '', part).strip()
-                if part_clean not in skip_keywords and len(part_clean) >= 3:
-                    return part_clean
+                if part_clean in skip_keywords or len(part_clean) < 3:
+                    continue
+                # 跳过仅标签/工作模式的伪标题（如："（全职坐班）"）
+                if re.match(r'^[（(【\[][^）)】\]]+[）)】\]]$', part_clean):
+                    continue
+                if part_clean in {'全职', '兼职', '远程', '坐班', '在家', '居家', '全职坐班', '远程兼职'}:
+                    continue
+                return part_clean
         
         # Step 7: 清理残留
         clean_title = re.sub(r'^[/|｜\s]+', '', clean_title).strip()

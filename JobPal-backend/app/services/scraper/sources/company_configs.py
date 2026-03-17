@@ -1226,12 +1226,15 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         page_type=PageType.SPA,
         job_item_selector='a[href*="/job/"]',
         list_fields={
+            # Moka 文本实际是无换行拼接：
+            # "急Go服务器开发工程师（超自然行动组）软件研发类上海市·松江区发布时间：2026-03-10"
+            # 这里不用泛化 "XX类"，而是显式列出岗位类别词，避免把标题里的中文/数字提前截断。
             "title": FieldSelector(
-                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                selector=r'^急?\s*(.+?)(?=(?:软件研发类|美术设计类|技术支持类|策划类|职能类|测试类|运营类|市场类|发行类|数据类|产品类|项目管理类|综合类))',
                 type=SelectorType.REGEX,
             ),
             "city": FieldSelector(
-                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)',
+                selector=r'(?:软件研发类|美术设计类|技术支持类|策划类|职能类|测试类|运营类|市场类|发行类|数据类|产品类|项目管理类|综合类)\s*([\u4e00-\u9fa5]+市(?:·[\u4e00-\u9fa5]+区)?)',
                 type=SelectorType.REGEX,
             ),
         },
@@ -2477,11 +2480,11 @@ COMPANY_P0_IDS = (
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
     "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
-    # pinduoduo 暂时移出：按 Stev 要求重新测试验证后再入白名单
-    # kuaishou 暂时移出：按 Stev 要求重新测试验证后再入白名单
+    "pinduoduo",  # ✅ 已复验（列表有URL/城市，详情可稳定补全JD）
+    "kuaishou",   # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     "baidu",      # ✅ 已验证 (10 jobs, SSR字段完整)
-    # didi 暂时移出：按 Stev 要求重新测试验证后再入白名单
-    # xiaomi 暂时移出：按 Stev 要求重新测试验证后再入白名单
+    "didi",       # ✅ 已复验（列表城市 + 详情JD，生产链路已可补全 description）
+    "xiaomi",     # ✅ 已复验（列表页已满足 URL+城市+JD）
 )
 
 COMPANY_P1_IDS = (
@@ -2490,25 +2493,26 @@ COMPANY_P1_IDS = (
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
     "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
     "lilith",     # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "papergames", # ✅ 已复验（多数样本通过，纳入持续观察）
+    "giant",      # ✅ 已复验（Moka 文本清洗后 URL+城市+JD 已达标）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
     "lixiang",
     "xpeng",
     # zhihu 移除: JD 缺失、城市不完整
-    # giant 移除: 城市提取有问题
-    # gbits 移除: 无URL
+    # gbits 移除: 当前社招入口可达，但缺独立职位详情 URL
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
 # 每批次间隔 10-15 分钟执行
 COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
-    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu"),
+    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
     # Batch B：核心互联网公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan"),
+    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
