@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch, call
 from app.config import Settings
 from app.services.scraper.base import JobItem
 from app.services.scraper_runtime import SystemPressureSnapshot
+from app.services.scraper.sources.company_configs import COMPANY_BATCHES
 import app.services.scheduler as scheduler_module
 
 
@@ -156,9 +157,18 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
     def test_get_status_exposes_company_batches(self):
         status = self.scheduler.get_status()
 
-        self.assertEqual(status["company_batches"]["companies_batch_a"], ["ctrip", "beike", "oppo"])
-        self.assertEqual(status["company_batches"]["companies_batch_b"], ["vivo", "weibo", "qihoo360"])
-        self.assertEqual(status["company_batches"]["companies_batch_c"], ["vipshop", "mihoyo", "dji"])
+        self.assertEqual(
+            status["company_batches"]["companies_batch_a"],
+            list(COMPANY_BATCHES["companies_batch_a"]),
+        )
+        self.assertEqual(
+            status["company_batches"]["companies_batch_b"],
+            list(COMPANY_BATCHES["companies_batch_b"]),
+        )
+        self.assertEqual(
+            status["company_batches"]["companies_batch_c"],
+            list(COMPANY_BATCHES["companies_batch_c"]),
+        )
 
     def test_build_company_quality_summary(self):
         jobs = [
