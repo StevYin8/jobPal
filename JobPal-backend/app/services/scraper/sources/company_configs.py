@@ -728,23 +728,23 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
     # 小米社招已迁移到飞书招聘 (Feishu Hire) SaaS 平台
     # 旧地址 hr.mi.com/social-recruit -> hr.xiaomi.com/social-recruit 返回 404
     # 新地址: https://xiaomi.jobs.f.mioffice.cn/index
-    # 页面是 React SPA，职位数据通过 XHR/fetch JSON API 加载
-    # 详情页路由: /position/:id/detail
+    # 页面是 React SPA，职位卡外层是 <a data-id=... href="/index/position/:id/detail"> 包裹 div.positionItem
+    # 之前选择器过宽，把标题块/职位ID/描述块都误识别成职位项，导致脏数据混入
     "xiaomi": CompanyConfig(
         company_id="xiaomi",
         company_name="小米",
         company_name_en="Xiaomi",
         career_url="https://xiaomi.jobs.f.mioffice.cn/index",
         page_type=PageType.SPA,
-        # 飞书招聘官网使用 CSS Modules (哈希类名)，主要依赖 API 拦截
-        # 以下选择器作为降级方案
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard']",
+        # 直接匹配外层 <a>，避免把内部 title/subTitle/jobDesc 节点误识别成职位项
+        job_item_selector="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard']",
+        wait_for="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         wait_time=5000,
         detail_url_template="https://xiaomi.jobs.f.mioffice.cn/index/position/{id}/detail",
         company_industry="互联网",
@@ -1120,21 +1120,21 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     # 旧域名 www.lilith.com/career 返回 XML 错误
     # jobs.lilith.com 返回 OSS NoSuchKey (SPA 资源已下线)
     # 社招使用飞书招聘平台: lilithgames.jobs.feishu.cn
-    # 校招飞书: lilithgames.jobs.feishu.cn/intern
+    # 页面结构与小米同源，真实职位卡是外层 <a data-id ... href="/career/position/:id/detail">
     "lilith": CompanyConfig(
         company_id="lilith",
         company_name="莉莉丝",
         company_name_en="Lilith Games",
         career_url="https://lilithgames.jobs.feishu.cn/",
         page_type=PageType.SPA,
-        # 飞书招聘平台使用 CSS Modules (哈希类名)，主要依赖 API 拦截
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
+        job_item_selector="a[data-id][href*='/career/position/'], a[href*='/career/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_for="a[data-id][href*='/career/position/'], a[href*='/career/position/'][data-id]",
         wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
@@ -1165,20 +1165,21 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     # 旧域名 www.papergames.cn/joinus 无法访问
     # papergames.jobs.feishu.cn 会跳转到 career.papegames.com (自定义域名)
     # 首页 /social 是公司介绍，职位列表在 /social/position
-    # 页面 SSR 渲染，职位卡片直接在 HTML 中，含职位名称/城市/分类/描述
+    # 页面结构与小米同源，真实职位卡是外层 <a data-id ... href="/social/position/:id/detail">
     "papergames": CompanyConfig(
         company_id="papergames",
         company_name="叠纸游戏",
         company_name_en="Papergames",
         career_url="https://career.papegames.com/social/position",
         page_type=PageType.SPA,
-        job_item_selector="[class*='positionItem'], [class*='position-card'], [class*='jobCard'], [class*='PositionCard'], [class*='job'], [class*='Job']",
+        job_item_selector="a[data-id][href*='/social/position/'], a[href*='/social/position/'][data-id]",
         list_fields={
-            "title": "[class*='name'], [class*='title'], [class*='Name'], [class*='Title']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='city'], [class*='location'], [class*='City'], [class*='Location']",
+            "title": ".positionItem-title-text",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".positionItem-subTitle > span:first-child",
+            "description": ".positionItem-jobDesc",
         },
-        wait_for="[class*='positionItem'], [class*='position-card'], [class*='PositionCard'], [class*='jobCard'], [class*='job']",
+        wait_for="a[data-id][href*='/social/position/'], a[href*='/social/position/'][data-id]",
         wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
@@ -1225,12 +1226,15 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         page_type=PageType.SPA,
         job_item_selector='a[href*="/job/"]',
         list_fields={
+            # Moka 文本实际是无换行拼接：
+            # "急Go服务器开发工程师（超自然行动组）软件研发类上海市·松江区发布时间：2026-03-10"
+            # 这里不用泛化 "XX类"，而是显式列出岗位类别词，避免把标题里的中文/数字提前截断。
             "title": FieldSelector(
-                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                selector=r'^急?\s*(.+?)(?=(?:软件研发类|美术设计类|技术支持类|策划类|职能类|测试类|运营类|市场类|发行类|数据类|产品类|项目管理类|综合类))',
                 type=SelectorType.REGEX,
             ),
             "city": FieldSelector(
-                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)',
+                selector=r'(?:软件研发类|美术设计类|技术支持类|策划类|职能类|测试类|运营类|市场类|发行类|数据类|产品类|项目管理类|综合类)\s*([\u4e00-\u9fa5]+市(?:·[\u4e00-\u9fa5]+区)?)',
                 type=SelectorType.REGEX,
             ),
         },
@@ -1284,22 +1288,24 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     
     # 虎牙直播
     # 社招入口: hr.huya.com/SocialRecruit/recruitList
-    # 职位列表直接包含描述信息，结构清晰
+    # 真实职位卡是外层 <a href="/SocialRecruit/detail/<uuid>"> 包裹 .recruit-job-list
+    # 之前 URL 抓不到，是因为 selector 在卡片内向下找 a，实际 a 在父节点
     "huya": CompanyConfig(
         company_id="huya",
         company_name="虎牙直播",
         company_name_en="Huya Live",
         career_url="https://hr.huya.com/SocialRecruit/recruitList",
         page_type=PageType.SPA,
-        job_item_selector=".recruit-job-list",
+        job_item_selector="a[href*='/SocialRecruit/detail/']",
         list_fields={
             "title": ".recruit-job-job",
-            "url": FieldSelector(selector="a", attribute="href"),
+            "url": FieldSelector(selector="self::a", attribute="href"),
             "city": ".recruit-job-industry",
             "description": ".recruit-job-require",
         },
-        wait_for=".recruit-job-list",
+        wait_for="a[href*='/SocialRecruit/detail/']",
         wait_time=5000,
+        detail_url_template="https://hr.huya.com/SocialRecruit/detail/{id}",
         company_industry="游戏",
         company_size="1000-5000人",
     ),
@@ -2474,35 +2480,39 @@ COMPANY_P0_IDS = (
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
     "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
-    "pinduoduo",  # ✅ 已验证 (10 jobs, URL+城市+JD)
-    "kuaishou",   # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "pinduoduo",  # ✅ 已复验（列表有URL/城市，详情可稳定补全JD）
+    "kuaishou",   # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     "baidu",      # ✅ 已验证 (10 jobs, SSR字段完整)
-    "didi",       # ✅ 已验证 (16 jobs, URL+城市+JD)
+    "didi",       # ✅ 已复验（列表城市 + 详情JD，生产链路已可补全 description）
+    "xiaomi",     # ✅ 已复验（列表页已满足 URL+城市+JD）
 )
 
 COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
+    "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "lilith",     # ✅ 已验证 (10 jobs, URL+城市+JD)
+    "papergames", # ✅ 已复验（多数样本通过，纳入持续观察）
+    "giant",      # ✅ 已复验（Moka 文本清洗后 URL+城市+JD 已达标）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
     "lixiang",
     "xpeng",
     # zhihu 移除: JD 缺失、城市不完整
-    # giant 移除: 城市提取有问题
-    # gbits 移除: 无URL
+    # gbits 移除: 当前社招入口可达，但缺独立职位详情 URL
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
 # 每批次间隔 10-15 分钟执行
 COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
-    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu"),
+    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
     # Batch B：核心互联网公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "kuaishou"),
+    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "pinduoduo", "didi", "hypergryph"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
