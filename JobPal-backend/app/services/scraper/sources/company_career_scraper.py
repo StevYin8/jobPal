@@ -2098,17 +2098,78 @@ class CompanyCareerScraper(BaseScraper):
         """
         from app.services.scraper.batch_insert_helper import smart_batch_insert
         return await smart_batch_insert(jobs, self._get_db_connection, batch_size)
+
+    def _should_fetch_incremental_detail(self, job: JobItem) -> bool:
+        """判断增量落库前是否需要补抓详情。
+
+        目标：只对真正缺关键信息的职位补 detail，避免把所有公司都拉慢。
+        当前优先补：description / city / JD结构化字段。
+        """
+        if not job or not job.url:
+            return False
+
+        desc = (job.description or "").strip()
+        return (
+            len(desc) < 50
+            or not (job.city or job.cities)
+            or not job.job_requirements
+            or not job.job_responsibilities
+        )
+
+    def _merge_detail_into_job(self, job: JobItem, detail: Optional[JobItem]) -> JobItem:
+        """将 detail 信息合并回列表页 job。"""
+        if not detail:
+            return job
+
+        if detail.title and not job.title:
+            job.title = detail.title
+        if detail.raw_title and not job.raw_title:
+            job.raw_title = detail.raw_title
+
+        detail_desc = (detail.description or "").strip()
+        job_desc = (job.description or "").strip()
+        if detail_desc and len(detail_desc) > len(job_desc):
+            job.description = detail.description
+
+        if detail.job_requirements and not job.job_requirements:
+            job.job_requirements = detail.job_requirements
+        if detail.job_responsibilities and not job.job_responsibilities:
+            job.job_responsibilities = detail.job_responsibilities
+        if detail.company_intro and not job.company_intro:
+            job.company_intro = detail.company_intro
+        if detail.company_address and not job.company_address:
+            job.company_address = detail.company_address
+        if detail.experience_required and not job.experience_required:
+            job.experience_required = detail.experience_required
+        if detail.education_required and not job.education_required:
+            job.education_required = detail.education_required
+        if detail.salary_raw and not job.salary_raw:
+            job.salary_raw = detail.salary_raw
+            job.salary_min = detail.salary_min or job.salary_min
+            job.salary_max = detail.salary_max or job.salary_max
+        if detail.city and not job.city:
+            job.city = detail.city
+        if detail.cities and not job.cities:
+            job.cities = detail.cities[:5]
+        if detail.skills and not job.skills:
+            job.skills = detail.skills
+        if detail.tags and not job.tags:
+            job.tags = detail.tags
+
+        return job
     
-    def _save_jobs_incremental(
+    async def _save_jobs_incremental(
         self,
         jobs: List[JobItem],
         conn,
+        fetch_details: bool = False,
     ) -> tuple:
         """增量保存：检查去重 + 保存新职位（使用外部数据库连接，避免反复创建/关闭）
         
         Args:
             jobs: 待检查的职位列表
             conn: 外部传入的 pymysql 连接
+            fetch_details: 对缺关键信息的新职位，入库前补抓详情
         
         Returns:
             (saved_count, duplicate_count, new_jobs)
@@ -2144,6 +2205,21 @@ class CompanyCareerScraper(BaseScraper):
                         if existing:
                             duplicate_count += 1
                             continue
+
+                        # 对缺关键信息的新职位，入库前补抓详情
+                        if (
+                            fetch_details
+                            and self.config.detail_enabled
+                            and self._should_fetch_incremental_detail(job)
+                        ):
+                            try:
+                                detail = await self.fetch_job_detail(job.url)
+                                job = self._merge_detail_into_job(job, detail)
+                            except Exception as detail_exc:
+                                logger.warning(
+                                    f"[{self.config.company_name}] 增量详情补抓失败: "
+                                    f"{job.url} | {detail_exc}"
+                                )
                         
                         # 插入新职位
                         sql = """
@@ -2292,7 +2368,9 @@ class CompanyCareerScraper(BaseScraper):
                 self.incremental_stats["total_found"] += len(jobs)
                 
                 if incremental and _db_conn:
-                    saved, dupes, new_jobs = self._save_jobs_incremental(jobs, _db_conn)
+                    saved, dupes, new_jobs = await self._save_jobs_incremental(
+                        jobs, _db_conn, fetch_details=fetch_details
+                    )
                     self.incremental_stats["new_saved"] += saved
                     self.incremental_stats["duplicates"] += dupes
                     all_jobs.extend(new_jobs)
@@ -2498,8 +2576,8 @@ class CompanyCareerScraper(BaseScraper):
 
                     # 增量保存
                     if incremental and _db_conn:
-                        saved, dupes, new_jobs = self._save_jobs_incremental(
-                            jobs, _db_conn
+                        saved, dupes, new_jobs = await self._save_jobs_incremental(
+                            jobs, _db_conn, fetch_details=fetch_details
                         )
                         total_saved += saved
                         total_dupes += dupes
@@ -2905,7 +2983,9 @@ class CompanyCareerScraper(BaseScraper):
 
                         # 增量模式：去重 + 保存
                         if incremental and _db_conn:
-                            saved, dupes, new_jobs = self._save_jobs_incremental(jobs, _db_conn)
+                            saved, dupes, new_jobs = await self._save_jobs_incremental(
+                                jobs, _db_conn, fetch_details=fetch_details
+                            )
                             sub_total_saved += saved
                             sub_total_dupes += dupes
                             all_jobs.extend(new_jobs)
