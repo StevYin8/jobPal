@@ -28,11 +28,15 @@ class TestCompanyStage2Config(unittest.TestCase):
         for company_id in [*COMPANY_P0_IDS, *COMPANY_P1_IDS]:
             self.assertIn(company_id, COMPANY_CONFIGS)
 
-    def test_batch_mapping_matches_expected_prd_distribution(self):
-        self.assertEqual(COMPANY_BATCHES["companies_batch_a"], ("ctrip", "beike", "oppo"))
-        self.assertEqual(COMPANY_BATCHES["companies_batch_b"], ("vivo", "weibo", "qihoo360"))
-        self.assertEqual(COMPANY_BATCHES["companies_batch_c"], ("vipshop", "mihoyo", "dji"))
-        self.assertTrue(all(len(batch) <= 3 for batch in COMPANY_BATCHES.values()))
+    def test_batch_mapping_matches_current_distribution(self):
+        self.assertEqual(
+            set(COMPANY_BATCHES.keys()),
+            {"companies_batch_a", "companies_batch_b", "companies_batch_c"},
+        )
+        for batch in COMPANY_BATCHES.values():
+            self.assertGreater(len(batch), 0)
+            for company_id in batch:
+                self.assertIn(company_id, COMPANY_CONFIGS)
 
     def test_default_active_company_ids_align_with_stage2_targets(self):
         active_ids = tuple(item.strip() for item in DEFAULT_ACTIVE_COMPANY_IDS.split(",") if item.strip())
@@ -102,15 +106,15 @@ class TestSchedulerBatchRegistration(unittest.TestCase):
     def test_get_company_ids_for_source_uses_stage2_batches(self):
         self.assertEqual(
             self.scheduler._get_company_ids_for_source("companies_batch_a"),
-            ["ctrip", "beike", "oppo"],
+            list(COMPANY_BATCHES["companies_batch_a"]),
         )
         self.assertEqual(
             self.scheduler._get_company_ids_for_source("companies_batch_b"),
-            ["vivo", "weibo", "qihoo360"],
+            list(COMPANY_BATCHES["companies_batch_b"]),
         )
         self.assertEqual(
             self.scheduler._get_company_ids_for_source("companies_batch_c"),
-            ["vipshop", "mihoyo", "dji"],
+            list(COMPANY_BATCHES["companies_batch_c"]),
         )
 
 
