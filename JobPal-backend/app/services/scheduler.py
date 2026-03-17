@@ -578,7 +578,7 @@ class JobScrapeScheduler:
                         keyword=None,
                         city=None,
                         max_pages=max_pages,
-                        fetch_details=False,
+                        fetch_details=True,
                         incremental=True,
                     ),
                     timeout=self.settings.scraper_budget_company_timeout_seconds,
