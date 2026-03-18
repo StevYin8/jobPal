@@ -1,6 +1,7 @@
 """
 Job Service - CRUD operations and business logic for job listings.
 """
+import difflib
 import hashlib
 import re
 from datetime import datetime, timedelta
@@ -10,7 +11,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_, and_
 from loguru import logger
 
-from app.models.job import Job, JobScrapeLog
+from app.models.job import Job, JobScrapeLog, SearchQueryLog
+from app.models.saved_job import SavedJob
 from app.schemas.job import JobCreate, JobUpdate, JobSearchParams
 
 
@@ -152,6 +154,89 @@ class JobService:
         'share_source', 'shareId', 'share_id',
     }
 
+    SEARCH_TEXT_FIELDS = (
+        'title', 'company', 'company_industry', 'company_size', 'description', 'benefits',
+        'job_requirements', 'job_responsibilities', 'company_intro', 'experience_required',
+        'education_required', 'job_type', 'publisher_name', 'company_address',
+    )
+
+    @staticmethod
+    def normalize_search_value(value: Optional[str]) -> Optional[str]:
+        if not value:
+            return None
+        normalized = str(value).strip().lower()
+        normalized = normalized.replace('（', ' ').replace('）', ' ').replace('(', ' ').replace(')', ' ')
+        normalized = normalized.replace('/', ' ').replace('，', ' ').replace(',', ' ')
+        normalized = re.sub(r'([a-zA-Z]+)([\u4e00-\u9fa5])', r'\1 \2', normalized)
+        normalized = re.sub(r'([\u4e00-\u9fa5])([a-zA-Z]+)', r'\1 \2', normalized)
+        normalized = re.sub(r'\s+', ' ', normalized)
+        return normalized.strip() or None
+
+    @staticmethod
+    def build_search_text(payload: Dict[str, Any]) -> str:
+        parts: List[str] = []
+        for field in JobService.SEARCH_TEXT_FIELDS:
+            value = payload.get(field)
+            if not value:
+                continue
+            if isinstance(value, list):
+                parts.extend(str(v).strip() for v in value if v)
+            else:
+                parts.append(str(value).strip())
+
+        for field in ('tags', 'skills', 'city'):
+            value = payload.get(field)
+            if isinstance(value, list):
+                parts.extend(str(v).strip() for v in value if v)
+
+        text = ' '.join(p for p in parts if p)
+        return re.sub(r'\s+', ' ', text).strip()
+
+    @staticmethod
+    def calculate_search_quality_score(payload: Dict[str, Any]) -> float:
+        score = 0.0
+        title_len = len(payload.get('title') or '')
+        company_len = len(payload.get('company') or '')
+        desc_len = len(payload.get('description') or '')
+        req_len = len(payload.get('job_requirements') or '')
+        resp_len = len(payload.get('job_responsibilities') or '')
+        tag_count = len(payload.get('tags') or []) + len(payload.get('skills') or [])
+        city_count = len(payload.get('city') or []) if isinstance(payload.get('city'), list) else 0
+
+        if title_len >= 4:
+            score += 12
+        if company_len >= 2:
+            score += 10
+        if desc_len >= 80:
+            score += 18
+        if desc_len >= 300:
+            score += 10
+        if req_len >= 40:
+            score += 12
+        if resp_len >= 40:
+            score += 12
+        if payload.get('salary_min') and payload.get('salary_max'):
+            score += 8
+        elif payload.get('salary_raw'):
+            score += 4
+        if city_count > 0:
+            score += 6
+        if payload.get('application_url') or payload.get('contact_email') or payload.get('contact_wechat'):
+            score += 4
+        if tag_count > 0:
+            score += min(6, tag_count)
+
+        return round(min(score, 100.0), 2)
+
+    @staticmethod
+    def enrich_search_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
+        payload = dict(payload)
+        payload['title_normalized'] = JobService.normalize_search_value(payload.get('title'))
+        payload['company_normalized'] = JobService.normalize_search_value(payload.get('company'))
+        payload['search_text'] = JobService.build_search_text(payload)
+        payload['search_quality_score'] = JobService.calculate_search_quality_score(payload)
+        return payload
+
     @staticmethod
     def _strip_tracking_params(url: str) -> str:
         """
@@ -201,24 +286,24 @@ class JobService:
         """
         url_hash = JobService.generate_url_hash(job_data.url)
         
+        payload = JobService.enrich_search_fields(job_data.model_dump())
+
         # Check if job already exists
         existing_job = db.query(Job).filter(Job.url_hash == url_hash).first()
         
         if existing_job:
-            # Update existing job
             logger.debug(f"Updating existing job: {job_data.title} @ {job_data.company}")
-            for key, value in job_data.model_dump(exclude_unset=True).items():
-                if key != 'url':  # Don't update URL
+            for key, value in payload.items():
+                if key != 'url':
                     setattr(existing_job, key, value)
             existing_job.last_scraped_at = datetime.utcnow()
             db.commit()
             db.refresh(existing_job)
             return existing_job
         
-        # Create new job
         logger.info(f"Creating new job: {job_data.title} @ {job_data.company}")
         job = Job(
-            **job_data.model_dump(),
+            **payload,
             url_hash=url_hash,
             last_scraped_at=datetime.utcnow()
         )
@@ -240,19 +325,18 @@ class JobService:
         for job_data in jobs_data:
             try:
                 url_hash = JobService.generate_url_hash(job_data.url)
+                payload = JobService.enrich_search_fields(job_data.model_dump())
                 existing_job = db.query(Job).filter(Job.url_hash == url_hash).first()
                 
                 if existing_job:
-                    # Update
-                    for key, value in job_data.model_dump(exclude_unset=True).items():
+                    for key, value in payload.items():
                         if key != 'url':
                             setattr(existing_job, key, value)
                     existing_job.last_scraped_at = datetime.utcnow()
                     stats["updated"] += 1
                 else:
-                    # Create
                     job = Job(
-                        **job_data.model_dump(),
+                        **payload,
                         url_hash=url_hash,
                         last_scraped_at=datetime.utcnow()
                     )
@@ -392,7 +476,41 @@ class JobService:
         if not job:
             return None
         
-        for key, value in job_data.model_dump(exclude_unset=True).items():
+        payload = job_data.model_dump(exclude_unset=True)
+        enriched = JobService.enrich_search_fields({
+            **{
+                'title': job.title,
+                'company': job.company,
+                'city': job.city,
+                'salary_min': job.salary_min,
+                'salary_max': job.salary_max,
+                'salary_raw': job.salary_raw,
+                'description': job.description,
+                'benefits': job.benefits,
+                'company_intro': job.company_intro,
+                'job_requirements': job.job_requirements,
+                'job_responsibilities': job.job_responsibilities,
+                'company_size': job.company_size,
+                'company_industry': job.company_industry,
+                'experience_required': job.experience_required,
+                'education_required': job.education_required,
+                'job_type': job.job_type,
+                'tags': job.tags,
+                'skills': job.skills,
+                'publisher_name': job.publisher_name,
+                'company_address': job.company_address,
+                'application_url': job.application_url,
+                'contact_email': job.contact_email,
+                'contact_wechat': job.contact_wechat,
+            },
+            **payload
+        })
+        for key, value in {**payload, **{
+            'title_normalized': enriched.get('title_normalized'),
+            'company_normalized': enriched.get('company_normalized'),
+            'search_text': enriched.get('search_text'),
+            'search_quality_score': enriched.get('search_quality_score'),
+        }}.items():
             setattr(job, key, value)
         
         db.commit()
@@ -546,6 +664,160 @@ class JobService:
         
         return count or 0
     
+    @staticmethod
+    def suggest_corrections(db: Session, query: Optional[str], limit: int = 3) -> List[str]:
+        if not query:
+            return []
+
+        normalized_query = JobService.normalize_search_value(query)
+        if not normalized_query or len(normalized_query) < 2:
+            return []
+
+        candidates = set()
+        companies = db.query(Job.company_normalized).filter(Job.company_normalized.isnot(None)).limit(500).all()
+        titles = db.query(Job.title_normalized).filter(Job.title_normalized.isnot(None)).limit(500).all()
+        for (value,) in companies + titles:
+            if value:
+                candidates.add(value)
+        for city in HOT_CITIES:
+            candidates.add(JobService.normalize_search_value(city))
+
+        compact_map = {c.replace(' ', ''): c for c in candidates if c}
+        matches = difflib.get_close_matches(normalized_query.replace(' ', ''), list(compact_map.keys()), n=limit, cutoff=0.6)
+        return [compact_map[m] for m in matches]
+
+    @staticmethod
+    def get_search_suggestions(db: Session, query: Optional[str], limit: int = 8) -> List[Dict[str, Any]]:
+        query = (query or '').strip()
+        normalized_query = JobService.normalize_search_value(query) or ''
+        suggestions: List[Dict[str, Any]] = []
+        seen = set()
+
+        def _push(text: Optional[str], kind: str, score: float):
+            if not text:
+                return
+            key = (text.lower(), kind)
+            if key in seen:
+                return
+            seen.add(key)
+            suggestions.append({
+                'text': text,
+                'type': kind,
+                'score': score,
+            })
+
+        if normalized_query:
+            company_rows = db.query(Job.company, func.count(Job.id).label('cnt')).filter(
+                Job.is_active == True,
+                or_(Job.company_normalized.ilike(f'%{normalized_query}%'), Job.company.ilike(f'%{query}%'))
+            ).group_by(Job.company).order_by(desc('cnt')).limit(limit).all()
+            for company, cnt in company_rows:
+                _push(company, 'company', 100 + cnt)
+
+            title_rows = db.query(Job.title, func.count(Job.id).label('cnt')).filter(
+                Job.is_active == True,
+                or_(Job.title_normalized.ilike(f'%{normalized_query}%'), Job.title.ilike(f'%{query}%'))
+            ).group_by(Job.title).order_by(desc('cnt')).limit(limit).all()
+            for title, cnt in title_rows:
+                _push(title, 'title', 90 + cnt)
+
+            skill_rows = db.query(Job.skills).filter(Job.is_active == True, Job.skills.isnot(None)).limit(200).all()
+            skill_counter = {}
+            for (skills,) in skill_rows:
+                if not isinstance(skills, list):
+                    continue
+                for skill in skills:
+                    if skill and normalized_query in JobService.normalize_search_value(skill or ''):
+                        skill_counter[skill] = skill_counter.get(skill, 0) + 1
+            for skill, cnt in sorted(skill_counter.items(), key=lambda x: x[1], reverse=True)[:limit]:
+                _push(skill, 'skill', 80 + cnt)
+
+        for correction in JobService.suggest_corrections(db, query, limit=2):
+            _push(correction, 'correction', 120)
+
+        suggestions.sort(key=lambda x: x['score'], reverse=True)
+        return suggestions[:limit]
+
+    @staticmethod
+    def log_search_query(
+        db: Session,
+        query: str,
+        normalized_query: Optional[str] = None,
+        corrected_query: Optional[str] = None,
+        query_type: Optional[str] = None,
+        city: Optional[str] = None,
+        result_count: int = 0,
+        suggestion_count: int = 0,
+        zero_result: bool = False,
+        used_fallback: bool = False,
+        latency_ms: Optional[int] = None,
+        sort_version: str = 'discover_v2',
+    ) -> SearchQueryLog:
+        log = SearchQueryLog(
+            query=query or '',
+            normalized_query=normalized_query,
+            corrected_query=corrected_query,
+            query_type=query_type,
+            city=city,
+            result_count=result_count,
+            suggestion_count=suggestion_count,
+            zero_result=zero_result,
+            used_fallback=used_fallback,
+            latency_ms=latency_ms,
+            sort_version=sort_version,
+        )
+        db.add(log)
+        db.commit()
+        db.refresh(log)
+        return log
+
+    @staticmethod
+    def get_search_logs(db: Session, limit: int = 50) -> List[SearchQueryLog]:
+        return db.query(SearchQueryLog).order_by(desc(SearchQueryLog.created_at)).limit(limit).all()
+
+    @staticmethod
+    def backfill_search_fields(db: Session, batch_size: int = 200) -> Dict[str, int]:
+        stats = {'updated': 0}
+        offset = 0
+        while True:
+            jobs = db.query(Job).order_by(Job.id).offset(offset).limit(batch_size).all()
+            if not jobs:
+                break
+            for job in jobs:
+                payload = JobService.enrich_search_fields({
+                    'title': job.title,
+                    'company': job.company,
+                    'city': job.city,
+                    'salary_min': job.salary_min,
+                    'salary_max': job.salary_max,
+                    'salary_raw': job.salary_raw,
+                    'description': job.description,
+                    'benefits': job.benefits,
+                    'company_intro': job.company_intro,
+                    'job_requirements': job.job_requirements,
+                    'job_responsibilities': job.job_responsibilities,
+                    'company_size': job.company_size,
+                    'company_industry': job.company_industry,
+                    'experience_required': job.experience_required,
+                    'education_required': job.education_required,
+                    'job_type': job.job_type,
+                    'tags': job.tags,
+                    'skills': job.skills,
+                    'publisher_name': job.publisher_name,
+                    'company_address': job.company_address,
+                    'application_url': job.application_url,
+                    'contact_email': job.contact_email,
+                    'contact_wechat': job.contact_wechat,
+                })
+                job.title_normalized = payload.get('title_normalized')
+                job.company_normalized = payload.get('company_normalized')
+                job.search_text = payload.get('search_text')
+                job.search_quality_score = payload.get('search_quality_score')
+                stats['updated'] += 1
+            db.commit()
+            offset += batch_size
+        return stats
+
     @staticmethod
     def get_unique_sources(db: Session) -> List[str]:
         """Get list of unique sources in the database."""
