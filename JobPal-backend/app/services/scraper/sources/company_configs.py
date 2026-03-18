@@ -2496,6 +2496,7 @@ COMPANY_P1_IDS = (
     "papergames", # ✅ 已复验（多数样本通过，纳入持续观察）
     "giant",      # ✅ 已复验（Moka 文本清洗后 URL+城市+JD 已达标）
     "huawei",     # ✅ 已复验（API返回稳定，URL+城市+JD 可达标）
+    "tencent",    # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2513,7 +2514,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
