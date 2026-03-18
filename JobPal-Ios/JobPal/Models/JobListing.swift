@@ -74,10 +74,11 @@ struct ScoreDetails: Codable {
     let match: Double?        // 匹配度分数
     let freshness: Double?    // 新鲜度分数
     let quality: Double?      // 质量分数
+    let behavior: Double?     // 行为分数
     let cityPenalty: Int?     // 城市惩罚分
     
     enum CodingKeys: String, CodingKey {
-        case relevance, match, freshness, quality
+        case relevance, match, freshness, quality, behavior
         case cityPenalty = "city_penalty"
     }
 }
@@ -296,16 +297,39 @@ struct JobListResponse: Codable {
     let page: Int
     let pageSize: Int
     let items: [JobListingItem]
-    
-    // 智能排序额外信息
-    let hasMoreInCity: Bool?      // 目标城市是否还有更多职位
-    let otherCityCount: Int?      // 其他城市职位数量
+    let hasMoreInCity: Bool?
+    let otherCityCount: Int?
+    let suggestions: [String]?
+    let correctedQuery: String?
+    let fallbackReason: String?
+    let queryLogId: Int?
     
     enum CodingKeys: String, CodingKey {
-        case total, page, items
+        case total, page, items, suggestions
         case pageSize = "page_size"
         case hasMoreInCity = "has_more_in_city"
         case otherCityCount = "other_city_count"
+        case correctedQuery = "corrected_query"
+        case fallbackReason = "fallback_reason"
+        case queryLogId = "query_log_id"
+    }
+}
+
+struct JobSearchSuggestionItem: Codable, Identifiable, Hashable {
+    var id: String { "\(type)-\(text)" }
+    let text: String
+    let type: String
+    let score: Double
+}
+
+struct JobSuggestResponse: Codable {
+    let query: String
+    let suggestions: [JobSearchSuggestionItem]
+    let correctedQuery: String?
+
+    enum CodingKeys: String, CodingKey {
+        case query, suggestions
+        case correctedQuery = "corrected_query"
     }
 }
 
