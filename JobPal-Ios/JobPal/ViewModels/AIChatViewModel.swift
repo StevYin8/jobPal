@@ -687,131 +687,27 @@ class AIChatViewModel: ObservableObject {
         }
     }
     
-    /// Animate typing effect for AI response
+    /// Finalize AI response immediately after stream completion.
+    /// 不再做二次打字动画，避免中长回复卡在半截、必须切页才刷新的问题。
     private func animateTyping(
         content: String,
         messageId: UUID,
         usageCount: Int
     ) async {
-        // 首先检查是否有操作指令
         var displayContent = content
         var pendingAction: AIAction?
-        
+
         if let parsed = parseAIAction(from: content) {
             displayContent = parsed.displayContent
             pendingAction = parsed.action
             print("🎯 Found AI action in response, display content length: \(displayContent.count)")
         }
-        
-        let characters = Array(displayContent)
-        let charCount = characters.count
-        
-        // 对于超长内容（>1000字符），跳过动画直接显示
-        // 因为 MarkdownTextView 渲染复杂内容（表格、列表等）非常耗时
-        // 每次 UI 更新都会触发完整的 markdown 重新解析
-        if charCount > 1000 {
-            print("⚡ Long content (\(charCount) chars), skipping animation for better UX")
-            
-            if let index = messages.firstIndex(where: { $0.id == messageId }) {
-                messages[index].content = displayContent
-                messages[index].status = .sent
-            }
-            
-            // Update usage - usageCount 现在是剩余次数（-1 表示无限）
-            if isPro {
-                usageInfo = AIUsageInfo(
-                    callsUsed: 0,
-                    callsLimit: -1,
-                    callsRemaining: -1,
-                    isPro: true
-                )
-            } else {
-                let remaining = max(0, usageCount)
-                let used = freeMonthlyLimit - remaining
-                localUsageCount = used
-                usageInfo = AIUsageInfo(
-                    callsUsed: used,
-                    callsLimit: freeMonthlyLimit,
-                    callsRemaining: remaining,
-                    isPro: false
-                )
-            }
-            
-            isLoading = false
-            print("✅ Content displayed immediately, remaining: \(usageCount)")
-            saveMessages()
-            
-            // 执行操作指令
-            if let action = pendingAction {
-                await executeAIAction(action, messageId: messageId)
-            }
-            return
-        }
-        
-        // 对于中等长度内容，使用更大批次减少 UI 更新次数
-        let batchSize: Int
-        let batchDelay: UInt64
-        
-        if charCount > 500 {
-            // 中长内容：每 50 个字符更新一次，间隔 25ms（约20次更新）
-            batchSize = 50
-            batchDelay = 25_000_000
-        } else if charCount > 200 {
-            // 中等内容：每 20 个字符更新一次，间隔 30ms
-            batchSize = 20
-            batchDelay = 30_000_000
-        } else {
-            // 短内容：每 5 个字符更新一次，间隔 40ms
-            batchSize = 5
-            batchDelay = 40_000_000
-        }
-        
-        print("⌨️ Starting typing animation: \(charCount) chars, batch: \(batchSize), delay: \(batchDelay / 1_000_000)ms")
-        
-        // Update status to streaming before starting animation
+
         if let index = messages.firstIndex(where: { $0.id == messageId }) {
-            messages[index].status = .streaming
-        }
-        
-        var currentIndex = 0
-        var lastSaveTime = Date()
-        let saveInterval: TimeInterval = 3.0 // 每3秒保存一次
-        
-        while currentIndex < charCount {
-            // Check for cancellation
-            if Task.isCancelled { break }
-            
-            // 计算本批次结束位置
-            let endIndex = min(currentIndex + batchSize, charCount)
-            let currentContent = String(characters[0..<endIndex])
-            
-            // 批量更新 UI（减少重绘次数）
-            if let msgIndex = messages.firstIndex(where: { $0.id == messageId }) {
-                messages[msgIndex].content = currentContent
-            }
-            
-            currentIndex = endIndex
-            
-            // 定期保存
-            let now = Date()
-            if now.timeIntervalSince(lastSaveTime) >= saveInterval {
-                saveMessages()
-                lastSaveTime = now
-            }
-            
-            // 等待下一批
-            if currentIndex < charCount {
-                try? await Task.sleep(nanoseconds: batchDelay)
-            }
-        }
-        
-        // Final update - mark as sent
-        if let index = messages.firstIndex(where: { $0.id == messageId }) {
-            messages[index].content = displayContent // Ensure full content is displayed (without action markers)
+            messages[index].content = displayContent
             messages[index].status = .sent
         }
-        
-        // Update usage - usageCount 现在是剩余次数（-1 表示无限）
+
         if isPro {
             usageInfo = AIUsageInfo(
                 callsUsed: 0,
@@ -830,12 +726,11 @@ class AIChatViewModel: ObservableObject {
                 isPro: false
             )
         }
-        
+
         isLoading = false
-        print("✅ Typing animation complete, remaining: \(usageCount)")
-        saveMessages() // 最终保存
-        
-        // 执行操作指令（如果有）
+        print("✅ Response finalized immediately, remaining: \(usageCount)")
+        saveMessages()
+
         if let action = pendingAction {
             await executeAIAction(action, messageId: messageId)
         }
@@ -3189,42 +3084,30 @@ class AIChatViewModel: ObservableObject {
     func onTabAppear() {
         // 取消之前可能存在的欢迎消息流
         welcomeTask?.cancel()
-        
-        // 检查是否有真实的用户对话内容（排除 assistant 消息）
+
         let hasUserMessages = messages.contains { $0.role == .user }
-        
+
         if !hasUserMessages {
-            // 没有用户消息时，保持空白首页入口，交给 AIChatView 以轻量芯片方式展示
+            // 只有真正的空会话，才保持首页轻入口
             messages.removeAll()
             temporaryGreetingId = nil
             userHasRepliedToGreeting = false
         } else {
-            // 有用户消息，在底部添加临时开场白
-            addTemporaryGreeting()
+            // 已有真实对话时，回到页面只恢复现场，不再追加任何开场白
+            temporaryGreetingId = nil
+            userHasRepliedToGreeting = false
         }
-        
+
         print("👋 AI Tab appeared - Messages: \(messages.count), Has user messages: \(hasUserMessages)")
     }
     
     /// 用户离开 AI 页面时调用
     /// 如果用户没有回复临时开场白，则删除它
     func onTabDisappear() {
-        // 检查是否有临时开场白且用户没有回复
-        if let greetingId = temporaryGreetingId, !userHasRepliedToGreeting {
-            // 删除未被回复的临时开场白
-            if let index = messages.firstIndex(where: { $0.id == greetingId }) {
-                messages.remove(at: index)
-                print("🗑️ Removed unanswered greeting message")
-            }
-        }
-        
-        // 重置追踪状态
+        // 切页时只保存现场，不额外删改会话内容
         temporaryGreetingId = nil
         userHasRepliedToGreeting = false
-        
-        // 保存消息（不包含被删除的临时开场白）
         saveMessages()
-        
         print("👋 AI Tab disappeared")
     }
 

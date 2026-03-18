@@ -9,6 +9,7 @@ Job API routes - endpoints for job listings.
 """
 from typing import Optional, List
 from datetime import datetime, timedelta
+import time
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, Body
 from sqlalchemy.orm import Session
 from loguru import logger
@@ -24,6 +25,9 @@ from app.schemas.job import (
     JobSearchParams,
     JobStatsResponse,
     ScrapeLogResponse,
+    SearchQueryLogResponse,
+    JobSuggestResponse,
+    JobSuggestionItem,
     UserIntention
 )
 
@@ -71,6 +75,8 @@ async def list_jobs(
     - **city**: 城市筛选（优先级高于 intention_cities）
     - **intention_***: 用户求职意向，用于个性化排序
     """
+    started_at = time.time()
+
     # 解析排除的ID列表
     excluded_ids = []
     if exclude_ids:
@@ -144,6 +150,23 @@ async def list_jobs(
             match_reasons=item.get("match_reasons"),
         ))
     
+    query_log = None
+    if keyword or intention_position or city:
+        latency_ms = int((time.time() - started_at) * 1000)
+        query_log = JobService.log_search_query(
+            db=db,
+            query=search_term if (search_term := (keyword or intention_position or "")) else "",
+            normalized_query=result.get("query_info", {}).get("normalized_query") if result.get("query_info") else None,
+            corrected_query=result.get("corrected_query"),
+            query_type=result.get("query_info", {}).get("query_type") if result.get("query_info") else None,
+            city=city,
+            result_count=result["total"],
+            suggestion_count=len(result.get("suggestions") or []),
+            zero_result=(result["total"] == 0),
+            used_fallback=bool(result.get("fallback_reason")),
+            latency_ms=latency_ms,
+        )
+
     return JobListResponse(
         total=result["total"],
         page=result["page"],
@@ -151,6 +174,10 @@ async def list_jobs(
         items=items,
         has_more_in_city=result.get("has_more_in_city"),
         other_city_count=result.get("other_city_count"),
+        suggestions=result.get("suggestions"),
+        corrected_query=result.get("corrected_query"),
+        fallback_reason=result.get("fallback_reason"),
+        query_log_id=query_log.id if query_log else None,
     )
 
 
@@ -247,6 +274,37 @@ async def check_city_jobs(
     
     return result
 
+
+
+
+@router.get("/suggest", response_model=JobSuggestResponse)
+async def suggest_jobs(
+    q: str = Query(..., min_length=1, description="搜索前缀 / 联想关键词"),
+    limit: int = Query(8, ge=1, le=20, description="建议数量"),
+    db: Session = Depends(get_db)
+):
+    """返回搜索联想和纠错建议。"""
+    suggestions = JobService.get_search_suggestions(db, q, limit=limit)
+    corrected = None
+    corrections = [item for item in suggestions if item["type"] == "correction"]
+    if corrections:
+        corrected = corrections[0]["text"]
+
+    return JobSuggestResponse(
+        query=q,
+        corrected_query=corrected,
+        suggestions=[JobSuggestionItem(**item) for item in suggestions],
+    )
+
+
+@router.get("/search-logs", response_model=list[SearchQueryLogResponse])
+async def get_search_logs(
+    limit: int = Query(20, ge=1, le=100, description="返回数量"),
+    db: Session = Depends(get_db)
+):
+    """获取最近搜索日志。"""
+    logs = JobService.get_search_logs(db, limit=limit)
+    return [SearchQueryLogResponse.model_validate(log) for log in logs]
 
 @router.get("/scrape-logs", response_model=list[ScrapeLogResponse])
 async def get_scrape_logs(
