@@ -140,6 +140,8 @@ class CompanyConfig:
     custom_js_timeout: int = 10000         # custom_js 执行超时 (毫秒)
     init_js: Optional[str] = None          # 可选：页面脚本执行前注入的 JS（通过 add_init_script，用于拦截 SSR 数据等）
     prefer_html_parse: bool = False        # SPA 场景下优先走 DOM 解析，再按需回退 API
+    detail_enrich_on_list: bool = False   # 列表阶段是否对缺失字段做详情补全
+    detail_enrich_limit: int = 10         # 列表阶段详情补全的职位上限
     
     # 反爬配置
     use_stealth: bool = True               # 使用 stealth 模式
@@ -633,6 +635,9 @@ class CompanyCareerScraper(BaseScraper):
             else:
                 jobs = await self._fetch_from_html(keyword, city, page)
             
+            if jobs and self.config.detail_enrich_on_list:
+                jobs = await self._enrich_jobs_with_details(jobs)
+
             logger.info(
                 f"[{self.config.company_name}] Fetched {len(jobs)} jobs "
                 f"(keyword={keyword}, city={city}, page={page})"
@@ -643,6 +648,47 @@ class CompanyCareerScraper(BaseScraper):
         
         return jobs
     
+    async def _enrich_jobs_with_details(self, jobs: List[JobItem]) -> List[JobItem]:
+        """对列表阶段缺字段的职位做详情补全。"""
+        limit = max(0, int(getattr(self.config, 'detail_enrich_limit', 10) or 10))
+        if limit <= 0:
+            return jobs
+
+        enriched = 0
+        for job in jobs[:limit]:
+            needs_desc = not (job.description and str(job.description).strip())
+            needs_city = not (job.city and str(job.city).strip())
+            needs_req = not (job.job_requirements and str(job.job_requirements).strip())
+            if not (needs_desc or needs_city or needs_req):
+                continue
+            if not job.url:
+                continue
+            try:
+                detail = await self.fetch_job_detail(job.url)
+                if not detail:
+                    continue
+                if needs_desc and getattr(detail, 'description', None):
+                    job.description = detail.description
+                if needs_city and getattr(detail, 'city', None):
+                    job.city = detail.city
+                if needs_req and getattr(detail, 'job_requirements', None):
+                    job.job_requirements = detail.job_requirements
+                if not job.job_responsibilities and getattr(detail, 'job_responsibilities', None):
+                    job.job_responsibilities = detail.job_responsibilities
+                if not job.education_required and getattr(detail, 'education_required', None):
+                    job.education_required = detail.education_required
+                if not job.experience_required and getattr(detail, 'experience_required', None):
+                    job.experience_required = detail.experience_required
+                if not job.skills and getattr(detail, 'skills', None):
+                    job.skills = detail.skills
+                enriched += 1
+            except Exception as e:
+                logger.debug(f"[{self.config.company_name}] detail enrich failed for {job.url[:80]}: {e}")
+                continue
+        if enriched:
+            logger.info(f"[{self.config.company_name}] 列表阶段详情补全完成: {enriched} 个职位")
+        return jobs
+
     async def _fetch_from_api(
         self,
         keyword: Optional[str] = None,
@@ -4158,6 +4204,7 @@ class CompanyCareerScraper(BaseScraper):
             'detailurl', 'detaillink', 'positionurl', 'joburl',
             'link', 'url', 'applyurl',
         )
+        external_path_key = _find_key('externalpath')
         # 避免 link_key 命中 title/name 等误匹配
         if link_key and link_key.lower() in ('title', 'name', 'postname', 'positionname'):
             link_key = None
@@ -4282,6 +4329,16 @@ class CompanyCareerScraper(BaseScraper):
                             f"用 url_position_id={url_position_id} 填充"
                         )
 
+            # Workday externalPath: /job/... -> 详情页 URL
+            if not detail_url and external_path_key:
+                external_path = item.get(external_path_key)
+                if isinstance(external_path, str) and external_path.strip().startswith('/'):
+                    m = re.search(r'/wday/cxs/[^/]+/([^/]+)/jobs', api_url)
+                    site_segment = m.group(1) if m else None
+                    api_parsed = urlparse(api_url)
+                    if site_segment:
+                        detail_url = f"{api_parsed.scheme}://{api_parsed.netloc}/en-US/{site_segment}{external_path.strip()}"
+
             # link_key: API 返回的直接 URL（优先级低于 detail_url_template）
             if not detail_url and link_key:
                 raw_link = item.get(link_key, '')
@@ -4366,6 +4423,12 @@ class CompanyCareerScraper(BaseScraper):
                     duty_raw = item.get(duty_key)
                     if duty_raw and isinstance(duty_raw, str) and duty_raw.strip():
                         desc_val = duty_raw.strip()
+            if not desc_val:
+                bullet_fields = item.get('bulletFields')
+                if isinstance(bullet_fields, list):
+                    useful_bullets = [str(x).strip() for x in bullet_fields if x and 'JR' not in str(x)]
+                    if useful_bullets:
+                        desc_val = '；'.join(useful_bullets)
 
             # 标准化经验要求：先解析 dict/数字，再映射为中文
             exp_raw = item.get(exp_key) if exp_key else None

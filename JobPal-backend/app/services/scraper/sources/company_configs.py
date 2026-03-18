@@ -784,6 +784,8 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         company_name_en="Zhihu",
         career_url="https://app.mokahr.com/apply/zhihu/3819#/jobs",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=8,
         job_item_selector='a[href*="/job/"]',
         list_fields={
             # BS4 get_text(): "急数据平台开发工程师全职正式员工" (无换行)
@@ -2188,6 +2190,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="Intel China",
         career_url="https://jobs.intel.com/en/search-jobs/China",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         job_item_selector=".job-listing",
         list_fields={
             "title": ".job-title",
@@ -2207,6 +2211,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="NVIDIA China",
         career_url="https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
         job_item_selector=".job-item, li[data-automation-id]",
         list_fields={
             "title": ".job-title, [data-automation-id='jobTitle']",
@@ -2497,6 +2503,7 @@ COMPANY_P1_IDS = (
     "giant",      # ✅ 已复验（Moka 文本清洗后 URL+城市+JD 已达标）
     "huawei",     # ✅ 已复验（API返回稳定，URL+城市+JD 可达标）
     "tencent",    # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
+    "zhihu",      # ✅ 已复验（Moka 入口，列表阶段详情补全后 URL+JD 达标）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2514,7 +2521,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent", "zhihu"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
