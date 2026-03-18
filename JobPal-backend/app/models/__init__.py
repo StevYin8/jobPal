@@ -2,7 +2,8 @@
 from app.models.user import User
 from app.models.ai_usage import AILog, AIUsageMonthly
 from app.models.sms_code import SmsCode
-from app.models.job import Job, JobScrapeLog
+from app.models.job import Job, JobScrapeLog, SearchQueryLog
+from app.models.saved_job import SavedJob
 from app.models.user_sync import (
     UserJob,
     UserInterview,
@@ -13,12 +14,14 @@ from app.models.user_sync import (
 )
 
 __all__ = [
-    "User", 
-    "AILog", 
-    "AIUsageMonthly", 
+    "User",
+    "AILog",
+    "AIUsageMonthly",
     "SmsCode",
     "Job",
     "JobScrapeLog",
+    "SearchQueryLog",
+    "SavedJob",
     "UserJob",
     "UserInterview",
     "UserChatSession",
