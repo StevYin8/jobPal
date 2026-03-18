@@ -25,6 +25,7 @@ from sqlalchemy import func, desc, or_, and_, cast, String
 from loguru import logger
 
 from app.models.job import Job
+from app.models.saved_job import SavedJob
 from app.services.job_categories import (
     category_matcher, 
     city_matcher,
@@ -34,7 +35,7 @@ from app.services.job_categories import (
     REMOTE_KEYWORDS,
     CityMatcher
 )
-from app.services.job_service import normalize_city, get_city_variants, get_nearby_cities
+from app.services.job_service import JobService, normalize_city, get_city_variants, get_nearby_cities
 
 
 class JobRankingService:
@@ -42,10 +43,11 @@ class JobRankingService:
     
     # ============ 权重配置 ============
     # 调整后：提高新鲜度权重，鼓励新职位曝光
-    RELEVANCE_WEIGHT = 0.40      # 相关性权重（最重要）
-    MATCH_WEIGHT = 0.25          # 用户画像匹配权重
-    FRESHNESS_WEIGHT = 0.20      # 新鲜度权重（提高，鼓励新职位）
+    RELEVANCE_WEIGHT = 0.35      # 相关性权重（最重要）
+    MATCH_WEIGHT = 0.22          # 用户画像匹配权重
+    FRESHNESS_WEIGHT = 0.18      # 新鲜度权重
     QUALITY_WEIGHT = 0.15        # 职位质量权重
+    BEHAVIOR_WEIGHT = 0.10       # 行为分（浏览/收藏/申请）
     
     # ============ 城市优先级配置 ============
     CITY_PRIORITY_EXACT = 0       # 完全匹配目标城市
@@ -360,6 +362,54 @@ class JobRankingService:
 
     def _build_text_conditions(self, field, terms: List[str]):
         return [field.ilike(f'%{term}%') for term in sorted({t for t in terms if t})]
+
+    def _build_behavior_map(self, db: Session, jobs: List[Job]) -> Dict[int, int]:
+        job_ids = [job.id for job in jobs if job and job.id]
+        if not job_ids:
+            return {}
+        rows = db.query(SavedJob.job_id, func.count(SavedJob.id)).filter(
+            SavedJob.job_id.in_(job_ids)
+        ).group_by(SavedJob.job_id).all()
+        return {job_id: count for job_id, count in rows}
+
+    def _calculate_behavior_score(self, job: Job, favorite_count: int = 0) -> float:
+        score = 0.0
+        views = max(job.view_count or 0, 0)
+        applies = max(job.apply_count or 0, 0)
+        favorites = max(favorite_count or 0, 0)
+
+        score += min(35, views * 1.2)
+        score += min(35, applies * 8.0)
+        score += min(20, favorites * 5.0)
+
+        ctr = 0.0
+        if views > 0:
+            ctr = min(1.0, applies / views)
+        score += ctr * 10
+        return min(100, score)
+
+    def _get_zero_result_fallback_jobs(
+        self,
+        db: Session,
+        target_cities: List[str],
+        source: Optional[str],
+        days: int,
+        limit: int = 80,
+    ) -> List[Job]:
+        query = db.query(Job).filter(Job.is_active == True)
+        cutoff = datetime.utcnow() - timedelta(days=days)
+        query = query.filter(or_(Job.pub_date >= cutoff, and_(Job.pub_date.is_(None), Job.created_at >= cutoff)))
+        if source:
+            query = query.filter(Job.source == source)
+        if target_cities:
+            city_conditions = []
+            for city in target_cities:
+                for variant in get_city_variants(city):
+                    city_conditions.append(cast(Job.city, String).ilike(f'%"{variant}%'))
+            if city_conditions:
+                query = query.filter(or_(*city_conditions, Job.is_remote == True))
+        return query.order_by(desc(Job.search_quality_score), desc(Job.apply_count), desc(Job.pub_date), desc(Job.created_at)).limit(limit).all()
+
     
     def search_and_rank(
         self,
@@ -424,7 +474,11 @@ class JobRankingService:
             target_cities = query_info['city_terms']
         
         logger.info(f"[JobRanking] 开始搜索: keyword={search_term}, query_type={query_info.get('query_type')}, cities={target_cities}")
-        
+
+        suggestions = [item['text'] for item in JobService.get_search_suggestions(db, search_term, limit=6)] if search_term else []
+        corrected_query = None
+        fallback_reason = None
+
         # ===== 阶段1：召回（硬过滤） =====
         recalled_jobs = self._recall_jobs(
             db=db,
@@ -438,9 +492,34 @@ class JobRankingService:
             days=days,
             exclude_ids=exclude_ids,
         )
-        
+
+        if not recalled_jobs and search_term:
+            corrections = JobService.suggest_corrections(db, search_term, limit=1)
+            if corrections:
+                corrected_query = corrections[0]
+                corrected_info = self._analyze_query(corrected_query)
+                recalled_jobs = self._recall_jobs(
+                    db=db,
+                    search_term=corrected_query,
+                    query_info=corrected_info,
+                    target_cities=target_cities or corrected_info.get('city_terms', []),
+                    source=source,
+                    salary_min=salary_min,
+                    salary_max=salary_max,
+                    is_remote=is_remote,
+                    days=days,
+                    exclude_ids=exclude_ids,
+                )
+                if recalled_jobs:
+                    query_info = corrected_info
+
         logger.info(f"[JobRanking] 召回数量: {len(recalled_jobs)}")
-        
+
+        if not recalled_jobs:
+            recalled_jobs = self._get_zero_result_fallback_jobs(db, target_cities, source, days, limit=max(page_size * 4, 40))
+            if recalled_jobs:
+                fallback_reason = '未命中精确搜索结果，已返回近期高质量职位供兜底浏览'
+
         if not recalled_jobs:
             return {
                 "total": 0,
@@ -449,17 +528,23 @@ class JobRankingService:
                 "items": [],
                 "has_more_in_city": False,
                 "other_city_count": 0,
+                "suggestions": suggestions,
+                "corrected_query": corrected_query,
+                "fallback_reason": fallback_reason,
+                "query_info": query_info,
             }
         
         # ===== 阶段2：计算得分 =====
+        behavior_map = self._build_behavior_map(db, recalled_jobs)
         scored_jobs = []
         for job in recalled_jobs:
             score, score_details, city_priority, match_reasons = self._calculate_job_score(
                 job=job,
-                search_term=search_term,
+                search_term=corrected_query or search_term,
                 query_info=query_info,
                 user_intention=user_intention,
                 target_cities=target_cities,
+                favorite_count=behavior_map.get(job.id, 0),
             )
             scored_jobs.append({
                 "job": job,
@@ -509,6 +594,10 @@ class JobRankingService:
             "items": items,
             "has_more_in_city": has_more_in_city,
             "other_city_count": len(other_city_jobs),
+            "suggestions": suggestions,
+            "corrected_query": corrected_query,
+            "fallback_reason": fallback_reason,
+            "query_info": query_info,
         }
     
     def _recall_jobs(
@@ -685,6 +774,7 @@ class JobRankingService:
         query_info: Dict[str, Any],
         user_intention: Dict,
         target_cities: List[str],
+        favorite_count: int = 0,
     ) -> Tuple[float, Dict, int, List[str]]:
         """
         计算职位综合得分
@@ -711,15 +801,21 @@ class JobRankingService:
         # 4. 质量得分
         quality_score = self._calculate_quality(job)
         
-        # 5. 城市优先级
+        # 5. 行为分
+        behavior_score = self._calculate_behavior_score(job, favorite_count)
+        if favorite_count > 0 or (job.apply_count or 0) > 0:
+            match_reasons.append("行为热度较高")
+
+        # 6. 城市优先级
         city_priority = self._calculate_city_priority(job, target_cities)
-        
+
         # 加权求和
         base_score = (
             relevance_score * self.RELEVANCE_WEIGHT +
             match_score * self.MATCH_WEIGHT +
             freshness_score * self.FRESHNESS_WEIGHT +
-            quality_score * self.QUALITY_WEIGHT
+            quality_score * self.QUALITY_WEIGHT +
+            behavior_score * self.BEHAVIOR_WEIGHT
         )
         
         # 应用城市惩罚
@@ -731,6 +827,7 @@ class JobRankingService:
             "match": round(match_score, 1),
             "freshness": round(freshness_score, 1),
             "quality": round(quality_score, 1),
+            "behavior": round(behavior_score, 1),
             "hard_bonus": hard_bonus,
             "city_penalty": city_penalty,
         }
@@ -1131,7 +1228,10 @@ class JobRankingService:
         # 福利信息
         if job.benefits:
             score += 5
-        
+
+        if getattr(job, "search_quality_score", None):
+            score = max(score, min(100, float(job.search_quality_score)))
+
         return min(100, score)
     
     def _calculate_city_priority(self, job: Job, target_cities: List[str]) -> int:
@@ -1341,6 +1441,7 @@ class JobRankingService:
             "application_url": job.application_url,
             "is_active": job.is_active,
             "created_at": job.created_at.isoformat() if job.created_at else None,
+            "search_quality_score": job.search_quality_score,
         }
 
 
