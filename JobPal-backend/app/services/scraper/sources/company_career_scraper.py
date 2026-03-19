@@ -4371,9 +4371,14 @@ class CompanyCareerScraper(BaseScraper):
                 # 如果还没有发现模板，留空——由 _resolve_urls_by_click_navigation 处理
 
             city_val = item.get(city_key) if city_key else ''
+            # 优先使用带 Name 的城市字段，避免抓到 workPlaceList 这类编码 ID
+            if city_key and str(city_key).lower() == 'workplacelist' and isinstance(item.get('workPlaceNameList'), list) and item.get('workPlaceNameList'):
+                city_val = item.get('workPlaceNameList')
+            elif not city_val and isinstance(item.get('workPlaceNameList'), list) and item.get('workPlaceNameList'):
+                city_val = item.get('workPlaceNameList')
             if not city_val:
                 for alt_key in (
-                    'LocNames', 'locNames', 'locationNames', 'workPlaceNames',
+                    'LocNames', 'locNames', 'locationNames', 'workPlaceNames', 'workPlaceNameList',
                     'addressDetailList', 'addressList', 'cityList'
                 ):
                     if alt_key in item and item.get(alt_key):
