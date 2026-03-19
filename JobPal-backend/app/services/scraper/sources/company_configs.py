@@ -2508,6 +2508,10 @@ COMPANY_P1_IDS = (
     "tencent",    # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     "zhihu",      # ✅ 已复验（Moka 入口，列表阶段详情补全后 URL+JD 达标）
     "netease_games", # ✅ 已复验（详情路由已打通，URL+城市+JD 达标）
+    "taotian",    # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "alibaba_intl", # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "amap",       # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "eleme",      # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2525,7 +2529,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent", "zhihu", "netease_games"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent", "zhihu", "netease_games", "taotian", "alibaba_intl", "amap", "eleme"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
