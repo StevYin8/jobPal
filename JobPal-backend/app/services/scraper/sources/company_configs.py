@@ -1106,6 +1106,9 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="NetEase Games",
         career_url="https://hr.163.com/job-list.html",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        detail_url_template="https://hr.163.com/job-detail.html?id={id}",
         job_item_selector=".posi-list-card",
         list_fields={
             "title": ".f-title",
@@ -2504,6 +2507,7 @@ COMPANY_P1_IDS = (
     "huawei",     # ✅ 已复验（API返回稳定，URL+城市+JD 可达标）
     "tencent",    # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     "zhihu",      # ✅ 已复验（Moka 入口，列表阶段详情补全后 URL+JD 达标）
+    "netease_games", # ✅ 已复验（详情路由已打通，URL+城市+JD 达标）
     # honor 移除: 无独立职位详情页URL
     # lenovo 移除: 0 jobs
     "nio",
@@ -2521,7 +2525,7 @@ COMPANY_BATCHES = {
     # Batch B：核心互联网公司
     "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
     # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent", "zhihu"),
+    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei", "tencent", "zhihu", "netease_games"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
