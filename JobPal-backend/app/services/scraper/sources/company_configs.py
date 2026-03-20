@@ -2471,6 +2471,10 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
 COMPANY_P0_IDS = (
     # 仅保留已明确满足白名单五条件的公司
     "weibo",      # ✅ 已验证 (38 jobs)
+    "beike",      # ✅ 已复验（URL+城市+JD 达标）
+    "oppo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "vivo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "qihoo360",   # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
     "birentech",  # ✅ 已验证 (34 jobs)
     "alibaba",    # ✅ 已验证 (69 jobs)
     "ant_group",  # ✅ 已验证 (10 jobs)
@@ -2508,9 +2512,9 @@ COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
     # Batch B：当前已确认满足五条件的核心互联网公司
-    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "giant", "huawei", "tencent", "zhihu"),
+    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "giant", "huawei", "tencent", "zhihu", "beike"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme"),
+    "companies_batch_c": ("hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
