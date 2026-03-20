@@ -2479,6 +2479,8 @@ COMPANY_P0_IDS = (
     "alibaba",    # ✅ 已验证 (69 jobs)
     "ant_group",  # ✅ 已验证 (10 jobs)
     "sensetime",  # ✅ 已验证 (15 jobs)
+    "jd",         # ✅ 已复验（URL+城市+JD 达标）
+    "cainiao",    # ✅ 已复验（URL+城市+JD 达标）
     "bilibili",   # ✅ 已验证 (10 jobs)
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
@@ -2512,7 +2514,7 @@ COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
     # Batch B：当前已确认满足五条件的核心互联网公司
-    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "giant", "huawei", "tencent", "zhihu", "beike"),
+    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike"),
     # Batch C：其余已验证公司
     "companies_batch_c": ("hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
 }
