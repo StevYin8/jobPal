@@ -1059,6 +1059,8 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         career_url="https://jobs.mihoyo.com/#/position",
         detail_url_template="https://jobs.mihoyo.com/#/position/{id}",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
         job_item_selector=".jobItem___B0Ggv, [class*='jobItem'], [class*='job-item']",
         list_fields={
             "title": ".jobName___fD59h, [class*='jobName'], [class*='title']",
@@ -2475,6 +2477,7 @@ COMPANY_P0_IDS = (
     "oppo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
     "vivo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
     "qihoo360",   # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "mihoyo",     # ✅ 已复验（列表阶段详情补全后 URL+城市+JD 达标）
     "birentech",  # ✅ 已验证 (34 jobs)
     "alibaba",    # ✅ 已验证 (69 jobs)
     "ant_group",  # ✅ 已验证 (10 jobs)
@@ -2516,7 +2519,7 @@ COMPANY_BATCHES = {
     # Batch B：当前已确认满足五条件的核心互联网公司
     "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
