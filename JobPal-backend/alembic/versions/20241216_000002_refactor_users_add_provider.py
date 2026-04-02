@@ -29,8 +29,21 @@ def upgrade() -> None:
     op.execute("UPDATE users SET device_platform = platform WHERE device_platform IS NULL AND platform IS NOT NULL")
     
     # Make provider and provider_user_id NOT NULL
-    op.alter_column('users', 'provider', nullable=False, server_default='anonymous')
-    op.alter_column('users', 'provider_user_id', nullable=False)
+    op.alter_column(
+        'users',
+        'provider',
+        existing_type=sa.String(32),
+        existing_nullable=True,
+        nullable=False,
+        server_default='anonymous',
+    )
+    op.alter_column(
+        'users',
+        'provider_user_id',
+        existing_type=sa.String(128),
+        existing_nullable=True,
+        nullable=False,
+    )
     
     # Create unique constraint and index
     op.create_unique_constraint('uq_provider_user', 'users', ['provider', 'provider_user_id'])
