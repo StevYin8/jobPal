@@ -113,6 +113,63 @@ python run_scraper_worker.py
 - Worker 启动时会校验 cgroup 资源限制并输出 ERROR 日志
 - 可直接参考示例单元：`deploy/systemd/jobpal-scraper-worker.service.example`
 
+### 5.1 ECS + Supervisor 自动部署说明（当前生效）
+
+当前仓库已提供：
+
+- `scripts/start_web.sh`
+- `scripts/start_worker.sh`
+- `scripts/install_supervisor_worker.sh`
+- `deploy/supervisor/jobpal-worker.conf.example`
+- `.github/workflows/deploy-backend.yml`
+
+当前自动部署链路会在 push 到 `main` 后：
+
+1. GitHub Actions 打包 `JobPal-backend`
+2. 上传到 ECS：`/var/www/jobpal-backend`
+3. 安装依赖、执行 `alembic upgrade head`
+4. 执行 `scripts/install_supervisor_worker.sh`
+5. 自动写入/更新：`/etc/supervisor/conf.d/jobpal-worker.conf`
+6. 自动执行：
+
+```bash
+supervisorctl reread
+supervisorctl update
+supervisorctl restart jobpal
+supervisorctl restart jobpal-worker
+```
+
+这样服务器上会同时存在两个常驻进程：
+
+```text
+jobpal        -> Web API
+jobpal-worker -> Scraper Worker
+```
+
+其中：
+
+- `jobpal` 继续负责 FastAPI Web 服务
+- `jobpal-worker` 独立负责 `python run_scraper_worker.py`
+- Worker 配置为 `autostart=true`、`autorestart=true`
+- 机器重启后，Supervisor 会自动拉起 worker
+
+默认 worker supervisor 配置示例见：
+
+- `deploy/supervisor/jobpal-worker.conf.example`
+
+默认日志位置：
+
+- Web 日志：`/var/log/jobpal/jobpal.log`
+- Worker supervisor 日志：`/var/log/jobpal/jobpal-worker-supervisor.log`
+- Worker 应用日志：`/var/log/jobpal/jobpal-scraper-worker.log`
+
+注意：
+
+- 当前线上部署是 **ECS + Supervisor + GitHub Actions**，不是 Railway 双 service
+- 因此这里的“双 service”实际落地为 **Supervisor 下的两个 program**，不是 PaaS 上两个独立容器
+- Web 侧建议保持：`SCRAPER_RUN_IN_WEB=false`
+- Scheduler 由 `jobpal-worker` 独立承载，避免与 Web 抢资源
+
 ### 6. 测试爬虫功能（可选）
 
 ```bash

@@ -784,6 +784,8 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         company_name_en="Zhihu",
         career_url="https://app.mokahr.com/apply/zhihu/3819#/jobs",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=8,
         job_item_selector='a[href*="/job/"]',
         list_fields={
             # BS4 get_text(): "急数据平台开发工程师全职正式员工" (无换行)
@@ -1057,6 +1059,8 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         career_url="https://jobs.mihoyo.com/#/position",
         detail_url_template="https://jobs.mihoyo.com/#/position/{id}",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
         job_item_selector=".jobItem___B0Ggv, [class*='jobItem'], [class*='job-item']",
         list_fields={
             "title": ".jobName___fD59h, [class*='jobName'], [class*='title']",
@@ -1104,6 +1108,9 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="NetEase Games",
         career_url="https://hr.163.com/job-list.html",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        detail_url_template="https://hr.163.com/job-detail.html?id={id}",
         job_item_selector=".posi-list-card",
         list_fields={
             "title": ".f-title",
@@ -2188,6 +2195,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="Intel China",
         career_url="https://jobs.intel.com/en/search-jobs/China",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         job_item_selector=".job-listing",
         list_fields={
             "title": ".job-title",
@@ -2207,6 +2216,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="NVIDIA China",
         career_url="https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
         job_item_selector=".job-item, li[data-automation-id]",
         list_fields={
             "title": ".job-title, [data-automation-id='jobTitle']",
@@ -2460,27 +2471,23 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
 # 准入标准：URL有且属于此职位、岗位名称、公司名称、JD>50字、城市
 
 COMPANY_P0_IDS = (
-    # 原有 P0（需验证）
-    "ctrip",
-    "beike",
-    "oppo",
-    "vivo",
+    # 仅保留已明确满足白名单五条件的公司
     "weibo",      # ✅ 已验证 (38 jobs)
-    "qihoo360",
-    "vipshop",
-    "mihoyo",
-    # 新增已验证 P0
+    "beike",      # ✅ 已复验（URL+城市+JD 达标）
+    "oppo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "vivo",       # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "qihoo360",   # ✅ 已复验（API 列表 + 详情页文本，URL+城市+JD 达标）
+    "mihoyo",     # ✅ 已复验（列表阶段详情补全后 URL+城市+JD 达标）
     "birentech",  # ✅ 已验证 (34 jobs)
-    "alibaba",    # ✅ 已验证 (69 jobs, 聚合器)
+    "alibaba",    # ✅ 已验证 (69 jobs)
     "ant_group",  # ✅ 已验证 (10 jobs)
     "sensetime",  # ✅ 已验证 (15 jobs)
-    "jd",         # ⚠️ 待验证
-    "cainiao",    # ⚠️ 待验证
+    "jd",         # ✅ 已复验（URL+城市+JD 达标）
+    "cainiao",    # ✅ 已复验（URL+城市+JD 达标）
     "bilibili",   # ✅ 已验证 (10 jobs)
     "tencent_games", # ✅ 已验证 (10 jobs, 独立URL+JD+城市)
     "meituan",    # ✅ 已验证 (10 jobs, 100%完整)
     "bytedance",  # ✅ 已验证 (10 jobs, 100%完整)
-    "pinduoduo",  # ✅ 已复验（列表有URL/城市，详情可稳定补全JD）
     "kuaishou",   # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
     "baidu",      # ✅ 已验证 (10 jobs, SSR字段完整)
     "didi",       # ✅ 已复验（列表城市 + 详情JD，生产链路已可补全 description）
@@ -2493,16 +2500,15 @@ COMPANY_P1_IDS = (
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
     "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
     "lilith",     # ✅ 已验证 (10 jobs, URL+城市+JD)
-    "papergames", # ✅ 已复验（多数样本通过，纳入持续观察）
     "giant",      # ✅ 已复验（Moka 文本清洗后 URL+城市+JD 已达标）
     "huawei",     # ✅ 已复验（API返回稳定，URL+城市+JD 可达标）
-    # honor 移除: 无独立职位详情页URL
-    # lenovo 移除: 0 jobs
-    "nio",
-    "lixiang",
-    "xpeng",
-    # zhihu 移除: JD 缺失、城市不完整
-    # gbits 移除: 当前社招入口可达，但缺独立职位详情 URL
+    "tencent",    # ✅ 已复验（点击可补URL，详情API可稳定补全JD/城市）
+    "zhihu",      # ✅ 已复验（Moka 入口，列表阶段详情补全后 URL+JD 达标）
+    "netease_games", # ✅ 已复验（详情路由已打通，URL+城市+JD 达标）
+    "taotian",    # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "alibaba_intl", # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "amap",       # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "eleme",      # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
@@ -2510,10 +2516,10 @@ COMPANY_P1_IDS = (
 COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
-    # Batch B：核心互联网公司
-    "companies_batch_b": ("ctrip", "beike", "oppo", "vivo", "qihoo360", "vipshop", "mihoyo", "meituan", "pinduoduo"),
-    # Batch C：其余已验证/在跑公司
-    "companies_batch_c": ("sensetime", "birentech", "jd", "cainiao", "bilibili", "bytedance", "hypergryph", "huya", "lilith", "kuaishou", "papergames", "giant", "huawei"),
+    # Batch B：当前已确认满足五条件的核心互联网公司
+    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike"),
+    # Batch C：其余已验证公司
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS

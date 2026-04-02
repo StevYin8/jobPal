@@ -44,6 +44,11 @@ class JobExploreViewModel: ObservableObject {
     
     // 搜索结果提示
     @Published var searchHintMessage: String?
+    @Published var searchSuggestions: [JobSearchSuggestionItem] = []
+    @Published var correctedQuery: String?
+    @Published var fallbackReason: String?
+    @Published var queryLogId: Int?
+    @Published var searchFeedbackMessage: String?
     
     // 筛选选项
     @Published var hotCities: [String] = []          // 热门城市（默认展示）
@@ -120,6 +125,11 @@ class JobExploreViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         searchHintMessage = nil
+        correctedQuery = nil
+        fallbackReason = nil
+        queryLogId = nil
+        searchFeedbackMessage = nil
+        searchSuggestions = []
         
         // 重置状态
         currentPage = 1
@@ -183,26 +193,42 @@ class JobExploreViewModel: ObservableObject {
     
     /// 搜索（带防抖）
     func search(keyword: String) {
-        // 取消之前的搜索任务
         searchTask?.cancel()
         filter.keyword = keyword
-        
+
         if keyword.isEmpty {
-            // 清空搜索，恢复推荐
             searchHintMessage = nil
+            correctedQuery = nil
+            fallbackReason = nil
+            queryLogId = nil
+            searchFeedbackMessage = nil
+            searchSuggestions = []
             searchTask = Task {
                 await loadInitialData()
             }
         } else {
-            // 防抖搜索
             searchTask = Task {
-                try? await Task.sleep(nanoseconds: 300_000_000)
-                
+                try? await Task.sleep(nanoseconds: 220_000_000)
+                if Task.isCancelled { return }
+                await fetchSuggestions(query: keyword)
+                try? await Task.sleep(nanoseconds: 120_000_000)
                 if !Task.isCancelled {
                     await loadJobs(reset: true)
                 }
             }
         }
+    }
+
+    func applySuggestion(_ suggestion: JobSearchSuggestionItem) {
+        filter.keyword = suggestion.text
+        searchSuggestions = []
+        Task {
+            await loadJobs(reset: true)
+        }
+    }
+
+    func clearSuggestionPanel() {
+        searchSuggestions = []
     }
     
     /// 应用筛选
@@ -256,6 +282,36 @@ class JobExploreViewModel: ObservableObject {
         }
     }
     
+
+    private func fetchSuggestions(query: String) async {
+        do {
+            let response = try await service.fetchSuggestions(query: query)
+            if filter.keyword == query {
+                searchSuggestions = response.suggestions
+                if correctedQuery == nil {
+                    correctedQuery = response.correctedQuery
+                }
+            }
+        } catch {
+            // suggest 属于增强能力，失败不打断主搜索
+            print("加载搜索建议失败: \(error)")
+        }
+    }
+
+    var hasSearchFeedback: Bool {
+        let hasSuggestions = !searchSuggestions.isEmpty && !filter.keyword.isEmpty
+        return hasSuggestions || correctedQuery != nil || fallbackReason != nil || queryLogId != nil || searchFeedbackMessage != nil
+    }
+
+    var searchFeedbackChips: [String] {
+        var chips: [String] = []
+        if correctedQuery != nil { chips.append("已自动纠错") }
+        if fallbackReason != nil { chips.append("已启用兜底") }
+        if !searchSuggestions.isEmpty { chips.append("联想建议 \(searchSuggestions.count)") }
+        if queryLogId != nil { chips.append("已记录搜索日志") }
+        return chips
+    }
+
     // MARK: - Private Methods
     
     /// 加载职位列表
@@ -270,6 +326,12 @@ class JobExploreViewModel: ObservableObject {
             currentPage = 1
             hasMorePages = true
             searchHintMessage = nil
+            if filter.keyword.isEmpty {
+                correctedQuery = nil
+                fallbackReason = nil
+                queryLogId = nil
+                searchFeedbackMessage = nil
+            }
         }
         
         do {
@@ -295,6 +357,12 @@ class JobExploreViewModel: ObservableObject {
             totalCount = response.total
             hasMoreInCity = response.hasMoreInCity ?? true
             otherCityCount = response.otherCityCount ?? 0
+            correctedQuery = response.correctedQuery
+            fallbackReason = response.fallbackReason
+            queryLogId = response.queryLogId
+            if let suggestions = response.suggestions, !suggestions.isEmpty {
+                searchSuggestions = suggestions.map { JobSearchSuggestionItem(text: $0, type: "history", score: 0) }
+            }
             
             if reset {
                 // 重置：直接使用后端返回的顺序
@@ -309,6 +377,7 @@ class JobExploreViewModel: ObservableObject {
             
             // 检查是否需要显示其他城市提示
             updateCityHint()
+            updateSearchFeedbackMessage(response: response)
             
             errorMessage = nil
             
@@ -318,6 +387,29 @@ class JobExploreViewModel: ObservableObject {
         }
     }
     
+
+    private func updateSearchFeedbackMessage(response: JobListResponse) {
+        guard !filter.keyword.isEmpty else {
+            searchFeedbackMessage = nil
+            return
+        }
+
+        var parts: [String] = []
+        if let correctedQuery = response.correctedQuery, correctedQuery != filter.keyword {
+            parts.append("已按“\(correctedQuery)”进行纠错匹配")
+        }
+        if let fallbackReason = response.fallbackReason, !fallbackReason.isEmpty {
+            parts.append(fallbackReason)
+        }
+        if let queryLogId = response.queryLogId {
+            parts.append("搜索记录 #\(queryLogId)")
+        }
+        if parts.isEmpty {
+            parts.append("共找到 \(response.total) 个相关职位")
+        }
+        searchFeedbackMessage = parts.joined(separator: " · ")
+    }
+
     /// 更新城市提示信息
     /// 
     /// 改进逻辑：基于实际职位的 city_priority 判断，而不是后端标志
