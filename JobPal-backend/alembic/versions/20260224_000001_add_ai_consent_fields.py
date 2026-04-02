@@ -17,6 +17,18 @@ depends_on = None
 
 
 def upgrade() -> None:
+    context = op.get_context()
+    if context.as_sql:
+        op.add_column(
+            "users",
+            sa.Column("ai_consent", sa.Boolean(), nullable=False, server_default=sa.false())
+        )
+        op.add_column(
+            "users",
+            sa.Column("ai_consent_date", sa.DateTime(), nullable=True)
+        )
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     existing_columns = {column["name"] for column in inspector.get_columns("users")}
@@ -34,6 +46,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    context = op.get_context()
+    if context.as_sql:
+        op.drop_column("users", "ai_consent_date")
+        op.drop_column("users", "ai_consent")
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     existing_columns = {column["name"] for column in inspector.get_columns("users")}
