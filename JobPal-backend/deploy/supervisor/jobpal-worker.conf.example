@@ -1,0 +1,16 @@
+[program:jobpal-worker]
+directory=/var/www/jobpal-backend
+command=/var/www/jobpal-backend/venv/bin/python run_scraper_worker.py
+autostart=true
+autorestart=true
+startsecs=5
+startretries=3
+stopasgroup=true
+killasgroup=true
+stdout_logfile=/var/log/jobpal/jobpal-worker-supervisor.log
+stdout_logfile_maxbytes=20MB
+stdout_logfile_backups=10
+stderr_logfile=/var/log/jobpal/jobpal-worker-supervisor.err.log
+stderr_logfile_maxbytes=20MB
+stderr_logfile_backups=10
+user=root
