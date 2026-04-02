@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.config import get_settings
 from app.database import Base
 # Import all models to register them with Base.metadata
-from app.models import User, AIUsageDaily, AILog, Job, JobScrapeLog
+from app.models import User, AILog, AIUsageMonthly, Job, JobScrapeLog
 
 # this is the Alembic Config object
 config = context.config
