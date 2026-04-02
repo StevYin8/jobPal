@@ -92,29 +92,35 @@ struct JobListingCard: View {
                 }
                 
                 // 底部：匹配原因 + 发布时间 + 来源
-                HStack(spacing: 8) {
-                    // 匹配原因标签（最多显示2个）
-                    if showMatchScore, let reasons = job.matchReasons, !reasons.isEmpty {
-                        ForEach(reasons.prefix(2), id: \.self) { reason in
-                            MatchReasonTag(reason: reason)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        if showMatchScore, let reasons = job.matchReasons, !reasons.isEmpty {
+                            ForEach(reasons.prefix(2), id: \.self) { reason in
+                                MatchReasonTag(reason: reason)
+                            }
                         }
-                    }
-                    
-                    // 发布时间
-                    if !job.formattedPubDate.isEmpty {
-                        HStack(spacing: 4) {
-                            Image(systemName: "clock")
-                                .font(.system(size: 11))
-                            Text(job.formattedPubDate)
-                                .font(.system(size: 12))
+
+                        if !job.formattedPubDate.isEmpty {
+                            HStack(spacing: 4) {
+                                Image(systemName: "clock")
+                                    .font(.system(size: 11))
+                                Text(job.formattedPubDate)
+                                    .font(.system(size: 12))
+                            }
+                            .foregroundColor(Color.tertiaryText)
                         }
-                        .foregroundColor(Color.tertiaryText)
+
+                        Spacer()
+
+                        SourceTag(source: job.source, displayName: job.sourceDisplayName, color: job.sourceColor)
                     }
-                    
-                    Spacer()
-                    
-                    // 来源标签
-                    SourceTag(source: job.source, displayName: job.sourceDisplayName, color: job.sourceColor)
+
+                    if let scoreSummaryText = scoreSummaryText {
+                        Text(scoreSummaryText)
+                            .font(.system(size: 11))
+                            .foregroundColor(Color.tertiaryText)
+                            .lineLimit(1)
+                    }
                 }
             }
             .padding(16)
@@ -125,6 +131,17 @@ struct JobListingCard: View {
         .buttonStyle(PlainButtonStyle())
     }
     
+    
+    private var scoreSummaryText: String? {
+        guard showMatchScore, let details = job.scoreDetails else { return nil }
+        var parts: [String] = []
+        if let relevance = details.relevance, relevance >= 60 { parts.append("相关性 \(Int(relevance))") }
+        if let match = details.match, match >= 60 { parts.append("匹配度 \(Int(match))") }
+        if let behavior = details.behavior, behavior >= 20 { parts.append("热度 \(Int(behavior))") }
+        if let quality = details.quality, quality >= 50 { parts.append("质量 \(Int(quality))") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     // MARK: - 匹配度标签
     private func matchScoreBadge(level: MatchLevel) -> some View {
         HStack(spacing: 3) {

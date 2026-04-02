@@ -30,11 +30,20 @@ struct JobExploreView: View {
                 .ignoresSafeArea(.all, edges: .bottom)
                 .onTapGesture {
                     isSearchFocused = false
+                    viewModel.clearSuggestionPanel()
                 }
             
             VStack(spacing: 0) {
                 // 搜索栏
                 searchBar
+
+                if !viewModel.searchSuggestions.isEmpty && !searchText.isEmpty {
+                    suggestionPanel
+                }
+
+                if viewModel.hasSearchFeedback {
+                    searchFeedbackPanel
+                }
                 
                 // 求职意向区域
                 jobIntentionSection
@@ -126,6 +135,7 @@ struct JobExploreView: View {
                     .submitLabel(.search)
                     .onSubmit {
                         isSearchFocused = false
+                        viewModel.clearSuggestionPanel()
                     }
                     .onChange(of: searchText) { newValue in
                         viewModel.search(keyword: newValue)
@@ -151,6 +161,103 @@ struct JobExploreView: View {
         .padding(.vertical, 12)
     }
     
+    private var suggestionPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(viewModel.searchSuggestions.prefix(8)) { suggestion in
+                        Button(action: {
+                            searchText = suggestion.text
+                            isSearchFocused = false
+                            viewModel.applySuggestion(suggestion)
+                        }) {
+                            HStack(spacing: 6) {
+                                Image(systemName: iconName(for: suggestion.type))
+                                    .font(.system(size: 11))
+                                Text(suggestion.text)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .lineLimit(1)
+                            }
+                            .foregroundColor(Color.primaryText)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(Color.secondaryBackground)
+                            .cornerRadius(10)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+        .padding(.bottom, 8)
+    }
+
+    private var searchFeedbackPanel: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let feedback = viewModel.searchFeedbackMessage, !feedback.isEmpty {
+                Text(feedback)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !viewModel.searchFeedbackChips.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(viewModel.searchFeedbackChips, id: \.self) { chip in
+                            Text(chip)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(Color.primaryAccent)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.primaryAccent.opacity(0.1))
+                                .cornerRadius(8)
+                        }
+                    }
+                }
+            }
+
+            if let corrected = viewModel.correctedQuery, corrected != searchText, !corrected.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 11))
+                    Text("纠错后按“\(corrected)”匹配")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .foregroundColor(Color(hex: "8E44AD"))
+            }
+
+            if let fallback = viewModel.fallbackReason, !fallback.isEmpty {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "arrow.triangle.branch")
+                        .font(.system(size: 11))
+                    Text(fallback)
+                        .font(.system(size: 12))
+                }
+                .foregroundColor(Color(hex: "D35400"))
+            }
+
+            if let queryLogId = viewModel.queryLogId {
+                Text("搜索日志 ID：#\(queryLogId)")
+                    .font(.system(size: 11))
+                    .foregroundColor(Color.tertiaryText)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func iconName(for suggestionType: String) -> String {
+        switch suggestionType.lowercased() {
+        case "company": return "building.2"
+        case "title": return "briefcase"
+        case "skill": return "checkmark.seal"
+        case "city": return "mappin.and.ellipse"
+        case "correction": return "wand.and.stars"
+        default: return "magnifyingglass"
+        }
+    }
+
     // MARK: - 收藏按钮
     private var savedButton: some View {
         Button(action: {
@@ -395,6 +502,7 @@ struct JobExploreView: View {
                 Button(action: {
                     viewModel.resetFilter()
                     searchText = ""
+                    viewModel.clearSuggestionPanel()
                 }) {
                     Text("explore.filter.reset".localized)
                         .font(.system(size: 14, weight: .medium))
@@ -460,6 +568,7 @@ struct JobExploreView: View {
         .scrollDismissesKeyboard(.interactively)
         .onTapGesture {
             isSearchFocused = false
+            viewModel.clearSuggestionPanel()
         }
     }
     

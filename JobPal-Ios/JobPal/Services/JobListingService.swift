@@ -21,6 +21,42 @@ class JobListingService: ObservableObject {
     @Published var sources: [String] = []
     
     private init() {}
+
+    private func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let dateString = try container.decode(String.self)
+
+            let formatters = [
+                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
+                "yyyy-MM-dd'T'HH:mm:ss.SSS",
+                "yyyy-MM-dd'T'HH:mm:ss",
+                "yyyy-MM-dd HH:mm:ss",
+                "yyyy-MM-dd"
+            ]
+
+            for format in formatters {
+                let formatter = DateFormatter()
+                formatter.dateFormat = format
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                if let date = formatter.date(from: dateString) {
+                    return date
+                }
+            }
+
+            let isoFormatter = ISO8601DateFormatter()
+            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = isoFormatter.date(from: dateString) {
+                return date
+            }
+
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法解析日期: \(dateString)")
+        }
+        return decoder
+    }
+
     
     // MARK: - 获取职位列表（智能排序版本）
     /// 
@@ -110,41 +146,7 @@ class JobListingService: ObservableObject {
             throw JobListingError.serverError("服务器错误: \(httpResponse.statusCode)")
         }
         
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let dateString = try container.decode(String.self)
-            
-            // 尝试多种日期格式
-            let formatters = [
-                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
-                "yyyy-MM-dd'T'HH:mm:ss.SSS",
-                "yyyy-MM-dd'T'HH:mm:ss",
-                "yyyy-MM-dd HH:mm:ss",
-                "yyyy-MM-dd"
-            ]
-            
-            for format in formatters {
-                let formatter = DateFormatter()
-                formatter.dateFormat = format
-                formatter.locale = Locale(identifier: "en_US_POSIX")
-                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                if let date = formatter.date(from: dateString) {
-                    return date
-                }
-            }
-            
-            // 尝试 ISO8601
-            let isoFormatter = ISO8601DateFormatter()
-            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = isoFormatter.date(from: dateString) {
-                return date
-            }
-            
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法解析日期: \(dateString)")
-        }
-        
-        return try decoder.decode(JobListResponse.self, from: data)
+        return try makeDecoder().decode(JobListResponse.self, from: data)
     }
     
     // MARK: - 获取职位详情
@@ -186,39 +188,7 @@ class JobListingService: ObservableObject {
             print("========================")
         }
         
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let dateString = try container.decode(String.self)
-            
-            let formatters = [
-                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
-                "yyyy-MM-dd'T'HH:mm:ss.SSS",
-                "yyyy-MM-dd'T'HH:mm:ss",
-                "yyyy-MM-dd HH:mm:ss",
-                "yyyy-MM-dd"
-            ]
-            
-            for format in formatters {
-                let formatter = DateFormatter()
-                formatter.dateFormat = format
-                formatter.locale = Locale(identifier: "en_US_POSIX")
-                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                if let date = formatter.date(from: dateString) {
-                    return date
-                }
-            }
-            
-            let isoFormatter = ISO8601DateFormatter()
-            isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = isoFormatter.date(from: dateString) {
-                return date
-            }
-            
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "无法解析日期: \(dateString)")
-        }
-        
-        return try decoder.decode(JobListingDetail.self, from: data)
+        return try makeDecoder().decode(JobListingDetail.self, from: data)
     }
     
     // MARK: - 获取城市列表
@@ -251,6 +221,31 @@ class JobListingService: ObservableObject {
         return citiesData
     }
     
+    // MARK: - 搜索联想 / 纠错建议
+    func fetchSuggestions(query: String, limit: Int = 8) async throws -> JobSuggestResponse {
+        var components = URLComponents(string: "\(apiBase)/jobs/suggest")!
+        components.queryItems = [
+            URLQueryItem(name: "q", value: query),
+            URLQueryItem(name: "limit", value: "\(limit)")
+        ]
+
+        guard let url = components.url else {
+            throw JobListingError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw JobListingError.networkError
+        }
+
+        return try makeDecoder().decode(JobSuggestResponse.self, from: data)
+    }
+
     // MARK: - 检查城市职位
     func checkCityJobs(city: String, days: Int = 30) async throws -> CityJobsInfo {
         let encodedCity = city.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? city
