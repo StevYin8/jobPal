@@ -24,6 +24,10 @@ struct ResumeTemplateBuilderView: View {
     @State private var activeTuneTarget: EditorTuneTarget?
     @State private var tuneInstruction = ""
     @State private var isTuningSection = false
+    @State private var builderNote = ""
+    @State private var selectedOptimizeFocus: OptimizeFocus = .balanced
+    @State private var previewPDFURL: URL?
+    @State private var showGeneratedPreview = false
 
     var onComplete: (Resume?) -> Void
 
@@ -46,6 +50,26 @@ struct ResumeTemplateBuilderView: View {
                 return .txt
             case .exportPDF:
                 return .pdf
+            }
+        }
+    }
+
+    private enum OptimizeFocus: String, CaseIterable, Identifiable {
+        case balanced = "综合优化"
+        case ats = "ATS 友好"
+        case results = "突出成果"
+        case concise = "压缩一页"
+        case leadership = "突出管理"
+
+        var id: String { rawValue }
+
+        var subtitle: String {
+            switch self {
+            case .balanced: return "默认平衡表达、结构和可读性"
+            case .ats: return "优先关键词覆盖、结构规整、机器可读"
+            case .results: return "优先量化结果与业务贡献"
+            case .concise: return "优先删繁就简，压缩到更利于投递的长度"
+            case .leadership: return "优先强调带队、协同和业务 ownership"
             }
         }
     }
@@ -101,14 +125,21 @@ struct ResumeTemplateBuilderView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     headerSection
-                    templateSelectionSection
                     modeSelectionSection
-                    careerProfileSection
-                    jobIntentionSection
-                    resumeSelectionSection
+                    templateSelectionSection
+                    if currentMode == .optimizeExisting {
+                        resumeSelectionSection
+                        optimizeStrategySection
+                    } else {
+                        careerProfileSection
+                        jobIntentionSection
+                        optimizeStrategySection
+                    }
                     generateButton
 
                     if generatedDocument != nil {
+                        qualityGateSection
+                        generatedPreviewEntrySection
                         workspaceOverviewSection
                         basicInfoSection
                         educationSection
@@ -193,6 +224,9 @@ struct ResumeTemplateBuilderView: View {
                     sectionTuneSheet(for: target)
                 }
             }
+            .sheet(isPresented: $showGeneratedPreview) {
+                generatedPreviewSheet
+            }
             .onAppear {
                 checkSubscriptionStatus()
                 applyInitialModeRules()
@@ -231,18 +265,19 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private var templateSelectionSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("选择简历模板")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("选择简历版式")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(Color.primaryText)
 
-            Text("先选择模板，再准备内容，AI 会按模板结构生成简历。")
+            Text("这里选的是最终 PDF 的视觉版式和模块组织方式，不是内容 tag。每个选项都能直接看到成品效果预期。")
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            VStack(spacing: 12) {
                 ForEach(ResumeTemplate.allCases, id: \.self) { template in
-                    ResumeTemplateCard(
+                    ResumeTemplatePreviewCard(
                         template: template,
                         isSelected: selectedTemplate == template
                     ) {
@@ -250,14 +285,13 @@ struct ResumeTemplateBuilderView: View {
                     }
                 }
             }
-            .padding(.horizontal, -8)
         }
         .padding(.horizontal, 16)
         .accessibilityIdentifier("resume_workspace_template_selection")
     }
 
     private var modeSelectionSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("选择生成模式")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(Color.primaryText)
@@ -271,6 +305,16 @@ struct ResumeTemplateBuilderView: View {
             Text(AIResumeModePolicy.statusText(for: currentMode))
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
+
+            Text(currentMode == .optimizeExisting
+                 ? "已切到优化模式：下方会立即显示可优化的简历和优化策略。"
+                 : "已切到新建模式：下方会基于职业档案和求职意向生成一份新简历。")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(currentMode == .optimizeExisting ? Color.secondaryAccent : Color.primaryAccent)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background((currentMode == .optimizeExisting ? Color.secondaryAccent : Color.primaryAccent).opacity(0.08))
+                .cornerRadius(10)
         }
         .padding(.horizontal, 16)
     }
@@ -327,17 +371,18 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private var resumeSelectionSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(currentMode.resumeTitle)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("选择要优化的简历")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(Color.primaryText)
 
-            Text(currentMode.resumeHint)
+            Text("一旦切到“优化已有”，这里立即出现可选简历列表。选择后 AI 会基于它继续对话式优化。")
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
 
             if dataManager.resumes.isEmpty {
-                Text("还没有简历文件，将基于职业档案和求职意向创建新简历。")
+                Text("还没有简历文件。请先上传简历，或者切回“新建简历”模式。")
                     .font(.system(size: 13))
                     .foregroundColor(Color.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -359,11 +404,11 @@ struct ResumeTemplateBuilderView: View {
 
             if !selectedResumeText.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("简历内容预览")
+                    Text("当前选中简历预览")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(Color.secondaryText)
 
-                    Text(String(selectedResumeText.prefix(220)) + (selectedResumeText.count > 220 ? "..." : ""))
+                    Text(String(selectedResumeText.prefix(260)) + (selectedResumeText.count > 260 ? "..." : ""))
                         .font(.system(size: 12))
                         .foregroundColor(Color.primaryText)
                         .lineSpacing(3)
@@ -375,6 +420,140 @@ struct ResumeTemplateBuilderView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    private var optimizeStrategySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(currentMode == .optimizeExisting ? "优化策略" : "生成策略")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text(currentMode == .optimizeExisting ? "你可以先写备注、选优化方向，再生成。生成后还能继续给 AI 提意见反复改。" : "新建简历也支持指定风格方向，避免一次性吐出不可用内容。")
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("优化方向")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(Color.primaryText)
+
+                ForEach(OptimizeFocus.allCases) { focus in
+                    Button(action: { selectedOptimizeFocus = focus }) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: selectedOptimizeFocus == focus ? "largecircle.fill.circle" : "circle")
+                                .foregroundColor(selectedOptimizeFocus == focus ? .primaryAccent : .tertiaryText)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(focus.rawValue)
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(Color.primaryText)
+                                Text(focus.subtitle)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.secondaryText)
+                            }
+                            Spacer()
+                        }
+                        .padding(12)
+                        .background(Color(hex: "F8F8F8"))
+                        .cornerRadius(10)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("给 AI 的备注")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(Color.primaryText)
+
+                TextEditor(text: $builderNote)
+                    .frame(minHeight: 108)
+                    .padding(8)
+                    .background(Color.white)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8)
+                            .stroke(Color.black.opacity(0.06), lineWidth: 1)
+                    )
+                    .cornerRadius(8)
+                    .overlay(alignment: .topLeading) {
+                        if builderNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(currentMode == .optimizeExisting ? "例如：保留原来产品经历，但要更像资深产品经理；弱化杂项经历；强调增长结果。" : "例如：想投 iOS / PM / 增长岗，希望更专业、更像一页正式简历。")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.tertiaryText)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 16)
+                        }
+                    }
+            }
+
+            if currentMode == .optimizeExisting, !selectedResumeText.isEmpty {
+                WorkspaceInfoCard(
+                    title: "AI 建议的优化切入点",
+                    subtitle: "先给用户一个可操作方向，再进入生成与反复修改。",
+                    contentText: suggestedOptimizePromptText
+                )
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var qualityGateSection: some View {
+        guard let document = generatedDocument else { return AnyView(EmptyView()) }
+        let pendingCount = document.suggestedItems.filter { $0.status == .pending }.count
+        let qualityScore = qualityGateScore(for: document)
+
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "生成前质量门",
+                subtitle: "不是盲出结果。先做一次结构完整性和风险检查，避免生成不可投递垃圾稿。"
+            ) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        WorkspaceMetricPill(title: "质量分", value: "\(qualityScore)")
+                        WorkspaceMetricPill(title: "待处理风险", value: "\(pendingCount)")
+                        WorkspaceMetricPill(title: "已生成模块", value: "\(document.sections.nonEmptySectionNames.count)")
+                    }
+
+                    Text(qualityGateSummary(document: document, pendingCount: pendingCount, score: qualityScore))
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(4)
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var generatedPreviewEntrySection: some View {
+        guard previewPDFURL != nil else { return AnyView(EmptyView()) }
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "成品预览",
+                subtitle: "生成后优先进入接近 PDF 的浏览页面，而不是继续看碎片化格子。"
+            ) {
+                Button(action: { showGeneratedPreview = true }) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("打开 PDF 浏览页")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(Color.primaryText)
+                            Text("在预览页里继续修改或告诉 AI 再改一次")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                        }
+                        Spacer()
+                        Image(systemName: "doc.richtext")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(Color.primaryAccent)
+                    }
+                    .padding(12)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(10)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            .padding(.horizontal, 16)
+        )
     }
 
     private var generateButton: some View {
@@ -1304,10 +1483,16 @@ struct ResumeTemplateBuilderView: View {
                 }
 
                 let document = buildResumeDocument(from: optimizedResume)
+                let previewURL = try await PDFExportService.shared.exportToPDF(
+                    document: document,
+                    template: selectedTemplate
+                )
 
                 await MainActor.run {
                     isProcessing = false
                     generatedDocument = document
+                    previewPDFURL = previewURL
+                    showGeneratedPreview = true
                 }
             } catch let error as AIServiceError {
                 await MainActor.run {
@@ -1336,6 +1521,14 @@ struct ResumeTemplateBuilderView: View {
 
         sections.append("【职业档案】\n\(careerProfileSummary)")
         sections.append("【求职意向】\n\(jobIntentionSummary)")
+        sections.append("【版式目标】\n\(selectedTemplate.displayName)\n\(selectedTemplate.previewHeadline)")
+        sections.append("【优化方向】\n\(selectedOptimizeFocus.rawValue)：\(selectedOptimizeFocus.subtitle)")
+        if let note = normalizedString(builderNote) {
+            sections.append("【用户备注】\n\(note)")
+        }
+        if currentMode == .optimizeExisting, !suggestedOptimizePromptText.isEmpty {
+            sections.append("【系统建议优化点】\n\(suggestedOptimizePromptText)")
+        }
 
         return sections.joined(separator: "\n\n")
     }
@@ -1666,6 +1859,112 @@ struct ResumeTemplateBuilderView: View {
         )
     }
 
+    private var suggestedOptimizePromptText: String {
+        guard currentMode == .optimizeExisting, !selectedResumeText.isEmpty else {
+            return "当前未选择简历，暂时无法给出针对性的优化建议。"
+        }
+
+        var suggestions: [String] = []
+        if selectedResumeText.count < 600 {
+            suggestions.append("当前简历内容偏短，建议优先补齐项目背景、职责范围和结果数据。")
+        }
+        if !selectedResumeText.contains("%") && !selectedResumeText.contains("万") && !selectedResumeText.contains("人") {
+            suggestions.append("结果表达偏弱，建议补充转化率、效率提升、收入/用户增长等量化指标。")
+        }
+        if selectedResumeText.components(separatedBy: .newlines).count < 8 {
+            suggestions.append("结构层次不够明显，建议按个人简介 / 工作经历 / 项目经历 / 技能重新组织。")
+        }
+        if suggestions.isEmpty {
+            suggestions.append("当前简历基础还可以，建议优先做 ATS 关键词对齐和表达压缩，让成品更像正式投递稿。")
+        }
+        suggestions.append("当前选择的方向是“\(selectedOptimizeFocus.rawValue)” ，AI 会围绕这个方向优先改写。")
+        return "• " + suggestions.joined(separator: "\n• ")
+    }
+
+    private func qualityGateScore(for document: ResumeDocument) -> Int {
+        let pendingCount = document.suggestedItems.filter { $0.status == .pending }.count
+        let sectionCount = document.sections.nonEmptySectionNames.count
+        let summaryExists = document.sections.summary.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1
+        return max(0, min(100, 55 + sectionCount * 8 + summaryExists * 6 - pendingCount * 10))
+    }
+
+    private func qualityGateSummary(document: ResumeDocument, pendingCount: Int, score: Int) -> String {
+        var notes: [String] = []
+        if score >= 85 {
+            notes.append("当前结构完整度较高，已接近可投递状态。")
+        } else if score >= 70 {
+            notes.append("当前已有可用骨架，但还需要继续处理细节风险。")
+        } else {
+            notes.append("当前质量不稳定，建议继续补齐信息并再次让 AI 改写。")
+        }
+        if pendingCount > 0 {
+            notes.append("还有 \(pendingCount) 条待处理建议，直接导出大概率会继续产出劣质稿。")
+        }
+        if document.sections.projects.items.isEmpty {
+            notes.append("项目经历为空，很多岗位会直接显得信息不足。")
+        }
+        if document.sections.workExperience.items.isEmpty {
+            notes.append("工作经历为空或过弱，需要优先补强。")
+        }
+        notes.append("后续可继续通过“打开 PDF 浏览页”进行人工校正或给 AI 二次指令。")
+        return notes.joined(separator: "\n")
+    }
+
+    private var generatedPreviewSheet: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                if let url = previewPDFURL {
+                    QuickLookPreview(url: url)
+                        .ignoresSafeArea()
+                } else {
+                    VStack(spacing: 12) {
+                        Image(systemName: "doc.richtext")
+                            .font(.system(size: 40))
+                            .foregroundColor(Color.secondaryText)
+                        Text("PDF 预览暂不可用")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.background)
+                }
+
+                VStack(spacing: 10) {
+                    Button(action: {
+                        showGeneratedPreview = false
+                    }) {
+                        Text("回到工作台继续手动修改")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(Color.primaryAccent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.primaryAccent.opacity(0.08))
+                            .cornerRadius(10)
+                    }
+
+                    Button(action: {
+                        showGeneratedPreview = false
+                        activeTuneTarget = .summary
+                        tuneInstruction = "请基于当前整份简历继续优化，优先解决版式表达、内容密度和可投递性问题。"
+                    }) {
+                        Text("给 AI 提意见继续改")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.primaryAccent)
+                            .cornerRadius(10)
+                    }
+                }
+                .padding(16)
+                .background(Color.background)
+            }
+            .navigationBarTitle("简历预览", displayMode: .inline)
+            .navigationBarItems(trailing: Button("关闭") {
+                showGeneratedPreview = false
+            })
+        }
+    }
+
     private func normalizedString(_ value: String?) -> String? {
         guard let value else { return nil }
         let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1698,53 +1997,77 @@ struct ResumeTemplateBuilderView: View {
     }
 }
 
-private struct ResumeTemplateCard: View {
+private struct ResumeTemplatePreviewCard: View {
     let template: ResumeTemplate
     let isSelected: Bool
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
-
-                    Text(template.displayName)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.primaryText)
-
-                    Spacer()
-                }
-
-                Text(template.description)
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondaryText)
-                    .lineLimit(2)
-
-                Spacer()
-
-                HStack {
-                    ForEach(template.tags.prefix(2), id: \.self) { tag in
-                        Text(tag)
-                            .font(.caption2)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.primaryAccent.opacity(0.1))
-                            .foregroundColor(.primaryAccent)
-                            .cornerRadius(4)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(template.displayName)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.primaryText)
+                        Text(template.previewHeadline)
+                            .font(.system(size: 12))
+                            .foregroundColor(.secondaryText)
+                            .lineSpacing(3)
                     }
                     Spacer()
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("适用场景")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.secondaryText)
+                    Text(template.recommendedFor)
+                        .font(.system(size: 12))
+                        .foregroundColor(.primaryText)
+                        .lineSpacing(3)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("你最终会看到的效果")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.secondaryText)
+                    ForEach(template.previewSections, id: \.self) { line in
+                        HStack(alignment: .top, spacing: 6) {
+                            Circle()
+                                .fill(Color.primaryAccent)
+                                .frame(width: 5, height: 5)
+                                .padding(.top, 6)
+                            Text(line)
+                                .font(.system(size: 12))
+                                .foregroundColor(.primaryText)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("示例预览")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.secondaryText)
+                    Text(template.previewSnippet)
+                        .font(.system(size: 12))
+                        .foregroundColor(.primaryText)
+                        .lineSpacing(4)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white)
+                        .cornerRadius(8)
                 }
             }
-            .padding(12)
-            .frame(height: 120)
+            .padding(14)
             .background(
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: 12)
                     .fill(isSelected ? Color.primaryAccent.opacity(0.08) : Color(hex: "F5F5F5"))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: 12)
                     .stroke(isSelected ? Color.primaryAccent : Color.clear, lineWidth: 1.5)
             )
         }
