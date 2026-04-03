@@ -30,6 +30,7 @@ struct ResumeTemplateBuilderView: View {
     @State private var showGeneratedPreview = false
     @State private var generationStage: GenerationStage?
     @State private var generationStageMessage = ""
+    @State private var showTemplateGallery = false
 
     var onComplete: (Resume?) -> Void
 
@@ -152,6 +153,7 @@ struct ResumeTemplateBuilderView: View {
                     headerSection
                     modeSelectionSection
                     templateSelectionSection
+                    generationReadinessSection
                     if currentMode == .optimizeExisting {
                         resumeSelectionSection
                         optimizeStrategySection
@@ -257,14 +259,19 @@ struct ResumeTemplateBuilderView: View {
             .sheet(isPresented: $showGeneratedPreview) {
                 generatedPreviewSheet
             }
+            .sheet(isPresented: $showTemplateGallery) {
+                templateGallerySheet
+            }
             .onAppear {
                 checkSubscriptionStatus()
                 applyInitialModeRules()
                 bootstrapLocalData()
                 refreshRemoteProfile()
             }
-            .onChange(of: currentMode) { _ in
-                bootstrapLocalData()
+            .onChange(of: currentMode) { mode in
+                if mode == .optimizeExisting {
+                    bootstrapLocalData()
+                }
             }
             .onChange(of: dataManager.resumes) { _ in
                 if selectedResume == nil {
@@ -281,14 +288,35 @@ struct ResumeTemplateBuilderView: View {
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("AI 简历工作台")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(Color.primaryText)
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(LinearGradient(
+                            colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                    Image(systemName: "wand.and.stars")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(10)
+                }
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
 
-            Text("模板先行、结构化生成、建议补全、可反复导出 PDF。")
-                .font(.system(size: 14))
-                .foregroundColor(Color.secondaryText)
-                .lineSpacing(4)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("AI 简历工作台")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+
+                    Text("先看成品模板，再补齐信息，再生成可投递简历。")
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.secondaryText)
+                        .lineSpacing(3)
+                }
+
+                Spacer(minLength: 0)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
@@ -296,14 +324,26 @@ struct ResumeTemplateBuilderView: View {
 
     private var templateSelectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("选择简历版式")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Color.primaryText)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("选择简历版式")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
 
-            Text("这里选的是最终 PDF 的视觉版式和模块组织方式，不是内容 tag。每个选项都能直接看到成品效果预期。")
-                .font(.system(size: 12))
-                .foregroundColor(Color.secondaryText)
-                .lineSpacing(4)
+                    Text("这里选的是最终 PDF 的视觉版式和模块组织方式。先看成品，再决定用哪套模板。")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                        .lineSpacing(4)
+                }
+                Spacer()
+                Button("看完整模板") {
+                    showTemplateGallery = true
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color.primaryAccent)
+            }
+
+            currentTemplateHeroCard
 
             VStack(spacing: 12) {
                 ForEach(ResumeTemplate.allCases, id: \.self) { template in
@@ -347,6 +387,120 @@ struct ResumeTemplateBuilderView: View {
                 .cornerRadius(10)
         }
         .padding(.horizontal, 16)
+    }
+
+    private var currentTemplateHeroCard: some View {
+        WorkspaceSectionCard(
+            title: "当前模板成品效果",
+            subtitle: "不是抽象说明，而是你最终简历大概会长成这样。"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    ResumeTemplateMiniCanvas(template: selectedTemplate)
+                        .frame(height: 180)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(selectedTemplate.displayName)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        Text(selectedTemplate.previewHeadline)
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                            .lineSpacing(3)
+
+                        Text("适用：\(selectedTemplate.recommendedFor)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Color.primaryText)
+                            .lineSpacing(3)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(selectedTemplate.previewSections.prefix(3), id: \.self) { line in
+                                HStack(alignment: .top, spacing: 6) {
+                                    Circle()
+                                        .fill(Color.primaryAccent)
+                                        .frame(width: 5, height: 5)
+                                        .padding(.top, 6)
+                                    Text(line)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.primaryText)
+                                        .lineSpacing(3)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text(selectedTemplate.previewSnippet)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white)
+                    .cornerRadius(10)
+            }
+        }
+    }
+
+    private var generationReadinessSection: some View {
+        WorkspaceSectionCard(
+            title: "生成前检查",
+            subtitle: "明确告诉你为什么现在能生成，或者还差哪一步。"
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: canGenerate ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .foregroundColor(canGenerate ? Color(hex: "10B981") : Color(hex: "F59E0B"))
+                    Text(canGenerate ? "当前条件已满足，可以直接生成。" : generationBlockingMessage)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color.primaryText)
+                    Spacer()
+                }
+
+                VStack(spacing: 8) {
+                    readinessRow(
+                        title: currentMode == .optimizeExisting ? "已选择可优化简历" : "职业档案有可用内容",
+                        detail: currentMode == .optimizeExisting ? (selectedResume?.name ?? "未选择简历") : (hasCareerProfileContent(careerProfileService.profile) ? "职业档案已读取" : "职业档案仍为空"),
+                        isDone: currentMode == .optimizeExisting ? hasSelectedResumeText : hasCareerProfileContent(careerProfileService.profile)
+                    )
+
+                    readinessRow(
+                        title: currentMode == .optimizeExisting ? "简历文本已解析" : "求职意向已读取",
+                        detail: currentMode == .optimizeExisting ? (hasSelectedResumeText ? "已读取简历内容，可直接优化" : "当前简历还没成功解析") : (hasJobIntentionContent ? "目标岗位/城市等信息已读取" : "求职意向为空"),
+                        isDone: currentMode == .optimizeExisting ? hasSelectedResumeText : hasJobIntentionContent
+                    )
+
+                    readinessRow(
+                        title: "模板已确定",
+                        detail: selectedTemplate.displayName,
+                        isDone: true
+                    )
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func readinessRow(title: String, detail: String, isDone: Bool) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                .foregroundColor(isDone ? Color(hex: "10B981") : Color.tertiaryText)
+                .padding(.top, 2)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(3)
+            }
+            Spacer()
+        }
+        .padding(12)
+        .background(Color(hex: "F8F8F8"))
+        .cornerRadius(10)
     }
 
     private var careerProfileSection: some View {
@@ -587,40 +741,49 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private var generateButton: some View {
-        Button(action: generateResume) {
-            HStack {
-                if isProcessing {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                } else {
-                    Image(systemName: "wand.and.stars")
-                        .font(.system(size: 18))
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: generateResume) {
+                HStack {
+                    if isProcessing {
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    } else {
+                        Image(systemName: canGenerate ? "wand.and.stars" : "lock.fill")
+                            .font(.system(size: 18))
+                    }
 
-                Text(isProcessing ? (generationStageMessage.isEmpty ? "正在生成中..." : generationStageMessage) : AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil))
-                    .font(.system(size: 16, weight: .medium))
+                    Text(generateButtonTitle)
+                        .font(.system(size: 16, weight: .medium))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(
+                    canGenerate
+                    ? LinearGradient(
+                        colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    : LinearGradient(
+                        colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .cornerRadius(12)
             }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(
-                canGenerate
-                ? LinearGradient(
-                    colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                : LinearGradient(
-                    colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .cornerRadius(12)
+            .disabled(!canGenerate || isProcessing)
+            .accessibilityIdentifier("resume_workspace_generate_button")
+
+            if !canGenerate && !isProcessing {
+                Text(generationBlockingMessage)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(3)
+            }
         }
-        .disabled(!canGenerate || isProcessing)
         .padding(.horizontal, 16)
-        .accessibilityIdentifier("resume_workspace_generate_button")
     }
 
     private var progressSection: some View {
@@ -1140,14 +1303,52 @@ struct ResumeTemplateBuilderView: View {
         return dataManager.resumes.first(where: { $0.id == selectedResumeId })
     }
 
+    private var hasSelectedResumeText: Bool {
+        !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var hasJobIntentionContent: Bool {
+        userProfileManager.jobIntention?.hasAnyContent == true
+    }
+
     private var canGenerate: Bool {
-        let hasResumeText = !selectedResumeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if currentMode == .optimizeExisting {
-            return hasResumeText
+            return selectedResumeId != nil && hasSelectedResumeText
         }
-        return !careerProfileSummary.contains("未读取到完整职业档案") ||
-        !jobIntentionSummary.contains("未读取到求职意向") ||
-        hasResumeText
+        return hasCareerProfileContent(careerProfileService.profile) || hasJobIntentionContent || hasSelectedResumeText
+    }
+
+    private var generationBlockingMessage: String {
+        if currentMode == .optimizeExisting {
+            if selectedResumeId == nil {
+                return "当前是“优化已有”模式，请先选择一份要优化的简历。"
+            }
+            if !hasSelectedResumeText {
+                return "已选简历还没有成功解析出文本，请更换可复制文字的 PDF/TXT。"
+            }
+            return "当前条件已满足，可以直接生成。"
+        }
+
+        if hasCareerProfileContent(careerProfileService.profile) || hasJobIntentionContent || hasSelectedResumeText {
+            return "当前条件已满足，可以直接生成。"
+        }
+        return "当前是“新建简历”模式，请先补充职业档案、求职意向，或选择一份简历作为参考。"
+    }
+
+    private var generateButtonTitle: String {
+        if isProcessing {
+            return generationStageMessage.isEmpty ? "正在生成中..." : generationStageMessage
+        }
+        if canGenerate {
+            return AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil)
+        }
+        if currentMode == .optimizeExisting {
+            return selectedResumeId == nil ? "请先选择要优化的简历" : "请更换可解析的简历文件"
+        }
+        if !hasCareerProfileContent(careerProfileService.profile) && !hasJobIntentionContent {
+            return "请先补充职业档案或求职意向"
+        }
+        return "请先补齐生成所需信息"
     }
 
     private var careerProfileSummary: String {
@@ -1558,7 +1759,7 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private func applyInitialModeRules() {
-        currentMode = dataManager.resumes.isEmpty ? .createFromProfile : .optimizeExisting
+        currentMode = selectedResumeId != nil ? .optimizeExisting : .createFromProfile
     }
 
     private func bootstrapLocalData() {
@@ -1572,6 +1773,29 @@ struct ResumeTemplateBuilderView: View {
 
         if let firstResume = dataManager.resumes.first {
             selectResume(firstResume)
+        }
+    }
+
+    private var templateGallerySheet: some View {
+        NavigationView {
+            ScrollView {
+                VStack(spacing: 16) {
+                    ForEach(ResumeTemplate.allCases, id: \.self) { template in
+                        ResumeTemplatePreviewCard(
+                            template: template,
+                            isSelected: selectedTemplate == template
+                        ) {
+                            selectedTemplate = template
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .background(Color.background.edgesIgnoringSafeArea(.all))
+            .navigationBarTitle("模板成品预览", displayMode: .inline)
+            .navigationBarItems(trailing: Button("关闭") {
+                showTemplateGallery = false
+            })
         }
     }
 
@@ -2536,45 +2760,53 @@ private struct ResumeTemplatePreviewCard: View {
 
     var body: some View {
         Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(template.displayName)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.primaryText)
-                        Text(template.previewHeadline)
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondaryText)
-                            .lineSpacing(3)
-                    }
-                    Spacer()
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    ResumeTemplateMiniCanvas(template: template)
+                        .frame(width: 108, height: 152)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("适用场景")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondaryText)
-                    Text(template.recommendedFor)
-                        .font(.system(size: 12))
-                        .foregroundColor(.primaryText)
-                        .lineSpacing(3)
-                }
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(template.displayName)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.primaryText)
+                                Text(template.previewHeadline)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.secondaryText)
+                                    .lineSpacing(3)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(isSelected ? .primaryAccent : .tertiaryText)
+                        }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("你最终会看到的效果")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondaryText)
-                    ForEach(template.previewSections, id: \.self) { line in
-                        HStack(alignment: .top, spacing: 6) {
-                            Circle()
-                                .fill(Color.primaryAccent)
-                                .frame(width: 5, height: 5)
-                                .padding(.top, 6)
-                            Text(line)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("适用场景")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.secondaryText)
+                            Text(template.recommendedFor)
                                 .font(.system(size: 12))
                                 .foregroundColor(.primaryText)
+                                .lineSpacing(3)
+                        }
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("你最终会看到的效果")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(.secondaryText)
+                            ForEach(template.previewSections.prefix(3), id: \.self) { line in
+                                HStack(alignment: .top, spacing: 6) {
+                                    Circle()
+                                        .fill(Color.primaryAccent)
+                                        .frame(width: 5, height: 5)
+                                        .padding(.top, 6)
+                                    Text(line)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(.primaryText)
+                                        .lineSpacing(3)
+                                }
+                            }
                         }
                     }
                 }
@@ -2594,6 +2826,7 @@ private struct ResumeTemplatePreviewCard: View {
                 }
             }
             .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 12)
                     .fill(isSelected ? Color.primaryAccent.opacity(0.08) : Color(hex: "F5F5F5"))
@@ -2602,8 +2835,92 @@ private struct ResumeTemplatePreviewCard: View {
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(isSelected ? Color.primaryAccent : Color.clear, lineWidth: 1.5)
             )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(PlainButtonStyle())
+    }
+}
+
+private struct ResumeTemplateMiniCanvas: View {
+    let template: ResumeTemplate
+
+    private var accent: Color {
+        switch template {
+        case .professional:
+            return Color(hex: "6366F1")
+        case .internetResults:
+            return Color(hex: "EC4899")
+        case .campus:
+            return Color(hex: "0EA5E9")
+        case .senior:
+            return Color(hex: "F59E0B")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(accent.opacity(0.9))
+                .frame(width: template == .senior ? 52 : 42, height: 8)
+
+            HStack(alignment: .top, spacing: 8) {
+                if template == .senior {
+                    VStack(alignment: .leading, spacing: 6) {
+                        pill(width: 34)
+                        pill(width: 28)
+                        pill(width: 30)
+                    }
+                    .frame(width: 38)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    line(width: 62)
+                    line(width: 54)
+                    line(width: 68)
+
+                    sectionBlock(rows: template == .campus ? [62, 54, 58, 50] : [64, 58, 52])
+                    sectionBlock(rows: template == .internetResults ? [70, 66, 48] : [60, 46, 56])
+
+                    if template != .campus {
+                        sectionBlock(rows: template == .professional ? [52, 42] : [58, 44])
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.white)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
+    }
+
+    private func line(width: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(Color.black.opacity(0.08))
+            .frame(width: width, height: 6)
+    }
+
+    private func pill(width: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 5)
+            .fill(accent.opacity(0.18))
+            .frame(width: width, height: 18)
+    }
+
+    private func sectionBlock(rows: [CGFloat]) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(accent.opacity(0.18))
+                .frame(width: 30, height: 6)
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, rowWidth in
+                line(width: rowWidth)
+            }
+        }
     }
 }
 
