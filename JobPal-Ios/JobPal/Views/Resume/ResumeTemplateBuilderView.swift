@@ -28,6 +28,8 @@ struct ResumeTemplateBuilderView: View {
     @State private var selectedOptimizeFocus: OptimizeFocus = .balanced
     @State private var previewPDFURL: URL?
     @State private var showGeneratedPreview = false
+    @State private var generationStage: GenerationStage?
+    @State private var generationStageMessage = ""
 
     var onComplete: (Resume?) -> Void
 
@@ -50,6 +52,29 @@ struct ResumeTemplateBuilderView: View {
                 return .txt
             case .exportPDF:
                 return .pdf
+            }
+        }
+    }
+
+
+    private enum GenerationStage: String, CaseIterable, Identifiable {
+        case preparing = "准备上下文"
+        case optimizing = "生成首稿"
+        case reviewing = "AI 审稿"
+        case rendering = "生成预览"
+
+        var id: String { rawValue }
+
+        var detail: String {
+            switch self {
+            case .preparing:
+                return "正在读取职业档案、求职意向和当前简历。"
+            case .optimizing:
+                return "AI 正在生成结构化简历初稿。"
+            case .reviewing:
+                return "AI reviewer 正在做质量检验与风险审稿。"
+            case .rendering:
+                return "正在生成 PDF 预览，马上就能浏览成品。"
             }
         }
     }
@@ -136,9 +161,14 @@ struct ResumeTemplateBuilderView: View {
                         optimizeStrategySection
                     }
                     generateButton
+                    if isProcessing {
+                        progressSection
+                    }
 
                     if generatedDocument != nil {
+                        reviewerGateSection
                         qualityGateSection
+                        revisionHistorySection
                         generatedPreviewEntrySection
                         workspaceOverviewSection
                         basicInfoSection
@@ -567,7 +597,7 @@ struct ResumeTemplateBuilderView: View {
                         .font(.system(size: 18))
                 }
 
-                Text(isProcessing ? "正在生成中..." : AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil))
+                Text(isProcessing ? (generationStageMessage.isEmpty ? "正在生成中..." : generationStageMessage) : AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil))
                     .font(.system(size: 16, weight: .medium))
             }
             .foregroundColor(.white)
@@ -591,6 +621,99 @@ struct ResumeTemplateBuilderView: View {
         .disabled(!canGenerate || isProcessing)
         .padding(.horizontal, 16)
         .accessibilityIdentifier("resume_workspace_generate_button")
+    }
+
+    private var progressSection: some View {
+        WorkspaceSectionCard(
+            title: "生成进度",
+            subtitle: "不给用户干等，明确告诉他现在卡在哪一步。"
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let generationStage {
+                    Text(generationStageMessage.isEmpty ? generationStage.rawValue : generationStageMessage)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                    Text(generationStage.detail)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(GenerationStage.allCases) { stage in
+                        HStack(spacing: 8) {
+                            Image(systemName: iconName(for: stage))
+                                .foregroundColor(iconColor(for: stage))
+                            Text(stage.rawValue)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Color.primaryText)
+                            Spacer()
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var reviewerGateSection: some View {
+        guard let report = generatedDocument?.reviewerReport else { return AnyView(EmptyView()) }
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "AI Reviewer 质量审稿",
+                subtitle: "所有简历必须先过 reviewer，才能输出给用户。"
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    reviewerStatusBanner(report)
+
+                    HStack(spacing: 12) {
+                        WorkspaceMetricPill(title: "审稿分", value: "\(report.score)")
+                        WorkspaceMetricPill(title: "状态", value: report.status.displayName)
+                        WorkspaceMetricPill(title: "版本", value: "v\(generatedDocument?.version ?? 1)")
+                    }
+
+                    Text(report.summary)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(4)
+
+                    if !report.mustFix.isEmpty {
+                        reviewerListBlock(title: "必须修复", items: report.mustFix, tint: Color(hex: "EF4444"))
+                    }
+                    if !reviewFixActions(for: report).isEmpty {
+                        reviewerFixActionSection(report: report)
+                    }
+                    if !report.suggestions.isEmpty {
+                        reviewerListBlock(title: "进一步建议", items: report.suggestions, tint: Color(hex: "F59E0B"))
+                    }
+                    if !report.strengths.isEmpty {
+                        reviewerListBlock(title: "当前亮点", items: report.strengths, tint: Color(hex: "10B981"))
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+        )
+    }
+
+    private var revisionHistorySection: some View {
+        guard let history = generatedDocument?.revisionHistory, !history.isEmpty else { return AnyView(EmptyView()) }
+        return AnyView(
+            WorkspaceSectionCard(
+                title: "多轮优化历史",
+                subtitle: "保留每一轮生成、微调、审稿记录，避免改着改着失忆。"
+            ) {
+                VStack(spacing: 10) {
+                    ForEach(Array(history.enumerated()), id: \.element.id) { index, item in
+                        revisionHistoryCard(
+                            item: item,
+                            round: history.count - index,
+                            isLatest: index == 0,
+                            isApprovedRevision: item.stage == .review && item.summary.contains("已通过")
+                        )
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+        )
     }
 
     private var workspaceOverviewSection: some View {
@@ -899,44 +1022,75 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private var exportActionSection: some View {
-        guard generatedDocument != nil else {
+        guard let document = generatedDocument else {
             return AnyView(EmptyView())
         }
 
+        let canOutput = document.reviewerReport?.status.isApprovedForOutput == true
+
         return AnyView(
             VStack(spacing: 12) {
+                if !canOutput {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.fill")
+                            .foregroundColor(Color(hex: "EF4444"))
+                            .frame(width: 18)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("输出已锁定")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(Color.primaryText)
+                            Text("只有通过 AI reviewer 审稿后，才能保存文本稿或导出 PDF。先处理上面的必须修复项。")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                                .lineSpacing(3)
+                        }
+                        Spacer()
+                    }
+                    .padding(12)
+                    .background(Color(hex: "FEF2F2"))
+                    .cornerRadius(10)
+                }
+
                 Button(action: {
                     requestExport(.saveDraft)
                 }) {
-                    Text("保存文本稿到简历库")
+                    Text(canOutput ? "保存文本稿到简历库" : "等待 AI reviewer 通过后再保存")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(Color.primaryAccent)
+                        .foregroundColor(canOutput ? Color.primaryAccent : Color.secondaryText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.primaryAccent.opacity(0.08))
+                        .background(canOutput ? Color.primaryAccent.opacity(0.08) : Color(hex: "F3F4F6"))
                         .cornerRadius(12)
                 }
+                .disabled(!canOutput)
 
                 Button(action: {
                     requestExport(.exportPDF)
                 }) {
                     HStack {
-                        Image(systemName: "doc.richtext")
-                        Text("导出 PDF 并保存")
+                        Image(systemName: canOutput ? "doc.richtext" : "lock.doc")
+                        Text(canOutput ? "导出 PDF 并保存" : "等待 AI reviewer 通过后再导出 PDF")
                             .font(.system(size: 16, weight: .medium))
                     }
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
-                        LinearGradient(
+                        canOutput
+                        ? LinearGradient(
                             colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                        : LinearGradient(
+                            colors: [Color.gray.opacity(0.6), Color.gray.opacity(0.6)],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
                     )
                     .cornerRadius(12)
                 }
+                .disabled(!canOutput)
                 .accessibilityIdentifier("resume_workspace_export_pdf_button")
             }
             .padding(.horizontal, 16)
@@ -1465,10 +1619,19 @@ struct ResumeTemplateBuilderView: View {
         }
 
         isProcessing = true
+        generationStage = .preparing
+        generationStageMessage = "正在准备简历上下文..."
+        previewPDFURL = nil
+        showGeneratedPreview = false
 
         Task {
             do {
                 let optimizedResume: OptimizedResume
+                await MainActor.run {
+                    generationStage = .optimizing
+                    generationStageMessage = currentMode == .optimizeExisting ? "AI 正在优化已有简历..." : "AI 正在生成新简历..."
+                }
+
                 if JobPalUITestConfiguration.isResumeFlowEnabled, JobPalUITestConfiguration.shouldMockAIResult {
                     optimizedResume = makeUITestOptimizedResume()
                 } else {
@@ -1482,27 +1645,74 @@ struct ResumeTemplateBuilderView: View {
                     optimizedResume = response.optimizedResume
                 }
 
-                let document = buildResumeDocument(from: optimizedResume)
-                let previewURL = try await PDFExportService.shared.exportToPDF(
-                    document: document,
-                    template: selectedTemplate
+                var document = buildResumeDocument(from: optimizedResume)
+                document.addRevision(
+                    ResumeRevisionRecord(
+                        stage: .generate,
+                        title: currentMode == .optimizeExisting ? "生成优化版简历" : "生成新简历",
+                        instruction: normalizedString(builderNote) ?? selectedOptimizeFocus.rawValue,
+                        summary: "AI 已生成结构化初稿，准备进入 reviewer 质检。",
+                        qualityScore: nil
+                    )
                 )
 
                 await MainActor.run {
+                    generationStage = .reviewing
+                    generationStageMessage = "AI reviewer 正在审稿..."
+                }
+
+                let report = ResumeReviewerService.shared.review(
+                    document: document,
+                    targetJobTitle: normalizedString(userProfileManager.jobIntention?.position)
+                )
+                document.setReviewerReport(report)
+                document.addRevision(
+                    ResumeRevisionRecord(
+                        stage: .review,
+                        title: "AI Reviewer 自动审稿",
+                        instruction: "系统自动复审",
+                        summary: report.summary,
+                        qualityScore: report.score
+                    )
+                )
+
+                var previewURL: URL?
+                if report.status.isApprovedForOutput {
+                    await MainActor.run {
+                        generationStage = .rendering
+                        generationStageMessage = "正在生成 PDF 预览..."
+                    }
+                    previewURL = try await PDFExportService.shared.exportToPDF(
+                        document: document,
+                        template: selectedTemplate
+                    )
+                }
+
+                await MainActor.run {
                     isProcessing = false
+                    generationStage = nil
+                    generationStageMessage = ""
                     generatedDocument = document
                     previewPDFURL = previewURL
-                    showGeneratedPreview = true
+                    showGeneratedPreview = report.status.isApprovedForOutput && previewURL != nil
+                    if !report.status.isApprovedForOutput {
+                        alertMessage = report.mustFix.isEmpty ? report.summary : ([report.summary] + Array(report.mustFix.prefix(3))).joined(separator: "\n")
+                        showAlert = true
+                    }
                 }
             } catch let error as AIServiceError {
                 await MainActor.run {
                     isProcessing = false
+                    generationStage = nil
+                    generationStageMessage = ""
                     alertMessage = error.errorDescription ?? "简历生成失败，请稍后重试"
                     showAlert = true
                 }
             } catch {
                 await MainActor.run {
                     isProcessing = false
+                    generationStage = nil
+                    generationStageMessage = ""
                     alertMessage = error.localizedDescription
                     showAlert = true
                 }
@@ -1658,6 +1868,17 @@ struct ResumeTemplateBuilderView: View {
 
     private func requestExport(_ action: WorkspaceExportAction) {
         guard let document = generatedDocument else { return }
+        guard let report = document.reviewerReport else {
+            alertMessage = "当前简历还没有 AI reviewer 结果，请先完成审稿后再输出。"
+            showAlert = true
+            return
+        }
+        guard report.status.isApprovedForOutput else {
+            let fixes = Array(report.mustFix.prefix(3)).joined(separator: "\n")
+            alertMessage = fixes.isEmpty ? "AI reviewer 尚未通过，当前简历不能输出。" : "AI reviewer 尚未通过，当前简历不能输出。\n\n\(fixes)"
+            showAlert = true
+            return
+        }
         let exportGate = ExportManager.shared.checkExportAllowed(suggestions: document.suggestedItems)
         if let warning = exportGate.warning, document.suggestedItems.contains(where: { $0.status == .pending }) {
             alertMessage = warning
@@ -1929,6 +2150,10 @@ struct ResumeTemplateBuilderView: View {
                 }
 
                 VStack(spacing: 10) {
+                    if let report = generatedDocument?.reviewerReport {
+                        reviewerPreviewFooter(report)
+                    }
+
                     Button(action: {
                         showGeneratedPreview = false
                     }) {
@@ -1962,6 +2187,313 @@ struct ResumeTemplateBuilderView: View {
             .navigationBarItems(trailing: Button("关闭") {
                 showGeneratedPreview = false
             })
+        }
+    }
+
+    private func rerunReviewerAfterEdit(reason: String) {
+        guard var document = generatedDocument else { return }
+        let report = ResumeReviewerService.shared.review(
+            document: document,
+            targetJobTitle: normalizedString(userProfileManager.jobIntention?.position)
+        )
+        document.setReviewerReport(report)
+        document.addRevision(
+            ResumeRevisionRecord(
+                stage: .review,
+                title: reason,
+                instruction: "系统自动复审",
+                summary: report.summary,
+                qualityScore: report.score
+            )
+        )
+        generatedDocument = document
+    }
+
+    private func iconName(for stage: GenerationStage) -> String {
+        guard let generationStage else { return "circle" }
+        let all = GenerationStage.allCases
+        guard let currentIndex = all.firstIndex(of: generationStage), let stageIndex = all.firstIndex(of: stage) else { return "circle" }
+        if stageIndex < currentIndex { return "checkmark.circle.fill" }
+        if stageIndex == currentIndex { return "arrow.triangle.2.circlepath.circle.fill" }
+        return "circle"
+    }
+
+    private func iconColor(for stage: GenerationStage) -> Color {
+        guard let generationStage else { return Color.tertiaryText }
+        let all = GenerationStage.allCases
+        guard let currentIndex = all.firstIndex(of: generationStage), let stageIndex = all.firstIndex(of: stage) else { return Color.tertiaryText }
+        if stageIndex < currentIndex { return Color(hex: "10B981") }
+        if stageIndex == currentIndex { return Color.primaryAccent }
+        return Color.tertiaryText
+    }
+
+    private func reviewerStatusBanner(_ report: ResumeReviewerReport) -> some View {
+        let config = reviewerBannerConfig(for: report.status)
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: config.icon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(config.tint)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(config.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                Text(config.subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(3)
+            }
+            Spacer()
+        }
+        .padding(12)
+        .background(config.background)
+        .cornerRadius(10)
+    }
+
+    private func reviewerBannerConfig(for status: ResumeReviewerStatus) -> (title: String, subtitle: String, icon: String, tint: Color, background: Color) {
+        switch status {
+        case .passed:
+            return ("已通过 AI 审稿", "当前内容已达到可输出状态，允许继续预览和导出。", "checkmark.seal.fill", Color(hex: "10B981"), Color(hex: "ECFDF5"))
+        case .needsRevision:
+            return ("未通过 AI 审稿", "当前还有必须修复项，系统会阻止直接输出，避免把劣质稿给用户。", "exclamationmark.triangle.fill", Color(hex: "EF4444"), Color(hex: "FEF2F2"))
+        case .stale:
+            return ("内容已变更，等待复审", "上一次审稿结果已经过期，需要重新由 reviewer 检查。", "arrow.triangle.2.circlepath.circle.fill", Color(hex: "6B7280"), Color(hex: "F3F4F6"))
+        }
+    }
+
+    private func revisionHistoryCard(item: ResumeRevisionRecord, round: Int, isLatest: Bool, isApprovedRevision: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text("第 \(round) 轮 · \(item.stage.displayName)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Color.primaryAccent)
+                        if isLatest {
+                            historyBadge("当前版本", tint: Color(hex: "7C3AED"), background: Color(hex: "F3E8FF"))
+                        }
+                        if isApprovedRevision {
+                            historyBadge("已通过", tint: Color(hex: "10B981"), background: Color(hex: "ECFDF5"))
+                        }
+                    }
+                    Text(item.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                }
+                Spacer()
+                if let score = item.qualityScore {
+                    Text("质量分 \(score)")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color.secondaryText)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Color.white)
+                        .cornerRadius(8)
+                }
+            }
+
+            if !item.instruction.isEmpty {
+                Text("指令：\(item.instruction)")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineLimit(3)
+            }
+
+            Text(item.summary)
+                .font(.system(size: 12))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(3)
+
+            Text(relativeRevisionTime(item.createdAt))
+                .font(.system(size: 11))
+                .foregroundColor(Color.tertiaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(isLatest ? Color(hex: "FAF5FF") : Color(hex: "F8F8F8"))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .stroke(isLatest ? Color(hex: "C084FC") : (isApprovedRevision ? Color(hex: "86EFAC") : Color.clear), lineWidth: isLatest || isApprovedRevision ? 1.5 : 0)
+        )
+        .cornerRadius(10)
+    }
+
+    private func historyBadge(_ text: String, tint: Color, background: Color) -> some View {
+        Text(text)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundColor(tint)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(background)
+            .cornerRadius(999)
+    }
+
+    private func relativeRevisionTime(_ date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.unitsStyle = .short
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+
+    private struct ReviewFixAction: Identifiable {
+        let id = UUID()
+        let title: String
+        let subtitle: String
+        let target: EditorTuneTarget?
+        let presetInstruction: String
+    }
+
+    private func reviewFixActions(for report: ResumeReviewerReport) -> [ReviewFixAction] {
+        var actions: [ReviewFixAction] = []
+        let mustFix = report.mustFix.joined(separator: "\n")
+
+        if mustFix.contains("个人简介") {
+            actions.append(
+                ReviewFixAction(
+                    title: "去优化个人简介",
+                    subtitle: "先把候选人定位、优势和岗位匹配说清楚。",
+                    target: .summary,
+                    presetInstruction: "请重写个人简介，明确候选人定位、核心优势和与目标岗位的匹配度。"
+                )
+            )
+        }
+        if mustFix.contains("工作经历") {
+            let target = generatedDocument?.sections.workExperience.items.first.map { EditorTuneTarget.workExperience($0.id) }
+            actions.append(
+                ReviewFixAction(
+                    title: "去补强工作经历",
+                    subtitle: "优先补职责范围、业务结果和量化指标。",
+                    target: target,
+                    presetInstruction: "请强化这段工作经历，补充职责范围、关键动作、业务结果和量化指标。"
+                )
+            )
+        }
+        if mustFix.contains("项目经历") {
+            let target = generatedDocument?.sections.projects.items.first.map { EditorTuneTarget.project($0.id) }
+            actions.append(
+                ReviewFixAction(
+                    title: "去补项目经历",
+                    subtitle: "用项目证明能力，不要只剩抽象描述。",
+                    target: target,
+                    presetInstruction: "请补强项目经历，增加项目背景、个人职责、关键动作和业务结果。"
+                )
+            )
+        }
+        if mustFix.contains("技能") || mustFix.contains("ATS") {
+            actions.append(
+                ReviewFixAction(
+                    title: "去补技能关键词",
+                    subtitle: "把核心技能和目标岗位关键词补齐。",
+                    target: .skills,
+                    presetInstruction: "请补充更贴近目标岗位的技能关键词，并优化技能分组表达。"
+                )
+            )
+        }
+        if mustFix.contains("量化") {
+            let target = generatedDocument?.sections.workExperience.items.first.map { EditorTuneTarget.workExperience($0.id) }
+            actions.append(
+                ReviewFixAction(
+                    title: "去补量化成果",
+                    subtitle: "把结果从空话改成指标。",
+                    target: target,
+                    presetInstruction: "请把这段经历改成有量化成果的表达，补充增长、效率、成本或规模指标。"
+                )
+            )
+        }
+        return deduplicatedFixActions(actions)
+    }
+
+    private func deduplicatedFixActions(_ actions: [ReviewFixAction]) -> [ReviewFixAction] {
+        var seen: Set<String> = []
+        return actions.filter { action in
+            guard !seen.contains(action.title) else { return false }
+            seen.insert(action.title)
+            return true
+        }
+    }
+
+    private func reviewerFixActionSection(report: ResumeReviewerReport) -> some View {
+        let actions = reviewFixActions(for: report)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("快速修复入口")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Color(hex: "2563EB"))
+
+            ForEach(actions) { action in
+                Button {
+                    showGeneratedPreview = false
+                    if let target = action.target {
+                        activeTuneTarget = target
+                        tuneInstruction = action.presetInstruction
+                    } else {
+                        alertMessage = "当前还没有可直接微调的目标内容，请先在工作台补齐对应模块。"
+                        showAlert = true
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.up.forward.app")
+                            .foregroundColor(Color.primaryAccent)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(action.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Color.primaryText)
+                            Text(action.subtitle)
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                                .lineSpacing(3)
+                        }
+                        Spacer()
+                    }
+                    .padding(12)
+                    .background(Color(hex: "EFF6FF"))
+                    .cornerRadius(10)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+    }
+
+    private func reviewerPreviewFooter(_ report: ResumeReviewerReport) -> some View {
+        let config = reviewerBannerConfig(for: report.status)
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: config.icon)
+                .foregroundColor(config.tint)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(config.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                Text(report.status.isApprovedForOutput
+                     ? "当前预览已通过审稿，可以继续导出或保存。"
+                     : "当前预览仅供检查，尚未满足输出条件，请先返回工作台修正。")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(3)
+            }
+            Spacer()
+        }
+        .padding(12)
+        .background(config.background)
+        .cornerRadius(10)
+    }
+
+    private func reviewerListBlock(title: String, items: [String], tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(tint)
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .top, spacing: 6) {
+                    Circle()
+                        .fill(tint)
+                        .frame(width: 5, height: 5)
+                        .padding(.top, 6)
+                    Text(item)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(3)
+                }
+            }
         }
     }
 
