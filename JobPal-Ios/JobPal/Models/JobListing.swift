@@ -153,8 +153,7 @@ extension JobListingItem {
         if let days = components.day, days > 0 {
             if days == 1 { return "昨天" }
             if days < 7 { return "\(days)天前" }
-            if days < 30 { return "\(days / 7)周前" }
-            return "\(days / 30)月前"
+            return "一周前"
         } else if let hours = components.hour, hours > 0 {
             return "\(hours)小时前"
         } else if let minutes = components.minute, minutes > 0 {

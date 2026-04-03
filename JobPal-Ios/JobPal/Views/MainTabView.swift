@@ -155,6 +155,46 @@ extension Color {
                 : UIColor(hex: "F5F5F5")
         })
     }
+
+    static var surfaceMuted: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "2C2C2E")
+                : UIColor(hex: "F5F5F5")
+        })
+    }
+
+    static var surfaceSubtle: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "2C2C2E")
+                : UIColor(hex: "F8F8F8")
+        })
+    }
+
+    static var inputBackground: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "1C1C1E")
+                : UIColor(hex: "FFFFFF")
+        })
+    }
+
+    static var successBackground: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "163826")
+                : UIColor(hex: "ECFDF5")
+        })
+    }
+
+    static var warningBackground: Color {
+        Color(UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark
+                ? UIColor(hex: "3A2A18")
+                : UIColor(hex: "FFF7ED")
+        })
+    }
     
     static var cardBackground: Color {
         Color(UIColor { traitCollection in
