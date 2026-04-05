@@ -45,7 +45,7 @@ struct ResumeTemplateSelectionView: View {
                 .font(.system(size: 24, weight: .bold))
                 .foregroundColor(Color.primaryText)
             
-            Text("不同的模板适合不同的求职场景，选择后可以随时切换")
+            Text("这里选择的是最终简历版式与成品效果。每个模板都能预览最终会呈现出来的结构与示例内容。")
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
                 .lineSpacing(4)
@@ -54,37 +54,63 @@ struct ResumeTemplateSelectionView: View {
     }
     
     private func templateCard(template: ResumeTemplate) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(template.displayName)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                    Text(template.previewHeadline)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                        .lineSpacing(3)
+                }
+
+                Spacer()
+
                 Image(systemName: selectedTemplate == template ? "checkmark.circle.fill" : "circle")
                     .foregroundColor(selectedTemplate == template ? .primaryAccent : .tertiaryText)
-                
-                Text(template.displayName)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(Color.primaryText)
-                
-                Spacer()
             }
             
             Text(template.description)
                 .font(.system(size: 12))
                 .foregroundColor(Color.secondaryText)
                 .lineSpacing(3)
-            
-            if !template.tags.isEmpty {
-                HStack {
-                    ForEach(template.tags, id: \.self) { tag in
-                        Text(tag)
-                            .font(.system(size: 10, weight: .medium))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.primaryAccent.opacity(0.1))
-                            .foregroundColor(.primaryAccent)
-                            .cornerRadius(4)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("适用场景")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color.secondaryText)
+                Text(template.recommendedFor)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryText)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("成品效果预览")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color.secondaryText)
+                ForEach(template.previewSections, id: \.self) { line in
+                    HStack(alignment: .top, spacing: 6) {
+                        Circle()
+                            .fill(Color.primaryAccent)
+                            .frame(width: 5, height: 5)
+                            .padding(.top, 6)
+                        Text(line)
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.primaryText)
                     }
-                    Spacer()
                 }
             }
+
+            Text(template.previewSnippet)
+                .font(.system(size: 12))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(4)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white)
+                .cornerRadius(8)
         }
         .padding(16)
         .background(
