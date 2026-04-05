@@ -35,6 +35,12 @@ EOF
 if command -v supervisorctl >/dev/null 2>&1; then
   supervisorctl reread || true
   supervisorctl update || true
+
+  WORKER_STATUS="$(supervisorctl status jobpal-worker 2>&1 || true)"
+  echo "$WORKER_STATUS"
+  if echo "$WORKER_STATUS" | grep -q "no such process"; then
+    echo "jobpal-worker is not yet registered in supervisor; a daemon reload may still be required" >&2
+  fi
 else
   echo "supervisorctl not found" >&2
   exit 1

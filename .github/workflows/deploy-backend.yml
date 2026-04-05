@@ -89,7 +89,24 @@ jobs:
             echo "Refreshing supervisor and restarting services..."
             supervisorctl reread
             supervisorctl update
+
+            WORKER_REGISTERED="$(supervisorctl status jobpal-worker 2>&1 || true)"
+            echo "$WORKER_REGISTERED"
+            if echo "$WORKER_REGISTERED" | grep -q "no such process"; then
+              echo "jobpal-worker not registered after reread/update; reloading supervisord..."
+              supervisorctl reload || true
+              sleep 8
+            fi
+
             supervisorctl restart jobpal
+
+            WORKER_STATUS_PRESTART="$(supervisorctl status jobpal-worker 2>&1 || true)"
+            echo "$WORKER_STATUS_PRESTART"
+            if echo "$WORKER_STATUS_PRESTART" | grep -q "no such process"; then
+              echo "❌ jobpal-worker is still not registered in supervisor after reload"
+              exit 1
+            fi
+
             supervisorctl start jobpal-worker || supervisorctl restart jobpal-worker
             
             echo "Waiting for services to stabilize..."
