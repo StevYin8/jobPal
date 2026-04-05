@@ -82,16 +82,38 @@ jobs:
             PYTHON_BIN=/var/www/jobpal-backend/venv/bin/python \
             bash scripts/install_supervisor_worker.sh
             
-            # 重启 web + worker
+            echo "Verifying worker supervisor config..."
+            test -f /etc/supervisor/conf.d/jobpal-worker.conf
+            cat /etc/supervisor/conf.d/jobpal-worker.conf
+            
+            echo "Refreshing supervisor and restarting services..."
+            supervisorctl reread
+            supervisorctl update
             supervisorctl restart jobpal
-            supervisorctl restart jobpal-worker
+            supervisorctl start jobpal-worker || supervisorctl restart jobpal-worker
+            
+            echo "Waiting for services to stabilize..."
+            sleep 5
+            WEB_STATUS="$(supervisorctl status jobpal || true)"
+            WORKER_STATUS="$(supervisorctl status jobpal-worker || true)"
+            echo "$WEB_STATUS"
+            echo "$WORKER_STATUS"
+            
+            echo "$WEB_STATUS" | grep -q "RUNNING" || {
+              echo "❌ jobpal web process is not RUNNING"
+              exit 1
+            }
+            echo "$WORKER_STATUS" | grep -q "RUNNING" || {
+              echo "❌ jobpal-worker process is not RUNNING"
+              exit 1
+            }
             
             # 显示最近日志
-            sleep 3
             echo "=== Recent web logs ==="
             tail -20 /var/log/jobpal/jobpal.log 2>/dev/null || echo "Web log file not yet created"
             echo "=== Recent worker logs ==="
             tail -20 /var/log/jobpal/jobpal-worker-supervisor.log 2>/dev/null || echo "Worker supervisor log file not yet created"
+            tail -20 /var/log/jobpal/jobpal-worker-supervisor.err.log 2>/dev/null || echo "Worker supervisor err log file not yet created"
             tail -20 /var/log/jobpal/jobpal-scraper-worker.log 2>/dev/null || echo "Worker app log file not yet created"
             
             echo "✅ Deployment completed!"
