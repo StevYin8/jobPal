@@ -492,6 +492,8 @@ async def sync_apple_purchase(
         )
     
     synced_count = 0
+    duplicate_count = 0
+    unknown_product_count = 0
     best_expire_date: Optional[datetime] = None
     best_pro_type: Optional[str] = None
     has_lifetime = False
@@ -503,7 +505,8 @@ async def sync_apple_purchase(
         ).first()
         
         if existing:
-            logger.info(f"[APPLE_SYNC] 交易已存在 | transaction_id={tx.transaction_id}")
+            duplicate_count += 1
+            logger.info(f"[APPLE_SYNC] 交易已存在 | transaction_id={tx.transaction_id} | product_id={tx.product_id}")
             # 仍然需要考虑该交易的订阅状态
             product_id = APPLE_PRODUCT_MAP.get(tx.product_id)
             if product_id:
@@ -519,7 +522,8 @@ async def sync_apple_purchase(
         # Map Apple product ID to our product type
         product_id = APPLE_PRODUCT_MAP.get(tx.product_id)
         if not product_id:
-            logger.warning(f"[APPLE_SYNC] 未知产品ID | product_id={tx.product_id}")
+            unknown_product_count += 1
+            logger.warning(f"[APPLE_SYNC] 未知产品ID | product_id={tx.product_id} | transaction_id={tx.transaction_id}")
             continue
         
         product = PRODUCTS.get(product_id)
@@ -587,11 +591,22 @@ async def sync_apple_purchase(
     
     db.commit()
     
-    logger.info(f"[APPLE_SYNC] 同步完成 | user_id={user.id} | synced={synced_count} | is_pro={user.is_pro}")
+    logger.info(
+        f"[APPLE_SYNC] 同步完成 | user_id={user.id} | synced={synced_count} | duplicates={duplicate_count} | unknown_products={unknown_product_count} | is_pro={user.is_pro} | pro_type={user.pro_type} | pro_expire_at={user.pro_expire_at.isoformat() if user.pro_expire_at else None}"
+    )
+    
+    if synced_count == 0 and duplicate_count == 0 and unknown_product_count > 0:
+        message = "同步失败：存在未知商品ID"
+    elif synced_count > 0:
+        message = "同步成功"
+    elif duplicate_count > 0:
+        message = "交易已同步"
+    else:
+        message = "无新交易需要同步"
     
     return ApplePurchaseSyncResponse(
         success=True,
-        message="同步成功" if synced_count > 0 else "无新交易需要同步",
+        message=message,
         is_pro=user.is_pro,
         pro_type=user.pro_type,
         pro_expire_at=user.pro_expire_at.isoformat() if user.pro_expire_at else None,
