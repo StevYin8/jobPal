@@ -112,10 +112,13 @@ class StoreKitManager: NSObject, ObservableObject {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
                 
+                // 先把当前这笔真实成交 transaction 直接同步到后端，避免只依赖 currentEntitlements 漏掉延后生效的订阅切换订单
+                await syncTransactionsToServer([transaction])
+                
                 // 更新购买状态
                 await updatePurchasedProducts()
                 
-                // 同步购买信息到服务器
+                // 再补一次当前权益全量同步，做状态兜底
                 await syncPurchasesToServer()
                 
                 // 完成交易
@@ -249,7 +252,10 @@ class StoreKitManager: NSObject, ObservableObject {
                 do {
                     let transaction = try await self.checkVerified(result)
                     
+                    // 交易流更新时优先同步当前 transaction，避免升级/降级产生的非 entitlement 交易丢单
+                    await self.syncTransactionsToServer([transaction])
                     await self.updatePurchasedProducts()
+                    await self.syncPurchasesToServer()
                     
                     await transaction.finish()
                     
@@ -939,6 +945,59 @@ class StoreKitManager: NSObject, ObservableObject {
     
     // MARK: - Server Sync
     
+    private func buildTransactionPayload(from transaction: Transaction) -> [String: Any] {
+        var txDict: [String: Any] = [
+            "transaction_id": String(transaction.id),
+            "original_transaction_id": transaction.originalID != transaction.id ? String(transaction.originalID) : NSNull(),
+            "product_id": transaction.productID,
+            "purchase_date": Int(transaction.purchaseDate.timeIntervalSince1970 * 1000),
+            "environment": transaction.environment == .sandbox ? "Sandbox" : "Production"
+        ]
+        
+        if let expirationDate = transaction.expirationDate {
+            txDict["expires_date"] = Int(expirationDate.timeIntervalSince1970 * 1000)
+        }
+        
+        return txDict
+    }
+    
+    private func applyServerSyncResult(_ result: SyncPurchaseResponse) async {
+        if result.success {
+            print("[购买同步] 同步成功! is_pro=\(result.isPro), pro_type=\(result.proType ?? "nil")")
+            await MainActor.run {
+                AuthService.shared.isPro = result.isPro
+            }
+        } else {
+            print("[购买同步] 同步失败: \(result.message)")
+        }
+    }
+    
+    /// 同步指定交易到服务器，解决 currentEntitlements 无法覆盖延后生效订阅切换交易的问题
+    func syncTransactionsToServer(_ transactions: [Transaction]) async {
+        guard AuthService.shared.isLoggedIn, AuthService.shared.token != nil else {
+            print("[购买同步] 用户未登录，跳过指定交易同步")
+            return
+        }
+        
+        let payloads = transactions
+            .filter { productIDs.contains($0.productID) }
+            .map { buildTransactionPayload(from: $0) }
+        
+        guard !payloads.isEmpty else {
+            print("[购买同步] 指定交易中没有 JobPal 商品，跳过")
+            return
+        }
+        
+        print("[购买同步] 开始同步指定交易，共 \(payloads.count) 条")
+        
+        do {
+            let result = try await sendPurchasesToServer(transactions: payloads)
+            await applyServerSyncResult(result)
+        } catch {
+            print("[购买同步] 指定交易同步出错: \(error)")
+        }
+    }
+    
     /// 同步购买信息到服务器
     func syncPurchasesToServer() async {
         // 检查用户是否已登录
@@ -958,19 +1017,7 @@ class StoreKitManager: NSObject, ObservableObject {
                 
                 // 只处理我们的产品
                 if productIDs.contains(transaction.productID) {
-                    var txDict: [String: Any] = [
-                        "transaction_id": String(transaction.id),
-                        "original_transaction_id": transaction.originalID != transaction.id ? String(transaction.originalID) : NSNull(),
-                        "product_id": transaction.productID,
-                        "purchase_date": Int(transaction.purchaseDate.timeIntervalSince1970 * 1000),
-                        "environment": transaction.environment == .sandbox ? "Sandbox" : "Production"
-                    ]
-                    
-                    if let expirationDate = transaction.expirationDate {
-                        txDict["expires_date"] = Int(expirationDate.timeIntervalSince1970 * 1000)
-                    }
-                    
-                    transactions.append(txDict)
+                    transactions.append(buildTransactionPayload(from: transaction))
                     print("[购买同步] 收集交易: \(transaction.productID)")
                 }
             } catch {
@@ -988,17 +1035,7 @@ class StoreKitManager: NSObject, ObservableObject {
         // 发送到服务器
         do {
             let result = try await sendPurchasesToServer(transactions: transactions)
-            
-            if result.success {
-                print("[购买同步] 同步成功! is_pro=\(result.isPro), pro_type=\(result.proType ?? "nil")")
-                
-                // 更新 AuthService 的 Pro 状态
-                await MainActor.run {
-                    AuthService.shared.isPro = result.isPro
-                }
-            } else {
-                print("[购买同步] 同步失败: \(result.message)")
-            }
+            await applyServerSyncResult(result)
         } catch {
             print("[购买同步] 同步出错: \(error)")
         }
