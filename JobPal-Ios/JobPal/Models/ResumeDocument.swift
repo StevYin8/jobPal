@@ -21,6 +21,12 @@ struct ResumeDocument: Identifiable, Codable {
     
     /// 导出历史
     var exportHistory: [ExportRecord] = []
+
+    /// 多轮优化与审稿历史
+    var revisionHistory: [ResumeRevisionRecord] = []
+
+    /// 最新 AI 审稿结果
+    var reviewerReport: ResumeReviewerReport?
     
     /// 文档版本（用于追踪编辑）
     var version: Int = 1
@@ -31,6 +37,68 @@ struct ResumeDocument: Identifiable, Codable {
     mutating func touch() {
         updatedAt = Date()
         hasUnexportedChanges = true
+        if var reviewerReport {
+            reviewerReport.status = .stale
+            reviewerReport.reviewedAt = Date()
+            self.reviewerReport = reviewerReport
+        }
+    }
+
+    mutating func addRevision(_ record: ResumeRevisionRecord) {
+        revisionHistory.insert(record, at: 0)
+    }
+
+    mutating func setReviewerReport(_ report: ResumeReviewerReport) {
+        reviewerReport = report
+    }
+}
+
+// MARK: - Resume Revision / Reviewer
+struct ResumeRevisionRecord: Identifiable, Codable {
+    var id = UUID()
+    var createdAt: Date = Date()
+    var stage: ResumeRevisionStage
+    var title: String
+    var instruction: String
+    var summary: String
+    var qualityScore: Int?
+}
+
+enum ResumeRevisionStage: String, Codable {
+    case generate = "生成"
+    case tune = "微调"
+    case review = "审稿"
+
+    var displayName: String { rawValue }
+}
+
+struct ResumeReviewerReport: Codable {
+    var reviewedAt: Date = Date()
+    var status: ResumeReviewerStatus
+    var score: Int
+    var summary: String
+    var strengths: [String]
+    var mustFix: [String]
+    var suggestions: [String]
+}
+
+enum ResumeReviewerStatus: String, Codable {
+    case passed = "通过"
+    case needsRevision = "需修改"
+    case stale = "待复审"
+
+    var displayName: String { rawValue }
+
+    var colorToken: String {
+        switch self {
+        case .passed: return "green"
+        case .needsRevision: return "orange"
+        case .stale: return "gray"
+        }
+    }
+
+    var isApprovedForOutput: Bool {
+        self == .passed
     }
 }
 
