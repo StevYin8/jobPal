@@ -5,13 +5,33 @@ APP_DIR="${APP_DIR:-/var/www/jobpal-backend}"
 VENV_DIR="${VENV_DIR:-$APP_DIR/venv}"
 LOG_DIR="${LOG_DIR:-/var/log/jobpal}"
 SUPERVISOR_CONF_DIR="${SUPERVISOR_CONF_DIR:-/etc/supervisor/conf.d}"
-WORKER_CONF_PATH="${WORKER_CONF_PATH:-$SUPERVISOR_CONF_DIR/jobpal-worker.conf}"
 RUN_USER="${RUN_USER:-root}"
 RUN_GROUP="${RUN_GROUP:-root}"
 PYTHON_BIN="${PYTHON_BIN:-$VENV_DIR/bin/python}"
 
+find_existing_jobpal_conf_dir() {
+  local match
+  match="$(grep -Rsl '^\[program:jobpal\]' /etc/supervisor /etc/supervisord.d /etc 2>/dev/null | head -n 1 || true)"
+  if [ -n "$match" ]; then
+    dirname "$match"
+    return 0
+  fi
+  return 1
+}
+
+ACTIVE_SUPERVISOR_CONF_DIR="$(find_existing_jobpal_conf_dir || true)"
+if [ -n "$ACTIVE_SUPERVISOR_CONF_DIR" ]; then
+  SUPERVISOR_CONF_DIR="$ACTIVE_SUPERVISOR_CONF_DIR"
+fi
+WORKER_CONF_PATH="${WORKER_CONF_PATH:-$SUPERVISOR_CONF_DIR/jobpal-worker.conf}"
+
 mkdir -p "$LOG_DIR"
 mkdir -p "$SUPERVISOR_CONF_DIR"
+
+echo "Using supervisor config dir: $SUPERVISOR_CONF_DIR"
+
+echo "Existing jobpal config candidates:"
+grep -Rsl '^\[program:jobpal\]' /etc/supervisor /etc/supervisord.d /etc 2>/dev/null || true
 
 cat > "$WORKER_CONF_PATH" <<EOF
 [program:jobpal-worker]
