@@ -83,8 +83,12 @@ jobs:
             bash scripts/install_supervisor_worker.sh
             
             echo "Verifying worker supervisor config..."
-            test -f /etc/supervisor/conf.d/jobpal-worker.conf
-            cat /etc/supervisor/conf.d/jobpal-worker.conf
+            find /etc -name 'jobpal-worker.conf' 2>/dev/null || true
+            WORKER_CONF_PATH="$(find /etc -name 'jobpal-worker.conf' 2>/dev/null | head -n 1 || true)"
+            test -n "$WORKER_CONF_PATH"
+            test -f "$WORKER_CONF_PATH"
+            echo "Using worker config: $WORKER_CONF_PATH"
+            cat "$WORKER_CONF_PATH"
             
             echo "Refreshing supervisor and restarting services..."
             supervisorctl reread
