@@ -1,5 +1,90 @@
 import SwiftUI
 
+private struct ResumeAgentWorkspacePanel: Identifiable {
+    let id: String
+    let view: AnyView
+}
+
+private struct EnrichmentConversationMessage: Identifiable {
+    enum Role {
+        case system
+        case user
+        case agent
+        case reviewer
+
+        var title: String {
+            switch self {
+            case .system: return "系统"
+            case .user: return "你"
+            case .agent: return "Agent"
+            case .reviewer: return "Reviewer"
+            }
+        }
+
+        var tint: Color {
+            switch self {
+            case .system: return Color(hex: "2563EB")
+            case .user: return Color(hex: "7C3AED")
+            case .agent: return Color(hex: "10B981")
+            case .reviewer: return Color(hex: "F59E0B")
+            }
+        }
+
+        var background: Color {
+            switch self {
+            case .system: return Color(hex: "EFF6FF")
+            case .user: return Color(hex: "F5F3FF")
+            case .agent: return Color(hex: "ECFDF5")
+            case .reviewer: return Color(hex: "FFF7ED")
+            }
+        }
+    }
+
+    let id = UUID()
+    let role: Role
+    let text: String
+}
+
+private struct ResumeAgentWorkspaceView: View {
+    let overviewPanels: [ResumeAgentWorkspacePanel]
+    let editorPanels: [ResumeAgentWorkspacePanel]
+
+    var body: some View {
+        VStack(spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Resume Agent Workspace")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(Color.primaryText)
+                Text("把 Agent 控制、审稿、质量门和结构化编辑区收口到统一工作区，避免页面心智继续发散。")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+
+            VStack(spacing: 16) {
+                ForEach(overviewPanels) { panel in
+                    panel.view
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("结构化编辑工作区")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                    .padding(.horizontal, 16)
+
+                VStack(spacing: 16) {
+                    ForEach(editorPanels) { panel in
+                        panel.view
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct ResumeTemplateBuilderView: View {
     @Environment(\.presentationMode) private var presentationMode
     @EnvironmentObject private var dataManager: DataManager
@@ -24,6 +109,11 @@ struct ResumeTemplateBuilderView: View {
     @State private var activeTuneTarget: EditorTuneTarget?
     @State private var tuneInstruction = ""
     @State private var isTuningSection = false
+    @State private var pendingEnrichmentPrompts: [String] = []
+    @State private var enrichmentSuggestionId: UUID?
+    @State private var enrichmentConversationMessages: [EnrichmentConversationMessage] = []
+    @State private var polishConversationMessages: [EnrichmentConversationMessage] = []
+    @State private var exportConversationMessages: [EnrichmentConversationMessage] = []
     @State private var builderNote = ""
     @State private var selectedOptimizeFocus: OptimizeFocus = .balanced
     @State private var previewPDFURL: URL?
@@ -31,6 +121,8 @@ struct ResumeTemplateBuilderView: View {
     @State private var generationStage: GenerationStage?
     @State private var generationStageMessage = ""
     @State private var showTemplateGallery = false
+    @State private var diagnosisHighlights: [String] = []
+    @State private var currentAgentStage: ResumeAgentStage = .diagnose
 
     var onComplete: (Resume?) -> Void
 
@@ -76,6 +168,42 @@ struct ResumeTemplateBuilderView: View {
                 return "AI reviewer 正在做质量检验与风险审稿。"
             case .rendering:
                 return "正在生成 PDF 预览，马上就能浏览成品。"
+            }
+        }
+    }
+
+    private enum ResumeAgentStage: String, CaseIterable, Identifiable {
+        case diagnose = "诊断"
+        case recommend = "推荐"
+        case prepare = "准备"
+        case generate = "生成"
+        case enrich = "补全"
+        case polish = "打磨"
+        case confirm = "确认"
+        case export = "导出"
+
+        var id: String { rawValue }
+
+        var title: String { rawValue }
+
+        var subtitle: String {
+            switch self {
+            case .diagnose:
+                return "判断资料、目标岗位与当前阻塞项。"
+            case .recommend:
+                return "推荐更合适的路径与模板。"
+            case .prepare:
+                return "确认资料已足够支撑生成。"
+            case .generate:
+                return "生成或重写目标岗位简历。"
+            case .enrich:
+                return "补项目、补量化结果、补关键词。"
+            case .polish:
+                return "按 reviewer 建议继续打磨表达。"
+            case .confirm:
+                return "导出前确认是否适合投递。"
+            case .export:
+                return "保存文本稿或导出 PDF。"
             }
         }
     }
@@ -146,143 +274,215 @@ struct ResumeTemplateBuilderView: View {
         }
     }
 
+    private struct EnrichmentStep: Identifiable {
+        let id = UUID()
+        let title: String
+        let subtitle: String
+        let prompt: String
+        let isCompleted: Bool
+    }
+
+    private var modeSpecificSection: some View {
+        Group {
+            if currentMode == .optimizeExisting {
+                resumeSelectionSection
+                optimizeStrategySection
+            } else {
+                careerProfileSection
+                jobIntentionSection
+                optimizeStrategySection
+            }
+        }
+    }
+
+    private var overviewWorkspacePanels: [ResumeAgentWorkspacePanel] {
+        var panels: [ResumeAgentWorkspacePanel] = [
+            ResumeAgentWorkspacePanel(id: "control_center", view: AnyView(agentControlCenterSection)),
+            ResumeAgentWorkspacePanel(id: "stage", view: AnyView(agentStageSection)),
+            ResumeAgentWorkspacePanel(id: "next_action", view: AnyView(agentNextActionSection))
+        ]
+
+        if hasUnifiedConversation {
+            panels.append(ResumeAgentWorkspacePanel(id: "conversation_hub", view: AnyView(agentConversationHubSection)))
+        }
+
+        panels.append(contentsOf: [
+            ResumeAgentWorkspacePanel(id: "reviewer", view: AnyView(reviewerGateSection)),
+            ResumeAgentWorkspacePanel(id: "quality", view: AnyView(qualityGateSection)),
+            ResumeAgentWorkspacePanel(id: "revision_history", view: AnyView(revisionHistorySection)),
+            ResumeAgentWorkspacePanel(id: "preview", view: AnyView(generatedPreviewEntrySection))
+        ])
+
+        return panels
+    }
+
+    private var editorWorkspacePanels: [ResumeAgentWorkspacePanel] {
+        [
+            ResumeAgentWorkspacePanel(id: "overview", view: AnyView(workspaceOverviewSection)),
+            ResumeAgentWorkspacePanel(id: "basic_info", view: AnyView(basicInfoSection)),
+            ResumeAgentWorkspacePanel(id: "education", view: AnyView(educationSection)),
+            ResumeAgentWorkspacePanel(id: "summary", view: AnyView(summaryEditorSection)),
+            ResumeAgentWorkspacePanel(id: "experience", view: AnyView(experienceSection)),
+            ResumeAgentWorkspacePanel(id: "projects", view: AnyView(projectsSection)),
+            ResumeAgentWorkspacePanel(id: "skills", view: AnyView(skillsSection)),
+            ResumeAgentWorkspacePanel(id: "suggestions", view: AnyView(suggestionEntrySection)),
+            ResumeAgentWorkspacePanel(id: "export", view: AnyView(exportActionSection))
+        ]
+    }
+
+    private var generatedWorkspaceSection: some View {
+        ResumeAgentWorkspaceView(
+            overviewPanels: overviewWorkspacePanels,
+            editorPanels: editorWorkspacePanels
+        )
+    }
+
+    private var scrollContent: some View {
+        VStack(spacing: 24) {
+            headerSection
+            modeSelectionSection
+            diagnosisSection
+            templateSelectionSection
+            generationReadinessSection
+            modeSpecificSection
+            generateButton
+            if isProcessing {
+                progressSection
+            }
+
+            if generatedDocument != nil {
+                generatedWorkspaceSection
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 16)
+        .padding(.bottom, 24)
+    }
+
+    private var contentView: some View {
+        ScrollView {
+            scrollContent
+        }
+        .background(Color.background.edgesIgnoringSafeArea(.all))
+        .navigationBarTitle("AI 简历工作台", displayMode: .inline)
+        .navigationBarItems(
+            leading: Button("取消") {
+                presentationMode.wrappedValue.dismiss()
+                onComplete(nil)
+            },
+            trailing: Button(suggestionButtonTitle) {
+                showSuggestionsSheet = true
+            }
+            .disabled(generatedDocument == nil)
+        )
+        .alert(isPresented: $showAlert) {
+            Alert(
+                title: Text("提示"),
+                message: Text(alertMessage),
+                dismissButton: .default(Text("确定"))
+            )
+        }
+        .alert("继续导出？", isPresented: $showExportConfirmation, presenting: pendingExportAction) { action in
+            Button("取消", role: .cancel) {
+                pendingExportAction = nil
+            }
+            Button(action.buttonTitle) {
+                executeExport(action)
+            }
+        } message: { _ in
+            Text(alertMessage)
+        }
+        .sheet(isPresented: $showUpgradePrompt) {
+            UpgradePromptView(
+                title: "需要升级到专业版",
+                message: "AI 简历功能需要专业版订阅才能使用",
+                onUpgrade: {
+                    showUpgradePrompt = false
+                },
+                onCancel: {
+                    showUpgradePrompt = false
+                }
+            )
+        }
+    }
+
+    private var suggestionButtonTitle: String {
+        generatedDocument == nil ? "建议补充项" : "查看建议"
+    }
+
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(spacing: 24) {
-                    headerSection
-                    modeSelectionSection
-                    templateSelectionSection
-                    generationReadinessSection
-                    if currentMode == .optimizeExisting {
-                        resumeSelectionSection
-                        optimizeStrategySection
-                    } else {
-                        careerProfileSection
-                        jobIntentionSection
-                        optimizeStrategySection
-                    }
-                    generateButton
-                    if isProcessing {
-                        progressSection
-                    }
-
-                    if generatedDocument != nil {
-                        reviewerGateSection
-                        qualityGateSection
-                        revisionHistorySection
-                        generatedPreviewEntrySection
-                        workspaceOverviewSection
-                        basicInfoSection
-                        educationSection
-                        summaryEditorSection
-                        experienceSection
-                        projectsSection
-                        skillsSection
-                        suggestionEntrySection
-                        exportActionSection
-                    }
-
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, 16)
-                .padding(.bottom, 24)
-            }
-            .background(Color.background.edgesIgnoringSafeArea(.all))
-            .navigationBarTitle("AI 简历工作台", displayMode: .inline)
-            .navigationBarItems(
-                leading: Button("取消") {
-                    presentationMode.wrappedValue.dismiss()
-                    onComplete(nil)
-                },
-                trailing: Button(generatedDocument == nil ? "建议补充项" : "查看建议") {
-                    showSuggestionsSheet = true
-                }
-                .disabled(generatedDocument == nil)
-            )
-            .alert(isPresented: $showAlert) {
-                Alert(
-                    title: Text("提示"),
-                    message: Text(alertMessage),
-                    dismissButton: .default(Text("确定"))
-                )
-            }
-            .alert("继续导出？", isPresented: $showExportConfirmation, presenting: pendingExportAction) { action in
-                Button("取消", role: .cancel) {
-                    pendingExportAction = nil
-                }
-                Button(action.buttonTitle) {
-                    executeExport(action)
-                }
-            } message: { _ in
-                Text(alertMessage)
-            }
-            .sheet(isPresented: $showUpgradePrompt) {
-                UpgradePromptView(
-                    title: "需要升级到专业版",
-                    message: "AI 简历功能需要专业版订阅才能使用",
-                    onUpgrade: {
-                        showUpgradePrompt = false
+            contentView
+        }
+        .sheet(isPresented: $showSuggestionsSheet) {
+            NavigationView {
+                SuggestionListView(
+                    suggestions: suggestionsBinding,
+                    onAccept: { item in
+                        acceptSuggestion(item)
                     },
-                    onCancel: {
-                        showUpgradePrompt = false
+                    onEdit: { _ in
+                    },
+                    onReject: { item in
+                        rejectSuggestion(item)
                     }
                 )
-            }
-            .sheet(isPresented: $showSuggestionsSheet) {
-                NavigationView {
-                    SuggestionListView(
-                        suggestions: suggestionsBinding,
-                        onAccept: { item in
-                            acceptSuggestion(item)
-                        },
-                        onEdit: { _ in
-                        },
-                        onReject: { item in
-                            rejectSuggestion(item)
-                        }
-                    )
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") {
-                                showSuggestionsSheet = false
-                            }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") {
+                            showSuggestionsSheet = false
                         }
                     }
                 }
             }
-            .sheet(item: $activeTuneTarget) { target in
-                NavigationView {
-                    sectionTuneSheet(for: target)
-                }
+        }
+        .sheet(item: $activeTuneTarget) { target in
+            NavigationView {
+                sectionTuneSheet(for: target)
             }
-            .sheet(isPresented: $showGeneratedPreview) {
-                generatedPreviewSheet
-            }
-            .sheet(isPresented: $showTemplateGallery) {
-                templateGallerySheet
-            }
-            .onAppear {
-                checkSubscriptionStatus()
-                applyInitialModeRules()
+        }
+        .sheet(isPresented: $showGeneratedPreview) {
+            generatedPreviewSheet
+        }
+        .sheet(isPresented: $showTemplateGallery) {
+            templateGallerySheet
+        }
+        .onAppear {
+            checkSubscriptionStatus()
+            applyInitialModeRules()
+            bootstrapLocalData()
+            rebuildDiagnosisHighlights()
+            refreshRemoteProfile()
+        }
+        .onChange(of: currentMode) { mode in
+            if mode == .optimizeExisting {
                 bootstrapLocalData()
-                refreshRemoteProfile()
             }
-            .onChange(of: currentMode) { mode in
-                if mode == .optimizeExisting {
-                    bootstrapLocalData()
-                }
+            rebuildDiagnosisHighlights()
+        }
+        .onChange(of: dataManager.resumes) { _ in
+            if selectedResume == nil {
+                bootstrapLocalData()
             }
-            .onChange(of: dataManager.resumes) { _ in
-                if selectedResume == nil {
-                    bootstrapLocalData()
-                }
+            rebuildDiagnosisHighlights()
+        }
+        .onChange(of: selectedTemplate) { template in
+            updateDocument { document in
+                document.currentTemplate = template
             }
-            .onChange(of: selectedTemplate) { template in
-                updateDocument { document in
-                    document.currentTemplate = template
-                }
-            }
+        }
+        .onChange(of: selectedResumeId) { _ in
+            rebuildDiagnosisHighlights()
+        }
+        .onChange(of: selectedResumeText) { _ in
+            rebuildDiagnosisHighlights()
+        }
+        .onChange(of: userProfileManager.jobIntention) { _ in
+            rebuildDiagnosisHighlights()
+        }
+        .onChange(of: careerProfileService.profile.completeness) { _ in
+            rebuildDiagnosisHighlights()
         }
     }
 
@@ -322,6 +522,235 @@ struct ResumeTemplateBuilderView: View {
         .padding(.horizontal, 16)
     }
 
+    private var diagnosisSection: some View {
+        WorkspaceSectionCard(
+            title: "Agent 诊断",
+            subtitle: "先判断当前资料和目标岗位，再决定该优化、重建还是继续补信息。"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                diagnosisSummaryBanner
+
+                VStack(spacing: 8) {
+                    readinessRow(
+                        title: "推荐路径",
+                        detail: recommendedPathDescription,
+                        isDone: true
+                    )
+
+                    readinessRow(
+                        title: "目标岗位状态",
+                        detail: currentTargetPositionSummary,
+                        isDone: hasJobIntentionContent
+                    )
+
+                    readinessRow(
+                        title: "资料完整度",
+                        detail: profileReadinessSummary,
+                        isDone: hasCareerProfileContent(careerProfileService.profile) || hasSelectedResumeText
+                    )
+                }
+
+                if !diagnosisHighlights.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("当前建议动作")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(diagnosisHighlights, id: \.self) { item in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "arrow.up.right.circle.fill")
+                                        .foregroundColor(Color.primaryAccent)
+                                        .padding(.top, 1)
+                                    Text(item)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.primaryText)
+                                        .lineSpacing(3)
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                        .padding(12)
+                        .background(Color(hex: "F8F8F8"))
+                        .cornerRadius(10)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var agentControlCenterSection: some View {
+        WorkspaceSectionCard(
+            title: "Agent 控制中心",
+            subtitle: "把阶段、阻塞项、下一步动作和输出资格收口到同一个总控面板里。"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    WorkspaceMetricPill(title: "当前阶段", value: currentAgentStage.title)
+                    WorkspaceMetricPill(title: "下一步", value: primaryActionLabel)
+                    WorkspaceMetricPill(title: "输出资格", value: exportEligibilityLabel)
+                }
+
+                Text(agentCommandDeckSummary)
+                    .font(.system(size: 13))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(agentCommandDeckBackground)
+                    .cornerRadius(10)
+
+                if !commandDeckHighlights.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(commandDeckHighlights, id: \.self) { item in
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "point.forward.to.point.capsulepath")
+                                    .foregroundColor(Color.primaryAccent)
+                                    .padding(.top, 1)
+                                Text(item)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.primaryText)
+                                    .lineSpacing(3)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var agentStageSection: some View {
+        WorkspaceSectionCard(
+            title: "Agent 工作流阶段",
+            subtitle: "把当前流程状态收口成明确阶段，避免用户不知道下一步该做什么。"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Image(systemName: "point.topleft.down.curvedto.point.bottomright.up.fill")
+                        .foregroundColor(Color.primaryAccent)
+                    Text("当前阶段：\(currentAgentStage.title)")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Color.primaryText)
+                    Spacer()
+                }
+
+                Text(currentAgentStage.subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .lineSpacing(4)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Array(ResumeAgentStage.allCases.enumerated()), id: \.element.id) { index, stage in
+                            let isActive = stage == currentAgentStage
+                            let isDone = index < currentAgentStageIndex
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: isDone ? "checkmark.circle.fill" : (isActive ? "arrow.triangle.2.circlepath.circle.fill" : "circle"))
+                                        .foregroundColor(isDone ? Color(hex: "10B981") : (isActive ? Color.primaryAccent : Color.tertiaryText))
+                                    Text(stage.title)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(isActive ? Color.primaryText : Color.secondaryText)
+                                }
+                                Text(stage.subtitle)
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Color.secondaryText)
+                                    .lineSpacing(3)
+                                    .frame(width: 120, alignment: .leading)
+                            }
+                            .padding(10)
+                            .background(isActive ? Color.primaryAccent.opacity(0.08) : Color(hex: "F8F8F8"))
+                            .cornerRadius(10)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                Text(agentStageGuidance)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: "F8F8F8"))
+                    .cornerRadius(10)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var agentNextActionSection: some View {
+        WorkspaceSectionCard(
+            title: "Agent 下一步动作",
+            subtitle: "把 reviewer、补全建议和导出门统一成一个持续可见的动作面板。"
+        ) {
+            VStack(alignment: .leading, spacing: 10) {
+                let nextActions = agentNextActions
+
+                if nextActions.isEmpty {
+                    Text("当前没有额外动作，继续保持现有版本即可。")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(hex: "F8F8F8"))
+                        .cornerRadius(10)
+                } else {
+                    ForEach(nextActions) { action in
+                        Button {
+                            runAgentNextAction(action)
+                        } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: action.icon)
+                                    .foregroundColor(action.tint)
+                                    .frame(width: 18)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(action.title)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundColor(Color.primaryText)
+                                    Text(action.subtitle)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.secondaryText)
+                                        .lineSpacing(3)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Color.tertiaryText)
+                                    .padding(.top, 2)
+                            }
+                            .padding(12)
+                            .background(action.backgroundColor)
+                            .cornerRadius(10)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var diagnosisSummaryBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(diagnosisHeadline)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+            Text(diagnosisSupportingText)
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.primaryAccent.opacity(0.08))
+        .cornerRadius(10)
+    }
+
     private var templateSelectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
@@ -330,7 +759,7 @@ struct ResumeTemplateBuilderView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(Color.primaryText)
 
-                    Text("这里选的是最终 PDF 的视觉版式和模块组织方式。先看成品，再决定用哪套模板。")
+                    Text("这里选的是最终 PDF 的视觉版式和模块组织方式。系统会先给推荐模板，你也可以随时改选。")
                         .font(.system(size: 12))
                         .foregroundColor(Color.secondaryText)
                         .lineSpacing(4)
@@ -343,6 +772,7 @@ struct ResumeTemplateBuilderView: View {
                 .foregroundColor(Color.primaryAccent)
             }
 
+            recommendedTemplateCallout
             currentTemplateHeroCard
 
             VStack(spacing: 12) {
@@ -358,6 +788,35 @@ struct ResumeTemplateBuilderView: View {
         }
         .padding(.horizontal, 16)
         .accessibilityIdentifier("resume_workspace_template_selection")
+    }
+
+    private var recommendedTemplateCallout: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles.rectangle.stack")
+                    .foregroundColor(Color.primaryAccent)
+                Text("系统当前推荐：\(recommendedTemplate.displayName)")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                Spacer()
+                if selectedTemplate != recommendedTemplate {
+                    Button("一键切换") {
+                        selectedTemplate = recommendedTemplate
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(Color.primaryAccent)
+                }
+            }
+
+            Text(recommendedTemplateReason)
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(hex: "F5F3FF"))
+        .cornerRadius(10)
     }
 
     private var modeSelectionSection: some View {
@@ -387,6 +846,134 @@ struct ResumeTemplateBuilderView: View {
                 .cornerRadius(10)
         }
         .padding(.horizontal, 16)
+    }
+
+    private var diagnosisHeadline: String {
+        if currentMode == .optimizeExisting {
+            return hasSelectedResumeText ? "建议优先优化当前简历，再按 reviewer 建议逐轮打磨。" : "当前更适合先选一份可解析的简历，再进入优化链路。"
+        }
+        if hasCareerProfileContent(careerProfileService.profile) && hasJobIntentionContent {
+            return "当前资料已具备首稿生成条件，建议直接生成目标岗位版本。"
+        }
+        if hasCareerProfileContent(careerProfileService.profile) || hasJobIntentionContent {
+            return "已具备部分资料，建议先补齐缺口再生成，首稿质量会更稳。"
+        }
+        return "当前资料偏少，建议先补职业档案或求职意向，再让 Agent 生成。"
+    }
+
+    private var diagnosisSupportingText: String {
+        if currentMode == .optimizeExisting {
+            return selectedResume == nil ? "你已经切到“优化已有”模式，但还没选中简历。系统无法判断这份简历值不值得救。" : "系统会基于当前简历、目标岗位和模板策略决定保留哪些内容、重写哪些表达。"
+        }
+        return hasJobIntentionContent ? "系统会优先围绕目标岗位、城市和薪资要求组织首稿，再结合职业档案补齐经历。" : "先补目标岗位后，系统才能更准确判断该强调成果、ATS 关键词还是管理表达。"
+    }
+
+    private var currentTargetPositionSummary: String {
+        guard let intention = userProfileManager.jobIntention, intention.hasAnyContent else {
+            return "未读取到目标岗位，当前只能做泛化简历，命中率会偏低。"
+        }
+
+        var parts: [String] = []
+        if !intention.position.isEmpty { parts.append("岗位：\(intention.position)") }
+        if !intention.workCities.isEmpty { parts.append("城市：\(intention.workCities.joined(separator: "、"))") }
+        if !intention.industries.isEmpty { parts.append("行业：\(intention.industries.joined(separator: "、"))") }
+        return parts.joined(separator: "｜")
+    }
+
+    private var profileReadinessSummary: String {
+        let hasProfile = hasCareerProfileContent(careerProfileService.profile)
+        let hasResume = hasSelectedResumeText
+
+        switch (hasProfile, hasResume) {
+        case (true, true):
+            return "职业档案与参考简历都可用，适合直接出首稿并继续打磨。"
+        case (true, false):
+            return "职业档案可用，但缺少可参考简历；可以新建，但表达细节会更依赖档案质量。"
+        case (false, true):
+            return "已有简历可参考，但职业档案偏空；建议补教育、项目与技能，避免首稿信息偏薄。"
+        case (false, false):
+            return "职业档案与参考简历都不充分，建议先补资料。"
+        }
+    }
+
+    private var recommendedTemplate: ResumeTemplate {
+        let position = userProfileManager.jobIntention?.position.lowercased() ?? ""
+        let years = careerProfileService.profile.yearsOfExperience
+
+        if years >= 5 || position.contains("负责人") || position.contains("总监") || position.contains("leader") || position.contains("manager") {
+            return .senior
+        }
+        if position.contains("产品") || position.contains("运营") || position.contains("增长") || position.contains("数据") || position.contains("分析") {
+            return .internetResults
+        }
+        if years == 0 || position.contains("实习") || position.contains("校招") || position.contains("应届") {
+            return .campus
+        }
+        return .professional
+    }
+
+    private var recommendedTemplateReason: String {
+        let position = userProfileManager.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines) ?? "未设置目标岗位"
+        switch recommendedTemplate {
+        case .professional:
+            return "当前岗位目标偏通用，或资料还不足以支撑强定制，先用最稳的通用社招版式收口，避免花哨但不利于投递。当前目标：\(position)。"
+        case .internetResults:
+            return "当前目标更像结果导向岗位（产品/运营/增长/数据），这类岗位更看重指标、转化和业务贡献，推荐优先展示成果而不是职责。当前目标：\(position)。"
+        case .campus:
+            return "当前资料更像应届/实习/早期经历场景，教育、校园项目和学习能力需要上移，先用校招版式减少“内容不够写”的空洞感。当前目标：\(position)。"
+        case .senior:
+            return "当前目标更偏资深岗/管理岗，建议突出角色升级、带队跨度和业务影响，而不是继续按普通执行岗排版。当前目标：\(position)。"
+        }
+    }
+
+    private var recommendedPathDescription: String {
+        if currentMode == .optimizeExisting {
+            return hasSelectedResumeText ? "继续优化已有简历：保留已有信息密度高的部分，只重写表达、结构与结果展示。" : "你已选择优化模式，但还没选中有效简历；建议先选简历，或切回新建模式。"
+        }
+        if hasCareerProfileContent(careerProfileService.profile) && hasJobIntentionContent {
+            return "从职业档案新建：当前资料足够支撑面向目标岗位的首稿，适合先生成再微调。"
+        }
+        return "先补资料再生成：当前资料还不够稳，建议优先补齐目标岗位、项目成果或职业档案。"
+    }
+
+    private var exportConfidenceTitle: String {
+        guard let report = generatedDocument?.reviewerReport else {
+            return "还未完成投递前确认"
+        }
+        switch report.status {
+        case .passed:
+            return "当前版本已达到可导出状态"
+        case .needsRevision:
+            return "当前版本仍有投递风险，不建议直接导出"
+        case .stale:
+            return "内容刚发生变更，建议重新审稿后再导出"
+        }
+    }
+
+    private var exportConfidenceSummary: String {
+        guard let report = generatedDocument?.reviewerReport else {
+            return "需要先完成 AI reviewer 审稿，系统才能判断这版简历是否适合投递。"
+        }
+
+        let target = userProfileManager.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetText = (target?.isEmpty == false) ? target! : "未设置目标岗位"
+        return "目标岗位：\(targetText)｜审稿结论：\(report.status.displayName)｜分数：\(report.score)/100"
+    }
+
+    private var exportRiskHighlights: [String] {
+        guard let report = generatedDocument?.reviewerReport else {
+            return ["还没有 AI reviewer 结论，无法判断当前版本是否适合投递。"]
+        }
+
+        if report.status == .passed {
+            if report.strengths.isEmpty {
+                return ["已通过 reviewer，可继续导出；如要追求更高匹配度，可再补一轮岗位关键词与项目成果。"]
+            }
+            return Array(report.strengths.prefix(3)).map { "亮点：\($0)" }
+        }
+
+        let mustFix = Array(report.mustFix.prefix(3)).map { "风险：\($0)" }
+        return mustFix.isEmpty ? ["当前仍需继续优化内容表达与岗位匹配度。"] : mustFix
     }
 
     private var currentTemplateHeroCard: some View {
@@ -1160,25 +1747,68 @@ struct ResumeTemplateBuilderView: View {
                 title: "建议补充项",
                 subtitle: "补全缺失信息前，导出会给出风险提醒。"
             ) {
-                HStack {
-                    WorkspaceMetricPill(title: "待处理", value: "\(pendingCount)")
-                    WorkspaceMetricPill(title: "已处理", value: "\(resolvedCount)")
-                    Spacer()
-                }
-
-                Button(action: {
-                    showSuggestionsSheet = true
-                }) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text(pendingCount == 0 ? "查看已处理建议" : "查看 \(pendingCount) 条待处理建议")
-                            .font(.system(size: 14, weight: .medium))
+                        WorkspaceMetricPill(title: "待处理", value: "\(pendingCount)")
+                        WorkspaceMetricPill(title: "已处理", value: "\(resolvedCount)")
                         Spacer()
-                        Image(systemName: "chevron.right")
                     }
-                    .foregroundColor(.primaryAccent)
-                    .padding(.top, 8)
+
+                    if let firstProjectGap = firstPendingProjectSuggestion {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Agent 补全入口")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Color.primaryText)
+
+                            Text("当项目经历、量化结果或技术栈不足时，不再只给一条静态建议，而是允许直接进入补全过程。")
+                                .font(.system(size: 12))
+                                .foregroundColor(Color.secondaryText)
+                                .lineSpacing(3)
+
+                            Button {
+                                startProjectEnrichmentFlow(for: firstProjectGap)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "message.badge.waveform")
+                                        .foregroundColor(.white)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("让 Agent 继续追问并补全项目")
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundColor(.white)
+                                        Text(firstProjectGap.content)
+                                            .font(.system(size: 11))
+                                            .foregroundColor(Color.white.opacity(0.9))
+                                            .lineLimit(2)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(12)
+                                .background(
+                                    LinearGradient(
+                                        colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .cornerRadius(12)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
+                    }
+
+                    Button(action: {
+                        showSuggestionsSheet = true
+                    }) {
+                        HStack {
+                            Text(pendingCount == 0 ? "查看已处理建议" : "查看 \(pendingCount) 条待处理建议")
+                                .font(.system(size: 14, weight: .medium))
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }
+                        .foregroundColor(.primaryAccent)
+                    }
+                    .accessibilityIdentifier("resume_workspace_suggestion_button")
                 }
-                .accessibilityIdentifier("resume_workspace_suggestion_button")
             }
             .padding(.horizontal, 16)
         )
@@ -1190,10 +1820,99 @@ struct ResumeTemplateBuilderView: View {
         }
 
         let canOutput = document.reviewerReport?.status.isApprovedForOutput == true
+        let isExportStage = currentAgentStage == .export
+        let sectionTitle = isExportStage ? "导出完成后动作" : "投递前确认"
+        let sectionSubtitle = isExportStage
+            ? "导出已完成，当前重点是回看成品、决定是否继续微调，以及是否再次输出最新版本。"
+            : "导出前先看这版简历是否适合当前目标岗位，而不只是看能不能导出。"
+        let primarySaveTitle = isExportStage ? "重新保存最新文本稿" : "保存文本稿到简历库"
+        let primaryExportTitle = isExportStage ? "再次导出 PDF" : "导出 PDF 并保存"
 
         return AnyView(
             VStack(spacing: 12) {
-                if !canOutput {
+                if currentAgentStage == .confirm {
+                    agentExportClosingSection(canOutput: canOutput)
+                }
+
+                WorkspaceSectionCard(
+                    title: sectionTitle,
+                    subtitle: sectionSubtitle
+                ) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(exportConfidenceTitle)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+
+                        Text(exportConfidenceSummary)
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                            .lineSpacing(4)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(exportRiskHighlights, id: \.self) { item in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: canOutput ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                        .foregroundColor(canOutput ? Color(hex: "10B981") : Color(hex: "F59E0B"))
+                                        .padding(.top, 1)
+                                    Text(item)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.primaryText)
+                                        .lineSpacing(3)
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                        }
+                        .padding(12)
+                        .background(Color(hex: "F8F8F8"))
+                        .cornerRadius(10)
+                    }
+                }
+
+                if isExportStage {
+                    WorkspaceSectionCard(
+                        title: "导出完成分流",
+                        subtitle: "不要让导出完成态退化成单次保存动作；继续改、回看成品、再次导出都应该有明确入口。"
+                    ) {
+                        VStack(spacing: 10) {
+                            Button {
+                                runAgentNextAction(
+                                    AgentNextAction(
+                                        title: "回到工作台继续改",
+                                        subtitle: "如果目标岗位、措辞或成品观感还要调整，回到工作台继续最后一轮微调。",
+                                        icon: "square.and.pencil",
+                                        tint: Color(hex: "2563EB"),
+                                        backgroundColor: Color(hex: "EFF6FF"),
+                                        kind: .reopenWorkspace
+                                    )
+                                )
+                            } label: {
+                                Label("回到工作台继续改", systemImage: "square.and.pencil")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(Color.primaryAccent)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(Color(hex: "EFF6FF"))
+                                    .cornerRadius(10)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+
+                            Button {
+                                showGeneratedPreview = true
+                                appendExportConversationMessage(role: .user, text: "我先回看导出成品，再决定是否继续改。")
+                                appendExportConversationMessage(role: .agent, text: "已重新打开成品预览，重点检查版式层级、岗位关键词命中和整体投递感。")
+                            } label: {
+                                Label("重新查看导出成品", systemImage: "doc.text.image")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(Color(hex: "0F766E"))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(Color(hex: "ECFEFF"))
+                                    .cornerRadius(10)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
+                    }
+                } else if !canOutput {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "lock.fill")
                             .foregroundColor(Color(hex: "EF4444"))
@@ -1217,7 +1936,7 @@ struct ResumeTemplateBuilderView: View {
                 Button(action: {
                     requestExport(.saveDraft)
                 }) {
-                    Text(canOutput ? "保存文本稿到简历库" : "等待 AI reviewer 通过后再保存")
+                    Text(canOutput ? primarySaveTitle : "等待 AI reviewer 通过后再保存")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundColor(canOutput ? Color.primaryAccent : Color.secondaryText)
                         .frame(maxWidth: .infinity)
@@ -1231,8 +1950,8 @@ struct ResumeTemplateBuilderView: View {
                     requestExport(.exportPDF)
                 }) {
                     HStack {
-                        Image(systemName: canOutput ? "doc.richtext" : "lock.doc")
-                        Text(canOutput ? "导出 PDF 并保存" : "等待 AI reviewer 通过后再导出 PDF")
+                        Image(systemName: canOutput ? (isExportStage ? "arrow.clockwise.circle.fill" : "doc.richtext") : "lock.doc")
+                        Text(canOutput ? primaryExportTitle : "等待 AI reviewer 通过后再导出 PDF")
                             .font(.system(size: 16, weight: .medium))
                     }
                     .foregroundColor(.white)
@@ -1535,6 +2254,544 @@ struct ResumeTemplateBuilderView: View {
         updates(&document)
         document.touch()
         generatedDocument = document
+        currentAgentStage = inferAgentStage(from: document)
+        syncExportConversationIfNeeded()
+    }
+
+    private var currentAgentStageIndex: Int {
+        ResumeAgentStage.allCases.firstIndex(of: currentAgentStage) ?? 0
+    }
+
+    private var agentStageGuidance: String {
+        switch currentAgentStage {
+        case .diagnose:
+            return "先把目标岗位和基础资料补齐，否则后面的生成都是泛化稿。"
+        case .recommend:
+            return "当前已经具备推荐条件，优先确认路径和模板，再开始生成。"
+        case .prepare:
+            return "资料已接近可用，建议最后确认简历来源、岗位和模板。"
+        case .generate:
+            return "现在适合直接出首稿，让 Agent 先给你一版结构化结果。"
+        case .enrich:
+            return "当前首要任务不是导出，而是继续补项目、补量化结果、补技术栈。"
+        case .polish:
+            return "硬伤已经收口，下一步重点是继续打磨表达和 reviewer 风险项。"
+        case .confirm:
+            return "当前版本已接近投递状态，导出前再确认亮点、风险和目标岗位匹配。"
+        case .export:
+            return "当前已满足导出条件，可以输出 PDF 或文本稿。"
+        }
+    }
+
+    private var primaryActionLabel: String {
+        agentNextActions.first?.title ?? "继续当前流程"
+    }
+
+    private var exportEligibilityLabel: String {
+        generatedDocument?.reviewerReport?.status.isApprovedForOutput == true ? "可导出" : "未解锁"
+    }
+
+    private var agentCommandDeckSummary: String {
+        switch currentAgentStage {
+        case .diagnose:
+            return "Agent 判断当前还不适合直接导出，先补齐关键输入，再进入生成阶段。"
+        case .recommend:
+            return "Agent 已能给出路径与模板建议，现在最值钱的是别犹豫，先收口路径。"
+        case .prepare:
+            return "已经接近可生成态，剩下主要是把资料和目标岗位最后对齐。"
+        case .generate:
+            return "现在适合出首稿，不要继续在空白页上打转。先生成，再基于结果修。"
+        case .enrich:
+            return "当前主任务是补齐能证明能力的内容，尤其是项目背景、职责、动作、结果和技术栈。"
+        case .polish:
+            return "现在不是大改结构的时候，而是根据 reviewer 风险项精修表达。"
+        case .confirm:
+            return "当前版本已接近投递态，重点是确认风险、亮点和岗位匹配，而不是无休止继续改。"
+        case .export:
+            return "输出资格已解锁，当前可以保存文本稿或导出 PDF，并保留导出记录。"
+        }
+    }
+
+    private var agentCommandDeckBackground: Color {
+        switch currentAgentStage {
+        case .diagnose, .prepare:
+            return Color(hex: "EFF6FF")
+        case .recommend, .generate:
+            return Color(hex: "F5F3FF")
+        case .enrich:
+            return Color(hex: "FEF3C7")
+        case .polish:
+            return Color(hex: "FFF7ED")
+        case .confirm:
+            return Color(hex: "ECFEFF")
+        case .export:
+            return Color(hex: "ECFDF5")
+        }
+    }
+
+    private var commandDeckHighlights: [String] {
+        var items: [String] = []
+        if let firstAction = agentNextActions.first {
+            items.append("优先动作：\(firstAction.title)")
+        }
+        if let document = generatedDocument {
+            let pendingCount = document.suggestedItems.filter { $0.status == .pending }.count
+            if pendingCount > 0 {
+                items.append("仍有 \(pendingCount) 条建议未处理，继续导出前建议先收口。")
+            }
+            if let report = document.reviewerReport, !report.mustFix.isEmpty {
+                items.append("reviewer 仍有 \(report.mustFix.count) 条必须修复项。")
+            }
+        }
+        if !pendingEnrichmentPrompts.isEmpty {
+            items.append("补全过程仍剩 \(pendingEnrichmentPrompts.count) 轮待推进。")
+        }
+        return items
+    }
+
+    private var isEnrichmentFlowActive: Bool {
+        enrichmentSuggestionId != nil || !pendingEnrichmentPrompts.isEmpty
+    }
+
+    private var shouldKeepPolishConversationVisible: Bool {
+        guard !polishConversationMessages.isEmpty else { return false }
+        if generatedDocument?.reviewerReport?.status.isApprovedForOutput == true {
+            return activeTuneTarget != nil
+        }
+        return true
+    }
+
+    private var shouldKeepExportConversationVisible: Bool {
+        !exportConversationMessages.isEmpty && (currentAgentStage == .confirm || currentAgentStage == .export)
+    }
+
+    private var isPolishFlowActive: Bool {
+        shouldKeepPolishConversationVisible
+    }
+
+    private var isExportConversationActive: Bool {
+        shouldKeepExportConversationVisible
+    }
+
+    private var hasUnifiedConversation: Bool {
+        isEnrichmentFlowActive || isPolishFlowActive || isExportConversationActive
+    }
+
+    private var activeConversationTitle: String {
+        if isEnrichmentFlowActive {
+            return "Agent 补全过程主会话"
+        }
+        if isPolishFlowActive {
+            return "Reviewer 修复主会话"
+        }
+        return currentAgentStage == .export ? "导出完成主会话" : "导出前确认主会话"
+    }
+
+    private var activeConversationSubtitle: String {
+        if isEnrichmentFlowActive {
+            return "把 enrichment 的追问、轮次和下一步动作收进同一条主会话。"
+        }
+        if isPolishFlowActive {
+            return "把 reviewer 驱动的修复、确认和后续动作收进同一条主会话。"
+        }
+        return currentAgentStage == .export
+            ? "把最终输出结果、成品回看和后续动作收进同一条导出完成主会话。"
+            : "把 confirm / export 的判断、提醒和最终输出动作收进同一条收尾主会话。"
+    }
+
+    private var activeConversationMessages: [EnrichmentConversationMessage] {
+        if isEnrichmentFlowActive {
+            return enrichmentConversationMessages
+        }
+        if isPolishFlowActive {
+            return polishConversationMessages
+        }
+        return exportConversationMessages
+    }
+
+    private var activeConversationStatusLabel: String {
+        if isEnrichmentFlowActive {
+            return currentEnrichmentRoundTitle
+        }
+        if isPolishFlowActive {
+            return "待修复 / 待复检"
+        }
+        return exportEligibilityLabel
+    }
+
+    private var activeConversationSummary: String {
+        if isEnrichmentFlowActive {
+            return currentEnrichmentPromptSummary
+        }
+        if isPolishFlowActive {
+            guard let lastMessage = polishConversationMessages.last else {
+                return "当前没有待展示的修复会话。"
+            }
+            let text = lastMessage.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.count > 88 ? String(text.prefix(88)) + "..." : text
+        }
+        guard let lastMessage = exportConversationMessages.last else {
+            return exportConfidenceSummary
+        }
+        let text = lastMessage.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count > 88 ? String(text.prefix(88)) + "..." : text
+    }
+
+    private var activeConversationPrimaryAction: AgentNextAction? {
+        if let firstAction = agentNextActions.first {
+            return firstAction
+        }
+        return nil
+    }
+
+    private var enrichmentCompletedRounds: Int {
+        max(0, 3 - pendingEnrichmentPrompts.count)
+    }
+
+    private var currentEnrichmentRoundTitle: String {
+        guard isEnrichmentFlowActive else { return "未启动" }
+        if pendingEnrichmentPrompts.isEmpty {
+            return "已完成"
+        }
+        return "第 \(enrichmentCompletedRounds + 1) / 3 轮"
+    }
+
+    private var currentEnrichmentPromptSummary: String {
+        guard let prompt = pendingEnrichmentPrompts.first else {
+            return "补全过程当前没有待执行 prompt。"
+        }
+        let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count > 88 ? String(text.prefix(88)) + "..." : text
+    }
+
+    private var agentConversationHubSection: some View {
+        WorkspaceSectionCard(
+            title: activeConversationTitle,
+            subtitle: activeConversationSubtitle
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    WorkspaceMetricPill(title: "状态", value: activeConversationStatusLabel)
+                    WorkspaceMetricPill(title: "阶段", value: currentAgentStage.title)
+                    WorkspaceMetricPill(title: "下一步", value: primaryActionLabel)
+                }
+
+                Text(activeConversationSummary)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(isEnrichmentFlowActive ? Color(hex: "F5F3FF") : Color(hex: "FFF7ED"))
+                    .cornerRadius(10)
+
+                conversationSection(
+                    title: isEnrichmentFlowActive
+                        ? "Agent 主会话流"
+                        : (isPolishFlowActive ? "Reviewer 主会话流" : (currentAgentStage == .export ? "导出完成会话流" : "导出确认会话流")),
+                    messages: activeConversationMessages
+                )
+
+                if isEnrichmentFlowActive {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(enrichmentSteps) { step in
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: step.isCompleted ? "checkmark.circle.fill" : "ellipsis.message.fill")
+                                    .foregroundColor(step.isCompleted ? Color(hex: "10B981") : Color(hex: "7C3AED"))
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(step.title)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(Color.primaryText)
+                                    Text(step.subtitle)
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Color.secondaryText)
+                                        .lineSpacing(3)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(10)
+                            .background(step.isCompleted ? Color(hex: "ECFDF5") : Color(hex: "FAF5FF"))
+                            .cornerRadius(10)
+                        }
+                    }
+                }
+
+                if let action = activeConversationPrimaryAction {
+                    Button {
+                        runAgentNextAction(action)
+                    } label: {
+                        HStack {
+                            Image(systemName: action.icon)
+                            Text(action.title)
+                                .font(.system(size: 14, weight: .semibold))
+                            Spacer()
+                            Image(systemName: "arrow.right.circle.fill")
+                        }
+                        .foregroundColor(.white)
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(isEnrichmentFlowActive ? Color(hex: "7C3AED") : Color(hex: "F59E0B"))
+                        .cornerRadius(12)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var firstPendingProjectSuggestion: SuggestedItem? {
+        generatedDocument?.suggestedItems.first(where: {
+            $0.status == .pending && ($0.section == .projects || $0.section == .workExperience)
+        })
+    }
+
+    private var enrichmentSteps: [EnrichmentStep] {
+        let prompts = pendingEnrichmentPrompts.isEmpty ? [tuneInstruction].filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } : pendingEnrichmentPrompts
+        let completedCount = max(0, prompts.count - 1)
+
+        return prompts.enumerated().map { index, prompt in
+            EnrichmentStep(
+                title: "第 \(index + 1) 轮补全",
+                subtitle: enrichmentStepSubtitle(for: prompt),
+                prompt: prompt,
+                isCompleted: index < completedCount
+            )
+        }
+    }
+
+    private func inferAgentStage(from document: ResumeDocument?) -> ResumeAgentStage {
+        guard let document else {
+            if !hasJobIntentionContent || (!hasCareerProfileContent(careerProfileService.profile) && !hasSelectedResumeText) {
+                return .diagnose
+            }
+            return canGenerate ? .recommend : .prepare
+        }
+
+        if let report = document.reviewerReport {
+            if report.status.isApprovedForOutput {
+                if previewPDFURL != nil || !document.exportHistory.isEmpty {
+                    return .export
+                }
+                return .confirm
+            }
+            if !report.mustFix.isEmpty {
+                return .polish
+            }
+        }
+
+        if document.suggestedItems.contains(where: { $0.status == .pending && ($0.section == .projects || $0.section == .workExperience) }) {
+            return .enrich
+        }
+
+        if document.reviewerReport != nil {
+            return .confirm
+        }
+
+        return .generate
+    }
+
+    private func refreshAgentStage() {
+        currentAgentStage = inferAgentStage(from: generatedDocument)
+    }
+
+    private func startProjectEnrichmentFlow(for item: SuggestedItem) {
+        currentAgentStage = .enrich
+        enrichmentSuggestionId = item.id
+        pendingEnrichmentPrompts = buildEnrichmentPrompts(for: item)
+        enrichmentConversationMessages = buildInitialEnrichmentConversation(for: item, prompts: pendingEnrichmentPrompts)
+
+        showGeneratedPreview = false
+
+        if let relatedId = item.relatedItemId,
+           generatedDocument?.sections.projects.items.contains(where: { $0.id == relatedId }) == true {
+            tuneInstruction = pendingEnrichmentPrompts.first ?? projectEnrichmentPrompt(for: item)
+            activeTuneTarget = .project(relatedId)
+            return
+        }
+        if let relatedId = item.relatedItemId,
+           generatedDocument?.sections.workExperience.items.contains(where: { $0.id == relatedId }) == true {
+            tuneInstruction = pendingEnrichmentPrompts.first ?? projectEnrichmentPrompt(for: item)
+            activeTuneTarget = .workExperience(relatedId)
+            return
+        }
+        if generatedDocument?.sections.projects.items.isEmpty != false {
+            addProjectItem()
+        }
+        if let firstProject = generatedDocument?.sections.projects.items.first {
+            tuneInstruction = pendingEnrichmentPrompts.first ?? projectEnrichmentPrompt(for: item)
+            activeTuneTarget = .project(firstProject.id)
+        }
+    }
+
+    private func projectEnrichmentPrompt(for item: SuggestedItem) -> String {
+        let target = normalizedString(userProfileManager.jobIntention?.position) ?? "目标岗位"
+        return "请把这一段补全成更适合\(target)投递的项目经历。重点处理：\(item.content)。如果缺少信息，请优先补项目背景、个人职责、关键动作、技术栈和量化结果，让表达更像正式投递稿。"
+    }
+
+    private func buildEnrichmentPrompts(for item: SuggestedItem) -> [String] {
+        let target = normalizedString(userProfileManager.jobIntention?.position) ?? "目标岗位"
+        let focus = item.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [
+            "第一轮：围绕\(target)岗位，把这段经历补到可投递水平。重点处理：\(focus)。必须明确项目/业务背景、你负责的范围、关键动作，以及用了什么技术或方法。",
+            "第二轮：继续追问并补齐量化结果。请把影响范围、效率提升、业务指标、规模数据或交付结果写具体；如果拿不到精确数字，也要给出合理量级表达。",
+            "第三轮：按 ATS 与招聘者阅读习惯收口。请把关键词、技术栈、 ownership、跨团队协作和最终价值压成更利于投递的正式项目描述。"
+        ]
+    }
+
+    private func buildInitialEnrichmentConversation(for item: SuggestedItem, prompts: [String]) -> [EnrichmentConversationMessage] {
+        var messages: [EnrichmentConversationMessage] = [
+            EnrichmentConversationMessage(role: .system, text: "Agent 已接管这段项目/经历补全过程。接下来会按轮次持续追问，不再只是单次润色。"),
+            EnrichmentConversationMessage(role: .user, text: "需要重点补强：\(item.content)")
+        ]
+
+        if let firstPrompt = prompts.first {
+            messages.append(EnrichmentConversationMessage(role: .agent, text: firstPrompt))
+        }
+
+        return messages
+    }
+
+    private func buildInitialPolishConversation(instruction: String, target: EditorTuneTarget) -> [EnrichmentConversationMessage] {
+        [
+            EnrichmentConversationMessage(role: .reviewer, text: "Reviewer 已标记当前模块需要修复，请优先处理这一处，不要分心去改其他段落。"),
+            EnrichmentConversationMessage(role: .system, text: "当前修复目标：\(target.title)"),
+            EnrichmentConversationMessage(role: .agent, text: instruction)
+        ]
+    }
+
+    private func enrichmentStepSubtitle(for prompt: String) -> String {
+        let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count > 34 ? String(text.prefix(34)) + "..." : text
+    }
+
+    private struct AgentNextAction: Identifiable {
+        enum Kind {
+            case enrichProject(SuggestedItem)
+            case tune(EditorTuneTarget, String)
+            case preview
+            case export(WorkspaceExportAction)
+            case reopenWorkspace
+        }
+
+        let id = UUID()
+        let title: String
+        let subtitle: String
+        let icon: String
+        let tint: Color
+        let backgroundColor: Color
+        let kind: Kind
+    }
+
+    private var agentNextActions: [AgentNextAction] {
+        var actions: [AgentNextAction] = []
+
+        if let firstProjectGap = firstPendingProjectSuggestion {
+            actions.append(
+                AgentNextAction(
+                    title: "先补项目/经历缺口",
+                    subtitle: firstProjectGap.content,
+                    icon: "wand.and.stars.inverse",
+                    tint: Color(hex: "7C3AED"),
+                    backgroundColor: Color(hex: "F5F3FF"),
+                    kind: .enrichProject(firstProjectGap)
+                )
+            )
+        }
+
+        if let report = generatedDocument?.reviewerReport,
+           let firstFix = reviewFixActions(for: report).first,
+           let target = firstFix.target {
+            actions.append(
+                AgentNextAction(
+                    title: firstFix.title,
+                    subtitle: firstFix.subtitle,
+                    icon: "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90",
+                    tint: Color(hex: "F59E0B"),
+                    backgroundColor: Color(hex: "FFF7ED"),
+                    kind: .tune(target, firstFix.presetInstruction)
+                )
+            )
+        }
+
+        if previewPDFURL != nil {
+            actions.append(
+                AgentNextAction(
+                    title: "先看成品预览",
+                    subtitle: "不要只盯结构化卡片，先看接近投递态的 PDF 成品。",
+                    icon: "doc.text.image",
+                    tint: Color(hex: "2563EB"),
+                    backgroundColor: Color(hex: "EFF6FF"),
+                    kind: .preview
+                )
+            )
+        }
+
+        if currentAgentStage == .export {
+            actions.append(
+                AgentNextAction(
+                    title: "回到工作台继续改",
+                    subtitle: "如果目标岗位或表达策略变了，回到结构化工作台继续微调。",
+                    icon: "square.and.pencil",
+                    tint: Color(hex: "2563EB"),
+                    backgroundColor: Color(hex: "EFF6FF"),
+                    kind: .reopenWorkspace
+                )
+            )
+            actions.append(
+                AgentNextAction(
+                    title: "再次导出 PDF",
+                    subtitle: "成品已确认后，可直接重新输出最新 PDF。",
+                    icon: "arrow.clockwise.circle.fill",
+                    tint: Color(hex: "10B981"),
+                    backgroundColor: Color(hex: "ECFDF5"),
+                    kind: .export(.exportPDF)
+                )
+            )
+        } else if generatedDocument?.reviewerReport?.status.isApprovedForOutput == true {
+            actions.append(
+                AgentNextAction(
+                    title: "当前版本已可导出",
+                    subtitle: "reviewer 已通过，可直接保存文本稿或导出 PDF。",
+                    icon: "square.and.arrow.up.circle.fill",
+                    tint: Color(hex: "10B981"),
+                    backgroundColor: Color(hex: "ECFDF5"),
+                    kind: .export(.exportPDF)
+                )
+            )
+        }
+
+        return Array(actions.prefix(4))
+    }
+
+    private func runAgentNextAction(_ action: AgentNextAction) {
+        switch action.kind {
+        case .enrichProject(let item):
+            startProjectEnrichmentFlow(for: item)
+        case .tune(let target, let instruction):
+            showGeneratedPreview = false
+            pendingEnrichmentPrompts = []
+            enrichmentSuggestionId = nil
+            enrichmentConversationMessages = []
+            tuneInstruction = instruction
+            polishConversationMessages = buildInitialPolishConversation(instruction: instruction, target: target)
+            activeTuneTarget = target
+            currentAgentStage = .polish
+        case .preview:
+            showGeneratedPreview = true
+            if isExportConversationActive || currentAgentStage == .confirm || currentAgentStage == .export {
+                appendExportConversationMessage(role: .user, text: "我先打开 PDF 成品预览看一眼。")
+                appendExportConversationMessage(role: .agent, text: "已打开 PDF 成品预览，先看版式和投递感，再决定直接导出还是继续微调。")
+            }
+        case .export(let exportAction):
+            requestExport(exportAction)
+        case .reopenWorkspace:
+            showGeneratedPreview = false
+            appendExportConversationMessage(role: .user, text: "我回到工作台继续做最后一轮微调。")
+            appendExportConversationMessage(role: .agent, text: "已返回工作台，建议只改目标岗位匹配、关键措辞和成品观感，不要再把主线改散。")
+        }
     }
 
     private func addEducationItem() {
@@ -1578,6 +2835,10 @@ struct ResumeTemplateBuilderView: View {
             showUpgradePrompt = true
             return
         }
+        pendingEnrichmentPrompts = []
+        enrichmentSuggestionId = nil
+        enrichmentConversationMessages = []
+        polishConversationMessages = []
         tuneInstruction = ""
         activeTuneTarget = target
     }
@@ -1604,8 +2865,41 @@ struct ResumeTemplateBuilderView: View {
             }
             .frame(maxHeight: 180)
 
+            if !hasUnifiedConversation {
+                if !enrichmentSteps.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Agent 追问补全流程")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+
+                        ForEach(enrichmentSteps) { step in
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: step.isCompleted ? "checkmark.circle.fill" : "arrow.triangle.branch")
+                                    .foregroundColor(step.isCompleted ? Color(hex: "10B981") : Color.primaryAccent)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(step.title)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(Color.primaryText)
+                                    Text(step.subtitle)
+                                        .font(.system(size: 11))
+                                        .foregroundColor(Color.secondaryText)
+                                        .lineSpacing(3)
+                                }
+                                Spacer()
+                            }
+                            .padding(10)
+                            .background(step.isCompleted ? Color(hex: "ECFDF5") : Color(hex: "F5F3FF"))
+                            .cornerRadius(10)
+                        }
+                    }
+                } else if !polishConversationMessages.isEmpty {
+                    polishConversationSection
+                }
+            }
+
             WorkspaceMultilineField(
-                title: "告诉 AI 你想怎么改",
+                title: enrichmentSteps.isEmpty ? "告诉 AI 你想怎么改" : "当前这一轮让 Agent 继续追问什么",
                 text: $tuneInstruction,
                 minHeight: 120
             )
@@ -1618,7 +2912,7 @@ struct ResumeTemplateBuilderView: View {
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: .white))
                     }
-                    Text(isTuningSection ? "AI 微调中..." : "开始微调")
+                    Text(isTuningSection ? "AI 微调中..." : (enrichmentSteps.isEmpty ? "开始微调" : "推进当前这一轮补全"))
                         .font(.system(size: 16, weight: .medium))
                 }
                 .foregroundColor(.white)
@@ -1649,9 +2943,17 @@ struct ResumeTemplateBuilderView: View {
         case .summary:
             return document.sections.summary.content
         case .workExperience(let id):
-            return document.sections.workExperience.items.first(where: { $0.id == id })?.description ?? ""
+            guard let item = document.sections.workExperience.items.first(where: { $0.id == id }) else { return "" }
+            return [item.company, item.position, item.description]
+                .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                .joined(separator: "\n")
         case .project(let id):
-            return document.sections.projects.items.first(where: { $0.id == id })?.description ?? ""
+            guard let item = document.sections.projects.items.first(where: { $0.id == id }) else { return "" }
+            let technologies = item.technologies.joined(separator: "、")
+            return [item.name, item.role, item.description, technologies.isEmpty ? nil : "技术栈：\(technologies)"]
+                .compactMap { $0 }
+                .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                .joined(separator: "\n")
         case .skills:
             return document.sections.skills.technicalSkills.flatMap(\.skills).joined(separator: "、")
         }
@@ -1689,8 +2991,48 @@ struct ResumeTemplateBuilderView: View {
 
                 await MainActor.run {
                     applyTunedText(optimizedText, to: target)
+                    if !polishConversationMessages.isEmpty {
+                        polishConversationMessages.append(
+                            EnrichmentConversationMessage(
+                                role: .user,
+                                text: "我已根据 reviewer 要求完成这一轮修复。"
+                            )
+                        )
+                        let reviewOutcome = rerunReviewerAfterEdit(reason: "Reviewer 修复后自动复审")
+                        polishConversationMessages.append(
+                            EnrichmentConversationMessage(
+                                role: .reviewer,
+                                text: reviewOutcome.message
+                            )
+                        )
+                        if reviewOutcome.passed {
+                            polishConversationMessages.append(
+                                EnrichmentConversationMessage(
+                                    role: .agent,
+                                    text: "当前版本已通过 reviewer 复审，可以进入导出确认或直接输出。"
+                                )
+                            )
+                            enterConfirmStageAfterReviewerPass(trigger: "当前版本已通过 reviewer 复审，接下来进入导出前确认，优先检查成品与最终输出动作。")
+                            activeTuneTarget = nil
+                        } else {
+                            polishConversationMessages.append(
+                                EnrichmentConversationMessage(
+                                    role: .agent,
+                                    text: "reviewer 复审后仍有风险项，继续按主会话给出的下一步动作收口。"
+                                )
+                            )
+                        }
+                    }
+                    advanceEnrichmentFlowIfNeeded(for: target)
+                    if pendingEnrichmentPrompts.isEmpty, polishConversationMessages.isEmpty {
+                        currentAgentStage = inferAgentStage(from: generatedDocument)
+                    } else if !pendingEnrichmentPrompts.isEmpty {
+                        currentAgentStage = .enrich
+                    }
                     isTuningSection = false
-                    activeTuneTarget = nil
+                    if pendingEnrichmentPrompts.isEmpty {
+                        activeTuneTarget = nil
+                    }
                 }
             } catch let error as AIServiceError {
                 await MainActor.run {
@@ -1719,6 +3061,10 @@ struct ResumeTemplateBuilderView: View {
             case .project(let id):
                 guard let index = document.sections.projects.items.firstIndex(where: { $0.id == id }) else { return }
                 document.sections.projects.items[index].description = text
+                let inferredTech = extractTechnologyKeywords(from: text)
+                if !inferredTech.isEmpty {
+                    document.sections.projects.items[index].technologies = mergeUniqueKeywords(existing: document.sections.projects.items[index].technologies, incoming: inferredTech)
+                }
             case .skills:
                 let skills = text
                     .split(whereSeparator: { $0 == "," || $0 == "、" || $0 == "\n" })
@@ -1731,6 +3077,100 @@ struct ResumeTemplateBuilderView: View {
                 }
             }
         }
+    }
+
+    private func advanceEnrichmentFlowIfNeeded(for target: EditorTuneTarget) {
+        guard !pendingEnrichmentPrompts.isEmpty else { return }
+
+        enrichmentConversationMessages.append(
+            EnrichmentConversationMessage(
+                role: .user,
+                text: "我已完成当前这一轮补充，继续推进下一轮。"
+            )
+        )
+
+        pendingEnrichmentPrompts.removeFirst()
+        if let nextPrompt = pendingEnrichmentPrompts.first {
+            enrichmentConversationMessages.append(
+                EnrichmentConversationMessage(
+                    role: .agent,
+                    text: nextPrompt
+                )
+            )
+            tuneInstruction = nextPrompt
+            activeTuneTarget = target
+            return
+        }
+
+        enrichmentConversationMessages.append(
+            EnrichmentConversationMessage(
+                role: .agent,
+                text: "补全过程已完成，当前这段内容已经过 3 轮收口，可以回到 reviewer / 导出判断。"
+            )
+        )
+
+        if let suggestionId = enrichmentSuggestionId {
+            updateDocument { document in
+                guard let index = document.suggestedItems.firstIndex(where: { $0.id == suggestionId }) else { return }
+                document.suggestedItems[index].accept()
+            }
+        }
+        enrichmentSuggestionId = nil
+        tuneInstruction = ""
+    }
+
+    private var enrichmentConversationSection: some View {
+        conversationSection(title: "Agent 会话流", messages: enrichmentConversationMessages)
+    }
+
+    private var polishConversationSection: some View {
+        conversationSection(title: "Reviewer 修复会话", messages: polishConversationMessages)
+    }
+
+    private func conversationSection(title: String, messages: [EnrichmentConversationMessage]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            ForEach(messages) { message in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(message.role.title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(message.role.tint)
+                    Text(message.text)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.primaryText)
+                        .lineSpacing(4)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(message.role.background)
+                .cornerRadius(10)
+            }
+        }
+    }
+
+    private func extractTechnologyKeywords(from text: String) -> [String] {
+        let candidates = [
+            "Swift", "SwiftUI", "UIKit", "Combine", "Core Data", "Realm", "RxSwift", "Objective-C",
+            "Python", "Java", "Go", "Rust", "TypeScript", "JavaScript", "Node.js", "React", "Vue",
+            "Docker", "Kubernetes", "AWS", "MySQL", "PostgreSQL", "Redis", "Kafka", "gRPC", "GraphQL"
+        ]
+        let lower = text.lowercased()
+        return candidates.filter { lower.contains($0.lowercased()) }
+    }
+
+    private func mergeUniqueKeywords(existing: [String], incoming: [String]) -> [String] {
+        var merged: [String] = []
+        for value in existing + incoming {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            if !merged.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+                merged.append(trimmed)
+            }
+        }
+        return merged
     }
 
     private func acceptSuggestion(_ item: SuggestedItem) {
@@ -1774,6 +3214,43 @@ struct ResumeTemplateBuilderView: View {
         if let firstResume = dataManager.resumes.first {
             selectResume(firstResume)
         }
+    }
+
+    private func rebuildDiagnosisHighlights() {
+        var items: [String] = []
+
+        if !hasJobIntentionContent {
+            items.append("先补目标岗位、城市或行业偏好，否则 Agent 只能生成泛化版本。")
+        }
+
+        if currentMode == .optimizeExisting {
+            if selectedResumeId == nil {
+                items.append("当前是优化模式，请先选择一份历史简历，系统才能判断保留与重写边界。")
+            } else if !hasSelectedResumeText {
+                items.append("已选简历尚未解析出文本，建议换成可复制文字的 PDF/TXT。")
+            } else {
+                items.append("先生成一版优化稿，再根据 reviewer 的必须修复项逐轮收口。")
+            }
+        } else {
+            if !hasCareerProfileContent(careerProfileService.profile) {
+                items.append("职业档案仍偏空，建议补最近经历、项目成果和技能关键词，避免首稿信息太薄。")
+            }
+            if hasCareerProfileContent(careerProfileService.profile) && hasJobIntentionContent {
+                items.append("资料已足够，建议直接生成目标岗位版本，再决定是否切到更强结果导向模板。")
+            }
+        }
+
+        if let document = generatedDocument,
+           document.suggestedItems.contains(where: { $0.status == .pending && ($0.section == .projects || $0.section == .workExperience) }) {
+            items.append("当前存在项目/经历补全缺口，建议先走 Agent 补全过程，把职责、动作、结果和技术栈补齐。")
+        }
+
+        if selectedTemplate != recommendedTemplate {
+            items.append("系统更推荐使用“\(recommendedTemplate.displayName)”模板：\(recommendedTemplateReason)")
+        }
+
+        diagnosisHighlights = Array(items.prefix(4))
+        refreshAgentStage()
     }
 
     private var templateGallerySheet: some View {
@@ -1831,6 +3308,7 @@ struct ResumeTemplateBuilderView: View {
             alertMessage = "无法读取所选简历内容，请确认文件有效（建议使用可复制文字的 PDF/TXT）。"
             showAlert = true
         }
+        rebuildDiagnosisHighlights()
     }
 
     private func generateResume() {
@@ -1883,6 +3361,7 @@ struct ResumeTemplateBuilderView: View {
                 await MainActor.run {
                     generationStage = .reviewing
                     generationStageMessage = "AI reviewer 正在审稿..."
+                    currentAgentStage = .generate
                 }
 
                 let report = ResumeReviewerService.shared.review(
@@ -1919,6 +3398,7 @@ struct ResumeTemplateBuilderView: View {
                     generatedDocument = document
                     previewPDFURL = previewURL
                     showGeneratedPreview = report.status.isApprovedForOutput && previewURL != nil
+                    refreshAgentStage()
                     if !report.status.isApprovedForOutput {
                         alertMessage = report.mustFix.isEmpty ? report.summary : ([report.summary] + Array(report.mustFix.prefix(3))).joined(separator: "\n")
                         showAlert = true
@@ -2090,6 +3570,155 @@ struct ResumeTemplateBuilderView: View {
             .filter { !$0.isEmpty }
     }
 
+    private var confirmPrimaryExportAction: WorkspaceExportAction {
+        previewPDFURL != nil ? .exportPDF : .saveDraft
+    }
+
+    private func appendExportConversationMessage(role: EnrichmentConversationMessage.Role, text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if exportConversationMessages.last?.role == role, exportConversationMessages.last?.text == trimmed {
+            return
+        }
+        exportConversationMessages.append(
+            EnrichmentConversationMessage(role: role, text: trimmed)
+        )
+    }
+
+    private func enterConfirmStageAfterReviewerPass(trigger: String) {
+        currentAgentStage = .confirm
+        appendExportConversationMessage(role: .system, text: "Reviewer 已通过，Agent 已切入导出前确认阶段。")
+        appendExportConversationMessage(role: .agent, text: trigger)
+        syncExportConversationIfNeeded()
+    }
+
+    private func syncExportConversationIfNeeded() {
+        guard currentAgentStage == .confirm || currentAgentStage == .export else {
+            exportConversationMessages = []
+            return
+        }
+        guard let document = generatedDocument else {
+            exportConversationMessages = []
+            return
+        }
+
+        var messages: [EnrichmentConversationMessage] = [
+            EnrichmentConversationMessage(
+                role: .system,
+                text: currentAgentStage == .export
+                    ? "Agent 已完成最终输出，接下来只处理成品回看、继续微调或再次导出。"
+                    : "Agent 已进入导出前确认阶段，接下来只处理投递判断、风险确认和最终输出动作。"
+            ),
+            EnrichmentConversationMessage(role: .reviewer, text: exportConfidenceSummary)
+        ]
+
+        if let firstRisk = exportRiskHighlights.first {
+            messages.append(
+                EnrichmentConversationMessage(
+                    role: .agent,
+                    text: "收尾提醒：\(firstRisk)"
+                )
+            )
+        }
+
+        if currentAgentStage == .export {
+            messages.append(
+                EnrichmentConversationMessage(
+                    role: .agent,
+                    text: previewPDFURL != nil
+                        ? "成品已经落地，建议先回看 PDF 成品，确认视觉、措辞和岗位匹配度，再决定是否继续微调。"
+                        : "文本稿已经落地，可以继续生成 PDF 成品，或回到工作台继续做最后一轮打磨。"
+                )
+            )
+        } else if document.reviewerReport?.status.isApprovedForOutput == true {
+            messages.append(
+                EnrichmentConversationMessage(
+                    role: .agent,
+                    text: previewPDFURL != nil
+                        ? "当前已具备导出条件，建议先看 PDF 成品，再决定直接导出还是继续微调。"
+                        : "当前已具备导出条件，可以保存文本稿，或先生成 PDF 成品再做最终确认。"
+                )
+            )
+        } else {
+            messages.append(
+                EnrichmentConversationMessage(
+                    role: .agent,
+                    text: "当前仍未解锁输出，请先处理 reviewer 风险项，不要带着问题直接导出。"
+                )
+            )
+        }
+
+        let existingTail = exportConversationMessages.filter { $0.role == .user || ($0.role == .agent && ($0.text.contains("导出已完成") || $0.text.contains("保存已完成") || $0.text.contains("已打开 PDF 成品预览") || $0.text.contains("先回看成品再决定是否继续改"))) || ($0.role == .reviewer && $0.text.contains("仍有待处理建议")) }
+        exportConversationMessages = messages + existingTail
+    }
+
+    private var agentExportClosingSection: some View {
+        agentExportClosingSection(canOutput: generatedDocument?.reviewerReport?.status.isApprovedForOutput == true)
+    }
+
+    private func agentExportClosingSection(canOutput: Bool) -> some View {
+        WorkspaceSectionCard(
+            title: "Agent 收尾动作",
+            subtitle: "把 confirm / export 收成一条临门一脚的主会话，不让最后一步重新散掉。"
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    WorkspaceMetricPill(title: "阶段", value: currentAgentStage.title)
+                    WorkspaceMetricPill(title: "导出资格", value: exportEligibilityLabel)
+                    WorkspaceMetricPill(title: "已导出", value: "\(generatedDocument?.exportHistory.count ?? 0)")
+                }
+
+                Text(canOutput
+                     ? "当前已进入导出前确认尾声，重点是确认成品、收口风险，然后执行最终输出。"
+                     : "当前还不能进入导出尾声，先把 reviewer 风险项处理干净。")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.primaryText)
+                    .lineSpacing(4)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(canOutput ? Color(hex: "ECFDF5") : Color(hex: "FEF2F2"))
+                    .cornerRadius(10)
+
+                if canOutput {
+                    HStack(spacing: 10) {
+                        Button {
+                            showGeneratedPreview = true
+                        } label: {
+                            Label("先看 PDF 成品", systemImage: "doc.text.image")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Color.primaryAccent)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Color(hex: "EFF6FF"))
+                                .cornerRadius(10)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+
+                        Button {
+                            requestExport(confirmPrimaryExportAction)
+                        } label: {
+                            Label(confirmPrimaryExportAction == .exportPDF ? "直接导出 PDF" : "直接保存文本稿", systemImage: confirmPrimaryExportAction == .exportPDF ? "square.and.arrow.up.circle.fill" : "doc.badge.plus")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(
+                                    LinearGradient(
+                                        colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .cornerRadius(10)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
     private func requestExport(_ action: WorkspaceExportAction) {
         guard let document = generatedDocument else { return }
         guard let report = document.reviewerReport else {
@@ -2105,11 +3734,13 @@ struct ResumeTemplateBuilderView: View {
         }
         let exportGate = ExportManager.shared.checkExportAllowed(suggestions: document.suggestedItems)
         if let warning = exportGate.warning, document.suggestedItems.contains(where: { $0.status == .pending }) {
+            appendExportConversationMessage(role: .reviewer, text: warning)
             alertMessage = warning
             pendingExportAction = action
             showExportConfirmation = true
             return
         }
+        appendExportConversationMessage(role: .user, text: action == .exportPDF ? "我确认直接导出 PDF。" : "我确认先保存文本稿。")
         executeExport(action)
     }
 
@@ -2123,6 +3754,7 @@ struct ResumeTemplateBuilderView: View {
                     let savedResume = try createDraftResume(from: document)
                     await MainActor.run {
                         finishSavingResume(savedResume, format: action.format)
+                        currentAgentStage = .export
                     }
                 case .exportPDF:
                     let url = try await PDFExportService.shared.exportToPDF(
@@ -2132,6 +3764,7 @@ struct ResumeTemplateBuilderView: View {
                     let savedResume = createPDFResume(from: url)
                     await MainActor.run {
                         finishSavingResume(savedResume, format: action.format)
+                        currentAgentStage = .export
                     }
                 }
             } catch {
@@ -2165,6 +3798,16 @@ struct ResumeTemplateBuilderView: View {
         )
         document.addExportRecord(record)
         generatedDocument = document
+        currentAgentStage = .export
+        appendExportConversationMessage(
+            role: .agent,
+            text: format == .pdf ? "导出已完成：PDF 已生成并保存，你可以直接回到简历库查看成品。" : "保存已完成：文本稿已进入简历库，可以继续导出 PDF 或回到工作台。"
+        )
+        appendExportConversationMessage(
+            role: .agent,
+            text: format == .pdf ? "先回看成品再决定是否继续改；如果目标岗位变化，再补一轮定向微调。" : "建议下一步直接生成 PDF 成品，再做最后一次投递视角检查。"
+        )
+        syncExportConversationIfNeeded()
 
         presentationMode.wrappedValue.dismiss()
         onComplete(resume)
@@ -2414,8 +4057,10 @@ struct ResumeTemplateBuilderView: View {
         }
     }
 
-    private func rerunReviewerAfterEdit(reason: String) {
-        guard var document = generatedDocument else { return }
+    private func rerunReviewerAfterEdit(reason: String) -> (passed: Bool, message: String) {
+        guard var document = generatedDocument else {
+            return (false, "自动复审未执行：当前没有可复审的简历稿。")
+        }
         let report = ResumeReviewerService.shared.review(
             document: document,
             targetJobTitle: normalizedString(userProfileManager.jobIntention?.position)
@@ -2431,6 +4076,17 @@ struct ResumeTemplateBuilderView: View {
             )
         )
         generatedDocument = document
+        refreshAgentStage()
+
+        if report.status.isApprovedForOutput {
+            return (true, "Reviewer 复审已通过：当前版本已满足输出条件，可以进入导出确认。")
+        }
+
+        let fixes = Array(report.mustFix.prefix(3))
+        if fixes.isEmpty {
+            return (false, "Reviewer 已重新检查当前版本，但仍未解锁导出，请继续确认剩余风险项。")
+        }
+        return (false, (["Reviewer 复审后仍需继续修复："] + fixes).joined(separator: "\n"))
     }
 
     private func iconName(for stage: GenerationStage) -> String {

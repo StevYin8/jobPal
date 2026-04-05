@@ -18,6 +18,41 @@ struct ResumeManagementView: View {
     @State private var showNoFileAlert = false
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
+
+    private var latestResume: Resume? {
+        dataManager.resumes.sorted { $0.lastUpdated > $1.lastUpdated }.first
+    }
+
+    private var aiEntryTitle: String {
+        "简历 Agent"
+    }
+
+    private var aiEntrySubtitle: String {
+        "分析你的资料，帮你定制更适合目标岗位的专业简历"
+    }
+
+    private var aiEntryStatusSummary: [(String, String)] {
+        [
+            ("最近版本", latestResume?.name ?? "还没有生成结果"),
+            ("目标岗位", currentTargetPosition),
+            ("当前状态", currentAgentStatus)
+        ]
+    }
+
+    private var currentTargetPosition: String {
+        let position = UserProfileManager.shared.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return position.isEmpty ? "未设置目标岗位" : position
+    }
+
+    private var currentAgentStatus: String {
+        if dataManager.resumes.isEmpty {
+            return "建议先做一次诊断并生成首稿"
+        }
+        if dataManager.getSubscriptionStatus() {
+            return "可继续优化已有简历或新建投递版"
+        }
+        return "当前为免费版，AI 定制与导出需要专业版"
+    }
     
     // 获取应用沙盒文档目录
     let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -57,7 +92,7 @@ struct ResumeManagementView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     
-                    // AI 入口：模板入口与结构化工作台合并到单入口
+                    // AI 入口：收口为结果导向的简历 Agent 主入口
                     Button(action: {
                         if !dataManager.getSubscriptionStatus() {
                             showingUpgradePrompt = true
@@ -65,31 +100,64 @@ struct ResumeManagementView: View {
                         }
                         isBuildingResume = true
                     }) {
-                        HStack(alignment: .center, spacing: 12) {
-                            Image(systemName: "wand.and.stars")
-                                .font(.system(size: 18))
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(alignment: .center, spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(Color.white.opacity(0.18))
+                                        .frame(width: 42, height: 42)
+                                    Image(systemName: "wand.and.stars")
+                                        .font(.system(size: 18, weight: .semibold))
+                                }
 
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("AI 简历助手")
-                                    .font(.system(size: 16, weight: .medium))
-                                Text("模板先行 · 结构化工作台")
-                                    .font(.system(size: 12))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(aiEntryTitle)
+                                        .font(.system(size: 18, weight: .semibold))
+                                    Text(aiEntrySubtitle)
+                                        .font(.system(size: 12))
+                                        .opacity(0.9)
+                                        .lineSpacing(3)
+                                }
+
+                                Spacer()
+
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .semibold))
                                     .opacity(0.85)
                             }
 
-                            Spacer()
+                            VStack(spacing: 8) {
+                                ForEach(aiEntryStatusSummary, id: \.0) { item in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text(item.0)
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundColor(.white.opacity(0.88))
+                                            .frame(width: 60, alignment: .leading)
+                                        Text(item.1)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white)
+                                            .lineLimit(2)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 8)
+                                    .background(Color.white.opacity(0.12))
+                                    .cornerRadius(10)
+                                }
+                            }
                         }
                         .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
                         .background(
                             LinearGradient(
-                                colors: [Color(hex: "A78BFA"), Color(hex: "EC4899")],
-                                startPoint: .leading,
-                                endPoint: .trailing
+                                colors: [Color(hex: "8B5CF6"), Color(hex: "EC4899")],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
                         )
-                        .cornerRadius(12)
+                        .cornerRadius(16)
+                        .shadow(color: Color(hex: "A855F7").opacity(0.22), radius: 12, x: 0, y: 8)
                     }
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("resume_management_ai_workspace_button")
