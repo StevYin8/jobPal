@@ -37,7 +37,8 @@ class User(Base):
     # User profile
     nickname = Column(String(64), nullable=True)
     avatar_url = Column(String(512), nullable=True)
-    email = Column(String(128), nullable=True)
+    email = Column(String(128), unique=True, nullable=True, index=True)
+    email_verified = Column(Boolean, default=False)
     job_intention = Column(String(128), nullable=True)
     job_intention_detail = Column(Text, nullable=True)
     career_profile_data = Column(Text, nullable=True)  # JSON存储完整职业档案
@@ -63,6 +64,7 @@ class User(Base):
         UniqueConstraint('provider', 'provider_user_id', name='uq_provider_user'),
         Index("idx_users_provider_user", "provider", "provider_user_id"),
         Index("idx_users_phone", "phone"),
+        Index("idx_users_email", "email"),
     )
 
     def __repr__(self):
