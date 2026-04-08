@@ -324,6 +324,143 @@ class AIChatViewModel: ObservableObject {
             ]
         }
     }
+
+    var activeTaskTitle: String {
+        switch currentJobStage {
+        case .exploring:
+            return "当前任务：先定求职方向"
+        case .resumePolishing:
+            return "当前任务：把简历改到可投"
+        case .activeApplying:
+            return "当前任务：继续推进投递"
+        case .interviewPreparing:
+            return "当前任务：准备下一场面试"
+        case .waitingResults:
+            return "当前任务：跟进结果并保留机会池"
+        case .decisionComparing:
+            return "当前任务：比较 Offer 并做决策"
+        }
+    }
+
+    var activeTaskSubtitle: String {
+        let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? "目标岗位"
+        switch currentJobStage {
+        case .exploring:
+            return "先明确 \(position) 的方向、城市和最低可接受条件。"
+        case .resumePolishing:
+            return "先围绕 \(position) 把简历改到能投，再扩大投递范围。"
+        case .activeApplying:
+            return "保持投递节奏，同时跟进高潜岗位，别让机会断档。"
+        case .interviewPreparing:
+            return "优先准备近期面试，把自我介绍、项目追问和公司判断练熟。"
+        case .waitingResults:
+            return "等待反馈时继续保底补投，别把节奏交给对方。"
+        case .decisionComparing:
+            return "把薪资、成长、稳定性放到同一张表里再做决定。"
+        }
+    }
+
+    var taskStatusSummary: String {
+        switch currentJobStage {
+        case .exploring:
+            let city = memoryManager.userProfile?.data.jobIntent?.city ?? memoryManager.latestMentionedCity() ?? "待补充城市"
+            return "当前阶段：\(currentJobStage.displayName) · 目标：\(preferredPositionForEntry ?? "待确定岗位") / \(city)"
+        case .resumePolishing:
+            let resumeCount = dataManager?.resumes.count ?? 0
+            return "当前阶段：\(currentJobStage.displayName) · 已有简历 \(resumeCount) 份，先把主简历改到可投。"
+        case .activeApplying:
+            let applications = memoryManager.userProfile?.data.stats.totalApplications ?? 0
+            return "当前阶段：\(currentJobStage.displayName) · 已投递 \(applications) 个岗位，下一步优先跟进高潜机会。"
+        case .interviewPreparing:
+            let count = dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.count ?? 0
+            return "当前阶段：\(currentJobStage.displayName) · 近期待准备面试 \(count) 场。"
+        case .waitingResults:
+            let applications = memoryManager.userProfile?.data.stats.totalApplications ?? 0
+            return "当前阶段：\(currentJobStage.displayName) · 已推进 \(applications) 个岗位，当前重点是跟进与保底补投。"
+        case .decisionComparing:
+            let offers = memoryManager.userProfile?.data.stats.totalOffers ?? 0
+            return "当前阶段：\(currentJobStage.displayName) · 当前 Offer 数：\(offers)。"
+        }
+    }
+
+    var workingStatusText: String {
+        if isLoading {
+            return "正在推进：读取当前对话上下文、已有资产和下一步动作…"
+        }
+        if let recentSearch = memoryManager.latestRecentSearch() {
+            let city = recentSearch.filters.city ?? (recentSearch.filters.remote == true ? "远程优先" : "未限定城市")
+            return "最近任务：已搜索 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city) · 共 \(recentSearch.resultCount) 个结果。"
+        }
+        if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            return "最近资产：已接入简历《\(latestResume.name)》，可以继续做定向优化或职位匹配。"
+        }
+        return "工作状态：我会先判断阶段、再补关键问题、再把任务往前推进。"
+    }
+
+    var suggestedPromptPlaceholder: String {
+        switch currentJobStage {
+        case .exploring:
+            return "告诉我你的目标岗位，或直接说：帮我找工作"
+        case .resumePolishing:
+            return "发我 JD，或直接说：继续改这份简历"
+        case .activeApplying:
+            return "可以直接说：继续上次任务 / 帮我跟进投递"
+        case .interviewPreparing:
+            return "可以直接说：准备下一场面试 / 帮我模拟提问"
+        case .waitingResults:
+            return "可以直接说：继续上次任务 / 帮我跟进结果"
+        case .decisionComparing:
+            return "可以直接说：比较 Offer / 帮我给结论"
+        }
+    }
+
+    var taskQuickActions: [String] {
+        switch currentJobStage {
+        case .exploring:
+            return ["帮我判断一下", "帮我找工作", "先定目标岗位", "继续上次任务"]
+        case .resumePolishing:
+            return ["看我简历问题", "发我 JD 做定向简历", "继续改简历", "继续上次任务"]
+        case .activeApplying:
+            return ["继续上次任务", "推荐几个岗位", "帮我跟进投递", "看看当前进展"]
+        case .interviewPreparing:
+            return ["准备下一场面试", "模拟提问", "继续上次任务", "看看当前进展"]
+        case .waitingResults:
+            return ["继续上次任务", "帮我跟进结果", "推荐几个岗位", "看看当前进展"]
+        case .decisionComparing:
+            return ["比较 Offer", "帮我给结论", "继续上次任务", "看看当前进展"]
+        }
+    }
+
+    var resumableTaskTitle: String {
+        if let latestResume = memoryManager.recentResumes?.data.resumes.first {
+            return "上次做到：简历《\(latestResume.fileName)》还可以继续优化"
+        }
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            let city = latestSearch.filters.city ?? (latestSearch.filters.remote == true ? "远程" : "未限定城市")
+            return "上次做到：搜索 \(keyword) · \(city)"
+        }
+        if let summary = memoryManager.conversationSummaries?.data.summaries.first,
+           !summary.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "上次做到：\(summary.summary)"
+        }
+        return activeTaskTitle
+    }
+
+    var resumableTaskHint: String {
+        if let latestResume = memoryManager.recentResumes?.data.resumes.first {
+            return "我可以继续围绕《\(latestResume.fileName)》做定向优化，或者接着同步职业档案。"
+        }
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            return "上次已经帮你搜过 \(keyword)，可以继续筛职位、加入首页管理，或改成定向简历。"
+        }
+        if let summary = memoryManager.conversationSummaries?.data.summaries.first,
+           !summary.keyTopics.isEmpty {
+            return "最近一次对话重点：\(summary.keyTopics.prefix(3).joined(separator: " / "))。现在可以直接续上。"
+        }
+        return activeTaskSubtitle
+    }
     
     // MARK: - Public Methods
     
@@ -742,6 +879,10 @@ class AIChatViewModel: ObservableObject {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return false }
 
+        if isResumeLastTaskIntent(normalized) {
+            return handleResumeLastTaskIntent()
+        }
+
         if isProgressIntent(normalized) {
             return handleProgressIntent()
         }
@@ -889,6 +1030,10 @@ class AIChatViewModel: ObservableObject {
         return await handleJobSearchIntent(query)
     }
 
+    private func isResumeLastTaskIntent(_ text: String) -> Bool {
+        text.contains("继续上次任务") || text.contains("继续之前的任务") || text.contains("继续刚才") || text.contains("接着上次") || text.contains("恢复上次任务")
+    }
+
     private func isProgressIntent(_ text: String) -> Bool {
         text.contains("求职进度") || text.contains("投递统计") || text.contains("投递情况") || text.contains("进度")
     }
@@ -930,6 +1075,118 @@ class AIChatViewModel: ObservableObject {
     private func isOfferComparisonIntent(_ text: String) -> Bool {
         (text.contains("offer") || text.contains("Offer")) &&
         (text.contains("对比") || text.contains("比较") || text.contains("怎么选"))
+    }
+
+    private func handleResumeLastTaskIntent() -> Bool {
+        if let latestResume = memoryManager.recentResumes?.data.resumes.first {
+            appendAssistantCardMessage(
+                content: "我先把你上次做到的简历任务接上。现在最值得继续的是把这份简历再往目标岗位收一轮。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .resumeResult,
+                        title: resumableTaskTitle,
+                        subtitle: latestResume.fileName,
+                        body: resumableTaskHint,
+                        status: "可继续推进",
+                        buttons: [
+                            AIAgentCardButton(
+                                title: "继续优化这份简历",
+                                action: AIAgentAction(
+                                    actionType: .optimizeResume,
+                                    cardType: .resumeResult,
+                                    payload: ["resume_id": latestResume.resumeId.uuidString, "resume_name": latestResume.fileName, "source": "resume_last_task"],
+                                    confirmRequired: true,
+                                    successCallback: "已进入简历优化",
+                                    errorCallback: "进入简历优化失败"
+                                )
+                            ),
+                            AIAgentCardButton(
+                                title: "同步职业档案",
+                                action: AIAgentAction(
+                                    actionType: .parseResumeProfile,
+                                    cardType: .resumeResult,
+                                    payload: ["resume_id": latestResume.resumeId.uuidString, "resume_name": latestResume.fileName, "source": "resume_last_task"],
+                                    confirmRequired: true,
+                                    successCallback: "已进入职业档案解析",
+                                    errorCallback: "进入职业档案解析失败"
+                                )
+                            )
+                        ]
+                    )
+                ]
+            )
+            return true
+        }
+
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            var payload: [String: String] = ["keyword": latestSearch.filters.keyword ?? latestSearch.query]
+            if let city = latestSearch.filters.city, !city.isEmpty { payload["city"] = city }
+            if latestSearch.filters.remote == true { payload["remote"] = "1" }
+            appendAssistantCardMessage(
+                content: "我先把你上次的搜索任务接上，直接从最近一轮结果继续往下推。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .jobResult,
+                        title: resumableTaskTitle,
+                        subtitle: "上次共拿到 \(latestSearch.resultCount) 个结果",
+                        body: resumableTaskHint,
+                        status: "可继续筛选",
+                        buttons: [
+                            AIAgentCardButton(
+                                title: "继续搜这类职位",
+                                action: AIAgentAction(
+                                    actionType: .searchJobs,
+                                    cardType: .jobResult,
+                                    payload: payload,
+                                    confirmRequired: false,
+                                    successCallback: "已继续搜索职位",
+                                    errorCallback: "搜索职位失败"
+                                )
+                            ),
+                            AIAgentCardButton(
+                                title: "看看当前进展",
+                                action: AIAgentAction(
+                                    actionType: .viewRecommendations,
+                                    cardType: .jobResult,
+                                    payload: ["source": "resume_last_task_search"],
+                                    confirmRequired: false,
+                                    successCallback: "已打开当前建议",
+                                    errorCallback: "查看当前建议失败"
+                                )
+                            )
+                        ]
+                    )
+                ]
+            )
+            return true
+        }
+
+        appendAssistantCardMessage(
+            content: "我先按你当前阶段给你续上任务。现在最值得做的，就是先把眼前这一步推进掉。",
+            cards: [
+                AIAgentCard(
+                    cardType: .suggestion,
+                    title: activeTaskTitle,
+                    subtitle: taskStatusSummary,
+                    body: resumableTaskHint,
+                    status: "现在开始",
+                    buttons: [
+                        AIAgentCardButton(
+                            title: taskQuickActions.first ?? "继续推进",
+                            action: AIAgentAction(
+                                actionType: .collectPreference,
+                                cardType: .suggestion,
+                                payload: ["source": "resume_last_task_fallback", "stage": currentJobStage.rawValue],
+                                confirmRequired: false,
+                                successCallback: "已开始继续当前任务",
+                                errorCallback: "继续任务失败"
+                            )
+                        )
+                    ]
+                )
+            ]
+        )
+        return true
     }
 
     private func handleProgressIntent() -> Bool {
