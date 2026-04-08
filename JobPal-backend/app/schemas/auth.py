@@ -18,12 +18,30 @@ class SendSmsCodeResponse(BaseModel):
     expires_in: int = Field(default=300, description="验证码有效期（秒）")
 
 
+class SendEmailCodeRequest(BaseModel):
+    """Request to send email verification code."""
+    email: str = Field(..., max_length=128, description="邮箱")
+
+
+class SendEmailCodeResponse(BaseModel):
+    """Response after sending email code."""
+    success: bool
+    message: str
+    expires_in: int = Field(default=600, description="验证码有效期（秒）")
+
+
 class VerifySmsCodeRequest(BaseModel):
     """Request to verify SMS code and login."""
     phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
     code: str = Field(..., min_length=6, max_length=6, description="验证码")
     platform: Optional[str] = Field(None, description="登录平台: ios, harmony")
     app_version: Optional[str] = Field(None, description="App版本号")
+
+
+class VerifyEmailCodeRequest(BaseModel):
+    """Request to verify email code for binding."""
+    email: str = Field(..., max_length=128, description="邮箱")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")
 
 
 class LoginResponse(BaseModel):
@@ -75,6 +93,7 @@ class UserProfileResponse(BaseModel):
     nickname: Optional[str] = None
     avatar_url: Optional[str] = None
     email: Optional[str] = None
+    email_verified: bool = False
     job_intention: Optional[str] = None
     job_intention_detail: Optional[JobIntentionDetail] = None
     ai_consent: bool = False
@@ -99,6 +118,12 @@ class UpdateProfileRequest(BaseModel):
 class BindPhoneRequest(BaseModel):
     """Request to bind phone number."""
     phone: str = Field(..., min_length=11, max_length=11, pattern=r"^1[3-9]\d{9}$", description="手机号")
+    code: str = Field(..., min_length=6, max_length=6, description="验证码")
+
+
+class BindEmailRequest(BaseModel):
+    """Request to bind email."""
+    email: str = Field(..., max_length=128, description="邮箱")
     code: str = Field(..., min_length=6, max_length=6, description="验证码")
 
 
