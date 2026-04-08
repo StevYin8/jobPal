@@ -103,7 +103,16 @@ class Settings(BaseSettings):
     aliyun_access_key_secret: str = "jPDCKWXdH3OchgajkZN4uCcxgbBVpR"
     aliyun_sms_sign_name: str = "速通互联验证码"
     aliyun_sms_template_code: str = "SMS_328451305"
-    
+
+    # Email / SMTP 配置
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_from_name: str = "JobPal"
+    smtp_use_tls: bool = False
+
     # 华为账号配置 (需要和客户端module.json5中的client_id一致) 
     
     huawei_client_id: str = "6917591987849697473"

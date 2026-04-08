@@ -13,12 +13,14 @@ from loguru import logger
 from app.api.dependencies import get_db
 from app.models.user import User
 from app.services.sms_service import SmsService
+from app.services.email_service import EmailService
 from app.services.sms_rate_limiter import sms_rate_limiter
 from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
-    VerifySmsCodeRequest, LoginResponse,
+    SendEmailCodeRequest, SendEmailCodeResponse,
+    VerifySmsCodeRequest, VerifyEmailCodeRequest, LoginResponse,
     UserProfileResponse, UpdateProfileRequest,
-    BindPhoneRequest, HuaweiLoginRequest,
+    BindPhoneRequest, BindEmailRequest, HuaweiLoginRequest,
     JobIntentionDetail,
     PhonePasswordLoginRequest, PhonePasswordRegisterRequest,
     AppleLoginRequest
@@ -139,6 +141,39 @@ async def send_sms_code(
         success=True,
         message="验证码已发送",
         expires_in=SmsService.CODE_EXPIRE_MINUTES * 60
+    )
+
+
+@router.post("/send-email-code", response_model=SendEmailCodeResponse)
+async def send_email_code(
+    request: SendEmailCodeRequest,
+    req: Request,
+    db: Session = Depends(get_db)
+):
+    """Send email verification code for binding email."""
+    client_ip = req.client.host if req.client else "unknown"
+    email_service = EmailService(db)
+    normalized_email = email_service.normalize_email(str(request.email))
+
+    logger.info(f"[EMAIL] 收到发送验证码请求 | email={normalized_email} | ip={client_ip}")
+
+    if not email_service.is_valid_email(normalized_email):
+        raise HTTPException(status_code=400, detail="邮箱格式不正确")
+
+    success, message, _code = await email_service.send_code(
+        normalized_email,
+        purpose="bind_email",
+        ip_address=client_ip,
+    )
+
+    if not success:
+        status_code = 429 if "频繁" in message else 500
+        raise HTTPException(status_code=status_code, detail=message)
+
+    return SendEmailCodeResponse(
+        success=True,
+        message="验证码已发送",
+        expires_in=EmailService.CODE_EXPIRE_MINUTES * 60,
     )
 
 
@@ -274,7 +309,7 @@ async def get_profile(
     if user.phone and len(user.phone) >= 7:
         phone_masked = f"{user.phone[:3]}****{user.phone[-4:]}"
     logger.info(
-        f"[PROFILE][GET] ok | trace={trace_id} | user_id={user.id} | phone={phone_masked} | phone_verified={user.phone_verified} | nickname={(user.nickname or '')[:32]} | email={(user.email or '')[:48]} | job_intention={(user.job_intention or '')[:48]} | has_job_detail={bool(job_intention_detail)} | elapsed_ms={elapsed_ms}"
+        f"[PROFILE][GET] ok | trace={trace_id} | user_id={user.id} | phone={phone_masked} | phone_verified={user.phone_verified} | nickname={(user.nickname or '')[:32]} | email={(user.email or '')[:48]} | has_email_verified={user.email_verified} | job_intention={(user.job_intention or '')[:48]} | has_job_detail={bool(job_intention_detail)} | elapsed_ms={elapsed_ms}"
     )
     
     return UserProfileResponse(
@@ -285,6 +320,7 @@ async def get_profile(
         nickname=user.nickname,
         avatar_url=user.avatar_url,
         email=user.email,
+        email_verified=user.email_verified,
         job_intention=user.job_intention,
         job_intention_detail=job_intention_detail,
         ai_consent=user.ai_consent,
@@ -445,6 +481,103 @@ async def bind_phone(
     db.commit()
     
     return {"success": True, "message": "手机号绑定成功"}
+
+
+@router.post("/bind-email")
+async def bind_email(
+    req: Request,
+    request: BindEmailRequest,
+    db: Session = Depends(get_db)
+):
+    """Bind email to current user via token auth and email verification code."""
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+
+    email_service = EmailService(db)
+    normalized_email = email_service.normalize_email(str(request.email))
+
+    if not email_service.is_valid_email(normalized_email):
+        raise HTTPException(status_code=400, detail="邮箱格式不正确")
+
+    if user.email == normalized_email and user.email_verified:
+        return {"success": True, "message": "邮箱已绑定并验证", "email": normalized_email}
+
+    existing_user = db.query(User).filter(User.email == normalized_email).first()
+    if existing_user and existing_user.id != user.id:
+        raise HTTPException(status_code=400, detail="该邮箱已被其他账号绑定")
+
+    is_valid, message = email_service.verify_code(
+        normalized_email,
+        request.code,
+        purpose="bind_email",
+    )
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=message)
+
+    user.email = normalized_email
+    user.email_verified = True
+    user.updated_at = datetime.utcnow()
+    db.commit()
+
+    logger.info(f"[BIND_EMAIL] success | user_id={user.id} | email={normalized_email}")
+
+    return {
+        "success": True,
+        "message": "邮箱绑定成功",
+        "email": normalized_email,
+        "email_verified": True,
+    }
+
+
+@router.post("/verify-email-code")
+async def verify_email_code(
+    req: Request,
+    request: VerifyEmailCodeRequest,
+    db: Session = Depends(get_db)
+):
+    """Verify email code and complete current user's email binding."""
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+
+    email_service = EmailService(db)
+    normalized_email = email_service.normalize_email(str(request.email))
+
+    if not email_service.is_valid_email(normalized_email):
+        raise HTTPException(status_code=400, detail="邮箱格式不正确")
+
+    if user.email == normalized_email and user.email_verified:
+        return {
+            "success": True,
+            "message": "邮箱已验证",
+            "email": normalized_email,
+            "email_verified": True,
+        }
+
+    existing_user = db.query(User).filter(User.email == normalized_email).first()
+    if existing_user and existing_user.id != user.id:
+        raise HTTPException(status_code=400, detail="该邮箱已被其他账号绑定")
+
+    is_valid, message = email_service.verify_code(
+        normalized_email,
+        request.code,
+        purpose="bind_email",
+    )
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=message)
+
+    user.email = normalized_email
+    user.email_verified = True
+    user.updated_at = datetime.utcnow()
+    db.commit()
+
+    logger.info(f"[VERIFY_EMAIL] success | user_id={user.id} | email={normalized_email}")
+
+    return {
+        "success": True,
+        "message": "邮箱验证成功",
+        "email": normalized_email,
+        "email_verified": True,
+    }
 
 
 async def get_huawei_user_info(authorization_code: str) -> dict | None:
@@ -1092,6 +1225,7 @@ async def get_user_profile_by_token(
         "phone": user.phone,
         "nickname": user.nickname,
         "email": user.email,
+        "email_verified": user.email_verified,
         "avatar_url": user.avatar_url,
         "is_pro": user.is_pro,
         "job_intention": user.job_intention,
