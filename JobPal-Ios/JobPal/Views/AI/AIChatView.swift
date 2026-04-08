@@ -378,7 +378,7 @@ struct AIChatView: View {
             }
             .shadow(color: currentTheme.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
             
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text("ai.title".localized)
                         .font(currentTheme.headerTitleFont)
@@ -388,9 +388,14 @@ struct AIChatView: View {
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
                 
-                Text(viewModel.selectedPersona.displayName)
-                    .font(.system(size: 11, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
+                Text(viewModel.activeTaskTitle)
+                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
+                    .lineLimit(1)
+
+                Text(viewModel.taskStatusSummary)
+                    .font(.system(size: 10, weight: .medium, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.tertiaryText)
                     .lineLimit(1)
             }
             
@@ -718,7 +723,7 @@ struct AIChatView: View {
                 .foregroundColor(.secondaryText)
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(viewModel.entryQuickChips, id: \.self) { chip in
+                ForEach(viewModel.taskQuickActions, id: \.self) { chip in
                     Button {
                         viewModel.inputText = chip
                     } label: {
@@ -737,6 +742,34 @@ struct AIChatView: View {
                     }
                 }
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(viewModel.resumableTaskTitle)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                Text(viewModel.resumableTaskHint)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                    .lineSpacing(3)
+                Button {
+                    viewModel.inputText = "继续上次任务"
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise.circle.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("继续任务")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundColor(currentTheme.primaryColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(currentTheme.primaryColor.opacity(0.10))
+                    .cornerRadius(10)
+                }
+            }
+            .padding(12)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("ai.home.today.focus".localized)
@@ -800,13 +833,50 @@ struct AIChatView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             
+            VStack(alignment: .leading, spacing: 8) {
+                Text("快捷发起")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.secondaryText)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(viewModel.taskQuickActions, id: \.self) { action in
+                            Button {
+                                viewModel.inputText = action
+                            } label: {
+                                Text(action)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(.primaryText)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                                    .background(Color.tertiaryBackground)
+                                    .cornerRadius(10)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                }
+
+                HStack(spacing: 8) {
+                    Image(systemName: viewModel.isLoading ? "gearshape.2.fill" : "bolt.badge.clock")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(currentTheme.primaryColor)
+                    Text(viewModel.workingStatusText)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondaryText)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 8)
+            }
+
             Divider()
             
             HStack(alignment: .bottom, spacing: 10) {
                 // Modern text input with theme
                 ThemedInputField(
                     text: $viewModel.inputText,
-                    placeholder: "ai.input.placeholder".localized,
+                    placeholder: viewModel.suggestedPromptPlaceholder,
                     isFocused: _isInputFocused,
                     isLoading: viewModel.isLoading,
                     theme: currentTheme
