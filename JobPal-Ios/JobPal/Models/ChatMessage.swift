@@ -105,6 +105,7 @@ struct ChatMessage: Identifiable, Equatable {
     var status: ChatMessageStatus
     var sceneType: ChatSceneType?
     var actionCards: [AIAgentCard]?
+    var followUpSuggestions: [String]?
     
     init(
         id: UUID = UUID(),
@@ -113,7 +114,8 @@ struct ChatMessage: Identifiable, Equatable {
         timestamp: Date = Date(),
         status: ChatMessageStatus = .sent,
         sceneType: ChatSceneType? = nil,
-        actionCards: [AIAgentCard]? = nil
+        actionCards: [AIAgentCard]? = nil,
+        followUpSuggestions: [String]? = nil
     ) {
         self.id = id
         self.role = role
@@ -122,6 +124,7 @@ struct ChatMessage: Identifiable, Equatable {
         self.status = status
         self.sceneType = sceneType
         self.actionCards = actionCards
+        self.followUpSuggestions = followUpSuggestions
     }
     
     static func == (lhs: ChatMessage, rhs: ChatMessage) -> Bool {
@@ -130,7 +133,8 @@ struct ChatMessage: Identifiable, Equatable {
         lhs.content == rhs.content &&
         lhs.timestamp == rhs.timestamp &&
         lhs.status == rhs.status &&
-        lhs.actionCards == rhs.actionCards
+        lhs.actionCards == rhs.actionCards &&
+        lhs.followUpSuggestions == rhs.followUpSuggestions
     }
     
     // Create a welcome message based on persona with personalized greeting and stage-aware suggestions
