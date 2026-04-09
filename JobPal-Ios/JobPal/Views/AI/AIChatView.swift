@@ -367,83 +367,90 @@ struct AIChatView: View {
     // MARK: - Header View
     
     private var headerView: some View {
-        HStack(alignment: .center) {
-            // AI Avatar with themed gradient
+        HStack(alignment: .top, spacing: 10) {
             ZStack {
                 Circle()
                     .fill(currentTheme.avatarGradient)
                     .frame(width: 36, height: 36)
-                
                 Image(systemName: viewModel.selectedPersona.icon)
                     .font(.system(size: 16, weight: .medium))
                     .foregroundColor(.white)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
-            
-            VStack(alignment: .leading, spacing: 4) {
+            .shadow(color: currentTheme.primaryColor.opacity(0.22), radius: 4, x: 0, y: 2)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(viewModel.softHeaderModel.title)
+                    .font(.system(size: 16, weight: .semibold, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.primaryText)
+                    .lineLimit(2)
+
                 HStack(spacing: 6) {
-                    Text("ai.title".localized)
-                        .font(currentTheme.headerTitleFont)
-                        .foregroundColor(.primaryText)
-                    
-                    // Current persona badge with emoji
+                    Text(viewModel.softHeaderModel.tag)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(currentTheme.primaryColor)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(currentTheme.primaryColor.opacity(0.10))
+                        .cornerRadius(10)
+
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
-                
-                Text(viewModel.headerTaskSummary)
-                    .font(.system(size: 11, weight: .semibold, design: currentTheme.fontStyle.design))
+
+                Text(viewModel.softHeaderModel.summary)
+                    .font(.system(size: 12, weight: .regular, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
-                    .lineLimit(1)
+                    .lineSpacing(2)
+                    .lineLimit(2)
             }
             
-            Spacer()
+            Spacer(minLength: 8)
             
-            // Usage badge (for free users)
-            if !viewModel.isPro {
-                usageBadge
-            }
-            
-            // 聊天记录管理菜单
-            Menu {
-                Button {
-                    showPersonaSelection = true
-                } label: {
-                    Label("ai.persona.select".localized, systemImage: "person.crop.circle")
+            VStack(alignment: .trailing, spacing: 8) {
+                if !viewModel.isPro {
+                    usageBadge
                 }
-                
-                Divider()
-                
-                Button {
-                    viewModel.startNewSession()
+
+                Menu {
+                    Button {
+                        showPersonaSelection = true
+                    } label: {
+                        Label("ai.persona.select".localized, systemImage: "person.crop.circle")
+                    }
+                    
+                    Divider()
+                    
+                    Button {
+                        viewModel.startNewSession()
+                    } label: {
+                        Label("ai.new.chat".localized, systemImage: "plus.bubble")
+                    }
+                    
+                    Button {
+                        showHistorySheet = true
+                    } label: {
+                        Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
+                    }
+                    
+                    Divider()
+                    
+                    Button(role: .destructive) {
+                        showClearConfirmation = true
+                    } label: {
+                        Label("ai.clear.history".localized, systemImage: "trash")
+                    }
+                    
+                    Divider()
+                    
+                    Button {
+                        showHelpAlert = true
+                    } label: {
+                        Label("ai.help.title".localized, systemImage: "questionmark.circle")
+                    }
                 } label: {
-                    Label("ai.new.chat".localized, systemImage: "plus.bubble")
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 18))
+                        .foregroundColor(.secondaryText)
                 }
-                
-                Button {
-                    showHistorySheet = true
-                } label: {
-                    Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
-                }
-                
-                Divider()
-                
-                Button(role: .destructive) {
-                    showClearConfirmation = true
-                } label: {
-                    Label("ai.clear.history".localized, systemImage: "trash")
-                }
-                
-                Divider()
-                
-                Button {
-                    showHelpAlert = true
-                } label: {
-                    Label("ai.help.title".localized, systemImage: "questionmark.circle")
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 18))
-                    .foregroundColor(.secondaryText)
             }
         }
         .padding(.horizontal, 12)
@@ -451,10 +458,9 @@ struct AIChatView: View {
         .background(
             ZStack {
                 Color.secondaryBackground
-                // Subtle themed header overlay
-                currentTheme.headerGradient
+                currentTheme.headerGradient.opacity(0.55)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.08), radius: 6, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.06), radius: 6, x: 0, y: 2)
         )
     }
     
@@ -700,71 +706,215 @@ struct AIChatView: View {
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
+            if viewModel.homePageState == .working {
+                workingStatusCard
+            }
+
+            switch viewModel.homePageState {
+            case .firstEntry:
+                firstEntryWelcomeSection
+            case .warmMemory:
+                if let continuation = viewModel.continuationCardModel {
+                    continuationCard(continuation)
+                }
+                judgementSuggestionsSection
+            case .readyToAdvance:
+                if let primary = viewModel.primaryTaskCardModel {
+                    primaryRecommendationCard(primary)
+                }
+                if let continuation = viewModel.continuationCardModel {
+                    continuationCard(continuation)
+                }
+                judgementSuggestionsSection
+                quickActionSection(viewModel.visibleTaskQuickActions)
+            case .working:
+                if let primary = viewModel.primaryTaskCardModel {
+                    primaryRecommendationCard(primary)
+                }
+                if let continuation = viewModel.continuationCardModel {
+                    continuationCard(continuation)
+                }
+                judgementSuggestionsSection
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private var firstEntryWelcomeSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(viewModel.entryHeadline)
-                    .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                Text(viewModel.softHeaderModel.title)
+                    .font(.system(size: 18, weight: .semibold, design: currentTheme.fontStyle.design))
                     .foregroundColor(.primaryText)
                     .lineLimit(2)
 
-                Text(viewModel.activeTaskSubtitle)
+                Text(viewModel.softHeaderModel.summary)
                     .font(.system(size: 13))
                     .foregroundColor(.secondaryText)
                     .lineSpacing(2)
-                    .lineLimit(2)
             }
-            .padding(.top, 6)
 
-            HStack(spacing: 6) {
-                Text(viewModel.currentJobStage.displayName)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(currentTheme.primaryColor)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(currentTheme.primaryColor.opacity(0.10))
-                    .cornerRadius(10)
+            quickActionSection(viewModel.visibleTaskQuickActions)
+        }
+    }
 
-                if !viewModel.resumableTaskTitle.isEmpty {
-                    Text(viewModel.resumableTaskTitle)
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondaryText)
-                        .lineLimit(1)
+    private var workingStatusCard: some View {
+        HStack(alignment: .center, spacing: 10) {
+            ModernLoadingDots()
+            Text(viewModel.workingStatusText)
+                .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineSpacing(2)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(currentTheme.primaryColor.opacity(0.07))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(currentTheme.primaryColor.opacity(0.12), lineWidth: 1)
+        )
+        .cornerRadius(14)
+    }
+
+    private func primaryRecommendationCard(_ model: AIPrimaryRecommendationCardModel) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("当前更适合先做这一步")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(currentTheme.primaryColor)
+
+            Text(model.title)
+                .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineLimit(2)
+
+            Text(model.reason)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            HStack(spacing: 8) {
+                Button {
+                    viewModel.sendQuickAction(model.primaryCTA)
+                } label: {
+                    Text(model.primaryCTA)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(currentTheme.avatarGradient)
+                        .cornerRadius(12)
                 }
-            }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(viewModel.taskQuickActions, id: \.self) { chip in
-                        Button {
-                            viewModel.sendQuickAction(chip)
-                        } label: {
-                            Text(chip)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.primaryText)
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 8)
-                                .background(Color.secondaryBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 11)
-                                        .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-                                )
-                                .cornerRadius(11)
-                        }
+                if let secondary = model.secondaryCTA {
+                    Button {
+                        viewModel.sendQuickAction(secondary)
+                    } label: {
+                        Text(secondary)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.primaryText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
                     }
                 }
-                .padding(.horizontal, 1)
             }
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(currentTheme.primaryColor.opacity(0.12), lineWidth: 1)
+        )
+        .cornerRadius(16)
+    }
+
+    private func continuationCard(_ model: AITaskContinuationCardModel) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("接着上次往下走")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondaryText)
+
+            Text(model.title)
+                .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineLimit(2)
+
+            Text(model.summary)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            Text(model.reason)
+                .font(.system(size: 12))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
 
             Button {
-                viewModel.sendQuickAction("继续上次任务")
+                viewModel.sendQuickAction(model.cta)
             } label: {
-                Text("继续上次任务")
+                Text(model.cta)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(currentTheme.primaryColor)
             }
-            .padding(.top, 1)
+            .padding(.top, 2)
         }
-        .padding(.top, 10)
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+        )
+        .cornerRadius(16)
+    }
+
+    private var judgementSuggestionsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(viewModel.judgementSuggestions.prefix(2), id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(currentTheme.primaryColor.opacity(0.18))
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 6)
+
+                    Text(item)
+                        .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                }
+            }
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private func quickActionSection(_ actions: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(actions, id: \.self) { chip in
+                    Button {
+                        viewModel.sendQuickAction(chip)
+                    } label: {
+                        Text(chip)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.primaryText)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 11)
+                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                            )
+                            .cornerRadius(11)
+                    }
+                }
+            }
+            .padding(.horizontal, 1)
+        }
     }
     
     // MARK: - Input Area
@@ -799,7 +949,7 @@ struct AIChatView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(viewModel.taskQuickActions, id: \.self) { action in
+                    ForEach(viewModel.compactInputActions, id: \.self) { action in
                         Button {
                             viewModel.sendQuickAction(action)
                             isInputFocused = false

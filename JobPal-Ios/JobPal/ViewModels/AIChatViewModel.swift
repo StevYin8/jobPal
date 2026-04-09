@@ -99,6 +99,33 @@ struct SavedChatMessage: Codable {
     }
 }
 
+enum AIHomePageState {
+    case firstEntry
+    case warmMemory
+    case readyToAdvance
+    case working
+}
+
+struct AISoftHeaderModel {
+    let title: String
+    let tag: String
+    let summary: String
+}
+
+struct AIPrimaryRecommendationCardModel {
+    let title: String
+    let reason: String
+    let primaryCTA: String
+    let secondaryCTA: String?
+}
+
+struct AITaskContinuationCardModel {
+    let title: String
+    let summary: String
+    let reason: String
+    let cta: String
+}
+
 @MainActor
 class AIChatViewModel: ObservableObject {
     
@@ -363,6 +390,273 @@ class AIChatViewModel: ObservableObject {
         }
     }
 
+    var softHeaderModel: AISoftHeaderModel {
+        let stageTag = currentJobStage.displayName
+        switch homePageState {
+        case .firstEntry:
+            return AISoftHeaderModel(
+                title: "第一次来没关系，我们先从你现在最想解决的开始。",
+                tag: "一起开始",
+                summary: "你可以直接说想找什么工作，也可以把简历发我，我会先帮你理清下一步。"
+            )
+        case .working:
+            return AISoftHeaderModel(
+                title: "我在接着帮你往前推。",
+                tag: stageTag,
+                summary: workingStatusText
+            )
+        case .warmMemory:
+            return AISoftHeaderModel(
+                title: "我在，咱们接着来。",
+                tag: stageTag,
+                summary: resumableTaskHint
+            )
+        case .readyToAdvance:
+            return AISoftHeaderModel(
+                title: softHeaderTitle,
+                tag: stageTag,
+                summary: softHeaderSummary
+            )
+        }
+    }
+
+    var softHeaderTitle: String {
+        switch currentJobStage {
+        case .exploring:
+            return "你这会儿更适合先把方向收一收。"
+        case .resumePolishing:
+            return "这会儿先把简历再推一小步最划算。"
+        case .activeApplying:
+            return "先把最值得推进的岗位排出来，会更省力。"
+        case .interviewPreparing:
+            return "离面试更近了，我们先抓最关键的部分。"
+        case .waitingResults:
+            return "先把跟进和保底节奏稳住，不用自己硬扛。"
+        case .decisionComparing:
+            return "现在更需要判断，而不是继续乱投。"
+        }
+    }
+
+    var softHeaderSummary: String {
+        switch currentJobStage {
+        case .exploring:
+            return "你最近还在看不同方向，我先帮你把目标岗位、城市和优先级收拢一下。"
+        case .resumePolishing:
+            return "你已经有可继续用的简历基础了，现在补强结果表达，会比重新开始更有效。"
+        case .activeApplying:
+            return "你手上已经有一批机会，先排优先级，再配合定向简历推进，命中率会更稳。"
+        case .interviewPreparing:
+            return "这会儿重点不是继续铺信息，而是把这场面试最可能问到的内容讲顺。"
+        case .waitingResults:
+            return "你已经推进到等待反馈阶段了，先跟进结果，同时保留补投节奏会更安心。"
+        case .decisionComparing:
+            return "你已经走到选择阶段，先把几个机会放到一套标准里看，会比凭感觉判断更稳。"
+        }
+    }
+
+    var homePageState: AIHomePageState {
+        if isLoading { return .working }
+        if messages.contains(where: { $0.role == .user }) { return .readyToAdvance }
+        if hasStrongContinuationContext { return .readyToAdvance }
+        if hasWeakContinuationContext { return .warmMemory }
+        return .firstEntry
+    }
+
+    private var hasStrongContinuationContext: Bool {
+        memoryManager.recentResumes?.data.resumes.first != nil ||
+        memoryManager.latestRecentSearch() != nil ||
+        (memoryManager.conversationSummaries?.data.summaries.first?.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+    }
+
+    private var hasWeakContinuationContext: Bool {
+        let hasProfile = memoryManager.userProfile?.data.jobIntent?.position?.isEmpty == false
+        let hasStage = !(memoryManager.userProfile?.data.userStage.isEmpty ?? true)
+        return hasProfile || hasStage
+    }
+
+    var primaryTaskCardModel: AIPrimaryRecommendationCardModel? {
+        guard homePageState == .readyToAdvance else { return nil }
+        return AIPrimaryRecommendationCardModel(
+            title: activeTaskCardTitle,
+            reason: primaryTaskReasonText,
+            primaryCTA: primaryTaskPrimaryCTA,
+            secondaryCTA: primaryTaskSecondaryCTA
+        )
+    }
+
+    var activeTaskCardTitle: String {
+        switch currentJobStage {
+        case .exploring:
+            return "先把目标岗位方向收一收"
+        case .resumePolishing:
+            return "先把这份主简历改到更能投"
+        case .activeApplying:
+            return "先筛出最值得优先投的岗位"
+        case .interviewPreparing:
+            return "先过一轮这场面试最可能问到的问题"
+        case .waitingResults:
+            return "先跟进最关键的结果点"
+        case .decisionComparing:
+            return "先把这几个机会做一轮结构化比较"
+        }
+    }
+
+    var primaryTaskReasonText: String {
+        let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? "目标岗位"
+        switch currentJobStage {
+        case .exploring:
+            return "你现在的信息还比较散，先把 \(position) 的方向和范围定清楚，后面改简历和投递都会更准。"
+        case .resumePolishing:
+            return "你已经有一版基础简历了，现在优先补结果表达和岗位贴合度，会比重写更划算。"
+        case .activeApplying:
+            return "你手里已经不缺岗位，先分出高优先级，再去投和跟进，效率会明显更高。"
+        case .interviewPreparing:
+            return "现在最值得花时间的是临场表达准备，先把高频追问顺下来，会更安心。"
+        case .waitingResults:
+            return "这个阶段最怕完全被动等待，先盯住关键机会，再保留补投节奏，会更稳。"
+        case .decisionComparing:
+            return "你现在更需要判断标准，而不是继续堆信息，先比较清楚，后面每一步都会更确定。"
+        }
+    }
+
+    var primaryTaskPrimaryCTA: String {
+        switch currentJobStage {
+        case .exploring:
+            return "帮我定方向"
+        case .resumePolishing:
+            return "继续改这份简历"
+        case .activeApplying:
+            return "帮我排优先级"
+        case .interviewPreparing:
+            return "开始模拟面试"
+        case .waitingResults:
+            return "帮我跟进结果"
+        case .decisionComparing:
+            return "帮我比较机会"
+        }
+    }
+
+    var primaryTaskSecondaryCTA: String? {
+        switch currentJobStage {
+        case .exploring:
+            return "我先看看岗位"
+        case .resumePolishing:
+            return "换个岗位方向"
+        case .activeApplying:
+            return "继续找岗位"
+        case .interviewPreparing:
+            return "先整理自我介绍"
+        case .waitingResults:
+            return "继续补投"
+        case .decisionComparing:
+            return "先写跟进消息"
+        }
+    }
+
+    var continuationCardModel: AITaskContinuationCardModel? {
+        guard homePageState != .firstEntry else { return nil }
+        return AITaskContinuationCardModel(
+            title: resumableTaskTitle,
+            summary: whyContinueLastTaskText,
+            reason: nextStepAfterResumeText,
+            cta: continuationCTA
+        )
+    }
+
+    var whyContinueLastTaskText: String {
+        switch currentJobStage {
+        case .exploring:
+            return "先把上次看到一半的方向接上，比重新从头看更容易收敛目标。"
+        case .resumePolishing:
+            return "你已经有基础稿了，接着往下补关键点，会比重新起草更快到可投状态。"
+        case .activeApplying:
+            return "之前已经积累了一批机会，顺着上次的筛选继续，比继续扩列表更有效。"
+        case .interviewPreparing:
+            return "准备面试最怕断节奏，接着上次的内容练，会更容易把表达讲顺。"
+        case .waitingResults:
+            return "结果跟进本来就需要连续性，顺着上次的节点继续，更不容易漏掉关键机会。"
+        case .decisionComparing:
+            return "Offer 判断需要放在同一套标准里连续看，接着上次的比较会更清晰。"
+        }
+    }
+
+    var nextStepAfterResumeText: String {
+        switch currentJobStage {
+        case .exploring:
+            return "接下来我会帮你把方向、城市和优先级收成更清楚的一版。"
+        case .resumePolishing:
+            return "接着做的话，我会优先补项目结果和岗位贴合表达。"
+        case .activeApplying:
+            return "接下来更适合把高优先岗位挑出来，再决定先投谁、跟进谁。"
+        case .interviewPreparing:
+            return "接下来我会先带你走一轮高频追问，再补容易卡住的部分。"
+        case .waitingResults:
+            return "继续的话，我会先帮你整理最该跟进的对象和补投节奏。"
+        case .decisionComparing:
+            return "继续的话，我会把几个机会放到一张表里，帮你看清差异。"
+        }
+    }
+
+    var continuationCTA: String {
+        switch currentJobStage {
+        case .exploring:
+            return "继续定方向"
+        case .resumePolishing:
+            return "继续优化简历"
+        case .activeApplying:
+            return "继续筛岗位"
+        case .interviewPreparing:
+            return "继续准备面试"
+        case .waitingResults:
+            return "继续跟进"
+        case .decisionComparing:
+            return "继续比较"
+        }
+    }
+
+    var judgementSuggestions: [String] {
+        switch currentJobStage {
+        case .exploring:
+            return [
+                "你现在看的岗位跨度有点大，先收成 1~2 个主方向会更稳。",
+                "先把方向定清楚，后面简历和投递都会省很多力气。"
+            ]
+        case .resumePolishing:
+            return [
+                "这版简历框架已经有了，现在最缺的是结果和数据表达。",
+                "如果准备投目标岗，优先补项目成果，会比继续改措辞更值。"
+            ]
+        case .activeApplying:
+            return [
+                "你现在更需要优先级，而不是继续无差别扩岗位列表。",
+                "先筛出高潜机会，再配定向简历推进，效率会更高。"
+            ]
+        case .interviewPreparing:
+            return [
+                "这会儿最值得练的是表达和追问应对，不是继续刷泛题库。",
+                "先把最可能被问到的几类问题走一遍，临场会更稳。"
+            ]
+        case .waitingResults:
+            return [
+                "等待期最怕完全停住，适度跟进加保底补投会更安心。",
+                "先盯紧高优先结果点，再补新机会，比两边都散着做更好。"
+            ]
+        case .decisionComparing:
+            return [
+                "现在更重要的是统一比较标准，不然很容易在几个机会之间反复摇摆。",
+                "如果还要谈薪，先把底线和优先项理清，会更有底气。"
+            ]
+        }
+    }
+
+    var visibleTaskQuickActions: [String] {
+        Array(taskQuickActions.prefix(homePageState == .firstEntry ? 4 : 3))
+    }
+
+    var compactInputActions: [String] {
+        Array(taskQuickActions.prefix(3))
+    }
+
     var headerTaskSummary: String {
         let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? "求职任务"
         switch currentJobStage {
@@ -406,22 +700,41 @@ class AIChatViewModel: ObservableObject {
 
     var workingStatusText: String {
         if isLoading {
-            return "正在推进：读取当前对话上下文、已有资产和下一步动作…"
+            return "正在接着看你的上下文、已有资产和下一步更适合推进什么…"
         }
         if let recentSearch = memoryManager.latestRecentSearch() {
             let city = recentSearch.filters.city ?? (recentSearch.filters.remote == true ? "远程优先" : "未限定城市")
-            return "最近任务：已搜索 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city) · 共 \(recentSearch.resultCount) 个结果。"
+            return "最近我帮你看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city) · 共 \(recentSearch.resultCount) 个结果，现在可以继续往下筛。"
         }
         if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
-            return "最近资产：已接入简历《\(latestResume.name)》，可以继续做定向优化或职位匹配。"
+            return "我记得你最近在处理简历《\(latestResume.name)》，现在更适合继续做定向优化或同步职业档案。"
         }
-        return "工作状态：我会先判断阶段、再补关键问题、再把任务往前推进。"
+        return "我会先判断你现在更适合推进哪一步，再把相关能力组织出来。"
     }
 
     var suggestedPromptPlaceholder: String {
+        if messages.contains(where: { $0.role == .user }) {
+            switch currentJobStage {
+            case .exploring:
+                return "先说说你现在更想冲什么方向，我帮你一起收一收"
+            case .resumePolishing:
+                return "把想投的岗位发我，或者直接说：继续改这份简历"
+            case .activeApplying:
+                return "你可以直接说：帮我排优先级 / 继续找岗位"
+            case .interviewPreparing:
+                return "你可以直接说：开始模拟面试 / 帮我顺一遍自我介绍"
+            case .waitingResults:
+                return "你可以直接说：帮我跟进结果 / 继续补投"
+            case .decisionComparing:
+                return "你可以直接说：帮我比较机会 / 给我一个更稳的判断"
+            }
+        }
+
         switch currentJobStage {
         case .exploring:
-            return "告诉我你的目标岗位，或直接说：帮我找工作"
+            return homePageState == .firstEntry
+                ? "直接说你想找什么工作，或者直接说：帮我找工作"
+                : "告诉我你的目标岗位，或直接说：帮我找工作"
         case .resumePolishing:
             return "发我 JD，或直接说：继续改这份简历"
         case .activeApplying:
