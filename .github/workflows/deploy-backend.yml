@@ -83,13 +83,34 @@ jobs:
             bash scripts/install_supervisor_worker.sh
             
             echo "Verifying worker supervisor config..."
-            test -f /etc/supervisor/conf.d/jobpal-worker.conf
-            cat /etc/supervisor/conf.d/jobpal-worker.conf
+            find /etc -name 'jobpal-worker.conf' 2>/dev/null || true
+            WORKER_CONF_PATH="$(find /etc -name 'jobpal-worker.conf' 2>/dev/null | head -n 1 || true)"
+            test -n "$WORKER_CONF_PATH"
+            test -f "$WORKER_CONF_PATH"
+            echo "Using worker config: $WORKER_CONF_PATH"
+            cat "$WORKER_CONF_PATH"
             
             echo "Refreshing supervisor and restarting services..."
             supervisorctl reread
             supervisorctl update
+
+            WORKER_REGISTERED="$(supervisorctl status jobpal-worker 2>&1 || true)"
+            echo "$WORKER_REGISTERED"
+            if echo "$WORKER_REGISTERED" | grep -q "no such process"; then
+              echo "jobpal-worker not registered after reread/update; reloading supervisord..."
+              supervisorctl reload || true
+              sleep 8
+            fi
+
             supervisorctl restart jobpal
+
+            WORKER_STATUS_PRESTART="$(supervisorctl status jobpal-worker 2>&1 || true)"
+            echo "$WORKER_STATUS_PRESTART"
+            if echo "$WORKER_STATUS_PRESTART" | grep -q "no such process"; then
+              echo "❌ jobpal-worker is still not registered in supervisor after reload"
+              exit 1
+            fi
+
             supervisorctl start jobpal-worker || supervisorctl restart jobpal-worker
             
             echo "Waiting for services to stabilize..."
