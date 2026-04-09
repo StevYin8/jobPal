@@ -440,7 +440,7 @@ class AIChatViewModel: ObservableObject {
         case .exploring:
             return ["帮我找工作", "先定目标岗位", "看看方向怎么选", "继续上次任务"]
         case .resumePolishing:
-            return ["继续改简历", "发我 JD 做定向简历", "看我简历问题", "继续上次任务"]
+            return ["继续上次任务", "发我 JD 做定向简历", "上传简历并分析", "看我简历问题"]
         case .activeApplying:
             return ["继续上次任务", "推荐几个岗位", "帮我跟进投递", "看看投递进展"]
         case .interviewPreparing:
@@ -450,6 +450,11 @@ class AIChatViewModel: ObservableObject {
         case .decisionComparing:
             return ["比较 Offer", "帮我给结论", "拆对比维度", "继续上次任务"]
         }
+    }
+
+    func sendQuickAction(_ text: String) {
+        inputText = text
+        sendMessage()
     }
 
     func followUpSuggestions(for message: ChatMessage) -> [String] {
@@ -942,6 +947,10 @@ class AIChatViewModel: ObservableObject {
             return handleOfferComparisonIntent()
         }
 
+        if isDirectionSelectionIntent(normalized) {
+            return handleDirectionSelectionIntent(normalized)
+        }
+
         if isResumeIntent(normalized) {
             return handleResumeIntent(normalized)
         }
@@ -1093,7 +1102,13 @@ class AIChatViewModel: ObservableObject {
     }
 
     private func isResumeIntent(_ text: String) -> Bool {
-        text.contains("简历") || text.contains("职业档案") || text.contains("上传文件")
+        text.contains("简历") || text.contains("职业档案") || text.contains("上传文件") || text.contains("看我简历问题")
+    }
+
+    private func isDirectionSelectionIntent(_ text: String) -> Bool {
+        (text.contains("方向") && (text.contains("怎么选") || text.contains("怎么定") || text.contains("怎么判断"))) ||
+        text.contains("看看方向怎么选") ||
+        text.contains("先定目标岗位")
     }
 
     private func isModifyJobIntent(_ text: String) -> Bool {
@@ -1608,7 +1623,7 @@ class AIChatViewModel: ObservableObject {
 
     private func handleResumeIntent(_ text: String) -> Bool {
         let wantsParse = text.contains("解析职业档案") || text.contains("补全职业档案") || text.contains("解析档案")
-        let wantsOptimize = text.contains("优化简历") || text.contains("改简历") || text.contains("润色简历")
+        let wantsOptimize = text.contains("优化简历") || text.contains("改简历") || text.contains("润色简历") || text.contains("看我简历问题")
 
         let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first
         let resumeName = latestResume?.name
@@ -1620,8 +1635,8 @@ class AIChatViewModel: ObservableObject {
                 : "我识别到你要解析职业档案。你可以直接用当前简历继续，或者上传替换文件。"
         } else if wantsOptimize {
             content = resumeName == nil
-                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以开始优化。"
-                : "我识别到你要优化简历。你可以直接基于当前简历优化，或上传新文件替换。"
+                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以先帮你看问题，再继续优化。"
+                : "我先基于你当前这份简历来拆问题。你也可以直接继续优化，或者上传新文件替换。"
         } else {
             content = "你可以在这里直接上传简历文件（PDF/TXT），然后我帮你优化简历或解析职业档案。"
         }
@@ -1632,7 +1647,7 @@ class AIChatViewModel: ObservableObject {
                 action: AIAgentAction(
                     actionType: .optimizeResume,
                     cardType: .resumeFile,
-                    payload: ["source": "chat_resume_card"],
+                    payload: ["source": "chat_resume_card", "mode": "upload"],
                     confirmRequired: true,
                     successCallback: "已进入简历优化",
                     errorCallback: "进入简历优化失败"
@@ -1643,7 +1658,7 @@ class AIChatViewModel: ObservableObject {
                 action: AIAgentAction(
                     actionType: .parseResumeProfile,
                     cardType: .resumeFile,
-                    payload: ["source": "chat_resume_card"],
+                    payload: ["source": "chat_resume_card", "mode": "upload"],
                     confirmRequired: true,
                     successCallback: "已进入职业档案解析",
                     errorCallback: "进入职业档案解析失败"
@@ -1651,14 +1666,18 @@ class AIChatViewModel: ObservableObject {
             )
         ]
 
-        if let resumeName {
+        if let latestResume {
             buttons.append(
                 AIAgentCardButton(
-                    title: "直接优化当前简历（\(resumeName)）",
+                    title: wantsOptimize ? "直接查看这份简历问题" : "直接优化当前简历（\(latestResume.name)）",
                     action: AIAgentAction(
                         actionType: .optimizeResume,
                         cardType: .resumeFile,
-                        payload: ["source": "existing_resume", "resume_name": resumeName],
+                        payload: [
+                            "source": "existing_resume",
+                            "resume_id": latestResume.id.uuidString,
+                            "resume_name": latestResume.name
+                        ],
                         confirmRequired: true,
                         successCallback: "已进入简历优化",
                         errorCallback: "进入简历优化失败"
@@ -1672,15 +1691,72 @@ class AIChatViewModel: ObservableObject {
             cards: [
                 AIAgentCard(
                     cardType: .resumeFile,
-                    title: "简历文件卡",
+                    title: wantsOptimize ? "简历问题入口" : "简历文件卡",
                     subtitle: resumeName.map { "当前文件：\($0)" } ?? "当前未上传文件",
-                    body: "支持 PDF/TXT。上传后可直接优化简历，或解析职业档案。",
+                    body: resumeName == nil
+                        ? "先上传一份 PDF/TXT，我就能开始看简历问题、优化简历，或解析职业档案。"
+                        : "支持继续优化当前简历，或上传新文件后重新分析。",
                     status: resumeName == nil ? "待上传" : "可执行",
                     buttons: buttons
                 )
             ]
         )
 
+        return true
+    }
+
+    private func handleDirectionSelectionIntent(_ text: String) -> Bool {
+        let baseCity = UserProfileManager.shared.jobIntention?.workCities.first(where: { !$0.isEmpty && $0 != "远程" })
+            ?? memoryManager.latestMentionedCity()
+
+        let directions: [(title: String, subtitle: String, body: String, payload: [String: String])] = [
+            (
+                "产品方向",
+                "适合偏沟通、推进、业务理解",
+                "如果你更擅长跨团队协作、需求拆解、推动项目落地，这条路更顺。常见起点：产品助理 / 产品经理 / AI 产品。",
+                mergePayload(["keyword": "产品经理", "direction_label": "产品方向"], extra: baseCity.map { ["city": $0] } ?? [:])
+            ),
+            (
+                "运营方向",
+                "适合偏增长、内容、用户洞察",
+                "如果你对用户反馈、内容策略、数据复盘更敏感，可以先从用户运营、增长运营、内容运营切入。",
+                mergePayload(["keyword": "运营", "direction_label": "运营方向"], extra: baseCity.map { ["city": $0] } ?? [:])
+            ),
+            (
+                "技术 / AI 方向",
+                "适合偏实现、分析、工具能力",
+                "如果你更喜欢搭系统、写代码、做自动化或数据分析，可以先看 iOS / 前端 / AI 应用 / 数据分析这类岗位。",
+                mergePayload(["keyword": "AI 产品", "direction_label": "技术 / AI 方向", "followup": "technology_ai"], extra: baseCity.map { ["city": $0] } ?? [:])
+            )
+        ]
+
+        let cards = directions.map { direction in
+            AIAgentCard(
+                cardType: .suggestion,
+                title: direction.title,
+                subtitle: direction.subtitle,
+                body: direction.body,
+                status: "点一下我就展开讲",
+                buttons: [
+                    AIAgentCardButton(
+                        title: "选这个方向",
+                        action: AIAgentAction(
+                            actionType: .chooseDirection,
+                            cardType: .suggestion,
+                            payload: direction.payload,
+                            confirmRequired: false,
+                            successCallback: "已选定方向",
+                            errorCallback: "方向选择失败"
+                        )
+                    )
+                ]
+            )
+        }
+
+        appendAssistantCardMessage(
+            content: "我先不给你反问，直接把常见的 3 个方向摊开。你点一个，我就顺着这个方向继续给你建议和岗位入口。",
+            cards: cards
+        )
         return true
     }
 
@@ -2121,6 +2197,61 @@ class AIChatViewModel: ObservableObject {
                 }
                 memoryManager.recordFeatureUsage("parse_resume_profile")
                 appendAssistantMessage("准备进入职业档案解析流程…")
+            case .chooseDirection:
+                let directionLabel = action.payload["direction_label"] ?? "这个方向"
+                let keyword = action.payload["keyword"] ?? directionLabel
+                let city = action.payload["city"]
+                let remote = action.payload["remote"] == "1"
+                let detail: String
+                switch directionLabel {
+                case "产品方向":
+                    detail = "如果你先走产品方向，建议优先盯 3 件事：\n1. 先把目标岗位收窄到产品助理 / 产品经理 / AI 产品其一\n2. 简历里补清楚你做过的项目、指标、推进结果\n3. 先投和你背景最接近的行业，不要一上来铺太散。"
+                case "运营方向":
+                    detail = "如果你先走运营方向，建议重点补 3 类证据：\n1. 用户增长或内容运营案例\n2. 复盘数据和指标变化\n3. 你怎么发现问题、怎么优化、结果怎样。"
+                default:
+                    detail = "如果你先走技术 / AI 方向，建议先确认你要打哪一类：开发、AI 应用、自动化、数据分析。然后简历里重点放项目、工具栈、落地结果，不要只写会什么。"
+                }
+
+                var payload: [String: String] = ["keyword": keyword]
+                if let city, !city.isEmpty { payload["city"] = city }
+                if remote { payload["remote"] = "1" }
+
+                appendAssistantCardMessage(
+                    content: "你点的是“\(directionLabel)”。我先把这个方向的判断标准和起步方式给你展开。",
+                    cards: [
+                        AIAgentCard(
+                            cardType: .suggestion,
+                            title: directionLabel,
+                            subtitle: city.map { "优先城市：\($0)" } ?? "先从匹配度最高的岗位开始",
+                            body: detail,
+                            status: "已展开",
+                            buttons: [
+                                AIAgentCardButton(
+                                    title: "按这个方向搜职位",
+                                    action: AIAgentAction(
+                                        actionType: .searchJobs,
+                                        cardType: .suggestion,
+                                        payload: payload,
+                                        confirmRequired: false,
+                                        successCallback: "已按该方向开始搜索",
+                                        errorCallback: "搜索职位失败"
+                                    )
+                                ),
+                                AIAgentCardButton(
+                                    title: "按这个方向改简历",
+                                    action: AIAgentAction(
+                                        actionType: .optimizeResume,
+                                        cardType: .suggestion,
+                                        payload: ["source": "direction_selection", "direction_label": directionLabel, "keyword": keyword],
+                                        confirmRequired: true,
+                                        successCallback: "已进入简历优化",
+                                        errorCallback: "进入简历优化失败"
+                                    )
+                                )
+                            ]
+                        )
+                    ]
+                )
             case .collectPreference:
                 if let jobIdString = action.payload["job_id"],
                    let jobId = Int(jobIdString),
