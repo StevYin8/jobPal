@@ -388,14 +388,9 @@ struct AIChatView: View {
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
                 
-                Text(viewModel.activeTaskTitle)
-                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
+                Text(viewModel.headerTaskSummary)
+                    .font(.system(size: 11, weight: .semibold, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
-                    .lineLimit(1)
-
-                Text(viewModel.taskStatusSummary)
-                    .font(.system(size: 10, weight: .medium, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.tertiaryText)
                     .lineLimit(1)
             }
             
@@ -650,6 +645,10 @@ struct AIChatView: View {
                             },
                             onCardAction: { action in
                                 handleCardAction(action)
+                            },
+                            onFollowUpTap: { suggestion in
+                                viewModel.inputText = suggestion
+                                viewModel.sendMessage()
                             }
                         )
                         .id(message.id)
@@ -681,141 +680,86 @@ struct AIChatView: View {
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(currentTheme.primaryColor)
-                        Text(viewModel.entryHeadline)
-                            .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
-                            .foregroundColor(.primaryText)
-                            .lineLimit(2)
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(viewModel.entryHeadline)
+                    .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.primaryText)
+                    .lineLimit(2)
 
-                    Text(viewModel.entrySuggestion)
-                        .font(.system(size: 14))
-                        .foregroundColor(.secondaryText)
-                        .lineSpacing(3)
-                }
-                Spacer()
+                Text(viewModel.activeTaskSubtitle)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                    .lineSpacing(2)
+                    .lineLimit(2)
             }
-            .padding(14)
-            .background(Color.tertiaryBackground)
-            .cornerRadius(14)
+            .padding(.top, 6)
 
             HStack(spacing: 6) {
-                Text("ai.home.stage.label".localized)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.secondaryText)
                 Text(viewModel.currentJobStage.displayName)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(currentTheme.primaryColor)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(currentTheme.primaryColor.opacity(0.12))
-                    .cornerRadius(8)
-            }
-
-            Text("ai.home.quick.actions.title".localized)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.secondaryText)
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                ForEach(viewModel.taskQuickActions, id: \.self) { chip in
-                    Button {
-                        viewModel.inputText = chip
-                    } label: {
-                        Text(chip)
-                            .font(.system(size: 13))
-                            .foregroundColor(.primaryText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 9)
-                            .background(Color.secondaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(Color.divider.opacity(0.6), lineWidth: 1)
-                            )
-                            .cornerRadius(10)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(viewModel.resumableTaskTitle)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.primaryText)
-                Text(viewModel.resumableTaskHint)
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondaryText)
-                    .lineSpacing(3)
-                Button {
-                    viewModel.inputText = "继续上次任务"
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise.circle.fill")
-                            .font(.system(size: 12, weight: .semibold))
-                        Text("继续任务")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundColor(currentTheme.primaryColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
                     .background(currentTheme.primaryColor.opacity(0.10))
                     .cornerRadius(10)
-                }
-            }
-            .padding(12)
-            .background(Color.secondaryBackground)
-            .cornerRadius(12)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ai.home.today.focus".localized)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.primaryText)
-                Text(viewModel.entrySuggestionReason)
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondaryText)
-                    .lineSpacing(3)
-            }
-            .padding(12)
-            .background(Color.secondaryBackground)
-            .cornerRadius(12)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ai.home.daily.package".localized)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.primaryText)
-                ForEach(viewModel.dailyRecommendationPackage, id: \.self) { item in
-                    Text("• \(item)")
-                        .font(.system(size: 12))
+                if !viewModel.resumableTaskTitle.isEmpty {
+                    Text(viewModel.resumableTaskTitle)
+                        .font(.system(size: 11))
                         .foregroundColor(.secondaryText)
-                        .lineSpacing(2)
+                        .lineLimit(1)
                 }
             }
-            .padding(12)
-            .background(Color.secondaryBackground.opacity(0.7))
-            .cornerRadius(12)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(viewModel.taskQuickActions, id: \.self) { chip in
+                        Button {
+                            viewModel.inputText = chip
+                        } label: {
+                            Text(chip)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.primaryText)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 8)
+                                .background(Color.secondaryBackground)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 11)
+                                        .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                                )
+                                .cornerRadius(11)
+                        }
+                    }
+                }
+                .padding(.horizontal, 1)
+            }
+
+            Button {
+                viewModel.inputText = "继续上次任务"
+            } label: {
+                Text("继续上次任务")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(currentTheme.primaryColor)
+            }
+            .padding(.top, 1)
         }
-        .padding(.top, 12)
+        .padding(.top, 10)
     }
     
     // MARK: - Input Area
     
     private var inputAreaView: some View {
         VStack(spacing: 0) {
-            // Selected scene indicator with theme
             if let scene = viewModel.selectedScene {
                 HStack(spacing: 6) {
                     Image(systemName: scene.icon)
                         .font(.system(size: 11))
                     Text(scene.displayName)
                         .font(.system(size: 12, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
-                    
+
                     Spacer()
-                    
+
                     Button {
                         withAnimation(.spring(response: 0.3)) {
                             viewModel.selectedScene = nil
@@ -832,48 +776,34 @@ struct AIChatView: View {
                 .background(currentTheme.primaryColor.opacity(0.08))
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            
-            VStack(alignment: .leading, spacing: 8) {
-                Text("快捷发起")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(.secondaryText)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(viewModel.taskQuickActions, id: \.self) { action in
-                            Button {
-                                viewModel.inputText = action
-                            } label: {
-                                Text(action)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundColor(.primaryText)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 7)
-                                    .background(Color.tertiaryBackground)
-                                    .cornerRadius(10)
-                            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(viewModel.taskQuickActions, id: \.self) { action in
+                        Button {
+                            viewModel.inputText = action
+                        } label: {
+                            Text(action)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(.primaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Color.tertiaryBackground)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(Color.divider.opacity(0.40), lineWidth: 1)
+                                )
+                                .cornerRadius(10)
                         }
                     }
-                    .padding(.horizontal, 14)
-                }
-
-                HStack(spacing: 8) {
-                    Image(systemName: viewModel.isLoading ? "gearshape.2.fill" : "bolt.badge.clock")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(currentTheme.primaryColor)
-                    Text(viewModel.workingStatusText)
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondaryText)
-                        .lineLimit(2)
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+                .padding(.vertical, 8)
             }
 
             Divider()
-            
+
             HStack(alignment: .bottom, spacing: 10) {
-                // Modern text input with theme
                 ThemedInputField(
                     text: $viewModel.inputText,
                     placeholder: viewModel.suggestedPromptPlaceholder,
@@ -881,8 +811,7 @@ struct AIChatView: View {
                     isLoading: viewModel.isLoading,
                     theme: currentTheme
                 )
-                
-                // Send/Stop button with themed gradient
+
                 Button {
                     if viewModel.isLoading {
                         viewModel.cancelStreaming()
@@ -899,7 +828,7 @@ struct AIChatView: View {
                                     : LinearGradient(colors: [Color.tertiaryBackground, Color.tertiaryBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
                             )
                             .frame(width: 36, height: 36)
-                        
+
                         Image(systemName: viewModel.isLoading ? "stop.fill" : "arrow.up")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(viewModel.canSendMessage || viewModel.isLoading ? .white : .tertiaryText)
@@ -1064,6 +993,7 @@ struct ModernMessageBubble: View {
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     var onCardAction: ((AIAgentAction) -> Void)?
+    var onFollowUpTap: ((String) -> Void)?
     
     @Environment(\.aiTheme) private var theme
     
@@ -1107,51 +1037,62 @@ struct ModernMessageBubble: View {
                 } else {
                     // Message bubble with themed style for AI
                     if message.role == .assistant {
-                        VStack(alignment: .leading, spacing: 10) {
-                            MarkdownTextView(message.content)
+                        VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                MarkdownTextView(message.content)
 
-                            if let cards = message.actionCards, !cards.isEmpty {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    ForEach(cards) { card in
-                                        AIAgentCardView(card: card) { action in
-                                            onCardAction?(action)
+                                if let cards = message.actionCards, !cards.isEmpty {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        ForEach(cards) { card in
+                                            AIAgentCardView(card: card) { action in
+                                                onCardAction?(action)
+                                            }
                                         }
                                     }
+                                    .padding(.top, 2)
                                 }
                             }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(theme.bubbleBackgroundColor)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
-                                .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
-                        )
-                        .cornerRadius(theme.bubbleStyle.cornerRadius)
-                        .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
-                        .shadow(
-                            color: theme.bubbleShadow,
-                            radius: theme.bubbleStyle.shadowRadius,
-                            x: 0,
-                            y: 2
-                        )
-                        .contextMenu {
-                            Button {
-                                UIPasteboard.general.string = message.content
-                            } label: {
-                                Label("ai.copy".localized, systemImage: "doc.on.doc")
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(theme.bubbleBackgroundColor)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                            )
+                            .cornerRadius(theme.bubbleStyle.cornerRadius)
+                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                            .shadow(
+                                color: theme.bubbleShadow,
+                                radius: theme.bubbleStyle.shadowRadius,
+                                x: 0,
+                                y: 2
+                            )
+                            .contextMenu {
+                                Button {
+                                    UIPasteboard.general.string = message.content
+                                } label: {
+                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
+                                }
+                                
+                                Button {
+                                    onExportPDF?(message.content)
+                                } label: {
+                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                                }
+                                
+                                Button {
+                                    onSaveToResume?(message.content)
+                                } label: {
+                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+                                }
                             }
-                            
-                            Button {
-                                onExportPDF?(message.content)
-                            } label: {
-                                Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
-                            }
-                            
-                            Button {
-                                onSaveToResume?(message.content)
-                            } label: {
-                                Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
+
+                            let followUps = message.followUpSuggestions ?? []
+                            if !followUps.isEmpty {
+                                FollowUpSuggestionsView(suggestions: followUps) { suggestion in
+                                    onFollowUpTap?(suggestion)
+                                }
+                                .padding(.leading, 2)
                             }
                         }
                     } else {
@@ -1659,14 +1600,15 @@ struct MessageBubbleWrapper: View, Equatable {
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     var onCardAction: ((AIAgentAction) -> Void)?
+    var onFollowUpTap: ((String) -> Void)?
     
     static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
-        // Only compare message properties that affect rendering
         lhs.message.id == rhs.message.id &&
         lhs.message.content == rhs.message.content &&
         lhs.message.status == rhs.message.status &&
         lhs.message.role == rhs.message.role &&
-        lhs.message.actionCards == rhs.message.actionCards
+        lhs.message.actionCards == rhs.message.actionCards &&
+        lhs.message.followUpSuggestions == rhs.message.followUpSuggestions
     }
     
     var body: some View {
@@ -1675,7 +1617,8 @@ struct MessageBubbleWrapper: View, Equatable {
             onRetry: onRetry,
             onExportPDF: onExportPDF,
             onSaveToResume: onSaveToResume,
-            onCardAction: onCardAction
+            onCardAction: onCardAction,
+            onFollowUpTap: onFollowUpTap
         )
     }
 }
@@ -1688,6 +1631,37 @@ struct MessageInputField: View {
     
     var body: some View {
         ModernInputField(text: $text, placeholder: placeholder, isFocused: _isFocused, isLoading: isLoading)
+    }
+}
+
+struct FollowUpSuggestionsView: View {
+    let suggestions: [String]
+    let onTap: (String) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(suggestions, id: \.self) { suggestion in
+                    Button {
+                        onTap(suggestion)
+                    } label: {
+                        Text(suggestion)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.secondaryText)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Color.secondaryBackground.opacity(0.88))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.divider.opacity(0.38), lineWidth: 1)
+                            )
+                            .cornerRadius(10)
+                    }
+                }
+            }
+            .padding(.horizontal, 2)
+        }
     }
 }
 
