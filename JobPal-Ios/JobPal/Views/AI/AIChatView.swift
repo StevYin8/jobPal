@@ -45,6 +45,7 @@ struct AIChatView: View {
     @State private var showLoginPrompt = false
     @State private var showAIConsentSheet = false
     @State private var hasCheckedConsent = false
+    @State private var hasPerformedInitialScroll = false
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -198,6 +199,7 @@ struct AIChatView: View {
         .animation(.easeInOut(duration: currentTheme.transitionDuration), value: viewModel.selectedPersona)
         .navigationBarHidden(true)
         .onAppear {
+            hasPerformedInitialScroll = false
             viewModel.setDataManager(dataManager)
             Task {
                 await viewModel.fetchUsageInfo()
@@ -629,6 +631,7 @@ struct AIChatView: View {
                     // Welcome message if empty
                     if viewModel.messages.isEmpty {
                         welcomeView
+                            .id("welcome-bottom-anchor")
                     }
                     
                     ForEach(viewModel.messages) { message in
@@ -647,36 +650,53 @@ struct AIChatView: View {
                                 handleCardAction(action)
                             },
                             onFollowUpTap: { suggestion in
-                                viewModel.inputText = suggestion
-                                viewModel.sendMessage()
+                                viewModel.sendQuickAction(suggestion)
                             }
                         )
                         .id(message.id)
                     }
+
+                    Color.clear
+                        .frame(height: 1)
+                        .id("chat-bottom-anchor")
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: viewModel.messages.count) { _ in
-                withAnimation(.easeOut(duration: 0.3)) {
-                    if let lastMessage = viewModel.messages.last {
-                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
-                    }
+            .onAppear {
+                DispatchQueue.main.async {
+                    scrollToBottom(using: proxy, animated: false)
+                    hasPerformedInitialScroll = true
                 }
             }
+            .onChange(of: viewModel.messages.count) { _ in
+                scrollToBottom(using: proxy, animated: hasPerformedInitialScroll)
+            }
             .onChange(of: viewModel.messages.last?.content) { newValue in
-                // Only scroll when content actually changes significantly (throttled from ViewModel)
                 if let lastMessage = viewModel.messages.last,
                    lastMessage.status == .streaming,
                    newValue != nil {
-                    // Use withAnimation sparingly during streaming to reduce overhead
-                    proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                    scrollToBottom(using: proxy, animated: false)
                 }
             }
         }
     }
     
+    private func scrollToBottom(using proxy: ScrollViewProxy, animated: Bool) {
+        let action = {
+            proxy.scrollTo("chat-bottom-anchor", anchor: .bottom)
+        }
+
+        if animated {
+            withAnimation(.easeOut(duration: 0.28)) {
+                action()
+            }
+        } else {
+            action()
+        }
+    }
+
     // MARK: - Welcome View
     
     private var welcomeView: some View {
@@ -716,7 +736,7 @@ struct AIChatView: View {
                 HStack(spacing: 8) {
                     ForEach(viewModel.taskQuickActions, id: \.self) { chip in
                         Button {
-                            viewModel.inputText = chip
+                            viewModel.sendQuickAction(chip)
                         } label: {
                             Text(chip)
                                 .font(.system(size: 12, weight: .medium))
@@ -736,7 +756,7 @@ struct AIChatView: View {
             }
 
             Button {
-                viewModel.inputText = "继续上次任务"
+                viewModel.sendQuickAction("继续上次任务")
             } label: {
                 Text("继续上次任务")
                     .font(.system(size: 12, weight: .semibold))
@@ -781,7 +801,8 @@ struct AIChatView: View {
                 HStack(spacing: 8) {
                     ForEach(viewModel.taskQuickActions, id: \.self) { action in
                         Button {
-                            viewModel.inputText = action
+                            viewModel.sendQuickAction(action)
+                            isInputFocused = false
                         } label: {
                             Text(action)
                                 .font(.system(size: 12, weight: .medium))
