@@ -73,6 +73,7 @@ struct SavedChatMessage: Codable {
     let timestamp: Date
     let sceneType: String?
     let actionCards: [AIAgentCard]?
+    let followUpSuggestions: [String]?
     
     init(from message: ChatMessage) {
         self.id = message.id
@@ -81,6 +82,7 @@ struct SavedChatMessage: Codable {
         self.timestamp = message.timestamp
         self.sceneType = message.sceneType?.rawValue
         self.actionCards = message.actionCards
+        self.followUpSuggestions = message.followUpSuggestions
     }
     
     func toChatMessage() -> ChatMessage {
@@ -91,7 +93,8 @@ struct SavedChatMessage: Codable {
             timestamp: timestamp,
             status: .sent,
             sceneType: sceneType.flatMap { ChatSceneType(rawValue: $0) },
-            actionCards: actionCards
+            actionCards: actionCards,
+            followUpSuggestions: followUpSuggestions
         )
     }
 }
@@ -348,15 +351,33 @@ class AIChatViewModel: ObservableObject {
         case .exploring:
             return "先明确 \(position) 的方向、城市和最低可接受条件。"
         case .resumePolishing:
-            return "先围绕 \(position) 把简历改到能投，再扩大投递范围。"
+            return "围绕 \(position) 把简历改到可投。"
         case .activeApplying:
-            return "保持投递节奏，同时跟进高潜岗位，别让机会断档。"
+            return "保持投递节奏，优先跟进高潜机会。"
         case .interviewPreparing:
-            return "优先准备近期面试，把自我介绍、项目追问和公司判断练熟。"
+            return "先把近期面试的关键追问准备扎实。"
         case .waitingResults:
-            return "等待反馈时继续保底补投，别把节奏交给对方。"
+            return "等待反馈时继续保底补投。"
         case .decisionComparing:
-            return "把薪资、成长、稳定性放到同一张表里再做决定。"
+            return "把 Offer 放到同一张表里比较。"
+        }
+    }
+
+    var headerTaskSummary: String {
+        let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? "求职任务"
+        switch currentJobStage {
+        case .exploring:
+            return "正在推进 · \(position) 方向确认"
+        case .resumePolishing:
+            return "正在推进 · \(position) 简历优化"
+        case .activeApplying:
+            return "正在推进 · \(position) 投递跟进"
+        case .interviewPreparing:
+            return "正在推进 · 面试准备"
+        case .waitingResults:
+            return "正在推进 · 结果跟进"
+        case .decisionComparing:
+            return "正在推进 · Offer 比较"
         }
     }
 
@@ -417,17 +438,39 @@ class AIChatViewModel: ObservableObject {
     var taskQuickActions: [String] {
         switch currentJobStage {
         case .exploring:
-            return ["帮我判断一下", "帮我找工作", "先定目标岗位", "继续上次任务"]
+            return ["帮我找工作", "先定目标岗位", "看看方向怎么选", "继续上次任务"]
         case .resumePolishing:
-            return ["看我简历问题", "发我 JD 做定向简历", "继续改简历", "继续上次任务"]
+            return ["继续改简历", "发我 JD 做定向简历", "看我简历问题", "继续上次任务"]
         case .activeApplying:
-            return ["继续上次任务", "推荐几个岗位", "帮我跟进投递", "看看当前进展"]
+            return ["继续上次任务", "推荐几个岗位", "帮我跟进投递", "看看投递进展"]
         case .interviewPreparing:
-            return ["准备下一场面试", "模拟提问", "继续上次任务", "看看当前进展"]
+            return ["准备下一场面试", "模拟提问", "自我介绍优化", "继续上次任务"]
         case .waitingResults:
-            return ["继续上次任务", "帮我跟进结果", "推荐几个岗位", "看看当前进展"]
+            return ["继续上次任务", "帮我跟进结果", "推荐几个岗位", "继续补投"]
         case .decisionComparing:
-            return ["比较 Offer", "帮我给结论", "继续上次任务", "看看当前进展"]
+            return ["比较 Offer", "帮我给结论", "拆对比维度", "继续上次任务"]
+        }
+    }
+
+    func followUpSuggestions(for message: ChatMessage) -> [String] {
+        guard message.role == .assistant else { return [] }
+        if let custom = message.followUpSuggestions, !custom.isEmpty {
+            return Array(custom.prefix(4))
+        }
+
+        switch currentJobStage {
+        case .exploring:
+            return ["缩小岗位方向", "继续找上海 iOS", "给我起步清单"]
+        case .resumePolishing:
+            return ["继续改这版简历", "再强化一点", "生成自我介绍"]
+        case .activeApplying:
+            return ["继续筛岗位", "排一下投递优先级", "生成沟通话术"]
+        case .interviewPreparing:
+            return ["继续追问项目细节", "来一轮压力面", "整理面试复盘"]
+        case .waitingResults:
+            return ["写一条跟进消息", "继续补投", "看看下一步"]
+        case .decisionComparing:
+            return ["拉表比较 Offer", "直接给我建议", "补一版谈薪策略"]
         }
     }
 
@@ -2508,7 +2551,7 @@ class AIChatViewModel: ObservableObject {
 
     private func appendAssistantCardMessage(content: String, cards: [AIAgentCard], sceneType: ChatSceneType? = nil) {
         let personaCards = cards.map(personaStyledCard(_:))
-        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards)
+        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards, followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards)))
         messages.append(message)
     }
 
@@ -2679,7 +2722,7 @@ class AIChatViewModel: ObservableObject {
     }
 
     private func appendAssistantMessage(_ content: String) {
-        let message = ChatMessage(role: .assistant, content: content, status: .sent)
+        let message = ChatMessage(role: .assistant, content: content, status: .sent, followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent)))
         messages.append(message)
     }
 
