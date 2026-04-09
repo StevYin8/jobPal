@@ -2682,7 +2682,25 @@ class AIChatViewModel: ObservableObject {
 
     private func appendAssistantCardMessage(content: String, cards: [AIAgentCard], sceneType: ChatSceneType? = nil) {
         let personaCards = cards.map(personaStyledCard(_:))
-        let message = ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards, followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards)))
+
+        if shouldUseLightStreaming(for: content, hasCards: true) {
+            streamLocalAssistantResponse(
+                content: content,
+                sceneType: sceneType,
+                actionCards: personaCards,
+                cardDelayNanoseconds: 180_000_000
+            )
+            return
+        }
+
+        let message = ChatMessage(
+            role: .assistant,
+            content: content,
+            status: .sent,
+            sceneType: sceneType,
+            actionCards: personaCards,
+            followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent, sceneType: sceneType, actionCards: personaCards))
+        )
         messages.append(message)
     }
 
@@ -2853,8 +2871,127 @@ class AIChatViewModel: ObservableObject {
     }
 
     private func appendAssistantMessage(_ content: String) {
-        let message = ChatMessage(role: .assistant, content: content, status: .sent, followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent)))
+        if shouldUseLightStreaming(for: content, hasCards: false) {
+            streamLocalAssistantResponse(content: content)
+            return
+        }
+
+        let message = ChatMessage(
+            role: .assistant,
+            content: content,
+            status: .sent,
+            followUpSuggestions: followUpSuggestions(for: ChatMessage(role: .assistant, content: content, status: .sent))
+        )
         messages.append(message)
+    }
+
+    private func shouldUseLightStreaming(for content: String, hasCards: Bool) -> Bool {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+
+        if trimmed.count <= 14 && !hasCards {
+            return false
+        }
+
+        let shortFeedbackPrefixes = ["已", "正在", "打开", "收藏", "取消", "加入", "准备进入", "当前还拿不到", "失败"]
+        if !hasCards && shortFeedbackPrefixes.contains(where: { trimmed.hasPrefix($0) }) && trimmed.count <= 26 {
+            return false
+        }
+
+        return true
+    }
+
+    private func streamLocalAssistantResponse(
+        content: String,
+        sceneType: ChatSceneType? = nil,
+        actionCards: [AIAgentCard]? = nil,
+        cardDelayNanoseconds: UInt64 = 180_000_000
+    ) {
+        let message = ChatMessage(
+            role: .assistant,
+            content: "",
+            status: .streaming,
+            sceneType: sceneType
+        )
+        messages.append(message)
+        let messageId = message.id
+        let finalContent = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalFollowUps = followUpSuggestions(for: ChatMessage(role: .assistant, content: finalContent, status: .sent, sceneType: sceneType, actionCards: actionCards))
+
+        typingTask?.cancel()
+        typingTask = Task { @MainActor [weak self] in
+            guard let self = self else { return }
+
+            let chunks = self.lightStreamingChunks(from: finalContent)
+            var currentContent = ""
+
+            for (index, chunk) in chunks.enumerated() {
+                if Task.isCancelled { return }
+
+                currentContent += chunk
+                if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                    self.messages[messageIndex].content = currentContent
+                }
+
+                if index < chunks.count - 1 {
+                    let delay = self.lightStreamingDelay(after: chunk)
+                    try? await Task.sleep(nanoseconds: delay)
+                }
+            }
+
+            if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                self.messages[messageIndex].content = finalContent
+                self.messages[messageIndex].status = .sent
+                self.messages[messageIndex].followUpSuggestions = finalFollowUps
+            }
+
+            self.saveMessages()
+
+            guard let actionCards, !actionCards.isEmpty else { return }
+
+            try? await Task.sleep(nanoseconds: cardDelayNanoseconds)
+            if Task.isCancelled { return }
+
+            if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
+                self.messages[messageIndex].actionCards = actionCards
+                self.messages[messageIndex].followUpSuggestions = finalFollowUps
+            }
+
+            self.saveMessages()
+        }
+    }
+
+    private func lightStreamingChunks(from content: String) -> [String] {
+        guard !content.isEmpty else { return [] }
+
+        let punctuationSet = CharacterSet(charactersIn: "，。！？；：,.!?;:\n")
+        var chunks: [String] = []
+        var current = ""
+
+        for scalar in content.unicodeScalars {
+            current.unicodeScalars.append(scalar)
+
+            if punctuationSet.contains(scalar) || current.count >= 8 {
+                chunks.append(current)
+                current = ""
+            }
+        }
+
+        if !current.isEmpty {
+            chunks.append(current)
+        }
+
+        return chunks
+    }
+
+    private func lightStreamingDelay(after chunk: String) -> UInt64 {
+        if chunk.contains("\n") {
+            return 160_000_000
+        }
+        if let last = chunk.last, "，。！？；：,.!?;:".contains(last) {
+            return 130_000_000
+        }
+        return 70_000_000
     }
 
     private func rememberUserHints(from text: String) {

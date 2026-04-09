@@ -1471,25 +1471,19 @@ struct ThemedInputField: View {
     
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                if text.isEmpty {
-                    Text(placeholder)
-                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
-                        .foregroundColor(.tertiaryText)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                }
-                
-                TextEditor(text: $text)
-                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
-                    .focused($isFocused)
-                    .frame(minHeight: 36, maxHeight: 80)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .scrollContentBackground(.hidden)
-                    .disabled(isLoading)
-            }
+            TextField(
+                placeholder,
+                text: $text,
+                axis: .vertical
+            )
+            .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+            .focused($isFocused)
+            .lineLimit(1...4)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .disabled(isLoading)
         }
+        .frame(minHeight: 40)
         .background(Color.tertiaryBackground)
         .cornerRadius(20)
         .overlay(
