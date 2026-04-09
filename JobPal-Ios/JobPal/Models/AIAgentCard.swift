@@ -8,6 +8,7 @@ enum AIAgentActionType: String, Codable {
     case addJobToDashboard = "add_job_to_dashboard"
     case optimizeResume = "optimize_resume"
     case parseResumeProfile = "parse_resume_profile"
+    case chooseDirection = "choose_direction"
     case collectPreference = "collect_preference"
     case viewJobDetail = "view_job_detail"
     case submitForm = "submit_form"
