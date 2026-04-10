@@ -162,10 +162,10 @@ struct ChatMessage: Identifiable, Equatable {
     }
     
     // Create a loading message
-    static func loadingMessage() -> ChatMessage {
+    static func loadingMessage(content: String = "") -> ChatMessage {
         ChatMessage(
             role: .assistant,
-            content: "",
+            content: content,
             status: .streaming
         )
     }
