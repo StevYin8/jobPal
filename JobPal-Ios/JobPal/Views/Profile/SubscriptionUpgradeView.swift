@@ -15,10 +15,14 @@ struct SubscriptionUpgradeView: View {
     @State private var isSwitchingSubscription = false
     @State private var purchaseAlertTitle = ""
     @State private var purchaseAlertMessage = ""
+    @State private var showingRedeemSheet = false
+    @State private var redeemCodeInput = ""
+    @State private var isRedeemingCode = false
     
     // 当前订阅信息
     @State private var currentSubscriptionType: String? = nil
     @State private var subscriptionExpirationDate: Date? = nil
+    @State private var currentMembershipSource: String = "storekit"
     
     enum SubscriptionPlan: String, CaseIterable {
         case monthly
@@ -304,6 +308,9 @@ struct SubscriptionUpgradeView: View {
         } message: {
             Text("subscription.real.cancel.message".localized)
         }
+        .sheet(isPresented: $showingRedeemSheet) {
+            redeemCodeSheet
+        }
     }
     
     // 当前订阅状态区域
@@ -322,11 +329,11 @@ struct SubscriptionUpgradeView: View {
                         .foregroundColor(Color(hex: "34C759"))
                     
                                          VStack(alignment: .leading, spacing: 4) {
-                        Text("\("subscription.pro.title".localized) - \(dataManager.storeKitManager.displaySubscriptionTypeName(currentSubscriptionType) ?? "Unknown")")
+                        Text("\("subscription.pro.title".localized) - \(membershipDisplayName)")
                              .font(.system(size: 16, weight: .semibold))
                              .foregroundColor(Color.primaryText)
                          
-                        if let expirationDate = subscriptionExpirationDate {
+                        if let expirationDate = subscriptionExpirationDate, currentSubscriptionType != "lifetime_pro" {
                             Text("subscription.valid.until".localized(with: formatDate(expirationDate)))
                                 .font(.system(size: 14))
                                 .foregroundColor(Color.secondaryText)
@@ -335,6 +342,10 @@ struct SubscriptionUpgradeView: View {
                              .font(.system(size: 14))
                              .foregroundColor(Color.secondaryText)
                         }
+                        
+                        Text(currentMembershipSource == "redeem" ? "subscription.source.redeem".localized : "subscription.source.storekit".localized)
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
                      }
                      
                      Spacer()
@@ -491,6 +502,15 @@ struct SubscriptionUpgradeView: View {
             
             FooterButton(title: "subscription.privacy.policy".localized) {
                 openURL("https://stevyin.com/jobpal/privacy")
+            }
+            
+            Text("|")
+                .foregroundColor(Color.gray.opacity(0.5))
+                .font(.system(size: 12))
+            
+            FooterButton(title: "subscription.redeem.entry".localized) {
+                redeemCodeInput = ""
+                showingRedeemSheet = true
             }
             
             Text("|")
@@ -782,22 +802,152 @@ extension SubscriptionUpgradeView {
     /// 加载当前订阅信息
     private func loadCurrentSubscriptionInfo() {
         Task {
-            // 获取当前订阅类型（使用基于最新交易的方法）
+            let authService = AuthService.shared
+            let hasRedeemMembership = authService.isPro && !hasValidStoreKitMembership
+            
+            if hasRedeemMembership {
+                await MainActor.run {
+                    self.currentSubscriptionType = membershipTypeToStoreKitDisplayType(authService.proType)
+                    self.subscriptionExpirationDate = authService.proExpireAt
+                    self.currentMembershipSource = "redeem"
+                }
+                return
+            }
+            
             if let subscriptionType = await dataManager.storeKitManager.getCurrentSubscriptionType() {
                 await MainActor.run {
                     self.currentSubscriptionType = subscriptionType
+                    self.currentMembershipSource = "storekit"
+                }
+            } else {
+                await MainActor.run {
+                    self.currentSubscriptionType = authService.isPro ? membershipTypeToStoreKitDisplayType(authService.proType) : nil
+                    self.currentMembershipSource = authService.isPro ? "redeem" : "storekit"
                 }
             }
             
-            // 获取订阅有效期
             let expirationDate = await dataManager.storeKitManager.getSubscriptionExpirationDate()
             await MainActor.run {
-                self.subscriptionExpirationDate = expirationDate
+                self.subscriptionExpirationDate = expirationDate ?? authService.proExpireAt
             }
         }
     }
     
-    /// 检查是否为当前订阅计划
+    private var membershipDisplayName: String {
+        if let currentSubscriptionType {
+            return dataManager.storeKitManager.displaySubscriptionTypeName(currentSubscriptionType) ?? currentSubscriptionType
+        }
+        if let proType = AuthService.shared.proType {
+            return dataManager.storeKitManager.displaySubscriptionTypeName(membershipTypeToStoreKitDisplayType(proType)) ?? proType
+        }
+        return "Unknown"
+    }
+    
+    private var hasValidStoreKitMembership: Bool {
+        dataManager.storeKitManager.hasAnyProSubscription || dataManager.isSubscriptionActive && currentMembershipSource == "storekit"
+    }
+    
+    private func membershipTypeToStoreKitDisplayType(_ proType: String?) -> String? {
+        switch proType {
+        case "monthly":
+            return "monthly_pro"
+        case "quarterly":
+            return "quarterly_pro"
+        case "yearly":
+            return "yearly_pro"
+        case "lifetime":
+            return "lifetime_pro"
+        default:
+            return nil
+        }
+    }
+    
+    private var redeemCodeSheet: some View {
+        NavigationView {
+            VStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("subscription.redeem.title".localized)
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+                    
+                    Text("subscription.redeem.subtitle".localized)
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                TextField("subscription.redeem.placeholder".localized, text: $redeemCodeInput)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled(true)
+                    .padding()
+                    .background(Color.secondaryBackground)
+                    .cornerRadius(12)
+                
+                Button(action: {
+                    redeemMembershipCode()
+                }) {
+                    HStack {
+                        if isRedeemingCode {
+                            ProgressView()
+                                .scaleEffect(0.8)
+                                .foregroundColor(.white)
+                        } else {
+                            Text("subscription.redeem.confirm".localized)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.white)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(redeemCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRedeemingCode ? Color.gray : Color(hex: "007AFF"))
+                    .cornerRadius(12)
+                }
+                .disabled(redeemCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isRedeemingCode)
+                
+                Spacer()
+            }
+            .padding(20)
+            .navigationTitle("subscription.redeem.nav.title".localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("common.cancel".localized) {
+                        showingRedeemSheet = false
+                    }
+                }
+            }
+        }
+    }
+    
+    private func redeemMembershipCode() {
+        let code = redeemCodeInput
+        isRedeemingCode = true
+        
+        Task {
+            do {
+                let result = try await AuthService.shared.redeemCode(code)
+                await dataManager.storeKitManager.forceRefreshSubscriptionStatus()
+                
+                await MainActor.run {
+                    isRedeemingCode = false
+                    showingRedeemSheet = false
+                    purchaseAlertTitle = "subscription.redeem.success.title".localized
+                    purchaseAlertMessage = result.message
+                    dataManager.isSubscriptionActive = result.is_pro || dataManager.storeKitManager.hasAnyProSubscription
+                    loadCurrentSubscriptionInfo()
+                    showingPurchaseAlert = true
+                }
+            } catch {
+                await MainActor.run {
+                    isRedeemingCode = false
+                    purchaseAlertTitle = "subscription.redeem.failed.title".localized
+                    purchaseAlertMessage = error.localizedDescription
+                    showingPurchaseAlert = true
+                }
+            }
+        }
+    }
+    
     private func isCurrentPlan(_ plan: SubscriptionPlan) -> Bool {
         guard let currentType = currentSubscriptionType else { return false }
         
@@ -812,6 +962,7 @@ extension SubscriptionUpgradeView {
             return currentType == "lifetime_pro"
         }
     }
+    
     
     /// 真实取消订阅（申请退款）
     private func realCancelSubscription() {

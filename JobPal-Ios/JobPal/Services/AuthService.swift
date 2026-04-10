@@ -20,6 +20,8 @@ class AuthService: ObservableObject {
     private let emailKey = "auth_email"
     private let appleUserIdKey = "auth_apple_user_id"
     private let isProKey = "auth_is_pro"
+    private let proTypeKey = "auth_pro_type"
+    private let proExpireAtKey = "auth_pro_expire_at"
     private let deviceIdKey = "auth_device_id"
     private let testPhoneLoginAccount = "12312341234"
     
@@ -107,6 +109,26 @@ class AuthService: ObservableObject {
         }
     }
     
+    @Published var proType: String? {
+        didSet {
+            if let proType {
+                UserDefaults.standard.set(proType, forKey: proTypeKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: proTypeKey)
+            }
+        }
+    }
+    
+    @Published var proExpireAt: Date? {
+        didSet {
+            if let proExpireAt {
+                UserDefaults.standard.set(proExpireAt, forKey: proExpireAtKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: proExpireAtKey)
+            }
+        }
+    }
+    
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     
@@ -123,6 +145,8 @@ class AuthService: ObservableObject {
         self.email = UserDefaults.standard.string(forKey: emailKey)
         self.appleUserId = UserDefaults.standard.string(forKey: appleUserIdKey)
         self.isPro = UserDefaults.standard.bool(forKey: isProKey)
+        self.proType = UserDefaults.standard.string(forKey: proTypeKey)
+        self.proExpireAt = UserDefaults.standard.object(forKey: proExpireAtKey) as? Date
     }
     
     // MARK: - Display Name
@@ -406,6 +430,8 @@ class AuthService: ObservableObject {
         self.nickname = result.nickname
         self.email = result.email
         self.isPro = result.is_pro
+        self.proType = result.pro_type
+        self.proExpireAt = parseISO8601Date(result.pro_expire_at)
         
         // 更新 UserProfileManager - 先清空再设置新值
         UserProfileManager.shared.userName = result.nickname ?? ""
@@ -469,6 +495,8 @@ class AuthService: ObservableObject {
         email = nil
         appleUserId = nil
         isPro = false
+        proType = nil
+        proExpireAt = nil
         errorMessage = nil
         
         // 清空 UserProfileManager 的缓存
@@ -488,6 +516,69 @@ class AuthService: ObservableObject {
 
     private func isTestAccountPasswordLogin(phone: String, password: String) -> Bool {
         return phone == testPhoneLoginAccount && password == testPhoneLoginAccount
+    }
+    
+    private func parseISO8601Date(_ value: String?) -> Date? {
+        guard let value, !value.isEmpty else { return nil }
+        let formatterWithFractionalSeconds = ISO8601DateFormatter()
+        formatterWithFractionalSeconds.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatterWithFractionalSeconds.date(from: value) {
+            return date
+        }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)
+    }
+    
+    // MARK: - Redeem Code
+    func redeemCode(_ code: String) async throws -> RedeemCodeResult {
+        guard let token = self.token else {
+            throw AuthError.networkError
+        }
+        
+        let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedCode.isEmpty else {
+            throw AuthError.invalidRedeemCode
+        }
+        
+        let url = URL(string: "\(apiBase)/redeem-code/redeem")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 30
+        
+        let body: [String: Any] = [
+            "code": normalizedCode,
+            "platform": "ios",
+            "device_id": deviceId,
+            "idempotency_key": UUID().uuidString
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        
+        let (data, response) = try await URLSession.shared.data(for: request)
+        
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AuthError.networkError
+        }
+        
+        if httpResponse.statusCode != 200 {
+            if let errorResponse = try? JSONDecoder().decode(ErrorResponse.self, from: data) {
+                throw AuthError.serverError(errorResponse.detail)
+            }
+            throw AuthError.redeemCodeFailed
+        }
+        
+        let result = try JSONDecoder().decode(RedeemCodeResult.self, from: data)
+        
+        await MainActor.run {
+            self.isPro = result.is_pro
+            self.proType = result.pro_type
+            self.proExpireAt = parseISO8601Date(result.pro_expire_at)
+        }
+        
+        await refreshUserStatus()
+        return result
     }
     
     // MARK: - Change Password
@@ -623,24 +714,24 @@ class AuthService: ObservableObject {
             
             let userInfo = try JSONDecoder().decode(UserInfoResponse.self, from: data)
             
-            // 更新 Pro 状态
             if self.isPro != userInfo.is_pro {
                 print("👤 Pro 状态已更新: \(self.isPro) -> \(userInfo.is_pro)")
                 self.isPro = userInfo.is_pro
             }
+            self.proType = userInfo.pro_type
+            self.proExpireAt = parseISO8601Date(userInfo.pro_expire_at)
             
-            // 更新昵称
             if let nickname = userInfo.nickname, self.nickname != nickname {
                 self.nickname = nickname
                 UserProfileManager.shared.userName = nickname
             }
             
-            // 更新邮箱
             if self.email != userInfo.email {
                 self.email = userInfo.email
             }
             
-            print("👤 用户状态刷新成功 - Pro: \(userInfo.is_pro)")
+            let proTypeText = userInfo.pro_type ?? "nil"
+            print("👤 用户状态刷新成功 - Pro: \(userInfo.is_pro), type: \(proTypeText)")
             
         } catch {
             print("👤 刷新用户状态错误: \(error.localizedDescription)")
@@ -698,11 +789,13 @@ enum AuthError: LocalizedError {
     case invalidPhone
     case invalidCode
     case invalidPassword
+    case invalidRedeemCode
     case networkError
     case rateLimited
     case sendCodeFailed
     case loginFailed
     case registerFailed
+    case redeemCodeFailed
     case phoneAlreadyRegistered
     case appleSignInFailed
     case serverError(String)
@@ -715,6 +808,8 @@ enum AuthError: LocalizedError {
             return "login.error.invalid.code".localized
         case .invalidPassword:
             return "login.error.invalid.password".localized
+        case .invalidRedeemCode:
+            return "subscription.redeem.invalid".localized
         case .networkError:
             return "login.error.network".localized
         case .rateLimited:
@@ -725,6 +820,8 @@ enum AuthError: LocalizedError {
             return "login.error.login.failed".localized
         case .registerFailed:
             return "login.error.register.failed".localized
+        case .redeemCodeFailed:
+            return "subscription.redeem.failed".localized
         case .phoneAlreadyRegistered:
             return "login.error.phone.registered".localized
         case .appleSignInFailed:
@@ -744,6 +841,8 @@ struct LoginResult: Codable {
     let nickname: String?
     let email: String?
     let is_pro: Bool
+    let pro_type: String?
+    let pro_expire_at: String?
     let token: String
     let job_intention_detail: JobIntentionDetail?
     let ai_consent: Bool?
@@ -776,9 +875,20 @@ struct UserInfoResponse: Codable {
     let nickname: String?
     let email: String?
     let is_pro: Bool
+    let pro_type: String?
+    let pro_expire_at: String?
     let avatar_url: String?
     let ai_consent: Bool?
     let ai_consent_date: String?
+}
+
+struct RedeemCodeResult: Codable {
+    let success: Bool
+    let message: String
+    let reward_type: String?
+    let is_pro: Bool
+    let pro_type: String?
+    let pro_expire_at: String?
 }
 
 // MARK: - Notification Names

@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     
     # JWT Secret
     secret_key: str = ""
+    admin_api_token: str = ""
     
     # 阿里云SMS配置
     aliyun_access_key_id: str = ""
