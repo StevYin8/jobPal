@@ -42,6 +42,18 @@ struct AIChatCardActionPresentationState: Equatable {
         }
     }
 
+    mutating func presentConfirmation(for action: AIAgentAction, prompt: String) {
+        pendingCardAction = action
+        pendingCardActionPrompt = prompt
+        showCardActionConfirm = true
+    }
+
+    mutating func clearConfirmation() {
+        showCardActionConfirm = false
+        pendingCardAction = nil
+        pendingCardActionPrompt = ""
+    }
+
     mutating func prepareResumeFlow(selectedResumeId: UUID?, autoParseAfterUpload: Bool, autoGenerateAfterUpload: Bool) {
         pendingUploadedResumeId = selectedResumeId
         pendingAutoParseAfterUpload = autoParseAfterUpload
@@ -50,9 +62,27 @@ struct AIChatCardActionPresentationState: Equatable {
         showAddResumeSheet = selectedResumeId == nil
     }
 
+    mutating func continueResumeFlow(with uploadedResumeId: UUID) {
+        pendingUploadedResumeId = uploadedResumeId
+        showAddResumeSheet = false
+        showAIResumeBuilderSheet = true
+    }
+
+    mutating func finishResumeFlow(selectedResumeId: UUID?, keepSelectedResume: Bool) {
+        showAddResumeSheet = false
+        showAIResumeBuilderSheet = false
+        pendingAutoParseAfterUpload = false
+        pendingAutoGenerateAfterUpload = false
+        pendingUploadedResumeId = keepSelectedResume ? selectedResumeId : nil
+    }
+
     mutating func presentJobDetail(jobId: Int) {
         lastViewedJobId = jobId
         presentedJobDetail = PresentedJobDetail(jobId: jobId)
+    }
+
+    mutating func finishViewedJobDetail() {
+        lastViewedJobId = nil
     }
 }
 
@@ -344,11 +374,7 @@ struct AIChatView: View {
         }
         .sheet(isPresented: $showAddResumeSheet) {
             AddResumeView(existingResume: nil) { newResume in
-                if let newResume {
-                    dataManager.addResume(newResume)
-                    pendingUploadedResumeId = newResume.id
-                    showAIResumeBuilderSheet = true
-                }
+                handleAddResumeCompletion(newResume)
             }
         }
         .sheet(isPresented: $showAIResumeBuilderSheet) {
@@ -358,17 +384,10 @@ struct AIChatView: View {
                 autoParseAfterAppear: pendingAutoParseAfterUpload,
                 autoGenerateAfterAppear: pendingAutoGenerateAfterUpload,
                 onComplete: { optimizedResume in
-                    if let optimizedResume {
-                        dataManager.addResume(optimizedResume)
-                        pendingUploadedResumeId = optimizedResume.id
-                        viewModel.handleResumeBuilderCompletion(savedResume: optimizedResume)
-                    }
-                    pendingAutoParseAfterUpload = false
-                    pendingAutoGenerateAfterUpload = false
-                    showAIResumeBuilderSheet = false
+                    handleResumeBuilderCompletion(optimizedResume)
                 },
                 onProfileParsed: { parsedResume in
-                    viewModel.handleResumeProfileParseCompletion(sourceResume: parsedResume)
+                    handleResumeProfileParseCompletion(parsedResume)
                 }
             )
             .environmentObject(dataManager)
@@ -391,16 +410,10 @@ struct AIChatView: View {
         }
         .alert("确认执行", isPresented: $showCardActionConfirm) {
             Button("取消", role: .cancel) {
-                pendingCardAction = nil
-                pendingCardActionPrompt = ""
+                clearPendingCardActionConfirmation()
             }
             Button("确认") {
-                if var action = pendingCardAction {
-                    action.payload["confirmed"] = "1"
-                    performCardAction(action)
-                }
-                pendingCardAction = nil
-                pendingCardActionPrompt = ""
+                confirmPendingCardAction()
             }
         } message: {
             Text(pendingCardActionPrompt)
@@ -604,9 +617,9 @@ struct AIChatView: View {
     
     private func handleCardAction(_ action: AIAgentAction) {
         if shouldUseNativeConfirm(for: action) {
-            pendingCardAction = action
-            pendingCardActionPrompt = confirmationPrompt(for: action)
-            showCardActionConfirm = true
+            updateCardActionPresentationState { state in
+                state.presentConfirmation(for: action, prompt: confirmationPrompt(for: action))
+            }
             return
         }
         performCardAction(action)
@@ -656,10 +669,18 @@ struct AIChatView: View {
         lastViewedJobId = state.lastViewedJobId
     }
 
-    private func resetCardActionPresentationState(keepingJobDetail: Bool = false) {
+    private func updateCardActionPresentationState(
+        _ mutate: (inout AIChatCardActionPresentationState) -> Void
+    ) {
         var state = currentCardActionPresentationState()
-        state.reset(keepingJobDetail: keepingJobDetail)
+        mutate(&state)
         applyCardActionPresentationState(state)
+    }
+
+    private func resetCardActionPresentationState(keepingJobDetail: Bool = false) {
+        updateCardActionPresentationState { state in
+            state.reset(keepingJobDetail: keepingJobDetail)
+        }
     }
 
     private func performCardAction(_ action: AIAgentAction) {
@@ -700,6 +721,56 @@ struct AIChatView: View {
         )
     }
 
+    private func handleAddResumeCompletion(_ newResume: Resume?) {
+        guard let newResume else {
+            finalizeResumeBuilderPresentation(keepSelectedResume: false)
+            return
+        }
+
+        dataManager.addResume(newResume)
+        updateCardActionPresentationState { state in
+            state.continueResumeFlow(with: newResume.id)
+        }
+    }
+
+    private func handleResumeBuilderCompletion(_ optimizedResume: Resume?) {
+        if let optimizedResume {
+            dataManager.addResume(optimizedResume)
+            viewModel.handleResumeBuilderCompletion(savedResume: optimizedResume)
+            finalizeResumeBuilderPresentation(selectedResumeId: optimizedResume.id, keepSelectedResume: true)
+        } else {
+            finalizeResumeBuilderPresentation(keepSelectedResume: false)
+        }
+    }
+
+    private func handleResumeProfileParseCompletion(_ parsedResume: Resume?) {
+        viewModel.handleResumeProfileParseCompletion(sourceResume: parsedResume)
+        finalizeResumeBuilderPresentation(selectedResumeId: parsedResume?.id, keepSelectedResume: parsedResume != nil)
+    }
+
+    private func finalizeResumeBuilderPresentation(selectedResumeId: UUID? = nil, keepSelectedResume: Bool) {
+        updateCardActionPresentationState { state in
+            state.finishResumeFlow(selectedResumeId: selectedResumeId, keepSelectedResume: keepSelectedResume)
+        }
+    }
+
+    private func clearPendingCardActionConfirmation() {
+        updateCardActionPresentationState { state in
+            state.clearConfirmation()
+        }
+    }
+
+    private func confirmPendingCardAction() {
+        guard var action = pendingCardAction else {
+            clearPendingCardActionConfirmation()
+            return
+        }
+
+        action.payload["confirmed"] = "1"
+        clearPendingCardActionConfirmation()
+        performCardAction(action)
+    }
+
     private func handleJobDetailCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
         guard let jobId = viewModel.beginViewingJobDetail(with: action) else {
             state.reset()
@@ -716,7 +787,9 @@ struct AIChatView: View {
     private func handleJobDetailDismissed() {
         guard let jobId = lastViewedJobId else { return }
         viewModel.finishViewingJobDetail(jobId: jobId)
-        lastViewedJobId = nil
+        updateCardActionPresentationState { state in
+            state.finishViewedJobDetail()
+        }
     }
 
     // MARK: - Messages List
