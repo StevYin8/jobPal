@@ -380,7 +380,7 @@ struct AIChatView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text("ai.title".localized)
+                    Text(viewModel.headerModeTitle)
                         .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
                         .foregroundColor(.primaryText)
 
@@ -395,7 +395,7 @@ struct AIChatView: View {
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
 
-                Text(viewModel.homePageState == .working ? viewModel.workingStatusText : viewModel.headerTaskSummary)
+                Text(viewModel.homePageState == .working ? viewModel.workingStatusText : viewModel.softHeaderModel.summary)
                     .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
                     .lineLimit(1)
