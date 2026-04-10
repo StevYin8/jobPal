@@ -238,8 +238,8 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
                 ],
                 actionTitles: [
                     .search: "替朕筛岗位",
-                    .resume: "整理简历奏折",
-                    .interview: "备面圣策",
+                    .resume: "简历优化建议",
+                    .interview: "面试准备建议",
                     .offer: "呈上 Offer 对比",
                     .followUp: "代朕拟跟进话术"
                 ],
@@ -250,9 +250,9 @@ enum AIPersonaType: String, CaseIterable, Identifiable, Codable {
                     .decisionComparing: ["陛下，奴才可将 Offer 按薪资、成长、风险三项并排呈上。"]
                 ],
                 sceneTemplates: [
-                    .resume: AIPersonaSceneTemplate(title: "简历奏折优化", opening: "奴才先给结论：这份简历能投，但还不够稳。", actionHint: "陛下若允，奴才先改最影响通过率的两段。"),
-                    .interview: AIPersonaSceneTemplate(title: "面试备战清单", opening: "主上当前最该先准备自我介绍与项目追问。", actionHint: "奴才可先给您一份 10 分钟速练版。"),
-                    .offer: AIPersonaSceneTemplate(title: "Offer 抉择折", opening: "奴才先呈结论，再拆三条关键依据。", actionHint: "主上若准，奴才再给最终建议顺序。")
+                    .resume: AIPersonaSceneTemplate(title: "简历优化结果", opening: "奴才先给结论：这份简历能投，但还不够稳。", actionHint: "陛下若允，奴才先改最影响通过率的两段。"),
+                    .interview: AIPersonaSceneTemplate(title: "面试准备结果", opening: "主上当前最该先准备自我介绍与项目追问。", actionHint: "奴才可先给您一份 10 分钟速练版。"),
+                    .offer: AIPersonaSceneTemplate(title: "Offer 对比结果", opening: "奴才先呈结论，再拆三条关键依据。", actionHint: "主上若准，奴才再给最终建议顺序。")
                 ],
                 previewReplies: [
                     .findJob: "陛下，奴才先替您筛三类最匹配岗位，再呈上优先投递顺序。",

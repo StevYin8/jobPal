@@ -8,9 +8,52 @@
 import SwiftUI
 import Combine
 
-private struct PresentedJobDetail: Identifiable {
+struct PresentedJobDetail: Identifiable, Equatable {
     let jobId: Int
     let id = UUID()
+}
+
+struct AIChatCardActionPresentationState: Equatable {
+    var showCardActionConfirm = false
+    var pendingCardAction: AIAgentAction?
+    var pendingCardActionPrompt = ""
+    var showAddResumeSheet = false
+    var showAIResumeBuilderSheet = false
+    var pendingUploadedResumeId: UUID?
+    var pendingAutoParseAfterUpload = false
+    var pendingAutoGenerateAfterUpload = false
+    var presentedJobDetail: PresentedJobDetail?
+    var lastViewedJobId: Int?
+
+    mutating func reset(keepingJobDetail: Bool = false) {
+        showCardActionConfirm = false
+        pendingCardAction = nil
+        pendingCardActionPrompt = ""
+
+        showAddResumeSheet = false
+        showAIResumeBuilderSheet = false
+        pendingUploadedResumeId = nil
+        pendingAutoParseAfterUpload = false
+        pendingAutoGenerateAfterUpload = false
+
+        if !keepingJobDetail {
+            presentedJobDetail = nil
+            lastViewedJobId = nil
+        }
+    }
+
+    mutating func prepareResumeFlow(selectedResumeId: UUID?, autoParseAfterUpload: Bool, autoGenerateAfterUpload: Bool) {
+        pendingUploadedResumeId = selectedResumeId
+        pendingAutoParseAfterUpload = autoParseAfterUpload
+        pendingAutoGenerateAfterUpload = autoGenerateAfterUpload
+        showAIResumeBuilderSheet = selectedResumeId != nil
+        showAddResumeSheet = selectedResumeId == nil
+    }
+
+    mutating func presentJobDetail(jobId: Int) {
+        lastViewedJobId = jobId
+        presentedJobDetail = PresentedJobDetail(jobId: jobId)
+    }
 }
 
 struct AIChatView: View {
@@ -385,6 +428,10 @@ struct AIChatView: View {
                     .lineLimit(2)
 
                 HStack(spacing: 6) {
+                    Text(viewModel.currentPersonaModeTitle)
+                        .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                        .foregroundColor(.primaryText)
+
                     Text(viewModel.softHeaderModel.tag)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(currentTheme.primaryColor)
@@ -396,8 +443,8 @@ struct AIChatView: View {
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
 
-                Text(viewModel.softHeaderModel.summary)
-                    .font(.system(size: 12, weight: .regular, design: currentTheme.fontStyle.design))
+                Text(viewModel.homePageState == .working ? viewModel.workingStatusText : viewModel.currentPersonaModeSubtitle)
+                    .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
                     .lineSpacing(2)
                     .lineLimit(2)
@@ -581,45 +628,89 @@ struct AIChatView: View {
         }
     }
 
+    private func currentCardActionPresentationState() -> AIChatCardActionPresentationState {
+        AIChatCardActionPresentationState(
+            showCardActionConfirm: showCardActionConfirm,
+            pendingCardAction: pendingCardAction,
+            pendingCardActionPrompt: pendingCardActionPrompt,
+            showAddResumeSheet: showAddResumeSheet,
+            showAIResumeBuilderSheet: showAIResumeBuilderSheet,
+            pendingUploadedResumeId: pendingUploadedResumeId,
+            pendingAutoParseAfterUpload: pendingAutoParseAfterUpload,
+            pendingAutoGenerateAfterUpload: pendingAutoGenerateAfterUpload,
+            presentedJobDetail: presentedJobDetail,
+            lastViewedJobId: lastViewedJobId
+        )
+    }
+
+    private func applyCardActionPresentationState(_ state: AIChatCardActionPresentationState) {
+        showCardActionConfirm = state.showCardActionConfirm
+        pendingCardAction = state.pendingCardAction
+        pendingCardActionPrompt = state.pendingCardActionPrompt
+        showAddResumeSheet = state.showAddResumeSheet
+        showAIResumeBuilderSheet = state.showAIResumeBuilderSheet
+        pendingUploadedResumeId = state.pendingUploadedResumeId
+        pendingAutoParseAfterUpload = state.pendingAutoParseAfterUpload
+        pendingAutoGenerateAfterUpload = state.pendingAutoGenerateAfterUpload
+        presentedJobDetail = state.presentedJobDetail
+        lastViewedJobId = state.lastViewedJobId
+    }
+
+    private func resetCardActionPresentationState(keepingJobDetail: Bool = false) {
+        var state = currentCardActionPresentationState()
+        state.reset(keepingJobDetail: keepingJobDetail)
+        applyCardActionPresentationState(state)
+    }
+
     private func performCardAction(_ action: AIAgentAction) {
+        var state = currentCardActionPresentationState()
+        state.reset(keepingJobDetail: action.actionType == .viewJobDetail)
+
         switch action.actionType {
-        case .optimizeResume:
-            viewModel.handleAgentCardAction(action)
-            pendingAutoParseAfterUpload = false
-            pendingAutoGenerateAfterUpload = true
-            if let resumeId = action.payload["resume_id"],
-               let uuid = UUID(uuidString: resumeId),
-               let resume = dataManager.getResume(byId: uuid) {
-                pendingUploadedResumeId = resume.id
-                showAIResumeBuilderSheet = true
-            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
-                pendingUploadedResumeId = latest.id
-                showAIResumeBuilderSheet = true
-            } else {
-                showAddResumeSheet = true
-            }
-        case .parseResumeProfile:
-            viewModel.handleAgentCardAction(action)
-            pendingAutoParseAfterUpload = true
-            pendingAutoGenerateAfterUpload = false
-            if let resumeId = action.payload["resume_id"],
-               let uuid = UUID(uuidString: resumeId),
-               let resume = dataManager.getResume(byId: uuid) {
-                pendingUploadedResumeId = resume.id
-                showAIResumeBuilderSheet = true
-            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
-                pendingUploadedResumeId = latest.id
-                showAIResumeBuilderSheet = true
-            } else {
-                showAddResumeSheet = true
-            }
+        case .optimizeResume, .parseResumeProfile:
+            handleResumeCardAction(action, state: &state)
         case .viewJobDetail:
-            guard let jobId = viewModel.beginViewingJobDetail(with: action) else { return }
-            lastViewedJobId = jobId
-            presentedJobDetail = PresentedJobDetail(jobId: jobId)
+            handleJobDetailCardAction(action, state: &state)
         default:
-            viewModel.handleAgentCardAction(action)
+            handleDefaultCardAction(action, state: &state)
         }
+
+        applyCardActionPresentationState(state)
+    }
+
+    private func handleResumeCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
+        viewModel.handleAgentCardAction(action)
+
+        let selectedResumeId: UUID?
+        if let resumeId = action.payload["resume_id"],
+           let uuid = UUID(uuidString: resumeId),
+           let resume = dataManager.getResume(byId: uuid) {
+            selectedResumeId = resume.id
+        } else {
+            selectedResumeId = dataManager.resumes
+                .sorted(by: { $0.lastUpdated > $1.lastUpdated })
+                .first?
+                .id
+        }
+
+        state.prepareResumeFlow(
+            selectedResumeId: selectedResumeId,
+            autoParseAfterUpload: action.actionType == .parseResumeProfile,
+            autoGenerateAfterUpload: action.actionType == .optimizeResume
+        )
+    }
+
+    private func handleJobDetailCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
+        guard let jobId = viewModel.beginViewingJobDetail(with: action) else {
+            state.reset()
+            return
+        }
+        state.presentJobDetail(jobId: jobId)
+    }
+
+    private func handleDefaultCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
+        _ = state
+        viewModel.handleAgentCardAction(action)
     }
 
     private func handleJobDetailDismissed() {
@@ -742,20 +833,13 @@ struct AIChatView: View {
     }
 
     private var firstEntryWelcomeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(viewModel.softHeaderModel.title)
-                    .font(.system(size: 18, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                    .lineLimit(2)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(viewModel.currentPersonaModeSubtitle)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
 
-                Text(viewModel.softHeaderModel.summary)
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondaryText)
-                    .lineSpacing(2)
-            }
-
-            quickActionSection(viewModel.visibleTaskQuickActions)
+            quickActionSection(viewModel.modeQuickActions)
         }
     }
 
@@ -949,7 +1033,7 @@ struct AIChatView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(viewModel.compactInputActions, id: \.self) { action in
+                    ForEach(viewModel.modeQuickActions, id: \.self) { action in
                         Button {
                             viewModel.sendQuickAction(action)
                             isInputFocused = false
