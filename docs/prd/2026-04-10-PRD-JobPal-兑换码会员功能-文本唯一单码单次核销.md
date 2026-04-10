@@ -367,7 +367,18 @@
 
 用途：
 - 后台批量生成唯一兑换码
-- 供你后续直接用 Postman 调用
+- 供运营、客服、管理员通过 Postman 或后台系统直接生成
+
+鉴权要求：
+- 必须为 admin 接口
+- 仅允许后台管理员调用
+- 普通用户不可访问
+
+请求头建议：
+```http
+Authorization: Bearer <admin_token>
+Content-Type: application/json
+```
 
 请求参数：
 ```json
@@ -380,6 +391,14 @@
   "remark": "KOL合作年度会员码"
 }
 ```
+
+字段说明：
+- `reward_type`：必填，支持 `monthly` / `quarterly` / `yearly` / `lifetime`
+- `quantity`：必填，生成数量，建议限制单次最大 1000
+- `batch_no`：可选，批次号；为空时后端可自动生成
+- `channel`：可选，渠道来源，如 `manual` / `kol` / `customer_service`
+- `expires_at`：可选，过期时间；为空表示不过期（不建议默认永久）
+- `remark`：可选，备注
 
 成功返回：
 ```json
@@ -405,12 +424,115 @@
 }
 ```
 
-权限要求：
-- 必须为 admin 接口
-- 不向普通用户开放
+失败返回示例：
+```json
+{
+  "success": false,
+  "message": "quantity 超出允许范围"
+}
+```
 
-### 12.3 兑换接口
+错误场景：
+- `reward_type` 非法
+- `quantity <= 0`
+- `quantity` 超出单次最大限制
+- `expires_at` 早于当前时间
+- admin 鉴权失败
+
+### 12.3 管理端查询接口
+`GET /admin/redeem-codes`
+
+用途：
+- 查询兑换码列表
+- 供后台或 Postman 查看某批码的状态
+
+鉴权要求：
+- admin 接口
+
+Query 参数建议：
+- `batch_no`：按批次筛选
+- `status`：按状态筛选，支持 `unused` / `redeemed` / `expired` / `revoked`
+- `reward_type`：按权益类型筛选
+- `channel`：按渠道筛选
+- `keyword`：按 `code_text` 模糊搜索
+- `page`：页码
+- `page_size`：分页大小，默认 20，最大 100
+
+请求示例：
+```http
+GET /admin/redeem-codes?batch_no=2026Q2-KOL-001&status=unused&page=1&page_size=20
+```
+
+成功返回：
+```json
+{
+  "success": true,
+  "page": 1,
+  "page_size": 20,
+  "total": 100,
+  "items": [
+    {
+      "id": 1,
+      "code_text": "JP8X2KQ9L1",
+      "reward_type": "yearly",
+      "status": "unused",
+      "batch_no": "2026Q2-KOL-001",
+      "channel": "kol",
+      "redeemed_by_user_id": null,
+      "redeemed_at": null,
+      "expires_at": "2026-12-31T23:59:59Z",
+      "created_at": "2026-04-10T09:45:00Z"
+    }
+  ]
+}
+```
+
+### 12.4 管理端作废接口
+`POST /admin/redeem-codes/revoke`
+
+用途：
+- 作废未使用兑换码
+- 避免个别码继续被兑换
+
+鉴权要求：
+- admin 接口
+
+请求参数：
+```json
+{
+  "code_text": "JP8X2KQ9L1",
+  "reason": "测试码失效"
+}
+```
+
+成功返回：
+```json
+{
+  "success": true,
+  "message": "兑换码已作废"
+}
+```
+
+失败场景：
+- 兑换码不存在
+- 兑换码已被使用，不能再作废
+- 当前状态已是 revoked
+
+### 12.5 用户端兑换接口
 `POST /redeem-code/redeem`
+
+用途：
+- 用户输入兑换码后完成会员权益兑换
+
+鉴权要求：
+- 必须登录
+- 通过当前用户 token 识别 `user_id`
+
+请求头建议：
+```http
+Authorization: Bearer <user_token>
+Content-Type: application/json
+```
 
 请求参数：
 ```json
@@ -421,6 +543,12 @@
   "idempotency_key": "uuid"
 }
 ```
+
+字段说明：
+- `code`：必填，唯一兑换码文本
+- `platform`：可选，建议传 `ios`
+- `device_id`：可选但建议传，用于风控
+- `idempotency_key`：必填，避免重复点击重复核销
 
 成功返回：
 ```json
@@ -442,14 +570,80 @@
 }
 ```
 
-### 12.4 后台接口
-建议新增 admin 能力：
-- 批量生成兑换码
-- 查询兑换码列表
-- 查询兑换码状态
+建议错误文案：
+- `兑换码不存在`
+- `兑换码已使用`
+- `兑换码已过期`
+- `兑换码已作废`
+- `该兑换码仅限指定账号使用`
+- `当前账号已是终身会员，无需重复兑换`
+- `请求过于频繁，请稍后再试`
+
+### 12.6 管理端兑换流水接口
+`GET /admin/redeem-codes/redemptions`
+
+用途：
 - 查询兑换流水
-- 作废兑换码
-- 导出兑换码
+- 查看谁在什么时候兑换了什么码
+
+鉴权要求：
+- admin 接口
+
+Query 参数建议：
+- `batch_no`
+- `user_id`
+- `code_text`
+- `result_status`
+- `start_time`
+- `end_time`
+- `page`
+- `page_size`
+
+成功返回：
+```json
+{
+  "success": true,
+  "page": 1,
+  "page_size": 20,
+  "total": 1,
+  "items": [
+    {
+      "id": 101,
+      "code_text": "JP8X2KQ9L1",
+      "user_id": 9527,
+      "reward_type": "yearly",
+      "result_status": "success",
+      "membership_after_type": "yearly",
+      "membership_after_expire_at": "2027-04-10T09:27:00Z",
+      "device_id": "device_xxx",
+      "platform": "ios",
+      "created_at": "2026-04-10T09:50:00Z"
+    }
+  ]
+}
+```
+
+### 12.7 Postman 使用建议
+
+建议至少准备两套环境：
+- `admin`：用于生成 / 查询 / 作废兑换码
+- `user`：用于模拟用户核销兑换码
+
+推荐 Postman 调用顺序：
+1. 先调 `POST /admin/redeem-codes/generate` 生成一批码
+2. 用 `GET /admin/redeem-codes` 查看生成结果
+3. 复制其中一个 `code_text`
+4. 用用户 token 调 `POST /redeem-code/redeem` 完成兑换
+5. 再用 `GET /admin/redeem-codes/redemptions` 查看兑换流水
+6. 如有需要，用 `POST /admin/redeem-codes/revoke` 作废未使用码
+
+### 12.8 后台接口清单
+本期建议最小可用接口集：
+- `POST /admin/redeem-codes/generate`
+- `GET /admin/redeem-codes`
+- `POST /admin/redeem-codes/revoke`
+- `GET /admin/redeem-codes/redemptions`
+- `POST /redeem-code/redeem`
 
 ---
 
