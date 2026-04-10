@@ -337,13 +337,85 @@
 
 ## 十二、后端接口设计
 
-### 12.1 兑换接口
+### 12.1 兑换码生成规则
+本期明确采用：
+
+> **方案 B：统一短码**
+
+建议格式：
+- 统一前缀：`JP`
+- 后缀：8~10 位大写字母 + 数字随机串
+- 示例：
+  - `JP8X2KQ9L1`
+  - `JP5N7D3P2R`
+  - `JP9M4L8T2W`
+
+生成建议：
+- 仅使用大写字母 + 数字，避免大小写混淆
+- 建议排除易混淆字符：`0` / `O`、`1` / `I` / `L`
+- 后端生成后必须检查唯一性，若冲突则重试生成
+- 批量生成时建议一次性在事务内写入，并对冲突做自动重试
+
+采用统一短码的原因：
+- 用户输入更短，更适合手输
+- 视觉更简洁
+- 不暴露月卡 / 年卡 / 终身等权益类型，避免码面被直接识别
+- 更适合通过 Postman、后台、运营工具统一生成
+
+### 12.2 管理端生成接口
+`POST /admin/redeem-codes/generate`
+
+用途：
+- 后台批量生成唯一兑换码
+- 供你后续直接用 Postman 调用
+
+请求参数：
+```json
+{
+  "reward_type": "yearly",
+  "quantity": 100,
+  "batch_no": "2026Q2-KOL-001",
+  "channel": "kol",
+  "expires_at": "2026-12-31T23:59:59Z",
+  "remark": "KOL合作年度会员码"
+}
+```
+
+成功返回：
+```json
+{
+  "success": true,
+  "batch_no": "2026Q2-KOL-001",
+  "reward_type": "yearly",
+  "quantity": 100,
+  "codes": [
+    {
+      "id": 1,
+      "code_text": "JP8X2KQ9L1",
+      "status": "unused",
+      "expires_at": "2026-12-31T23:59:59Z"
+    },
+    {
+      "id": 2,
+      "code_text": "JP5N7D3P2R",
+      "status": "unused",
+      "expires_at": "2026-12-31T23:59:59Z"
+    }
+  ]
+}
+```
+
+权限要求：
+- 必须为 admin 接口
+- 不向普通用户开放
+
+### 12.3 兑换接口
 `POST /redeem-code/redeem`
 
 请求参数：
 ```json
 {
-  "code": "JP-ABC8X92K",
+  "code": "JP8X2KQ9L1",
   "platform": "ios",
   "device_id": "device_xxx",
   "idempotency_key": "uuid"
@@ -370,7 +442,7 @@
 }
 ```
 
-### 12.2 后台接口
+### 12.4 后台接口
 建议新增 admin 能力：
 - 批量生成兑换码
 - 查询兑换码列表
