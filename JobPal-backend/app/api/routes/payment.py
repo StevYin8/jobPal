@@ -14,7 +14,7 @@ import httpx
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, Header
 from sqlalchemy.orm import Session
-from sqlalchemy import Column, BigInteger, String, DateTime, Integer, Numeric, Text
+from sqlalchemy import Integer
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from loguru import logger
@@ -22,63 +22,11 @@ from decimal import Decimal
 
 from app.api.dependencies import get_db
 from app.models.user import User
-from app.database import Base
+from app.models.payment_order import PaymentOrder
 from app.config import get_settings
 
 settings = get_settings()
 router = APIRouter(prefix="/payment", tags=["Payment"])
-
-
-# ===========================================
-# 统一订单表 - 支持所有支付方式
-# ===========================================
-class PaymentOrder(Base):
-    """
-    统一支付订单表。
-    支持支付方式: wechat, alipay, apple
-    
-    注意: 这张表只做交易记录，用户的 Pro 状态以 users.is_pro 为准。
-    """
-    __tablename__ = "payment_orders"
-    
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    order_no = Column(String(64), unique=True, nullable=False, index=True)
-    user_id = Column(BigInteger, nullable=False, index=True)
-    
-    # 产品信息
-    product_id = Column(String(128), nullable=False)  # 内部产品ID: monthly, quarterly, yearly, lifetime
-    product_name = Column(String(128), nullable=False)
-    original_product_id = Column(String(128), nullable=True)  # 平台原始ID (Apple: com.jobpal.monthly.pro)
-    
-    # 金额
-    amount = Column(Numeric(10, 2), nullable=False)
-    currency = Column(String(8), default='CNY')
-    
-    # 支付信息
-    payment_method = Column(String(32), nullable=False)  # 'wechat', 'alipay', 'apple'
-    status = Column(String(32), default='pending')  # 'pending', 'paid', 'failed', 'refunded', 'expired'
-    transaction_id = Column(String(128), nullable=True, index=True)  # 支付平台交易ID
-    original_transaction_id = Column(String(128), nullable=True, index=True)  # Apple 续费原始交易ID
-    
-    # 订阅信息
-    subscription_start = Column(DateTime, nullable=True)  # 订阅开始时间
-    subscription_end = Column(DateTime, nullable=True)  # 订阅结束时间
-    
-    # 元数据
-    environment = Column(String(32), nullable=True)  # 'sandbox' or 'production' (Apple)
-    platform = Column(String(32), nullable=True)  # 'ios', 'harmony', 'android'
-    raw_data = Column(Text, nullable=True)  # 完整交易数据 (JSON)
-    
-    # 时间戳
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-    paid_at = Column(DateTime, nullable=True)
-    expire_at = Column(DateTime, nullable=True)  # 订单过期时间 (未支付订单)
-
-
-# ===========================================
-# 产品定义
-# ===========================================
 PRODUCTS = {
     'monthly': {
         'id': 'monthly',
