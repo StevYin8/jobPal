@@ -1,14 +1,17 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, Index, String, Text
+from sqlalchemy import BigInteger, Column, DateTime, Index, Integer, String, Text
 
 from app.database import Base
+
+
+SQLITE_PK_BIGINT = BigInteger().with_variant(Integer, "sqlite")
 
 
 class RedeemCode(Base):
     __tablename__ = "redeem_codes"
 
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    id = Column(SQLITE_PK_BIGINT, primary_key=True, autoincrement=True)
     code_text = Column(String(64), unique=True, nullable=False, index=True)
     reward_type = Column(String(32), nullable=False)
     status = Column(String(32), nullable=False, default="unused", index=True)
@@ -32,7 +35,7 @@ class RedeemCode(Base):
 class RedeemCodeRedemption(Base):
     __tablename__ = "redeem_code_redemptions"
 
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    id = Column(SQLITE_PK_BIGINT, primary_key=True, autoincrement=True)
     redeem_code_id = Column(BigInteger, nullable=True, index=True)
     user_id = Column(BigInteger, nullable=False, index=True)
     input_code_text = Column(String(64), nullable=False, index=True)
