@@ -13,6 +13,46 @@ struct PresentedJobDetail: Identifiable, Equatable {
     let id = UUID()
 }
 
+enum AIChatSheetRoute: Identifiable, Equatable {
+    case subscription
+    case history
+    case share(URL)
+    case addInterview
+
+    var id: String {
+        switch self {
+        case .subscription:
+            return "subscription"
+        case .history:
+            return "history"
+        case .share(let url):
+            return "share-\(url.absoluteString)"
+        case .addInterview:
+            return "addInterview"
+        }
+    }
+}
+
+enum AIChatAlertRoute: Identifiable, Equatable {
+    case help
+    case clearConfirmation
+    case exportSuccess
+    case exportError
+
+    var id: String {
+        switch self {
+        case .help:
+            return "help"
+        case .clearConfirmation:
+            return "clearConfirmation"
+        case .exportSuccess:
+            return "exportSuccess"
+        case .exportError:
+            return "exportError"
+        }
+    }
+}
+
 struct AIChatCardActionPresentationState: Equatable {
     var showCardActionConfirm = false
     var pendingCardAction: AIAgentAction?
@@ -92,15 +132,8 @@ struct AIChatView: View {
     @ObservedObject var viewModel: AIChatViewModel
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     @ObservedObject private var authService = AuthService.shared
-    @State private var showHelpAlert = false
-    @State private var showSubscriptionView = false
-    @State private var showClearConfirmation = false
-    @State private var showHistorySheet = false
-    @State private var showExportSuccess = false
-    @State private var showExportError = false
-    @State private var exportedPDFURL: URL?
-    @State private var showShareSheet = false
-    @State private var showAddInterviewSheet = false
+    @State private var activeAlert: AIChatAlertRoute?
+    @State private var activeSheet: AIChatSheetRoute?
     @State private var showAddResumeSheet = false
     @State private var showAIResumeBuilderSheet = false
     @State private var pendingUploadedResumeId: UUID?
@@ -315,10 +348,36 @@ struct AIChatView: View {
             openURL(url)
             viewModel.clearPendingApplyURL()
         }
-        .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
-            Button("common.ok".localized, role: .cancel) {}
-        } message: {
-            Text("ai.help.message".localized)
+        .alert(item: $activeAlert) { alert in
+            switch alert {
+            case .help:
+                return Alert(
+                    title: Text("ai.help.title".localized),
+                    message: Text("ai.help.message".localized),
+                    dismissButton: .cancel(Text("common.ok".localized))
+                )
+            case .clearConfirmation:
+                return Alert(
+                    title: Text("ai.clear.confirm.title".localized),
+                    message: Text("ai.clear.confirm.message".localized),
+                    primaryButton: .destructive(Text("ai.clear.confirm.delete".localized)) {
+                        viewModel.clearMessages()
+                    },
+                    secondaryButton: .cancel(Text("ai.clear.confirm.cancel".localized))
+                )
+            case .exportSuccess:
+                return Alert(
+                    title: Text("ai.export.success.title".localized),
+                    message: Text("ai.export.success.message".localized),
+                    dismissButton: .cancel(Text("common.ok".localized))
+                )
+            case .exportError:
+                return Alert(
+                    title: Text("ai.export.error.title".localized),
+                    message: Text("ai.export.error.message".localized),
+                    dismissButton: .cancel(Text("common.ok".localized))
+                )
+            }
         }
         .overlay {
             if viewModel.showUpgradePrompt {
@@ -328,7 +387,7 @@ struct AIChatView: View {
                     onUpgrade: {
                         viewModel.showUpgradePrompt = false
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            showSubscriptionView = true
+                            activeSheet = .subscription
                         }
                     },
                     onCancel: {
@@ -337,40 +396,40 @@ struct AIChatView: View {
                 )
             }
         }
-        .sheet(isPresented: $showSubscriptionView) {
-            NavigationView {
-                SubscriptionUpgradeView()
-                    .environmentObject(dataManager)
+        .sheet(item: $activeSheet) { route in
+            switch route {
+            case .subscription:
+                NavigationView {
+                    SubscriptionUpgradeView()
+                        .environmentObject(dataManager)
+                }
+            case .history:
+                ChatHistorySheet(
+                    viewModel: viewModel,
+                    isPresented: Binding(
+                        get: { activeSheet == .history },
+                        set: { newValue in
+                            if !newValue, activeSheet == .history {
+                                activeSheet = nil
+                            }
+                        }
+                    )
+                )
+            case .share(let url):
+                ShareSheet(items: [url])
+            case .addInterview:
+                AddInterviewInputSheet(
+                    resultText: $interviewInputText,
+                    resultImages: $interviewInputImages,
+                    resultJob: $interviewSelectedJob
+                ) {
+                    handleAddInterviewSubmit()
+                }
+                .environmentObject(dataManager)
             }
-        }
-        .alert("ai.clear.confirm.title".localized, isPresented: $showClearConfirmation) {
-            Button("ai.clear.confirm.cancel".localized, role: .cancel) {}
-            Button("ai.clear.confirm.delete".localized, role: .destructive) {
-                viewModel.clearMessages()
-            }
-        } message: {
-            Text("ai.clear.confirm.message".localized)
-        }
-        .sheet(isPresented: $showHistorySheet) {
-            ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
         }
         .sheet(isPresented: $viewModel.showPersonaSelection) {
             AIPersonaSelectionView(viewModel: viewModel, isPresented: $viewModel.showPersonaSelection)
-        }
-        .sheet(isPresented: $showShareSheet) {
-            if let url = exportedPDFURL {
-                ShareSheet(items: [url])
-            }
-        }
-        .sheet(isPresented: $showAddInterviewSheet) {
-            AddInterviewInputSheet(
-                resultText: $interviewInputText,
-                resultImages: $interviewInputImages,
-                resultJob: $interviewSelectedJob
-            ) {
-                handleAddInterviewSubmit()
-            }
-            .environmentObject(dataManager)
         }
         .sheet(isPresented: $showAddResumeSheet) {
             AddResumeView(existingResume: nil) { newResume in
@@ -397,16 +456,6 @@ struct AIChatView: View {
                 JobListingDetailView(jobId: detail.jobId)
                     .environmentObject(dataManager)
             }
-        }
-        .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
-            Button("common.ok".localized, role: .cancel) {}
-        } message: {
-            Text("ai.export.success.message".localized)
-        }
-        .alert("ai.export.error.title".localized, isPresented: $showExportError) {
-            Button("common.ok".localized, role: .cancel) {}
-        } message: {
-            Text("ai.export.error.message".localized)
         }
         .alert("确认执行", isPresented: $showCardActionConfirm) {
             Button("取消", role: .cancel) {
@@ -475,7 +524,7 @@ struct AIChatView: View {
                 }
                 
                 Button {
-                    showHistorySheet = true
+                    activeSheet = .history
                     userIsReviewingHistory = false
                 } label: {
                     Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
@@ -484,7 +533,7 @@ struct AIChatView: View {
                 Divider()
                 
                 Button(role: .destructive) {
-                    showClearConfirmation = true
+                    activeAlert = .clearConfirmation
                 } label: {
                     Label("ai.clear.history".localized, systemImage: "trash")
                 }
@@ -492,7 +541,7 @@ struct AIChatView: View {
                 Divider()
                 
                 Button {
-                    showHelpAlert = true
+                    activeAlert = .help
                 } label: {
                     Label("ai.help.title".localized, systemImage: "questionmark.circle")
                 }
@@ -560,7 +609,7 @@ struct AIChatView: View {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             if scene == .addInterview {
                                 // 点击添加面试时弹出输入弹框
-                                showAddInterviewSheet = true
+                                activeSheet = .addInterview
                             } else {
                                 viewModel.selectScene(scene)
                             }
@@ -1336,10 +1385,9 @@ struct AIChatView: View {
     
     private func exportToPDF(content: String) {
         if let url = PDFExportService.shared.generatePDF(from: content, title: "AI_Resume_\(formattedDate())") {
-            exportedPDFURL = url
-            showShareSheet = true
+            activeSheet = .share(url)
         } else {
-            showExportError = true
+            activeAlert = .exportError
         }
     }
     
@@ -1355,9 +1403,9 @@ struct AIChatView: View {
                 fileURL: url
             )
             dataManager.addResume(resume)
-            showExportSuccess = true
+            activeAlert = .exportSuccess
         } else {
-            showExportError = true
+            activeAlert = .exportError
         }
     }
     
