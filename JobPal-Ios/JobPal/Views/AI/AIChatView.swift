@@ -134,16 +134,7 @@ struct AIChatView: View {
     @ObservedObject private var authService = AuthService.shared
     @State private var activeAlert: AIChatAlertRoute?
     @State private var activeSheet: AIChatSheetRoute?
-    @State private var showAddResumeSheet = false
-    @State private var showAIResumeBuilderSheet = false
-    @State private var pendingUploadedResumeId: UUID?
-    @State private var presentedJobDetail: PresentedJobDetail?
-    @State private var lastViewedJobId: Int?
-    @State private var pendingAutoParseAfterUpload = false
-    @State private var pendingAutoGenerateAfterUpload = false
-    @State private var showCardActionConfirm = false
-    @State private var pendingCardAction: AIAgentAction?
-    @State private var pendingCardActionPrompt = ""
+    @State private var cardActionPresentationState = AIChatCardActionPresentationState()
     @State private var interviewInputText = ""
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
@@ -431,17 +422,31 @@ struct AIChatView: View {
         .sheet(isPresented: $viewModel.showPersonaSelection) {
             AIPersonaSelectionView(viewModel: viewModel, isPresented: $viewModel.showPersonaSelection)
         }
-        .sheet(isPresented: $showAddResumeSheet) {
+        .sheet(isPresented: Binding(
+            get: { cardActionPresentationState.showAddResumeSheet },
+            set: { newValue in
+                if !newValue {
+                    cardActionPresentationState.showAddResumeSheet = false
+                }
+            }
+        )) {
             AddResumeView(existingResume: nil) { newResume in
                 handleAddResumeCompletion(newResume)
             }
         }
-        .sheet(isPresented: $showAIResumeBuilderSheet) {
+        .sheet(isPresented: Binding(
+            get: { cardActionPresentationState.showAIResumeBuilderSheet },
+            set: { newValue in
+                if !newValue {
+                    cardActionPresentationState.showAIResumeBuilderSheet = false
+                }
+            }
+        )) {
             AIResumeBuilderView(
-                entryMode: AIResumeModePolicy.mode(hasSelectedResume: pendingUploadedResumeId != nil),
-                preferredResumeId: pendingUploadedResumeId,
-                autoParseAfterAppear: pendingAutoParseAfterUpload,
-                autoGenerateAfterAppear: pendingAutoGenerateAfterUpload,
+                entryMode: AIResumeModePolicy.mode(hasSelectedResume: cardActionPresentationState.pendingUploadedResumeId != nil),
+                preferredResumeId: cardActionPresentationState.pendingUploadedResumeId,
+                autoParseAfterAppear: cardActionPresentationState.pendingAutoParseAfterUpload,
+                autoGenerateAfterAppear: cardActionPresentationState.pendingAutoGenerateAfterUpload,
                 onComplete: { optimizedResume in
                     handleResumeBuilderCompletion(optimizedResume)
                 },
@@ -451,13 +456,25 @@ struct AIChatView: View {
             )
             .environmentObject(dataManager)
         }
-        .sheet(item: $presentedJobDetail, onDismiss: handleJobDetailDismissed) { detail in
+        .sheet(item: Binding(
+            get: { cardActionPresentationState.presentedJobDetail },
+            set: { newValue in
+                cardActionPresentationState.presentedJobDetail = newValue
+            }
+        ), onDismiss: handleJobDetailDismissed) { detail in
             NavigationView {
                 JobListingDetailView(jobId: detail.jobId)
                     .environmentObject(dataManager)
             }
         }
-        .alert("确认执行", isPresented: $showCardActionConfirm) {
+        .alert("确认执行", isPresented: Binding(
+            get: { cardActionPresentationState.showCardActionConfirm },
+            set: { newValue in
+                if !newValue {
+                    clearPendingCardActionConfirmation()
+                }
+            }
+        )) {
             Button("取消", role: .cancel) {
                 clearPendingCardActionConfirmation()
             }
@@ -465,7 +482,7 @@ struct AIChatView: View {
                 confirmPendingCardAction()
             }
         } message: {
-            Text(pendingCardActionPrompt)
+            Text(cardActionPresentationState.pendingCardActionPrompt)
         }
     }
     
@@ -680,31 +697,11 @@ struct AIChatView: View {
     }
 
     private func currentCardActionPresentationState() -> AIChatCardActionPresentationState {
-        AIChatCardActionPresentationState(
-            showCardActionConfirm: showCardActionConfirm,
-            pendingCardAction: pendingCardAction,
-            pendingCardActionPrompt: pendingCardActionPrompt,
-            showAddResumeSheet: showAddResumeSheet,
-            showAIResumeBuilderSheet: showAIResumeBuilderSheet,
-            pendingUploadedResumeId: pendingUploadedResumeId,
-            pendingAutoParseAfterUpload: pendingAutoParseAfterUpload,
-            pendingAutoGenerateAfterUpload: pendingAutoGenerateAfterUpload,
-            presentedJobDetail: presentedJobDetail,
-            lastViewedJobId: lastViewedJobId
-        )
+        cardActionPresentationState
     }
 
     private func applyCardActionPresentationState(_ state: AIChatCardActionPresentationState) {
-        showCardActionConfirm = state.showCardActionConfirm
-        pendingCardAction = state.pendingCardAction
-        pendingCardActionPrompt = state.pendingCardActionPrompt
-        showAddResumeSheet = state.showAddResumeSheet
-        showAIResumeBuilderSheet = state.showAIResumeBuilderSheet
-        pendingUploadedResumeId = state.pendingUploadedResumeId
-        pendingAutoParseAfterUpload = state.pendingAutoParseAfterUpload
-        pendingAutoGenerateAfterUpload = state.pendingAutoGenerateAfterUpload
-        presentedJobDetail = state.presentedJobDetail
-        lastViewedJobId = state.lastViewedJobId
+        cardActionPresentationState = state
     }
 
     private func updateCardActionPresentationState(
@@ -799,7 +796,7 @@ struct AIChatView: View {
     }
 
     private func confirmPendingCardAction() {
-        guard var action = pendingCardAction else {
+        guard var action = cardActionPresentationState.pendingCardAction else {
             clearPendingCardActionConfirmation()
             return
         }
@@ -823,7 +820,7 @@ struct AIChatView: View {
     }
 
     private func handleJobDetailDismissed() {
-        guard let jobId = lastViewedJobId else { return }
+        guard let jobId = cardActionPresentationState.lastViewedJobId else { return }
         viewModel.finishViewingJobDetail(jobId: jobId)
         updateCardActionPresentationState { state in
             state.finishViewedJobDetail()
