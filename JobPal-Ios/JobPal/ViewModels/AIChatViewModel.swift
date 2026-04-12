@@ -106,6 +106,16 @@ enum AIHomePageState {
     case working
 }
 
+enum AIChatPageState: Equatable {
+    case emptyColdStart
+    case continuationReady
+    case readyToAdvance
+    case activeConversation
+    case streamingReply
+    case errorRecovery
+    case limitedState
+}
+
 struct AISoftHeaderModel {
     let title: String
     let tag: String
@@ -174,7 +184,6 @@ class AIChatViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var chatSessions: [ChatSession] = []
     @Published var currentSessionId: UUID?
-    @Published var showPersonaSelection: Bool = false
     @Published var latestJobCards: [JobListingItem] = []
     @Published var pendingApplyURL: URL?
     
@@ -221,6 +230,9 @@ class AIChatViewModel: ObservableObject {
     // MARK: - Computed Properties
     
     var isPro: Bool {
+        if let usageInfo {
+            return usageInfo.isPro
+        }
         // 优先检查后端返回的 Pro 状态（支持手动设置会员）
         if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
             return true
@@ -517,11 +529,55 @@ class AIChatViewModel: ObservableObject {
     }
 
     var homePageState: AIHomePageState {
-        if isLoading { return .working }
-        if messages.contains(where: { $0.role == .user }) { return .readyToAdvance }
-        if hasStrongContinuationContext { return .readyToAdvance }
-        if hasWeakContinuationContext { return .warmMemory }
-        return .firstEntry
+        switch pageState {
+        case .streamingReply:
+            return .working
+        case .continuationReady:
+            return .warmMemory
+        case .emptyColdStart:
+            return .firstEntry
+        case .readyToAdvance, .activeConversation, .errorRecovery, .limitedState:
+            return .readyToAdvance
+        }
+    }
+
+    var pageState: AIChatPageState {
+        if hasReachedLimit {
+            return .limitedState
+        }
+        if shouldShowErrorRecovery {
+            return .errorRecovery
+        }
+        if isLoading {
+            return .streamingReply
+        }
+        if messages.contains(where: { $0.role == .user }) {
+            return .activeConversation
+        }
+        if shouldPrioritizeContinuation {
+            return .continuationReady
+        }
+        return hasContinuationContext ? .readyToAdvance : .emptyColdStart
+    }
+
+    private var continuationReferenceDate: Date? {
+        let recentResumeDate = memoryManager.recentResumes?.data.resumes.first?.uploadTime
+        let recentSearchDate = memoryManager.latestRecentSearch()?.timestamp
+        let recentSummaryDate = memoryManager.conversationSummaries?.data.summaries.first?.timestamp
+        return [recentResumeDate, recentSearchDate, recentSummaryDate]
+            .compactMap { $0 }
+            .max()
+    }
+
+    private var isContinuationFresh: Bool {
+        guard let referenceDate = continuationReferenceDate else { return false }
+        return Date().timeIntervalSince(referenceDate) <= 72 * 60 * 60
+    }
+
+    var shouldPrioritizeContinuation: Bool {
+        guard hasStrongContinuationContext else { return false }
+        guard isContinuationFresh else { return false }
+        return !messages.contains(where: { $0.role == .user })
     }
 
     private var hasStrongContinuationContext: Bool {
@@ -541,7 +597,9 @@ class AIChatViewModel: ObservableObject {
     }
 
     var primaryTaskCardModel: AIPrimaryRecommendationCardModel? {
-        guard homePageState == .readyToAdvance else { return nil }
+        guard !messages.contains(where: { $0.role == .user }) else { return nil }
+        guard pageState == .readyToAdvance || pageState == .errorRecovery || pageState == .limitedState else { return nil }
+        guard !shouldPrioritizeContinuation else { return nil }
         return AIPrimaryRecommendationCardModel(
             title: activeTaskCardTitle,
             reason: primaryTaskReasonText,
@@ -670,7 +728,9 @@ class AIChatViewModel: ObservableObject {
     }
 
     var continuationCardModel: AITaskContinuationCardModel? {
-        guard homePageState != .firstEntry else { return nil }
+        guard hasContinuationContext else { return nil }
+        guard !messages.contains(where: { $0.role == .user }) else { return nil }
+        guard shouldPrioritizeContinuation || pageState == .readyToAdvance || pageState == .streamingReply else { return nil }
         return AITaskContinuationCardModel(
             title: resumableTaskTitle,
             summary: whyContinueLastTaskText,
@@ -819,7 +879,18 @@ class AIChatViewModel: ObservableObject {
     }
 
     var shouldShowInputQuickActions: Bool {
-        messages.isEmpty && !isLoading
+        pageState == .emptyColdStart && !isLoading
+    }
+
+    var shouldShowCollapsedQuickEntry: Bool {
+        pageState == .activeConversation || pageState == .errorRecovery || pageState == .limitedState
+    }
+
+    var collapsedQuickEntryTitle: String {
+        if shouldShowErrorRecovery {
+            return "试试这些快捷入口"
+        }
+        return "快捷入口"
     }
 
     var headerSubtitle: String {
@@ -873,7 +944,9 @@ class AIChatViewModel: ObservableObject {
         }
         if let recentSearch = memoryManager.latestRecentSearch() {
             let city = recentSearch.filters.city ?? (recentSearch.filters.remote == true ? "远程优先" : "未限定城市")
-            return "最近看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city)，可以继续往下筛。"
+            let resultCount = max(recentSearch.resultCount, 0)
+            let resultSummary = resultCount > 0 ? "，上次已经筛到 \(resultCount) 个结果" : ""
+            return "最近看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city)\(resultSummary)，可以继续往下筛。"
         }
         if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
             return "最近在处理《\(latestResume.name)》，适合继续优化。"
@@ -925,7 +998,7 @@ class AIChatViewModel: ObservableObject {
             "陪我模拟面试"
         ]
         if hasContinuationContext {
-            actions.append("接着上次继续")
+            actions.append(AIChatMode.continueLastTask.title)
         }
         return actions
     }

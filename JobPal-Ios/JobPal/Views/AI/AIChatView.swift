@@ -18,6 +18,9 @@ enum AIChatSheetRoute: Identifiable, Equatable {
     case history
     case share(URL)
     case addInterview
+    case login
+    case aiConsent
+    case personaSelection
 
     var id: String {
         switch self {
@@ -29,6 +32,12 @@ enum AIChatSheetRoute: Identifiable, Equatable {
             return "share-\(url.absoluteString)"
         case .addInterview:
             return "addInterview"
+        case .login:
+            return "login"
+        case .aiConsent:
+            return "aiConsent"
+        case .personaSelection:
+            return "personaSelection"
         }
     }
 }
@@ -138,8 +147,6 @@ struct AIChatView: View {
     @State private var interviewInputText = ""
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
-    @State private var showLoginPrompt = false
-    @State private var showAIConsentSheet = false
     @State private var hasCheckedConsent = false
     @State private var hasPerformedInitialScroll = false
     @State private var userIsReviewingHistory = false
@@ -210,7 +217,7 @@ struct AIChatView: View {
                 
                 // 登录按钮
                 Button {
-                    showLoginPrompt = true
+                    activeSheet = .login
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "person.circle.fill")
@@ -238,27 +245,15 @@ struct AIChatView: View {
             }
         }
         .navigationBarHidden(true)
-        .sheet(isPresented: $showLoginPrompt) {
-            LoginView()
-        }
     }
     
     // MARK: - AI Consent Required View
     
     private var aiConsentRequiredView: some View {
         AIConsentRequiredView {
-            showAIConsentSheet = true
+            activeSheet = .aiConsent
         }
         .navigationBarHidden(true)
-        .sheet(isPresented: $showAIConsentSheet) {
-            AIConsentView { agreed in
-                if !agreed {
-                    // 用户拒绝，保持在同意提示页面
-                    hasCheckedConsent = true
-                }
-            }
-            .environmentObject(dataManager)
-        }
     }
     
     // MARK: - Main Chat View
@@ -417,10 +412,28 @@ struct AIChatView: View {
                     handleAddInterviewSubmit()
                 }
                 .environmentObject(dataManager)
+            case .login:
+                LoginView()
+            case .aiConsent:
+                AIConsentView { agreed in
+                    if !agreed {
+                        hasCheckedConsent = true
+                    }
+                }
+                .environmentObject(dataManager)
+            case .personaSelection:
+                AIPersonaSelectionView(
+                    viewModel: viewModel,
+                    isPresented: Binding(
+                        get: { activeSheet == .personaSelection },
+                        set: { newValue in
+                            if !newValue, activeSheet == .personaSelection {
+                                activeSheet = nil
+                            }
+                        }
+                    )
+                )
             }
-        }
-        .sheet(isPresented: $viewModel.showPersonaSelection) {
-            AIPersonaSelectionView(viewModel: viewModel, isPresented: $viewModel.showPersonaSelection)
         }
         .sheet(isPresented: Binding(
             get: { cardActionPresentationState.showAddResumeSheet },
@@ -526,7 +539,7 @@ struct AIChatView: View {
                 }
 
                 Button {
-                    viewModel.showPersonaSelection = true
+                    activeSheet = .personaSelection
                 } label: {
                     Label("ai.persona.select".localized, systemImage: "person.crop.circle")
                 }
@@ -949,42 +962,18 @@ struct AIChatView: View {
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if viewModel.shouldShowErrorRecovery {
-                errorRecoveryCard
+        AIChatWelcomeSectionView(
+            viewModel: viewModel,
+            theme: currentTheme,
+            isInputFocused: { isInputFocused = true },
+            sendQuickAction: { action in
+                viewModel.sendQuickAction(action)
+                userIsReviewingHistory = false
+            },
+            openUpgrade: {
+                viewModel.showUpgradePrompt = true
             }
-
-            if viewModel.homePageState == .working {
-                workingStatusCard
-            }
-
-            switch viewModel.homePageState {
-            case .firstEntry:
-                firstEntryWelcomeSection
-            case .warmMemory:
-                if let continuation = viewModel.continuationCardModel {
-                    continuationCard(continuation)
-                }
-                judgementSuggestionsSection
-            case .readyToAdvance:
-                if let primary = viewModel.primaryTaskCardModel {
-                    primaryRecommendationCard(primary)
-                }
-                if let continuation = viewModel.continuationCardModel {
-                    continuationCard(continuation)
-                }
-                judgementSuggestionsSection
-                quickActionSection(viewModel.visibleTaskQuickActions)
-            case .working:
-                if let primary = viewModel.primaryTaskCardModel {
-                    primaryRecommendationCard(primary)
-                }
-                if let continuation = viewModel.continuationCardModel {
-                    continuationCard(continuation)
-                }
-                judgementSuggestionsSection
-            }
-        }
+        )
         .padding(.top, 10)
     }
 
@@ -1330,6 +1319,9 @@ struct AIChatView: View {
                 }
 
                 Divider()
+            } else if viewModel.shouldShowCollapsedQuickEntry {
+                collapsedQuickActionBar
+                Divider()
             }
 
             HStack(alignment: .bottom, spacing: 10) {
@@ -1378,7 +1370,36 @@ struct AIChatView: View {
     }
     
     
-    // MARK: - PDF Export Methods
+    private var collapsedQuickActionBar: some View {
+        Menu {
+            ForEach(viewModel.compactInputActions, id: \.self) { action in
+                Button(action) {
+                    viewModel.sendQuickAction(action)
+                    isInputFocused = false
+                    userIsReviewingHistory = false
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(currentTheme.primaryColor)
+                Text(viewModel.collapsedQuickEntryTitle)
+                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.primaryText)
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Color.tertiaryBackground)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+
     
     private func exportToPDF(content: String) {
         if let url = PDFExportService.shared.generatePDF(from: content, title: "AI_Resume_\(formattedDate())") {
@@ -1410,6 +1431,357 @@ struct AIChatView: View {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd_HHmm"
         return formatter.string(from: Date())
+    }
+}
+
+struct AIChatWelcomeSectionView: View {
+    @ObservedObject var viewModel: AIChatViewModel
+    let theme: AIThemeConfig
+    let isInputFocused: () -> Void
+    let sendQuickAction: (String) -> Void
+    let openUpgrade: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if viewModel.shouldShowErrorRecovery {
+                AIChatRecoveryCardView(
+                    title: viewModel.errorRecoveryTitle,
+                    message: viewModel.errorRecoveryMessage,
+                    isLimited: viewModel.hasReachedLimit,
+                    primaryAction: {
+                        if viewModel.hasReachedLimit {
+                            openUpgrade()
+                        } else if let lastUserMessage = viewModel.messages.last(where: { $0.role == .user }) {
+                            viewModel.inputText = lastUserMessage.content
+                        }
+                    },
+                    secondaryAction: {
+                        isInputFocused()
+                    }
+                )
+            }
+
+            if viewModel.pageState == .streamingReply {
+                AIChatWorkingStatusCardView(text: viewModel.workingStatusText, theme: theme)
+            }
+
+            switch viewModel.pageState {
+            case .emptyColdStart:
+                firstEntrySection
+            case .continuationReady:
+                if let continuation = viewModel.continuationCardModel {
+                    continuationCard(continuation)
+                }
+                judgementSuggestionsSection
+            case .readyToAdvance, .errorRecovery, .limitedState:
+                if let primary = viewModel.primaryTaskCardModel {
+                    primaryRecommendationCard(primary)
+                }
+                if let continuation = viewModel.continuationCardModel {
+                    continuationCard(continuation)
+                }
+                judgementSuggestionsSection
+                quickActionSection(viewModel.visibleTaskQuickActions)
+            case .activeConversation, .streamingReply:
+                EmptyView()
+            }
+        }
+    }
+
+    private var firstEntrySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(viewModel.currentPersonaModeSubtitle)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            if !viewModel.emptyStateTips.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(viewModel.emptyStateTips, id: \.self) { tip in
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(theme.primaryColor)
+                                .padding(.top, 2)
+
+                            Text(tip)
+                                .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
+                                .foregroundColor(.secondaryText)
+                                .lineSpacing(2)
+                        }
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+
+            quickActionSection(viewModel.modeQuickActions)
+        }
+    }
+
+    private var judgementSuggestionsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(viewModel.judgementSuggestions, id: \.self) { suggestion in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(theme.primaryColor.opacity(0.18))
+                        .frame(width: 7, height: 7)
+                        .padding(.top, 6)
+
+                    Text(suggestion)
+                        .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                }
+            }
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private func primaryRecommendationCard(_ model: AIPrimaryRecommendationCardModel) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("当前更适合先做这一步")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(theme.primaryColor)
+
+            Text(model.title)
+                .font(.system(size: 17, weight: .semibold, design: theme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineLimit(2)
+
+            Text(model.reason)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            if !model.evidence.isEmpty {
+                evidenceSection(title: "推荐依据", items: model.evidence)
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    sendQuickAction(model.primaryCTA)
+                } label: {
+                    Text(model.primaryCTA)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(theme.avatarGradient)
+                        .cornerRadius(12)
+                }
+
+                if let secondary = model.secondaryCTA {
+                    Button {
+                        sendQuickAction(secondary)
+                    } label: {
+                        Text(secondary)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.primaryText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(theme.primaryColor.opacity(0.12), lineWidth: 1)
+        )
+        .cornerRadius(16)
+    }
+
+    private func continuationCard(_ model: AITaskContinuationCardModel) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("接着上次往下走")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondaryText)
+
+            if let checkpoint = model.checkpoint {
+                Text(checkpoint)
+                    .font(.system(size: 12, weight: .semibold, design: theme.fontStyle.design))
+                    .foregroundColor(theme.primaryColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(theme.primaryColor.opacity(0.08))
+                    .cornerRadius(10)
+                    .lineLimit(1)
+            }
+
+            Text(model.title)
+                .font(.system(size: 15, weight: .semibold, design: theme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineLimit(2)
+
+            Text(model.summary)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            Text(model.reason)
+                .font(.system(size: 12))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            if !model.evidence.isEmpty {
+                evidenceSection(title: "为什么建议继续", items: model.evidence)
+            }
+
+            Button {
+                sendQuickAction(model.cta)
+            } label: {
+                Text(model.cta)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(theme.primaryColor)
+            }
+            .padding(.top, 2)
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+        )
+        .cornerRadius(16)
+    }
+
+    private func evidenceSection(title: String, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondaryText)
+
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(theme.primaryColor.opacity(0.22))
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 6)
+
+                    Text(item)
+                        .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private func quickActionSection(_ actions: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(actions, id: \.self) { action in
+                    Button(action) {
+                        sendQuickAction(action)
+                    }
+                    .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
+                    .foregroundColor(.primaryText)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(Color.tertiaryBackground)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(Color.divider.opacity(0.40), lineWidth: 1)
+                    )
+                    .cornerRadius(10)
+                }
+            }
+            .padding(.horizontal, 1)
+        }
+    }
+}
+
+struct AIChatWorkingStatusCardView: View {
+    let text: String
+    let theme: AIThemeConfig
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            ModernLoadingDots()
+            Text(text)
+                .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
+                .foregroundColor(.primaryText)
+                .lineSpacing(2)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(theme.primaryColor.opacity(0.07))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14)
+                .stroke(theme.primaryColor.opacity(0.12), lineWidth: 1)
+        )
+        .cornerRadius(14)
+    }
+}
+
+struct AIChatRecoveryCardView: View {
+    let title: String
+    let message: String
+    let isLimited: Bool
+    let primaryAction: () -> Void
+    let secondaryAction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.primaryText)
+
+            Text(message)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            HStack(spacing: 8) {
+                Button(action: primaryAction) {
+                    Text(isLimited ? "去升级" : "重试刚才的问题")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(hex: "4F8CFF"), Color(hex: "6F5CFF")],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .cornerRadius(12)
+                }
+
+                if !isLimited {
+                    Button(action: secondaryAction) {
+                        Text("换个说法继续")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.primaryText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.orange.opacity(0.22), lineWidth: 1)
+        )
+        .cornerRadius(16)
     }
 }
 
