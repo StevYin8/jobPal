@@ -149,6 +149,17 @@ def is_lifetime_user(user) -> bool:
 
 
 def ensure_admin_access(req: Request):
+    """
+    Validate admin access for redeem-code management APIs.
+
+    Expected deployment pattern:
+    - Production: configure a strong private ADMIN_API_TOKEN
+    - Test/Staging: configure a shared ADMIN_API_TOKEN for QA usage
+
+    Supported headers:
+    - Authorization: Bearer <ADMIN_API_TOKEN>
+    - X-Admin-Token: <ADMIN_API_TOKEN>
+    """
     configured_token = (settings.admin_api_token or "").strip()
     if not configured_token:
         raise HTTPException(status_code=503, detail="管理员接口未配置 admin_api_token")
