@@ -423,7 +423,7 @@ struct AIChatView: View {
     // MARK: - Header View
     
     private var headerView: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             ZStack {
                 Circle()
                     .fill(currentTheme.avatarGradient)
@@ -435,11 +435,6 @@ struct AIChatView: View {
             .shadow(color: currentTheme.primaryColor.opacity(0.22), radius: 4, x: 0, y: 2)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(viewModel.softHeaderModel.title)
-                    .font(.system(size: 16, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                    .lineLimit(2)
-
                 HStack(spacing: 6) {
                     Text(viewModel.currentPersonaModeTitle)
                         .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
