@@ -112,6 +112,14 @@ struct AISoftHeaderModel {
     let summary: String
 }
 
+private extension String {
+    var compactSingleLine: String {
+        replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "  ", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
 struct AIPrimaryRecommendationCardModel {
     let title: String
     let reason: String
@@ -712,6 +720,28 @@ class AIChatViewModel: ObservableObject {
         Array(taskQuickActions.prefix(3))
     }
 
+    var shouldShowInputQuickActions: Bool {
+        messages.isEmpty && !isLoading
+    }
+
+    var headerSubtitle: String {
+        if homePageState == .working {
+            return workingStatusText.compactSingleLine
+        }
+        if let continuation = continuationCardModel,
+           homePageState != .firstEntry {
+            return continuation.summary.compactSingleLine
+        }
+        return currentPersonaModeSubtitle.compactSingleLine
+    }
+
+    var usageBadgeText: String {
+        if hasReachedLimit {
+            return "ai.upgrade.pro".localized
+        }
+        return "本月还剩 \(remainingCalls) 次"
+    }
+
     var headerModeTitle: String {
         currentPersonaModeTitle
     }
@@ -741,16 +771,16 @@ class AIChatViewModel: ObservableObject {
 
     var workingStatusText: String {
         if isLoading {
-            return "正在接着看你的上下文、已有资产和下一步更适合推进什么…"
+            return "正在整理你的求职进度…"
         }
         if let recentSearch = memoryManager.latestRecentSearch() {
             let city = recentSearch.filters.city ?? (recentSearch.filters.remote == true ? "远程优先" : "未限定城市")
-            return "最近我帮你看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city) · 共 \(recentSearch.resultCount) 个结果，现在可以继续往下筛。"
+            return "最近看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city)，可以继续往下筛。"
         }
         if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
-            return "我记得你最近在处理简历《\(latestResume.name)》，现在更适合继续做定向优化或同步职业档案。"
+            return "最近在处理《\(latestResume.name)》，适合继续优化。"
         }
-        return "我会先判断你现在更适合推进哪一步，再把相关能力组织出来。"
+        return "正在为你判断下一步更适合推进什么。"
     }
 
     var suggestedPromptPlaceholder: String {
@@ -791,13 +821,13 @@ class AIChatViewModel: ObservableObject {
 
     var modeQuickActions: [String] {
         var actions = [
-            AIChatMode.resumeOptimize.title,
-            AIChatMode.jobRecommendation.title,
-            AIChatMode.resumeMatch.title,
-            AIChatMode.interviewMock.title
+            "帮我改简历",
+            "给我推荐岗位",
+            "看看这份简历匹不匹配",
+            "陪我模拟面试"
         ]
         if hasContinuationContext {
-            actions.append(AIChatMode.continueLastTask.title)
+            actions.append("接着上次继续")
         }
         return actions
     }
@@ -809,12 +839,27 @@ class AIChatViewModel: ObservableObject {
 
 
     func sendQuickAction(_ text: String) {
-        if let mode = AIChatMode.allCases.first(where: { $0.title == text }) {
-            selectMode(mode)
+        let normalizedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch normalizedText {
+        case AIChatMode.resumeOptimize.title, "帮我改简历":
+            selectMode(.resumeOptimize)
             return
+        case AIChatMode.jobRecommendation.title, "给我推荐岗位":
+            selectMode(.jobRecommendation)
+            return
+        case AIChatMode.resumeMatch.title, "看看这份简历匹不匹配":
+            selectMode(.resumeMatch)
+            return
+        case AIChatMode.interviewMock.title, "陪我模拟面试":
+            selectMode(.interviewMock)
+            return
+        case AIChatMode.continueLastTask.title, "接着上次继续":
+            selectMode(.continueLastTask)
+            return
+        default:
+            inputText = text
+            sendMessage()
         }
-        inputText = text
-        sendMessage()
     }
 
     func selectMode(_ mode: AIChatMode) {
