@@ -100,7 +100,6 @@ struct AIChatView: View {
     @State private var showExportError = false
     @State private var exportedPDFURL: URL?
     @State private var showShareSheet = false
-    @State private var showPersonaSelection = false
     @State private var showAddInterviewSheet = false
     @State private var showAddResumeSheet = false
     @State private var showAIResumeBuilderSheet = false
@@ -119,6 +118,7 @@ struct AIChatView: View {
     @State private var showAIConsentSheet = false
     @State private var hasCheckedConsent = false
     @State private var hasPerformedInitialScroll = false
+    @State private var userIsReviewingHistory = false
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -354,8 +354,8 @@ struct AIChatView: View {
         .sheet(isPresented: $showHistorySheet) {
             ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
         }
-        .sheet(isPresented: $showPersonaSelection) {
-            AIPersonaSelectionView(viewModel: viewModel, isPresented: $showPersonaSelection)
+        .sheet(isPresented: $viewModel.showPersonaSelection) {
+            AIPersonaSelectionView(viewModel: viewModel, isPresented: $viewModel.showPersonaSelection)
         }
         .sheet(isPresented: $showShareSheet) {
             if let url = exportedPDFURL {
@@ -427,95 +427,88 @@ struct AIChatView: View {
             ZStack {
                 Circle()
                     .fill(currentTheme.avatarGradient)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
                 Image(systemName: viewModel.selectedPersona.icon)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.22), radius: 4, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.18), radius: 4, x: 0, y: 2)
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(viewModel.currentPersonaModeTitle)
-                        .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
-                        .foregroundColor(.primaryText)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(viewModel.currentPersonaModeTitle)
+                    .font(.system(size: 16, weight: .semibold, design: currentTheme.fontStyle.design))
+                    .foregroundColor(.primaryText)
 
-                    Text(viewModel.softHeaderModel.tag)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(currentTheme.primaryColor)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(currentTheme.primaryColor.opacity(0.10))
-                        .cornerRadius(10)
-
-                    ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
-                }
-
-                Text(viewModel.homePageState == .working ? viewModel.workingStatusText : viewModel.currentPersonaModeSubtitle)
+                Text(viewModel.headerSubtitle)
                     .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
-                    .lineSpacing(2)
-                    .lineLimit(2)
+                    .lineSpacing(1)
+                    .lineLimit(1)
             }
             
             Spacer(minLength: 8)
             
-            VStack(alignment: .trailing, spacing: 8) {
+            Menu {
                 if !viewModel.isPro {
-                    usageBadge
+                    Button {
+                        if viewModel.hasReachedLimit {
+                            viewModel.showUpgradePrompt = true
+                        }
+                    } label: {
+                        Label(viewModel.usageBadgeText, systemImage: viewModel.hasReachedLimit ? "exclamationmark.circle.fill" : "sparkle")
+                    }
                 }
 
-                Menu {
-                    Button {
-                        showPersonaSelection = true
-                    } label: {
-                        Label("ai.persona.select".localized, systemImage: "person.crop.circle")
-                    }
-                    
-                    Divider()
-                    
-                    Button {
-                        viewModel.startNewSession()
-                    } label: {
-                        Label("ai.new.chat".localized, systemImage: "plus.bubble")
-                    }
-                    
-                    Button {
-                        showHistorySheet = true
-                    } label: {
-                        Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
-                    }
-                    
-                    Divider()
-                    
-                    Button(role: .destructive) {
-                        showClearConfirmation = true
-                    } label: {
-                        Label("ai.clear.history".localized, systemImage: "trash")
-                    }
-                    
-                    Divider()
-                    
-                    Button {
-                        showHelpAlert = true
-                    } label: {
-                        Label("ai.help.title".localized, systemImage: "questionmark.circle")
-                    }
+                Button {
+                    viewModel.showPersonaSelection = true
                 } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 18))
-                        .foregroundColor(.secondaryText)
+                    Label("ai.persona.select".localized, systemImage: "person.crop.circle")
                 }
+                
+                Divider()
+                
+                Button {
+                    viewModel.startNewSession()
+                    userIsReviewingHistory = false
+                } label: {
+                    Label("ai.new.chat".localized, systemImage: "plus.bubble")
+                }
+                
+                Button {
+                    showHistorySheet = true
+                } label: {
+                    Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
+                }
+                
+                Divider()
+                
+                Button(role: .destructive) {
+                    showClearConfirmation = true
+                } label: {
+                    Label("ai.clear.history".localized, systemImage: "trash")
+                }
+                
+                Divider()
+                
+                Button {
+                    showHelpAlert = true
+                } label: {
+                    Label("ai.help.title".localized, systemImage: "questionmark.circle")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 18))
+                    .foregroundColor(.secondaryText)
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .background(
             ZStack {
                 Color.secondaryBackground
-                currentTheme.headerGradient.opacity(0.55)
+                currentTheme.headerGradient.opacity(0.38)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.06), radius: 6, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.05), radius: 5, x: 0, y: 2)
         )
     }
     
@@ -787,6 +780,15 @@ struct AIChatView: View {
         }
     }
 
+    private func shouldAutoScroll(forStreaming: Bool = false) -> Bool {
+        if viewModel.messages.isEmpty { return true }
+        if !hasPerformedInitialScroll { return true }
+        if forStreaming {
+            return !userIsReviewingHistory
+        }
+        return !userIsReviewingHistory
+    }
+
     // MARK: - Messages List
     
     private var messagesListView: some View {
@@ -816,6 +818,7 @@ struct AIChatView: View {
                             },
                             onFollowUpTap: { suggestion in
                                 viewModel.sendQuickAction(suggestion)
+                                userIsReviewingHistory = false
                             }
                         )
                         .id(message.id)
@@ -828,21 +831,56 @@ struct AIChatView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 12)
+                    .onChanged { value in
+                        if value.translation.height > 8 {
+                            userIsReviewingHistory = true
+                        } else if value.translation.height < -20 {
+                            userIsReviewingHistory = false
+                        }
+                    }
+            )
             .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 DispatchQueue.main.async {
                     scrollToBottom(using: proxy, animated: false)
                     hasPerformedInitialScroll = true
+                    userIsReviewingHistory = false
                 }
             }
             .onChange(of: viewModel.messages.count) { _ in
+                guard shouldAutoScroll() else { return }
                 scrollToBottom(using: proxy, animated: hasPerformedInitialScroll)
             }
             .onChange(of: viewModel.messages.last?.content) { newValue in
                 if let lastMessage = viewModel.messages.last,
                    lastMessage.status == .streaming,
-                   newValue != nil {
+                   newValue != nil,
+                   shouldAutoScroll(forStreaming: true) {
                     scrollToBottom(using: proxy, animated: false)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if userIsReviewingHistory && !viewModel.messages.isEmpty {
+                    Button {
+                        userIsReviewingHistory = false
+                        scrollToBottom(using: proxy, animated: true)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down.circle.fill")
+                                .font(.system(size: 14))
+                            Text("回到底部")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Color.black.opacity(0.72))
+                        .cornerRadius(18)
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 12)
                 }
             }
         }
@@ -1099,32 +1137,34 @@ struct AIChatView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(viewModel.modeQuickActions, id: \.self) { action in
-                        Button {
-                            viewModel.sendQuickAction(action)
-                            isInputFocused = false
-                        } label: {
-                            Text(action)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.primaryText)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Color.tertiaryBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10)
-                                        .stroke(Color.divider.opacity(0.40), lineWidth: 1)
-                                )
-                                .cornerRadius(10)
+            if viewModel.shouldShowInputQuickActions {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(viewModel.compactInputActions, id: \.self) { action in
+                            Button {
+                                viewModel.sendQuickAction(action)
+                                isInputFocused = false
+                            } label: {
+                                Text(action)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundColor(.primaryText)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(Color.tertiaryBackground)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .stroke(Color.divider.opacity(0.40), lineWidth: 1)
+                                    )
+                                    .cornerRadius(10)
+                            }
                         }
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-            }
 
-            Divider()
+                Divider()
+            }
 
             HStack(alignment: .bottom, spacing: 10) {
                 ThemedInputField(
@@ -1141,6 +1181,7 @@ struct AIChatView: View {
                     } else {
                         viewModel.sendMessage()
                         isInputFocused = false
+                        userIsReviewingHistory = false
                     }
                 } label: {
                     ZStack {
