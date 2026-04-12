@@ -125,6 +125,7 @@ struct AIPrimaryRecommendationCardModel {
     let reason: String
     let primaryCTA: String
     let secondaryCTA: String?
+    let evidence: [String]
 }
 
 struct AITaskContinuationCardModel {
@@ -132,6 +133,8 @@ struct AITaskContinuationCardModel {
     let summary: String
     let reason: String
     let cta: String
+    let checkpoint: String?
+    let evidence: [String]
 }
 
 enum AIChatMode: String, CaseIterable {
@@ -543,8 +546,58 @@ class AIChatViewModel: ObservableObject {
             title: activeTaskCardTitle,
             reason: primaryTaskReasonText,
             primaryCTA: primaryTaskPrimaryCTA,
-            secondaryCTA: primaryTaskSecondaryCTA
+            secondaryCTA: primaryTaskSecondaryCTA,
+            evidence: recommendationEvidence
         )
+    }
+
+    var recommendationEvidence: [String] {
+        var evidence: [String] = []
+
+        if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            evidence.append("基于你最近在处理的《\(latestResume.name)》")
+        }
+
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            let city = latestSearch.filters.city ?? (latestSearch.filters.remote == true ? "远程优先" : nil)
+            if let city {
+                evidence.append("基于你最近搜索的 \(keyword) · \(city)")
+            } else {
+                evidence.append("基于你最近搜索的 \(keyword)")
+            }
+        }
+
+        let upcomingInterviewCount = dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.count ?? 0
+        if upcomingInterviewCount > 0 {
+            evidence.append("基于你当前待准备的 \(upcomingInterviewCount) 场面试")
+        }
+
+        if let stage = memoryManager.userProfile?.data.userStage, !stage.isEmpty {
+            evidence.append("基于你当前所处的求职阶段：\(currentJobStage.displayName)")
+        }
+
+        return Array(evidence.prefix(3))
+    }
+
+    var continuationCheckpointText: String? {
+        if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            return "上次进行到：正在处理《\(latestResume.name)》"
+        }
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            let city = latestSearch.filters.city ?? (latestSearch.filters.remote == true ? "远程优先" : "未限定城市")
+            return "上次进行到：搜索 \(keyword) · \(city)"
+        }
+        if let summary = memoryManager.conversationSummaries?.data.summaries.first,
+           !summary.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "上次进行到：\(summary.summary)"
+        }
+        return nil
+    }
+
+    var continuationEvidence: [String] {
+        recommendationEvidence
     }
 
     var activeTaskCardTitle: String {
@@ -622,7 +675,9 @@ class AIChatViewModel: ObservableObject {
             title: resumableTaskTitle,
             summary: whyContinueLastTaskText,
             reason: nextStepAfterResumeText,
-            cta: continuationCTA
+            cta: continuationCTA,
+            checkpoint: continuationCheckpointText,
+            evidence: continuationEvidence
         )
     }
 
@@ -718,6 +773,49 @@ class AIChatViewModel: ObservableObject {
 
     var compactInputActions: [String] {
         Array(taskQuickActions.prefix(3))
+    }
+
+    var shouldShowWelcomeCards: Bool {
+        messages.isEmpty
+    }
+
+    var shouldShowErrorRecovery: Bool {
+        if let errorMessage, !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return true
+        }
+        return messages.last?.status.isFailed ?? false
+    }
+
+    var errorRecoveryTitle: String {
+        hasReachedLimit ? "本次对话暂时受限" : "这次回复没成功"
+    }
+
+    var errorRecoveryMessage: String {
+        if hasReachedLimit {
+            return isPro ? "当前能力暂时不可用，请稍后重试。" : "本月免费次数已用完，升级后可以继续使用 AI 助手。"
+        }
+        if let errorMessage, !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return errorMessage
+        }
+        if case let .failed(message)? = messages.last?.status {
+            return message
+        }
+        return "网络或服务有点不稳定，你可以重试刚才的问题，或者换个说法继续。"
+    }
+
+    var emptyStateTips: [String] {
+        var tips: [String] = []
+        if dataManager?.resumes.isEmpty ?? true {
+            tips.append("你还没有上传简历，可以先从简历优化开始。")
+        }
+        if preferredPositionForEntry?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
+           memoryManager.latestRecentSearch() == nil {
+            tips.append("你还没明确目标岗位，告诉我想找什么方向，我可以先帮你收一收。")
+        }
+        if (dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.isEmpty ?? true) {
+            tips.append("如果你最近有面试，也可以直接把面试信息丢给我来帮你准备。")
+        }
+        return Array(tips.prefix(2))
     }
 
     var shouldShowInputQuickActions: Bool {

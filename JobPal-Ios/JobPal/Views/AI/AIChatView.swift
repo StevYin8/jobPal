@@ -476,6 +476,7 @@ struct AIChatView: View {
                 
                 Button {
                     showHistorySheet = true
+                    userIsReviewingHistory = false
                 } label: {
                     Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
                 }
@@ -800,7 +801,6 @@ struct AIChatView: View {
                         welcomeView
                             .id("welcome-bottom-anchor")
                     }
-                    
                     ForEach(viewModel.messages) { message in
                         MessageBubbleWrapper(
                             message: message,
@@ -904,6 +904,10 @@ struct AIChatView: View {
     
     private var welcomeView: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if viewModel.shouldShowErrorRecovery {
+                errorRecoveryCard
+            }
+
             if viewModel.homePageState == .working {
                 workingStatusCard
             }
@@ -945,6 +949,25 @@ struct AIChatView: View {
                 .foregroundColor(.secondaryText)
                 .lineSpacing(2)
 
+            if !viewModel.emptyStateTips.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(viewModel.emptyStateTips, id: \.self) { tip in
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(currentTheme.primaryColor)
+                                .padding(.top, 2)
+
+                            Text(tip)
+                                .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
+                                .foregroundColor(.secondaryText)
+                                .lineSpacing(2)
+                        }
+                    }
+                }
+                .padding(.horizontal, 2)
+            }
+
             quickActionSection(viewModel.modeQuickActions)
         }
     }
@@ -982,6 +1005,10 @@ struct AIChatView: View {
                 .font(.system(size: 13))
                 .foregroundColor(.secondaryText)
                 .lineSpacing(2)
+
+            if !model.evidence.isEmpty {
+                evidenceSection(title: "推荐依据", items: model.evidence)
+            }
 
             HStack(spacing: 8) {
                 Button {
@@ -1030,6 +1057,16 @@ struct AIChatView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(.secondaryText)
 
+            if let checkpoint = model.checkpoint {
+                Text(checkpoint)
+                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
+                    .foregroundColor(currentTheme.primaryColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(currentTheme.primaryColor.opacity(0.08))
+                    .cornerRadius(10)
+            }
+
             Text(model.title)
                 .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
                 .foregroundColor(.primaryText)
@@ -1044,6 +1081,10 @@ struct AIChatView: View {
                 .font(.system(size: 12))
                 .foregroundColor(.secondaryText)
                 .lineSpacing(2)
+
+            if !model.evidence.isEmpty {
+                evidenceSection(title: "为什么建议继续", items: model.evidence)
+            }
 
             Button {
                 viewModel.sendQuickAction(model.cta)
@@ -1080,6 +1121,85 @@ struct AIChatView: View {
             }
         }
         .padding(.horizontal, 2)
+    }
+
+    private func evidenceSection(title: String, items: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondaryText)
+
+            ForEach(items, id: \.self) { item in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(currentTheme.primaryColor.opacity(0.22))
+                        .frame(width: 6, height: 6)
+                        .padding(.top, 6)
+
+                    Text(item)
+                        .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var errorRecoveryCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(viewModel.errorRecoveryTitle)
+                .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
+                .foregroundColor(.primaryText)
+
+            Text(viewModel.errorRecoveryMessage)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
+
+            HStack(spacing: 8) {
+                Button {
+                    if viewModel.hasReachedLimit {
+                        viewModel.showUpgradePrompt = true
+                    } else if let lastUserMessage = viewModel.messages.last(where: { $0.role == .user }) {
+                        viewModel.inputText = lastUserMessage.content
+                    }
+                } label: {
+                    Text(viewModel.hasReachedLimit ? "去升级" : "重试刚才的问题")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(currentTheme.avatarGradient)
+                        .cornerRadius(12)
+                }
+
+                if !viewModel.hasReachedLimit {
+                    Button {
+                        isInputFocused = true
+                    } label: {
+                        Text("换个说法继续")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.primaryText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(Color.secondaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(Color.secondaryBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.orange.opacity(0.22), lineWidth: 1)
+        )
+        .cornerRadius(16)
     }
 
     private func quickActionSection(_ actions: [String]) -> some View {
