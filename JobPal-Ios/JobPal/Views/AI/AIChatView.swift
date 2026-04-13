@@ -8,131 +8,9 @@
 import SwiftUI
 import Combine
 
-struct PresentedJobDetail: Identifiable, Equatable {
+private struct PresentedJobDetail: Identifiable {
     let jobId: Int
     let id = UUID()
-}
-
-enum AIChatSheetRoute: Identifiable, Equatable {
-    case subscription
-    case history
-    case share(URL)
-    case addInterview
-    case login
-    case aiConsent
-    case personaSelection
-
-    var id: String {
-        switch self {
-        case .subscription:
-            return "subscription"
-        case .history:
-            return "history"
-        case .share(let url):
-            return "share-\(url.absoluteString)"
-        case .addInterview:
-            return "addInterview"
-        case .login:
-            return "login"
-        case .aiConsent:
-            return "aiConsent"
-        case .personaSelection:
-            return "personaSelection"
-        }
-    }
-}
-
-enum AIChatAlertRoute: Identifiable, Equatable {
-    case help
-    case clearConfirmation
-    case exportSuccess
-    case exportError
-
-    var id: String {
-        switch self {
-        case .help:
-            return "help"
-        case .clearConfirmation:
-            return "clearConfirmation"
-        case .exportSuccess:
-            return "exportSuccess"
-        case .exportError:
-            return "exportError"
-        }
-    }
-}
-
-struct AIChatCardActionPresentationState: Equatable {
-    var showCardActionConfirm = false
-    var pendingCardAction: AIAgentAction?
-    var pendingCardActionPrompt = ""
-    var showAddResumeSheet = false
-    var showAIResumeBuilderSheet = false
-    var pendingUploadedResumeId: UUID?
-    var pendingAutoParseAfterUpload = false
-    var pendingAutoGenerateAfterUpload = false
-    var presentedJobDetail: PresentedJobDetail?
-    var lastViewedJobId: Int?
-
-    mutating func reset(keepingJobDetail: Bool = false) {
-        showCardActionConfirm = false
-        pendingCardAction = nil
-        pendingCardActionPrompt = ""
-
-        showAddResumeSheet = false
-        showAIResumeBuilderSheet = false
-        pendingUploadedResumeId = nil
-        pendingAutoParseAfterUpload = false
-        pendingAutoGenerateAfterUpload = false
-
-        if !keepingJobDetail {
-            presentedJobDetail = nil
-            lastViewedJobId = nil
-        }
-    }
-
-    mutating func presentConfirmation(for action: AIAgentAction, prompt: String) {
-        pendingCardAction = action
-        pendingCardActionPrompt = prompt
-        showCardActionConfirm = true
-    }
-
-    mutating func clearConfirmation() {
-        showCardActionConfirm = false
-        pendingCardAction = nil
-        pendingCardActionPrompt = ""
-    }
-
-    mutating func prepareResumeFlow(selectedResumeId: UUID?, autoParseAfterUpload: Bool, autoGenerateAfterUpload: Bool) {
-        pendingUploadedResumeId = selectedResumeId
-        pendingAutoParseAfterUpload = autoParseAfterUpload
-        pendingAutoGenerateAfterUpload = autoGenerateAfterUpload
-        showAIResumeBuilderSheet = selectedResumeId != nil
-        showAddResumeSheet = selectedResumeId == nil
-    }
-
-    mutating func continueResumeFlow(with uploadedResumeId: UUID) {
-        pendingUploadedResumeId = uploadedResumeId
-        showAddResumeSheet = false
-        showAIResumeBuilderSheet = true
-    }
-
-    mutating func finishResumeFlow(selectedResumeId: UUID?, keepSelectedResume: Bool) {
-        showAddResumeSheet = false
-        showAIResumeBuilderSheet = false
-        pendingAutoParseAfterUpload = false
-        pendingAutoGenerateAfterUpload = false
-        pendingUploadedResumeId = keepSelectedResume ? selectedResumeId : nil
-    }
-
-    mutating func presentJobDetail(jobId: Int) {
-        lastViewedJobId = jobId
-        presentedJobDetail = PresentedJobDetail(jobId: jobId)
-    }
-
-    mutating func finishViewedJobDetail() {
-        lastViewedJobId = nil
-    }
 }
 
 struct AIChatView: View {
@@ -141,15 +19,32 @@ struct AIChatView: View {
     @ObservedObject var viewModel: AIChatViewModel
     @ObservedObject private var navigationCoordinator = NavigationCoordinator.shared
     @ObservedObject private var authService = AuthService.shared
-    @State private var activeAlert: AIChatAlertRoute?
-    @State private var activeSheet: AIChatSheetRoute?
-    @State private var cardActionPresentationState = AIChatCardActionPresentationState()
+    @State private var showHelpAlert = false
+    @State private var showSubscriptionView = false
+    @State private var showClearConfirmation = false
+    @State private var showHistorySheet = false
+    @State private var showExportSuccess = false
+    @State private var showExportError = false
+    @State private var exportedPDFURL: URL?
+    @State private var showShareSheet = false
+    @State private var showPersonaSelection = false
+    @State private var showAddInterviewSheet = false
+    @State private var showAddResumeSheet = false
+    @State private var showAIResumeBuilderSheet = false
+    @State private var pendingUploadedResumeId: UUID?
+    @State private var presentedJobDetail: PresentedJobDetail?
+    @State private var lastViewedJobId: Int?
+    @State private var pendingAutoParseAfterUpload = false
+    @State private var pendingAutoGenerateAfterUpload = false
+    @State private var showCardActionConfirm = false
+    @State private var pendingCardAction: AIAgentAction?
+    @State private var pendingCardActionPrompt = ""
     @State private var interviewInputText = ""
     @State private var interviewInputImages: [UIImage] = []
     @State private var interviewSelectedJob: Job? = nil
+    @State private var showLoginPrompt = false
+    @State private var showAIConsentSheet = false
     @State private var hasCheckedConsent = false
-    @State private var hasPerformedInitialScroll = false
-    @State private var userIsReviewingHistory = false
     @FocusState private var isInputFocused: Bool
     
     // Support both external and internal ViewModel initialization
@@ -217,7 +112,7 @@ struct AIChatView: View {
                 
                 // 登录按钮
                 Button {
-                    activeSheet = .login
+                    showLoginPrompt = true
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "person.circle.fill")
@@ -245,15 +140,27 @@ struct AIChatView: View {
             }
         }
         .navigationBarHidden(true)
+        .sheet(isPresented: $showLoginPrompt) {
+            LoginView()
+        }
     }
     
     // MARK: - AI Consent Required View
     
     private var aiConsentRequiredView: some View {
         AIConsentRequiredView {
-            activeSheet = .aiConsent
+            showAIConsentSheet = true
         }
         .navigationBarHidden(true)
+        .sheet(isPresented: $showAIConsentSheet) {
+            AIConsentView { agreed in
+                if !agreed {
+                    // 用户拒绝，保持在同意提示页面
+                    hasCheckedConsent = true
+                }
+            }
+            .environmentObject(dataManager)
+        }
     }
     
     // MARK: - Main Chat View
@@ -291,7 +198,6 @@ struct AIChatView: View {
         .animation(.easeInOut(duration: currentTheme.transitionDuration), value: viewModel.selectedPersona)
         .navigationBarHidden(true)
         .onAppear {
-            hasPerformedInitialScroll = false
             viewModel.setDataManager(dataManager)
             Task {
                 await viewModel.fetchUsageInfo()
@@ -334,36 +240,10 @@ struct AIChatView: View {
             openURL(url)
             viewModel.clearPendingApplyURL()
         }
-        .alert(item: $activeAlert) { alert in
-            switch alert {
-            case .help:
-                return Alert(
-                    title: Text("ai.help.title".localized),
-                    message: Text("ai.help.message".localized),
-                    dismissButton: .cancel(Text("common.ok".localized))
-                )
-            case .clearConfirmation:
-                return Alert(
-                    title: Text("ai.clear.confirm.title".localized),
-                    message: Text("ai.clear.confirm.message".localized),
-                    primaryButton: .destructive(Text("ai.clear.confirm.delete".localized)) {
-                        viewModel.clearMessages()
-                    },
-                    secondaryButton: .cancel(Text("ai.clear.confirm.cancel".localized))
-                )
-            case .exportSuccess:
-                return Alert(
-                    title: Text("ai.export.success.title".localized),
-                    message: Text("ai.export.success.message".localized),
-                    dismissButton: .cancel(Text("common.ok".localized))
-                )
-            case .exportError:
-                return Alert(
-                    title: Text("ai.export.error.title".localized),
-                    message: Text("ai.export.error.message".localized),
-                    dismissButton: .cancel(Text("common.ok".localized))
-                )
-            }
+        .alert("ai.help.title".localized, isPresented: $showHelpAlert) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.help.message".localized)
         }
         .overlay {
             if viewModel.showUpgradePrompt {
@@ -373,7 +253,7 @@ struct AIChatView: View {
                     onUpgrade: {
                         viewModel.showUpgradePrompt = false
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            activeSheet = .subscription
+                            showSubscriptionView = true
                         }
                     },
                     onCancel: {
@@ -382,176 +262,149 @@ struct AIChatView: View {
                 )
             }
         }
-        .sheet(item: $activeSheet) { route in
-            switch route {
-            case .subscription:
-                NavigationView {
-                    SubscriptionUpgradeView()
-                        .environmentObject(dataManager)
-                }
-            case .history:
-                ChatHistorySheet(
-                    viewModel: viewModel,
-                    isPresented: Binding(
-                        get: { activeSheet == .history },
-                        set: { newValue in
-                            if !newValue, activeSheet == .history {
-                                activeSheet = nil
-                            }
-                        }
-                    )
-                )
-            case .share(let url):
+        .sheet(isPresented: $showSubscriptionView) {
+            NavigationView {
+                SubscriptionUpgradeView()
+                    .environmentObject(dataManager)
+            }
+        }
+        .alert("ai.clear.confirm.title".localized, isPresented: $showClearConfirmation) {
+            Button("ai.clear.confirm.cancel".localized, role: .cancel) {}
+            Button("ai.clear.confirm.delete".localized, role: .destructive) {
+                viewModel.clearMessages()
+            }
+        } message: {
+            Text("ai.clear.confirm.message".localized)
+        }
+        .sheet(isPresented: $showHistorySheet) {
+            ChatHistorySheet(viewModel: viewModel, isPresented: $showHistorySheet)
+        }
+        .sheet(isPresented: $showPersonaSelection) {
+            AIPersonaSelectionView(viewModel: viewModel, isPresented: $showPersonaSelection)
+        }
+        .sheet(isPresented: $showShareSheet) {
+            if let url = exportedPDFURL {
                 ShareSheet(items: [url])
-            case .addInterview:
-                AddInterviewInputSheet(
-                    resultText: $interviewInputText,
-                    resultImages: $interviewInputImages,
-                    resultJob: $interviewSelectedJob
-                ) {
-                    handleAddInterviewSubmit()
-                }
-                .environmentObject(dataManager)
-            case .login:
-                LoginView()
-            case .aiConsent:
-                AIConsentView { agreed in
-                    if !agreed {
-                        hasCheckedConsent = true
-                    }
-                }
-                .environmentObject(dataManager)
-            case .personaSelection:
-                AIPersonaSelectionView(
-                    viewModel: viewModel,
-                    isPresented: Binding(
-                        get: { activeSheet == .personaSelection },
-                        set: { newValue in
-                            if !newValue, activeSheet == .personaSelection {
-                                activeSheet = nil
-                            }
-                        }
-                    )
-                )
             }
         }
-        .sheet(isPresented: Binding(
-            get: { cardActionPresentationState.showAddResumeSheet },
-            set: { newValue in
-                if !newValue {
-                    cardActionPresentationState.showAddResumeSheet = false
-                }
+        .sheet(isPresented: $showAddInterviewSheet) {
+            AddInterviewInputSheet(
+                resultText: $interviewInputText,
+                resultImages: $interviewInputImages,
+                resultJob: $interviewSelectedJob
+            ) {
+                handleAddInterviewSubmit()
             }
-        )) {
+            .environmentObject(dataManager)
+        }
+        .sheet(isPresented: $showAddResumeSheet) {
             AddResumeView(existingResume: nil) { newResume in
-                handleAddResumeCompletion(newResume)
-            }
-        }
-        .sheet(isPresented: Binding(
-            get: { cardActionPresentationState.showAIResumeBuilderSheet },
-            set: { newValue in
-                if !newValue {
-                    cardActionPresentationState.showAIResumeBuilderSheet = false
+                if let newResume {
+                    dataManager.addResume(newResume)
+                    pendingUploadedResumeId = newResume.id
+                    showAIResumeBuilderSheet = true
                 }
             }
-        )) {
+        }
+        .sheet(isPresented: $showAIResumeBuilderSheet) {
             AIResumeBuilderView(
-                entryMode: AIResumeModePolicy.mode(hasSelectedResume: cardActionPresentationState.pendingUploadedResumeId != nil),
-                preferredResumeId: cardActionPresentationState.pendingUploadedResumeId,
-                autoParseAfterAppear: cardActionPresentationState.pendingAutoParseAfterUpload,
-                autoGenerateAfterAppear: cardActionPresentationState.pendingAutoGenerateAfterUpload,
+                entryMode: AIResumeModePolicy.mode(hasSelectedResume: pendingUploadedResumeId != nil),
+                preferredResumeId: pendingUploadedResumeId,
+                autoParseAfterAppear: pendingAutoParseAfterUpload,
+                autoGenerateAfterAppear: pendingAutoGenerateAfterUpload,
                 onComplete: { optimizedResume in
-                    handleResumeBuilderCompletion(optimizedResume)
+                    if let optimizedResume {
+                        dataManager.addResume(optimizedResume)
+                        pendingUploadedResumeId = optimizedResume.id
+                        viewModel.handleResumeBuilderCompletion(savedResume: optimizedResume)
+                    }
+                    pendingAutoParseAfterUpload = false
+                    pendingAutoGenerateAfterUpload = false
+                    showAIResumeBuilderSheet = false
                 },
                 onProfileParsed: { parsedResume in
-                    handleResumeProfileParseCompletion(parsedResume)
+                    viewModel.handleResumeProfileParseCompletion(sourceResume: parsedResume)
                 }
             )
             .environmentObject(dataManager)
         }
-        .sheet(item: Binding(
-            get: { cardActionPresentationState.presentedJobDetail },
-            set: { newValue in
-                cardActionPresentationState.presentedJobDetail = newValue
-            }
-        ), onDismiss: handleJobDetailDismissed) { detail in
+        .sheet(item: $presentedJobDetail, onDismiss: handleJobDetailDismissed) { detail in
             NavigationView {
                 JobListingDetailView(jobId: detail.jobId)
                     .environmentObject(dataManager)
             }
         }
-        .alert("确认执行", isPresented: Binding(
-            get: { cardActionPresentationState.showCardActionConfirm },
-            set: { newValue in
-                if !newValue {
-                    clearPendingCardActionConfirmation()
-                }
-            }
-        )) {
+        .alert("ai.export.success.title".localized, isPresented: $showExportSuccess) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.success.message".localized)
+        }
+        .alert("ai.export.error.title".localized, isPresented: $showExportError) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text("ai.export.error.message".localized)
+        }
+        .alert("确认执行", isPresented: $showCardActionConfirm) {
             Button("取消", role: .cancel) {
-                clearPendingCardActionConfirmation()
+                pendingCardAction = nil
+                pendingCardActionPrompt = ""
             }
             Button("确认") {
-                confirmPendingCardAction()
+                if var action = pendingCardAction {
+                    action.payload["confirmed"] = "1"
+                    performCardAction(action)
+                }
+                pendingCardAction = nil
+                pendingCardActionPrompt = ""
             }
         } message: {
-            Text(cardActionPresentationState.pendingCardActionPrompt)
+            Text(pendingCardActionPrompt)
         }
     }
     
     // MARK: - Header View
     
     private var headerView: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center) {
+            // AI Avatar with themed gradient
             ZStack {
                 Circle()
                     .fill(currentTheme.avatarGradient)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 36, height: 36)
+                
                 Image(systemName: viewModel.selectedPersona.icon)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundColor(.white)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.16), radius: 4, x: 0, y: 2)
-
-            VStack(alignment: .leading, spacing: 4) {
+            .shadow(color: currentTheme.primaryColor.opacity(0.3), radius: 4, x: 0, y: 2)
+            
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(viewModel.headerModeTitle)
-                        .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                    Text("ai.title".localized)
+                        .font(currentTheme.headerTitleFont)
                         .foregroundColor(.primaryText)
-
-                    Text(viewModel.softHeaderModel.tag)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(currentTheme.primaryColor)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(currentTheme.primaryColor.opacity(0.08))
-                        .cornerRadius(9)
-
+                    
+                    // Current persona badge with emoji
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
-
-                Text(viewModel.headerSubtitle)
-                    .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
+                
+                Text(viewModel.selectedPersona.displayName)
+                    .font(.system(size: 11, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
-                    .lineSpacing(1)
                     .lineLimit(1)
             }
-
-            Spacer(minLength: 8)
             
+            Spacer()
+            
+            // Usage badge (for free users)
+            if !viewModel.isPro {
+                usageBadge
+            }
+            
+            // 聊天记录管理菜单
             Menu {
-                if !viewModel.isPro {
-                    Button {
-                        if viewModel.hasReachedLimit {
-                            viewModel.showUpgradePrompt = true
-                        }
-                    } label: {
-                        Label(viewModel.usageBadgeText, systemImage: viewModel.hasReachedLimit ? "exclamationmark.circle.fill" : "sparkle")
-                    }
-                }
-
                 Button {
-                    activeSheet = .personaSelection
+                    showPersonaSelection = true
                 } label: {
                     Label("ai.persona.select".localized, systemImage: "person.crop.circle")
                 }
@@ -560,14 +413,12 @@ struct AIChatView: View {
                 
                 Button {
                     viewModel.startNewSession()
-                    userIsReviewingHistory = false
                 } label: {
                     Label("ai.new.chat".localized, systemImage: "plus.bubble")
                 }
                 
                 Button {
-                    activeSheet = .history
-                    userIsReviewingHistory = false
+                    showHistorySheet = true
                 } label: {
                     Label("ai.history".localized, systemImage: "clock.arrow.circlepath")
                 }
@@ -575,7 +426,7 @@ struct AIChatView: View {
                 Divider()
                 
                 Button(role: .destructive) {
-                    activeAlert = .clearConfirmation
+                    showClearConfirmation = true
                 } label: {
                     Label("ai.clear.history".localized, systemImage: "trash")
                 }
@@ -583,7 +434,7 @@ struct AIChatView: View {
                 Divider()
                 
                 Button {
-                    activeAlert = .help
+                    showHelpAlert = true
                 } label: {
                     Label("ai.help.title".localized, systemImage: "questionmark.circle")
                 }
@@ -594,13 +445,14 @@ struct AIChatView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(
             ZStack {
                 Color.secondaryBackground
-                currentTheme.headerGradient.opacity(0.38)
+                // Subtle themed header overlay
+                currentTheme.headerGradient
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.05), radius: 5, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.08), radius: 6, x: 0, y: 2)
         )
     }
     
@@ -651,7 +503,7 @@ struct AIChatView: View {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                             if scene == .addInterview {
                                 // 点击添加面试时弹出输入弹框
-                                activeSheet = .addInterview
+                                showAddInterviewSheet = true
                             } else {
                                 viewModel.selectScene(scene)
                             }
@@ -697,9 +549,9 @@ struct AIChatView: View {
     
     private func handleCardAction(_ action: AIAgentAction) {
         if shouldUseNativeConfirm(for: action) {
-            updateCardActionPresentationState { state in
-                state.presentConfirmation(for: action, prompt: confirmationPrompt(for: action))
-            }
+            pendingCardAction = action
+            pendingCardActionPrompt = confirmationPrompt(for: action)
+            showCardActionConfirm = true
             return
         }
         performCardAction(action)
@@ -721,144 +573,51 @@ struct AIChatView: View {
         }
     }
 
-    private func currentCardActionPresentationState() -> AIChatCardActionPresentationState {
-        cardActionPresentationState
-    }
-
-    private func applyCardActionPresentationState(_ state: AIChatCardActionPresentationState) {
-        cardActionPresentationState = state
-    }
-
-    private func updateCardActionPresentationState(
-        _ mutate: (inout AIChatCardActionPresentationState) -> Void
-    ) {
-        var state = currentCardActionPresentationState()
-        mutate(&state)
-        applyCardActionPresentationState(state)
-    }
-
-    private func resetCardActionPresentationState(keepingJobDetail: Bool = false) {
-        updateCardActionPresentationState { state in
-            state.reset(keepingJobDetail: keepingJobDetail)
-        }
-    }
-
     private func performCardAction(_ action: AIAgentAction) {
-        var state = currentCardActionPresentationState()
-        state.reset(keepingJobDetail: action.actionType == .viewJobDetail)
-
         switch action.actionType {
-        case .optimizeResume, .parseResumeProfile:
-            handleResumeCardAction(action, state: &state)
+        case .optimizeResume:
+            viewModel.handleAgentCardAction(action)
+            pendingAutoParseAfterUpload = false
+            pendingAutoGenerateAfterUpload = true
+            if let resumeId = action.payload["resume_id"],
+               let uuid = UUID(uuidString: resumeId),
+               let resume = dataManager.getResume(byId: uuid) {
+                pendingUploadedResumeId = resume.id
+                showAIResumeBuilderSheet = true
+            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                pendingUploadedResumeId = latest.id
+                showAIResumeBuilderSheet = true
+            } else {
+                showAddResumeSheet = true
+            }
+        case .parseResumeProfile:
+            viewModel.handleAgentCardAction(action)
+            pendingAutoParseAfterUpload = true
+            pendingAutoGenerateAfterUpload = false
+            if let resumeId = action.payload["resume_id"],
+               let uuid = UUID(uuidString: resumeId),
+               let resume = dataManager.getResume(byId: uuid) {
+                pendingUploadedResumeId = resume.id
+                showAIResumeBuilderSheet = true
+            } else if let latest = dataManager.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+                pendingUploadedResumeId = latest.id
+                showAIResumeBuilderSheet = true
+            } else {
+                showAddResumeSheet = true
+            }
         case .viewJobDetail:
-            handleJobDetailCardAction(action, state: &state)
+            guard let jobId = viewModel.beginViewingJobDetail(with: action) else { return }
+            lastViewedJobId = jobId
+            presentedJobDetail = PresentedJobDetail(jobId: jobId)
         default:
-            handleDefaultCardAction(action, state: &state)
+            viewModel.handleAgentCardAction(action)
         }
-
-        applyCardActionPresentationState(state)
-    }
-
-    private func handleResumeCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
-        viewModel.handleAgentCardAction(action)
-
-        let selectedResumeId: UUID?
-        if let resumeId = action.payload["resume_id"],
-           let uuid = UUID(uuidString: resumeId),
-           let resume = dataManager.getResume(byId: uuid) {
-            selectedResumeId = resume.id
-        } else {
-            selectedResumeId = dataManager.resumes
-                .sorted(by: { $0.lastUpdated > $1.lastUpdated })
-                .first?
-                .id
-        }
-
-        state.prepareResumeFlow(
-            selectedResumeId: selectedResumeId,
-            autoParseAfterUpload: action.actionType == .parseResumeProfile,
-            autoGenerateAfterUpload: action.actionType == .optimizeResume
-        )
-    }
-
-    private func handleAddResumeCompletion(_ newResume: Resume?) {
-        guard let newResume else {
-            finalizeResumeBuilderPresentation(keepSelectedResume: false)
-            return
-        }
-
-        dataManager.addResume(newResume)
-        updateCardActionPresentationState { state in
-            state.continueResumeFlow(with: newResume.id)
-        }
-    }
-
-    private func handleResumeBuilderCompletion(_ optimizedResume: Resume?) {
-        if let optimizedResume {
-            dataManager.addResume(optimizedResume)
-            viewModel.handleResumeBuilderCompletion(savedResume: optimizedResume)
-            finalizeResumeBuilderPresentation(selectedResumeId: optimizedResume.id, keepSelectedResume: true)
-        } else {
-            finalizeResumeBuilderPresentation(keepSelectedResume: false)
-        }
-    }
-
-    private func handleResumeProfileParseCompletion(_ parsedResume: Resume?) {
-        viewModel.handleResumeProfileParseCompletion(sourceResume: parsedResume)
-        finalizeResumeBuilderPresentation(selectedResumeId: parsedResume?.id, keepSelectedResume: parsedResume != nil)
-    }
-
-    private func finalizeResumeBuilderPresentation(selectedResumeId: UUID? = nil, keepSelectedResume: Bool) {
-        updateCardActionPresentationState { state in
-            state.finishResumeFlow(selectedResumeId: selectedResumeId, keepSelectedResume: keepSelectedResume)
-        }
-    }
-
-    private func clearPendingCardActionConfirmation() {
-        updateCardActionPresentationState { state in
-            state.clearConfirmation()
-        }
-    }
-
-    private func confirmPendingCardAction() {
-        guard var action = cardActionPresentationState.pendingCardAction else {
-            clearPendingCardActionConfirmation()
-            return
-        }
-
-        action.payload["confirmed"] = "1"
-        clearPendingCardActionConfirmation()
-        performCardAction(action)
-    }
-
-    private func handleJobDetailCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
-        guard let jobId = viewModel.beginViewingJobDetail(with: action) else {
-            state.reset()
-            return
-        }
-        state.presentJobDetail(jobId: jobId)
-    }
-
-    private func handleDefaultCardAction(_ action: AIAgentAction, state: inout AIChatCardActionPresentationState) {
-        _ = state
-        viewModel.handleAgentCardAction(action)
     }
 
     private func handleJobDetailDismissed() {
-        guard let jobId = cardActionPresentationState.lastViewedJobId else { return }
+        guard let jobId = lastViewedJobId else { return }
         viewModel.finishViewingJobDetail(jobId: jobId)
-        updateCardActionPresentationState { state in
-            state.finishViewedJobDetail()
-        }
-    }
-
-    private func shouldAutoScroll(forStreaming: Bool = false) -> Bool {
-        if viewModel.messages.isEmpty { return true }
-        if !hasPerformedInitialScroll { return true }
-        if forStreaming {
-            return !userIsReviewingHistory
-        }
-        return !userIsReviewingHistory
+        lastViewedJobId = nil
     }
 
     // MARK: - Messages List
@@ -870,8 +629,8 @@ struct AIChatView: View {
                     // Welcome message if empty
                     if viewModel.messages.isEmpty {
                         welcomeView
-                            .id("welcome-bottom-anchor")
                     }
+                    
                     ForEach(viewModel.messages) { message in
                         MessageBubbleWrapper(
                             message: message,
@@ -886,407 +645,144 @@ struct AIChatView: View {
                             },
                             onCardAction: { action in
                                 handleCardAction(action)
-                            },
-                            onFollowUpTap: { suggestion in
-                                viewModel.sendQuickAction(suggestion)
-                                userIsReviewingHistory = false
                             }
                         )
                         .id(message.id)
                     }
-
-                    Color.clear
-                        .frame(height: 1)
-                        .id("chat-bottom-anchor")
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 12)
-                    .onChanged { value in
-                        if value.translation.height > 8 {
-                            userIsReviewingHistory = true
-                        } else if value.translation.height < -20 {
-                            userIsReviewingHistory = false
-                        }
-                    }
-            )
             .scrollDismissesKeyboard(.interactively)
-            .onAppear {
-                DispatchQueue.main.async {
-                    scrollToBottom(using: proxy, animated: false)
-                    hasPerformedInitialScroll = true
-                    userIsReviewingHistory = false
-                }
-            }
             .onChange(of: viewModel.messages.count) { _ in
-                guard shouldAutoScroll() else { return }
-                scrollToBottom(using: proxy, animated: hasPerformedInitialScroll)
+                withAnimation(.easeOut(duration: 0.3)) {
+                    if let lastMessage = viewModel.messages.last {
+                        proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                    }
+                }
             }
             .onChange(of: viewModel.messages.last?.content) { newValue in
+                // Only scroll when content actually changes significantly (throttled from ViewModel)
                 if let lastMessage = viewModel.messages.last,
                    lastMessage.status == .streaming,
-                   newValue != nil,
-                   shouldAutoScroll(forStreaming: true) {
-                    scrollToBottom(using: proxy, animated: false)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if userIsReviewingHistory && !viewModel.messages.isEmpty {
-                    Button {
-                        userIsReviewingHistory = false
-                        scrollToBottom(using: proxy, animated: true)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .font(.system(size: 14))
-                            Text("回到底部")
-                                .font(.system(size: 12, weight: .semibold))
-                        }
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(Color.black.opacity(0.72))
-                        .cornerRadius(18)
-                    }
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 12)
+                   newValue != nil {
+                    // Use withAnimation sparingly during streaming to reduce overhead
+                    proxy.scrollTo(lastMessage.id, anchor: .bottom)
                 }
             }
         }
     }
     
-    private func scrollToBottom(using proxy: ScrollViewProxy, animated: Bool) {
-        let action = {
-            proxy.scrollTo("chat-bottom-anchor", anchor: .bottom)
-        }
-
-        if animated {
-            withAnimation(.easeOut(duration: 0.28)) {
-                action()
-            }
-        } else {
-            action()
-        }
-    }
-
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        AIChatWelcomeSectionView(
-            viewModel: viewModel,
-            theme: currentTheme,
-            isInputFocused: { isInputFocused = true },
-            sendQuickAction: { action in
-                viewModel.sendQuickAction(action)
-                userIsReviewingHistory = false
-            },
-            openUpgrade: {
-                viewModel.showUpgradePrompt = true
-            }
-        )
-        .padding(.top, 10)
-    }
-
-    private var firstEntryWelcomeSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(viewModel.currentPersonaModeSubtitle)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !viewModel.emptyStateTips.isEmpty {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(viewModel.emptyStateTips, id: \.self) { tip in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(currentTheme.primaryColor)
-                                .padding(.top, 2)
-
-                            Text(tip)
-                                .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
-                                .foregroundColor(.secondaryText)
-                                .lineSpacing(2)
-                        }
-                    }
-                }
-                .padding(.horizontal, 2)
-            }
-
-            quickActionSection(viewModel.modeQuickActions)
-        }
-    }
-
-    private var workingStatusCard: some View {
-        HStack(alignment: .center, spacing: 10) {
-            ModernLoadingDots()
-            Text(viewModel.workingStatusText)
-                .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineSpacing(2)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(currentTheme.primaryColor.opacity(0.07))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(currentTheme.primaryColor.opacity(0.12), lineWidth: 1)
-        )
-        .cornerRadius(14)
-    }
-
-    private func primaryRecommendationCard(_ model: AIPrimaryRecommendationCardModel) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("当前更适合先做这一步")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(currentTheme.primaryColor)
-
-            Text(model.title)
-                .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineLimit(2)
-
-            Text(model.reason)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !model.evidence.isEmpty {
-                evidenceSection(title: "推荐依据", items: model.evidence)
-            }
-
-            HStack(spacing: 8) {
-                Button {
-                    viewModel.sendQuickAction(model.primaryCTA)
-                } label: {
-                    Text(model.primaryCTA)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(currentTheme.avatarGradient)
-                        .cornerRadius(12)
-                }
-
-                if let secondary = model.secondaryCTA {
-                    Button {
-                        viewModel.sendQuickAction(secondary)
-                    } label: {
-                        Text(secondary)
-                            .font(.system(size: 13, weight: .medium))
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(currentTheme.primaryColor)
+                        Text(viewModel.entryHeadline)
+                            .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
                             .foregroundColor(.primaryText)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Color.secondaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-                            )
-                            .cornerRadius(12)
+                            .lineLimit(2)
                     }
-                }
-            }
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(currentTheme.primaryColor.opacity(0.12), lineWidth: 1)
-        )
-        .cornerRadius(16)
-    }
 
-    private func continuationCard(_ model: AITaskContinuationCardModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("接着上次往下走")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.secondaryText)
-
-            if let checkpoint = model.checkpoint {
-                Text(checkpoint)
-                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(currentTheme.primaryColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(currentTheme.primaryColor.opacity(0.08))
-                    .cornerRadius(10)
-            }
-
-            Text(model.title)
-                .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineLimit(2)
-
-            Text(model.summary)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            Text(model.reason)
-                .font(.system(size: 12))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !model.evidence.isEmpty {
-                evidenceSection(title: "为什么建议继续", items: model.evidence)
-            }
-
-            Button {
-                viewModel.sendQuickAction(model.cta)
-            } label: {
-                Text(model.cta)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(currentTheme.primaryColor)
-            }
-            .padding(.top, 2)
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-        )
-        .cornerRadius(16)
-    }
-
-    private var judgementSuggestionsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(viewModel.judgementSuggestions.prefix(2), id: \.self) { item in
-                HStack(alignment: .top, spacing: 8) {
-                    Circle()
-                        .fill(currentTheme.primaryColor.opacity(0.18))
-                        .frame(width: 6, height: 6)
-                        .padding(.top, 6)
-
-                    Text(item)
-                        .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
+                    Text(viewModel.entrySuggestion)
+                        .font(.system(size: 14))
                         .foregroundColor(.secondaryText)
-                        .lineSpacing(2)
+                        .lineSpacing(3)
                 }
+                Spacer()
             }
-        }
-        .padding(.horizontal, 2)
-    }
+            .padding(14)
+            .background(Color.tertiaryBackground)
+            .cornerRadius(14)
 
-    private func evidenceSection(title: String, items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
+            HStack(spacing: 6) {
+                Text("ai.home.stage.label".localized)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondaryText)
+                Text(viewModel.currentJobStage.displayName)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(currentTheme.primaryColor)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(currentTheme.primaryColor.opacity(0.12))
+                    .cornerRadius(8)
+            }
+
+            Text("ai.home.quick.actions.title".localized)
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(.secondaryText)
 
-            ForEach(items, id: \.self) { item in
-                HStack(alignment: .top, spacing: 8) {
-                    Circle()
-                        .fill(currentTheme.primaryColor.opacity(0.22))
-                        .frame(width: 6, height: 6)
-                        .padding(.top, 6)
-
-                    Text(item)
-                        .font(.system(size: 12, weight: .medium, design: currentTheme.fontStyle.design))
-                        .foregroundColor(.secondaryText)
-                        .lineSpacing(2)
-                }
-            }
-        }
-        .padding(.top, 2)
-    }
-
-    private var errorRecoveryCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(viewModel.errorRecoveryTitle)
-                .font(.system(size: 15, weight: .semibold, design: currentTheme.fontStyle.design))
-                .foregroundColor(.primaryText)
-
-            Text(viewModel.errorRecoveryMessage)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            HStack(spacing: 8) {
-                Button {
-                    if viewModel.hasReachedLimit {
-                        viewModel.showUpgradePrompt = true
-                    } else if let lastUserMessage = viewModel.messages.last(where: { $0.role == .user }) {
-                        viewModel.inputText = lastUserMessage.content
-                    }
-                } label: {
-                    Text(viewModel.hasReachedLimit ? "去升级" : "重试刚才的问题")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(currentTheme.avatarGradient)
-                        .cornerRadius(12)
-                }
-
-                if !viewModel.hasReachedLimit {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(viewModel.entryQuickChips, id: \.self) { chip in
                     Button {
-                        isInputFocused = true
-                    } label: {
-                        Text("换个说法继续")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.primaryText)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Color.secondaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-                            )
-                            .cornerRadius(12)
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.orange.opacity(0.22), lineWidth: 1)
-        )
-        .cornerRadius(16)
-    }
-
-    private func quickActionSection(_ actions: [String]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(actions, id: \.self) { chip in
-                    Button {
-                        viewModel.sendQuickAction(chip)
+                        viewModel.inputText = chip
                     } label: {
                         Text(chip)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 13))
                             .foregroundColor(.primaryText)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 9)
                             .background(Color.secondaryBackground)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 11)
-                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.divider.opacity(0.6), lineWidth: 1)
                             )
-                            .cornerRadius(11)
+                            .cornerRadius(10)
                     }
                 }
             }
-            .padding(.horizontal, 1)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ai.home.today.focus".localized)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                Text(viewModel.entrySuggestionReason)
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondaryText)
+                    .lineSpacing(3)
+            }
+            .padding(12)
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ai.home.daily.package".localized)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.primaryText)
+                ForEach(viewModel.dailyRecommendationPackage, id: \.self) { item in
+                    Text("• \(item)")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondaryText)
+                        .lineSpacing(2)
+                }
+            }
+            .padding(12)
+            .background(Color.secondaryBackground.opacity(0.7))
+            .cornerRadius(12)
         }
+        .padding(.top, 12)
     }
     
     // MARK: - Input Area
     
     private var inputAreaView: some View {
         VStack(spacing: 0) {
+            // Selected scene indicator with theme
             if let scene = viewModel.selectedScene {
                 HStack(spacing: 6) {
                     Image(systemName: scene.icon)
                         .font(.system(size: 11))
                     Text(scene.displayName)
                         .font(.system(size: 12, weight: currentTheme.fontStyle.weight, design: currentTheme.fontStyle.design))
-
+                    
                     Spacer()
-
+                    
                     Button {
                         withAnimation(.spring(response: 0.3)) {
                             viewModel.selectedScene = nil
@@ -1303,55 +799,26 @@ struct AIChatView: View {
                 .background(currentTheme.primaryColor.opacity(0.08))
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-
-            if viewModel.shouldShowInputQuickActions {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(viewModel.compactInputActions, id: \.self) { action in
-                            Button {
-                                viewModel.sendQuickAction(action)
-                                isInputFocused = false
-                            } label: {
-                                Text(action)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundColor(.primaryText)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(Color.tertiaryBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .stroke(Color.divider.opacity(0.40), lineWidth: 1)
-                                    )
-                                    .cornerRadius(10)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                }
-
-                Divider()
-            } else if viewModel.shouldShowCollapsedQuickEntry {
-                collapsedQuickActionBar
-                Divider()
-            }
-
+            
+            Divider()
+            
             HStack(alignment: .bottom, spacing: 10) {
+                // Modern text input with theme
                 ThemedInputField(
                     text: $viewModel.inputText,
-                    placeholder: viewModel.suggestedPromptPlaceholder,
+                    placeholder: "ai.input.placeholder".localized,
                     isFocused: _isInputFocused,
                     isLoading: viewModel.isLoading,
                     theme: currentTheme
                 )
-
+                
+                // Send/Stop button with themed gradient
                 Button {
                     if viewModel.isLoading {
                         viewModel.cancelStreaming()
                     } else {
                         viewModel.sendMessage()
                         isInputFocused = false
-                        userIsReviewingHistory = false
                     }
                 } label: {
                     ZStack {
@@ -1362,7 +829,7 @@ struct AIChatView: View {
                                     : LinearGradient(colors: [Color.tertiaryBackground, Color.tertiaryBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
                             )
                             .frame(width: 36, height: 36)
-
+                        
                         Image(systemName: viewModel.isLoading ? "stop.fill" : "arrow.up")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(viewModel.canSendMessage || viewModel.isLoading ? .white : .tertiaryText)
@@ -1382,42 +849,14 @@ struct AIChatView: View {
     }
     
     
-    private var collapsedQuickActionBar: some View {
-        Menu {
-            ForEach(viewModel.compactInputActions, id: \.self) { action in
-                Button(action) {
-                    viewModel.sendQuickAction(action)
-                    isInputFocused = false
-                    userIsReviewingHistory = false
-                }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(currentTheme.primaryColor)
-                Text(viewModel.collapsedQuickEntryTitle)
-                    .font(.system(size: 12, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                Spacer()
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(.secondaryText)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.tertiaryBackground)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-    }
-
+    // MARK: - PDF Export Methods
     
     private func exportToPDF(content: String) {
         if let url = PDFExportService.shared.generatePDF(from: content, title: "AI_Resume_\(formattedDate())") {
-            activeSheet = .share(url)
+            exportedPDFURL = url
+            showShareSheet = true
         } else {
-            activeAlert = .exportError
+            showExportError = true
         }
     }
     
@@ -1433,9 +872,9 @@ struct AIChatView: View {
                 fileURL: url
             )
             dataManager.addResume(resume)
-            activeAlert = .exportSuccess
+            showExportSuccess = true
         } else {
-            activeAlert = .exportError
+            showExportError = true
         }
     }
     
@@ -1443,357 +882,6 @@ struct AIChatView: View {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd_HHmm"
         return formatter.string(from: Date())
-    }
-}
-
-struct AIChatWelcomeSectionView: View {
-    @ObservedObject var viewModel: AIChatViewModel
-    let theme: AIThemeConfig
-    let isInputFocused: () -> Void
-    let sendQuickAction: (String) -> Void
-    let openUpgrade: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if viewModel.shouldShowErrorRecovery {
-                AIChatRecoveryCardView(
-                    title: viewModel.errorRecoveryTitle,
-                    message: viewModel.errorRecoveryMessage,
-                    isLimited: viewModel.hasReachedLimit,
-                    primaryAction: {
-                        if viewModel.hasReachedLimit {
-                            openUpgrade()
-                        } else if let lastUserMessage = viewModel.messages.last(where: { $0.role == .user }) {
-                            viewModel.inputText = lastUserMessage.content
-                        }
-                    },
-                    secondaryAction: {
-                        isInputFocused()
-                    }
-                )
-            }
-
-            if viewModel.pageState == .streamingReply {
-                AIChatWorkingStatusCardView(text: viewModel.workingStatusText, theme: theme)
-            }
-
-            switch viewModel.pageState {
-            case .emptyColdStart:
-                firstEntrySection
-            case .continuationReady:
-                if let continuation = viewModel.continuationCardModel {
-                    continuationCard(continuation)
-                }
-                judgementSuggestionsSection
-            case .readyToAdvance, .errorRecovery, .limitedState:
-                if let primary = viewModel.primaryTaskCardModel {
-                    primaryRecommendationCard(primary)
-                }
-                if let continuation = viewModel.continuationCardModel {
-                    continuationCard(continuation)
-                }
-                judgementSuggestionsSection
-                quickActionSection(viewModel.visibleTaskQuickActions)
-            case .activeConversation, .streamingReply:
-                EmptyView()
-            }
-        }
-    }
-
-    private var firstEntrySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(viewModel.currentPersonaModeSubtitle)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !viewModel.emptyStateTips.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(viewModel.emptyStateTips, id: \.self) { tip in
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(theme.primaryColor)
-                                .padding(.top, 2)
-
-                            Text(tip)
-                                .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
-                                .foregroundColor(.secondaryText)
-                                .lineSpacing(2)
-                        }
-                    }
-                }
-                .padding(.horizontal, 2)
-            }
-
-            quickActionSection(viewModel.modeQuickActions)
-        }
-    }
-
-    private var judgementSuggestionsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(viewModel.judgementSuggestions, id: \.self) { suggestion in
-                HStack(alignment: .top, spacing: 8) {
-                    Circle()
-                        .fill(theme.primaryColor.opacity(0.18))
-                        .frame(width: 7, height: 7)
-                        .padding(.top, 6)
-
-                    Text(suggestion)
-                        .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
-                        .foregroundColor(.secondaryText)
-                        .lineSpacing(2)
-                }
-            }
-        }
-        .padding(.horizontal, 2)
-    }
-
-    private func primaryRecommendationCard(_ model: AIPrimaryRecommendationCardModel) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("当前更适合先做这一步")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(theme.primaryColor)
-
-            Text(model.title)
-                .font(.system(size: 17, weight: .semibold, design: theme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineLimit(2)
-
-            Text(model.reason)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !model.evidence.isEmpty {
-                evidenceSection(title: "推荐依据", items: model.evidence)
-            }
-
-            HStack(spacing: 8) {
-                Button {
-                    sendQuickAction(model.primaryCTA)
-                } label: {
-                    Text(model.primaryCTA)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(theme.avatarGradient)
-                        .cornerRadius(12)
-                }
-
-                if let secondary = model.secondaryCTA {
-                    Button {
-                        sendQuickAction(secondary)
-                    } label: {
-                        Text(secondary)
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.primaryText)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Color.secondaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-                            )
-                            .cornerRadius(12)
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(theme.primaryColor.opacity(0.12), lineWidth: 1)
-        )
-        .cornerRadius(16)
-    }
-
-    private func continuationCard(_ model: AITaskContinuationCardModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("接着上次往下走")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.secondaryText)
-
-            if let checkpoint = model.checkpoint {
-                Text(checkpoint)
-                    .font(.system(size: 12, weight: .semibold, design: theme.fontStyle.design))
-                    .foregroundColor(theme.primaryColor)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(theme.primaryColor.opacity(0.08))
-                    .cornerRadius(10)
-                    .lineLimit(1)
-            }
-
-            Text(model.title)
-                .font(.system(size: 15, weight: .semibold, design: theme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineLimit(2)
-
-            Text(model.summary)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            Text(model.reason)
-                .font(.system(size: 12))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            if !model.evidence.isEmpty {
-                evidenceSection(title: "为什么建议继续", items: model.evidence)
-            }
-
-            Button {
-                sendQuickAction(model.cta)
-            } label: {
-                Text(model.cta)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.primaryColor)
-            }
-            .padding(.top, 2)
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-        )
-        .cornerRadius(16)
-    }
-
-    private func evidenceSection(title: String, items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.secondaryText)
-
-            ForEach(items, id: \.self) { item in
-                HStack(alignment: .top, spacing: 8) {
-                    Circle()
-                        .fill(theme.primaryColor.opacity(0.22))
-                        .frame(width: 6, height: 6)
-                        .padding(.top, 6)
-
-                    Text(item)
-                        .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
-                        .foregroundColor(.secondaryText)
-                        .lineSpacing(2)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(.top, 2)
-    }
-
-    private func quickActionSection(_ actions: [String]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(actions, id: \.self) { action in
-                    Button(action) {
-                        sendQuickAction(action)
-                    }
-                    .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color.tertiaryBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(Color.divider.opacity(0.40), lineWidth: 1)
-                    )
-                    .cornerRadius(10)
-                }
-            }
-            .padding(.horizontal, 1)
-        }
-    }
-}
-
-struct AIChatWorkingStatusCardView: View {
-    let text: String
-    let theme: AIThemeConfig
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            ModernLoadingDots()
-            Text(text)
-                .font(.system(size: 12, weight: .medium, design: theme.fontStyle.design))
-                .foregroundColor(.primaryText)
-                .lineSpacing(2)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(theme.primaryColor.opacity(0.07))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(theme.primaryColor.opacity(0.12), lineWidth: 1)
-        )
-        .cornerRadius(14)
-    }
-}
-
-struct AIChatRecoveryCardView: View {
-    let title: String
-    let message: String
-    let isLimited: Bool
-    let primaryAction: () -> Void
-    let secondaryAction: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(.primaryText)
-
-            Text(message)
-                .font(.system(size: 13))
-                .foregroundColor(.secondaryText)
-                .lineSpacing(2)
-
-            HStack(spacing: 8) {
-                Button(action: primaryAction) {
-                    Text(isLimited ? "去升级" : "重试刚才的问题")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(hex: "4F8CFF"), Color(hex: "6F5CFF")],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .cornerRadius(12)
-                }
-
-                if !isLimited {
-                    Button(action: secondaryAction) {
-                        Text("换个说法继续")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.primaryText)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .background(Color.secondaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(Color.divider.opacity(0.45), lineWidth: 1)
-                            )
-                            .cornerRadius(12)
-                    }
-                }
-            }
-        }
-        .padding(14)
-        .background(Color.secondaryBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.orange.opacity(0.22), lineWidth: 1)
-        )
-        .cornerRadius(16)
     }
 }
 
@@ -1906,7 +994,6 @@ struct ModernMessageBubble: View {
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     var onCardAction: ((AIAgentAction) -> Void)?
-    var onFollowUpTap: ((String) -> Void)?
     
     @Environment(\.aiTheme) private var theme
     
@@ -1950,62 +1037,51 @@ struct ModernMessageBubble: View {
                 } else {
                     // Message bubble with themed style for AI
                     if message.role == .assistant {
-                        VStack(alignment: .leading, spacing: 6) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                MarkdownTextView(message.content)
+                        VStack(alignment: .leading, spacing: 10) {
+                            MarkdownTextView(message.content)
 
-                                if let cards = message.actionCards, !cards.isEmpty {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        ForEach(cards) { card in
-                                            AIAgentCardView(card: card) { action in
-                                                onCardAction?(action)
-                                            }
+                            if let cards = message.actionCards, !cards.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    ForEach(cards) { card in
+                                        AIAgentCardView(card: card) { action in
+                                            onCardAction?(action)
                                         }
                                     }
-                                    .padding(.top, 2)
                                 }
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(theme.bubbleBackgroundColor)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
-                                    .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
-                            )
-                            .cornerRadius(theme.bubbleStyle.cornerRadius)
-                            .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
-                            .shadow(
-                                color: theme.bubbleShadow,
-                                radius: theme.bubbleStyle.shadowRadius,
-                                x: 0,
-                                y: 2
-                            )
-                            .contextMenu {
-                                Button {
-                                    UIPasteboard.general.string = message.content
-                                } label: {
-                                    Label("ai.copy".localized, systemImage: "doc.on.doc")
-                                }
-                                
-                                Button {
-                                    onExportPDF?(message.content)
-                                } label: {
-                                    Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
-                                }
-                                
-                                Button {
-                                    onSaveToResume?(message.content)
-                                } label: {
-                                    Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
-                                }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(theme.bubbleBackgroundColor)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: theme.bubbleStyle.cornerRadius)
+                                .stroke(theme.bubbleBorderColor, lineWidth: theme.bubbleStyle.borderWidth)
+                        )
+                        .cornerRadius(theme.bubbleStyle.cornerRadius)
+                        .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                        .shadow(
+                            color: theme.bubbleShadow,
+                            radius: theme.bubbleStyle.shadowRadius,
+                            x: 0,
+                            y: 2
+                        )
+                        .contextMenu {
+                            Button {
+                                UIPasteboard.general.string = message.content
+                            } label: {
+                                Label("ai.copy".localized, systemImage: "doc.on.doc")
                             }
-
-                            let followUps = message.followUpSuggestions ?? []
-                            if !followUps.isEmpty {
-                                FollowUpSuggestionsView(suggestions: followUps) { suggestion in
-                                    onFollowUpTap?(suggestion)
-                                }
-                                .padding(.leading, 2)
+                            
+                            Button {
+                                onExportPDF?(message.content)
+                            } label: {
+                                Label("ai.export.pdf".localized, systemImage: "square.and.arrow.up")
+                            }
+                            
+                            Button {
+                                onSaveToResume?(message.content)
+                            } label: {
+                                Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
                             }
                         }
                     } else {
@@ -2363,19 +1439,25 @@ struct ThemedInputField: View {
     
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
-            TextField(
-                placeholder,
-                text: $text,
-                axis: .vertical
-            )
-            .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
-            .focused($isFocused)
-            .lineLimit(1...4)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .disabled(isLoading)
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(placeholder)
+                        .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                        .foregroundColor(.tertiaryText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                }
+                
+                TextEditor(text: $text)
+                    .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
+                    .focused($isFocused)
+                    .frame(minHeight: 36, maxHeight: 80)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .scrollContentBackground(.hidden)
+                    .disabled(isLoading)
+            }
         }
-        .frame(minHeight: 40)
         .background(Color.tertiaryBackground)
         .cornerRadius(20)
         .overlay(
@@ -2507,15 +1589,14 @@ struct MessageBubbleWrapper: View, Equatable {
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     var onCardAction: ((AIAgentAction) -> Void)?
-    var onFollowUpTap: ((String) -> Void)?
     
     static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
+        // Only compare message properties that affect rendering
         lhs.message.id == rhs.message.id &&
         lhs.message.content == rhs.message.content &&
         lhs.message.status == rhs.message.status &&
         lhs.message.role == rhs.message.role &&
-        lhs.message.actionCards == rhs.message.actionCards &&
-        lhs.message.followUpSuggestions == rhs.message.followUpSuggestions
+        lhs.message.actionCards == rhs.message.actionCards
     }
     
     var body: some View {
@@ -2524,8 +1605,7 @@ struct MessageBubbleWrapper: View, Equatable {
             onRetry: onRetry,
             onExportPDF: onExportPDF,
             onSaveToResume: onSaveToResume,
-            onCardAction: onCardAction,
-            onFollowUpTap: onFollowUpTap
+            onCardAction: onCardAction
         )
     }
 }
@@ -2538,37 +1618,6 @@ struct MessageInputField: View {
     
     var body: some View {
         ModernInputField(text: $text, placeholder: placeholder, isFocused: _isFocused, isLoading: isLoading)
-    }
-}
-
-struct FollowUpSuggestionsView: View {
-    let suggestions: [String]
-    let onTap: (String) -> Void
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(suggestions, id: \.self) { suggestion in
-                    Button {
-                        onTap(suggestion)
-                    } label: {
-                        Text(suggestion)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.secondaryText)
-                            .lineLimit(1)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .background(Color.secondaryBackground.opacity(0.88))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(Color.divider.opacity(0.38), lineWidth: 1)
-                            )
-                            .cornerRadius(10)
-                    }
-                }
-            }
-            .padding(.horizontal, 2)
-        }
     }
 }
 
