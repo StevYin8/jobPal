@@ -657,23 +657,10 @@ class AIChatViewModel: ObservableObject {
         Array(taskQuickActions.prefix(3))
     }
 
-    var headerTaskSummary: String {
-        let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? "求职任务"
-        switch currentJobStage {
-        case .exploring:
-            return "正在推进 · \(position) 方向确认"
-        case .resumePolishing:
-            return "正在推进 · \(position) 简历优化"
-        case .activeApplying:
-            return "正在推进 · \(position) 投递跟进"
-        case .interviewPreparing:
-            return "正在推进 · 面试准备"
-        case .waitingResults:
-            return "正在推进 · 结果跟进"
-        case .decisionComparing:
-            return "正在推进 · Offer 比较"
-        }
+    var headerModeTitle: String {
+        "\(selectedPersona.displayName)模式"
     }
+
 
     var taskStatusSummary: String {
         switch currentJobStage {

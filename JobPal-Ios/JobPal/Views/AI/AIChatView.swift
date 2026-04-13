@@ -367,44 +367,42 @@ struct AIChatView: View {
     // MARK: - Header View
     
     private var headerView: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             ZStack {
                 Circle()
                     .fill(currentTheme.avatarGradient)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
                 Image(systemName: viewModel.selectedPersona.icon)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.22), radius: 4, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.16), radius: 4, x: 0, y: 2)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(viewModel.softHeaderModel.title)
-                    .font(.system(size: 16, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                    .lineLimit(2)
-
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
+                    Text(viewModel.headerModeTitle)
+                        .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                        .foregroundColor(.primaryText)
+
                     Text(viewModel.softHeaderModel.tag)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(currentTheme.primaryColor)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(currentTheme.primaryColor.opacity(0.10))
-                        .cornerRadius(10)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(currentTheme.primaryColor.opacity(0.08))
+                        .cornerRadius(9)
 
                     ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
                 }
 
-                Text(viewModel.softHeaderModel.summary)
-                    .font(.system(size: 12, weight: .regular, design: currentTheme.fontStyle.design))
+                Text(viewModel.homePageState == .working ? viewModel.workingStatusText : viewModel.softHeaderModel.summary)
+                    .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
                     .foregroundColor(.secondaryText)
-                    .lineSpacing(2)
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
-            
+
             Spacer(minLength: 8)
-            
+
             VStack(alignment: .trailing, spacing: 8) {
                 if !viewModel.isPro {
                     usageBadge
@@ -458,9 +456,9 @@ struct AIChatView: View {
         .background(
             ZStack {
                 Color.secondaryBackground
-                currentTheme.headerGradient.opacity(0.55)
+                currentTheme.headerGradient.opacity(0.30)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.06), radius: 6, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.05), radius: 5, x: 0, y: 2)
         )
     }
     
@@ -742,18 +740,11 @@ struct AIChatView: View {
     }
 
     private var firstEntryWelcomeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(viewModel.softHeaderModel.title)
-                    .font(.system(size: 18, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
-                    .lineLimit(2)
-
-                Text(viewModel.softHeaderModel.summary)
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondaryText)
-                    .lineSpacing(2)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(viewModel.softHeaderModel.summary)
+                .font(.system(size: 13))
+                .foregroundColor(.secondaryText)
+                .lineSpacing(2)
 
             quickActionSection(viewModel.visibleTaskQuickActions)
         }
