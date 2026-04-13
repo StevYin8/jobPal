@@ -293,6 +293,7 @@ struct ResumeManagementView: View {
             .sheet(isPresented: $isBuildingResume) {
                 ResumeTemplateBuilderView(
                     preferredResume: selectedResumeForOptimization,
+                    autoGenerateOnAppear: true,
                     onComplete: { _ in
                         selectedResumeForOptimization = nil
                     }
