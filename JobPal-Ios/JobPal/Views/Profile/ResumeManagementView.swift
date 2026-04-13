@@ -12,6 +12,7 @@ struct ResumeManagementView: View {
     
     @State private var isAddingResume = false
     @State private var isBuildingResume = false
+    @State private var selectedResumeForOptimization: Resume? = nil
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -177,6 +178,14 @@ struct ResumeManagementView: View {
                                             showNoFileAlert = true
                                         }
                                     },
+                                    onOptimize: {
+                                        if !dataManager.getSubscriptionStatus() {
+                                            showingUpgradePrompt = true
+                                            return
+                                        }
+                                        selectedResumeForOptimization = resume
+                                        isBuildingResume = true
+                                    },
                                     onEdit: {
                                         selectedResume = resume
                                         isAddingResume = true
@@ -282,7 +291,12 @@ struct ResumeManagementView: View {
                 }
             }
             .sheet(isPresented: $isBuildingResume) {
-                ResumeTemplateBuilderView(onComplete: { _ in })
+                ResumeTemplateBuilderView(
+                    preferredResume: selectedResumeForOptimization,
+                    onComplete: { _ in
+                        selectedResumeForOptimization = nil
+                    }
+                )
                 .environmentObject(dataManager)
             }
             .sheet(isPresented: $showPreview, onDismiss: {
@@ -520,6 +534,7 @@ struct QuickLookPreview: UIViewControllerRepresentable {
 struct ResumeRow: View {
     var resume: Resume
     var onPreview: () -> Void
+    var onOptimize: () -> Void
     var onEdit: () -> Void
     var onSetDefault: () -> Void
     var onDelete: () -> Void
@@ -591,6 +606,10 @@ struct ResumeRow: View {
             Menu {
                 Button(action: onPreview) {
                     Label("resume.management.preview".localized, systemImage: "eye")
+                }
+
+                Button(action: onOptimize) {
+                    Label("优化简历", systemImage: "sparkles.rectangle.stack")
                 }
                 
                 Button(action: onEdit) {

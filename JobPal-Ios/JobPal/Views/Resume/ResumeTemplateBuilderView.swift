@@ -123,6 +123,7 @@ struct ResumeTemplateBuilderView: View {
     @State private var showTemplateGallery = false
     @State private var diagnosisHighlights: [String] = []
     @State private var currentAgentStage: ResumeAgentStage = .diagnose
+    private let preferredResumeId: UUID?
 
     var onComplete: (Resume?) -> Void
 
@@ -147,6 +148,14 @@ struct ResumeTemplateBuilderView: View {
                 return .pdf
             }
         }
+    }
+
+    init(
+        preferredResume: Resume? = nil,
+        onComplete: @escaping (Resume?) -> Void
+    ) {
+        self.preferredResumeId = preferredResume?.id
+        self.onComplete = onComplete
     }
 
 
@@ -3199,12 +3208,22 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private func applyInitialModeRules() {
-        currentMode = selectedResumeId != nil ? .optimizeExisting : .createFromProfile
+        if preferredResumeId != nil {
+            currentMode = .optimizeExisting
+        } else {
+            currentMode = selectedResumeId != nil ? .optimizeExisting : .createFromProfile
+        }
     }
 
     private func bootstrapLocalData() {
         guard currentMode == .optimizeExisting else { return }
         guard selectedResume == nil else { return }
+
+        if let preferredResumeId,
+           let preferredResume = dataManager.resumes.first(where: { $0.id == preferredResumeId }) {
+            selectResume(preferredResume)
+            return
+        }
 
         if let defaultResume = dataManager.getDefaultResume() {
             selectResume(defaultResume)
