@@ -511,12 +511,24 @@ struct AIChatView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white)
             }
-            .shadow(color: currentTheme.primaryColor.opacity(0.18), radius: 4, x: 0, y: 2)
+            .shadow(color: currentTheme.primaryColor.opacity(0.16), radius: 4, x: 0, y: 2)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(viewModel.currentPersonaModeTitle)
-                    .font(.system(size: 16, weight: .semibold, design: currentTheme.fontStyle.design))
-                    .foregroundColor(.primaryText)
+                HStack(spacing: 6) {
+                    Text(viewModel.headerModeTitle)
+                        .font(.system(size: 17, weight: .semibold, design: currentTheme.fontStyle.design))
+                        .foregroundColor(.primaryText)
+
+                    Text(viewModel.softHeaderModel.tag)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(currentTheme.primaryColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(currentTheme.primaryColor.opacity(0.08))
+                        .cornerRadius(9)
+
+                    ThemedPersonaBadge(persona: viewModel.selectedPersona, theme: currentTheme)
+                }
 
                 Text(viewModel.headerSubtitle)
                     .font(.system(size: 11, weight: .medium, design: currentTheme.fontStyle.design))
@@ -524,7 +536,7 @@ struct AIChatView: View {
                     .lineSpacing(1)
                     .lineLimit(1)
             }
-            
+
             Spacer(minLength: 8)
             
             Menu {

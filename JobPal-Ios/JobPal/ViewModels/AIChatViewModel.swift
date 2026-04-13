@@ -915,6 +915,7 @@ class AIChatViewModel: ObservableObject {
         currentPersonaModeTitle
     }
 
+
     var taskStatusSummary: String {
         switch currentJobStage {
         case .exploring:
