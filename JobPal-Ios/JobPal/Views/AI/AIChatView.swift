@@ -653,7 +653,15 @@ struct AIChatView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 8)
+                    .onChanged { _ in
+                        if isInputFocused {
+                            isInputFocused = false
+                        }
+                    }
+            )
+            .scrollDismissesKeyboard(.immediately)
             .onChange(of: viewModel.messages.count) { _ in
                 withAnimation(.easeOut(duration: 0.3)) {
                     if let lastMessage = viewModel.messages.last {
@@ -1408,13 +1416,12 @@ struct ModernInputField: View {
                         .padding(.vertical, 8)
                 }
                 
-                TextEditor(text: $text)
+                TextField("", text: $text, axis: .vertical)
                     .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                     .focused($isFocused)
-                    .frame(minHeight: 36, maxHeight: 80)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .scrollContentBackground(.hidden)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
                     .disabled(isLoading)
             }
         }
@@ -1448,13 +1455,12 @@ struct ThemedInputField: View {
                         .padding(.vertical, 8)
                 }
                 
-                TextEditor(text: $text)
+                TextField("", text: $text, axis: .vertical)
                     .font(.system(size: 15, weight: theme.fontStyle.weight, design: theme.fontStyle.design))
                     .focused($isFocused)
-                    .frame(minHeight: 36, maxHeight: 80)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .scrollContentBackground(.hidden)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
                     .disabled(isLoading)
             }
         }
