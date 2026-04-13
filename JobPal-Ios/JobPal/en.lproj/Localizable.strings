@@ -3,6 +3,19 @@
   JobPal - English
 */
 
+"subscription.redeem.entry" = "Redeem Code";
+"subscription.redeem.title" = "Redeem membership code";
+"subscription.redeem.subtitle" = "Enter your unique code to activate or extend Pro membership.";
+"subscription.redeem.placeholder" = "Enter redeem code";
+"subscription.redeem.confirm" = "Redeem now";
+"subscription.redeem.nav.title" = "Redeem";
+"subscription.redeem.success.title" = "Redeemed successfully";
+"subscription.redeem.failed.title" = "Redeem failed";
+"subscription.redeem.failed" = "Failed to redeem code";
+"subscription.redeem.invalid" = "Please enter a valid redeem code";
+"subscription.source.redeem" = "Source: Redeem code";
+"subscription.source.storekit" = "Source: App Store";
+
 /* Tab Bar */
 "tab.home" = "Home";
 "tab.calendar" = "Calendar";

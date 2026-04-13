@@ -3,6 +3,19 @@
   JobPal - Chinese (Simplified)
 */
 
+"subscription.redeem.entry" = "兑换码";
+"subscription.redeem.title" = "兑换会员";
+"subscription.redeem.subtitle" = "输入唯一兑换码，立即激活或延长 Pro 会员。";
+"subscription.redeem.placeholder" = "请输入兑换码";
+"subscription.redeem.confirm" = "立即兑换";
+"subscription.redeem.nav.title" = "兑换码";
+"subscription.redeem.success.title" = "兑换成功";
+"subscription.redeem.failed.title" = "兑换失败";
+"subscription.redeem.failed" = "兑换码兑换失败";
+"subscription.redeem.invalid" = "请输入有效兑换码";
+"subscription.source.redeem" = "来源：兑换码";
+"subscription.source.storekit" = "来源：App Store";
+
 /* Tab Bar */
 "tab.home" = "首页";
 "tab.explore" = "发现";

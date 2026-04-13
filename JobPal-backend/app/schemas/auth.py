@@ -58,6 +58,8 @@ class LoginResponse(BaseModel):
     ai_consent: bool = False
     ai_consent_date: Optional[datetime] = None
     is_pro: bool = False
+    pro_type: Optional[str] = None
+    pro_expire_at: Optional[datetime] = None
     token: str = Field(..., description="JWT access token")
 
 

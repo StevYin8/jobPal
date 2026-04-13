@@ -246,8 +246,6 @@ async def login_with_phone(
                 f"[LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
             )
     
-    logger.info(f"[LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
-    
     return LoginResponse(
         success=True,
         message="登录成功",
@@ -261,6 +259,8 @@ async def login_with_phone(
         ai_consent=user.ai_consent,
         ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at,
         token=token
     )
 
@@ -733,8 +733,6 @@ async def login_with_huawei(
                 f"[HW_LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
             )
     
-    logger.info(f"[HW_LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
-    
     return LoginResponse(
         success=True,
         message="登录成功",
@@ -748,6 +746,8 @@ async def login_with_huawei(
         ai_consent=user.ai_consent,
         ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at,
         token=token
     )
 
@@ -838,8 +838,6 @@ async def login_with_phone_password(
         except (json.JSONDecodeError, Exception) as e:
             logger.warning(f"[PHONE_LOGIN] job_intention_detail_parse_failed | user_id={user.id}")
     
-    logger.info(f"[PHONE_LOGIN] 登录成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | platform={platform}")
-    
     return LoginResponse(
         success=True,
         message="登录成功",
@@ -853,6 +851,8 @@ async def login_with_phone_password(
         ai_consent=user.ai_consent,
         ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at,
         token=token
     )
 
@@ -908,8 +908,6 @@ async def register_with_phone_password(
     # Create access token
     token = create_access_token(user.id, user.provider_user_id)
     
-    logger.info(f"[PHONE_REGISTER] 注册成功 | user_id={user.id} | phone={request.phone[:3]}****{request.phone[-4:]} | nickname={request.nickname or 'N/A'} | platform={platform}")
-    
     return LoginResponse(
         success=True,
         message="注册成功",
@@ -923,6 +921,8 @@ async def register_with_phone_password(
         ai_consent=user.ai_consent,
         ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at,
         token=token
     )
 
@@ -1075,8 +1075,6 @@ async def login_with_apple(
                 f"[APPLE_LOGIN] job_intention_detail_parse_failed | user_id={user.id} | raw_len={len(user.job_intention_detail)} | err={type(e).__name__}:{str(e)[:120]}"
             )
     
-    logger.info(f"[APPLE_LOGIN] 登录成功 | user_id={user.id} | is_new={is_new_user} | platform={platform} | is_pro={user.is_pro}")
-    
     return LoginResponse(
         success=True,
         message="登录成功",
@@ -1090,6 +1088,8 @@ async def login_with_apple(
         ai_consent=user.ai_consent,
         ai_consent_date=user.ai_consent_date,
         is_pro=user.is_pro,
+        pro_type=user.pro_type,
+        pro_expire_at=user.pro_expire_at,
         token=token
     )
 
@@ -1228,6 +1228,8 @@ async def get_user_profile_by_token(
         "email_verified": user.email_verified,
         "avatar_url": user.avatar_url,
         "is_pro": user.is_pro,
+        "pro_type": user.pro_type,
+        "pro_expire_at": user.pro_expire_at,
         "job_intention": user.job_intention,
         "job_intention_detail": job_intention_detail,
         "ai_consent": user.ai_consent,

@@ -106,10 +106,28 @@ enum AIHomePageState {
     case working
 }
 
+enum AIChatPageState: Equatable {
+    case emptyColdStart
+    case continuationReady
+    case readyToAdvance
+    case activeConversation
+    case streamingReply
+    case errorRecovery
+    case limitedState
+}
+
 struct AISoftHeaderModel {
     let title: String
     let tag: String
     let summary: String
+}
+
+private extension String {
+    var compactSingleLine: String {
+        replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "  ", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 struct AIPrimaryRecommendationCardModel {
@@ -117,6 +135,7 @@ struct AIPrimaryRecommendationCardModel {
     let reason: String
     let primaryCTA: String
     let secondaryCTA: String?
+    let evidence: [String]
 }
 
 struct AITaskContinuationCardModel {
@@ -124,6 +143,31 @@ struct AITaskContinuationCardModel {
     let summary: String
     let reason: String
     let cta: String
+    let checkpoint: String?
+    let evidence: [String]
+}
+
+enum AIChatMode: String, CaseIterable {
+    case resumeOptimize
+    case jobRecommendation
+    case resumeMatch
+    case interviewMock
+    case continueLastTask
+
+    var title: String {
+        switch self {
+        case .resumeOptimize:
+            return "修改简历"
+        case .jobRecommendation:
+            return "推荐工作"
+        case .resumeMatch:
+            return "简历匹配"
+        case .interviewMock:
+            return "模拟面试"
+        case .continueLastTask:
+            return "继续上次任务"
+        }
+    }
 }
 
 @MainActor
@@ -140,7 +184,6 @@ class AIChatViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var chatSessions: [ChatSession] = []
     @Published var currentSessionId: UUID?
-    @Published var showPersonaSelection: Bool = false
     @Published var latestJobCards: [JobListingItem] = []
     @Published var pendingApplyURL: URL?
     
@@ -161,6 +204,9 @@ class AIChatViewModel: ObservableObject {
     private var currentTask: Task<Void, Never>?
     private var welcomeTask: Task<Void, Never>?
     private var typingTask: Task<Void, Never>?
+    private var streamTimeoutTask: Task<Void, Never>?
+    private var loadingStartedAt: Date?
+    private var didReceiveFirstChunk: Bool = false
     private var languageChangeCancellable: AnyCancellable?
     
     // MARK: - Temporary Greeting Tracking
@@ -184,6 +230,9 @@ class AIChatViewModel: ObservableObject {
     // MARK: - Computed Properties
     
     var isPro: Bool {
+        if let usageInfo {
+            return usageInfo.isPro
+        }
         // 优先检查后端返回的 Pro 状态（支持手动设置会员）
         if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
             return true
@@ -355,6 +404,31 @@ class AIChatViewModel: ObservableObject {
         }
     }
 
+    var currentPersonaModeTitle: String {
+        "\(selectedPersona.displayName)模式"
+    }
+
+    var currentPersonaModeSubtitle: String {
+        switch selectedPersona {
+        case .eunuchMode:
+            return "说话更利落直接，适合快速推进。"
+        case .youngerPuppy:
+            return "更鼓励陪伴，适合降低求职压力。"
+        case .sweetGirl:
+            return "更轻松亲和，适合日常交流。"
+        case .iceQueen:
+            return "更冷静克制，适合要判断和结论的时候。"
+        case .bestieBigSis:
+            return "像靠谱朋友一样陪你拆下一步。"
+        case .ceoAlpha:
+            return "更结果导向，适合快速定优先级。"
+        case .royalServant:
+            return "更细致周到，适合慢慢补齐信息。"
+        case .consultantPro:
+            return "更专业结构化，适合做分析和比较。"
+        }
+    }
+
     var activeTaskTitle: String {
         switch currentJobStage {
         case .exploring:
@@ -455,17 +529,65 @@ class AIChatViewModel: ObservableObject {
     }
 
     var homePageState: AIHomePageState {
-        if isLoading { return .working }
-        if messages.contains(where: { $0.role == .user }) { return .readyToAdvance }
-        if hasStrongContinuationContext { return .readyToAdvance }
-        if hasWeakContinuationContext { return .warmMemory }
-        return .firstEntry
+        switch pageState {
+        case .streamingReply:
+            return .working
+        case .continuationReady:
+            return .warmMemory
+        case .emptyColdStart:
+            return .firstEntry
+        case .readyToAdvance, .activeConversation, .errorRecovery, .limitedState:
+            return .readyToAdvance
+        }
+    }
+
+    var pageState: AIChatPageState {
+        if hasReachedLimit {
+            return .limitedState
+        }
+        if shouldShowErrorRecovery {
+            return .errorRecovery
+        }
+        if isLoading {
+            return .streamingReply
+        }
+        if messages.contains(where: { $0.role == .user }) {
+            return .activeConversation
+        }
+        if shouldPrioritizeContinuation {
+            return .continuationReady
+        }
+        return hasContinuationContext ? .readyToAdvance : .emptyColdStart
+    }
+
+    private var continuationReferenceDate: Date? {
+        let recentResumeDate = memoryManager.recentResumes?.data.resumes.first?.uploadTime
+        let recentSearchDate = memoryManager.latestRecentSearch()?.timestamp
+        let recentSummaryDate = memoryManager.conversationSummaries?.data.summaries.first?.timestamp
+        return [recentResumeDate, recentSearchDate, recentSummaryDate]
+            .compactMap { $0 }
+            .max()
+    }
+
+    private var isContinuationFresh: Bool {
+        guard let referenceDate = continuationReferenceDate else { return false }
+        return Date().timeIntervalSince(referenceDate) <= 72 * 60 * 60
+    }
+
+    var shouldPrioritizeContinuation: Bool {
+        guard hasStrongContinuationContext else { return false }
+        guard isContinuationFresh else { return false }
+        return !messages.contains(where: { $0.role == .user })
     }
 
     private var hasStrongContinuationContext: Bool {
         memoryManager.recentResumes?.data.resumes.first != nil ||
         memoryManager.latestRecentSearch() != nil ||
         (memoryManager.conversationSummaries?.data.summaries.first?.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+    }
+
+    private var hasContinuationContext: Bool {
+        hasStrongContinuationContext || hasWeakContinuationContext
     }
 
     private var hasWeakContinuationContext: Bool {
@@ -475,13 +597,65 @@ class AIChatViewModel: ObservableObject {
     }
 
     var primaryTaskCardModel: AIPrimaryRecommendationCardModel? {
-        guard homePageState == .readyToAdvance else { return nil }
+        guard !messages.contains(where: { $0.role == .user }) else { return nil }
+        guard pageState == .readyToAdvance || pageState == .errorRecovery || pageState == .limitedState else { return nil }
+        guard !shouldPrioritizeContinuation else { return nil }
         return AIPrimaryRecommendationCardModel(
             title: activeTaskCardTitle,
             reason: primaryTaskReasonText,
             primaryCTA: primaryTaskPrimaryCTA,
-            secondaryCTA: primaryTaskSecondaryCTA
+            secondaryCTA: primaryTaskSecondaryCTA,
+            evidence: recommendationEvidence
         )
+    }
+
+    var recommendationEvidence: [String] {
+        var evidence: [String] = []
+
+        if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            evidence.append("基于你最近在处理的《\(latestResume.name)》")
+        }
+
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            let city = latestSearch.filters.city ?? (latestSearch.filters.remote == true ? "远程优先" : nil)
+            if let city {
+                evidence.append("基于你最近搜索的 \(keyword) · \(city)")
+            } else {
+                evidence.append("基于你最近搜索的 \(keyword)")
+            }
+        }
+
+        let upcomingInterviewCount = dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.count ?? 0
+        if upcomingInterviewCount > 0 {
+            evidence.append("基于你当前待准备的 \(upcomingInterviewCount) 场面试")
+        }
+
+        if let stage = memoryManager.userProfile?.data.userStage, !stage.isEmpty {
+            evidence.append("基于你当前所处的求职阶段：\(currentJobStage.displayName)")
+        }
+
+        return Array(evidence.prefix(3))
+    }
+
+    var continuationCheckpointText: String? {
+        if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
+            return "上次进行到：正在处理《\(latestResume.name)》"
+        }
+        if let latestSearch = memoryManager.latestRecentSearch() {
+            let keyword = latestSearch.filters.keyword ?? latestSearch.query
+            let city = latestSearch.filters.city ?? (latestSearch.filters.remote == true ? "远程优先" : "未限定城市")
+            return "上次进行到：搜索 \(keyword) · \(city)"
+        }
+        if let summary = memoryManager.conversationSummaries?.data.summaries.first,
+           !summary.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "上次进行到：\(summary.summary)"
+        }
+        return nil
+    }
+
+    var continuationEvidence: [String] {
+        recommendationEvidence
     }
 
     var activeTaskCardTitle: String {
@@ -554,12 +728,16 @@ class AIChatViewModel: ObservableObject {
     }
 
     var continuationCardModel: AITaskContinuationCardModel? {
-        guard homePageState != .firstEntry else { return nil }
+        guard hasContinuationContext else { return nil }
+        guard !messages.contains(where: { $0.role == .user }) else { return nil }
+        guard shouldPrioritizeContinuation || pageState == .readyToAdvance || pageState == .streamingReply else { return nil }
         return AITaskContinuationCardModel(
             title: resumableTaskTitle,
             summary: whyContinueLastTaskText,
             reason: nextStepAfterResumeText,
-            cta: continuationCTA
+            cta: continuationCTA,
+            checkpoint: continuationCheckpointText,
+            evidence: continuationEvidence
         )
     }
 
@@ -657,8 +835,84 @@ class AIChatViewModel: ObservableObject {
         Array(taskQuickActions.prefix(3))
     }
 
+    var shouldShowWelcomeCards: Bool {
+        messages.isEmpty
+    }
+
+    var shouldShowErrorRecovery: Bool {
+        if let errorMessage, !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return true
+        }
+        return messages.last?.status.isFailed ?? false
+    }
+
+    var errorRecoveryTitle: String {
+        hasReachedLimit ? "本次对话暂时受限" : "这次回复没成功"
+    }
+
+    var errorRecoveryMessage: String {
+        if hasReachedLimit {
+            return isPro ? "当前能力暂时不可用，请稍后重试。" : "本月免费次数已用完，升级后可以继续使用 AI 助手。"
+        }
+        if let errorMessage, !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return errorMessage
+        }
+        if case let .failed(message)? = messages.last?.status {
+            return message
+        }
+        return "网络或服务有点不稳定，你可以重试刚才的问题，或者换个说法继续。"
+    }
+
+    var emptyStateTips: [String] {
+        var tips: [String] = []
+        if dataManager?.resumes.isEmpty ?? true {
+            tips.append("你还没有上传简历，可以先从简历优化开始。")
+        }
+        if preferredPositionForEntry?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true,
+           memoryManager.latestRecentSearch() == nil {
+            tips.append("你还没明确目标岗位，告诉我想找什么方向，我可以先帮你收一收。")
+        }
+        if (dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.isEmpty ?? true) {
+            tips.append("如果你最近有面试，也可以直接把面试信息丢给我来帮你准备。")
+        }
+        return Array(tips.prefix(2))
+    }
+
+    var shouldShowInputQuickActions: Bool {
+        pageState == .emptyColdStart && !isLoading
+    }
+
+    var shouldShowCollapsedQuickEntry: Bool {
+        pageState == .activeConversation || pageState == .errorRecovery || pageState == .limitedState
+    }
+
+    var collapsedQuickEntryTitle: String {
+        if shouldShowErrorRecovery {
+            return "试试这些快捷入口"
+        }
+        return "快捷入口"
+    }
+
+    var headerSubtitle: String {
+        if homePageState == .working {
+            return workingStatusText.compactSingleLine
+        }
+        if let continuation = continuationCardModel,
+           homePageState != .firstEntry {
+            return continuation.summary.compactSingleLine
+        }
+        return currentPersonaModeSubtitle.compactSingleLine
+    }
+
+    var usageBadgeText: String {
+        if hasReachedLimit {
+            return "ai.upgrade.pro".localized
+        }
+        return "本月还剩 \(remainingCalls) 次"
+    }
+
     var headerModeTitle: String {
-        "\(selectedPersona.displayName)模式"
+        currentPersonaModeTitle
     }
 
 
@@ -687,16 +941,18 @@ class AIChatViewModel: ObservableObject {
 
     var workingStatusText: String {
         if isLoading {
-            return "正在接着看你的上下文、已有资产和下一步更适合推进什么…"
+            return "正在整理你的求职进度…"
         }
         if let recentSearch = memoryManager.latestRecentSearch() {
             let city = recentSearch.filters.city ?? (recentSearch.filters.remote == true ? "远程优先" : "未限定城市")
-            return "最近我帮你看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city) · 共 \(recentSearch.resultCount) 个结果，现在可以继续往下筛。"
+            let resultCount = max(recentSearch.resultCount, 0)
+            let resultSummary = resultCount > 0 ? "，上次已经筛到 \(resultCount) 个结果" : ""
+            return "最近看过 \(recentSearch.filters.keyword ?? recentSearch.query) · \(city)\(resultSummary)，可以继续往下筛。"
         }
         if let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first {
-            return "我记得你最近在处理简历《\(latestResume.name)》，现在更适合继续做定向优化或同步职业档案。"
+            return "最近在处理《\(latestResume.name)》，适合继续优化。"
         }
-        return "我会先判断你现在更适合推进哪一步，再把相关能力组织出来。"
+        return "正在为你判断下一步更适合推进什么。"
     }
 
     var suggestedPromptPlaceholder: String {
@@ -735,27 +991,64 @@ class AIChatViewModel: ObservableObject {
         }
     }
 
+    var modeQuickActions: [String] {
+        var actions = [
+            "帮我改简历",
+            "给我推荐岗位",
+            "看看这份简历匹不匹配",
+            "陪我模拟面试"
+        ]
+        if hasContinuationContext {
+            actions.append(AIChatMode.continueLastTask.title)
+        }
+        return actions
+    }
+
+
     var taskQuickActions: [String] {
-        switch currentJobStage {
-        case .exploring:
-            return ["帮我找工作", "先定目标岗位", "看看方向怎么选", "继续上次任务"]
-        case .resumePolishing:
-            return ["继续上次任务", "发我 JD 做定向简历", "上传简历并分析", "看我简历问题"]
-        case .activeApplying:
-            return ["继续上次任务", "推荐几个岗位", "帮我跟进投递", "看看投递进展"]
-        case .interviewPreparing:
-            return ["准备下一场面试", "模拟提问", "自我介绍优化", "继续上次任务"]
-        case .waitingResults:
-            return ["继续上次任务", "帮我跟进结果", "推荐几个岗位", "继续补投"]
-        case .decisionComparing:
-            return ["比较 Offer", "帮我给结论", "拆对比维度", "继续上次任务"]
+        modeQuickActions
+    }
+
+
+    func sendQuickAction(_ text: String) {
+        let normalizedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch normalizedText {
+        case AIChatMode.resumeOptimize.title, "帮我改简历":
+            selectMode(.resumeOptimize)
+            return
+        case AIChatMode.jobRecommendation.title, "给我推荐岗位":
+            selectMode(.jobRecommendation)
+            return
+        case AIChatMode.resumeMatch.title, "看看这份简历匹不匹配":
+            selectMode(.resumeMatch)
+            return
+        case AIChatMode.interviewMock.title, "陪我模拟面试":
+            selectMode(.interviewMock)
+            return
+        case AIChatMode.continueLastTask.title, "接着上次继续":
+            selectMode(.continueLastTask)
+            return
+        default:
+            inputText = text
+            sendMessage()
         }
     }
 
-    func sendQuickAction(_ text: String) {
-        inputText = text
-        sendMessage()
+    func selectMode(_ mode: AIChatMode) {
+        switch mode {
+        case .resumeOptimize:
+            _ = handleResumeIntent("修改简历")
+        case .jobRecommendation:
+            Task { _ = await handleJobSearchIntent("推荐工作") }
+        case .resumeMatch:
+            _ = handleResumeMatchIntent()
+        case .interviewMock:
+            _ = handleInterviewModeIntent()
+        case .continueLastTask:
+            _ = handleResumeLastTaskIntent()
+        }
     }
+
 
     func followUpSuggestions(for message: ChatMessage) -> [String] {
         guard message.role == .assistant else { return [] }
@@ -763,20 +1056,97 @@ class AIChatViewModel: ObservableObject {
             return Array(custom.prefix(4))
         }
 
+        let hasResume = !(dataManager?.resumes.isEmpty ?? true)
+        let hasPosition = !(preferredPositionForEntry?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) || memoryManager.latestRecentSearch() != nil
+        let hasInterview = !(dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.isEmpty ?? true)
+        let hasOffers = (memoryManager.userProfile?.data.stats.totalOffers ?? 0) >= 2
+        let hasResumeTarget = hasResume && hasPosition
+
         switch currentJobStage {
         case .exploring:
-            return ["缩小岗位方向", "继续找上海 iOS", "给我起步清单"]
+            return hasPosition
+                ? ["推荐工作", "缩小岗位方向", "告诉我想找哪座城市"]
+                : ["补充想找的岗位", "告诉我想找哪座城市", "推荐工作"]
         case .resumePolishing:
-            return ["继续改这版简历", "再强化一点", "生成自我介绍"]
+            if !hasResume {
+                return ["上传简历", "看看简历需要准备什么", "推荐工作"]
+            }
+            if hasResumeTarget {
+                return ["继续优化简历", "开始简历匹配分析", "先看简历问题"]
+            }
+            return ["开始简历优化", "上传目标 JD", "先看简历问题"]
         case .activeApplying:
-            return ["继续筛岗位", "排一下投递优先级", "生成沟通话术"]
+            return hasPosition
+                ? ["继续筛岗位", "排一下投递优先级", "生成沟通话术"]
+                : ["补充想找的岗位", "推荐工作", "告诉我想找哪座城市"]
         case .interviewPreparing:
-            return ["继续追问项目细节", "来一轮压力面", "整理面试复盘"]
+            return hasInterview || hasPosition
+                ? ["开始模拟面试", "继续追问项目细节", "整理面试反问"]
+                : ["告诉我面试岗位", "先练自我介绍", "模拟面试"]
         case .waitingResults:
             return ["写一条跟进消息", "继续补投", "看看下一步"]
         case .decisionComparing:
-            return ["拉表比较 Offer", "直接给我建议", "补一版谈薪策略"]
+            return hasOffers
+                ? ["拉表比较 Offer", "直接给我建议", "补一版谈薪策略"]
+                : ["推荐工作", "继续补投", "看看下一步"]
         }
+    }
+
+    private var hasResumeForActions: Bool {
+        !(dataManager?.resumes.isEmpty ?? true)
+    }
+
+    private var hasJobPreferenceForActions: Bool {
+        !(preferredPositionForEntry?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true) || memoryManager.latestRecentSearch() != nil
+    }
+
+    private var hasUpcomingInterviewForActions: Bool {
+        !(dataManager?.interviews.filter { $0.status == .scheduled || $0.status == .rescheduled }.isEmpty ?? true)
+    }
+
+    private var hasJDContextForActions: Bool {
+        navigationCoordinatorShouldMatchContextAvailable || hasJobPreferenceForActions
+    }
+
+    private var navigationCoordinatorShouldMatchContextAvailable: Bool {
+        false
+    }
+
+    private func startStreamWatchdog(for loadingMessageId: UUID) {
+        cancelStreamWatchdog()
+        loadingStartedAt = Date()
+        didReceiveFirstChunk = false
+        streamTimeoutTask = Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            guard !Task.isCancelled, self.isLoading else { return }
+            if let index = self.messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
+               self.messages[index].content.isEmpty {
+                self.messages[index].content = "还在努力整理结果…"
+            }
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            guard !Task.isCancelled, self.isLoading else { return }
+            self.handleStreamTimeout(loadingMessageId: loadingMessageId)
+        }
+    }
+
+    private func cancelStreamWatchdog() {
+        streamTimeoutTask?.cancel()
+        streamTimeoutTask = nil
+        loadingStartedAt = nil
+        didReceiveFirstChunk = false
+    }
+
+    private func handleStreamTimeout(loadingMessageId: UUID) {
+        currentTask?.cancel()
+        currentTask = nil
+        isLoading = false
+        if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
+            messages[index].content = "这次请求有点久，你可以重试。"
+            messages[index].status = .failed("请求超时，请重试")
+        }
+        errorMessage = "请求超时，请重试"
+        saveMessages()
     }
 
     var resumableTaskTitle: String {
@@ -897,11 +1267,12 @@ class AIChatViewModel: ObservableObject {
     }
     
     private func startStreamingMessage(text: String, scene: ChatSceneType) {
-        let loadingMessage = ChatMessage.loadingMessage()
+        let loadingMessage = ChatMessage.loadingMessage(content: "AI 正在思考…")
         messages.append(loadingMessage)
 
         isLoading = true
         errorMessage = nil
+        startStreamWatchdog(for: loadingMessage.id)
 
         let history = messages.filter {
             $0.role != .system &&
@@ -1049,6 +1420,7 @@ class AIChatViewModel: ObservableObject {
     func cancelStreaming() {
         currentTask?.cancel()
         currentTask = nil
+        cancelStreamWatchdog()
         isLoading = false
         
         // Update loading message to cancelled state - 保留已输出的内容
@@ -1056,7 +1428,7 @@ class AIChatViewModel: ObservableObject {
             if messages[index].content.isEmpty {
                 messages.remove(at: index)
             } else {
-                messages[index].status = .sent
+                messages[index].status = .failed("已停止")
             }
         }
         
@@ -1097,6 +1469,13 @@ class AIChatViewModel: ObservableObject {
                 
                 switch event {
                 case .message(let content, _, let truncated):
+                    if !didReceiveFirstChunk {
+                        didReceiveFirstChunk = true
+                        if let index = messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
+                           messages[index].content.isEmpty {
+                            messages[index].content = "正在整理回答…"
+                        }
+                    }
                     fullContent += content
                     // 如果响应被截断，追加提示
                     if truncated {
@@ -1109,6 +1488,7 @@ class AIChatViewModel: ObservableObject {
                     
                 case .error(let code, let errorMsg):
                     print("❌ ViewModel received .error event: \(code) - \(errorMsg)")
+                    cancelStreamWatchdog()
                     
                     // Handle error immediately
                     if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
@@ -1145,6 +1525,7 @@ class AIChatViewModel: ObservableObject {
             
             // Start typing animation for the response
             guard !fullContent.isEmpty else {
+                cancelStreamWatchdog()
                 if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
                     messages[index].content = "ai.error.no.response".localized
                     messages[index].status = .sent
@@ -1161,6 +1542,7 @@ class AIChatViewModel: ObservableObject {
             )
             
         } catch {
+            cancelStreamWatchdog()
             // Handle streaming error
             if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
                 messages[index].status = .failed(error.localizedDescription)
@@ -1212,6 +1594,7 @@ class AIChatViewModel: ObservableObject {
             )
         }
 
+        cancelStreamWatchdog()
         isLoading = false
         print("✅ Response finalized immediately, remaining: \(usageCount)")
         saveMessages()
@@ -1226,6 +1609,14 @@ class AIChatViewModel: ObservableObject {
     private func handleLocalAgentIntentIfNeeded(_ text: String) async -> Bool {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return false }
+
+        if text.contains("模拟面试") || text.contains("开始面试") {
+            return handleInterviewModeIntent()
+        }
+
+        if text.contains("简历匹配") || text.contains("匹配分析") {
+            return handleResumeMatchIntent()
+        }
 
         if isResumeLastTaskIntent(normalized) {
             return handleResumeLastTaskIntent()
@@ -1719,14 +2110,14 @@ class AIChatViewModel: ObservableObject {
 
         guard let interview = upcomingInterviews.first else {
             appendAssistantCardMessage(
-                content: "你当前没有待准备的面试，我建议先继续投递或补强简历。",
+                content: "你现在还没有可直接模拟的面试信息，先告诉我面试岗位，或者先练一版自我介绍。",
                 cards: [
                     AIAgentCard(
                         cardType: .interviewPrep,
-                        title: "面试准备入口",
-                        subtitle: "当前没有即将到来的面试",
-                        body: "等你有新的面试安排，我会优先帮你整理公司背景、常见问题和项目故事。",
-                        status: "待触发"
+                        title: "开始模拟面试",
+                        subtitle: "当前缺少面试信息",
+                        body: "你可以直接回复：面试岗位名称 / 公司 / 面试轮次。我拿到这些信息后就能继续模拟。",
+                        status: "待补充"
                     )
                 ],
                 sceneType: .interviewPrep
@@ -1745,17 +2136,103 @@ class AIChatViewModel: ObservableObject {
             cards: [
                 AIAgentCard(
                     cardType: .interviewPrep,
-                    title: "最近面试准备",
+                    title: "面试准备结果",
                     subtitle: "\(interview.companyName) · \(interview.jobTitle) · \(interviewTime)",
                     body: "建议准备：\n1. 公司背景与业务\n2. 该岗位常见问题\n3. 你的项目故事与亮点\n4. 针对性自我介绍",
-                    status: "待准备",
+                    status: "可开始",
+                    buttons: [
+                        AIAgentCardButton(
+                            title: "开始模拟面试",
+                            action: AIAgentAction(
+                                actionType: .viewRecommendations,
+                                cardType: .interviewPrep,
+                                payload: ["stage": "interviewing"],
+                                confirmRequired: false,
+                                successCallback: "已开始模拟面试",
+                                errorCallback: "开始模拟面试失败"
+                            )
+                        )
+                    ]
+                )
+            ],
+            sceneType: .interviewPrep
+        )
+        return true
+    }
+
+    private func handleInterviewModeIntent() -> Bool {
+        handleInterviewPrepIntent()
+    }
+
+    private func handleResumeMatchIntent() -> Bool {
+        let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first
+        let position = preferredPositionForEntry ?? memoryManager.latestRecentSearch()?.filters.keyword ?? memoryManager.latestMentionedPosition()
+
+        guard let latestResume else {
+            appendAssistantCardMessage(
+                content: "要做简历匹配，得先有一份简历。你先上传简历，我再帮你和岗位做匹配分析。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .resumeFile,
+                        title: "上传简历",
+                        subtitle: "当前缺少简历",
+                        body: "上传完成后，我就可以继续做岗位匹配分析。",
+                        status: "待上传",
+                        buttons: [
+                            AIAgentCardButton(
+                                title: "上传简历",
+                                action: AIAgentAction(
+                                    actionType: .optimizeResume,
+                                    cardType: .resumeFile,
+                                    payload: ["source": "resume_match_missing_resume", "mode": "upload"],
+                                    confirmRequired: true,
+                                    successCallback: "已进入简历上传",
+                                    errorCallback: "进入简历上传失败"
+                                )
+                            )
+                        ]
+                    )
+                ]
+            )
+            return true
+        }
+
+        guard let position, !position.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            appendAssistantCardMessage(
+                content: "我已经拿到你的简历了。接下来再补一个目标岗位或 JD，我就能开始做匹配分析。",
+                cards: [
+                    AIAgentCard(
+                        cardType: .suggestion,
+                        title: "开始简历匹配分析",
+                        subtitle: "当前缺少目标岗位 / JD",
+                        body: "你可以直接回复岗位名称、JD 链接，或者一句‘我想投 iOS 工程师’。",
+                        status: "待补充"
+                    )
+                ]
+            )
+            return true
+        }
+
+        appendAssistantCardMessage(
+            content: "我已经拿到简历和目标岗位了，现在可以开始做匹配分析。",
+            cards: [
+                AIAgentCard(
+                    cardType: .resumeResult,
+                    title: "开始简历匹配分析",
+                    subtitle: "\(latestResume.name) · 目标岗位：\(position)",
+                    body: "下一步我会先看简历和岗位要求的贴合度，再告诉你最值得补强的部分。",
+                    status: "可执行",
                     buttons: [
                         AIAgentCardButton(
                             title: "继续优化简历",
                             action: AIAgentAction(
                                 actionType: .optimizeResume,
-                                cardType: .interviewPrep,
-                                payload: ["source": "interview_prep"],
+                                cardType: .resumeResult,
+                                payload: [
+                                    "resume_id": latestResume.id.uuidString,
+                                    "resume_name": latestResume.name,
+                                    "source": "resume_match_ready"
+                                ],
                                 confirmRequired: true,
                                 successCallback: "已进入简历优化",
                                 errorCallback: "进入简历优化失败"
@@ -1763,8 +2240,7 @@ class AIChatViewModel: ObservableObject {
                         )
                     ]
                 )
-            ],
-            sceneType: .interviewPrep
+            ]
         )
         return true
     }
@@ -1923,7 +2399,7 @@ class AIChatViewModel: ObservableObject {
 
     private func handleResumeIntent(_ text: String) -> Bool {
         let wantsParse = text.contains("解析职业档案") || text.contains("补全职业档案") || text.contains("解析档案")
-        let wantsOptimize = text.contains("优化简历") || text.contains("改简历") || text.contains("润色简历") || text.contains("看我简历问题")
+        let wantsOptimize = text.contains("优化简历") || text.contains("改简历") || text.contains("润色简历") || text.contains("看我简历问题") || text.contains("修改简历")
 
         let latestResume = dataManager?.resumes.sorted(by: { $0.lastUpdated > $1.lastUpdated }).first
         let resumeName = latestResume?.name
@@ -1931,19 +2407,19 @@ class AIChatViewModel: ObservableObject {
         let content: String
         if wantsParse {
             content = resumeName == nil
-                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以帮你解析职业档案。"
+                ? "你现在还没有简历，先上传一份简历，我再帮你解析职业档案。"
                 : "我识别到你要解析职业档案。你可以直接用当前简历继续，或者上传替换文件。"
         } else if wantsOptimize {
             content = resumeName == nil
-                ? "你还没上传简历。先上传一份 PDF/TXT，我就可以先帮你看问题，再继续优化。"
-                : "我先基于你当前这份简历来拆问题。你也可以直接继续优化，或者上传新文件替换。"
+                ? "你现在还没有简历，先上传简历，我才能继续帮你优化。"
+                : "我先基于你当前这份简历来拆问题。你可以直接开始简历优化，或者上传新文件替换。"
         } else {
             content = "你可以在这里直接上传简历文件（PDF/TXT），然后我帮你优化简历或解析职业档案。"
         }
 
         var buttons: [AIAgentCardButton] = [
             AIAgentCardButton(
-                title: "上传并优化简历",
+                title: wantsOptimize ? "上传简历" : "上传并优化简历",
                 action: AIAgentAction(
                     actionType: .optimizeResume,
                     cardType: .resumeFile,
@@ -1969,7 +2445,7 @@ class AIChatViewModel: ObservableObject {
         if let latestResume {
             buttons.append(
                 AIAgentCardButton(
-                    title: wantsOptimize ? "直接查看这份简历问题" : "直接优化当前简历（\(latestResume.name)）",
+                    title: wantsOptimize ? "开始简历优化" : "继续优化当前简历（\(latestResume.name)）",
                     action: AIAgentAction(
                         actionType: .optimizeResume,
                         cardType: .resumeFile,
@@ -1991,8 +2467,8 @@ class AIChatViewModel: ObservableObject {
             cards: [
                 AIAgentCard(
                     cardType: .resumeFile,
-                    title: wantsOptimize ? "简历问题入口" : "简历文件卡",
-                    subtitle: resumeName.map { "当前文件：\($0)" } ?? "当前未上传文件",
+                    title: latestResume == nil ? "上传简历" : (wantsOptimize ? "开始简历优化" : "简历文件"),
+                    subtitle: resumeName.map { "当前文件：\($0)" } ?? "当前未上传简历",
                     body: resumeName == nil
                         ? "先上传一份 PDF/TXT，我就能开始看简历问题、优化简历，或解析职业档案。"
                         : "支持继续优化当前简历，或上传新文件后重新分析。",
@@ -2071,6 +2547,22 @@ class AIChatViewModel: ObservableObject {
             ?? memoryManager.latestMentionedCity()
             ?? recentSearch?.filters.city
         let acceptsRemote = text.contains("远程") || UserProfileManager.shared.jobIntention?.workCities.contains("远程") == true || recentSearch?.filters.remote == true
+
+        if text.contains("推荐工作") && (keyword == nil || keyword?.isEmpty == true) {
+            appendAssistantCardMessage(
+                content: "可以，我来推荐工作。先告诉我你想找什么岗位，或者先补一个目标城市。",
+                cards: [
+                    buildJobSearchPreferenceFormCard(
+                        title: "补充求职偏好",
+                        subtitle: "先补岗位 / 城市，我再继续推荐",
+                        keyword: keyword,
+                        city: city,
+                        acceptsRemote: acceptsRemote
+                    )
+                ]
+            )
+            return true
+        }
 
         guard let resolvedKeyword = keyword, !resolvedKeyword.isEmpty else {
             memoryManager.setInquiryState(
@@ -2712,7 +3204,7 @@ class AIChatViewModel: ObservableObject {
             status: item.matchScore.map { "匹配度 \(Int($0))" } ?? "可操作",
             buttons: [
                 AIAgentCardButton(
-                    title: "查看详情",
+                    title: "查看职位详情",
                     action: AIAgentAction(
                         actionType: .viewJobDetail,
                         cardType: .jobResult,
@@ -2893,7 +3385,7 @@ class AIChatViewModel: ObservableObject {
 
         return AIAgentCard(
             cardType: .offerComparison,
-            title: "Offer 对比卡",
+            title: "Offer 对比结果",
             subtitle: "当前可对比 \(topJobs.count) 个 Offer",
             body: comparisonLines.joined(separator: "\n") + "\n建议：\(suggestion)",
             status: "可直接决策",
@@ -3007,31 +3499,6 @@ class AIChatViewModel: ObservableObject {
     private func personaStyledCard(_ card: AIAgentCard) -> AIAgentCard {
         var styled = card
 
-        switch styled.cardType {
-        case .suggestion, .progress, .interviewPrep, .offerComparison, .resumeResult, .resumeFile:
-            if !styled.title.hasPrefix("\(selectedPersona.displayName) · ") {
-                styled.title = "\(selectedPersona.displayName) · \(styled.title)"
-            }
-        default:
-            break
-        }
-
-        if styled.cardType == .offerComparison, let template = selectedPersona.sceneTemplate(for: .offer) {
-            styled.title = "\(selectedPersona.displayName) · \(template.title)"
-            if styled.body == nil || styled.body?.isEmpty == true {
-                styled.body = template.opening
-            }
-        }
-
-        if styled.cardType == .interviewPrep, let template = selectedPersona.sceneTemplate(for: .interview) {
-            styled.title = "\(selectedPersona.displayName) · \(template.title)"
-        }
-
-        if (styled.cardType == .resumeResult || styled.cardType == .resumeFile),
-           let template = selectedPersona.sceneTemplate(for: .resume) {
-            styled.title = "\(selectedPersona.displayName) · \(template.title)"
-        }
-
         if styled.cardType == .suggestion {
             let reason = selectedPersona.recommendationReason(for: currentJobStage, keyword: preferredPositionForEntry)
             if let body = styled.body, !body.contains("推荐理由：") {
@@ -3044,7 +3511,27 @@ class AIChatViewModel: ObservableObject {
         styled.buttons = styled.buttons.map { button in
             var copy = button
             if let replacement = personaActionTitle(for: copy.action.actionType) {
-                copy.title = replacement
+                let originalTitle = copy.title
+                let shouldKeepExplicitCTA = [
+                    "上传简历",
+                    "开始简历优化",
+                    "继续优化当前简历",
+                    "继续优化这份简历",
+                    "上传并解析职业档案",
+                    "解析到职业档案",
+                    "开始简历匹配分析",
+                    "开始模拟面试",
+                    "查看职位详情",
+                    "立即投递",
+                    "收藏职位",
+                    "加入首页职位管理",
+                    "按这组条件开始搜索",
+                    "按最新方向搜职位"
+                ].contains(where: { originalTitle.contains($0) })
+
+                if !shouldKeepExplicitCTA {
+                    copy.title = replacement
+                }
             }
             return copy
         }
@@ -3133,7 +3620,7 @@ class AIChatViewModel: ObservableObject {
         var cards: [AIAgentCard] = [
             AIAgentCard(
                 cardType: .suggestion,
-                title: "阶段建议",
+                title: "当前阶段建议",
                 subtitle: "\(stage.displayName) · 目标岗位：\(position)",
                 body: "\(stageSuggestion)\n推荐理由：\(reason)",
                 status: "建议执行",
@@ -3141,7 +3628,7 @@ class AIChatViewModel: ObservableObject {
             ),
             AIAgentCard(
                 cardType: .suggestion,
-                title: "今日推荐包",
+                title: "今日推荐结果",
                 subtitle: "3 岗位 + 2 跟进 + 1 关键动作",
                 body: packageText,
                 status: "动态更新"
@@ -3155,7 +3642,7 @@ class AIChatViewModel: ObservableObject {
                 cards.append(
                     AIAgentCard(
                         cardType: .offerComparison,
-                        title: "Offer 对比",
+                        title: "Offer 对比结果",
                         subtitle: "当前 Offer 数：\(profile.data.stats.totalOffers)",
                         body: "至少需要 2 个 Offer 才能自动对比，我先继续帮你维护机会池。",
                         status: "待触发"
