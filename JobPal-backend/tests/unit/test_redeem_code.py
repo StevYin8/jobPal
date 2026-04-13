@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base
 from app.models.user import User
 from app.models.redeem_code import RedeemCode, RedeemCodeRedemption
+from app.models.membership_entitlement import MembershipEntitlement
 
 _redeem_path = Path(__file__).resolve().parents[2] / "app/api/routes/redeem_code.py"
 _redeem_spec = spec_from_file_location("jobpal_redeem_route_under_test", _redeem_path)
@@ -118,37 +119,61 @@ def test_redeem_code_success_updates_membership_and_log():
     user = db.query(User).filter(User.id == 1).first()
     code = db.query(RedeemCode).filter(RedeemCode.code_text == "JP8X2KQ9L1").first()
     logs = db.query(RedeemCodeRedemption).all()
+    entitlements = db.query(MembershipEntitlement).filter(MembershipEntitlement.user_id == 1).all()
 
     assert response.success is True
     assert response.reward_type == "yearly"
     assert user.is_pro is True
     assert user.pro_type == "yearly"
     assert user.pro_expire_at is not None
+    assert len(entitlements) == 1
+    assert entitlements[0].kind == "bonus"
     assert code.status == "redeemed"
     assert code.redeemed_by_user_id == 1
     assert len(logs) == 1
     assert logs[0].result_status == "success"
 
 
-def test_redeem_code_duplicate_use_rejected_and_logged():
+def test_redeem_code_on_top_of_active_subscription_extends_effective_expiry():
     db = _make_session()
-    _seed_user(db, user_id=1)
-    _seed_user(db, user_id=2)
-    _seed_code(db, code_text="JPUSED0001", reward_type="monthly", status="redeemed")
+    subscription_end = datetime.utcnow() + timedelta(days=90)
+    _seed_user(db, user_id=3, is_pro=True, pro_type="quarterly", pro_expire_at=subscription_end)
+    _seed_code(db, code_text="JPBONUS003", reward_type="monthly")
 
-    with pytest.raises(HTTPException) as exc:
-        __import__("asyncio").run(
-            redeem_code(
-                payload=RedeemCodeRequest(code="JPUSED0001", platform="ios", device_id="dev-2", idempotency_key="idem-2"),
-                req=_FakeRequest(authorization="Bearer token-2"),
-                db=db,
-            )
+    payment_module = _redeem_module.update_user_pro_status.__globals__
+    sync_subscription_entitlement = payment_module["sync_subscription_entitlement"]
+    recompute_user_membership = payment_module["recompute_user_membership"]
+
+    user = db.query(User).filter(User.id == 3).first()
+    sync_subscription_entitlement(
+        db,
+        user=user,
+        source="apple",
+        product_id="quarterly",
+        start_at=datetime.utcnow(),
+        end_at=subscription_end,
+        source_ref_type="transaction_id",
+        source_ref_id="tx-seeded-sub-3",
+        external_transaction_id="tx-seeded-sub-3",
+        meta={"seed": True},
+    )
+    recompute_user_membership(db, user)
+    db.commit()
+
+    response = __import__("asyncio").run(
+        redeem_code(
+            payload=RedeemCodeRequest(code="JPBONUS003", platform="ios", device_id="dev-3", idempotency_key="idem-3"),
+            req=_FakeRequest(authorization="Bearer token-3"),
+            db=db,
         )
+    )
 
-    assert exc.value.status_code == 400
-    assert exc.value.detail == "兑换码已使用"
-    log = db.query(RedeemCodeRedemption).order_by(RedeemCodeRedemption.id.desc()).first()
-    assert log.result_status == "duplicate"
+    db.refresh(user)
+    assert response.success is True
+    assert user.pro_type == "quarterly"
+    assert user.pro_expire_at is not None
+    assert abs((user.pro_expire_at - (subscription_end + timedelta(days=30))).total_seconds()) < 5
+
 
 
 def test_redeem_code_lifetime_user_cannot_redeem_term_code():

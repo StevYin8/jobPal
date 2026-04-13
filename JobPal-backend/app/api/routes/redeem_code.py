@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db
 from app.api.routes.auth import get_current_user_from_token
-from app.api.routes.payment import PRODUCTS, update_user_pro_status
+from app.api.routes.payment import PRODUCTS, recompute_user_membership, update_user_pro_status
 from app.config import get_settings
 from app.models.redeem_code import RedeemCode, RedeemCodeRedemption
 
@@ -402,7 +402,20 @@ async def redeem_code(
         raise HTTPException(status_code=400, detail="该兑换码仅限指定账号使用")
 
     if redeem_code.reward_type == "lifetime":
-        update_user_pro_status(user, "lifetime")
+        update_user_pro_status(
+            user,
+            "lifetime",
+            db=db,
+            source="redeem",
+            source_ref_type="redeem_code",
+            source_ref_id=str(redeem_code.id),
+            start_at=now,
+            meta={
+                "redeem_code_id": redeem_code.id,
+                "code_text": redeem_code.code_text,
+                "platform": payload.platform,
+            },
+        )
     else:
         if is_lifetime_user(user):
             write_redemption_log(
@@ -424,7 +437,22 @@ async def redeem_code(
             )
             db.commit()
             raise HTTPException(status_code=400, detail="当前账号已是终身会员，无需重复兑换")
-        update_user_pro_status(user, redeem_code.reward_type)
+        update_user_pro_status(
+            user,
+            redeem_code.reward_type,
+            db=db,
+            source="redeem",
+            source_ref_type="redeem_code",
+            source_ref_id=str(redeem_code.id),
+            start_at=now,
+            meta={
+                "redeem_code_id": redeem_code.id,
+                "code_text": redeem_code.code_text,
+                "platform": payload.platform,
+            },
+        )
+
+    recompute_user_membership(db, user, now)
 
     redeem_code.status = "redeemed"
     redeem_code.redeemed_by_user_id = user.id

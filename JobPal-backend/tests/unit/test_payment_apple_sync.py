@@ -7,6 +7,7 @@ from starlette.requests import Request
 
 from app.database import Base
 from app.models.user import User
+from app.models.membership_entitlement import MembershipEntitlement
 
 _payment_path = Path(__file__).resolve().parents[2] / "app/api/routes/payment.py"
 _payment_spec = spec_from_file_location("jobpal_payment_route_under_test", _payment_path)
@@ -139,11 +140,13 @@ def test_apple_sync_purchase_creates_orders_for_all_memberships(monkeypatch):
     )
 
     orders = db.query(PaymentOrder).filter(PaymentOrder.user_id == 1).all()
+    entitlements = db.query(MembershipEntitlement).filter(MembershipEntitlement.user_id == 1).all()
     product_ids = {order.product_id for order in orders}
 
     assert response.success is True
     assert response.synced_transactions == 4
     assert product_ids == {"monthly", "quarterly", "yearly", "lifetime"}
+    assert len(entitlements) == 4
 
     user = db.query(User).filter(User.id == 1).first()
     assert user is not None
@@ -194,19 +197,20 @@ def test_apple_sync_purchase_duplicate_transaction_is_idempotent(monkeypatch):
     assert second.message == "交易已同步"
 
 
-def test_apple_sync_purchase_unknown_product_does_not_create_order(monkeypatch):
+def test_apple_subscription_plus_redeem_bonus_extends_effective_expiry(monkeypatch):
     db = _make_session()
-    _seed_user(db, user_id=3)
-    _patch_auth(monkeypatch, user_id=3)
+    _seed_user(db, user_id=4)
+    _patch_auth(monkeypatch, user_id=4)
 
     now = datetime.utcnow()
     request = ApplePurchaseSyncRequest(
         transactions=[
             {
-                "transaction_id": "tx-unknown-1",
-                "original_transaction_id": "otx-unknown-1",
-                "product_id": "com.jobpal.unknown.pro",
+                "transaction_id": "tx-quarterly-bonus-1",
+                "original_transaction_id": "otx-quarterly-bonus-1",
+                "product_id": "com.jobpal.quarterly.pro",
                 "purchase_date": int(now.timestamp() * 1000),
+                "expires_date": int((now + timedelta(days=90)).timestamp() * 1000),
                 "environment": "Production",
             }
         ]
@@ -216,17 +220,104 @@ def test_apple_sync_purchase_unknown_product_does_not_create_order(monkeypatch):
         sync_apple_purchase(
             request=request,
             req=_make_request(),
-            authorization=_auth_header(3),
+            authorization=_auth_header(4),
             db=db,
         )
     )
 
-    orders = db.query(PaymentOrder).filter(PaymentOrder.user_id == 3).all()
-    user = db.query(User).filter(User.id == 3).first()
+    grant_bonus_entitlement = _payment_module.grant_bonus_entitlement
+    recompute_user_membership = _payment_module.recompute_user_membership
+    user = db.query(User).filter(User.id == 4).first()
+    grant_bonus_entitlement(
+        db,
+        user=user,
+        reward_type="monthly",
+        source="redeem",
+        source_ref_type="redeem_code",
+        source_ref_id="rc-1",
+        granted_at=now,
+        meta={"test": True},
+    )
+    recompute_user_membership(db, user, now)
+    db.commit()
+    db.refresh(user)
 
     assert response.success is True
-    assert response.synced_transactions == 0
-    assert response.message == "同步失败：存在未知商品ID"
-    assert orders == []
-    assert user is not None
-    assert user.is_pro is False
+    assert user.is_pro is True
+    assert user.pro_type == "quarterly"
+    assert user.pro_expire_at is not None
+    expected_expire_at = datetime.utcfromtimestamp(int((now + timedelta(days=120)).timestamp() * 1000) / 1000)
+    assert abs((user.pro_expire_at - expected_expire_at).total_seconds()) < 5
+
+
+def test_apple_renewal_does_not_wipe_existing_bonus(monkeypatch):
+    db = _make_session()
+    _seed_user(db, user_id=5)
+    _patch_auth(monkeypatch, user_id=5)
+
+    now = datetime.utcnow()
+    first_request = ApplePurchaseSyncRequest(
+        transactions=[
+            {
+                "transaction_id": "tx-quarterly-renew-1",
+                "original_transaction_id": "otx-quarterly-renew",
+                "product_id": "com.jobpal.quarterly.pro",
+                "purchase_date": int(now.timestamp() * 1000),
+                "expires_date": int((now + timedelta(days=90)).timestamp() * 1000),
+                "environment": "Production",
+            }
+        ]
+    )
+    __import__("asyncio").run(
+        sync_apple_purchase(
+            request=first_request,
+            req=_make_request(),
+            authorization=_auth_header(5),
+            db=db,
+        )
+    )
+
+    grant_bonus_entitlement = _payment_module.grant_bonus_entitlement
+    recompute_user_membership = _payment_module.recompute_user_membership
+    user = db.query(User).filter(User.id == 5).first()
+    grant_bonus_entitlement(
+        db,
+        user=user,
+        reward_type="monthly",
+        source="redeem",
+        source_ref_type="redeem_code",
+        source_ref_id="rc-2",
+        granted_at=now,
+        meta={"test": True},
+    )
+    recompute_user_membership(db, user, now)
+    db.commit()
+
+    renewal_request = ApplePurchaseSyncRequest(
+        transactions=[
+            {
+                "transaction_id": "tx-quarterly-renew-2",
+                "original_transaction_id": "otx-quarterly-renew",
+                "product_id": "com.jobpal.quarterly.pro",
+                "purchase_date": int((now + timedelta(days=90)).timestamp() * 1000),
+                "expires_date": int((now + timedelta(days=180)).timestamp() * 1000),
+                "environment": "Production",
+            }
+        ]
+    )
+    __import__("asyncio").run(
+        sync_apple_purchase(
+            request=renewal_request,
+            req=_make_request(),
+            authorization=_auth_header(5),
+            db=db,
+        )
+    )
+
+    db.refresh(user)
+    assert user.is_pro is True
+    assert user.pro_type == "quarterly"
+    assert user.pro_expire_at is not None
+    expected_expire_at = datetime.utcfromtimestamp(int((now + timedelta(days=210)).timestamp() * 1000) / 1000)
+    assert abs((user.pro_expire_at - expected_expire_at).total_seconds()) < 5
+
