@@ -124,6 +124,8 @@ struct ResumeTemplateBuilderView: View {
     @State private var diagnosisHighlights: [String] = []
     @State private var currentAgentStage: ResumeAgentStage = .diagnose
     private let preferredResumeId: UUID?
+    private let autoGenerateOnAppear: Bool
+    @State private var hasAttemptedAutoGeneration = false
 
     var onComplete: (Resume?) -> Void
 
@@ -152,9 +154,11 @@ struct ResumeTemplateBuilderView: View {
 
     init(
         preferredResume: Resume? = nil,
+        autoGenerateOnAppear: Bool = false,
         onComplete: @escaping (Resume?) -> Void
     ) {
         self.preferredResumeId = preferredResume?.id
+        self.autoGenerateOnAppear = autoGenerateOnAppear
         self.onComplete = onComplete
     }
 
@@ -463,18 +467,21 @@ struct ResumeTemplateBuilderView: View {
             bootstrapLocalData()
             rebuildDiagnosisHighlights()
             refreshRemoteProfile()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: currentMode) { mode in
             if mode == .optimizeExisting {
                 bootstrapLocalData()
             }
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: dataManager.resumes) { _ in
             if selectedResume == nil {
                 bootstrapLocalData()
             }
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: selectedTemplate) { template in
             updateDocument { document in
@@ -483,15 +490,19 @@ struct ResumeTemplateBuilderView: View {
         }
         .onChange(of: selectedResumeId) { _ in
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: selectedResumeText) { _ in
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: userProfileManager.jobIntention) { _ in
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
         .onChange(of: careerProfileService.profile.completeness) { _ in
             rebuildDiagnosisHighlights()
+            triggerAutoGenerationIfNeeded()
         }
     }
 
@@ -3293,6 +3304,18 @@ struct ResumeTemplateBuilderView: View {
                 showTemplateGallery = false
             })
         }
+    }
+
+    private func triggerAutoGenerationIfNeeded() {
+        guard autoGenerateOnAppear else { return }
+        guard !hasAttemptedAutoGeneration else { return }
+        guard !isProcessing else { return }
+        guard generatedDocument == nil else { return }
+        guard dataManager.getSubscriptionStatus() else { return }
+        guard canGenerate else { return }
+
+        hasAttemptedAutoGeneration = true
+        generateResume()
     }
 
     private func refreshRemoteProfile() {
