@@ -124,6 +124,7 @@ struct ResumeTemplateBuilderView: View {
     @State private var diagnosisHighlights: [String] = []
     @State private var currentAgentStage: ResumeAgentStage = .diagnose
     private let preferredResumeId: UUID?
+    private let forcedEntryMode: AIResumeBuilderView.EntryMode?
     private let autoGenerateOnAppear: Bool
     @State private var hasAttemptedAutoGeneration = false
 
@@ -154,10 +155,12 @@ struct ResumeTemplateBuilderView: View {
 
     init(
         preferredResume: Resume? = nil,
+        entryMode: AIResumeBuilderView.EntryMode? = nil,
         autoGenerateOnAppear: Bool = false,
         onComplete: @escaping (Resume?) -> Void
     ) {
         self.preferredResumeId = preferredResume?.id
+        self.forcedEntryMode = entryMode
         self.autoGenerateOnAppear = autoGenerateOnAppear
         self.onComplete = onComplete
     }
@@ -3219,7 +3222,9 @@ struct ResumeTemplateBuilderView: View {
     }
 
     private func applyInitialModeRules() {
-        if preferredResumeId != nil {
+        if let forcedEntryMode {
+            currentMode = forcedEntryMode
+        } else if preferredResumeId != nil {
             currentMode = .optimizeExisting
         } else {
             currentMode = selectedResumeId != nil ? .optimizeExisting : .createFromProfile
