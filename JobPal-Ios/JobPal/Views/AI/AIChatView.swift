@@ -653,6 +653,12 @@ struct AIChatView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
             }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if isInputFocused {
+                    isInputFocused = false
+                }
+            }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { _ in
