@@ -99,6 +99,7 @@ struct ResumeManagementView: View {
                             showingUpgradePrompt = true
                             return
                         }
+                        selectedResumeForOptimization = nil
                         isBuildingResume = true
                     }) {
                         VStack(alignment: .leading, spacing: 14) {
@@ -293,6 +294,7 @@ struct ResumeManagementView: View {
             .sheet(isPresented: $isBuildingResume) {
                 ResumeTemplateBuilderView(
                     preferredResume: selectedResumeForOptimization,
+                    entryMode: selectedResumeForOptimization == nil ? .createFromProfile : .optimizeExisting,
                     autoGenerateOnAppear: true,
                     onComplete: { _ in
                         selectedResumeForOptimization = nil
