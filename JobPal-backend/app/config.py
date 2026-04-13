@@ -97,6 +97,8 @@ class Settings(BaseSettings):
     
     # JWT Secret
     secret_key: str = "your-secret-key-change-in-production"
+    # 测试环境兜底共享 token：若未配置 ADMIN_API_TOKEN，则使用该默认值
+    admin_api_token: str = "jobpal-test-admin-2026"
     
     # 阿里云SMS配置
     aliyun_access_key_id: str = "LTAI5t7vPUjEaFEp8jH7Xcko"

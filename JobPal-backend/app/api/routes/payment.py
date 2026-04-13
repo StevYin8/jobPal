@@ -1,10 +1,10 @@
 """
 Payment routes for WeChat Pay, Alipay, and Apple App Store integration.
 
-设计原则：
-1. users.is_pro 是唯一真相来源 - 检查用户是否是 Pro，只查这个字段
-2. payment_orders 只做交易记录 - 支付成功后更新 users 表
-3. 统一订单表支持所有支付方式 (wechat, alipay, apple)
+设计原则:
+1. users.is_pro / pro_type / pro_expire_at 作为兼容字段保留
+2. payment_orders 记录支付交易,membership_entitlements 记录可叠加权益
+3. 统一通过权益账本重算用户实际 Pro 状态,避免 Apple / Redeem 相互覆盖
 """
 import uuid
 import hashlib
@@ -14,7 +14,7 @@ import httpx
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, Header
 from sqlalchemy.orm import Session
-from sqlalchemy import Column, BigInteger, String, DateTime, Integer, Numeric, Text
+from sqlalchemy import Integer
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from loguru import logger
@@ -22,63 +22,12 @@ from decimal import Decimal
 
 from app.api.dependencies import get_db
 from app.models.user import User
-from app.database import Base
+from app.models.payment_order import PaymentOrder
+from app.models.membership_entitlement import MembershipEntitlement
 from app.config import get_settings
 
 settings = get_settings()
 router = APIRouter(prefix="/payment", tags=["Payment"])
-
-
-# ===========================================
-# 统一订单表 - 支持所有支付方式
-# ===========================================
-class PaymentOrder(Base):
-    """
-    统一支付订单表。
-    支持支付方式: wechat, alipay, apple
-    
-    注意: 这张表只做交易记录，用户的 Pro 状态以 users.is_pro 为准。
-    """
-    __tablename__ = "payment_orders"
-    
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
-    order_no = Column(String(64), unique=True, nullable=False, index=True)
-    user_id = Column(BigInteger, nullable=False, index=True)
-    
-    # 产品信息
-    product_id = Column(String(128), nullable=False)  # 内部产品ID: monthly, quarterly, yearly, lifetime
-    product_name = Column(String(128), nullable=False)
-    original_product_id = Column(String(128), nullable=True)  # 平台原始ID (Apple: com.jobpal.monthly.pro)
-    
-    # 金额
-    amount = Column(Numeric(10, 2), nullable=False)
-    currency = Column(String(8), default='CNY')
-    
-    # 支付信息
-    payment_method = Column(String(32), nullable=False)  # 'wechat', 'alipay', 'apple'
-    status = Column(String(32), default='pending')  # 'pending', 'paid', 'failed', 'refunded', 'expired'
-    transaction_id = Column(String(128), nullable=True, index=True)  # 支付平台交易ID
-    original_transaction_id = Column(String(128), nullable=True, index=True)  # Apple 续费原始交易ID
-    
-    # 订阅信息
-    subscription_start = Column(DateTime, nullable=True)  # 订阅开始时间
-    subscription_end = Column(DateTime, nullable=True)  # 订阅结束时间
-    
-    # 元数据
-    environment = Column(String(32), nullable=True)  # 'sandbox' or 'production' (Apple)
-    platform = Column(String(32), nullable=True)  # 'ios', 'harmony', 'android'
-    raw_data = Column(Text, nullable=True)  # 完整交易数据 (JSON)
-    
-    # 时间戳
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-    paid_at = Column(DateTime, nullable=True)
-    expire_at = Column(DateTime, nullable=True)  # 订单过期时间 (未支付订单)
-
-
-# ===========================================
-# 产品定义
-# ===========================================
 PRODUCTS = {
     'monthly': {
         'id': 'monthly',
@@ -120,12 +69,12 @@ APPLE_PRODUCT_MAP = {
 
 # 华为 IAP product ID 映射到内部产品ID
 HUAWEI_PRODUCT_MAP = {
-    # 当前鸿蒙商品ID（与 AGC 保持一致）
+    # 当前鸿蒙商品ID(与 AGC 保持一致)
     'com.jobpal.monthly.pro': 'monthly',
     'com.jobpal.quarterly.pro': 'quarterly',
     'com.jobpal.yearly.pro': 'yearly',
     'com.jobpal.new.lifetime.pro': 'lifetime',
-    # 兼容历史商品ID，避免老版本客户端同步失败
+    # 兼容历史商品ID,避免老版本客户端同步失败
     'com.jobpal.lifetime.pro': 'lifetime',
     'jobpal_monthly': 'monthly',
     'jobpal_quarterly': 'quarterly',
@@ -135,44 +84,346 @@ HUAWEI_PRODUCT_MAP = {
 
 
 # ===========================================
-# 辅助函数
+# 权益账本辅助函数
 # ===========================================
-def update_user_pro_status(user: User, product_id: str, subscription_end: Optional[datetime] = None):
-    """
-    更新用户的 Pro 状态。
-    这是更新 is_pro 的唯一入口，确保逻辑一致。
-    
-    Args:
-        user: 用户对象
-        product_id: 内部产品ID (monthly, quarterly, yearly, lifetime)
-        subscription_end: 订阅结束时间，如果不提供则根据产品类型计算
-    """
-    product = PRODUCTS.get(product_id)
-    if not product:
-        return
-    
-    user.pro_type = product_id
-    
-    if product_id == 'lifetime':
-        # 终身会员
-        user.is_pro = True
-        user.pro_expire_at = datetime(9999, 12, 31, 23, 59, 59)
-    elif subscription_end:
-        # 有明确的结束时间
-        user.pro_expire_at = subscription_end
-        user.is_pro = subscription_end > datetime.utcnow()
+LIFETIME_EXPIRE_AT = datetime(9999, 12, 31, 23, 59, 59)
+TERM_PRODUCT_IDS = {"monthly", "quarterly", "yearly"}
+
+
+def _safe_json_dumps(value) -> str:
+    return json.dumps(value, ensure_ascii=False) if value is not None else "{}"
+
+
+def _is_lifetime_product(product_id: Optional[str]) -> bool:
+    return product_id == "lifetime"
+
+
+def _create_or_update_entitlement(
+    db: Session,
+    *,
+    user_id: int,
+    source: str,
+    kind: str,
+    product_id: Optional[str],
+    start_at: Optional[datetime],
+    end_at: Optional[datetime],
+    duration_days: Optional[int],
+    source_ref_type: Optional[str],
+    source_ref_id: Optional[str],
+    external_transaction_id: Optional[str] = None,
+    original_transaction_id: Optional[str] = None,
+    status: str = "active",
+    meta: Optional[dict] = None,
+) -> MembershipEntitlement:
+    query = db.query(MembershipEntitlement).filter(
+        MembershipEntitlement.user_id == user_id,
+        MembershipEntitlement.source == source,
+        MembershipEntitlement.kind == kind,
+    )
+
+    if external_transaction_id:
+        query = query.filter(MembershipEntitlement.external_transaction_id == external_transaction_id)
+    elif source_ref_type and source_ref_id:
+        query = query.filter(
+            MembershipEntitlement.source_ref_type == source_ref_type,
+            MembershipEntitlement.source_ref_id == source_ref_id,
+        )
     else:
-        # 根据产品时长计算
-        duration_days = product['duration_days']
-        # 如果当前还在有效期内，叠加时间
-        current_expire = user.pro_expire_at
-        if current_expire and current_expire > datetime.utcnow() and current_expire < datetime(9000, 1, 1):
-            user.pro_expire_at = current_expire + timedelta(days=duration_days)
-        else:
-            user.pro_expire_at = datetime.utcnow() + timedelta(days=duration_days)
+        query = query.filter(MembershipEntitlement.id == -1)
+
+    entitlement = query.first()
+    if entitlement is None:
+        entitlement = MembershipEntitlement(
+            user_id=user_id,
+            source=source,
+            kind=kind,
+            product_id=product_id,
+            start_at=start_at,
+            end_at=end_at,
+            duration_days=duration_days,
+            source_ref_type=source_ref_type,
+            source_ref_id=source_ref_id,
+            external_transaction_id=external_transaction_id,
+            original_transaction_id=original_transaction_id,
+            status=status,
+            meta_json=_safe_json_dumps(meta),
+        )
+        db.add(entitlement)
+        return entitlement
+
+    entitlement.product_id = product_id
+    entitlement.start_at = start_at
+    entitlement.end_at = end_at
+    entitlement.duration_days = duration_days
+    entitlement.source_ref_type = source_ref_type
+    entitlement.source_ref_id = source_ref_id
+    entitlement.external_transaction_id = external_transaction_id
+    entitlement.original_transaction_id = original_transaction_id
+    entitlement.status = status
+    entitlement.meta_json = _safe_json_dumps(meta)
+    entitlement.updated_at = datetime.utcnow()
+    return entitlement
+
+
+def grant_bonus_entitlement(
+    db: Session,
+    *,
+    user: User,
+    reward_type: str,
+    source: str,
+    source_ref_type: str,
+    source_ref_id: str,
+    granted_at: Optional[datetime] = None,
+    meta: Optional[dict] = None,
+) -> MembershipEntitlement:
+    granted_time = granted_at or datetime.utcnow()
+    if reward_type == "lifetime":
+        return _create_or_update_entitlement(
+            db,
+            user_id=user.id,
+            source=source,
+            kind="lifetime",
+            product_id="lifetime",
+            start_at=granted_time,
+            end_at=LIFETIME_EXPIRE_AT,
+            duration_days=None,
+            source_ref_type=source_ref_type,
+            source_ref_id=source_ref_id,
+            status="active",
+            meta=meta,
+        )
+
+    product = PRODUCTS.get(reward_type)
+    if not product:
+        raise ValueError(f"Unknown reward type: {reward_type}")
+
+    duration_days = product["duration_days"]
+    return _create_or_update_entitlement(
+        db,
+        user_id=user.id,
+        source=source,
+        kind="bonus",
+        product_id=reward_type,
+        start_at=granted_time,
+        end_at=granted_time + timedelta(days=duration_days),
+        duration_days=duration_days,
+        source_ref_type=source_ref_type,
+        source_ref_id=source_ref_id,
+        status="active",
+        meta=meta,
+    )
+
+
+def sync_subscription_entitlement(
+    db: Session,
+    *,
+    user: User,
+    source: str,
+    product_id: str,
+    start_at: Optional[datetime],
+    end_at: Optional[datetime],
+    source_ref_type: str,
+    source_ref_id: str,
+    external_transaction_id: Optional[str] = None,
+    original_transaction_id: Optional[str] = None,
+    meta: Optional[dict] = None,
+) -> MembershipEntitlement:
+    kind = "lifetime" if _is_lifetime_product(product_id) else "subscription"
+    final_end_at = LIFETIME_EXPIRE_AT if kind == "lifetime" else end_at
+    duration_days = None if kind == "lifetime" else PRODUCTS.get(product_id, {}).get("duration_days")
+    status = "active"
+    if kind == "subscription" and final_end_at and final_end_at <= datetime.utcnow():
+        status = "expired"
+
+    return _create_or_update_entitlement(
+        db,
+        user_id=user.id,
+        source=source,
+        kind=kind,
+        product_id=product_id,
+        start_at=start_at,
+        end_at=final_end_at,
+        duration_days=duration_days,
+        source_ref_type=source_ref_type,
+        source_ref_id=source_ref_id,
+        external_transaction_id=external_transaction_id,
+        original_transaction_id=original_transaction_id,
+        status=status,
+        meta=meta,
+    )
+
+
+def recompute_user_membership(db: Session, user: User, now: Optional[datetime] = None):
+    current_time = now or datetime.utcnow()
+    entitlements = (
+        db.query(MembershipEntitlement)
+        .filter(MembershipEntitlement.user_id == user.id)
+        .order_by(MembershipEntitlement.created_at.asc(), MembershipEntitlement.id.asc())
+        .all()
+    )
+
+    subscription_candidates: list[MembershipEntitlement] = []
+    bonus_entitlements: list[MembershipEntitlement] = []
+    has_lifetime = False
+
+    for entitlement in entitlements:
+        if entitlement.status == "revoked":
+            continue
+
+        if entitlement.kind == "lifetime":
+            has_lifetime = True
+            if entitlement.status != "active":
+                entitlement.status = "active"
+                entitlement.updated_at = current_time
+            continue
+
+        if entitlement.kind == "subscription":
+            if entitlement.end_at and entitlement.end_at <= current_time:
+                if entitlement.status != "expired":
+                    entitlement.status = "expired"
+                    entitlement.updated_at = current_time
+            else:
+                if entitlement.status != "active":
+                    entitlement.status = "active"
+                    entitlement.updated_at = current_time
+            subscription_candidates.append(entitlement)
+            continue
+
+        if entitlement.kind == "bonus":
+            if entitlement.status != "active":
+                entitlement.status = "active"
+                entitlement.updated_at = current_time
+            bonus_entitlements.append(entitlement)
+
+    if has_lifetime:
         user.is_pro = True
-    
-    user.updated_at = datetime.utcnow()
+        user.pro_type = "lifetime"
+        user.pro_expire_at = LIFETIME_EXPIRE_AT
+        user.updated_at = current_time
+        return
+
+    latest_subscription_end: Optional[datetime] = None
+    latest_subscription_product: Optional[str] = None
+    latest_subscription_start: Optional[datetime] = None
+
+    for entitlement in subscription_candidates:
+        if entitlement.end_at and (latest_subscription_end is None or entitlement.end_at > latest_subscription_end):
+            latest_subscription_end = entitlement.end_at
+            latest_subscription_product = entitlement.product_id
+            latest_subscription_start = entitlement.start_at
+
+    total_bonus_days = 0
+    for entitlement in bonus_entitlements:
+        if entitlement.duration_days:
+            total_bonus_days += entitlement.duration_days
+        elif entitlement.start_at and entitlement.end_at:
+            seconds = max((entitlement.end_at - entitlement.start_at).total_seconds(), 0)
+            total_bonus_days += int(seconds // 86400)
+
+    effective_expire_at: Optional[datetime] = None
+
+    if latest_subscription_end:
+        effective_expire_at = latest_subscription_end + timedelta(days=total_bonus_days)
+    elif bonus_entitlements:
+        bonus_cursor: Optional[datetime] = None
+        for entitlement in sorted(
+            bonus_entitlements,
+            key=lambda item: (item.start_at or item.created_at or current_time, item.id),
+        ):
+            bonus_days = entitlement.duration_days
+            if bonus_days is None and entitlement.start_at and entitlement.end_at:
+                seconds = max((entitlement.end_at - entitlement.start_at).total_seconds(), 0)
+                bonus_days = int(seconds // 86400)
+            bonus_days = bonus_days or 0
+            anchor = entitlement.start_at or entitlement.created_at or current_time
+            if bonus_cursor and bonus_cursor > anchor:
+                anchor = bonus_cursor
+            bonus_cursor = anchor + timedelta(days=bonus_days)
+        effective_expire_at = bonus_cursor
+
+    user.is_pro = bool(effective_expire_at and effective_expire_at > current_time)
+    if latest_subscription_product:
+        user.pro_type = latest_subscription_product
+    elif bonus_entitlements:
+        user.pro_type = bonus_entitlements[-1].product_id
+    else:
+        user.pro_type = None
+    user.pro_expire_at = effective_expire_at
+    user.updated_at = current_time
+
+
+def update_user_pro_status(
+    user: User,
+    product_id: str,
+    subscription_end: Optional[datetime] = None,
+    *,
+    db: Optional[Session] = None,
+    source: str = "manual",
+    source_ref_type: Optional[str] = None,
+    source_ref_id: Optional[str] = None,
+    start_at: Optional[datetime] = None,
+    external_transaction_id: Optional[str] = None,
+    original_transaction_id: Optional[str] = None,
+    meta: Optional[dict] = None,
+):
+    """Compatibility wrapper: writes into entitlement ledger, then recomputes user state."""
+    current_time = datetime.utcnow()
+
+    if db is None:
+        product = PRODUCTS.get(product_id)
+        if not product:
+            return
+        user.pro_type = product_id
+        if product_id == 'lifetime':
+            user.is_pro = True
+            user.pro_expire_at = LIFETIME_EXPIRE_AT
+        elif subscription_end:
+            user.pro_expire_at = subscription_end
+            user.is_pro = subscription_end > current_time
+        else:
+            duration_days = product['duration_days']
+            current_expire = user.pro_expire_at
+            if current_expire and current_expire > current_time and current_expire < datetime(9000, 1, 1):
+                user.pro_expire_at = current_expire + timedelta(days=duration_days)
+            else:
+                user.pro_expire_at = current_time + timedelta(days=duration_days)
+            user.is_pro = True
+        user.updated_at = current_time
+        return
+
+    ref_type = source_ref_type or ("transaction" if external_transaction_id else "manual")
+    ref_id = source_ref_id or external_transaction_id or f"{source}-{user.id}-{product_id}"
+
+    if source == "redeem" and product_id != "lifetime":
+        grant_bonus_entitlement(
+            db,
+            user=user,
+            reward_type=product_id,
+            source=source,
+            source_ref_type=ref_type,
+            source_ref_id=ref_id,
+            granted_at=start_at or current_time,
+            meta=meta,
+        )
+    else:
+        final_end = subscription_end
+        if final_end is None and product_id in PRODUCTS and product_id != "lifetime":
+            final_end = (start_at or current_time) + timedelta(days=PRODUCTS[product_id]["duration_days"])
+        sync_subscription_entitlement(
+            db,
+            user=user,
+            source=source,
+            product_id=product_id,
+            start_at=start_at or current_time,
+            end_at=final_end,
+            source_ref_type=ref_type,
+            source_ref_id=ref_id,
+            external_transaction_id=external_transaction_id,
+            original_transaction_id=original_transaction_id,
+            meta=meta,
+        )
+
+    recompute_user_membership(db, user, now=current_time)
 
 
 class CreateOrderRequest(BaseModel):
@@ -240,13 +491,13 @@ async def create_order(
     # Validate product
     if request.product_id not in PRODUCTS:
         raise HTTPException(status_code=400, detail="无效的产品ID")
-    
+
     product = PRODUCTS[request.product_id]
-    
+
     # Validate payment method
     if request.payment_method not in ['wechat', 'alipay']:
         raise HTTPException(status_code=400, detail="无效的支付方式")
-    
+
     # Get or create user
     user = db.query(User).filter(
         User.provider == request.provider,
@@ -264,11 +515,11 @@ async def create_order(
         db.add(user)
         db.commit()
         db.refresh(user)
-    
+
     # Create order
     order_no = generate_order_no()
     expire_at = datetime.utcnow() + timedelta(minutes=30)
-    
+
     order = PaymentOrder(
         order_no=order_no,
         user_id=user.id,
@@ -280,15 +531,15 @@ async def create_order(
     )
     db.add(order)
     db.commit()
-    
+
     # Generate payment URL
     # In production, integrate with actual payment providers
     # For now, return a placeholder payment page URL
     base_url = settings.payment_callback_url or "https://your-domain.com"
     payment_url = f"{base_url}/pay/{order_no}?method={request.payment_method}"
-    
+
     logger.info(f"Created order {order_no} for user {user.id}, product: {product['name']}")
-    
+
     return CreateOrderResponse(
         success=True,
         order_no=order_no,
@@ -308,7 +559,7 @@ async def get_order_status(
     order = db.query(PaymentOrder).filter(PaymentOrder.order_no == order_no).first()
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
-    
+
     return OrderStatusResponse(
         order_no=order.order_no,
         status=order.status,
@@ -334,9 +585,9 @@ async def wechat_callback(
         # Parse WeChat callback XML/JSON
         # Verify signature
         # Update order status
-        
+
         logger.info(f"WeChat callback received: {body}")
-        
+
         # For now, return success
         return {"code": "SUCCESS", "message": "OK"}
     except Exception as e:
@@ -356,12 +607,12 @@ async def alipay_callback(
     try:
         form_data = await request.form()
         data = dict(form_data)
-        
+
         logger.info(f"Alipay callback received: {data}")
-        
+
         # Verify signature
         # Update order status
-        
+
         return "success"
     except Exception as e:
         logger.error(f"Alipay callback error: {e}")
@@ -380,24 +631,33 @@ async def verify_payment(
     order = db.query(PaymentOrder).filter(PaymentOrder.order_no == order_no).first()
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
-    
+
     if order.status == 'paid':
         return {"success": True, "message": "订单已支付"}
-    
+
     # Update order status
     order.status = 'paid'
     order.paid_at = datetime.utcnow()
     order.transaction_id = f"TEST_{uuid.uuid4().hex[:16].upper()}"
-    
-    # Update user Pro status
+
+    # Update user Pro status via entitlement ledger
     user = db.query(User).filter(User.id == order.user_id).first()
     if user:
-        update_user_pro_status(user, order.product_id)
-    
+        update_user_pro_status(
+            user,
+            order.product_id,
+            db=db,
+            source=order.payment_method,
+            source_ref_type="order_no",
+            source_ref_id=order.order_no,
+            start_at=order.paid_at or datetime.utcnow(),
+            meta={"order_no": order.order_no},
+        )
+
     db.commit()
-    
+
     logger.info(f"Payment verified for order {order_no}")
-    
+
     return {
         "success": True,
         "message": "支付成功",
@@ -440,21 +700,21 @@ class ApplePurchaseSyncResponse(BaseModel):
 def get_current_user_from_token(authorization: str, db: Session) -> User:
     """Extract and verify user from Authorization header."""
     from app.api.routes.auth import verify_token
-    
+
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="未提供有效的认证信息")
-    
+
     token = authorization.replace("Bearer ", "")
     payload = verify_token(token)
     user_id = payload.get("user_id")
-    
+
     if not user_id:
         raise HTTPException(status_code=401, detail="无效的Token")
-    
+
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="用户不存在")
-    
+
     return user
 
 
@@ -467,10 +727,10 @@ async def sync_apple_purchase(
 ):
     """
     Sync Apple App Store purchase to server.
-    
+
     This endpoint receives StoreKit 2 transaction data from iOS client
     and updates the user's Pro status accordingly.
-    
+
     流程:
     1. 验证用户身份
     2. 将交易记录保存到 payment_orders 表
@@ -478,9 +738,9 @@ async def sync_apple_purchase(
     """
     # Authenticate user
     user = get_current_user_from_token(authorization, db)
-    
+
     logger.info(f"[APPLE_SYNC] 收到同步请求 | user_id={user.id} | transactions={len(request.transactions)}")
-    
+
     if not request.transactions:
         return ApplePurchaseSyncResponse(
             success=True,
@@ -490,52 +750,56 @@ async def sync_apple_purchase(
             pro_expire_at=user.pro_expire_at.isoformat() if user.pro_expire_at else None,
             synced_transactions=0
         )
-    
+
     synced_count = 0
     duplicate_count = 0
     unknown_product_count = 0
-    best_expire_date: Optional[datetime] = None
-    best_pro_type: Optional[str] = None
     has_lifetime = False
-    
+
     for tx in request.transactions:
         # Check if transaction already exists (by transaction_id)
         existing = db.query(PaymentOrder).filter(
             PaymentOrder.transaction_id == tx.transaction_id
         ).first()
-        
+
         if existing:
             duplicate_count += 1
             logger.info(f"[APPLE_SYNC] 交易已存在 | transaction_id={tx.transaction_id} | product_id={tx.product_id}")
-            # 仍然需要考虑该交易的订阅状态
             product_id = APPLE_PRODUCT_MAP.get(tx.product_id)
-            if product_id:
-                if product_id == 'lifetime':
-                    has_lifetime = True
-                    best_pro_type = 'lifetime'
-                elif not has_lifetime and existing.subscription_end:
-                    if best_expire_date is None or existing.subscription_end > best_expire_date:
-                        best_expire_date = existing.subscription_end
-                        best_pro_type = product_id
+            if product_id == 'lifetime':
+                has_lifetime = True
+                sync_subscription_entitlement(
+                    db,
+                    user=user,
+                    source='apple',
+                    product_id='lifetime',
+                    start_at=existing.subscription_start or existing.paid_at,
+                    end_at=None,
+                    source_ref_type='transaction_id',
+                    source_ref_id=tx.transaction_id,
+                    external_transaction_id=tx.transaction_id,
+                    original_transaction_id=tx.original_transaction_id,
+                    meta=json.loads(existing.raw_data) if existing.raw_data else None,
+                )
             continue
-        
+
         # Map Apple product ID to our product type
         product_id = APPLE_PRODUCT_MAP.get(tx.product_id)
         if not product_id:
             unknown_product_count += 1
             logger.warning(f"[APPLE_SYNC] 未知产品ID | product_id={tx.product_id} | transaction_id={tx.transaction_id}")
             continue
-        
+
         product = PRODUCTS.get(product_id)
         if not product:
             continue
-        
+
         # Parse dates
         purchase_date = datetime.utcfromtimestamp(tx.purchase_date / 1000)
         expires_date = None
         if tx.expires_date:
             expires_date = datetime.utcfromtimestamp(tx.expires_date / 1000)
-        
+
         # Create order record in unified payment_orders table
         order = PaymentOrder(
             order_no=f"APPLE_{tx.transaction_id}",
@@ -558,52 +822,47 @@ async def sync_apple_purchase(
         )
         db.add(order)
         synced_count += 1
-        
+
+        sync_subscription_entitlement(
+            db,
+            user=user,
+            source='apple',
+            product_id=product_id,
+            start_at=purchase_date,
+            end_at=expires_date if product_id != 'lifetime' else None,
+            source_ref_type='transaction_id',
+            source_ref_id=tx.transaction_id,
+            external_transaction_id=tx.transaction_id,
+            original_transaction_id=tx.original_transaction_id,
+            meta=tx.model_dump(),
+        )
+
         logger.info(f"[APPLE_SYNC] 保存订单记录 | order_no={order.order_no} | product={product_id} | expires={expires_date}")
-        
-        # Track best subscription for determining Pro status
+
+        # Track lifetime product separately; effective expiry is recomputed from ledger
         if product_id == 'lifetime':
             has_lifetime = True
-            best_pro_type = 'lifetime'
-        elif not has_lifetime:
-            if expires_date:
-                if best_expire_date is None or expires_date > best_expire_date:
-                    best_expire_date = expires_date
-                    best_pro_type = product_id
-            else:
-                # 非自动续费产品，根据产品时长计算
-                duration_days = product['duration_days']
-                calculated_expire = purchase_date + timedelta(days=duration_days)
-                if best_expire_date is None or calculated_expire > best_expire_date:
-                    best_expire_date = calculated_expire
-                    best_pro_type = product_id
-    
+
     # Update user Pro status
+    recompute_user_membership(db, user)
     if has_lifetime:
-        update_user_pro_status(user, 'lifetime')
         logger.info(f"[APPLE_SYNC] 更新为终身会员 | user_id={user.id}")
-    elif best_pro_type and best_expire_date:
-        update_user_pro_status(user, best_pro_type, best_expire_date)
-        if best_expire_date > datetime.utcnow():
-            logger.info(f"[APPLE_SYNC] 更新Pro状态 | user_id={user.id} | type={best_pro_type} | expire={best_expire_date}")
-        else:
-            logger.info(f"[APPLE_SYNC] 订阅已过期 | user_id={user.id} | expired_at={best_expire_date}")
-    
+
     db.commit()
-    
+
     logger.info(
         f"[APPLE_SYNC] 同步完成 | user_id={user.id} | synced={synced_count} | duplicates={duplicate_count} | unknown_products={unknown_product_count} | is_pro={user.is_pro} | pro_type={user.pro_type} | pro_expire_at={user.pro_expire_at.isoformat() if user.pro_expire_at else None}"
     )
-    
+
     if synced_count == 0 and duplicate_count == 0 and unknown_product_count > 0:
-        message = "同步失败：存在未知商品ID"
+        message = "同步失败:存在未知商品ID"
     elif synced_count > 0:
         message = "同步成功"
     elif duplicate_count > 0:
         message = "交易已同步"
     else:
         message = "无新交易需要同步"
-    
+
     return ApplePurchaseSyncResponse(
         success=True,
         message=message,
@@ -623,7 +882,7 @@ async def restore_apple_purchases(
 ):
     """
     Restore Apple App Store purchases.
-    
+
     Similar to sync-purchase but used when user explicitly restores purchases.
     This recalculates Pro status based on all valid transactions.
     """
@@ -642,13 +901,13 @@ async def get_apple_purchase_status(
     返回用户的 Pro 状态和最近的购买记录。
     """
     user = get_current_user_from_token(authorization, db)
-    
+
     # Get latest purchase records from unified payment_orders table
     records = db.query(PaymentOrder).filter(
         PaymentOrder.user_id == user.id,
         PaymentOrder.status == 'paid'
     ).order_by(PaymentOrder.paid_at.desc()).limit(10).all()
-    
+
     return {
         "is_pro": user.is_pro,
         "pro_type": user.pro_type,
@@ -681,19 +940,16 @@ async def get_user_pro_status(
     """
     获取用户的 Pro 状态。
     这是检查用户是否为 Pro 的标准 API。
-    
+
     注意: 用户的 Pro 状态以 users.is_pro 字段为准。
     """
     user = get_current_user_from_token(authorization, db)
-    
+
     # 检查订阅是否过期（自动更新状态）
-    if user.is_pro and user.pro_expire_at and user.pro_expire_at < datetime.utcnow():
-        if user.pro_expire_at < datetime(9000, 1, 1):  # 不是终身会员
-            user.is_pro = False
-            user.updated_at = datetime.utcnow()
-            db.commit()
-            logger.info(f"[PRO_STATUS] 订阅已过期，自动更新状态 | user_id={user.id}")
-    
+    recompute_user_membership(db, user)
+    if user.updated_at:
+        db.commit()
+
     return {
         "is_pro": user.is_pro,
         "pro_type": user.pro_type,
@@ -706,7 +962,7 @@ async def get_user_pro_status(
 # ================================
 
 class HuaweiTransactionInfo(BaseModel):
-    """华为 IAP 交易信息，由鸿蒙客户端上报。"""
+    """华为 IAP 交易信息,由鸿蒙客户端上报。"""
     product_id: str = Field(..., description="华为商品ID (e.g., com.jobpal.monthly.pro)")
     purchase_token: Optional[str] = Field(None, description="购买凭证")
     purchase_order_id: Optional[str] = Field(None, description="购买订单ID")
@@ -732,7 +988,7 @@ class HuaweiPurchaseSyncResponse(BaseModel):
 def get_current_user_for_harmony(authorization: Optional[str], db: Session) -> Optional[User]:
     """
     获取鸿蒙端用户。
-    优先使用 Bearer Token 认证；如无 Token，返回 None。
+    优先使用 Bearer Token 认证;如无 Token,返回 None。
     """
     if authorization and authorization.startswith("Bearer "):
         return get_current_user_from_token(authorization, db)
@@ -750,8 +1006,8 @@ async def sync_huawei_purchase(
     """
     同步华为 IAP 购买信息到服务端。
 
-    鸿蒙端购买成功后调用此接口，将交易记录写入 payment_orders 并更新 users.is_pro。
-    支持 Bearer Token 认证 和 匿名用户（X-User-Id）。
+    鸿蒙端购买成功后调用此接口,将交易记录写入 payment_orders 并更新 users.is_pro。
+    支持 Bearer Token 认证 和 匿名用户(X-User-Id)。
     """
     # 1. 获取用户
     user = get_current_user_for_harmony(authorization, db)
@@ -791,8 +1047,6 @@ async def sync_huawei_purchase(
 
     synced_count = 0
     has_lifetime = False
-    best_pro_type: Optional[str] = None
-    best_expire_date: Optional[datetime] = None
 
     for tx in request.transactions:
         # 映射华为商品ID到内部产品ID
@@ -813,14 +1067,20 @@ async def sync_huawei_purchase(
             ).first()
             if existing:
                 logger.info(f"[HUAWEI_SYNC] 交易已存在 | transaction_id={order_key}")
-                # 仍然需要考虑该交易的状态
                 if product_id == 'lifetime':
                     has_lifetime = True
-                    best_pro_type = 'lifetime'
-                elif not has_lifetime and tx.is_active and existing.subscription_end:
-                    if best_expire_date is None or existing.subscription_end > best_expire_date:
-                        best_expire_date = existing.subscription_end
-                        best_pro_type = product_id
+                    sync_subscription_entitlement(
+                        db,
+                        user=user,
+                        source='huawei',
+                        product_id='lifetime',
+                        start_at=existing.subscription_start or existing.paid_at,
+                        end_at=None,
+                        source_ref_type='purchase_order_id',
+                        source_ref_id=order_key,
+                        external_transaction_id=order_key,
+                        meta=json.loads(existing.raw_data) if existing.raw_data else None,
+                    )
                 continue
 
         now = datetime.utcnow()
@@ -847,24 +1107,28 @@ async def sync_huawei_purchase(
         db.add(order)
         synced_count += 1
 
+        sync_subscription_entitlement(
+            db,
+            user=user,
+            source='huawei',
+            product_id=product_id,
+            start_at=now,
+            end_at=subscription_end if product_id != 'lifetime' else None,
+            source_ref_type='purchase_order_id',
+            source_ref_id=order_key or order.order_no,
+            external_transaction_id=order_key or None,
+            meta=tx.model_dump(),
+        )
+
         logger.info(f"[HUAWEI_SYNC] 保存订单 | order_no={order.order_no} | product={product_id}")
 
         if product_id == 'lifetime':
             has_lifetime = True
-            best_pro_type = 'lifetime'
-        elif not has_lifetime and tx.is_active:
-            if subscription_end:
-                if best_expire_date is None or subscription_end > best_expire_date:
-                    best_expire_date = subscription_end
-                    best_pro_type = product_id
 
     # 更新 Pro 状态
+    recompute_user_membership(db, user)
     if has_lifetime:
-        update_user_pro_status(user, 'lifetime')
         logger.info(f"[HUAWEI_SYNC] 更新为终身会员 | user_id={user.id}")
-    elif best_pro_type and best_expire_date:
-        update_user_pro_status(user, best_pro_type, best_expire_date)
-        logger.info(f"[HUAWEI_SYNC] 更新Pro状态 | user_id={user.id} | type={best_pro_type} | expire={best_expire_date}")
 
     db.commit()
 
@@ -916,11 +1180,8 @@ async def get_huawei_purchase_status(
         raise HTTPException(status_code=401, detail="未提供有效的用户标识")
 
     # 检查订阅过期
-    if user.is_pro and user.pro_expire_at and user.pro_expire_at < datetime.utcnow():
-        if user.pro_expire_at < datetime(9000, 1, 1):
-            user.is_pro = False
-            user.updated_at = datetime.utcnow()
-            db.commit()
+    recompute_user_membership(db, user)
+    db.commit()
 
     records = db.query(PaymentOrder).filter(
         PaymentOrder.user_id == user.id,

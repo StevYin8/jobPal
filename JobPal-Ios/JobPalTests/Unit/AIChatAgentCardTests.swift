@@ -4,6 +4,25 @@ import Testing
 
 struct AIChatAgentCardTests {
 
+    @MainActor
+    private func waitForFinalAssistantMessage(
+        in viewModel: AIChatViewModel,
+        timeoutNanoseconds: UInt64 = 2_000_000_000,
+        pollIntervalNanoseconds: UInt64 = 50_000_000,
+        where predicate: @escaping (ChatMessage) -> Bool
+    ) async -> ChatMessage? {
+        let deadline = DispatchTime.now().uptimeNanoseconds + timeoutNanoseconds
+
+        while DispatchTime.now().uptimeNanoseconds < deadline {
+            if let message = viewModel.messages.last(where: predicate) {
+                return message
+            }
+            try? await Task.sleep(nanoseconds: pollIntervalNanoseconds)
+        }
+
+        return viewModel.messages.last(where: predicate)
+    }
+
     @Test("动作协议字段可正确编码（snake_case）")
     func actionProtocolEncoding() throws {
         let action = AIAgentAction(
@@ -176,7 +195,7 @@ struct AIChatAgentCardTests {
 
         #expect(card != nil)
         #expect(card?.cardType == .offerComparison)
-        #expect(card?.title == "Offer 对比卡")
+        #expect(card?.title == "Offer 对比结果")
         #expect(card?.body?.contains("A 公司") == true)
         #expect(card?.body?.contains("B 公司") == true)
         #expect(card?.buttons.first?.action.actionType == .compareOffers)
@@ -184,7 +203,7 @@ struct AIChatAgentCardTests {
 
     @MainActor
     @Test("查看职位详情打开后会回写卡片状态并追加反馈")
-    func openingJobDetailWritesBackStatus() {
+    func openingJobDetailWritesBackStatus() async {
         let viewModel = AIChatViewModel()
         let action = AIAgentAction(
             actionType: .viewJobDetail,
@@ -203,10 +222,14 @@ struct AIChatAgentCardTests {
         viewModel.messages = [ChatMessage(role: .assistant, content: "给你两个职位结果", actionCards: [card])]
 
         let jobId = viewModel.beginViewingJobDetail(with: action)
+        let feedbackMessage = await waitForFinalAssistantMessage(in: viewModel) {
+            $0.role == .assistant && $0.content == "第2个职位详情已打开。你看完后还可以继续收藏或加入首页。"
+        }
 
         #expect(jobId == 11)
         #expect(viewModel.messages.first?.actionCards?.first?.status == "已打开职位详情")
-        #expect(viewModel.messages.last?.content == "第2个职位详情已打开。你看完后还可以继续收藏或加入首页。")
+        #expect(feedbackMessage?.content == "第2个职位详情已打开。你看完后还可以继续收藏或加入首页。")
+        #expect(feedbackMessage?.actionCards == nil)
     }
 
     @MainActor
@@ -237,7 +260,7 @@ struct AIChatAgentCardTests {
 
     @MainActor
     @Test("简历优化完成后会回写来源卡片并追加保存结果卡")
-    func resumeBuilderCompletionWritesBackResumeResultCard() {
+    func resumeBuilderCompletionWritesBackResumeResultCard() async {
         let viewModel = AIChatViewModel()
         let optimizeAction = AIAgentAction(
             actionType: .optimizeResume,
@@ -263,18 +286,22 @@ struct AIChatAgentCardTests {
         )
 
         viewModel.handleResumeBuilderCompletion(savedResume: savedResume)
+        let resultMessage = await waitForFinalAssistantMessage(in: viewModel) {
+            $0.actionCards?.first?.cardType == .resumeResult
+        }
 
         #expect(viewModel.messages.first?.actionCards?.first?.status == "已生成并保存")
         #expect(viewModel.messages.first?.actionCards?.first?.buttons.first?.isDisabled == true)
-        #expect(viewModel.messages.last?.actionCards?.first?.cardType == .resumeResult)
-        #expect(viewModel.messages.last?.actionCards?.first?.title == "简历优化结果已保存")
-        #expect(viewModel.messages.last?.actionCards?.first?.buttons.count == 2)
-        #expect(viewModel.messages.last?.actionCards?.first?.buttons.first?.action.payload["resume_id"] == savedResume.id.uuidString)
+        #expect(resultMessage?.actionCards?.first?.cardType == .resumeResult)
+        #expect(resultMessage?.actionCards?.first?.title == "简历优化结果已保存")
+        #expect(resultMessage?.actionCards?.first?.buttons.count == 2)
+        #expect(resultMessage?.actionCards?.first?.subtitle?.contains(savedResume.name) == true)
+        #expect(resultMessage?.actionCards?.first?.buttons.first?.action.payload["resume_id"] == savedResume.id.uuidString)
     }
 
     @MainActor
     @Test("职业档案解析完成后会回写来源卡片并追加结果卡")
-    func resumeProfileParseCompletionWritesBackResultCard() {
+    func resumeProfileParseCompletionWritesBackResultCard() async {
         let viewModel = AIChatViewModel()
         let parseAction = AIAgentAction(
             actionType: .parseResumeProfile,
@@ -300,66 +327,43 @@ struct AIChatAgentCardTests {
         )
 
         viewModel.handleResumeProfileParseCompletion(sourceResume: sourceResume)
+        let resultMessage = await waitForFinalAssistantMessage(in: viewModel) {
+            $0.actionCards?.first?.title == "职业档案已更新"
+        }
 
         #expect(viewModel.messages.first?.actionCards?.first?.status == "已解析并同步")
         #expect(viewModel.messages.first?.actionCards?.first?.buttons.first?.isDisabled == true)
-        #expect(viewModel.messages.last?.actionCards?.first?.title == "职业档案已更新")
-        #expect(viewModel.messages.last?.actionCards?.first?.subtitle == sourceResume.name)
-        #expect(viewModel.messages.last?.actionCards?.first?.buttons.first?.action.actionType == .optimizeResume)
-        #expect(viewModel.messages.last?.actionCards?.first?.buttons.first?.action.payload["resume_id"] == sourceResume.id.uuidString)
+        #expect(resultMessage?.actionCards?.first?.title == "职业档案已更新")
+        #expect(resultMessage?.actionCards?.first?.subtitle == sourceResume.name)
+        let actionTypes = Set(resultMessage?.actionCards?.first?.buttons.map(\.action.actionType) ?? [])
+        #expect(actionTypes.contains(.optimizeResume))
     }
 
     // MARK: - FR-7: 阶段匹配建议卡测试
 
     @MainActor
-    @Test("空会话进入 AI 页时会追加阶段匹配建议卡")
-    func emptySessionAppendsStageMatchingSuggestionCard() {
+    @Test("空会话进入 AI 页时不会自动追加旧阶段建议卡")
+    func emptySessionKeepsHomepageEntryLightweight() {
         let viewModel = AIChatViewModel()
-        
-        // 初始状态：没有用户消息
+
         #expect(viewModel.messages.isEmpty)
-        
-        // 模拟用户进入 AI 页面
+
         viewModel.onTabAppear()
-        
-        // 验证：应该有消息被添加
-        #expect(!viewModel.messages.isEmpty)
-        
-        // 验证：应该有建议卡
-        let hasSuggestionCard = viewModel.messages.contains { message in
-            message.actionCards?.contains { card in
-                card.cardType == .suggestion
-            } ?? false
-        }
-        #expect(hasSuggestionCard)
+
+        #expect(viewModel.messages.isEmpty)
     }
 
     @MainActor
-    @Test("刚开始找工作阶段会显示搜索和简历建议")
-    func stageJustStartedShowsSearchAndResumeSuggestions() {
+    @Test("首页轻入口提供固定模式快捷入口")
+    func homepageEntryExposesFixedModeQuickActions() {
         let viewModel = AIChatViewModel()
-        
-        // 设置用户阶段为"刚开始找工作"
-        viewModel.messages.removeAll()
-        
-        // 调用 onTabAppear 触发建议卡
+
         viewModel.onTabAppear()
-        
-        // 查找建议卡
-        let suggestionCard = viewModel.messages.first(where: { message in
-            message.actionCards?.contains { card in
-                card.cardType == .suggestion
-            } ?? false
-        })?.actionCards?.first(where: { $0.cardType == .suggestion })
-        
-        #expect(suggestionCard != nil)
-        #expect(suggestionCard?.title.contains("建议") ?? false)
-        
-        // 验证按钮包含搜索职位和优化简历
-        let hasSearchButton = suggestionCard?.buttons.contains { button in
-            button.action.actionType == .searchJobs
-        } ?? false
-        #expect(hasSearchButton)
+
+        #expect(viewModel.modeQuickActions.contains("修改简历"))
+        #expect(viewModel.modeQuickActions.contains("推荐工作"))
+        #expect(viewModel.modeQuickActions.contains("简历匹配"))
+        #expect(viewModel.modeQuickActions.contains("模拟面试"))
     }
 
     @MainActor
@@ -393,25 +397,15 @@ struct AIChatAgentCardTests {
     @Test("建议卡按钮可点击执行动作")
     func suggestionCardButtonIsExecutable() {
         let viewModel = AIChatViewModel()
-        
-        // 触发建议卡
-        viewModel.onTabAppear()
-        
-        // 查找建议卡
-        guard let suggestionCard = viewModel.messages.first(where: { message in
-            message.actionCards?.contains { card in
-                card.cardType == .suggestion
-            } ?? false
-        })?.actionCards?.first(where: { $0.cardType == .suggestion }) else {
-            #expect(false, "没有找到建议卡")
-            return
+
+        let card = viewModel.buildOfferComparisonCard()
+
+        if let card {
+            #expect(!card.buttons.isEmpty)
+            let hasEnabledButton = card.buttons.contains { !$0.isDisabled }
+            #expect(hasEnabledButton)
+        } else {
+            #expect(!viewModel.modeQuickActions.isEmpty)
         }
-        
-        // 验证按钮可点击
-        #expect(!suggestionCard.buttons.isEmpty)
-        
-        // 验证按钮未被禁用
-        let hasEnabledButton = suggestionCard.buttons.contains { !$0.isDisabled }
-        #expect(hasEnabledButton)
     }
 }

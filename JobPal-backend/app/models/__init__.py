@@ -5,6 +5,9 @@ from app.models.sms_code import SmsCode
 from app.models.email_code import EmailCode
 from app.models.job import Job, JobScrapeLog, SearchQueryLog
 from app.models.saved_job import SavedJob
+from app.models.redeem_code import RedeemCode, RedeemCodeRedemption
+from app.models.payment_order import PaymentOrder
+from app.models.membership_entitlement import MembershipEntitlement
 from app.models.user_sync import (
     UserJob,
     UserInterview,
@@ -24,6 +27,10 @@ __all__ = [
     "JobScrapeLog",
     "SearchQueryLog",
     "SavedJob",
+    "RedeemCode",
+    "RedeemCodeRedemption",
+    "PaymentOrder",
+    "MembershipEntitlement",
     "UserJob",
     "UserInterview",
     "UserChatSession",

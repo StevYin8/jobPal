@@ -10,6 +10,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.sync import router as sync_router
 from app.api.routes.payment import router as payment_router
+from app.api.routes.redeem_code import router as redeem_code_router
 from app.api.routes.career_profile import router as career_profile_router
 from app.api.routes.job import router as job_router
 from app.api.routes.admin import router as admin_router
@@ -27,6 +28,7 @@ __all__ = [
     "ocr_router", 
     "sync_router", 
     "payment_router", 
+    "redeem_code_router",
     "career_profile_router",
     "job_router",
     "admin_router",
