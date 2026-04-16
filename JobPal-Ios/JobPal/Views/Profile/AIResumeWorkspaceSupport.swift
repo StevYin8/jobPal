@@ -38,6 +38,34 @@ struct AIResumeWorkspaceHistoryRecord: Codable, Identifiable {
         return formatter.string(from: createdAt)
     }
 
+    var tintColor: Color {
+        switch type {
+        case .create:
+            return Color(hex: "0EA5E9")
+        case .optimize:
+            return Color(hex: "7C3AED")
+        }
+    }
+
+    var statusTintColor: Color {
+        switch status {
+        case .processing:
+            return Color(hex: "F59E0B")
+        case .success:
+            return Color(hex: "10B981")
+        case .failed:
+            return Color(hex: "EF4444")
+        }
+    }
+
+    var recordSubtitle: String {
+        let context = targetJobTitle ?? sourceResumeName ?? "基于职业档案"
+        if let summary, !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "\(context) · \(summary.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        return context
+    }
+
     var statusText: String {
         switch status {
         case .processing: return "生成中"
