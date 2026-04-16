@@ -12,6 +12,7 @@ struct ResumeManagementView: View {
     
     @State private var isAddingResume = false
     @State private var selectedResumeForOptimization: Resume? = nil
+    @State private var selectedResumeForWorkspace: Resume? = nil
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -215,6 +216,7 @@ struct ResumeManagementView: View {
                                             showingUpgradePrompt = true
                                             return
                                         }
+                                        selectedResumeForWorkspace = resume
                                         selectedResumeForOptimization = resume
                                     },
                                     onEdit: {
@@ -320,6 +322,26 @@ struct ResumeManagementView: View {
                         }
                     }
                 }
+            }
+            if let selectedResumeForWorkspace {
+                NavigationLink(
+                    destination: AIResumeWorkspaceView(
+                        preferredResume: selectedResumeForWorkspace,
+                        entryMode: .optimizeExisting
+                    )
+                    .environmentObject(dataManager),
+                    isActive: Binding(
+                        get: { self.selectedResumeForWorkspace != nil },
+                        set: { isActive in
+                            if !isActive {
+                                self.selectedResumeForWorkspace = nil
+                            }
+                        }
+                    )
+                ) {
+                    EmptyView()
+                }
+                .hidden()
             }
             if let selectedResumeForOptimization {
                 NavigationLink(

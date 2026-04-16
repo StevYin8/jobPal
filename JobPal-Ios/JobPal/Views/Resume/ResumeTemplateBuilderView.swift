@@ -3519,8 +3519,10 @@ struct ResumeTemplateBuilderView: View {
             inputSummary: buildOptimizationInput(),
             previewText: summary,
             changeSummary: changeSummary,
+            optimizationMode: optimizationModeForCurrentContext(),
             outputResumeId: outputResume?.id,
             outputResumeName: outputResume?.name,
+            outputSnapshot: buildOutputSnapshot(from: optimizedResume),
             isSavedToLibrary: outputResume != nil,
             errorMessage: errorMessage,
             entrySource: restoredHistoryRecord == nil ? .workspaceHome : .historyRetry,
@@ -3565,8 +3567,10 @@ struct ResumeTemplateBuilderView: View {
                 inputSummary: record.inputSummary,
                 previewText: record.previewText,
                 changeSummary: record.changeSummary,
+                optimizationMode: record.optimizationMode,
                 outputResumeId: record.outputResumeId,
                 outputResumeName: record.outputResumeName,
+                outputSnapshot: record.outputSnapshot,
                 isSavedToLibrary: record.isSavedToLibrary,
                 errorMessage: record.errorMessage,
                 entrySource: record.entrySource,
@@ -3580,6 +3584,25 @@ struct ResumeTemplateBuilderView: View {
             records = Array(records.prefix(50))
         }
         AIResumeHistoryStore.save(records)
+    }
+
+    private func buildOutputSnapshot(from optimizedResume: OptimizedResume?) -> AIResumeWorkspaceHistoryRecord.OutputSnapshot? {
+        guard let optimizedResume else { return nil }
+        let projectHighlights = (optimizedResume.projects ?? []).map(\.title).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let skillKeywords = (optimizedResume.skills ?? []).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return AIResumeWorkspaceHistoryRecord.OutputSnapshot(
+            markdown: optimizedResume.rawMarkdown,
+            summary: normalizedString(optimizedResume.summary),
+            projectHighlights: Array(projectHighlights.prefix(5)),
+            skillKeywords: Array(skillKeywords.prefix(12))
+        )
+    }
+
+    private func optimizationModeForCurrentContext() -> AIResumeWorkspaceHistoryRecord.OptimizationMode {
+        let target = normalizedString(userProfileManager.jobIntention?.position)
+        let note = normalizedString(builderNote)
+        let hasTargetedContext = (target != nil && target != "未设置目标岗位") || note != nil
+        return hasTargetedContext ? .targeted : .general
     }
 
     private func buildChangeSummary(from optimizedResume: OptimizedResume?) -> [String] {
@@ -3626,6 +3649,15 @@ struct ResumeTemplateBuilderView: View {
         showGeneratedPreview = false
         if let instruction = normalizedString(record.instruction) {
             builderNote = instruction
+        }
+        if let templateName = normalizedString(record.templateName),
+           let matchedTemplate = ResumeTemplate.allCases.first(where: { $0.displayName == templateName }) {
+            selectedTemplate = matchedTemplate
+        }
+        if record.type == .optimize {
+            currentMode = .optimizeExisting
+        } else {
+            currentMode = .createFromProfile
         }
         refreshAgentStage()
     }

@@ -11,6 +11,7 @@ struct AIResumeWorkspaceView: View {
     @State private var routeToCreateBuilder = false
     @State private var routeToOptimizeBuilder = false
     @State private var selectedHistoryRecord: AIResumeWorkspaceHistoryRecord?
+    @State private var historyViewRecord: AIResumeWorkspaceHistoryRecord?
     @State private var showHistoryPage = false
     @State private var showSubscriptionUpgrade = false
     @State private var showUpgradePrompt = false
@@ -304,9 +305,11 @@ struct AIResumeWorkspaceView: View {
                 destination: AIResumeHistoryView(
                     records: $historyRecords,
                     onOpenRecord: { record in
-                        selectedHistoryRecord = record
+                        historyViewRecord = record
                     },
                     onContinueOptimize: { record in
+                        historyViewRecord = nil
+                        selectedHistoryRecord = record
                         selectedResumeForOptimization = resumeForRecord(record)
                         if record.type == .optimize {
                             routeToOptimizeBuilder = true
@@ -327,6 +330,33 @@ struct AIResumeWorkspaceView: View {
                 EmptyView()
             }
             .hidden()
+
+            if let historyViewRecord {
+                NavigationLink(
+                    destination: ResumeTemplateBuilderView(
+                        preferredResume: resumeForRecord(historyViewRecord),
+                        entryMode: historyViewRecord.type == .optimize ? .optimizeExisting : .createFromProfile,
+                        autoGenerateOnAppear: false,
+                        initialHistoryRecord: historyViewRecord,
+                        onComplete: { _ in
+                            loadHistory()
+                        }
+                    )
+                    .environmentObject(dataManager),
+                    isActive: Binding(
+                        get: { self.historyViewRecord != nil },
+                        set: { isActive in
+                            if !isActive {
+                                self.historyViewRecord = nil
+                                loadHistory()
+                            }
+                        }
+                    )
+                ) {
+                    EmptyView()
+                }
+                .hidden()
+            }
 
             NavigationLink(
                 destination: ResumeTemplateBuilderView(
@@ -568,6 +598,7 @@ struct AIResumeWorkspaceView: View {
                         selectedHistoryRecord = record
                     }
                     workspaceSecondaryAction(title: record.status == .failed ? "重试生成" : "继续优化", icon: record.status == .failed ? "arrow.clockwise.circle" : "arrow.clockwise") {
+                        selectedHistoryRecord = record
                         selectedResumeForOptimization = resumeForRecord(record)
                         if record.type == .optimize {
                             routeToOptimizeBuilder = true
