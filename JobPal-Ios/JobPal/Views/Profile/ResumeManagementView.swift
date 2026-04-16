@@ -53,6 +53,18 @@ struct ResumeManagementView: View {
         }
         return "当前为免费版，AI 定制与导出需要专业版"
     }
+
+    private var aiEntryBadgeText: String {
+        dataManager.getSubscriptionStatus() ? "专业版工作台" : "免费版可体验"
+    }
+
+    private var aiEntryHighlights: [String] {
+        [
+            latestResume == nil ? "还没有最近版本，建议先生成首稿" : "最近版本可随时继续优化",
+            currentTargetPosition,
+            dataManager.getSubscriptionStatus() ? "已解锁 AI 定制与导出" : "升级后解锁完整 AI 能力"
+        ]
+    }
     
     // 获取应用沙盒文档目录
     let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
@@ -98,33 +110,41 @@ struct ResumeManagementView: View {
                         entryMode: .createFromProfile
                     )
                     .environmentObject(dataManager)) {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            HStack(alignment: .top, spacing: 12) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color.white.opacity(0.18))
-                                        .frame(width: 42, height: 42)
-                                    Image(systemName: "wand.and.stars")
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .fill(Color.white.opacity(0.16))
+                                        .frame(width: 46, height: 46)
+                                    Image(systemName: "wand.and.stars.inverse")
                                         .font(.system(size: 18, weight: .semibold))
                                 }
 
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(aiEntryTitle)
-                                        .font(.system(size: 18, weight: .semibold))
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack(spacing: 8) {
+                                        Text(aiEntryTitle)
+                                            .font(.system(size: 19, weight: .bold))
+                                        Text(aiEntryBadgeText)
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 5)
+                                            .background(Color.white.opacity(0.14))
+                                            .cornerRadius(999)
+                                    }
                                     Text(aiEntrySubtitle)
-                                        .font(.system(size: 12))
-                                        .opacity(0.9)
+                                        .font(.system(size: 13))
+                                        .opacity(0.92)
                                         .lineSpacing(3)
                                 }
 
                                 Spacer()
 
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .opacity(0.85)
+                                Image(systemName: "arrow.right.circle.fill")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .opacity(0.95)
                             }
 
-                            VStack(spacing: 8) {
+                            VStack(spacing: 10) {
                                 ForEach(aiEntryStatusSummary, id: \.0) { item in
                                     HStack(alignment: .top, spacing: 8) {
                                         Text(item.0)
@@ -143,19 +163,33 @@ struct ResumeManagementView: View {
                                     .cornerRadius(10)
                                 }
                             }
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(aiEntryHighlights, id: \.self) { item in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .padding(.top, 2)
+                                        Text(item)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(.white.opacity(0.92))
+                                    }
+                                }
+                            }
                         }
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
+                        .padding(18)
                         .background(
                             LinearGradient(
-                                colors: [Color(hex: "8B5CF6"), Color(hex: "EC4899")],
+                                colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .cornerRadius(16)
-                        .shadow(color: Color(hex: "A855F7").opacity(0.22), radius: 12, x: 0, y: 8)
+                        .cornerRadius(20)
+                        .shadow(color: Color(hex: "A855F7").opacity(0.22), radius: 14, x: 0, y: 10)
                     }
                     .buttonStyle(PlainButtonStyle())
                     .padding(.horizontal, 16)
