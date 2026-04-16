@@ -12,9 +12,36 @@ struct AIResumeWorkspaceHistoryRecord: Codable, Identifiable {
         case failed
     }
 
+    enum EntrySource: String, Codable {
+        case managementHome = "management_home"
+        case resumeMoreMenu = "resume_more_menu"
+        case aiChat = "ai_chat"
+        case historyRetry = "history_retry"
+        case workspaceHome = "workspace_home"
+    }
+
+    enum OptimizationMode: String, Codable {
+        case general
+        case targeted
+
+        var displayText: String {
+            switch self {
+            case .general: return "通用优化"
+            case .targeted: return "定向优化"
+            }
+        }
+    }
+
     struct ProjectSnapshot: Codable {
         let title: String
         let content: String
+    }
+
+    struct OutputSnapshot: Codable {
+        let markdown: String?
+        let summary: String?
+        let projectHighlights: [String]
+        let skillKeywords: [String]
     }
 
     let id: UUID
@@ -31,6 +58,19 @@ struct AIResumeWorkspaceHistoryRecord: Codable, Identifiable {
     let projects: [ProjectSnapshot]
     let skills: [String]
     let rawMarkdown: String?
+    let templateName: String?
+    let instruction: String?
+    let inputSummary: String?
+    let previewText: String?
+    let changeSummary: [String]
+    let optimizationMode: OptimizationMode?
+    let outputResumeId: UUID?
+    let outputResumeName: String?
+    let outputSnapshot: OutputSnapshot?
+    let isSavedToLibrary: Bool
+    let errorMessage: String?
+    let entrySource: EntrySource?
+    let lastOpenedAt: Date?
 
     var createdAtText: String {
         let formatter = DateFormatter()
@@ -59,11 +99,34 @@ struct AIResumeWorkspaceHistoryRecord: Codable, Identifiable {
     }
 
     var recordSubtitle: String {
-        let context = targetJobTitle ?? sourceResumeName ?? "基于职业档案"
+        let sourceText = sourceResumeName ?? (type == .create ? "基于职业档案新建" : "来自历史版本继续优化")
+        let targetText = targetJobTitle ?? "未指定目标岗位"
+        let modeText = optimizationMode?.displayText
+
+        let header = [sourceText, targetText, modeText].compactMap { value in
+            guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return value.trimmingCharacters(in: .whitespacesAndNewlines)
+        }.joined(separator: " · ")
+
         if let summary, !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return "\(context) · \(summary.trimmingCharacters(in: .whitespacesAndNewlines))"
+            return header.isEmpty ? summary.trimmingCharacters(in: .whitespacesAndNewlines) : "\(header) · \(summary.trimmingCharacters(in: .whitespacesAndNewlines))"
         }
-        return context
+        if let errorMessage, !errorMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return header.isEmpty ? errorMessage.trimmingCharacters(in: .whitespacesAndNewlines) : "\(header) · \(errorMessage.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        return header.isEmpty ? "基于职业档案" : header
+    }
+
+    var savedBadgeText: String? {
+        isSavedToLibrary ? "已保存到简历库" : nil
+    }
+
+    var changeSummaryPreview: [String] {
+        Array(changeSummary.prefix(3))
+    }
+
+    var supportsDirectExport: Bool {
+        status == .success && rawMarkdown?.isEmpty == false
     }
 
     var statusText: String {
@@ -81,12 +144,19 @@ struct AIResumeWorkspaceHistoryRecord: Codable, Identifiable {
         }
     }
 
+    var exportMarkdown: String? {
+        if let rawMarkdown, !rawMarkdown.isEmpty {
+            return rawMarkdown
+        }
+        return outputSnapshot?.markdown
+    }
+
     func toOptimizedResume() -> OptimizedResume {
         OptimizedResume(
-            summary: summary,
+            summary: summary ?? outputSnapshot?.summary,
             projects: projects.map { ProjectItem(title: $0.title, content: $0.content) },
-            skills: skills,
-            rawMarkdown: rawMarkdown
+            skills: skills.isEmpty ? outputSnapshot?.skillKeywords : skills,
+            rawMarkdown: exportMarkdown
         )
     }
 }
