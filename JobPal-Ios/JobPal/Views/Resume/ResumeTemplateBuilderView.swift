@@ -123,9 +123,11 @@ struct ResumeTemplateBuilderView: View {
     @State private var showTemplateGallery = false
     @State private var diagnosisHighlights: [String] = []
     @State private var currentAgentStage: ResumeAgentStage = .diagnose
+    @State private var restoredHistoryRecord: AIResumeWorkspaceHistoryRecord?
     private let preferredResumeId: UUID?
     private let forcedEntryMode: AIResumeBuilderView.EntryMode?
     private let autoGenerateOnAppear: Bool
+    private let initialHistoryRecord: AIResumeWorkspaceHistoryRecord?
     @State private var hasAttemptedAutoGeneration = false
 
     var onComplete: (Resume?) -> Void
@@ -157,11 +159,13 @@ struct ResumeTemplateBuilderView: View {
         preferredResume: Resume? = nil,
         entryMode: AIResumeBuilderView.EntryMode? = nil,
         autoGenerateOnAppear: Bool = false,
+        initialHistoryRecord: AIResumeWorkspaceHistoryRecord? = nil,
         onComplete: @escaping (Resume?) -> Void
     ) {
         self.preferredResumeId = preferredResume?.id
         self.forcedEntryMode = entryMode
         self.autoGenerateOnAppear = autoGenerateOnAppear
+        self.initialHistoryRecord = initialHistoryRecord
         self.onComplete = onComplete
     }
 
@@ -470,6 +474,9 @@ struct ResumeTemplateBuilderView: View {
             bootstrapLocalData()
             rebuildDiagnosisHighlights()
             refreshRemoteProfile()
+            if let initialHistoryRecord, restoredHistoryRecord?.id != initialHistoryRecord.id {
+                restoreFromHistory(initialHistoryRecord)
+            }
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: currentMode) { mode in
@@ -3313,6 +3320,7 @@ struct ResumeTemplateBuilderView: View {
 
     private func triggerAutoGenerationIfNeeded() {
         guard autoGenerateOnAppear else { return }
+        guard restoredHistoryRecord == nil else { return }
         guard !hasAttemptedAutoGeneration else { return }
         guard !isProcessing else { return }
         guard generatedDocument == nil else { return }
@@ -3469,6 +3477,42 @@ struct ResumeTemplateBuilderView: View {
                 }
             }
         }
+    }
+
+    private func buildHistoryRecord(from optimizedResume: OptimizedResume) -> AIResumeWorkspaceHistoryRecord {
+        let projectItems = (optimizedResume.projects ?? []).map {
+            AIResumeWorkspaceHistoryRecord.ProjectSnapshot(title: $0.title, content: $0.content)
+        }
+
+        return AIResumeWorkspaceHistoryRecord(
+            id: UUID(),
+            createdAt: Date(),
+            updatedAt: Date(),
+            type: currentMode == .optimizeExisting ? .optimize : .create,
+            status: .success,
+            sourceResumeId: selectedResume?.id,
+            sourceResumeName: selectedResume?.name,
+            targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
+            title: normalizedString(userProfileManager.jobIntention?.position) ?? (currentMode == .optimizeExisting ? "简历优化" : "岗位简历"),
+            saveFormat: .pdf,
+            summary: optimizedResume.summary,
+            projects: projectItems,
+            skills: optimizedResume.skills ?? [],
+            rawMarkdown: optimizedResume.rawMarkdown
+        )
+    }
+
+    private func appendHistoryRecord(from optimizedResume: OptimizedResume) {
+        AIResumeHistoryStore.append(buildHistoryRecord(from: optimizedResume))
+    }
+
+    private func restoreFromHistory(_ record: AIResumeWorkspaceHistoryRecord) {
+        restoredHistoryRecord = record
+        let restored = record.toOptimizedResume()
+        generatedDocument = buildResumeDocument(from: restored)
+        previewPDFURL = nil
+        showGeneratedPreview = false
+        refreshAgentStage()
     }
 
     private func buildOptimizationInput() -> String {

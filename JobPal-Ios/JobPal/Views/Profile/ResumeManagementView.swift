@@ -11,7 +11,6 @@ struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
     
     @State private var isAddingResume = false
-    @State private var isBuildingResume = false
     @State private var selectedResumeForOptimization: Resume? = nil
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
@@ -94,14 +93,11 @@ struct ResumeManagementView: View {
                     .padding(.top, 16)
                     
                     // AI 入口：收口为结果导向的简历 Agent 主入口
-                    Button(action: {
-                        if !dataManager.getSubscriptionStatus() {
-                            showingUpgradePrompt = true
-                            return
-                        }
-                        selectedResumeForOptimization = nil
-                        isBuildingResume = true
-                    }) {
+                    NavigationLink(destination: AIResumeWorkspaceView(
+                        preferredResume: nil,
+                        entryMode: .createFromProfile
+                    )
+                    .environmentObject(dataManager)) {
                         VStack(alignment: .leading, spacing: 14) {
                             HStack(alignment: .center, spacing: 12) {
                                 ZStack {
@@ -161,6 +157,7 @@ struct ResumeManagementView: View {
                         .cornerRadius(16)
                         .shadow(color: Color(hex: "A855F7").opacity(0.22), radius: 12, x: 0, y: 8)
                     }
+                    .buttonStyle(PlainButtonStyle())
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("resume_management_ai_workspace_button")
                     
@@ -185,7 +182,6 @@ struct ResumeManagementView: View {
                                             return
                                         }
                                         selectedResumeForOptimization = resume
-                                        isBuildingResume = true
                                     },
                                     onEdit: {
                                         selectedResume = resume
@@ -291,59 +287,68 @@ struct ResumeManagementView: View {
                     }
                 }
             }
-            .sheet(isPresented: $isBuildingResume) {
-                ResumeTemplateBuilderView(
-                    preferredResume: selectedResumeForOptimization,
-                    entryMode: selectedResumeForOptimization == nil ? .createFromProfile : .optimizeExisting,
-                    autoGenerateOnAppear: true,
-                    onComplete: { _ in
-                        selectedResumeForOptimization = nil
-                    }
-                )
-                .environmentObject(dataManager)
-            }
-            .sheet(isPresented: $showPreview, onDismiss: {
-                // 清理状态
-                previewURL = nil
-            }) {
-                if let url = previewURL {
-                    ResumePreviewView(
-                        fileURL: url,
-                        resume: selectedResume,
-                        onDelete: {
-                            if let resume = selectedResume {
-                                dataManager.deleteResume(withId: resume.id)
-                            }
-                        },
-                        onReplace: {
-                            if let _ = selectedResume {
-                                isAddingResume = true
+            if let selectedResumeForOptimization {
+                NavigationLink(
+                    destination: AIResumeWorkspaceView(
+                        preferredResume: selectedResumeForOptimization,
+                        entryMode: .optimizeExisting
+                    )
+                    .environmentObject(dataManager),
+                    isActive: Binding(
+                        get: { self.selectedResumeForOptimization != nil },
+                        set: { isActive in
+                            if !isActive {
+                                self.selectedResumeForOptimization = nil
                             }
                         }
                     )
+                ) {
+                    EmptyView()
                 }
+                .hidden()
             }
-            .alert(isPresented: $showNoFileAlert) {
-                Alert(
-                    title: Text("resume.management.no.file".localized),
-                    message: Text("resume.management.no.file.message".localized),
-                    dismissButton: .default(Text(LocalizedStrings.commonOK.localized))
+        }
+        .sheet(isPresented: $showPreview, onDismiss: {
+            // 清理状态
+            previewURL = nil
+        }) {
+            if let url = previewURL {
+                ResumePreviewView(
+                    fileURL: url,
+                    resume: selectedResume,
+                    onDelete: {
+                        if let resume = selectedResume {
+                            dataManager.deleteResume(withId: resume.id)
+                        }
+                    },
+                    onReplace: {
+                        if let _ = selectedResume {
+                            isAddingResume = true
+                        }
+                    }
                 )
             }
-            .sheet(isPresented: $showingSubscriptionUpgrade) {
-                NavigationView {
-                    SubscriptionUpgradeView()
-                        .environmentObject(dataManager)
-                }
+        }
+        .alert(isPresented: $showNoFileAlert) {
+            Alert(
+                title: Text("resume.management.no.file".localized),
+                message: Text("resume.management.no.file.message".localized),
+                dismissButton: .default(Text(LocalizedStrings.commonOK.localized))
+            )
+        }
+        .sheet(isPresented: $showingSubscriptionUpgrade) {
+            NavigationView {
+                SubscriptionUpgradeView()
+                    .environmentObject(dataManager)
             }
-            .onAppear {
-                // 重置状态，确保没有残留的 sheet 状态
-                showPreview = false
-                previewURL = nil
-                print("ResumeManagementView loaded - AI button should be visible!") // 调试日志
-            }
-            
-            // 升级提示弹窗
+        }
+        .onAppear {
+            // 重置状态，确保没有残留的 sheet 状态
+            showPreview = false
+            previewURL = nil
+            print("ResumeManagementView loaded - AI button should be visible!") // 调试日志
+        }
+        .overlay {
             if showingUpgradePrompt {
                 upgradePromptOverlay
             }
