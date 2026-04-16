@@ -12,8 +12,11 @@ struct AIResumeWorkspaceView: View {
     @State private var routeToOptimizeBuilder = false
     @State private var selectedHistoryRecord: AIResumeWorkspaceHistoryRecord?
     @State private var showHistoryPage = false
-    @State private var showUpgradePrompt = false
     @State private var showSubscriptionUpgrade = false
+    @State private var showUpgradePrompt = false
+    @State private var showDeleteConfirmation = false
+    @State private var pendingDeleteRecord: AIResumeWorkspaceHistoryRecord?
+    @State private var activeExportRecord: AIResumeWorkspaceHistoryRecord?
 
     private let workspaceGradient = [Color(hex: "7C3AED"), Color(hex: "DB2777")]
 
@@ -91,6 +94,66 @@ struct AIResumeWorkspaceView: View {
     }
 
     var body: some View {
+        contentView
+            .background(bodyBackground)
+            .navigationTitle("AI简历助手")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("历史记录") {
+                        showHistoryPage = true
+                    }
+                }
+            }
+            .background(navigationLinks)
+            .sheet(isPresented: $showSubscriptionUpgrade) {
+                NavigationView {
+                    SubscriptionUpgradeView()
+                        .environmentObject(dataManager)
+                }
+            }
+            .sheet(item: $activeExportRecord) { record in
+                NavigationView {
+                    AIResumeHistoryExportView(record: record)
+                }
+            }
+            .overlay {
+                if showUpgradePrompt {
+                    UpgradePromptView(
+                        title: LocalizedStrings.upgradePromptTitle.localized,
+                        message: "upgrade.prompt.message.resume".localized,
+                        onUpgrade: {
+                            showUpgradePrompt = false
+                            showSubscriptionUpgrade = true
+                        },
+                        onCancel: {
+                            showUpgradePrompt = false
+                        }
+                    )
+                }
+            }
+            .alert("删除这条历史记录？", isPresented: $showDeleteConfirmation, presenting: pendingDeleteRecord) { record in
+                Button("删除", role: .destructive) {
+                    historyRecords.removeAll { $0.id == record.id }
+                    AIResumeHistoryStore.save(historyRecords)
+                    pendingDeleteRecord = nil
+                }
+                Button("取消", role: .cancel) {
+                    pendingDeleteRecord = nil
+                }
+            } message: { _ in
+                Text("只删除这次 AI 任务记录，不会删除已保存到简历库的版本或导出文件。")
+            }
+            .onAppear {
+                loadHistory()
+                selectedResumeForOptimization = preferredResume
+                if entryMode == .optimizeExisting, preferredResume != nil, !routeToOptimizeBuilder {
+                    routeToOptimizeBuilder = true
+                }
+            }
+    }
+
+    private var contentView: some View {
         ScrollView {
             VStack(spacing: 18) {
                 headerCard
@@ -100,45 +163,6 @@ struct AIResumeWorkspaceView: View {
             }
             .padding(16)
             .padding(.bottom, 24)
-        }
-        .background(bodyBackground)
-        .navigationTitle("AI简历助手")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("历史记录") {
-                    showHistoryPage = true
-                }
-            }
-        }
-        .background(navigationLinks)
-        .sheet(isPresented: $showSubscriptionUpgrade) {
-            NavigationView {
-                SubscriptionUpgradeView()
-                    .environmentObject(dataManager)
-            }
-        }
-        .overlay {
-            if showUpgradePrompt {
-                UpgradePromptView(
-                    title: LocalizedStrings.upgradePromptTitle.localized,
-                    message: "upgrade.prompt.message.resume".localized,
-                    onUpgrade: {
-                        showUpgradePrompt = false
-                        showSubscriptionUpgrade = true
-                    },
-                    onCancel: {
-                        showUpgradePrompt = false
-                    }
-                )
-            }
-        }
-        .onAppear {
-            loadHistory()
-            selectedResumeForOptimization = preferredResume
-            if entryMode == .optimizeExisting, preferredResume != nil, !routeToOptimizeBuilder {
-                routeToOptimizeBuilder = true
-            }
         }
     }
 
@@ -289,6 +313,13 @@ struct AIResumeWorkspaceView: View {
                         } else {
                             routeToCreateBuilder = true
                         }
+                    },
+                    onExportRecord: { record in
+                        activeExportRecord = record
+                    },
+                    onDeleteRecord: { record in
+                        pendingDeleteRecord = record
+                        showDeleteConfirmation = true
                     }
                 ),
                 isActive: $showHistoryPage
@@ -486,6 +517,16 @@ struct AIResumeWorkspaceView: View {
                                 .background(record.statusTintColor.opacity(0.1))
                                 .cornerRadius(999)
 
+                            if let savedBadgeText = record.savedBadgeText {
+                                Text(savedBadgeText)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(Color(hex: "2563EB"))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(Color(hex: "EFF6FF"))
+                                    .cornerRadius(999)
+                            }
+
                             Spacer()
                             Text(record.createdAtText)
                                 .font(.system(size: 11))
@@ -502,6 +543,23 @@ struct AIResumeWorkspaceView: View {
                             .foregroundColor(Color.secondaryText)
                             .lineSpacing(3)
                             .multilineTextAlignment(.leading)
+
+                        if !record.changeSummaryPreview.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(record.changeSummaryPreview, id: \.self) { item in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Circle()
+                                            .fill(Color.primaryAccent)
+                                            .frame(width: 5, height: 5)
+                                            .padding(.top, 6)
+                                        Text(item)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(Color.secondaryText)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -509,7 +567,7 @@ struct AIResumeWorkspaceView: View {
                     workspaceSecondaryAction(title: "查看结果", icon: "doc.text.magnifyingglass") {
                         selectedHistoryRecord = record
                     }
-                    workspaceSecondaryAction(title: "继续优化", icon: "arrow.clockwise") {
+                    workspaceSecondaryAction(title: record.status == .failed ? "重试生成" : "继续优化", icon: record.status == .failed ? "arrow.clockwise.circle" : "arrow.clockwise") {
                         selectedResumeForOptimization = resumeForRecord(record)
                         if record.type == .optimize {
                             routeToOptimizeBuilder = true
@@ -614,6 +672,8 @@ struct AIResumeHistoryView: View {
     @Binding var records: [AIResumeWorkspaceHistoryRecord]
     let onOpenRecord: (AIResumeWorkspaceHistoryRecord) -> Void
     let onContinueOptimize: (AIResumeWorkspaceHistoryRecord) -> Void
+    let onExportRecord: (AIResumeWorkspaceHistoryRecord) -> Void
+    let onDeleteRecord: (AIResumeWorkspaceHistoryRecord) -> Void
 
     private var groupedRecords: [(String, [AIResumeWorkspaceHistoryRecord])] {
         let grouped = Dictionary(grouping: records) { record in
@@ -652,11 +712,13 @@ struct AIResumeHistoryView: View {
                                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
-                        }
-                        .onDelete { offsets in
-                            let ids = offsets.map { section.1[$0].id }
-                            records.removeAll { ids.contains($0.id) }
-                            AIResumeHistoryStore.save(records)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        onDeleteRecord(record)
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                }
                         }
                     } header: {
                         Text(section.0)
@@ -692,6 +754,15 @@ struct AIResumeHistoryView: View {
                             .padding(.vertical, 4)
                             .background(record.statusTintColor.opacity(0.12))
                             .cornerRadius(999)
+                        if let savedBadgeText = record.savedBadgeText {
+                            Text(savedBadgeText)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Color(hex: "2563EB"))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color(hex: "EFF6FF"))
+                                .cornerRadius(999)
+                        }
                         Spacer()
                         Text(record.createdAtText)
                             .font(.system(size: 11))
@@ -708,6 +779,22 @@ struct AIResumeHistoryView: View {
                         .foregroundColor(Color.secondaryText)
                         .lineSpacing(3)
                         .multilineTextAlignment(.leading)
+
+                    if !record.changeSummaryPreview.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(record.changeSummaryPreview, id: \.self) { item in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Circle()
+                                        .fill(Color.primaryAccent)
+                                        .frame(width: 5, height: 5)
+                                        .padding(.top, 6)
+                                    Text(item)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.secondaryText)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             .buttonStyle(PlainButtonStyle())
@@ -716,8 +803,13 @@ struct AIResumeHistoryView: View {
                 historyGhostButton(title: "查看结果", icon: "doc.text.magnifyingglass") {
                     onOpenRecord(record)
                 }
-                historyGhostButton(title: "继续优化", icon: "arrow.clockwise") {
+                historyGhostButton(title: record.status == .failed ? "重试生成" : "继续优化", icon: record.status == .failed ? "arrow.clockwise.circle" : "arrow.clockwise") {
                     onContinueOptimize(record)
+                }
+                if record.supportsDirectExport {
+                    historyGhostButton(title: "导出", icon: "square.and.arrow.up") {
+                        onExportRecord(record)
+                    }
                 }
             }
         }
@@ -745,5 +837,85 @@ struct AIResumeHistoryView: View {
             .cornerRadius(12)
         }
         .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct AIResumeHistoryExportView: View {
+    let record: AIResumeWorkspaceHistoryRecord
+    @Environment(\.dismiss) private var dismiss
+    @State private var exportURL: URL?
+    @State private var exportError: String?
+
+    var body: some View {
+        Group {
+            if let exportURL {
+                VStack(spacing: 16) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 32))
+                        .foregroundColor(.green)
+                    Text("历史结果已准备好")
+                        .font(.system(size: 18, weight: .semibold))
+                    ShareLink(item: exportURL) {
+                        Label("分享导出文件", systemImage: "square.and.arrow.up")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .padding(24)
+            } else if let exportError {
+                VStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 28))
+                        .foregroundColor(.orange)
+                    Text("导出失败")
+                        .font(.system(size: 18, weight: .semibold))
+                    Text(exportError)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.secondaryText)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+            } else {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("正在生成可分享的历史记录文件...")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                }
+                .task {
+                    await exportRecord()
+                }
+            }
+        }
+        .navigationTitle("导出历史结果")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("关闭") {
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func exportRecord() async {
+        guard let rawMarkdown = record.rawMarkdown, !rawMarkdown.isEmpty else {
+            exportError = "当前历史记录没有可导出的正文内容。"
+            return
+        }
+
+        do {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyyMMdd_HHmmss"
+            let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+            let fileURL = documentsDirectory.appendingPathComponent("AI_History_\(formatter.string(from: Date())).md")
+            try rawMarkdown.write(to: fileURL, atomically: true, encoding: .utf8)
+            exportURL = fileURL
+        } catch {
+            exportError = error.localizedDescription
+        }
     }
 }

@@ -124,6 +124,7 @@ struct ResumeTemplateBuilderView: View {
     @State private var diagnosisHighlights: [String] = []
     @State private var currentAgentStage: ResumeAgentStage = .diagnose
     @State private var restoredHistoryRecord: AIResumeWorkspaceHistoryRecord?
+    @State private var currentHistoryRecordId: UUID?
     private let preferredResumeId: UUID?
     private let forcedEntryMode: AIResumeBuilderView.EntryMode?
     private let autoGenerateOnAppear: Bool
@@ -3385,8 +3386,10 @@ struct ResumeTemplateBuilderView: View {
             do {
                 let optimizedResume: OptimizedResume
                 await MainActor.run {
+                    isProcessing = true
                     generationStage = .optimizing
                     generationStageMessage = currentMode == .optimizeExisting ? "AI 正在优化已有简历..." : "AI 正在生成新简历..."
+                    appendOrUpdateHistoryRecord(status: .processing, optimizedResume: nil, errorMessage: nil, outputResume: nil)
                 }
 
                 if JobPalUITestConfiguration.isResumeFlowEnabled, JobPalUITestConfiguration.shouldMockAIResult {
@@ -3453,6 +3456,7 @@ struct ResumeTemplateBuilderView: View {
                     generatedDocument = document
                     previewPDFURL = previewURL
                     showGeneratedPreview = report.status.isApprovedForOutput && previewURL != nil
+                    appendOrUpdateHistoryRecord(status: .success, optimizedResume: optimizedResume, errorMessage: nil, outputResume: nil)
                     refreshAgentStage()
                     if !report.status.isApprovedForOutput {
                         alertMessage = report.mustFix.isEmpty ? report.summary : ([report.summary] + Array(report.mustFix.prefix(3))).joined(separator: "\n")
@@ -3464,6 +3468,7 @@ struct ResumeTemplateBuilderView: View {
                     isProcessing = false
                     generationStage = nil
                     generationStageMessage = ""
+                    appendOrUpdateHistoryRecord(status: .failed, optimizedResume: nil, errorMessage: error.errorDescription ?? "简历生成失败，请稍后重试", outputResume: nil)
                     alertMessage = error.errorDescription ?? "简历生成失败，请稍后重试"
                     showAlert = true
                 }
@@ -3472,6 +3477,7 @@ struct ResumeTemplateBuilderView: View {
                     isProcessing = false
                     generationStage = nil
                     generationStageMessage = ""
+                    appendOrUpdateHistoryRecord(status: .failed, optimizedResume: nil, errorMessage: error.localizedDescription, outputResume: nil)
                     alertMessage = error.localizedDescription
                     showAlert = true
                 }
@@ -3479,39 +3485,148 @@ struct ResumeTemplateBuilderView: View {
         }
     }
 
-    private func buildHistoryRecord(from optimizedResume: OptimizedResume) -> AIResumeWorkspaceHistoryRecord {
-        let projectItems = (optimizedResume.projects ?? []).map {
+    private func buildHistoryRecord(
+        status: AIResumeWorkspaceHistoryRecord.Status,
+        optimizedResume: OptimizedResume?,
+        errorMessage: String?,
+        outputResume: Resume?
+    ) -> AIResumeWorkspaceHistoryRecord {
+        let projectItems = (optimizedResume?.projects ?? []).map {
             AIResumeWorkspaceHistoryRecord.ProjectSnapshot(title: $0.title, content: $0.content)
         }
+        let now = Date()
+        let summary = optimizedResume?.summary
+        let changeSummary = buildChangeSummary(from: optimizedResume)
+        let recordId = currentHistoryRecordId ?? UUID()
 
         return AIResumeWorkspaceHistoryRecord(
-            id: UUID(),
-            createdAt: Date(),
-            updatedAt: Date(),
+            id: recordId,
+            createdAt: now,
+            updatedAt: now,
             type: currentMode == .optimizeExisting ? .optimize : .create,
-            status: .success,
+            status: status,
             sourceResumeId: selectedResume?.id,
             sourceResumeName: selectedResume?.name,
             targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
             title: normalizedString(userProfileManager.jobIntention?.position) ?? (currentMode == .optimizeExisting ? "简历优化" : "岗位简历"),
             saveFormat: .pdf,
-            summary: optimizedResume.summary,
+            summary: summary,
             projects: projectItems,
-            skills: optimizedResume.skills ?? [],
-            rawMarkdown: optimizedResume.rawMarkdown
+            skills: optimizedResume?.skills ?? [],
+            rawMarkdown: optimizedResume?.rawMarkdown,
+            templateName: selectedTemplate.displayName,
+            instruction: normalizedString(builderNote) ?? selectedOptimizeFocus.rawValue,
+            inputSummary: buildOptimizationInput(),
+            previewText: summary,
+            changeSummary: changeSummary,
+            outputResumeId: outputResume?.id,
+            outputResumeName: outputResume?.name,
+            isSavedToLibrary: outputResume != nil,
+            errorMessage: errorMessage,
+            entrySource: restoredHistoryRecord == nil ? .workspaceHome : .historyRetry,
+            lastOpenedAt: restoredHistoryRecord != nil ? Date() : nil
         )
     }
 
-    private func appendHistoryRecord(from optimizedResume: OptimizedResume) {
-        AIResumeHistoryStore.append(buildHistoryRecord(from: optimizedResume))
+    private func appendOrUpdateHistoryRecord(
+        status: AIResumeWorkspaceHistoryRecord.Status,
+        optimizedResume: OptimizedResume?,
+        errorMessage: String?,
+        outputResume: Resume?
+    ) {
+        let record = buildHistoryRecord(
+            status: status,
+            optimizedResume: optimizedResume,
+            errorMessage: errorMessage,
+            outputResume: outputResume
+        )
+        currentHistoryRecordId = record.id
+
+        var records = AIResumeHistoryStore.load()
+        if let index = records.firstIndex(where: { $0.id == record.id }) {
+            let createdAt = records[index].createdAt
+            let updatedRecord = AIResumeWorkspaceHistoryRecord(
+                id: record.id,
+                createdAt: createdAt,
+                updatedAt: Date(),
+                type: record.type,
+                status: record.status,
+                sourceResumeId: record.sourceResumeId,
+                sourceResumeName: record.sourceResumeName,
+                targetJobTitle: record.targetJobTitle,
+                title: record.title,
+                saveFormat: record.saveFormat,
+                summary: record.summary,
+                projects: record.projects,
+                skills: record.skills,
+                rawMarkdown: record.rawMarkdown,
+                templateName: record.templateName,
+                instruction: record.instruction,
+                inputSummary: record.inputSummary,
+                previewText: record.previewText,
+                changeSummary: record.changeSummary,
+                outputResumeId: record.outputResumeId,
+                outputResumeName: record.outputResumeName,
+                isSavedToLibrary: record.isSavedToLibrary,
+                errorMessage: record.errorMessage,
+                entrySource: record.entrySource,
+                lastOpenedAt: record.lastOpenedAt
+            )
+            records[index] = updatedRecord
+        } else {
+            records.insert(record, at: 0)
+        }
+        if records.count > 50 {
+            records = Array(records.prefix(50))
+        }
+        AIResumeHistoryStore.save(records)
+    }
+
+    private func buildChangeSummary(from optimizedResume: OptimizedResume?) -> [String] {
+        guard let optimizedResume else { return [] }
+
+        var items: [String] = []
+        if let summary = normalizedString(optimizedResume.summary) {
+            items.append("重写了个人简介，使表达更贴近目标岗位。")
+            if !summary.isEmpty {
+                items.append("摘要部分已收口为更可投递的短表达。")
+            }
+        }
+        if let projectCount = optimizedResume.projects?.count, projectCount > 0 {
+            items.append("补强了 \(projectCount) 段项目/经历描述，突出岗位匹配点。")
+        }
+        if let skillCount = optimizedResume.skills?.count, skillCount > 0 {
+            items.append("整理并强化了 \(skillCount) 个核心技能关键词。")
+        }
+        if let target = normalizedString(userProfileManager.jobIntention?.position) {
+            items.append("整体内容已朝 \(target) 岗位方向做定向调整。")
+        }
+        return Array(items.prefix(4))
+    }
+
+    private func exportOptimizedResumeSnapshot(from document: ResumeDocument) -> OptimizedResume {
+        let projectItems = document.sections.projects.items.map {
+            ProjectItem(title: $0.name, content: $0.description)
+        }
+        let skillItems = document.sections.skills.technicalSkills.flatMap(\.skills)
+        return OptimizedResume(
+            summary: normalizedString(document.sections.summary.content),
+            projects: projectItems.isEmpty ? nil : projectItems,
+            skills: skillItems.isEmpty ? nil : skillItems,
+            rawMarkdown: renderDocumentAsPlainText(document)
+        )
     }
 
     private func restoreFromHistory(_ record: AIResumeWorkspaceHistoryRecord) {
         restoredHistoryRecord = record
+        currentHistoryRecordId = nil
         let restored = record.toOptimizedResume()
         generatedDocument = buildResumeDocument(from: restored)
         previewPDFURL = nil
         showGeneratedPreview = false
+        if let instruction = normalizedString(record.instruction) {
+            builderNote = instruction
+        }
         refreshAgentStage()
     }
 
@@ -3871,6 +3986,7 @@ struct ResumeTemplateBuilderView: View {
         guard var document = generatedDocument else { return }
 
         dataManager.addResume(resume)
+        appendOrUpdateHistoryRecord(status: .success, optimizedResume: exportOptimizedResumeSnapshot(from: document), errorMessage: nil, outputResume: resume)
 
         let fileSize = resume.fileURL.flatMap { url -> Int64? in
             guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
