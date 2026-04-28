@@ -1148,22 +1148,32 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 完美世界
-    # jobs.games.wanmei.com/ 是首页(品牌介绍)，不含职位列表
-    # 社会招聘页面: jobs.games.wanmei.com/society.html
-    # 校园招聘页面: jobs.games.wanmei.com/school.html
+    # jobs.games.wanmei.com/society.html 本身不是职位列表，而是跳转到 Moka 社招页的业务入口聚合页
+    # 可复用已验证的 Moka 模板，真实职位列表在 social-recruitment/pwrd/142341#/jobs
     "perfect_world": CompanyConfig(
         company_id="perfect_world",
         company_name="完美世界",
         company_name_en="Perfect World",
-        career_url="https://jobs.games.wanmei.com/society.html",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item, [class*='job'], [class*='position'], tr, li a[href]",
+        career_url="https://app.mokahr.com/social-recruitment/pwrd/142341#/jobs?page=1&anchorName=jobsList",
+        page_type=PageType.SPA,
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title, [class*='title'], [class*='name'], td:nth-child(1)",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, [class*='location'], [class*='city'], td:nth-child(2)",
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            # 兼容“江苏·苏州市江苏·苏州市”和“北京市北京市”两种 Moka 文本
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市(?:·[\u4e00-\u9fa5]+区)?)(?:\1)?',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_time=3000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="游戏",
         company_size="5000-10000人",
     ),
@@ -1257,15 +1267,37 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="gbits",
         company_name="吉比特",
         company_name_en="G-Bits",
-        career_url="https://hr.g-bits.com/web/index.html",
-        page_type=PageType.SPA,
-        job_item_selector="[class*='job'], [class*='position'], [class*='recruit']",
-        list_fields={
-            "title": FieldSelector(selector="[class*='title'], [class*='name'], h3, h4"),
-            "url": FieldSelector(selector="a", attribute="href"),
+        career_url="https://join.g-bits.com/",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://joinserver.g-bits.com:8666/humanResource/recruitmentExtranet/postManage/queryPostPage",
+            "method": "POST",
+            "headers": {
+                "Content-Type": "application/json;charset=UTF-8",
+                "Accept": "application/json, text/plain, */*",
+            },
+            "params": {
+                "pageSize": 20,
+            },
+            "data_path": "data.list",
+            "url_template": "https://join.g-bits.com/?k1={id}",
+            "field_mapping": {
+                "title": "postName",
+                "city": "workAddress",
+                "description": "description",
+                "education": "academicRequired",
+                "experience": "workExperience",
+                "category": "postType",
+            },
         },
-        wait_for="body",
-        wait_time=8000,
+        pagination={
+            "type": "query_param",
+            "param_name": "currentPage",
+            "start_page": 1,
+            "max_pages": 10,
+        },
+        detail_url_template="https://join.g-bits.com/?k1={id}",
+        wait_time=3000,
         company_industry="游戏",
         company_size="500-1000人",
     ),
@@ -1279,15 +1311,34 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="seasun",
         company_name="西山居",
         company_name_en="Seasun",
-        career_url="https://job.seasungames.cn/#/social",
+        # 社招首页会先命中 omni-api 的内容卡片接口，误抓到备案/公安网安等外链；
+        # 真实职位列表在 index/jobList.html#/，并会调用 ssg-recruiting-api 返回 19 个社招岗位。
+        career_url="https://job.seasungames.cn/index/jobList.html#/",
         page_type=PageType.SPA,
-        job_item_selector="[class*='job'], [class*='Job'], [class*='position'], [class*='Position']",
+        job_item_selector="a[class*='jobItem']",
         list_fields={
-            "title": "[class*='title'], [class*='name'], [class*='Title'], [class*='Name']",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": "[class*='location'], [class*='city'], [class*='Location'], [class*='City']",
+            "title": FieldSelector(selector="[class*='jobTitle']"),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            # 列表文本形如“珠海市, 广东”；城市非必填白名单条件，但可尽量保留主城市。
+            "city": FieldSelector(
+                selector=r'([\u4e00-\u9fa5]+市),\s*[\u4e00-\u9fa5]+',
+                type=SelectorType.REGEX,
+            ),
+            "category": FieldSelector(selector="[class*='itemLabel']"),
         },
-        wait_for="[class*='job'], [class*='position'], [class*='Job'], [class*='Position']",
+        detail_fields={
+            "title": "[class*='jobArticle'] [class*='jobTitle'], h1",
+            "description": "[class*='jobDescription'], [class*='infoList']",
+            "city": "[class*='jobArticle'] [class*='jobInfo']",
+        },
+        # API 返回稳定 id，可直接构造详情页 hash-route URL，避免列表项空 href。
+        detail_url_template="https://job.seasungames.cn/index/jobArticle.html#/?jobId={id}&prior=null",
+        pagination={
+            "type": "click",
+            "next_button": "li[title='Next Page']:not(.ant-pagination-disabled), .ant-pagination-next:not(.ant-pagination-disabled)",
+            "max_pages": 5,
+        },
+        wait_for="a[class*='jobItem']",
         wait_time=5000,
         company_industry="游戏",
         company_size="1000-5000人",
@@ -1345,76 +1396,133 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 旷视
+    # 官网 /join_us 已切到品牌介绍页；真实社招入口是 Moka 社招站。
     "megvii": CompanyConfig(
         company_id="megvii",
         company_name="旷视科技",
         company_name_en="Megvii",
-        career_url="https://www.megvii.com/joinus/social",
+        career_url="https://app.mokahr.com/social-recruitment/megviihr/38641#/jobs?page=1&anchorName=jobsList",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            # 当前列表页更稳定地暴露标题/部门，城市通常需详情页补充；城市非白名单硬条件。
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市(?:·[\u4e00-\u9fa5]+区)?)(?:\1)?',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
         company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
     # 地平线
+    # 旧域名 hr.horizon.cc 已失效；真实职位入口迁移到 Hotjob 社招页。
     "horizon": CompanyConfig(
         company_id="horizon",
         company_name="地平线",
         company_name_en="Horizon Robotics",
-        career_url="https://hr.horizon.cc/",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        career_url="https://wecruit.hotjob.cn/SU64819a4f2f9d2433ba8b043a/pb/social.html",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU64819a4f2f9d2433ba8b043a",
+            "method": "GET",
+            "params": {
+                "recruitType": "2",
+                "pageSize": "15",
+            },
+            "data_path": "data.pageForm.pageData",
+            "url_template": "https://wecruit.hotjob.cn/SU64819a4f2f9d2433ba8b043a/pb/posDetail.html?postId={postId}&postType=society",
+            "field_mapping": {
+                "title": "postName",
+                "city": "workPlaceStr",
+                "company": "company",
+                "education": "educationStr",
+                "experience": "workYears",
+            },
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        detail_url_template="https://wecruit.hotjob.cn/SU64819a4f2f9d2433ba8b043a/pb/posDetail.html?postId={postId}&postType=society",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_time=3000,
         company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
     # 寒武纪
+    # 真实社招入口为 Moka 页面；官网 /recruit/ 已失效。
     "cambricon": CompanyConfig(
         company_id="cambricon",
         company_name="寒武纪",
         company_name_en="Cambricon",
-        career_url="https://www.cambricon.com/recruit/",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        career_url="https://joinus.cambricon.com/apply/cambricon/1113#/jobs",
+        page_type=PageType.SPA,
+        job_item_selector="a[href*=\"/job/\"]",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r"^急?(.+?)(?:发布于|全职|兼职|实习)",
+                type=SelectorType.REGEX,
+            ),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": FieldSelector(
+                selector=r"((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市(?:·[\u4e00-\u9fa5]+区)?)",
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_time=2000,
+        detail_fields={
+            "description": FieldSelector(
+                selector=".job-description, [class*='job-description'], [class*='description'], [class*='desc']"
+            ),
+        },
+        wait_for="a[href*=\"/job/\"]",
+        wait_time=5000,
         company_industry="AI/芯片",
         company_size="1000-5000人",
     ),
     
     # 科大讯飞
+    # 真实社招入口为 Hotjob 页面；列表走 JSON API，详情页为独立 posDetail.html。
     "iflytek": CompanyConfig(
         company_id="iflytek",
         company_name="科大讯飞",
         company_name_en="iFLYTEK",
-        career_url="https://www.iflytek.com/job",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        career_url="https://wecruit.hotjob.cn/SU60769cec0dcad4510451cb0e/pb/social.html",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU60769cec0dcad4510451cb0e",
+            "method": "GET",
+            "params": {
+                "recruitType": "2",
+                "pageSize": "15",
+            },
+            "data_path": "data.pageForm.pageData",
+            "url_template": "https://wecruit.hotjob.cn/SU60769cec0dcad4510451cb0e/pb/posDetail.html?postId={postId}&postType=society",
+            "field_mapping": {
+                "title": "postName",
+                "city": "workPlaceStr",
+                "education": "educationStr",
+                "experience": "workYears",
+            },
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        pagination={
+            "type": "query_param",
+            "param_name": "currentPage",
+            "start_page": 1,
+            "max_pages": 10,
+        },
+        detail_url_template="https://wecruit.hotjob.cn/SU60769cec0dcad4510451cb0e/pb/posDetail.html?postId={postId}&postType=society",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_time=3000,
         company_industry="AI/芯片",
         company_size="10000人以上",
     ),
@@ -1494,38 +1602,80 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 荣耀
+    # 真实社招入口为 Hotjob 页面；列表走 JSON API，详情页为独立 posDetail.html。
     "honor": CompanyConfig(
         company_id="honor",
         company_name="荣耀",
         company_name_en="Honor",
         career_url="https://career.honor.com/SU5ff669649b0d78e6f4296c9a/pb/social.html",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://career.honor.com/wecruit/positionInfo/listPosition/SU5ff669649b0d78e6f4296c9a",
+            "method": "GET",
+            "params": {
+                "recruitType": "2",
+                "pageSize": "15",
+            },
+            "data_path": "data.pageForm.pageData",
+            "url_template": "https://career.honor.com/SU5ff669649b0d78e6f4296c9a/pb/posDetail.html?postId={postId}&postType=society",
+            "field_mapping": {
+                "title": "postName",
+                "city": "workPlaceStr",
+                "education": "educationStr",
+                "experience": "workYears",
+            },
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        pagination={
+            "type": "query_param",
+            "param_name": "currentPage",
+            "start_page": 1,
+            "max_pages": 10,
+        },
+        detail_url_template="https://career.honor.com/SU5ff669649b0d78e6f4296c9a/pb/posDetail.html?postId={postId}&postType=society",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_time=3000,
         company_industry="硬件设备",
         company_size="10000人以上",
     ),
     
     # 联想
+    # 旧配置 talent.lenovo.com.cn/jobs 实际不是社招列表；真实入口为 jobs.lenovo.com 的 SearchJobs。
+    # 页面是 SSR 列表 + 独立详情页，分页使用 jobOffset=0,10,20...。
     "lenovo": CompanyConfig(
         company_id="lenovo",
         company_name="联想",
         company_name_en="Lenovo",
-        career_url="https://talent.lenovo.com.cn/jobs",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        career_url="https://jobs.lenovo.com/zh_CN/careers/SearchJobs/?jobRecordsPerPage=10&jobOffset=0",
+        page_type=PageType.STATIC_LIST,
+        job_item_selector="article.article--result",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(selector=".article__header__text__title a"),
+            "url": FieldSelector(selector=".article__header__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".article__header__text__subtitle span:first-child"),
+            "department": FieldSelector(selector=".article__header__text span.paragraph"),
         },
-        wait_for=".job-item",
+        detail_fields={
+            "title": FieldSelector(selector="h2.banner__text__title, .banner__text__title"),
+            "description": FieldSelector(
+                selector=r"(?:职位描述和要求|Job Description(?: and Requirements)?)[:：]\s*([\s\S]+?)\s*申请",
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r"市:\s*([^\n]+)",
+                type=SelectorType.REGEX,
+            ),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "jobOffset",
+            "start_page": 1,
+            "start_value": 0,
+            "step": 10,
+            "max_pages": 20,
+        },
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         wait_time=2000,
         company_industry="硬件设备",
         company_size="10000人以上",
@@ -1537,15 +1687,43 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         company_name="海康威视",
         company_name_en="Hikvision",
         career_url="https://talent.hikvision.com/society/index",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://talent.hikvision.com/api/ats/official/officialPostPosition/getPostInfoForSys",
+            "method": "POST",
+            "headers": {
+                "Content-Type": "application/json;charset=UTF-8",
+                "Accept": "application/json, text/plain, */*",
+            },
+            "params": {
+                "pageSize": 20,
+            },
+            "data_path": "data.list",
+            "url_template": "https://talent.hikvision.com/sharePostInfo?adId={postSecureId}",
+            "field_mapping": {
+                "title": "postName",
+                "city": "locationDesc",
+                "category": "positionType",
+            },
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        pagination={
+            "type": "query_param",
+            "param_name": "pageNum",
+            "start_page": 1,
+            "max_pages": 10,
+        },
+        detail_fields={
+            "title": ".detail-content-header h2",
+            "description": ".job-describe .content",
+            "requirements": ".job-qualification .content",
+            "city": ".job-detail-row .job-detail-col:nth-child(2) .detail-value",
+            "company_intro": ".detail-banner + .detailcontain",
+        },
+        detail_url_template="https://talent.hikvision.com/sharePostInfo?adId={postSecureId}",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_for=".detail-content, .job-describe .content, .job-qualification .content",
+        wait_time=3000,
         company_industry="硬件设备",
         company_size="10000人以上",
     ),
@@ -1569,18 +1747,50 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 海尔
-    "haier": CompanyConfig(
+        "haier": CompanyConfig(
         company_id="haier",
         company_name="海尔",
         company_name_en="Haier",
-        career_url="https://haier.zhiye.com/",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item",
+        career_url="https://maker.haier.net/client/job/index.html",
+        page_type=PageType.API_JSON,
+        job_item_selector=".job-list .job-card, .job-list li, .job-list-item",
         list_fields={
             "title": ".job-title",
             "url": FieldSelector(selector="a", attribute="href"),
             "city": ".job-location",
         },
+        detail_fields={
+            "title": ".job-detail-box .name h3, .job-left h3, .job-name",
+            "description": ".job-left .title1 + div.cb-wordwrap, .job-detail-box .title1 + div.cb-wordwrap",
+            "requirements": ".job-left .title1 + div.cb-wordwrap, .job-detail-box .title1 + div.cb-wordwrap",
+            "city": ".job-left .cb-wordwrap, .job-detail-box .cb-wordwrap",
+        },
+        api={
+            "url": "https://maker.haier.net/client/job/searchdata.html",
+            "method": "GET",
+            "headers": {
+                "X-Requested-With": "XMLHttpRequest",
+                "Referer": "https://maker.haier.net/client/job/index.html",
+            },
+            "data_path": "data.list",
+            "field_mapping": {
+                "title": "job_name",
+                "city": "location",
+                "description": "func_desc",
+                "department": "xw_name",
+                "company_name": "pt_name",
+            },
+            "url_template": "https://maker.haier.net/client/job/detail/id/{id}.html",
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "p",
+            "start_page": 1,
+            "max_pages": 5,
+        },
+        detail_url_template="https://maker.haier.net/client/job/detail/id/{id}.html",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         wait_time=2000,
         company_industry="硬件设备",
         company_size="10000人以上",
@@ -1613,39 +1823,74 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 蔚来
+    # 真实社招入口为飞书招聘首页 /index；旧配置 /nio/position 返回 404。
+    # 页面结构与莉莉丝/叠纸同源，职位卡为外层 <a data-id href="/index/position/:id/detail">。
     "nio": CompanyConfig(
         company_id="nio",
         company_name="蔚来",
         company_name_en="NIO",
-        career_url="https://nio.jobs.feishu.cn/nio/position",
+        career_url="https://nio.jobs.feishu.cn/index",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .position-card",
+        job_item_selector="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(selector=".positionItem-title-text"),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": FieldSelector(selector=".positionItem-subTitle > span:first-child"),
+            "description": FieldSelector(selector=".positionItem-jobDesc"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        detail_fields={
+            "title": FieldSelector(selector=".job-title"),
+            "description": FieldSelector(
+                selector=".jobDetail .block-content",
+                multiple=True,
+                join_separator="\n\n",
+            ),
+            "city": FieldSelector(selector=".job-info .content__346a5c, .job-info .infoText__f7613e"),
+        },
+        wait_for="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
+        wait_time=5000,
         company_industry="新能源汽车",
         company_size="10000人以上",
     ),
     
     # 理想
+    # 旧配置 /recruit/social.html 已 404；真实社招入口为 /employ/social.html，列表走公开 API。
     "lixiang": CompanyConfig(
         company_id="lixiang",
         company_name="理想汽车",
         company_name_en="Li Auto",
-        career_url="https://www.lixiang.com/recruit/social.html",
-        page_type=PageType.SPA,
-        job_item_selector=".job-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        career_url="https://www.lixiang.com/employ/social.html",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://api-web.lixiang.com/osd-hr-recruitment-website/v1/recruit/social/job-page",
+            "method": "GET",
+            "params": {
+                "page_size": "10",
+            },
+            "data_path": "data.items",
+            "url_template": "https://www.lixiang.com/employ/detail/{id}.html",
+            "field_mapping": {
+                "title": "title",
+                "city": "location_title",
+                "department": "department_title",
+                "category": "second_job_function_title",
+            },
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        pagination={
+            "type": "query_param",
+            "param_name": "page",
+            "start_page": 1,
+            "max_pages": 20,
+        },
+        detail_fields={
+            "title": ".employ-detail-title",
+            "description": ".employ-detail-content-left",
+            "city": ".employ-detail-info-position",
+        },
+        detail_url_template="https://www.lixiang.com/employ/detail/{id}.html",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_time=3000,
         company_industry="新能源汽车",
         company_size="10000人以上",
     ),
@@ -2176,13 +2421,14 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="Apple China",
         career_url="https://jobs.apple.com/zh-cn/search?location=china-CHNC",
         page_type=PageType.SPA,
-        job_item_selector=".table-row",
+        job_item_selector="#search-job-list > li.rc-accordion-item, .job-title.job-list-item",
         list_fields={
-            "title": ".table-col-1",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".table-col-2",
+            "title": "h3 a, .job-title-link a",
+            "url": FieldSelector(selector="h3 a, .job-title-link a", attribute="href"),
+            "city": ".table--advanced-search__location-sub, .job-title-location span:last-child",
+            "description": FieldSelector(selector="#search-search-job-content-PIPE- .job-summary, .job-list-item.pb-30 span, .job-list-item.pb-30 p span"),
         },
-        wait_for=".table-row",
+        wait_for="#search-job-list, .job-title.job-list-item",
         wait_time=3000,
         company_industry="外企",
         company_size="10000人以上",
@@ -2216,8 +2462,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="NVIDIA China",
         career_url="https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e",
         page_type=PageType.SPA,
-        detail_enrich_on_list=True,
-        detail_enrich_limit=10,
+        # Workday API 拦截可直接拿到 externalPath/locationsText；列表阶段无需做详情补全，
+        # 否则单页会串行补 10 个详情导致 fetch_all_jobs 很慢。
         job_item_selector=".job-item, li[data-automation-id]",
         list_fields={
             "title": ".job-title, [data-automation-id='jobTitle']",
@@ -2237,14 +2483,14 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="SAP China",
         career_url="https://jobs.sap.com/search/?q=&locationsearch=China",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector=".job-item, .searchResultsShell, .resultList, [data-ph-at-id='jobs-list'], [class*='job']",
         list_fields={
-            "title": ".job-title",
+            "title": ".job-title, .jobTitle, [data-ph-at-id='job-title'], [class*='title'], [class*='name']",
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": ".job-location, .jobLocation, [data-ph-at-id='job-location'], [class*='location']",
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for=".job-item, .searchResultsShell, .resultList, [data-ph-at-id='jobs-list'], [class*='job']",
+        wait_time=4000,
         company_industry="外企",
         company_size="10000人以上",
     ),
@@ -2256,6 +2502,8 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_name_en="Shopee China",
         career_url="https://careers.shopee.cn/",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         job_item_selector=".job-item",
         list_fields={
             "title": ".job-title",
@@ -2497,6 +2745,9 @@ COMPANY_P0_IDS = (
 COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
+    "nvidia_cn",  # ✅ 本轮新增（Workday API 拦截直出 20 个中国岗位，抽样详情 JD 可命中 description/requirements，URL+岗位名+公司名+JD>50字 达标）
+    "ctrip",      # ✅ 本轮新增（API 列表直出真实详情 URL，抽样 JD 347/985/980 字，URL+岗位名+公司名达标）
+    "apple_cn",   # ✅ 本轮新增（Apple 招聘站 DOM 结构已复配；列表稳定抓到 20 个中国岗位，抽样详情 JD 1458/1315 字，URL+岗位名+公司名+JD>50字 达标）
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
     "huya",       # ✅ 已验证 (10 jobs, URL+城市+JD)
     "lilith",     # ✅ 已验证 (10 jobs, URL+城市+JD)
@@ -2509,17 +2760,34 @@ COMPANY_P1_IDS = (
     "alibaba_intl", # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
     "amap",       # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
     "eleme",      # ✅ 已复验（阿里系详情 API 稳定，URL+城市+JD 达标）
+    "pinduoduo",  # ✅ 已验证（API 列表 + 详情页文本，URL+岗位名+公司名+JD>50字 达标）
+    "vipshop",    # ✅ 本轮新增（Moka 模板复用，抽样详情 JD 453/568 字，URL+岗位名+公司名达标）
+    "papergames", # ✅ 本轮新增（同小米/飞书职位站型，列表 10 职位，90% JD>50 字，URL+岗位名+公司名达标）
+    "shopee_cn",  # ✅ 本轮新增（SEA ATS API 直出 18 个岗位，补开 detail_enrich_on_list 后可满足 URL+岗位名+公司名+JD>50字）
+    "perfect_world", # ✅ 本轮新增（完美世界官网聚合页切到 Moka 社招模板后，列表/详情均可拿到 URL+岗位名+公司名+JD）
+    "seasun",     # ✅ 本轮新增（切到真实职位列表页 + API id 构造详情 URL 后，URL+岗位名+公司名+JD 达标）
+    "megvii",     # ✅ 本轮新增（官网品牌页切到 Moka 社招模板后，URL+岗位名+公司名+JD 达标）
+    "iflytek",    # ✅ 本轮新增（切到 Hotjob 社招 API + posDetail 详情页后，URL+岗位名+公司名+JD 达标）
+    "cambricon",  # ✅ 本轮新增（切到 Moka 社招入口后，列表/详情可稳定拿到 URL+岗位名+公司名+JD）
+    "honor",      # ✅ 本轮新增（切到 Hotjob 社招 API + posDetail 详情页后，URL+岗位名+公司名+JD 达标）
+    "nio",        # ✅ 本轮新增（切到飞书真实社招首页 /index 后，列表/详情可稳定拿到 URL+岗位名+公司名+JD）
+    "lenovo",     # ✅ 本轮新增（切到 jobs.lenovo.com SearchJobs 后，列表/详情可稳定拿到 URL+岗位名+公司名+JD）
+    "lixiang",    # ✅ 本轮新增（切到 /employ/social.html + 官方 API 后，列表/详情可稳定拿到 URL+岗位名+公司名+JD）
+    "horizon",    # ✅ 本轮新增（切到 Hotjob 社招 API + posDetail 详情页后，URL+岗位名+公司名+JD 达标）
+    "gbits",      # ✅ 本轮新增（切到真实社招 API 后，列表可稳定拿到 URL+岗位名+公司名+JD）
+    "hikvision",  # ✅ 本轮新增（切到海康官方 API + sharePostInfo 详情页后，URL+岗位名+公司名+JD 达标）
+    "haier",      # ✅ 本轮新增（切到海尔官方 searchdata API + detail 页面后，URL+岗位名+公司名+JD 达标）
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
 # 每批次间隔 10-15 分钟执行
 COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
-    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi"),
+    "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi", "pinduoduo"),
     # Batch B：当前已确认满足五条件的核心互联网公司
-    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike"),
+    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike", "vipshop", "ctrip", "megvii", "iflytek"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360"),
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "nvidia_cn"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS

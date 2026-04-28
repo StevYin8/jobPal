@@ -12,7 +12,6 @@ struct ResumeManagementView: View {
     
     @State private var isAddingResume = false
     @State private var selectedResumeForOptimization: Resume? = nil
-    @State private var selectedResumeForWorkspace: Resume? = nil
     @State private var selectedResume: Resume? = nil
     @State private var showPreview = false
     @State private var previewURL: URL? = nil
@@ -216,7 +215,6 @@ struct ResumeManagementView: View {
                                             showingUpgradePrompt = true
                                             return
                                         }
-                                        selectedResumeForWorkspace = resume
                                         selectedResumeForOptimization = resume
                                     },
                                     onEdit: {
@@ -310,6 +308,13 @@ struct ResumeManagementView: View {
             }
             .background(Color.background.edgesIgnoringSafeArea(.all))
             .navigationBarTitle("resume.management.title".localized, displayMode: .inline)
+            .navigationDestination(item: $selectedResumeForOptimization) { resume in
+                AIResumeWorkspaceView(
+                    preferredResume: resume,
+                    entryMode: .optimizeExisting
+                )
+                .environmentObject(dataManager)
+            }
             .sheet(isPresented: $isAddingResume) {
                 AddResumeView(existingResume: selectedResume) { newResume in
                     if let resume = newResume {
@@ -322,46 +327,6 @@ struct ResumeManagementView: View {
                         }
                     }
                 }
-            }
-            if let selectedResumeForWorkspace {
-                NavigationLink(
-                    destination: AIResumeWorkspaceView(
-                        preferredResume: selectedResumeForWorkspace,
-                        entryMode: .optimizeExisting
-                    )
-                    .environmentObject(dataManager),
-                    isActive: Binding(
-                        get: { self.selectedResumeForWorkspace != nil },
-                        set: { isActive in
-                            if !isActive {
-                                self.selectedResumeForWorkspace = nil
-                            }
-                        }
-                    )
-                ) {
-                    EmptyView()
-                }
-                .hidden()
-            }
-            if let selectedResumeForOptimization {
-                NavigationLink(
-                    destination: AIResumeWorkspaceView(
-                        preferredResume: selectedResumeForOptimization,
-                        entryMode: .optimizeExisting
-                    )
-                    .environmentObject(dataManager),
-                    isActive: Binding(
-                        get: { self.selectedResumeForOptimization != nil },
-                        set: { isActive in
-                            if !isActive {
-                                self.selectedResumeForOptimization = nil
-                            }
-                        }
-                    )
-                ) {
-                    EmptyView()
-                }
-                .hidden()
             }
         }
         .sheet(isPresented: $showPreview, onDismiss: {
