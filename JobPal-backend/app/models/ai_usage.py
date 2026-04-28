@@ -20,7 +20,7 @@ class AILog(Base):
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False)
     task_type = Column(String(64), nullable=False)  # 'resume_optimize', 'jd_match', 'jd_parse', 'interview_parse'
     persona_type = Column(String(32), nullable=True)  # 'ice_queen', 'sweet_girl', 'consultant_pro', etc.
-    model_name = Column(String(64), nullable=False)  # e.g., 'qwen-flash'
+    model_name = Column(String(64), nullable=False)  # e.g., 'qwen3.6-plus'
     prompt_tokens = Column(Integer, nullable=False, default=0)
     completion_tokens = Column(Integer, nullable=False, default=0)
     total_tokens = Column(Integer, nullable=False, default=0)

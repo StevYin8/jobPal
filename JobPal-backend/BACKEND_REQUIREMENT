@@ -1,7 +1,7 @@
 
-一、后端需求文档（Python + 阿里云 + 通义千问 Flash）
+一、后端需求文档（Python + 阿里云 + 通义千问 3.6）
 
-目标：实现一个独立的后端服务，部署在阿里云 ECS，上接 iOS 客户端，下接阿里通义千问 Flash 模型 + 阿里云数据库。
+目标：实现一个独立的后端服务，部署在阿里云 ECS，上接 iOS 客户端，下接阿里通义千问 3.6 模型 + 阿里云数据库。
 当前仅支持 匿名用户（无登录），只实现 Phase1 + Phase2 的 AI 能力 + 简单计费/限额。
 
 1. 技术栈约定
@@ -13,7 +13,7 @@
 	•	ORM：SQLAlchemy + Alembic（支持迁移）
 	•	调用大模型：
 	•	阿里云 DashScope / 通义千问 官方 Python SDK
-	•	模型：qwen-flash 或等价「Flash」档模型（可通过配置切换）
+	•	模型：qwen3.6-plus / qwen3.6-max-preview（可通过配置切换）
 	•	部署环境：
 	•	阿里云 ECS（轻量应用服务器即可）
 	•	Nginx 反向代理（可选）
@@ -81,7 +81,7 @@ ai_logs (
   id               BIGINT PK AUTO_INCREMENT,
   user_id          BIGINT NOT NULL,
   task_type        VARCHAR(64) NOT NULL,   -- 'resume_optimize', 'jd_match', 'jd_parse', 'interview_parse'
-  model_name       VARCHAR(64) NOT NULL,   -- 如 'qwen-flash'
+  model_name       VARCHAR(64) NOT NULL,   -- 如 'qwen3.6-plus'
   prompt_tokens    INT NOT NULL DEFAULT 0,
   completion_tokens INT NOT NULL DEFAULT 0,
   total_tokens     INT NOT NULL DEFAULT 0,

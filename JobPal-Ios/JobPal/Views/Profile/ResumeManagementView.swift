@@ -307,14 +307,8 @@ struct ResumeManagementView: View {
                 }
             }
             .background(Color.background.edgesIgnoringSafeArea(.all))
+            .background(optimizeNavigationLink)
             .navigationBarTitle("resume.management.title".localized, displayMode: .inline)
-            .navigationDestination(item: $selectedResumeForOptimization) { resume in
-                AIResumeWorkspaceView(
-                    preferredResume: resume,
-                    entryMode: .optimizeExisting
-                )
-                .environmentObject(dataManager)
-            }
             .sheet(isPresented: $isAddingResume) {
                 AddResumeView(existingResume: selectedResume) { newResume in
                     if let resume = newResume {
@@ -374,6 +368,37 @@ struct ResumeManagementView: View {
                 upgradePromptOverlay
             }
         }
+    }
+
+    private var optimizeNavigationLink: some View {
+        NavigationLink(
+            destination: optimizeDestination,
+            isActive: isOptimizeNavigationActive
+        ) {
+            EmptyView()
+        }
+        .hidden()
+    }
+
+    private var optimizeDestination: some View {
+        AIResumeWorkspaceView(
+            preferredResume: selectedResumeForOptimization,
+            entryMode: .optimizeExisting
+        )
+        .environmentObject(dataManager)
+    }
+
+    private var isOptimizeNavigationActive: Binding<Bool> {
+        Binding(
+            get: {
+                selectedResumeForOptimization != nil
+            },
+            set: { isActive in
+                if !isActive {
+                    selectedResumeForOptimization = nil
+                }
+            }
+        )
     }
 }
 

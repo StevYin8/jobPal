@@ -19,7 +19,7 @@ def test_streaming():
     print("-" * 50)
     
     responses = Generation.call(
-        model="qwen-flash",
+        model="qwen3.6-plus",
         messages=[
             {"role": "system", "content": "你是一个求职app的助手。"},
             {"role": "user", "content": "你好，我是一个软件工程师，3年工作经验，请帮我推荐北京的年薪50万、WLB好的工作"}
@@ -53,4 +53,3 @@ def test_streaming():
 
 if __name__ == "__main__":
     test_streaming()
-

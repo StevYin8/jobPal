@@ -413,7 +413,7 @@ class V2EXScraper(BaseScraper):
             else:
                 user_prompt = f"请解析以下招聘标题：\n\n{title}"
             
-            # 爬虫解析使用成本最低的 scraper_model（qwen-flash）
+            # 爬虫解析统一使用 scraper_model（当前为 qwen3.6-plus）
             response, usage = ai_service._call_model(
                 system_prompt=JOB_TITLE_PARSE_PROMPT,
                 user_prompt=user_prompt,
@@ -2220,4 +2220,3 @@ Scrape completed:
                 return city
         
         return None
-

@@ -37,18 +37,18 @@ class AIService:
     Service for AI-powered text processing using Tongyi Qianwen.
     
     模型分层：
-    - 默认模型（免费用户）：qwen-plus
-    - JD 解析：qwen-plus
-    - 爬虫解析：qwen-flash（批量，成本优先）
+    - 默认模型（免费用户）：qwen3.6-plus
+    - JD 解析：qwen3.6-plus
+    - 爬虫解析：qwen3.6-plus
     
     注意：Pro 用户的模型选择由 RateLimiter.select_model_for_user() 处理
     """
     
     def __init__(self):
-        self.model = settings.ai_model_name  # 默认模型（qwen-plus）
+        self.model = settings.ai_model_name  # 默认模型（qwen3.6-plus）
         self.resume_strongest_model = settings.ai_resume_strongest_model  # 简历优化固定最强模型
         self.jd_parse_model = settings.ai_jd_parse_model  # JD 解析专用模型
-        self.scraper_model = settings.ai_scraper_model  # 爬虫解析模型（qwen-flash）
+        self.scraper_model = settings.ai_scraper_model  # 爬虫解析模型（qwen3.6-plus）
         self.last_resume_risk_score = 0.0
         self._resume_section_names = {
             "summary": "个人简介",
