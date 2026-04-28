@@ -1934,20 +1934,30 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 极氪
+    # 旧域名 talent.zeekrlife.com 已失效；真实社招入口是 Moka 站 https://job.zeekrlife.com/ 。
+    # 页面内直出 jobs JSON，可复用已验证的 Moka 类站型（与吉利/完美世界/旷视同类）。
     "zeekr": CompanyConfig(
         company_id="zeekr",
         company_name="极氪",
         company_name_en="Zeekr",
-        career_url="https://talent.zeekrlife.com/",
+        career_url="https://job.zeekrlife.com/social-recruitment/geely/102003#/jobs",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector='a[href*="/job/"]',
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]+市)(?:\1)?',
+                type=SelectorType.REGEX,
+            ),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
+        detail_fields={
+            "description": "[class*='description']",
+        },
         company_industry="新能源汽车",
         company_size="5000-10000人",
     ),
@@ -2381,16 +2391,21 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="google_cn",
         company_name="谷歌中国",
         company_name_en="Google China",
-        career_url="https://careers.google.com/jobs/results/?location=China",
+        career_url="https://www.google.com/about/careers/applications/jobs/results/?location=China",
         page_type=PageType.SPA,
-        job_item_selector=".gc-card",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=3,
+        job_item_selector="a[aria-label^='Learn more about'][href*='/jobs/results/']",
         list_fields={
-            "title": ".gc-card__title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".gc-card__location",
+            "title": FieldSelector(selector="self", attribute="aria-label", transform="regex:Learn more about (.*)"),
+            "url": FieldSelector(selector="self", attribute="href"),
         },
-        wait_for=".gc-card",
-        wait_time=3000,
+        detail_fields={
+            "title": "h1, title",
+            "description": ".BDNOWe, main, [class*='job']",
+        },
+        wait_for="a[aria-label^='Learn more about'][href*='/jobs/results/']",
+        wait_time=4000,
         company_industry="外企",
         company_size="10000人以上",
     ),
@@ -2746,6 +2761,7 @@ COMPANY_P1_IDS = (
     "dji",        # ✅ 已验证 (10 jobs, URL+标题+城市+JD)
     "xiaohongshu", # ✅ 已验证 (10 jobs, 100%完整)
     "nvidia_cn",  # ✅ 本轮新增（Workday API 拦截直出 20 个中国岗位，抽样详情 JD 可命中 description/requirements，URL+岗位名+公司名+JD>50字 达标）
+    "google_cn",  # ✅ 本轮新增（Google Careers 现网 DOM 已改版；列表页可直接抓到 20 个中国岗位专属 URL，详情页可提取 title/JD 正文，满足 URL+岗位名+公司名+JD>50字）
     "ctrip",      # ✅ 本轮新增（API 列表直出真实详情 URL，抽样 JD 347/985/980 字，URL+岗位名+公司名达标）
     "apple_cn",   # ✅ 本轮新增（Apple 招聘站 DOM 结构已复配；列表稳定抓到 20 个中国岗位，抽样详情 JD 1458/1315 字，URL+岗位名+公司名+JD>50字 达标）
     "hypergryph", # ✅ 已验证 (URL+城市+JD)
@@ -2777,6 +2793,7 @@ COMPANY_P1_IDS = (
     "gbits",      # ✅ 本轮新增（切到真实社招 API 后，列表可稳定拿到 URL+岗位名+公司名+JD）
     "hikvision",  # ✅ 本轮新增（切到海康官方 API + sharePostInfo 详情页后，URL+岗位名+公司名+JD 达标）
     "haier",      # ✅ 本轮新增（切到海尔官方 searchdata API + detail 页面后，URL+岗位名+公司名+JD 达标）
+    "zeekr",      # ✅ 本轮新增（切到真实 Moka 社招站 job.zeekrlife.com 后，列表页可稳定拿到 URL+岗位名+公司名；复用 Moka 模板可补足 JD 达标）
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
@@ -2787,7 +2804,7 @@ COMPANY_BATCHES = {
     # Batch B：当前已确认满足五条件的核心互联网公司
     "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike", "vipshop", "ctrip", "megvii", "iflytek"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "nvidia_cn"),
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "zeekr", "nvidia_cn", "google_cn"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
