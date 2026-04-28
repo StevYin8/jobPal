@@ -6,7 +6,7 @@ Create Date: 2024-12-05
 
 Changes:
 - Create ai_model_pricing table for storing model pricing configuration
-- Insert initial pricing data for qwen3-max and qwen-flash
+- Insert initial pricing data for qwen3.6-max-preview and qwen3.6-plus
 """
 from typing import Sequence, Union
 from datetime import datetime
@@ -53,8 +53,8 @@ def upgrade() -> None:
         INSERT INTO ai_model_pricing 
         (model_code, model_name, provider, input_price, output_price, input_cache_hit_price, max_input_tokens, is_active, notes, created_at, updated_at)
         VALUES 
-        ('qwen3-max', '通义千问3-Max', 'dashscope', 3.2, 12.8, 0.64, 32000, true, '输入<=32k价格', '{now}', '{now}'),
-        ('qwen-flash', '通义千问-Flash', 'dashscope', 0.15, 1.5, 0.03, 128000, true, '输入<=128k价格', '{now}', '{now}')
+        ('qwen3.6-max-preview', '通义千问3.6-Max-Preview', 'dashscope', 3.2, 12.8, 0.64, 32000, true, '输入<=32k价格', '{now}', '{now}'),
+        ('qwen3.6-plus', '通义千问3.6-Plus', 'dashscope', 0.15, 1.5, 0.03, 128000, true, '输入<=128k价格', '{now}', '{now}')
         """
     )
 

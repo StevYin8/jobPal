@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Combine
+import UIKit
 
 struct PresentedJobDetail: Identifiable, Equatable {
     let jobId: Int
@@ -901,10 +902,20 @@ struct AIChatView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 12)
+                .contentShape(Rectangle())
             }
+            .simultaneousGesture(
+                TapGesture()
+                    .onEnded {
+                        dismissKeyboard()
+                    }
+            )
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
+                        if abs(value.translation.height) > 4 {
+                            dismissKeyboard()
+                        }
                         if value.translation.height > 8 {
                             userIsReviewingHistory = true
                         } else if value.translation.height < -20 {
@@ -912,7 +923,7 @@ struct AIChatView: View {
                         }
                     }
             )
-            .scrollDismissesKeyboard(.interactively)
+            .scrollDismissesKeyboard(.immediately)
             .onAppear {
                 DispatchQueue.main.async {
                     scrollToBottom(using: proxy, animated: false)
@@ -974,18 +985,46 @@ struct AIChatView: View {
     // MARK: - Welcome View
     
     private var welcomeView: some View {
-        AIChatWelcomeSectionView(
-            viewModel: viewModel,
-            theme: currentTheme,
-            isInputFocused: { isInputFocused = true },
-            sendQuickAction: { action in
-                viewModel.sendQuickAction(action)
-                userIsReviewingHistory = false
-            },
-            openUpgrade: {
-                viewModel.showUpgradePrompt = true
+        HStack(alignment: .top, spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: currentTheme.avatarGradientColors.map { $0.opacity(0.25) },
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 28, height: 28)
+
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(currentTheme.primaryColor)
             }
-        )
+
+            VStack(alignment: .leading, spacing: 0) {
+                MarkdownTextView(
+                    viewModel.selectedPersona.getWelcomeMessage(userStage: viewModel.currentJobStage.rawValue)
+                )
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(currentTheme.bubbleBackgroundColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: currentTheme.bubbleStyle.cornerRadius)
+                        .stroke(currentTheme.bubbleBorderColor, lineWidth: currentTheme.bubbleStyle.borderWidth)
+                )
+                .cornerRadius(currentTheme.bubbleStyle.cornerRadius)
+                .cornerRadius(4, corners: [.topLeft, .topRight, .bottomRight])
+                .shadow(
+                    color: currentTheme.bubbleShadow,
+                    radius: currentTheme.bubbleStyle.shadowRadius,
+                    x: 0,
+                    y: 2
+                )
+            }
+
+            Spacer(minLength: 20)
+        }
         .padding(.top, 10)
     }
 
@@ -1304,38 +1343,6 @@ struct AIChatView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
-            if viewModel.shouldShowInputQuickActions {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(viewModel.compactInputActions, id: \.self) { action in
-                            Button {
-                                viewModel.sendQuickAction(action)
-                                isInputFocused = false
-                            } label: {
-                                Text(action)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundColor(.primaryText)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(Color.tertiaryBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .stroke(Color.divider.opacity(0.40), lineWidth: 1)
-                                    )
-                                    .cornerRadius(10)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                }
-
-                Divider()
-            } else if viewModel.shouldShowCollapsedQuickEntry {
-                collapsedQuickActionBar
-                Divider()
-            }
-
             HStack(alignment: .bottom, spacing: 10) {
                 ThemedInputField(
                     text: $viewModel.inputText,
@@ -1379,6 +1386,12 @@ struct AIChatView: View {
             .padding(.vertical, 10)
         }
         .background(Color.secondaryBackground)
+    }
+
+    private func dismissKeyboard() {
+        guard isInputFocused else { return }
+        isInputFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
     
     
@@ -1951,20 +1964,7 @@ struct ModernMessageBubble: View {
                     // Message bubble with themed style for AI
                     if message.role == .assistant {
                         VStack(alignment: .leading, spacing: 6) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                MarkdownTextView(message.content)
-
-                                if let cards = message.actionCards, !cards.isEmpty {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        ForEach(cards) { card in
-                                            AIAgentCardView(card: card) { action in
-                                                onCardAction?(action)
-                                            }
-                                        }
-                                    }
-                                    .padding(.top, 2)
-                                }
-                            }
+                            MarkdownTextView(message.content)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .background(theme.bubbleBackgroundColor)
@@ -1998,14 +1998,6 @@ struct ModernMessageBubble: View {
                                 } label: {
                                     Label("ai.save.to.resume".localized, systemImage: "doc.badge.plus")
                                 }
-                            }
-
-                            let followUps = message.followUpSuggestions ?? []
-                            if !followUps.isEmpty {
-                                FollowUpSuggestionsView(suggestions: followUps) { suggestion in
-                                    onFollowUpTap?(suggestion)
-                                }
-                                .padding(.leading, 2)
                             }
                         }
                     } else {

@@ -190,7 +190,7 @@ class RateLimiter:
         Calculate cost for an AI call based on config settings.
         
         Args:
-            model_code: Model code (e.g., 'qwen-flash')
+            model_code: Model code (e.g., 'qwen3.6-plus')
             input_tokens: Number of input tokens
             output_tokens: Number of output tokens
         
@@ -398,9 +398,9 @@ class RateLimiter:
             - is_blocked: 是否被阻止（只有疑似攻击时才为 True）
         
         降级策略（Pro 用户）：
-        1. 正常情况 → qwen3-max
-        2. 月成本 > 80% 或 日成本 > 2元 或 频率 > 10次/分 → qwen-plus
-        3. 月成本 > 150% 或 日成本 > 5元 或 频率 > 20次/分 → qwen-flash
+        1. 正常情况 → qwen3.6-max-preview
+        2. 月成本 > 80% 或 日成本 > 2元 或 频率 > 10次/分 → qwen3.6-plus
+        3. 月成本 > 150% 或 日成本 > 5元 或 频率 > 20次/分 → qwen3.6-plus
         4. 频率 > 30次/分 → 阻止（疑似攻击）
         """
         # 免费用户始终使用默认模型

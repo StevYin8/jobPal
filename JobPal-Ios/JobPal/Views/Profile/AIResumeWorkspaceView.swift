@@ -118,92 +118,13 @@ struct AIResumeWorkspaceView: View {
     var body: some View {
         contentView
             .background(bodyBackground)
+            .background(navigationLinks)
             .navigationTitle("AI简历助手")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("历史记录") {
                         historyRoute = .history
-                    }
-                }
-            }
-            .navigationDestination(item: $historyRoute) { route in
-                switch route {
-                case .history:
-                    AIResumeHistoryView(
-                        records: $historyRecords,
-                        onOpenRecord: { record in
-                            historyViewRecord = record
-                            historyRoute = .viewHistoryRecord(record.id)
-                        },
-                        onContinueOptimize: { record in
-                            historyViewRecord = nil
-                            selectedHistoryRecord = record
-                            selectedResumeForOptimization = resumeForRecord(record)
-                            historyRoute = .retryHistoryRecord(record.id)
-                        },
-                        onExportRecord: { record in
-                            activeExportRecord = record
-                        },
-                        onDeleteRecord: { record in
-                            pendingDeleteRecord = record
-                            showDeleteConfirmation = true
-                        }
-                    )
-                    .environmentObject(dataManager)
-                case .createBuilder:
-                    ResumeTemplateBuilderView(
-                        preferredResume: nil,
-                        entryMode: .createFromProfile,
-                        autoGenerateOnAppear: true,
-                        onComplete: { _ in
-                            loadHistory()
-                            historyRoute = nil
-                        }
-                    )
-                    .environmentObject(dataManager)
-                case .optimizeBuilder:
-                    ResumeTemplateBuilderView(
-                        preferredResume: selectedResumeForOptimization,
-                        entryMode: .optimizeExisting,
-                        autoGenerateOnAppear: true,
-                        onComplete: { _ in
-                            loadHistory()
-                            historyRoute = nil
-                        }
-                    )
-                    .environmentObject(dataManager)
-                case .viewHistoryRecord:
-                    ResumeTemplateBuilderView(
-                        preferredResume: historyViewRecord.flatMap { resumeForRecord($0) },
-                        entryMode: historyViewRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
-                        autoGenerateOnAppear: false,
-                        initialHistoryRecord: historyViewRecord,
-                        onComplete: { _ in
-                            loadHistory()
-                            historyRoute = nil
-                        }
-                    )
-                    .environmentObject(dataManager)
-                    .onDisappear {
-                        historyViewRecord = nil
-                        loadHistory()
-                    }
-                case .retryHistoryRecord:
-                    ResumeTemplateBuilderView(
-                        preferredResume: selectedResumeForOptimization,
-                        entryMode: selectedHistoryRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
-                        autoGenerateOnAppear: true,
-                        initialHistoryRecord: selectedHistoryRecord,
-                        onComplete: { _ in
-                            loadHistory()
-                            historyRoute = nil
-                        }
-                    )
-                    .environmentObject(dataManager)
-                    .onDisappear {
-                        selectedHistoryRecord = nil
-                        loadHistory()
                     }
                 }
             }
@@ -400,7 +321,181 @@ struct AIResumeWorkspaceView: View {
     }
 
     private var navigationLinks: some View {
-        EmptyView()
+        Group {
+            NavigationLink(
+                destination: historyDestination,
+                isActive: routeBinding(matches: { route in
+                    if case .history = route {
+                        return true
+                    }
+                    return false
+                })
+            ) {
+                EmptyView()
+            }
+            .hidden()
+
+            NavigationLink(
+                destination: createBuilderDestination,
+                isActive: routeBinding(matches: { route in
+                    if case .createBuilder = route {
+                        return true
+                    }
+                    return false
+                })
+            ) {
+                EmptyView()
+            }
+            .hidden()
+
+            NavigationLink(
+                destination: optimizeBuilderDestination,
+                isActive: routeBinding(matches: { route in
+                    if case .optimizeBuilder = route {
+                        return true
+                    }
+                    return false
+                })
+            ) {
+                EmptyView()
+            }
+            .hidden()
+
+            NavigationLink(
+                destination: historyRecordDestination,
+                isActive: routeBinding(matches: { route in
+                    if case .viewHistoryRecord = route {
+                        return true
+                    }
+                    return false
+                }, onDeactivate: {
+                    historyViewRecord = nil
+                    loadHistory()
+                })
+            ) {
+                EmptyView()
+            }
+            .hidden()
+
+            NavigationLink(
+                destination: retryHistoryRecordDestination,
+                isActive: routeBinding(matches: { route in
+                    if case .retryHistoryRecord = route {
+                        return true
+                    }
+                    return false
+                }, onDeactivate: {
+                    selectedHistoryRecord = nil
+                    loadHistory()
+                })
+            ) {
+                EmptyView()
+            }
+            .hidden()
+        }
+    }
+
+    private var historyDestination: some View {
+        AIResumeHistoryView(
+            records: $historyRecords,
+            onOpenRecord: { record in
+                historyViewRecord = record
+                historyRoute = .viewHistoryRecord(record.id)
+            },
+            onContinueOptimize: { record in
+                historyViewRecord = nil
+                selectedHistoryRecord = record
+                selectedResumeForOptimization = resumeForRecord(record)
+                historyRoute = .retryHistoryRecord(record.id)
+            },
+            onExportRecord: { record in
+                activeExportRecord = record
+            },
+            onDeleteRecord: { record in
+                pendingDeleteRecord = record
+                showDeleteConfirmation = true
+            }
+        )
+        .environmentObject(dataManager)
+    }
+
+    private var createBuilderDestination: some View {
+        ResumeTemplateBuilderView(
+            preferredResume: nil,
+            entryMode: .createFromProfile,
+            autoGenerateOnAppear: true,
+            onComplete: { _ in
+                loadHistory()
+                historyRoute = nil
+            }
+        )
+        .environmentObject(dataManager)
+    }
+
+    private var optimizeBuilderDestination: some View {
+        ResumeTemplateBuilderView(
+            preferredResume: selectedResumeForOptimization,
+            entryMode: .optimizeExisting,
+            autoGenerateOnAppear: true,
+            onComplete: { _ in
+                loadHistory()
+                historyRoute = nil
+            }
+        )
+        .environmentObject(dataManager)
+    }
+
+    private var historyRecordDestination: some View {
+        ResumeTemplateBuilderView(
+            preferredResume: historyViewRecord.flatMap { resumeForRecord($0) },
+            entryMode: historyViewRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
+            autoGenerateOnAppear: false,
+            initialHistoryRecord: historyViewRecord,
+            onComplete: { _ in
+                loadHistory()
+                historyRoute = nil
+            }
+        )
+        .environmentObject(dataManager)
+        .onDisappear {
+            historyViewRecord = nil
+            loadHistory()
+        }
+    }
+
+    private var retryHistoryRecordDestination: some View {
+        ResumeTemplateBuilderView(
+            preferredResume: selectedResumeForOptimization,
+            entryMode: selectedHistoryRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
+            autoGenerateOnAppear: true,
+            initialHistoryRecord: selectedHistoryRecord,
+            onComplete: { _ in
+                loadHistory()
+                historyRoute = nil
+            }
+        )
+        .environmentObject(dataManager)
+        .onDisappear {
+            selectedHistoryRecord = nil
+            loadHistory()
+        }
+    }
+
+    private func routeBinding(
+        matches: @escaping (WorkspaceRoute) -> Bool,
+        onDeactivate: @escaping () -> Void = {}
+    ) -> Binding<Bool> {
+        Binding(
+            get: {
+                guard let historyRoute else { return false }
+                return matches(historyRoute)
+            },
+            set: { isActive in
+                guard !isActive, let historyRoute, matches(historyRoute) else { return }
+                self.historyRoute = nil
+                onDeactivate()
+            }
+        )
     }
 
     private func resumeForId(_ id: UUID?) -> Resume? {

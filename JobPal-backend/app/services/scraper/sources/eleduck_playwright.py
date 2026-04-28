@@ -2954,7 +2954,7 @@ class EleduckPlaywrightScraper(BaseScraper):
             else:
                 user_prompt = f"请解析以下电鸭招聘标题：\n\n{title}"
             
-            # 爬虫解析使用成本最低的 scraper_model（qwen-flash）
+            # 爬虫解析统一使用 scraper_model（当前为 qwen3.6-plus）
             response, usage = ai_service._call_model(
                 system_prompt=eleduck_prompt,
                 user_prompt=user_prompt,

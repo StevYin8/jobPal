@@ -41,8 +41,8 @@ class FakeRateLimiter:
 
 class FakeAIService:
     def __init__(self):
-        self.model = "qwen-plus"
-        self.resume_strongest_model = "qwen-max-latest"
+        self.model = "qwen3.6-plus"
+        self.resume_strongest_model = "qwen3.6-max-preview"
         self.last_kwargs = None
 
     def optimize_resume(self, **kwargs):
@@ -54,7 +54,7 @@ class FakeAIService:
                 "skills": ["Python", "FastAPI"],
                 "raw_markdown": "# 优化简历\n- 内容",
             },
-            {"input_tokens": 10, "output_tokens": 20, "total_tokens": 30, "model_name": "qwen-max-latest"},
+            {"input_tokens": 10, "output_tokens": 20, "total_tokens": 30, "model_name": "qwen3.6-max-preview"},
         )
 
     def tune_resume_section(self, **kwargs):
@@ -65,7 +65,7 @@ class FakeAIService:
                 "optimized_text": "重写后的模块内容",
                 "highlights": ["突出结果量化", "压缩冗余表述"],
             },
-            {"input_tokens": 12, "output_tokens": 18, "total_tokens": 30, "model_name": "qwen-max-latest"},
+            {"input_tokens": 12, "output_tokens": 18, "total_tokens": 30, "model_name": "qwen3.6-max-preview"},
         )
 
 

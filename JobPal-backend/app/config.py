@@ -54,31 +54,29 @@ class Settings(BaseSettings):
     ai_monthly_cost_limit_pro: float = 12.0  # 月成本上限 12 元
     
     # AI Model 分层配置
-    # Pro 用户：qwen3-max（高质量）→ qwen-plus（降级）→ qwen-flash（兜底）
-    # 免费用户：qwen-plus
-    ai_model_name: str = "qwen-plus"  # 默认模型（免费用户）
-    ai_resume_strongest_model: str = "qwen-max-latest"  # 简历优化固定最强模型（不降级）
-    ai_model_pro_primary: str = "qwen3-max-2026-01-23"  # Pro 用户主模型
-    ai_model_pro_fallback: str = "qwen-plus"  # Pro 用户降级模型
-    ai_model_pro_budget: str = "qwen-flash"  # Pro 用户兜底模型
-    ai_jd_parse_model: str = "qwen-plus"  # JD 解析专用模型
-    ai_scraper_model: str = "qwen-flash"  # 爬虫解析模型（批量，成本优先）
+    # Pro 用户：qwen3.6-max-preview（高质量）→ qwen3.6-plus（降级/兜底）
+    # 免费用户：qwen3.6-plus
+    ai_model_name: str = "qwen3.6-plus"  # 默认模型（免费用户）
+    ai_resume_strongest_model: str = "qwen3.6-max-preview"  # 简历优化固定最强模型（不降级）
+    ai_model_pro_primary: str = "qwen3.6-max-preview"  # Pro 用户主模型
+    ai_model_pro_fallback: str = "qwen3.6-plus"  # Pro 用户降级模型
+    ai_model_pro_budget: str = "qwen3.6-plus"  # Pro 用户兜底模型
+    ai_jd_parse_model: str = "qwen3.6-plus"  # JD 解析专用模型
+    ai_scraper_model: str = "qwen3.6-plus"  # 爬虫解析模型（批量，成本优先）
     
     # AI Model pricing（元 / 百万 token）
     # 用于根据 token 数计算调用成本
     ai_model_pricing: dict = {
-        "qwen-flash": {"input": 0.3, "output": 1.2},
-        "qwen-plus": {"input": 0.8, "output": 2.0},
-        "qwen3-max": {"input": 8.5, "output": 42.0},
-        "qwen3-max-2026-01-23": {"input": 8.5, "output": 42.0},
+        "qwen3.6-plus": {"input": 0.8, "output": 2.0},
+        "qwen3.6-max-preview": {"input": 8.5, "output": 42.0},
         "deepseek-v3": {"input": 0.5, "output": 2.0},
         "deepseek-v3.2": {"input": 0.5, "output": 2.0},
     }
     
     # Pro 用户风控配置（静默降级，不中断服务）
     # 月成本阈值（基于 ai_monthly_cost_limit_pro = 12 元）
-    pro_cost_tier_max: float = 0.8       # <80% 用 qwen3-max
-    pro_cost_tier_plus: float = 1.5      # 80%-150% 降级到 qwen-plus，>150% 用 flash
+    pro_cost_tier_max: float = 0.8       # <80% 用 qwen3.6-max-preview
+    pro_cost_tier_plus: float = 1.5      # 80%-150% 降级到 qwen3.6-plus
     # 日成本阈值
     pro_daily_cost_tier_plus: float = 2.0   # 日成本 >2元 降级到 plus
     pro_daily_cost_tier_flash: float = 5.0  # 日成本 >5元 降级到 flash
