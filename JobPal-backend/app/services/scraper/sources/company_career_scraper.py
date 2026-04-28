@@ -689,6 +689,23 @@ class CompanyCareerScraper(BaseScraper):
             logger.info(f"[{self.config.company_name}] 列表阶段详情补全完成: {enriched} 个职位")
         return jobs
 
+    def _get_pagination_param_value(self, page: int) -> int:
+        """计算分页参数值。
+
+        默认直接使用 page；当 pagination 配置了 start_value/step 时，
+        支持 offset 型分页（如 0,10,20,...）。
+        """
+        if not self.config.pagination:
+            return page
+
+        start_page = int(self.config.pagination.get("start_page", 1) or 1)
+        if "start_value" not in self.config.pagination and "step" not in self.config.pagination:
+            return page
+
+        start_value = int(self.config.pagination.get("start_value", start_page) or start_page)
+        step = int(self.config.pagination.get("step", 1) or 1)
+        return start_value + (page - start_page) * step
+
     async def _fetch_from_api(
         self,
         keyword: Optional[str] = None,
@@ -723,7 +740,7 @@ class CompanyCareerScraper(BaseScraper):
         # 添加分页参数
         if self.config.pagination:
             page_param = self.config.pagination.get("param_name", "page")
-            params[page_param] = page
+            params[page_param] = self._get_pagination_param_value(page)
         
         # 优先使用 httpx 直接请求（无需浏览器，速度更快）
         if method == "GET":
@@ -891,8 +908,9 @@ class CompanyCareerScraper(BaseScraper):
                 
                 if pag_type == "query_param":
                     param_name = self.config.pagination.get("param_name", "page")
+                    page_value = self._get_pagination_param_value(page)
                     separator = "&" if "?" in url else "?"
-                    url = f"{url}{separator}{param_name}={page}"
+                    url = f"{url}{separator}{param_name}={page_value}"
                 elif pag_type == "path":
                     url = f"{url}/{page}"
             
@@ -1851,9 +1869,13 @@ class CompanyCareerScraper(BaseScraper):
         """
         # 长文本字段关键词
         _desc_hints = ('description', 'desc', 'duty', 'jobduty', 'jobcontent',
-                        'responsibility', 'mainbusiness', 'mostlyduty', 'content')
+                        'responsibility', 'mainbusiness', 'mostlyduty', 'content',
+                        'postdescribe', 'postdescription', 'jobdescription',
+                        'positiondescription', 'responsibilities')
         _req_hints = ('requirement', 'qualification', 'jobrequirement',
-                       'jobrequire', 'jobqualification', 'demand')
+                       'jobrequire', 'jobqualification', 'demand',
+                       'postrequire', 'postrequirement', 'positionrequirement',
+                       'qualifications')
         # 短文本字段关键词
         _title_hints = ('jobname', 'jobtitle', 'positionname', 'title', 'name')
         _city_hints = ('city', 'location', 'workcity', 'workplace',
@@ -1885,12 +1907,22 @@ class CompanyCareerScraper(BaseScraper):
             # 长文本字段：description, requirements
             for k, kl in keys_lower.items():
                 val = obj.get(k)
-                if not val or not isinstance(val, str) or len(val.strip()) < 10:
+                if not val:
+                    continue
+                text_val = ''
+                if isinstance(val, str):
+                    text_val = val.strip()
+                elif isinstance(val, list):
+                    parts = [_to_str(item) for item in val]
+                    text_val = '\n'.join(p for p in parts if p)
+                elif isinstance(val, dict):
+                    text_val = _to_str(val)
+                if len(text_val) < 10:
                     continue
                 if any(h in kl for h in _desc_hints) and 'description' not in result:
-                    result['description'] = val.strip()
+                    result['description'] = text_val
                 elif any(h in kl for h in _req_hints) and 'requirements' not in result:
-                    result['requirements'] = val.strip()
+                    result['requirements'] = text_val
             # 短文本字段：title, city, experience, education
             for k, kl in keys_lower.items():
                 val = obj.get(k)
@@ -1929,6 +1961,9 @@ class CompanyCareerScraper(BaseScraper):
                         for v2 in v.values():
                             if isinstance(v2, dict):
                                 candidates.append(v2)
+                                for v3 in v2.values():
+                                    if isinstance(v3, dict):
+                                        candidates.append(v3)
             for obj in candidates:
                 r = _search_obj(obj)
                 score = (1 if 'description' in r else 0) + (1 if 'requirements' in r else 0)

@@ -8,11 +8,9 @@ struct AIResumeWorkspaceView: View {
 
     @State private var historyRecords: [AIResumeWorkspaceHistoryRecord] = []
     @State private var selectedResumeForOptimization: Resume?
-    @State private var routeToCreateBuilder = false
-    @State private var routeToOptimizeBuilder = false
     @State private var selectedHistoryRecord: AIResumeWorkspaceHistoryRecord?
     @State private var historyViewRecord: AIResumeWorkspaceHistoryRecord?
-    @State private var showHistoryPage = false
+    @State private var historyRoute: WorkspaceRoute?
     @State private var showSubscriptionUpgrade = false
     @State private var showUpgradePrompt = false
     @State private var showDeleteConfirmation = false
@@ -27,6 +25,29 @@ struct AIResumeWorkspaceView: View {
     ) {
         self.preferredResume = preferredResume
         self.entryMode = entryMode
+    }
+
+    private enum WorkspaceRoute: Hashable, Identifiable {
+        case history
+        case createBuilder
+        case optimizeBuilder(UUID?)
+        case viewHistoryRecord(UUID)
+        case retryHistoryRecord(UUID)
+
+        var id: String {
+            switch self {
+            case .history:
+                return "history"
+            case .createBuilder:
+                return "createBuilder"
+            case .optimizeBuilder(let id):
+                return "optimizeBuilder_\(id?.uuidString ?? "none")"
+            case .viewHistoryRecord(let id):
+                return "viewHistoryRecord_\(id.uuidString)"
+            case .retryHistoryRecord(let id):
+                return "retryHistoryRecord_\(id.uuidString)"
+            }
+        }
     }
 
     private var currentTargetPosition: String {
@@ -102,11 +123,90 @@ struct AIResumeWorkspaceView: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("历史记录") {
-                        showHistoryPage = true
+                        historyRoute = .history
                     }
                 }
             }
-            .background(navigationLinks)
+            .navigationDestination(item: $historyRoute) { route in
+                switch route {
+                case .history:
+                    AIResumeHistoryView(
+                        records: $historyRecords,
+                        onOpenRecord: { record in
+                            historyViewRecord = record
+                            historyRoute = .viewHistoryRecord(record.id)
+                        },
+                        onContinueOptimize: { record in
+                            historyViewRecord = nil
+                            selectedHistoryRecord = record
+                            selectedResumeForOptimization = resumeForRecord(record)
+                            historyRoute = .retryHistoryRecord(record.id)
+                        },
+                        onExportRecord: { record in
+                            activeExportRecord = record
+                        },
+                        onDeleteRecord: { record in
+                            pendingDeleteRecord = record
+                            showDeleteConfirmation = true
+                        }
+                    )
+                    .environmentObject(dataManager)
+                case .createBuilder:
+                    ResumeTemplateBuilderView(
+                        preferredResume: nil,
+                        entryMode: .createFromProfile,
+                        autoGenerateOnAppear: true,
+                        onComplete: { _ in
+                            loadHistory()
+                            historyRoute = nil
+                        }
+                    )
+                    .environmentObject(dataManager)
+                case .optimizeBuilder:
+                    ResumeTemplateBuilderView(
+                        preferredResume: selectedResumeForOptimization,
+                        entryMode: .optimizeExisting,
+                        autoGenerateOnAppear: true,
+                        onComplete: { _ in
+                            loadHistory()
+                            historyRoute = nil
+                        }
+                    )
+                    .environmentObject(dataManager)
+                case .viewHistoryRecord:
+                    ResumeTemplateBuilderView(
+                        preferredResume: historyViewRecord.flatMap { resumeForRecord($0) },
+                        entryMode: historyViewRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
+                        autoGenerateOnAppear: false,
+                        initialHistoryRecord: historyViewRecord,
+                        onComplete: { _ in
+                            loadHistory()
+                            historyRoute = nil
+                        }
+                    )
+                    .environmentObject(dataManager)
+                    .onDisappear {
+                        historyViewRecord = nil
+                        loadHistory()
+                    }
+                case .retryHistoryRecord:
+                    ResumeTemplateBuilderView(
+                        preferredResume: selectedResumeForOptimization,
+                        entryMode: selectedHistoryRecord?.type == .optimize ? .optimizeExisting : .createFromProfile,
+                        autoGenerateOnAppear: true,
+                        initialHistoryRecord: selectedHistoryRecord,
+                        onComplete: { _ in
+                            loadHistory()
+                            historyRoute = nil
+                        }
+                    )
+                    .environmentObject(dataManager)
+                    .onDisappear {
+                        selectedHistoryRecord = nil
+                        loadHistory()
+                    }
+                }
+            }
             .sheet(isPresented: $showSubscriptionUpgrade) {
                 NavigationView {
                     SubscriptionUpgradeView()
@@ -148,8 +248,8 @@ struct AIResumeWorkspaceView: View {
             .onAppear {
                 loadHistory()
                 selectedResumeForOptimization = preferredResume
-                if entryMode == .optimizeExisting, preferredResume != nil, !routeToOptimizeBuilder {
-                    routeToOptimizeBuilder = true
+                if entryMode == .optimizeExisting, preferredResume != nil, historyRoute == nil {
+                    historyRoute = .optimizeBuilder(preferredResume?.id)
                 }
             }
     }
@@ -238,7 +338,7 @@ struct AIResumeWorkspaceView: View {
                     return
                 }
                 selectedResumeForOptimization = preferredResume ?? dataManager.getDefaultResume() ?? dataManager.resumes.first
-                routeToOptimizeBuilder = true
+                historyRoute = .optimizeBuilder(selectedResumeForOptimization?.id)
             }
 
             workspaceActionCard(
@@ -254,7 +354,7 @@ struct AIResumeWorkspaceView: View {
                     return
                 }
                 selectedResumeForOptimization = nil
-                routeToCreateBuilder = true
+                historyRoute = .createBuilder
             }
         }
     }
@@ -266,7 +366,7 @@ struct AIResumeWorkspaceView: View {
                 subtitle: recentRecords.isEmpty ? "这里会沉淀你生成或优化过的简历版本。" : "最近 5 条记录支持快速回看与继续优化。"
             ) {
                 Button("查看全部历史") {
-                    showHistoryPage = true
+                    historyRoute = .history
                 }
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(Color.primaryAccent)
@@ -300,123 +400,7 @@ struct AIResumeWorkspaceView: View {
     }
 
     private var navigationLinks: some View {
-        ZStack {
-            NavigationLink(
-                destination: AIResumeHistoryView(
-                    records: $historyRecords,
-                    onOpenRecord: { record in
-                        historyViewRecord = record
-                    },
-                    onContinueOptimize: { record in
-                        historyViewRecord = nil
-                        selectedHistoryRecord = record
-                        selectedResumeForOptimization = resumeForRecord(record)
-                        if record.type == .optimize {
-                            routeToOptimizeBuilder = true
-                        } else {
-                            routeToCreateBuilder = true
-                        }
-                    },
-                    onExportRecord: { record in
-                        activeExportRecord = record
-                    },
-                    onDeleteRecord: { record in
-                        pendingDeleteRecord = record
-                        showDeleteConfirmation = true
-                    }
-                ),
-                isActive: $showHistoryPage
-            ) {
-                EmptyView()
-            }
-            .hidden()
-
-            if let historyViewRecord {
-                NavigationLink(
-                    destination: ResumeTemplateBuilderView(
-                        preferredResume: resumeForRecord(historyViewRecord),
-                        entryMode: historyViewRecord.type == .optimize ? .optimizeExisting : .createFromProfile,
-                        autoGenerateOnAppear: false,
-                        initialHistoryRecord: historyViewRecord,
-                        onComplete: { _ in
-                            loadHistory()
-                        }
-                    )
-                    .environmentObject(dataManager),
-                    isActive: Binding(
-                        get: { self.historyViewRecord != nil },
-                        set: { isActive in
-                            if !isActive {
-                                self.historyViewRecord = nil
-                                loadHistory()
-                            }
-                        }
-                    )
-                ) {
-                    EmptyView()
-                }
-                .hidden()
-            }
-
-            NavigationLink(
-                destination: ResumeTemplateBuilderView(
-                    preferredResume: nil,
-                    entryMode: .createFromProfile,
-                    autoGenerateOnAppear: true,
-                    onComplete: { _ in
-                        loadHistory()
-                    }
-                )
-                .environmentObject(dataManager),
-                isActive: $routeToCreateBuilder
-            ) {
-                EmptyView()
-            }
-            .hidden()
-
-            NavigationLink(
-                destination: ResumeTemplateBuilderView(
-                    preferredResume: selectedResumeForOptimization,
-                    entryMode: .optimizeExisting,
-                    autoGenerateOnAppear: true,
-                    onComplete: { _ in
-                        loadHistory()
-                    }
-                )
-                .environmentObject(dataManager),
-                isActive: $routeToOptimizeBuilder
-            ) {
-                EmptyView()
-            }
-            .hidden()
-
-            if let selectedHistoryRecord {
-                NavigationLink(
-                    destination: ResumeTemplateBuilderView(
-                        preferredResume: resumeForRecord(selectedHistoryRecord),
-                        entryMode: selectedHistoryRecord.type == .optimize ? .optimizeExisting : .createFromProfile,
-                        autoGenerateOnAppear: false,
-                        initialHistoryRecord: selectedHistoryRecord,
-                        onComplete: { _ in
-                            loadHistory()
-                        }
-                    )
-                    .environmentObject(dataManager),
-                    isActive: Binding(
-                        get: { self.selectedHistoryRecord != nil },
-                        set: { isActive in
-                            if !isActive {
-                                self.selectedHistoryRecord = nil
-                                loadHistory()
-                            }
-                        }
-                    )
-                ) {
-                    EmptyView()
-                }
-                .hidden()
-            }
-        }
+        EmptyView()
     }
 
     private func resumeForId(_ id: UUID?) -> Resume? {
@@ -595,16 +579,13 @@ struct AIResumeWorkspaceView: View {
 
                 HStack(spacing: 10) {
                     workspaceSecondaryAction(title: "查看结果", icon: "doc.text.magnifyingglass") {
-                        selectedHistoryRecord = record
+                        historyViewRecord = record
+                        historyRoute = .viewHistoryRecord(record.id)
                     }
                     workspaceSecondaryAction(title: record.status == .failed ? "重试生成" : "继续优化", icon: record.status == .failed ? "arrow.clockwise.circle" : "arrow.clockwise") {
                         selectedHistoryRecord = record
                         selectedResumeForOptimization = resumeForRecord(record)
-                        if record.type == .optimize {
-                            routeToOptimizeBuilder = true
-                        } else {
-                            routeToCreateBuilder = true
-                        }
+                        historyRoute = .retryHistoryRecord(record.id)
                     }
                 }
             }
@@ -876,6 +857,7 @@ struct AIResumeHistoryExportView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var exportURL: URL?
     @State private var exportError: String?
+    @State private var exportFileType = "Markdown"
 
     var body: some View {
         Group {
@@ -886,6 +868,11 @@ struct AIResumeHistoryExportView: View {
                         .foregroundColor(.green)
                     Text("历史结果已准备好")
                         .font(.system(size: 18, weight: .semibold))
+                    Text("已生成可分享的\(exportFileType)文件，你可以直接发送、保存或交给他人预览。")
+                        .font(.system(size: 13))
+                        .foregroundColor(Color.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
                     ShareLink(item: exportURL) {
                         Label("分享导出文件", systemImage: "square.and.arrow.up")
                             .font(.system(size: 15, weight: .semibold))
@@ -933,7 +920,7 @@ struct AIResumeHistoryExportView: View {
 
     @MainActor
     private func exportRecord() async {
-        guard let rawMarkdown = record.rawMarkdown, !rawMarkdown.isEmpty else {
+        guard let exportMarkdown = record.exportMarkdown, !exportMarkdown.isEmpty else {
             exportError = "当前历史记录没有可导出的正文内容。"
             return
         }
@@ -942,11 +929,84 @@ struct AIResumeHistoryExportView: View {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd_HHmmss"
             let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            let fileURL = documentsDirectory.appendingPathComponent("AI_History_\(formatter.string(from: Date())).md")
-            try rawMarkdown.write(to: fileURL, atomically: true, encoding: .utf8)
+            let timestamp = formatter.string(from: Date())
+
+            if let pdfURL = buildPDFExportIfPossible(fileName: "AI_History_\(timestamp)") {
+                exportFileType = "PDF"
+                exportURL = pdfURL
+                return
+            }
+
+            let fileURL = documentsDirectory.appendingPathComponent("AI_History_\(timestamp).md")
+            try exportMarkdown.write(to: fileURL, atomically: true, encoding: .utf8)
+            exportFileType = "Markdown"
             exportURL = fileURL
         } catch {
             exportError = error.localizedDescription
         }
+    }
+
+    private func buildPDFExportIfPossible(fileName: String) -> URL? {
+        let body = record.exportMarkdown?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !body.isEmpty else { return nil }
+
+        let html = """
+        <html>
+        <head>
+          <meta charset=\"utf-8\">
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif; padding: 32px 28px; color: #0F172A; line-height: 1.7; }
+            h1 { font-size: 24px; margin-bottom: 8px; }
+            .meta { color: #475569; font-size: 13px; margin-bottom: 24px; }
+            .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #F3E8FF; color: #6D28D9; font-size: 12px; font-weight: 600; margin-right: 8px; }
+            pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 14px; background: #F8FAFC; padding: 18px; border-radius: 14px; }
+          </style>
+        </head>
+        <body>
+          <div class=\"badge\">AI 简历历史结果</div>
+          <h1>\(escapedHTML(record.title))</h1>
+          <div class=\"meta\">\(escapedHTML(record.createdAtText)) · \(escapedHTML(record.typeText)) · \(escapedHTML(record.statusText))</div>
+          <pre>\(escapedHTML(body))</pre>
+        </body>
+        </html>
+        """
+
+        let formatter = UIMarkupTextPrintFormatter(markupText: html)
+        let renderer = UIPrintPageRenderer()
+        renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
+
+        let page = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
+        let printable = page.insetBy(dx: 20, dy: 20)
+        renderer.setValue(page, forKey: "paperRect")
+        renderer.setValue(printable, forKey: "printableRect")
+
+        let data = NSMutableData()
+        UIGraphicsBeginPDFContextToData(data, .zero, nil)
+        for index in 0..<renderer.numberOfPages {
+            UIGraphicsBeginPDFPage()
+            renderer.drawPage(at: index, in: UIGraphicsGetPDFContextBounds())
+        }
+        UIGraphicsEndPDFContext()
+
+        guard let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+
+        let url = documentsDirectory.appendingPathComponent("\(fileName).pdf")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    private func escapedHTML(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: "'", with: "&#39;")
     }
 }
