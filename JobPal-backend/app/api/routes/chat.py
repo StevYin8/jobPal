@@ -27,11 +27,13 @@ from app.services.prompts import (
     stage_strategy_hint as persona_stage_strategy_hint,
 )
 
-import dashscope
-from dashscope import Generation
+from app.services.qwen_compatible_client import (
+    QwenCompatibleClient,
+    QwenCompatibleClientError,
+)
 
 settings = get_settings()
-dashscope.api_key = settings.dashscope_api_key
+qwen_client = QwenCompatibleClient(settings.dashscope_api_key)
 
 router = APIRouter(prefix="/ai", tags=["Chat"])
 
@@ -362,67 +364,66 @@ def stream_chat_response(
     try:
         log = logger.bind(request_id=request_id) if request_id else logger
         log.info(
-            "AI chat Generation.call start | model={} timeout={} max_tokens={} enable_thinking={} messages_count={}",
+            "AI chat compatible stream start | model={} timeout={} max_tokens={} enable_thinking={} messages_count={}",
             model,
             timeout,
             max_tokens,
             enable_thinking,
             len(messages) if messages else 0,
         )
-        responses = Generation.call(
+        responses = qwen_client.stream_chat(
             model=model,
             messages=messages,
             temperature=0.7,
             max_tokens=max_tokens,  # 增加输出 token 限制，防止截断
-            result_format="message",
-            stream=True,
-            incremental_output=True,
             enable_thinking=enable_thinking,
             timeout=timeout
         )
         
         for response in responses:
-            if response.status_code == 200:
-                content = response.output.choices[0].message.content
-                finish_reason = response.output.choices[0].finish_reason
+            if not response.get("error"):
+                content = response.get("content", "")
 
                 log.debug(
-                    "AI stream chunk | status=200 finish_reason={} content_len={} content_preview={}",
-                    finish_reason,
+                    "AI stream chunk | status=200 done={} content_len={} content_preview={}",
+                    response.get("done"),
                     len(content) if isinstance(content, str) else None,
                     _truncate_text(content, 300) if isinstance(content, str) else None,
                 )
-                
-                # 处理截断情况：finish_reason 为 "length" 表示达到 token 限制
-                is_done = finish_reason in ("stop", "length")
-                is_truncated = finish_reason == "length"
-                
+
                 yield {
                     "content": content,
-                    "done": is_done,
-                    "truncated": is_truncated,  # 告知客户端是否被截断
-                    "usage": {
-                        "input_tokens": response.usage.input_tokens,
-                        "output_tokens": response.usage.output_tokens
-                    } if is_done else None
+                    "done": response.get("done", False),
+                    "truncated": response.get("truncated", False),
+                    "usage": response.get("usage")
                 }
             else:
                 log.warning(
-                    "AI stream error chunk | status_code={} code={} message={}",
-                    getattr(response, "status_code", None),
-                    getattr(response, "code", None),
-                    getattr(response, "message", None),
+                    "AI stream error chunk | error={}",
+                    response.get("error"),
                 )
                 yield {
                     "content": "",
                     "done": True,
-                    "error": {
-                        "code": response.code,
-                        "message": response.message
-                    }
+                    "error": response.get("error")
                 }
                 break
-                
+    except QwenCompatibleClientError as e:
+        log = logger.bind(request_id=request_id) if request_id else logger
+        log.warning(
+            "AI stream compatible API error | status_code={} code={} message={}",
+            e.status_code,
+            e.code,
+            e.message,
+        )
+        yield {
+            "content": "",
+            "done": True,
+            "error": {
+                "code": e.code,
+                "message": e.message
+            }
+        }
     except Exception as e:
         log = logger.bind(request_id=request_id) if request_id else logger
         log.exception("Chat streaming error")

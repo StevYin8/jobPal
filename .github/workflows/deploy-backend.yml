@@ -8,10 +8,20 @@ on:
       - 'JobPal-backend/**'
       - '.github/workflows/deploy-backend.yml'
   workflow_dispatch:  # 允许手动触发
+    inputs:
+      ssh_host:
+        description: 'Override ECS SSH host for one manual deployment'
+        required: false
+      ssh_port:
+        description: 'Override ECS SSH port for one manual deployment'
+        required: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ github.event.inputs.ssh_host || secrets.ECS_HOST }}
+      DEPLOY_PORT: ${{ github.event.inputs.ssh_port || secrets.ECS_PORT || '22' }}
     
     steps:
       - name: Checkout code
@@ -28,23 +38,51 @@ jobs:
             --exclude='.env' \
             .
 
+      - name: Validate SSH endpoint
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DEPLOY_HOST:-}" ]; then
+            echo "::error title=Missing ECS_HOST::Set the ECS_HOST repository secret to the ECS public IP or a DNS name that resolves to it."
+            exit 1
+          fi
+
+          echo "Checking TCP connectivity to ECS SSH endpoint..."
+          nc -vz -w 10 "$DEPLOY_HOST" "$DEPLOY_PORT" 2>&1
+
+          echo "Checking SSH protocol banner..."
+          if ! ssh-keyscan -T 15 -p "$DEPLOY_PORT" "$DEPLOY_HOST" >/tmp/ecs_known_hosts 2>/tmp/ssh-keyscan.err; then
+            cat /tmp/ssh-keyscan.err
+          fi
+
+          if [ ! -s /tmp/ecs_known_hosts ]; then
+            echo "::error title=SSH endpoint is not returning a host key::TCP connected to the configured ECS SSH port, but the server did not complete the SSH banner/host-key exchange. Verify ECS_HOST, ECS_PORT, sshd status, Aliyun security group rules, and server firewall/fail2ban rules before rerunning deploy."
+            exit 1
+          fi
+
+          echo "SSH endpoint returned a host key."
+
       - name: Upload to ECS
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.ECS_HOST }}
+          host: ${{ env.DEPLOY_HOST }}
           username: ${{ secrets.ECS_USERNAME }}
           key: ${{ secrets.ECS_SSH_KEY }}
-          port: 22
+          port: ${{ env.DEPLOY_PORT }}
+          timeout: 60s
+          command_timeout: 5m
           source: "jobpal-backend.tar.gz"
           target: "/var/www/jobpal-backend/"
 
       - name: Deploy and restart service
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.ECS_HOST }}
+          host: ${{ env.DEPLOY_HOST }}
           username: ${{ secrets.ECS_USERNAME }}
           key: ${{ secrets.ECS_SSH_KEY }}
-          port: 22
+          port: ${{ env.DEPLOY_PORT }}
+          timeout: 60s
+          command_timeout: 30m
           script: |
             set -e
             cd /var/www/jobpal-backend

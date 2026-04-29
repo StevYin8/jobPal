@@ -10,7 +10,7 @@ pymysql==1.1.0
 cryptography==41.0.7
 
 # Alibaba Cloud DashScope (Tongyi Qianwen)
-dashscope==1.14.1
+dashscope==1.25.17
 
 # HTTP Client (for URL fetching / webhook alerts)
 httpx==0.26.0
