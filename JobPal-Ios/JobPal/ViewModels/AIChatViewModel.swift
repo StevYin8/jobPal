@@ -207,6 +207,7 @@ class AIChatViewModel: ObservableObject {
     private var streamTimeoutTask: Task<Void, Never>?
     private var loadingStartedAt: Date?
     private var didReceiveFirstChunk: Bool = false
+    private var lastStreamActivityAt: Date?
     private var languageChangeCancellable: AnyCancellable?
     
     // MARK: - Temporary Greeting Tracking
@@ -226,6 +227,10 @@ class AIChatViewModel: ObservableObject {
     private let personaStorageKey = "ai_selected_persona"
     private let maxSessions = 20 // 最多保存 20 个会话
     private let maxMessagesPerSession = 50 // 每个会话最多保存 50 条消息，防止内存溢出
+    nonisolated static let streamInactivityTimeoutSeconds: TimeInterval = 150
+    private let streamFirstProgressDelayNanoseconds: UInt64 = 15_000_000_000
+    private let streamStillWorkingDelayNanoseconds: UInt64 = 30_000_000_000
+    private let streamWatchdogPollDelayNanoseconds: UInt64 = 10_000_000_000
     
     // MARK: - Computed Properties
     
@@ -1115,18 +1120,36 @@ class AIChatViewModel: ObservableObject {
     private func startStreamWatchdog(for loadingMessageId: UUID) {
         cancelStreamWatchdog()
         loadingStartedAt = Date()
+        lastStreamActivityAt = loadingStartedAt
         didReceiveFirstChunk = false
         streamTimeoutTask = Task { @MainActor [weak self] in
             guard let self = self else { return }
-            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            try? await Task.sleep(nanoseconds: self.streamFirstProgressDelayNanoseconds)
             guard !Task.isCancelled, self.isLoading else { return }
             if let index = self.messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
                self.messages[index].content.isEmpty {
                 self.messages[index].content = "还在努力整理结果…"
             }
-            try? await Task.sleep(nanoseconds: 10_000_000_000)
+
+            try? await Task.sleep(nanoseconds: self.streamStillWorkingDelayNanoseconds)
             guard !Task.isCancelled, self.isLoading else { return }
-            self.handleStreamTimeout(loadingMessageId: loadingMessageId)
+            if let index = self.messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
+               self.messages[index].content == "还在努力整理结果…" {
+                self.messages[index].content = "模型还在生成，稍等一下…"
+            }
+
+            while !Task.isCancelled, self.isLoading {
+                try? await Task.sleep(nanoseconds: self.streamWatchdogPollDelayNanoseconds)
+                guard !Task.isCancelled, self.isLoading else { return }
+
+                if Self.shouldFailStreamForInactivity(
+                    startedAt: self.loadingStartedAt,
+                    lastActivityAt: self.lastStreamActivityAt
+                ) {
+                    self.handleStreamTimeout(loadingMessageId: loadingMessageId)
+                    return
+                }
+            }
         }
     }
 
@@ -1134,7 +1157,24 @@ class AIChatViewModel: ObservableObject {
         streamTimeoutTask?.cancel()
         streamTimeoutTask = nil
         loadingStartedAt = nil
+        lastStreamActivityAt = nil
         didReceiveFirstChunk = false
+    }
+
+    static func shouldFailStreamForInactivity(
+        startedAt: Date?,
+        lastActivityAt: Date?,
+        now: Date = Date(),
+        timeout: TimeInterval = streamInactivityTimeoutSeconds
+    ) -> Bool {
+        guard let referenceDate = lastActivityAt ?? startedAt else {
+            return false
+        }
+        return now.timeIntervalSince(referenceDate) >= timeout
+    }
+
+    private func markStreamActivity() {
+        lastStreamActivityAt = Date()
     }
 
     private func handleStreamTimeout(loadingMessageId: UUID) {
@@ -1142,7 +1182,7 @@ class AIChatViewModel: ObservableObject {
         currentTask = nil
         isLoading = false
         if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-            messages[index].content = "这次请求有点久，你可以重试。"
+            messages[index].content = "这次模型响应超过 150 秒，你可以重试。"
             messages[index].status = .failed("请求超时，请重试")
         }
         errorMessage = "请求超时，请重试"
@@ -1466,6 +1506,8 @@ class AIChatViewModel: ObservableObject {
                     print("⚠️ Task cancelled, breaking loop")
                     break
                 }
+
+                markStreamActivity()
                 
                 switch event {
                 case .message(let content, _, let truncated):

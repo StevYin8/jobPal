@@ -2,6 +2,8 @@ import os
 import sys
 import unittest
 import importlib.util
+from types import SimpleNamespace
+from unittest.mock import patch
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
@@ -19,6 +21,7 @@ get_system_prompt_with_persona = chat_route_module.get_system_prompt_with_person
 render_context_summary = chat_route_module.render_context_summary
 build_scene_context = chat_route_module.build_scene_context
 stage_strategy_hint = chat_route_module.stage_strategy_hint
+stream_chat_response = chat_route_module.stream_chat_response
 
 
 class TestChatHelpers(unittest.TestCase):
@@ -102,6 +105,31 @@ class TestChatHelpers(unittest.TestCase):
         self.assertTrue(scene_prompt.startswith("【当前场景】"))
         self.assertIn("用户希望准备面试", scene_prompt)
         self.assertNotIn("**", scene_prompt)
+
+    def test_stream_chat_response_disables_thinking(self):
+        captured_kwargs = {}
+
+        def fake_generation_call(**kwargs):
+            captured_kwargs.update(kwargs)
+            yield SimpleNamespace(
+                status_code=200,
+                output=SimpleNamespace(
+                    choices=[
+                        SimpleNamespace(
+                            message=SimpleNamespace(content="好的"),
+                            finish_reason="stop",
+                        )
+                    ]
+                ),
+                usage=SimpleNamespace(input_tokens=3, output_tokens=2),
+            )
+
+        with patch.object(chat_route_module.Generation, "call", side_effect=fake_generation_call):
+            chunks = list(stream_chat_response([{"role": "user", "content": "hi"}], "qwen3.6-plus"))
+
+        self.assertEqual(captured_kwargs["model"], "qwen3.6-plus")
+        self.assertIs(captured_kwargs["enable_thinking"], False)
+        self.assertEqual(chunks[0]["content"], "好的")
 
 
 class TestPhaseOneRequirements(unittest.TestCase):

@@ -54,9 +54,11 @@ class Settings(BaseSettings):
     ai_monthly_cost_limit_pro: float = 12.0  # 月成本上限 12 元
     
     # AI Model 分层配置
-    # Pro 用户：qwen3.6-max-preview（高质量）→ qwen3.6-plus（降级/兜底）
-    # 免费用户：qwen3.6-plus
+    # 普通 AI Chat：qwen3.6-plus（关闭 thinking，优先低延迟）
+    # 简历优化：qwen3.6-max-preview（高质量）
+    # 其他 Pro 专用高质量任务：qwen3.6-max-preview → qwen3.6-plus（降级/兜底）
     ai_model_name: str = "qwen3.6-plus"  # 默认模型（免费用户）
+    ai_chat_model: str = "qwen3.6-plus"  # 普通 AI Chat 模型（低延迟）
     ai_resume_strongest_model: str = "qwen3.6-max-preview"  # 简历优化固定最强模型（不降级）
     ai_model_pro_primary: str = "qwen3.6-max-preview"  # Pro 用户主模型
     ai_model_pro_fallback: str = "qwen3.6-plus"  # Pro 用户降级模型

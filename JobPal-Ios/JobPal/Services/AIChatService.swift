@@ -264,11 +264,11 @@ class AIChatService {
             let hasUserId = request.value(forHTTPHeaderField: "X-User-Id") != nil
             print("📤 Chat auth headers | Authorization=\(hasAuth) X-User-Id=\(hasUserId)")
             
-            Task {
+            let streamTask = Task {
                 do {
                     print("📡 Sending request...")
-                    let (data, response) = try await self.session.data(for: request)
-                    
+                    let (bytes, response) = try await self.session.bytes(for: request)
+
                     print("📡 Got response status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
                     
                     guard let httpResponse = response as? HTTPURLResponse else {
@@ -281,26 +281,14 @@ class AIChatService {
                         throw AIChatError.serverError("HTTP \(httpResponse.statusCode)")
                     }
                     
-                    guard !data.isEmpty else {
-                        throw AIChatError.invalidResponse
-                    }
-                    
-                    guard let text = String(data: data, encoding: .utf8) else {
-                        throw AIChatError.invalidResponse
-                    }
-                    
-                    let normalizedText = text.replacingOccurrences(of: "\r\n", with: "\n")
-                    let rawEvents = normalizedText.components(separatedBy: "\n\n")
-                    
                     var yieldedAnyEvent = false
-                    for rawEvent in rawEvents {
-                        if Task.isCancelled {
-                            continuation.finish()
-                            return
-                        }
-                        
+                    var streamFinished = false
+                    var eventLines: [String] = []
+                    var rawResponsePreview = ""
+
+                    func processRawEvent(_ rawEvent: String) {
                         guard let event = self.parseSSEMessage(rawEvent) else {
-                            continue
+                            return
                         }
                         
                         yieldedAnyEvent = true
@@ -308,17 +296,52 @@ class AIChatService {
                         
                         if case .done = event {
                             continuation.finish()
-                            return
+                            streamFinished = true
                         }
                         if case .error = event {
                             continuation.finish()
+                            streamFinished = true
+                        }
+                    }
+
+                    for try await line in bytes.lines {
+                        if Task.isCancelled {
+                            continuation.finish()
+                            return
+                        }
+
+                        if rawResponsePreview.count < 4_096 {
+                            rawResponsePreview += line + "\n"
+                        }
+
+                        if line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            let rawEvent = eventLines.joined(separator: "\n")
+                            eventLines.removeAll(keepingCapacity: true)
+                            processRawEvent(rawEvent)
+
+                            if streamFinished {
+                                return
+                            }
+                            if Task.isCancelled {
+                                continuation.finish()
+                                return
+                            }
+                        } else {
+                            eventLines.append(line)
+                        }
+                    }
+
+                    if !eventLines.isEmpty {
+                        processRawEvent(eventLines.joined(separator: "\n"))
+                        if streamFinished {
                             return
                         }
                     }
                     
                     if !yieldedAnyEvent {
                         // 某些错误路径可能返回 JSON 而不是 SSE
-                        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                        let previewData = Data(rawResponsePreview.utf8)
+                        if let json = try? JSONSerialization.jsonObject(with: previewData) as? [String: Any],
                            let error = json["error"] as? [String: Any],
                            let code = error["code"] as? String,
                            let message = error["message"] as? String {
@@ -326,7 +349,7 @@ class AIChatService {
                             continuation.finish()
                             return
                         } else {
-                            print("⚠️ No SSE events parsed. Raw response preview: \(normalizedText.prefix(300))")
+                            print("⚠️ No SSE events parsed. Raw response preview: \(rawResponsePreview.prefix(300))")
                             throw AIChatError.invalidResponse
                         }
                     }
@@ -353,6 +376,10 @@ class AIChatService {
                     print("❌ Stream error: \(error)")
                     continuation.finish(throwing: AIChatError.networkError(error))
                 }
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                streamTask.cancel()
             }
         }
     }
