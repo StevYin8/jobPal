@@ -5,9 +5,11 @@ import json
 import re
 from typing import Dict, Any, Optional, Tuple, List
 from loguru import logger
-import dashscope
-from dashscope import Generation
 from app.config import get_settings
+from app.services.qwen_compatible_client import (
+    QwenCompatibleClient,
+    QwenCompatibleClientError,
+)
 from app.services.prompts import (
     RESUME_OPTIMIZE_PROMPT,
     JD_MATCH_PROMPT,
@@ -19,8 +21,7 @@ from app.services.prompts import (
 
 settings = get_settings()
 
-# Configure DashScope
-dashscope.api_key = settings.dashscope_api_key
+qwen_client = QwenCompatibleClient(settings.dashscope_api_key)
 
 
 class AIServiceError(Exception):
@@ -81,39 +82,27 @@ class AIService:
         """
         use_model = model or self.model
         try:
-            response = Generation.call(
+            content, usage = qwen_client.call_chat(
                 model=use_model,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
                 temperature=temperature,
-                result_format="message"
+                enable_thinking=False,
             )
-            
-            if response.status_code != 200:
-                logger.error(f"DashScope API error: {response.code} - {response.message}")
-                raise AIServiceError(
-                    message=f"AI model error: {response.message}",
-                    code="MODEL_ERROR"
-                )
-            
-            # Extract response text
-            content = response.output.choices[0].message.content
-            
-            # Extract usage info
-            usage = {
-                "input_tokens": response.usage.input_tokens,
-                "output_tokens": response.usage.output_tokens,
-                "total_tokens": response.usage.total_tokens
-            }
-            
             return content, usage
             
+        except QwenCompatibleClientError as e:
+            logger.error(f"Compatible chat API error: {e.code} - {e.message}")
+            raise AIServiceError(
+                message=f"AI model error: {e.message}",
+                code="MODEL_ERROR"
+            )
         except Exception as e:
             if isinstance(e, AIServiceError):
                 raise
-            logger.error(f"DashScope API exception: {str(e)}")
+            logger.error(f"Compatible chat API exception: {str(e)}")
             raise AIServiceError(
                 message=f"AI service error: {str(e)}",
                 code="MODEL_ERROR"

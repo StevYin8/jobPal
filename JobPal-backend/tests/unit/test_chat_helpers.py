@@ -2,7 +2,6 @@ import os
 import sys
 import unittest
 import importlib.util
-from types import SimpleNamespace
 from unittest.mock import patch
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -109,27 +108,23 @@ class TestChatHelpers(unittest.TestCase):
     def test_stream_chat_response_disables_thinking(self):
         captured_kwargs = {}
 
-        def fake_generation_call(**kwargs):
+        def fake_stream_chat(**kwargs):
             captured_kwargs.update(kwargs)
-            yield SimpleNamespace(
-                status_code=200,
-                output=SimpleNamespace(
-                    choices=[
-                        SimpleNamespace(
-                            message=SimpleNamespace(content="好的"),
-                            finish_reason="stop",
-                        )
-                    ]
-                ),
-                usage=SimpleNamespace(input_tokens=3, output_tokens=2),
-            )
+            yield {"content": "好的", "done": False, "truncated": False, "usage": None}
+            yield {
+                "content": "",
+                "done": True,
+                "truncated": False,
+                "usage": {"input_tokens": 3, "output_tokens": 2, "total_tokens": 5},
+            }
 
-        with patch.object(chat_route_module.Generation, "call", side_effect=fake_generation_call):
+        with patch.object(chat_route_module.qwen_client, "stream_chat", side_effect=fake_stream_chat):
             chunks = list(stream_chat_response([{"role": "user", "content": "hi"}], "qwen3.6-plus"))
 
         self.assertEqual(captured_kwargs["model"], "qwen3.6-plus")
         self.assertIs(captured_kwargs["enable_thinking"], False)
         self.assertEqual(chunks[0]["content"], "好的")
+        self.assertTrue(chunks[-1]["done"])
 
 
 class TestPhaseOneRequirements(unittest.TestCase):

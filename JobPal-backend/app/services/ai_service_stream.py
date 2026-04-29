@@ -1,12 +1,13 @@
 """
 AI service with streaming support for Alibaba Cloud DashScope.
 """
-import json
 from typing import Generator, Optional
 from loguru import logger
-import dashscope
-from dashscope import Generation
 from app.config import get_settings
+from app.services.qwen_compatible_client import (
+    QwenCompatibleClient,
+    QwenCompatibleClientError,
+)
 from app.services.prompts import (
     RESUME_OPTIMIZE_PROMPT,
     JD_MATCH_PROMPT,
@@ -15,7 +16,7 @@ from app.services.prompts import (
 )
 
 settings = get_settings()
-dashscope.api_key = settings.dashscope_api_key
+qwen_client = QwenCompatibleClient(settings.dashscope_api_key)
 
 
 class AIStreamService:
@@ -39,7 +40,7 @@ class AIStreamService:
             dict with 'content', 'done', 'usage' keys
         """
         try:
-            responses = Generation.call(
+            responses = qwen_client.stream_chat(
                 model=self.model,
                 messages=[
                     {"role": "system", "content": system_prompt},
@@ -47,24 +48,16 @@ class AIStreamService:
                 ],
                 temperature=temperature,
                 max_tokens=max_tokens,  # 增加输出 token 限制，防止截断
-                result_format="message",
-                stream=True,
-                incremental_output=True,
+                enable_thinking=False,
                 timeout=timeout
             )
             
             for response in responses:
-                if response.status_code == 200:
-                    content = response.output.choices[0].message.content
-                    finish_reason = response.output.choices[0].finish_reason
-                    
+                if not response.get("error"):
                     yield {
-                        "content": content,
-                        "done": finish_reason == "stop",
-                        "usage": {
-                            "input_tokens": response.usage.input_tokens,
-                            "output_tokens": response.usage.output_tokens
-                        } if finish_reason == "stop" else None
+                        "content": response.get("content", ""),
+                        "done": response.get("done", False),
+                        "usage": response.get("usage")
                     }
                 else:
                     yield {
@@ -77,6 +70,16 @@ class AIStreamService:
                     }
                     break
                     
+        except QwenCompatibleClientError as e:
+            logger.error(f"Streaming compatible API error: {e.code} - {e.message}")
+            yield {
+                "content": "",
+                "done": True,
+                "error": {
+                    "code": e.code,
+                    "message": e.message
+                }
+            }
         except Exception as e:
             logger.error(f"Streaming error: {str(e)}")
             yield {
