@@ -21,6 +21,18 @@ from app.config import get_settings
 settings = get_settings()
 
 
+CHAT_MODEL_TASK_TYPES = {
+    "chat",
+    "general",
+    "add_job",
+    "add_interview",
+    "job_analysis",
+    "interview_prep",
+    "interview_summary",
+    "offer_compare",
+}
+
+
 class RateLimitExceeded(Exception):
     """Exception raised when rate limit is exceeded."""
     
@@ -406,6 +418,15 @@ class RateLimiter:
         # 免费用户始终使用默认模型
         if not user.is_pro:
             return settings.ai_model_name, False
+
+        # 普通 AI Chat 优先低延迟：Pro 用户也使用 qwen3.6-plus，不走 max-preview。
+        # 简历优化等强模型场景走独立接口和配置，不依赖 /api/ai/chat 的普通对话路由。
+        if task_type in CHAT_MODEL_TASK_TYPES:
+            rpm = self.get_requests_per_minute(user.id)
+            if rpm >= settings.pro_rate_tier_block:
+                logger.warning(f"Pro user {user.id} blocked: {rpm} requests/min (limit: {settings.pro_rate_tier_block})")
+                return settings.ai_model_pro_budget, True
+            return settings.ai_chat_model, False
         
         # ===== Pro 用户降级逻辑 =====
         

@@ -355,16 +355,18 @@ def stream_chat_response(
     model: str,
     timeout: int = 120,
     max_tokens: int = 8192,  # 增加到 8192 防止长回复被截断
+    enable_thinking: bool = False,
     request_id: Optional[str] = None
 ) -> Generator[dict, None, None]:
     """Stream chat response from AI model."""
     try:
         log = logger.bind(request_id=request_id) if request_id else logger
         log.info(
-            "AI chat Generation.call start | model={} timeout={} max_tokens={} messages_count={}",
+            "AI chat Generation.call start | model={} timeout={} max_tokens={} enable_thinking={} messages_count={}",
             model,
             timeout,
             max_tokens,
+            enable_thinking,
             len(messages) if messages else 0,
         )
         responses = Generation.call(
@@ -375,6 +377,7 @@ def stream_chat_response(
             result_format="message",
             stream=True,
             incremental_output=True,
+            enable_thinking=enable_thinking,
             timeout=timeout
         )
         

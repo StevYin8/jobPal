@@ -140,6 +140,39 @@ struct AIChatPageStateTests {
         #expect(viewModel.errorRecoveryMessage.contains("请求超时"))
     }
 
+    @Test("AI 慢模型 54 秒首包不应被本地 watchdog 误判超时")
+    func streamWatchdogAllowsSlowFirstModelChunk() {
+        let startedAt = Date(timeIntervalSince1970: 0)
+
+        let timedOut = AIChatViewModel.shouldFailStreamForInactivity(
+            startedAt: startedAt,
+            lastActivityAt: nil,
+            now: startedAt.addingTimeInterval(54)
+        )
+
+        #expect(timedOut == false)
+    }
+
+    @Test("AI 流式 watchdog 只在长时间无活动后超时，并会被新事件刷新")
+    func streamWatchdogUsesLatestActivity() {
+        let startedAt = Date(timeIntervalSince1970: 0)
+        let latestActivity = startedAt.addingTimeInterval(120)
+
+        let stillActive = AIChatViewModel.shouldFailStreamForInactivity(
+            startedAt: startedAt,
+            lastActivityAt: latestActivity,
+            now: startedAt.addingTimeInterval(200)
+        )
+        let timedOut = AIChatViewModel.shouldFailStreamForInactivity(
+            startedAt: startedAt,
+            lastActivityAt: latestActivity,
+            now: latestActivity.addingTimeInterval(AIChatViewModel.streamInactivityTimeoutSeconds + 1)
+        )
+
+        #expect(stillActive == false)
+        #expect(timedOut)
+    }
+
     @Test("额度耗尽时进入 limitedState，并展示受限文案")
     func limitedStateOverridesConversationState() {
         let defaults = UserDefaults(suiteName: "AIChatPageStateTests.limited")!

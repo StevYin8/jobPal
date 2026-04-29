@@ -604,6 +604,8 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         company_name_en="Pinduoduo Campus",
         career_url="https://careers.pddglobalhr.com/campus/grad",
         page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
         job_item_selector=".rocket-card-hoverable",
         list_fields={
             "title": FieldSelector(selector="a.font-28"),
@@ -627,6 +629,7 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
         },
         wait_for=".rocket-card-hoverable, .detail-content-desc",
         wait_time=5000,
+        detail_url_template="https://careers.pddglobalhr.com/jobs/detail?code={code}",
         company_industry="互联网",
         company_size="10000人以上",
     ),
@@ -2794,6 +2797,8 @@ COMPANY_P1_IDS = (
     "hikvision",  # ✅ 本轮新增（切到海康官方 API + sharePostInfo 详情页后，URL+岗位名+公司名+JD 达标）
     "haier",      # ✅ 本轮新增（切到海尔官方 searchdata API + detail 页面后，URL+岗位名+公司名+JD 达标）
     "zeekr",      # ✅ 本轮新增（切到真实 Moka 社招站 job.zeekrlife.com 后，列表页可稳定拿到 URL+岗位名+公司名；复用 Moka 模板可补足 JD 达标）
+    "sap_cn",     # ✅ 本轮新增（SAP 官方搜索页可直出中国岗位详情 URL；抽样详情页正文命中，URL+岗位名+公司名+JD>50字 达标）
+    "pinduoduo_campus", # ✅ 本轮新增（复用拼多多同站型模板并补 detail_enrich_on_list + detail_url_template 后，列表 10 个校招岗位可补齐 URL，JD 正文达标）
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
@@ -2804,7 +2809,7 @@ COMPANY_BATCHES = {
     # Batch B：当前已确认满足五条件的核心互联网公司
     "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike", "vipshop", "ctrip", "megvii", "iflytek"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "zeekr", "nvidia_cn", "google_cn"),
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "zeekr", "nvidia_cn", "google_cn", "sap_cn"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
