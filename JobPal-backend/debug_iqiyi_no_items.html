@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="IE=edge" http-equiv="X-UA-Compatible"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="webkit" name="renderer"/><link href="/icon/style.css" rel="stylesheet" type="text/css"/><link href="/images/favicon.ico" rel="shortcut icon"/><script crossorigin="anonymous" src="https://static-ats.mokahr.com/vendor/raven-3.26.4.min.js" type="text/javascript"></script><script>var Raven = Raven || [];
+if ('20260423-1513-2264f-release') {
+    Raven.config('https://2893fe1851d4437e90353623a46c5528@public-sentry.mokahr.com/106', {release: '20260423-1513-2264f-release'}).install();
+} else {
+    Raven.config('https://2893fe1851d4437e90353623a46c5528@public-sentry.mokahr.com/106').install();
+}
+
+window.onunhandledrejection = function unhandledRejectionSentryHandler(evt) {
+    if (evt instanceof Error) {
+        return Raven.captureException(evt);
+    }
+    var reason = evt.reason || (evt.detail && evt.detail.reason) || null;
+    if (reason) {
+        Raven.captureException(reason);
+    }
+};
+</script><noscript><h1>请不要禁用JavaScript</h1></noscript><script>document.documentElement.lang = document.documentElement.lang || (document.cookie.match(/locale=(\w{2}-\w{2})/) || [])[1] || ''</script><script>function report(error) {
+  if (window.location.origin.indexOf("localhost") !== -1 || window.location.origin.indexOf("staging") !== -1) {
+    return null;
+  }
+  function createXHR() {
+      if (typeof window.XMLHttpRequest !== "undefined") {
+      return new window.XMLHttpRequest();
+    } else if (typeof window.ActiveXObject !== "undefined") {
+      if (typeof arguments.callee.activeXString !== "string") {
+        var versions = [
+          "Msxml3.XMLHTTP",
+          "MSXML2.XMLHttp.6.0",
+          "MSXML2.XMLHttp.3.0",
+          "MSXML2.XMLHttp",
+          "Microsoft.XMLHTTP",
+        ];
+        for (var i = 0, len = versions.length; i < len; i++) {
+          try {
+            var xhr = new window.ActiveXObject(versions[i]);
+            arguments.callee.activeXString = versions[i];
+            return xhr;
+          } catch (error) {
+            console.error(error);
+            //跳过
+          }
+        }
+      }
+      return new window.ActiveXObject(arguments.callee.activeXString);
+    } else {
+      return null;
+    }
+  }
+
+  var xhr = createXHR();
+  if (!xhr) {
+    return null;
+  }
+
+  function getEventId() {
+    var a = window.crypto || window.msCrypto;
+    if (a && a.getRandomValues) {
+        var b = new Uint16Array(8);
+        a.getRandomValues(b), b[3] = 4095 & b[3] | 16384, b[4] = 16383 & b[4] | 32768;
+        var c = function (a) {
+            for (var b = a.toString(16); b.length < 4;) b = "0" + b;
+            return b
+        };
+        return c(b[0]) + c(b[1]) + c(b[2]) + c(b[3]) + c(b[4]) + c(b[5]) + c(b[6]) + c(b[7])
+    }
+    return "xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g, function (a) {
+        var b = 16 * Math.random() | 0,
+            c = "x" === a ? b : 3 & b | 8;
+        return c.toString(16)
+    })
+  }
+  xhr.open("POST", "https://sentry-fe.mokahr.com/api/107/store/?sentry_version=7&sentry_client=raven-js%2F3.26.4&sentry_key=840dcafb7d524b21a665748fae084418");
+  xhr.send(JSON.stringify({
+    project: "107",
+    logger: "javascript",
+    platform: "javascript",
+    request: {
+        headers: {
+          "User-Agent": window.navigator.userAgent
+        },
+        url: window.location.href
+    },
+    exception: {
+      values: [error],
+      mechanism: {
+        type: "generic",
+        handled: true
+      }
+    },
+    level: "fatal",
+    tags: { "user.orgId": "", "user.role": "" },
+    user: {
+      id: "",
+      orgId: "",
+      pay: "",
+      role: "",
+      isGrayReleased: "0",
+    },
+    environment: "prod-ali",
+    release: "20260423-1513-2264f-release",
+    event_id: getEventId()
+  }));
+}
+
+window.MOKA_RETRY = {
+  origins: ["https://static-ats.mokahr.com","https://static.mokahr.com","https://app.mokahr.com"],
+  pointer: 0,
+  timer: null,
+  getCdnPath: function() {
+    return window.MOKA_RETRY.origins[window.MOKA_RETRY.pointer] || window.location.origin;
+  },
+  refreshOriginPathFunc: function() {
+    var oldPath = window.MOKA_RETRY.getCdnPath();
+
+    window.MOKA_RETRY.pointer = window.MOKA_RETRY.pointer + 1;
+
+    var newPath = window.MOKA_RETRY.getCdnPath();
+
+    report({
+      type: "cdn资源事故！！！",
+      value: oldPath + " 出现故障：切换至 " + newPath + " --- window.MOKA_RETRY:" +  (window.MOKA_RETRY ? JSON.stringify(window.MOKA_RETRY) : " MOKA_RETRY not found")
+    });
+
+    if (!window.MOKA_RETRY.timer) {
+      window.MOKA_RETRY.timer = setTimeout(function(){
+        window.MOKA_RETRY.pointer = 0;
+      }, 30 * 60 * 1000)
+    }
+  },
+  onError: function(error){
+    report({
+      type: "cdn资源事故！！！ " + error.type,
+      value: error.message
+    });
+  },
+}
+
+window.addEventListener("error", function(e) {
+  if (!(e instanceof ErrorEvent) && e.target instanceof HTMLElement) {
+    var type = e.target.tagName;
+    var src = type === "SCRIPT" ? e.target.src : type === "LINK" ? e.target.href : "";
+    var url = src.split("/");
+    var origin = src.split("//").length > 1 ? url[0] + "//" + url[2]: window.location.origin;
+    var extraMessage = "";
+    if (!src || (origin.indexOf("mokahr.com") === -1 && !/new_i18n.*messages/.test(src)) || src.indexOf(".chunk.") > -1 || src.indexOf("style_") > -1 || src.indexOf("micro-app") > -1) {
+      return;
+    }
+    if(window.performance){
+      try {
+        var performanceData = window.performance.getEntriesByName(e.target.src);
+        var mainData = performanceData[0] ? performanceData[0].duration : "";
+        extraMessage = "duration:" + mainData+ "\\n" + JSON.stringify(performanceData);
+      } catch (e) {
+        extraMessage = "performance data error";
+      }
+    }
+    var error = new Error();
+    error.message = origin + " 出现故障：" + "Loading static failed after 0 retries. \\n(" + src + ")" +"\\n extraMessage:" + extraMessage;
+    error.request = src;
+    error.type = "failed";
+    window.MOKA_RETRY.onError(error);
+
+    if (origin === window.location.origin && window.MOKA_RETRY.getCdnPath() === window.location.origin) {
+      return;
+    } else if (origin === window.MOKA_RETRY.getCdnPath()) {
+      window.MOKA_RETRY.refreshOriginPathFunc();
+    }
+    
+    var el = null;
+    if (type === "SCRIPT") {
+      el = document.createElement("script");
+      el.setAttribute("crossorigin", "anonymous");
+      el.src = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    } else if (type === "LINK") {
+      el = document.createElement("link");
+      el.setAttribute("rel", "stylesheet");
+      el.href = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    }
+
+    if (el) {
+      var head = document.querySelector("head");
+      head.appendChild(el);
+    }
+  }
+}, true);</script><title>当前网页已关停</title><link href="https://static-ats.mokahr.com/stylesheets/error-20260423-1513-2264f-release.css" rel="stylesheet" type="text/css"/><style type="text/css">.marquee-container {
+  overflow-x: hidden !important;
+  display: flex !important;
+  flex-direction: row !important;
+  position: relative;
+  width: 100%;
+}
+.marquee-container:hover div {
+  animation-play-state: var(--pause-on-hover);
+}
+.marquee-container:active div {
+  animation-play-state: var(--pause-on-click);
+}
+
+.overlay {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.overlay::before, .overlay::after {
+  background: linear-gradient(to right, var(--gradient-color));
+  content: "";
+  height: 100%;
+  position: absolute;
+  width: var(--gradient-width);
+  z-index: 2;
+}
+.overlay::after {
+  right: 0;
+  top: 0;
+  transform: rotateZ(180deg);
+}
+.overlay::before {
+  left: 0;
+  top: 0;
+}
+
+.marquee {
+  flex: 0 0 auto;
+  min-width: 100%;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  animation: scroll var(--duration) linear var(--delay) var(--iteration-count);
+  animation-play-state: var(--play);
+  animation-delay: var(--delay);
+  animation-direction: var(--direction);
+}
+@keyframes scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}</style></head><body><input data-gray-released="0" data-version="20260423-1513-2264f-release" id="moka-version" style="display: none"/><input id="init-data" type="hidden" value='{"message":"当前网页已关停","cdnPublicPath":"https://static-ats.mokahr.com","isBizError":true}'/><div id="app"><div><div class="container-aQZIu0c1We"><div class="sd-Empty-empty-wrapper-1VwHw"><div class="sd-Spacing-spacing-inline-13ZYQ sd-Spacing-flex-vertical-2pZ6c sd-Spacing-align-center-3IESs sd-Empty-empty-mixins-container-2PHJt"><svg class="sd-Empty-md-1Y009" fill="none" height="165" type="noPermission" viewbox="0 0 220 165" width="220" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_4065_26288)">
+<path d="M112.432 142C144.97 142 171.348 115.585 171.348 83C171.348 50.4152 144.97 24 112.432 24C79.8944 24 53.5171 50.4152 53.5171 83C53.5171 115.585 79.8944 142 112.432 142Z" fill="#E5EDF9" opacity="0.5"></path>
+<path d="M132.672 53.8501H93.9278C91.7219 53.8501 89.9336 55.641 89.9336 57.8501V111.84C89.9336 114.049 91.7219 115.84 93.9278 115.84H132.672C134.878 115.84 136.666 114.049 136.666 111.84V57.8501C136.666 55.641 134.878 53.8501 132.672 53.8501Z" fill="#E7ECF8"></path>
+<path d="M132.422 53.3398H93.6779C91.4719 53.3398 89.6836 55.1307 89.6836 57.3398V111.33C89.6836 113.539 91.4719 115.33 93.6779 115.33H132.422C134.628 115.33 136.416 113.539 136.416 111.33V57.3398C136.416 55.1307 134.628 53.3398 132.422 53.3398Z" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M128.528 116.67L89.744 118.67C88.701 118.711 87.6832 118.342 86.9087 117.641C86.1342 116.94 85.6644 115.964 85.6 114.92L82.8539 60.9201C82.8201 60.3938 82.8906 59.866 83.0613 59.3671C83.2319 58.8681 83.4995 58.4079 83.8484 58.0129C84.1974 57.6179 84.6209 57.296 85.0946 57.0655C85.5683 56.835 86.0828 56.7007 86.6085 56.6701L115.337 55.1001C116.592 55.0343 117.826 55.4449 118.792 56.2501L128.169 64.0701C128.678 64.4954 129.094 65.0212 129.392 65.6148C129.689 66.2084 129.861 66.857 129.896 67.5201L132.273 112.45C132.333 113.506 131.973 114.544 131.271 115.335C130.569 116.125 129.583 116.606 128.528 116.67Z" fill="#F9FAFB"></path>
+<path d="M123.176 60.0698C123.176 60.0698 82.9537 62.7698 82.9437 62.5498C82.9437 62.5498 81.8453 56.8598 86.5985 56.5498L115.337 55.3398C116.559 55.2003 117.789 55.5172 118.792 56.2298C118.792 56.2298 120.869 58.1598 123.176 60.0698Z" fill="#E6F0FF"></path>
+<path d="M115.826 55.2002C115.826 55.6902 116.145 60.7702 116.355 64.5302C116.417 65.6128 116.904 66.6267 117.711 67.3501C118.518 68.0735 119.577 68.4475 120.659 68.3902L129.945 67.8702C129.839 66.5125 129.242 65.2401 128.268 64.2902L118.791 56.2902C117.962 55.5887 116.912 55.2027 115.826 55.2002Z" fill="#EAEEF6"></path>
+<path d="M116.815 116.9L88.4661 118.34C87.4231 118.381 86.4053 118.012 85.6308 117.311C84.8563 116.61 84.3865 115.633 84.3221 114.59L81.586 60.59C81.5422 59.5437 81.9099 58.5219 82.61 57.7441C83.3101 56.9663 84.287 56.4945 85.3306 56.43L89.8142 56.21" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M97.6919 55.8L114.158 54.97C115.408 54.9002 116.637 55.3117 117.593 56.12L126.99 64.04C127.482 64.4542 127.884 64.9653 128.171 65.5416C128.458 66.1179 128.623 66.747 128.657 67.39L130.994 112.21C131.038 113.256 130.67 114.278 129.97 115.056C129.27 115.834 128.293 116.305 127.249 116.37L120.699 116.7" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M95.3359 55.9301L97.6926 55.8101" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M92.3906 56.0402L94.5675 55.9302" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M126.751 67.6702L119.171 68.0602C118.128 68.1013 117.111 67.732 116.336 67.0311C115.562 66.3302 115.092 65.3535 115.027 64.3102L114.648 56.9102" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M142.358 41.0601L142.918 45.2301" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M150.257 44.23L148 46.33" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M154.022 51.6L149.828 51.23" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M87.4265 60.8202C87.8732 60.8202 88.2353 60.4575 88.2353 60.0102C88.2353 59.5628 87.8732 59.2002 87.4265 59.2002C86.9798 59.2002 86.6177 59.5628 86.6177 60.0102C86.6177 60.4575 86.9798 60.8202 87.4265 60.8202Z" fill="#FF7712"></path>
+<path d="M90.3035 60.6498C90.7502 60.6498 91.1123 60.2871 91.1123 59.8398C91.1123 59.3924 90.7502 59.0298 90.3035 59.0298C89.8568 59.0298 89.4946 59.3924 89.4946 59.8398C89.4946 60.2871 89.8568 60.6498 90.3035 60.6498Z" fill="#FFD900"></path>
+<path d="M93.1584 60.5199C93.6052 60.5199 93.9673 60.1573 93.9673 59.7099C93.9673 59.2625 93.6052 58.8999 93.1584 58.8999C92.7117 58.8999 92.3496 59.2625 92.3496 59.7099C92.3496 60.1573 92.7117 60.5199 93.1584 60.5199Z" fill="#03E1EC"></path>
+<path d="M82.9434 62.5498L114.847 60.8198" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M169.809 81.52C164.816 84.14 159.055 86.8 152.654 89.42" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M188.282 67.96C186.525 70.52 183.289 73.36 178.706 76.34" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M184.788 58.8599C187.454 59.8599 189.121 61.1999 189.601 62.9499C190.01 64.4399 189.541 66.1299 188.283 67.9499" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M145.344 58.9902C163.388 56.3502 177.668 56.2402 184.788 58.8602" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M173.044 82.3599C174.693 82.3599 176.03 81.0212 176.03 79.3699C176.03 77.7185 174.693 76.3799 173.044 76.3799C171.395 76.3799 170.059 77.7185 170.059 79.3699C170.059 81.0212 171.395 82.3599 173.044 82.3599Z" fill="#A6CAFF"></path>
+<path d="M174.043 82.3599C175.692 82.3599 177.029 81.0212 177.029 79.3699C177.029 77.7185 175.692 76.3799 174.043 76.3799C172.394 76.3799 171.057 77.7185 171.057 79.3699C171.057 81.0212 172.394 82.3599 174.043 82.3599Z" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M54.4141 86.1099C60.006 83.3799 66.3968 80.6199 73.3868 77.9399" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M47.4743 112.78C37.6484 112.46 31.4074 110.51 30.3888 106.78C29.3004 102.78 34.3831 97.4802 43.9393 91.7202" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M57.5704 112.6C53.9056 112.81 50.5205 112.87 47.4849 112.78" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M72.8581 111.04C67.356 111.8 62.2234 112.33 57.5601 112.6" stroke="#373D4A" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M48.5107 92.1832C48.4041 92.0976 48.3162 91.991 48.2525 91.8701L47.5511 90.691C47.2838 90.194 46.8351 89.8196 46.2987 89.646L44.9747 89.2508C44.7631 89.1877 44.5766 89.0598 44.4412 88.8853C44.3058 88.7107 44.2282 88.4981 44.2195 88.2772C44.2107 88.0563 44.2711 87.8382 44.3922 87.6534C44.5133 87.4686 44.6891 87.3263 44.895 87.2465L49.526 85.4439C49.6994 85.3759 49.8877 85.3548 50.0718 85.383C50.2559 85.4111 50.4294 85.4874 50.5747 85.6041C50.7227 85.7168 50.8363 85.8687 50.9027 86.0426C50.9692 86.2165 50.9858 86.4056 50.9508 86.5885L50.1962 91.542C50.1641 91.7532 50.0652 91.9486 49.9142 92.0995C49.7632 92.2504 49.5678 92.3489 49.3568 92.3805C49.2085 92.411 49.0555 92.4098 48.9076 92.3772C48.7598 92.3445 48.6205 92.281 48.4988 92.1908L48.5107 92.1832ZM47.4574 89.4925C47.7379 89.7214 47.9746 89.9993 48.1561 90.3127L48.8574 91.4918C48.8951 91.5541 48.9509 91.6034 49.0172 91.6332C49.0835 91.6631 49.1574 91.6721 49.2289 91.6591C49.3005 91.6461 49.3664 91.6116 49.418 91.5603C49.4696 91.509 49.5044 91.4432 49.5179 91.3716L50.2725 86.418C50.2666 86.3709 50.2509 86.3255 50.2264 86.2848C50.2019 86.2441 50.1692 86.209 50.1303 86.1818C50.0837 86.1391 50.0268 86.1095 49.9652 86.0958C49.9036 86.0822 49.8394 86.0851 49.7793 86.1041V86.1041L45.1461 87.9165C45.0771 87.9409 45.0181 87.9877 44.9786 88.0494C44.9391 88.1112 44.9212 88.1843 44.9278 88.2574C44.9269 88.3316 44.9503 88.4041 44.9943 88.4637C45.0384 88.5234 45.1008 88.567 45.1719 88.5878L46.5036 88.9949C46.8375 89.0966 47.1483 89.2627 47.4184 89.4839" fill="#303030"></path>
+<path d="M44.5019 87.9172L45.2336 89.144L46.9909 89.5223L48.4839 91.4705L49.3871 92.1515L50.1288 90.4107L50.577 86.3827L50.238 85.6012L44.5019 87.9172Z" fill="#303030"></path>
+<path d="M103.703 85.3645L92.7124 86L91.9111 72.7645L102.563 72L106.89 78.3461L101.064 80.8974L103.703 85.3645Z" fill="#EAEEF6"></path>
+<path d="M106.373 85.5565L115.257 88.2454L119.212 76.9739L112.278 74.8774L113.2 82.0837L106.487 83.1527L106.373 85.5565Z" fill="#EAEEF6"></path>
+<path d="M129.706 120.93C136.594 120.93 142.178 115.338 142.178 108.44C142.178 101.542 136.594 95.9502 129.706 95.9502C122.818 95.9502 117.234 101.542 117.234 108.44C117.234 115.338 122.818 120.93 129.706 120.93Z" fill="#0088FF"></path>
+<path d="M127.469 96.5202C127.96 96.46 128.453 96.43 128.947 96.4302C131.417 96.4262 133.832 97.156 135.887 98.5271C137.942 99.8982 139.545 101.849 140.493 104.133C141.441 106.417 141.691 108.93 141.212 111.357C140.732 113.783 139.545 116.012 137.8 117.762C136.055 119.512 133.831 120.705 131.41 121.189C128.988 121.672 126.477 121.426 124.195 120.481C121.913 119.535 119.962 117.933 118.59 115.877C117.218 113.821 116.485 111.403 116.485 108.93C116.483 108.486 116.506 108.042 116.555 107.6" stroke="#332F2F" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5"></path>
+<path d="M133.72 103.87L125.232 112.36" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.22"></path>
+<path d="M125.232 103.87L133.72 112.36" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.22"></path>
+</g>
+<defs>
+<clippath id="clip0_4065_26288">
+<rect fill="white" height="118" transform="translate(30 24)" width="160"></rect>
+</clippath>
+</defs>
+</svg><div class="sd-foundation-body-primary-2IDPw sd-Empty-empty-title-1WnnK">当前网页已关停</div></div></div></div></div></div><script>window.Moka = window.Moka || {};
+window.Moka.data = JSON.parse(document.getElementById('init-data').value);
+</script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/javascripts/error-20260423-1513-2264f-release.js"></script></body></html>

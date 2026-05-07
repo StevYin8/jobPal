@@ -1,6 +1,8 @@
 """
 Authentication routes for phone login.
 """
+from __future__ import annotations
+
 import uuid
 import jwt
 import httpx
@@ -9,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from loguru import logger
+from typing import Optional
 
 from app.api.dependencies import get_db
 from app.models.user import User
@@ -21,7 +24,7 @@ from app.schemas.auth import (
     VerifySmsCodeRequest, VerifyEmailCodeRequest, LoginResponse,
     UserProfileResponse, UpdateProfileRequest,
     BindPhoneRequest, BindEmailRequest, HuaweiLoginRequest,
-    JobIntentionDetail,
+    JobIntentionDetail, ResumeLibraryItem, ResumeLibraryPayload,
     PhonePasswordLoginRequest, PhonePasswordRegisterRequest,
     AppleLoginRequest
 )
@@ -58,6 +61,23 @@ def verify_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Token已过期")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="无效的Token")
+
+
+def parse_resume_library_payload(raw_value: Optional[str]) -> ResumeLibraryPayload:
+    """Parse stored resume library JSON safely."""
+    if not raw_value:
+        return ResumeLibraryPayload()
+
+    try:
+        payload = json.loads(raw_value)
+        if isinstance(payload, dict):
+            return ResumeLibraryPayload(**payload)
+        if isinstance(payload, list):
+            return ResumeLibraryPayload(resumes=[ResumeLibraryItem(**item) for item in payload if isinstance(item, dict)])
+    except (json.JSONDecodeError, TypeError, ValueError) as e:
+        logger.warning(f"[RESUME_LIBRARY] parse_failed | err={type(e).__name__}:{str(e)[:120]}")
+
+    return ResumeLibraryPayload()
 
 
 @router.get("/check-phone")
@@ -1219,6 +1239,7 @@ async def get_user_profile_by_token(
             job_intention_detail = JobIntentionDetail(**detail_dict)
         except Exception:
             pass
+    resume_library = parse_resume_library_payload(user.resume_library_data)
     
     return {
         "user_id": user.id,
@@ -1232,6 +1253,7 @@ async def get_user_profile_by_token(
         "pro_expire_at": user.pro_expire_at,
         "job_intention": user.job_intention,
         "job_intention_detail": job_intention_detail,
+        "resume_library": resume_library.model_dump(),
         "ai_consent": user.ai_consent,
         "ai_consent_date": user.ai_consent_date
     }
@@ -1262,6 +1284,9 @@ async def update_user_profile_by_token(
         user.email = body["email"]
     if "avatar_url" in body:
         user.avatar_url = body["avatar_url"]
+    if "resume_library" in body and body["resume_library"] is not None:
+        resume_library = ResumeLibraryPayload(**body["resume_library"])
+        user.resume_library_data = resume_library.model_dump_json(exclude_none=True)
     if "ai_consent" in body:
         ai_consent_value = body["ai_consent"]
         if not isinstance(ai_consent_value, bool):
@@ -1289,6 +1314,7 @@ async def update_user_profile_by_token(
     return {
         "success": True,
         "message": "用户信息已更新",
+        "resume_library": parse_resume_library_payload(user.resume_library_data).model_dump(),
         "ai_consent": user.ai_consent,
         "ai_consent_date": user.ai_consent_date
     }

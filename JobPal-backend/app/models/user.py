@@ -42,6 +42,7 @@ class User(Base):
     job_intention = Column(String(128), nullable=True)
     job_intention_detail = Column(Text, nullable=True)
     career_profile_data = Column(Text, nullable=True)  # JSON存储完整职业档案
+    resume_library_data = Column(Text, nullable=True)  # JSON存储账号级简历库（含文件内容）
     ai_consent = Column(Boolean, nullable=False, default=False)
     ai_consent_date = Column(DateTime, nullable=True)
 

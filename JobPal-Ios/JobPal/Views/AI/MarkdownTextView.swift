@@ -41,11 +41,6 @@ struct MarkdownTextView: View {
         let block: MarkdownBlock
     }
     
-    // Cache parsed blocks
-    @State private var cachedBlocks: [ParsedBlock] = []
-    @State private var cachedText: String = ""
-    @State private var useSimpleRendering: Bool = false
-    
     init(_ text: String, isUserMessage: Bool = false) {
         self.text = text
         self.isUserMessage = isUserMessage
@@ -53,7 +48,7 @@ struct MarkdownTextView: View {
     
     var body: some View {
         Group {
-            if useSimpleRendering {
+            if shouldUseSimpleRendering {
                 // Simple text for long content - much faster, no memory issues
                 Text(lightweightSanitizeMarkdown(text))
                     .font(.body)
@@ -62,41 +57,22 @@ struct MarkdownTextView: View {
             } else {
                 // Full markdown rendering for shorter content
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(cachedBlocks) { parsedBlock in
+                    ForEach(parsedBlocks) { parsedBlock in
                         renderBlock(parsedBlock.block)
                     }
                 }
             }
         }
-        // 使用 text 作为 id，强制在内容变化时重新创建视图
-        // 这解决了 SwiftUI 视图复用时 @State 缓存不更新的问题
-        .id(text)
-        .onAppear {
-            updateCacheIfNeeded()
-        }
-        .onChange(of: text) { _ in
-            updateCacheIfNeeded()
-        }
     }
-    
-    /// Only re-parse if text actually changed
-    private func updateCacheIfNeeded() {
-        guard text != cachedText else { return }
-        cachedText = text
-        
-        // For long content, skip markdown parsing entirely
-        if text.count > Self.maxLengthForMarkdown {
-            useSimpleRendering = true
-            cachedBlocks = []
-            return
-        }
-        
-        useSimpleRendering = false
-        let blocks = parseBlocks()
-        
-        // Limit number of blocks to prevent memory issues
-        let limitedBlocks = Array(blocks.prefix(Self.maxBlocksToRender))
-        cachedBlocks = limitedBlocks.enumerated().map { ParsedBlock(id: $0.offset, block: $0.element) }
+
+    private var shouldUseSimpleRendering: Bool {
+        text.count > Self.maxLengthForMarkdown
+    }
+
+    private var parsedBlocks: [ParsedBlock] {
+        Array(parseBlocks().prefix(Self.maxBlocksToRender))
+            .enumerated()
+            .map { ParsedBlock(id: $0.offset, block: $0.element) }
     }
     
     // MARK: - Parsing

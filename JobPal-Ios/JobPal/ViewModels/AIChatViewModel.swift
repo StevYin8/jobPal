@@ -1117,6 +1117,16 @@ class AIChatViewModel: ObservableObject {
         false
     }
 
+    private func updateMessage(
+        id: UUID,
+        _ mutate: (inout ChatMessage) -> Void
+    ) {
+        guard let index = messages.firstIndex(where: { $0.id == id }) else { return }
+        var updatedMessages = messages
+        mutate(&updatedMessages[index])
+        messages = updatedMessages
+    }
+
     private func startStreamWatchdog(for loadingMessageId: UUID) {
         cancelStreamWatchdog()
         loadingStartedAt = Date()
@@ -1128,14 +1138,18 @@ class AIChatViewModel: ObservableObject {
             guard !Task.isCancelled, self.isLoading else { return }
             if let index = self.messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
                self.messages[index].content.isEmpty {
-                self.messages[index].content = "还在努力整理结果…"
+                self.updateMessage(id: loadingMessageId) { message in
+                    message.content = "还在努力整理结果…"
+                }
             }
 
             try? await Task.sleep(nanoseconds: self.streamStillWorkingDelayNanoseconds)
             guard !Task.isCancelled, self.isLoading else { return }
             if let index = self.messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
                self.messages[index].content == "还在努力整理结果…" {
-                self.messages[index].content = "模型还在生成，稍等一下…"
+                self.updateMessage(id: loadingMessageId) { message in
+                    message.content = "模型还在生成，稍等一下…"
+                }
             }
 
             while !Task.isCancelled, self.isLoading {
@@ -1181,9 +1195,11 @@ class AIChatViewModel: ObservableObject {
         currentTask?.cancel()
         currentTask = nil
         isLoading = false
-        if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-            messages[index].content = "这次模型响应超过 150 秒，你可以重试。"
-            messages[index].status = .failed("请求超时，请重试")
+        if messages.firstIndex(where: { $0.id == loadingMessageId }) != nil {
+            updateMessage(id: loadingMessageId) { message in
+                message.content = "这次模型响应超过 150 秒，你可以重试。"
+                message.status = .failed("请求超时，请重试")
+            }
         }
         errorMessage = "请求超时，请重试"
         saveMessages()
@@ -1260,7 +1276,9 @@ class AIChatViewModel: ObservableObject {
                 if messages[index].content.isEmpty {
                     messages.remove(at: index)
                 } else {
-                    messages[index].status = .sent
+                    updateMessage(id: messages[index].id) { message in
+                        message.status = .sent
+                    }
                 }
             }
         }
@@ -1468,7 +1486,9 @@ class AIChatViewModel: ObservableObject {
             if messages[index].content.isEmpty {
                 messages.remove(at: index)
             } else {
-                messages[index].status = .failed("已停止")
+                updateMessage(id: messages[index].id) { message in
+                    message.status = .failed("已停止")
+                }
             }
         }
         
@@ -1513,15 +1533,19 @@ class AIChatViewModel: ObservableObject {
                 case .message(let content, _, let truncated):
                     if !didReceiveFirstChunk {
                         didReceiveFirstChunk = true
-                        if let index = messages.firstIndex(where: { $0.id == loadingMessageId && $0.status == .streaming }),
-                           messages[index].content.isEmpty {
-                            messages[index].content = "正在整理回答…"
-                        }
                     }
                     fullContent += content
                     // 如果响应被截断，追加提示
                     if truncated {
                         fullContent += "\n\n---\n*[回复过长，已自动截断。请尝试拆分问题或要求更简洁的回答。]*"
+                    }
+                    if messages.firstIndex(where: { $0.id == loadingMessageId }) != nil {
+                        let streamingContent = fullContent
+                        updateMessage(id: loadingMessageId) { message in
+                            if message.status == .streaming {
+                                message.content = streamingContent
+                            }
+                        }
                     }
                     
                 case .done(let usageCount):
@@ -1533,9 +1557,12 @@ class AIChatViewModel: ObservableObject {
                     cancelStreamWatchdog()
                     
                     // Handle error immediately
-                    if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
+                    if messages.firstIndex(where: { $0.id == loadingMessageId }) != nil {
                         if code == "RATE_LIMIT_EXCEEDED" {
-                            messages[index].status = .failed("ai.error.rate.limit".localized)
+                            updateMessage(id: loadingMessageId) { message in
+                                message.status = .failed("ai.error.rate.limit".localized)
+                                message.content = fullContent.isEmpty ? "ai.error.no.response".localized : fullContent
+                            }
                             showUpgradePrompt = true
                             // 更新使用次数为0，确保UI显示正确
                             localUsageCount = freeMonthlyLimit
@@ -1546,9 +1573,11 @@ class AIChatViewModel: ObservableObject {
                                 isPro: false
                             )
                         } else {
-                            messages[index].status = .failed(errorMsg)
+                            updateMessage(id: loadingMessageId) { message in
+                                message.status = .failed(errorMsg)
+                                message.content = fullContent.isEmpty ? "ai.error.no.response".localized : fullContent
+                            }
                         }
-                        messages[index].content = fullContent.isEmpty ? "ai.error.no.response".localized : fullContent
                     }
                     
                     errorMessage = errorMsg
@@ -1568,9 +1597,11 @@ class AIChatViewModel: ObservableObject {
             // Start typing animation for the response
             guard !fullContent.isEmpty else {
                 cancelStreamWatchdog()
-                if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-                    messages[index].content = "ai.error.no.response".localized
-                    messages[index].status = .sent
+                if messages.firstIndex(where: { $0.id == loadingMessageId }) != nil {
+                    updateMessage(id: loadingMessageId) { message in
+                        message.content = "ai.error.no.response".localized
+                        message.status = .sent
+                    }
                 }
                 isLoading = false
                 return
@@ -1586,9 +1617,11 @@ class AIChatViewModel: ObservableObject {
         } catch {
             cancelStreamWatchdog()
             // Handle streaming error
-            if let index = messages.firstIndex(where: { $0.id == loadingMessageId }) {
-                messages[index].status = .failed(error.localizedDescription)
-                messages[index].content = "ai.error.request.failed".localized
+            if messages.firstIndex(where: { $0.id == loadingMessageId }) != nil {
+                updateMessage(id: loadingMessageId) { message in
+                    message.status = .failed(error.localizedDescription)
+                    message.content = "ai.error.request.failed".localized
+                }
             }
             
             errorMessage = error.localizedDescription
@@ -1612,9 +1645,11 @@ class AIChatViewModel: ObservableObject {
             print("🎯 Found AI action in response, display content length: \(displayContent.count)")
         }
 
-        if let index = messages.firstIndex(where: { $0.id == messageId }) {
-            messages[index].content = displayContent
-            messages[index].status = .sent
+        if messages.firstIndex(where: { $0.id == messageId }) != nil {
+            updateMessage(id: messageId) { message in
+                message.content = displayContent
+                message.status = .sent
+            }
         }
 
         if isPro {
@@ -3758,8 +3793,11 @@ class AIChatViewModel: ObservableObject {
                 if Task.isCancelled { return }
 
                 currentContent += chunk
-                if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                    self.messages[messageIndex].content = currentContent
+                if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                    let visibleContent = currentContent
+                    self.updateMessage(id: messageId) { message in
+                        message.content = visibleContent
+                    }
                 }
 
                 if index < chunks.count - 1 {
@@ -3768,10 +3806,12 @@ class AIChatViewModel: ObservableObject {
                 }
             }
 
-            if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                self.messages[messageIndex].content = finalContent
-                self.messages[messageIndex].status = .sent
-                self.messages[messageIndex].followUpSuggestions = finalFollowUps
+            if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                self.updateMessage(id: messageId) { message in
+                    message.content = finalContent
+                    message.status = .sent
+                    message.followUpSuggestions = finalFollowUps
+                }
             }
 
             self.saveMessages()
@@ -3781,9 +3821,11 @@ class AIChatViewModel: ObservableObject {
             try? await Task.sleep(nanoseconds: cardDelayNanoseconds)
             if Task.isCancelled { return }
 
-            if let messageIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                self.messages[messageIndex].actionCards = actionCards
-                self.messages[messageIndex].followUpSuggestions = finalFollowUps
+            if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                self.updateMessage(id: messageId) { message in
+                    message.actionCards = actionCards
+                    message.followUpSuggestions = finalFollowUps
+                }
             }
 
             self.saveMessages()
@@ -3873,7 +3915,10 @@ class AIChatViewModel: ObservableObject {
             }
 
             if updated {
-                messages[messageIndex].actionCards = cards
+                let messageId = messages[messageIndex].id
+                updateMessage(id: messageId) { message in
+                    message.actionCards = cards
+                }
                 break
             }
         }
@@ -3905,7 +3950,10 @@ class AIChatViewModel: ObservableObject {
             }
 
             if updated {
-                messages[messageIndex].actionCards = cards
+                let messageId = messages[messageIndex].id
+                updateMessage(id: messageId) { message in
+                    message.actionCards = cards
+                }
                 break
             }
         }
@@ -4207,7 +4255,9 @@ class AIChatViewModel: ObservableObject {
         
         // Create or replace the streaming message
         if replaceFirst && !messages.isEmpty {
-            messages[0] = ChatMessage.streamingWelcomeMessage(for: persona)
+            var updatedMessages = messages
+            updatedMessages[0] = ChatMessage.streamingWelcomeMessage(for: persona)
+            messages = updatedMessages
         } else {
             messages.append(ChatMessage.streamingWelcomeMessage(for: persona))
         }
@@ -4233,8 +4283,11 @@ class AIChatViewModel: ObservableObject {
                 
                 // Update message content
                 await MainActor.run {
-                    if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                        self.messages[msgIndex].content = currentContent
+                    if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                        let visibleContent = currentContent
+                        self.updateMessage(id: messageId) { message in
+                            message.content = visibleContent
+                        }
                     }
                 }
                 
@@ -4255,8 +4308,10 @@ class AIChatViewModel: ObservableObject {
             
             // Mark as sent when complete
             await MainActor.run {
-                if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                    self.messages[msgIndex].status = .sent
+                if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                    self.updateMessage(id: messageId) { message in
+                        message.status = .sent
+                    }
                 }
             }
         }
@@ -4269,10 +4324,13 @@ class AIChatViewModel: ObservableObject {
         
         // Mark any streaming welcome message as sent
         if let index = messages.firstIndex(where: { $0.status == .streaming && $0.role == .assistant }) {
-            if messages[index].content.isEmpty {
-                messages[index].content = selectedPersona.getWelcomeMessage(userStage: currentJobStage.rawValue)
+            let messageId = messages[index].id
+            updateMessage(id: messageId) { message in
+                if message.content.isEmpty {
+                    message.content = selectedPersona.getWelcomeMessage(userStage: currentJobStage.rawValue)
+                }
+                message.status = .sent
             }
-            messages[index].status = .sent
         }
     }
     
@@ -4456,9 +4514,11 @@ class AIChatViewModel: ObservableObject {
     
     /// 更新处理中的消息
     private func updateProcessingMessage(id: UUID, content: String) {
-        if let index = messages.firstIndex(where: { $0.id == id }) {
-            messages[index].content = content
-            messages[index].status = .sent
+        if messages.firstIndex(where: { $0.id == id }) != nil {
+            updateMessage(id: id) { message in
+                message.content = content
+                message.status = .sent
+            }
         }
     }
     
@@ -4557,8 +4617,11 @@ class AIChatViewModel: ObservableObject {
                 currentContent.append(char)
                 
                 await MainActor.run {
-                    if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                        self.messages[msgIndex].content = currentContent
+                    if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                        let visibleContent = currentContent
+                        self.updateMessage(id: messageId) { message in
+                            message.content = visibleContent
+                        }
                     }
                 }
                 
@@ -4576,8 +4639,10 @@ class AIChatViewModel: ObservableObject {
             
             // 完成后标记为已发送
             await MainActor.run {
-                if let msgIndex = self.messages.firstIndex(where: { $0.id == messageId }) {
-                    self.messages[msgIndex].status = .sent
+                if self.messages.firstIndex(where: { $0.id == messageId }) != nil {
+                    self.updateMessage(id: messageId) { message in
+                        message.status = .sent
+                    }
                 }
             }
         }

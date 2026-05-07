@@ -2489,27 +2489,16 @@ struct MessageBubbleView: View {
     }
 }
 
-// MARK: - Message Bubble Wrapper (Performance Optimized)
+// MARK: - Message Bubble Wrapper
 
-/// A wrapper that uses Equatable to prevent unnecessary redraws
-/// This significantly improves scroll performance by only redrawing when message content actually changes
-struct MessageBubbleWrapper: View, Equatable {
+struct MessageBubbleWrapper: View {
     let message: ChatMessage
     let onRetry: () -> Void
     var onExportPDF: ((String) -> Void)?
     var onSaveToResume: ((String) -> Void)?
     var onCardAction: ((AIAgentAction) -> Void)?
     var onFollowUpTap: ((String) -> Void)?
-    
-    static func == (lhs: MessageBubbleWrapper, rhs: MessageBubbleWrapper) -> Bool {
-        lhs.message.id == rhs.message.id &&
-        lhs.message.content == rhs.message.content &&
-        lhs.message.status == rhs.message.status &&
-        lhs.message.role == rhs.message.role &&
-        lhs.message.actionCards == rhs.message.actionCards &&
-        lhs.message.followUpSuggestions == rhs.message.followUpSuggestions
-    }
-    
+
     var body: some View {
         ModernMessageBubble(
             message: message,

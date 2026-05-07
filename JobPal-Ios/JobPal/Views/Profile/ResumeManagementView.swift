@@ -19,56 +19,6 @@ struct ResumeManagementView: View {
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
 
-    private var latestResume: Resume? {
-        dataManager.resumes.sorted { $0.lastUpdated > $1.lastUpdated }.first
-    }
-
-    private var aiEntryTitle: String {
-        "简历 Agent"
-    }
-
-    private var aiEntrySubtitle: String {
-        "分析你的资料，帮你定制更适合目标岗位的专业简历"
-    }
-
-    private var aiEntryStatusSummary: [(String, String)] {
-        [
-            ("最近版本", latestResume?.name ?? "还没有生成结果"),
-            ("目标岗位", currentTargetPosition),
-            ("当前状态", currentAgentStatus)
-        ]
-    }
-
-    private var currentTargetPosition: String {
-        let position = UserProfileManager.shared.jobIntention?.position.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return position.isEmpty ? "未设置目标岗位" : position
-    }
-
-    private var currentAgentStatus: String {
-        if dataManager.resumes.isEmpty {
-            return "建议先做一次诊断并生成首稿"
-        }
-        if dataManager.getSubscriptionStatus() {
-            return "可继续优化已有简历或新建投递版"
-        }
-        return "当前为免费版，AI 定制与导出需要专业版"
-    }
-
-    private var aiEntryBadgeText: String {
-        dataManager.getSubscriptionStatus() ? "专业版工作台" : "免费版可体验"
-    }
-
-    private var aiEntryHighlights: [String] {
-        [
-            latestResume == nil ? "还没有最近版本，建议先生成首稿" : "最近版本可随时继续优化",
-            currentTargetPosition,
-            dataManager.getSubscriptionStatus() ? "已解锁 AI 定制与导出" : "升级后解锁完整 AI 能力"
-        ]
-    }
-    
-    // 获取应用沙盒文档目录
-    let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-    
     // 升级提示弹窗
     @ViewBuilder
     private var upgradePromptOverlay: some View {
@@ -103,97 +53,6 @@ struct ResumeManagementView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
-                    
-                    // AI 入口：收口为结果导向的简历 Agent 主入口
-                    NavigationLink(destination: AIResumeWorkspaceView(
-                        preferredResume: nil,
-                        entryMode: .createFromProfile
-                    )
-                    .environmentObject(dataManager)) {
-                        VStack(alignment: .leading, spacing: 16) {
-                            HStack(alignment: .top, spacing: 12) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .fill(Color.white.opacity(0.16))
-                                        .frame(width: 46, height: 46)
-                                    Image(systemName: "wand.and.stars.inverse")
-                                        .font(.system(size: 18, weight: .semibold))
-                                }
-
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack(spacing: 8) {
-                                        Text(aiEntryTitle)
-                                            .font(.system(size: 19, weight: .bold))
-                                        Text(aiEntryBadgeText)
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .padding(.horizontal, 8)
-                                            .padding(.vertical, 5)
-                                            .background(Color.white.opacity(0.14))
-                                            .cornerRadius(999)
-                                    }
-                                    Text(aiEntrySubtitle)
-                                        .font(.system(size: 13))
-                                        .opacity(0.92)
-                                        .lineSpacing(3)
-                                }
-
-                                Spacer()
-
-                                Image(systemName: "arrow.right.circle.fill")
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .opacity(0.95)
-                            }
-
-                            VStack(spacing: 10) {
-                                ForEach(aiEntryStatusSummary, id: \.0) { item in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        Text(item.0)
-                                            .font(.system(size: 12, weight: .semibold))
-                                            .foregroundColor(.white.opacity(0.88))
-                                            .frame(width: 60, alignment: .leading)
-                                        Text(item.1)
-                                            .font(.system(size: 12))
-                                            .foregroundColor(.white)
-                                            .lineLimit(2)
-                                        Spacer(minLength: 0)
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 8)
-                                    .background(Color.white.opacity(0.12))
-                                    .cornerRadius(10)
-                                }
-                            }
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                ForEach(aiEntryHighlights, id: \.self) { item in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .font(.system(size: 12, weight: .semibold))
-                                            .foregroundColor(.white)
-                                            .padding(.top, 2)
-                                        Text(item)
-                                            .font(.system(size: 12))
-                                            .foregroundColor(.white.opacity(0.92))
-                                    }
-                                }
-                            }
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(18)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(hex: "7C3AED"), Color(hex: "DB2777")],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .cornerRadius(20)
-                        .shadow(color: Color(hex: "A855F7").opacity(0.22), radius: 14, x: 0, y: 10)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .padding(.horizontal, 16)
-                    .accessibilityIdentifier("resume_management_ai_workspace_button")
                     
                     // 简历列表
                     if !dataManager.resumes.isEmpty {
@@ -662,9 +521,9 @@ struct ResumeRow: View {
                     Label("resume.management.preview".localized, systemImage: "eye")
                 }
 
-                Button(action: onOptimize) {
-                    Label("优化简历", systemImage: "sparkles.rectangle.stack")
-                }
+//                Button(action: onOptimize) {
+//                    Label("优化简历", systemImage: "sparkles.rectangle.stack")
+//                }
                 
                 Button(action: onEdit) {
                     Label("resume.management.edit".localized, systemImage: "pencil")

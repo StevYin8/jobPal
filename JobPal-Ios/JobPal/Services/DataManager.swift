@@ -159,6 +159,12 @@ class DataManager: ObservableObject {
                 saveSubscriptionStatus()
             }
             
+            await UserProfileManager.shared.loadJobIntentionFromServer()
+            if shouldRestoreResumeLibraryFromServer() {
+                await syncResumeLibraryFromServer()
+            } else {
+                print("[DataManager] 本地简历缓存有效，跳过云端恢复")
+            }
             await loadDataFromServer()
         }
     }
@@ -771,6 +777,7 @@ class DataManager: ObservableObject {
         resumes.append(newResume)
         saveResumes()
         syncResumeToCloud(newResume)
+        syncResumeLibraryToServer()
         triggerDebouncedSync()
     }
     
@@ -779,6 +786,7 @@ class DataManager: ObservableObject {
             resumes[index] = resume
             saveResumes()
             syncResumeToCloud(resume)
+            syncResumeLibraryToServer()
             triggerDebouncedSync()
         }
     }
@@ -805,6 +813,7 @@ class DataManager: ObservableObject {
         if let resume = resumeToDelete {
             deleteResumeFromCloud(resume)
         }
+        syncResumeLibraryToServer()
         
         triggerDebouncedSync()
     }
@@ -833,6 +842,7 @@ class DataManager: ObservableObject {
         }
         
         saveResumes()
+        syncResumeLibraryToServer()
     }
     
     /// 确保有一个默认简历（如果只有一个简历或没有默认简历时）
@@ -1357,9 +1367,211 @@ class DataManager: ObservableObject {
         
         print("🔄 数据库同步数据合并完成")
     }
+
+    // MARK: - Resume Library Account Sync
+
+    func syncResumeLibraryToServer() {
+        Task {
+            let payload = await MainActor.run { () -> [ResumeLibraryItemPayload] in
+                guard AuthService.shared.isLoggedIn else { return [] }
+                return self.buildResumeLibraryPayload()
+            }
+            guard !payload.isEmpty || AuthService.shared.isLoggedIn else { return }
+
+            do {
+                let url = URL(string: "\(apiBase)/auth/user/profile")!
+                var request = URLRequest(url: url)
+                request.httpMethod = "PUT"
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                if let token = AuthService.shared.token {
+                    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                }
+                request.timeoutInterval = 30
+
+                let body: [String: Any] = [
+                    "resume_library": [
+                        "resumes": payload.map { $0.toDictionary() }
+                    ]
+                ]
+                request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+                let (_, response) = try await URLSession.shared.data(for: request)
+                if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
+                    print("[DataManager] 简历资料已同步到账号云端")
+                } else {
+                    print("[DataManager] 简历资料同步失败")
+                }
+            } catch {
+                print("[DataManager] 简历资料同步错误: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    @MainActor
+    func syncResumeLibraryFromServer() async {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else { return }
+
+        do {
+            let url = URL(string: "\(apiBase)/auth/user/profile")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.timeoutInterval = 30
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                print("[DataManager] 获取账号简历资料失败")
+                return
+            }
+
+            let profile = try JSONDecoder().decode(AccountProfileResponse.self, from: data)
+            let cloudResumes = profile.resume_library?.resumes ?? []
+            guard !cloudResumes.isEmpty else { return }
+
+            var mergedResumes = resumes
+            for cloudResume in cloudResumes {
+                guard let restoredResume = restoreResume(from: cloudResume) else { continue }
+                if let index = mergedResumes.firstIndex(where: { $0.id == restoredResume.id }) {
+                    if restoredResume.lastUpdated >= mergedResumes[index].lastUpdated {
+                        mergedResumes[index] = restoredResume
+                    }
+                } else {
+                    mergedResumes.append(restoredResume)
+                }
+            }
+
+            resumes = mergedResumes
+            ensureDefaultResume()
+            saveResumes()
+            print("[DataManager] 已从账号云端恢复 \(cloudResumes.count) 份简历")
+        } catch {
+            print("[DataManager] 从账号云端恢复简历失败: \(error.localizedDescription)")
+        }
+    }
+
+    @MainActor
+    private func shouldRestoreResumeLibraryFromServer() -> Bool {
+        guard !resumes.isEmpty else {
+            print("[DataManager] 本地没有简历缓存，将从云端恢复")
+            return true
+        }
+
+        let hasInvalidLocalFile = resumes.contains { resume in
+            guard let fileURL = resume.fileURL else { return true }
+            return !FileManager.default.fileExists(atPath: fileURL.path)
+        }
+
+        if hasInvalidLocalFile {
+            print("[DataManager] 检测到本地简历文件失效，将从云端恢复")
+            return true
+        }
+
+        return false
+    }
+
+    private func buildResumeLibraryPayload() -> [ResumeLibraryItemPayload] {
+        resumes.map { resume in
+            let fileName = resume.fileURL?.lastPathComponent
+            let fileContentBase64: String?
+            if let fileURL = resume.fileURL,
+               let data = try? Data(contentsOf: fileURL) {
+                fileContentBase64 = data.base64EncodedString()
+            } else {
+                fileContentBase64 = nil
+            }
+
+            return ResumeLibraryItemPayload(
+                id: resume.id.uuidString,
+                name: resume.name,
+                file_type: resume.fileType,
+                file_size: resume.fileSize,
+                file_name: fileName,
+                file_content_base64: fileContentBase64,
+                is_default: resume.isDefault,
+                last_updated: iso8601String(from: resume.lastUpdated),
+                created_at: iso8601String(from: resume.lastUpdated),
+                updated_at: iso8601String(from: resume.lastUpdated)
+            )
+        }
+    }
+
+    private func restoreResume(from payload: ResumeLibraryItemPayload) -> Resume? {
+        guard let resumeId = UUID(uuidString: payload.id) else { return nil }
+        let lastUpdated = parseISO8601Date(payload.last_updated) ?? Date()
+
+        let restoredFileURL: URL?
+        if let fileName = payload.file_name,
+           let base64 = payload.file_content_base64,
+           let data = Data(base64Encoded: base64),
+           let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            let destinationURL = documentsDirectory.appendingPathComponent(fileName)
+            do {
+                if FileManager.default.fileExists(atPath: destinationURL.path) {
+                    try FileManager.default.removeItem(at: destinationURL)
+                }
+                try data.write(to: destinationURL, options: .atomic)
+                restoredFileURL = destinationURL
+            } catch {
+                print("[DataManager] 恢复简历文件失败: \(error.localizedDescription)")
+                restoredFileURL = nil
+            }
+        } else {
+            restoredFileURL = nil
+        }
+
+        return Resume(
+            id: resumeId,
+            name: payload.name,
+            lastUpdated: lastUpdated,
+            fileType: payload.file_type ?? "PDF",
+            fileSize: payload.file_size ?? "0 KB",
+            fileURL: restoredFileURL,
+            isDefault: payload.is_default
+        )
+    }
 }
 
 // MARK: - Sync Data Models
+
+private struct AccountProfileResponse: Codable {
+    let user_id: Int?
+    let resume_library: ResumeLibraryResponse?
+}
+
+private struct ResumeLibraryResponse: Codable {
+    let resumes: [ResumeLibraryItemPayload]
+}
+
+private struct ResumeLibraryItemPayload: Codable {
+    let id: String
+    let name: String
+    let file_type: String?
+    let file_size: String?
+    let file_name: String?
+    let file_content_base64: String?
+    let is_default: Bool
+    let last_updated: String?
+    let created_at: String?
+    let updated_at: String?
+
+    func toDictionary() -> [String: Any] {
+        var dict: [String: Any] = [
+            "id": id,
+            "name": name,
+            "is_default": is_default
+        ]
+        if let file_type { dict["file_type"] = file_type }
+        if let file_size { dict["file_size"] = file_size }
+        if let file_name { dict["file_name"] = file_name }
+        if let file_content_base64 { dict["file_content_base64"] = file_content_base64 }
+        if let last_updated { dict["last_updated"] = last_updated }
+        if let created_at { dict["created_at"] = created_at }
+        if let updated_at { dict["updated_at"] = updated_at }
+        return dict
+    }
+}
 
 struct SyncDataResponse: Codable {
     let jobs: [[String: Any]]

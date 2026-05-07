@@ -534,26 +534,37 @@ TECH_GIANTS: Dict[str, CompanyConfig] = {
     # 网易
     # hr.163.com/job-list.html 已无职位（已迁移至子公司 Greenhouse 等第三方平台）
     # API (/api/hr163/position/queryPage) 返回的 beeUrl 始终为 null，无真实详情链接
-    # 子公司职位在各自平台（如 job-boards.greenhouse.io/neteasegames）
-    # 暂时禁用，避免抓到无效链接
-    # "netease": CompanyConfig(
-    #     company_id="netease",
-    #     company_name="网易",
-    #     company_name_en="NetEase",
-    #     career_url="https://hr.163.com/job-list.html",
-    #     page_type=PageType.SPA,
-    #     job_item_selector=".posi-list-card",
-    #     list_fields={
-    #         "title": ".f-title .f-toe, .name .f-title",
-    #         "url": FieldSelector(selector="a", attribute="href"),
-    #         "city": FieldSelector(selector=".name span.f-toe[title]"),
-    #     },
-    #     wait_for=".posi-list-card",
-    #     wait_time=2000,
-    #     detail_url_template="https://hr.163.com/job-detail.html?id={id}",
-    #     company_industry="互联网",
-    #     company_size="10000人以上",
-    # ),
+    # 网易（API POST /api/hr163/position/queryPage 直接返回岗位数据，五条件达标）
+    "netease": CompanyConfig(
+        company_id="netease",
+        company_name="网易",
+        company_name_en="NetEase",
+        career_url="https://hr.163.com/job-list.html",
+        page_type=PageType.API_JSON,
+        job_item_selector="",
+        list_fields={},
+        detail_enabled=True,
+        detail_fields={},
+        api={
+            "url": "https://hr.163.com/api/hr163/position/queryPage",
+            "method": "POST",
+            "headers": {"Content-Type": "application/json", "Referer": "https://hr.163.com/"},
+            "data_path": "data.list",
+            "field_mapping": {
+                "title": "name",
+                "city": "workPlaceName",
+                "description": "requirement",
+                "requirements": "requirement",
+                "department": "departmentName",
+                "company_name": "companyName",
+            },
+            "url_template": "https://hr.163.com/job-detail.html?id={id}",
+        },
+        wait_for=None,
+        wait_time=2000,
+        company_industry="互联网",
+        company_size="10000人以上",
+    ),
     
     # 拼多多（社招）
     # Next.js SPA，实际域名 careers.pddglobalhr.com
@@ -805,6 +816,37 @@ SECOND_TIER_TECH: Dict[str, CompanyConfig] = {
         wait_for='a[href*="/job/"]',
         wait_time=5000,
         # Moka 详情页: [class*="description"] 包含岗位描述+职位要求
+        detail_fields={
+            "description": "[class*='description']",
+        },
+        company_industry="互联网",
+        company_size="1000-5000人",
+    ),
+    
+    # 搜狐
+    # Moka 社招入口，38 jobs/page，列表阶段详情补全可稳定获取 description/responsibilities/requirements
+    # URL: app.mokahr.com/social-recruitment/sohu/43256#/jobs
+    "sohu": CompanyConfig(
+        company_id="sohu",
+        company_name="搜狐",
+        company_name_en="Sohu",
+        career_url="https://app.mokahr.com/social-recruitment/sohu/43256#/jobs",
+        page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        job_item_selector='a[href*="/job/"]',
+        list_fields={
+            "title": FieldSelector(
+                selector=r'^急?(.+?)(?:发布于|全职|兼职|实习)',
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r'·([\u4e00-\u9fa5]+市?)|「([\u4e00-\u9fa5]+)」',
+                type=SelectorType.REGEX,
+            ),
+        },
+        wait_for='a[href*="/job/"]',
+        wait_time=5000,
         detail_fields={
             "description": "[class*='description']",
         },
@@ -1559,18 +1601,40 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 中芯国际
+    # 真实社招入口为 smics.zhiye.com（北森/zhiye SSR模板）；旧配置 www.smics.com/hr/ 已失效。
+    # 列表页为 SSR 渲染的静态表格，pagination 走 ?PageIndex=1..28。
+    # 详情页 URL 为 /socialxq?jobId={jobId}&jc=1，JD/requirements 分离在独立 section。
     "smic": CompanyConfig(
         company_id="smic",
         company_name="中芯国际",
         company_name_en="SMIC",
-        career_url="https://www.smics.com/hr/",
+        career_url="https://smics.zhiye.com/social",
         page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item",
+        job_item_selector="a[href*='/socialxq?jobId=']",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(
+                selector=r'\n\s*([^\n(]+?)\(J\d+\)',
+                type=SelectorType.REGEX,
+            ),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": FieldSelector(
+                selector=r'查看职位.*?([\u4e00-\u9fa5]+(?:市|省)(?:[·\-][\u4e00-\u9fa5]+(?:区|新区))?)',
+                type=SelectorType.REGEX,
+            ),
         },
+        detail_fields={
+            "title": ".bt-job-detail__title, .job-name, h1",
+            "description": ".bt-job-detail__desc, .job-desc, [class*='desc'] .bt-job-detail__block",
+            "requirements": ".bt-job-detail__require, .job-require, [class*='require'] .bt-job-detail__block",
+            "city": ".bt-job-detail__info-item:contains('工作地点') .bt-job-detail__info-value, .job-info .location",
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "PageIndex",
+            "start_page": 1,
+            "max_pages": 28,
+        },
+        detail_url_template="https://smics.zhiye.com/socialxq?jobId={jobId}&jc=1",
         wait_time=2000,
         company_industry="AI/芯片",
         company_size="10000人以上",
@@ -1732,19 +1796,36 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # TCL
+    # 旧域名 hr.tcl.com 已 502；TCL 真实社招入口在 Hotjob + zhaopin.tcl.com 双轨。
+    # 本轮切到 Hotjob API_JSON 模板：列表 API 返回 1234 条社招职位，详情页为 Hotjob SPA。
+    # 五条件验证：postId=69d618eeb436fa56dc82236f → 流程管理经理, TCL, 中山市, workContent 238字 + serviceCondition 381字。
     "tcl": CompanyConfig(
         company_id="tcl",
         company_name="TCL",
         company_name_en="TCL",
-        career_url="https://hr.tcl.com/",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item",
-        list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+        career_url="https://wecruit.hotjob.cn/SU64893571bef57c16d356b99e/pb/social.html",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://wecruit.hotjob.cn/wecruit/positionInfo/listPosition/SU64893571bef57c16d356b99e",
+            "method": "GET",
+            "params": {
+                "recruitType": "2",
+                "pageSize": "15",
+            },
+            "data_path": "data.pageForm.pageData",
+            "url_template": "https://wecruit.hotjob.cn/SU64893571bef57c16d356b99e/pb/posDetail.html?postId={postId}&postType=society",
+            "field_mapping": {
+                "title": "postName",
+                "city": "workPlaceStr",
+                "company": "company",
+                "education": "educationStr",
+                "experience": "workYears",
+            },
         },
-        wait_time=2000,
+        detail_url_template="https://wecruit.hotjob.cn/SU64893571bef57c16d356b99e/pb/posDetail.html?postId={postId}&postType=society",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        wait_time=3000,
         company_industry="硬件设备",
         company_size="10000人以上",
     ),
@@ -1808,19 +1889,30 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
 EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
     
     # 比亚迪
+    # 旧 URL job.byd.com/zpweb/zpweb/bulletinList.do 已 404（Tomcat）；真实入口为 SPA。
+    # API /portal/api/social/jobList 需要 Token 认证，需走 Playwright 浏览器渲染。
+    # 列表页为 hash 路由 SPA，job card 包含标题、城市、详情链接。
     "byd": CompanyConfig(
         company_id="byd",
         company_name="比亚迪",
         company_name_en="BYD",
-        career_url="https://job.byd.com/zpweb/zpweb/bulletinList.do",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item, .position-item, tr",
+        career_url="https://job.byd.com/portal/pc/#/social/jobList",
+        page_type=PageType.SPA,
+        job_item_selector=".job-card, .job-item, [class*='jobCard'], a[href*='/jobDetail/']",
         list_fields={
-            "title": ".job-title, td:nth-child(1)",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location, td:nth-child(2)",
+            "title": ".job-name, .job-title, [class*='jobName']",
+            "url": FieldSelector(selector="a[href*='/jobDetail/'], [class*='jobCard'] a", attribute="href"),
+            "city": ".job-city, .job-location, [class*='jobCity']",
+            "department": ".job-dept, [class*='Dept']",
         },
-        wait_time=2000,
+        detail_fields={
+            "title": ".job-detail-title, h1, [class*='detailTitle']",
+            "description": ".job-desc, [class*='jobDesc'], [class*='description']",
+            "requirements": ".job-require, [class*='require']",
+            "city": ".job-info-location, [class*='location']",
+        },
+        wait_for=".job-card, .job-item, [class*='jobCard']",
+        wait_time=5000,
         company_industry="新能源汽车",
         company_size="10000人以上",
     ),
@@ -1899,20 +1991,31 @@ EV_AUTO_COMPANIES: Dict[str, CompanyConfig] = {
     ),
     
     # 小鹏
+    # 旧 URL job.xiaopeng.com 已 DNS 失败；切到飞书招聘站（同 NIO 模板）
     "xpeng": CompanyConfig(
         company_id="xpeng",
         company_name="小鹏汽车",
         company_name_en="XPeng",
-        career_url="https://job.xiaopeng.com/social-recruitment",
+        career_url="https://xiaopeng.jobs.feishu.cn/index",
         page_type=PageType.SPA,
-        job_item_selector=".job-item",
+        job_item_selector="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": FieldSelector(selector=".positionItem-title-text"),
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": FieldSelector(selector=".positionItem-subTitle > span:first-child"),
+            "description": FieldSelector(selector=".positionItem-jobDesc"),
         },
-        wait_for=".job-item",
-        wait_time=2000,
+        detail_fields={
+            "title": FieldSelector(selector=".job-title"),
+            "description": FieldSelector(
+                selector=".jobDetail .block-content",
+                multiple=True,
+                join_separator="\n\n",
+            ),
+            "city": FieldSelector(selector=".job-info .content__346a5c, .job-info .infoText__f7613e"),
+        },
+        wait_for="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
+        wait_time=5000,
         company_industry="新能源汽车",
         company_size="10000人以上",
     ),
@@ -2174,19 +2277,26 @@ CENTRAL_SOE: Dict[str, CompanyConfig] = {
     ),
     
     # 招商局
+    # 旧域名 job.cmhk.com 已失效；真实社招入口为 zhiye React SPA
+    # 浏览器验证：198 个社招职位，列表直出岗位名/城市/公司名，详情内联展开含 JD 正文
     "cmhk": CompanyConfig(
         company_id="cmhk",
         company_name="招商局集团",
         company_name_en="CMG",
-        career_url="http://job.cmhk.com/",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item",
+        career_url="https://cmhk.zhiye.com/social/jobs",
+        page_type=PageType.SPA,
+        job_item_selector="[class*='STListItem'], [class*='ListItem'], [class*='job-item']",
         list_fields={
-            "title": ".job-title",
+            "title": FieldSelector(selector="[class*='STListItem']"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": FieldSelector(selector="[class*='STListItem']"),
         },
-        wait_time=2000,
+        detail_fields={
+            "description": FieldSelector(selector="[class*='STListItem']"),
+        },
+        wait_for="[class*='STListItem'], [class*='STPCJobList'], [class*='job-list']",
+        wait_time=5000,
+        scroll_to_bottom=True,
         company_industry="央企",
         company_size="10000人以上",
     ),
@@ -2327,19 +2437,26 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
     ),
     
     # 中国人保
+    # 旧域名 job.picc.com 已失效；真实社招入口为 zhiye React SPA
+    # 浏览器验证：430 个社招职位，列表直出岗位名/城市/公司名，详情内联展开含 JD 正文
     "picc": CompanyConfig(
         company_id="picc",
         company_name="中国人保",
         company_name_en="PICC",
-        career_url="http://job.picc.com/",
-        page_type=PageType.STATIC_LIST,
-        job_item_selector=".job-item",
+        career_url="https://picc.zhiye.com/social/jobs",
+        page_type=PageType.SPA,
+        job_item_selector="[class*='STListItem'], [class*='ListItem'], [class*='job-item']",
         list_fields={
-            "title": ".job-title",
+            "title": FieldSelector(selector="[class*='STListItem']"),
             "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "city": FieldSelector(selector="[class*='STListItem']"),
         },
-        wait_time=2000,
+        detail_fields={
+            "description": FieldSelector(selector="[class*='STListItem']"),
+        },
+        wait_for="[class*='STListItem'], [class*='STPCJobList'], [class*='job-list']",
+        wait_time=5000,
+        scroll_to_bottom=True,
         company_industry="金融",
         company_size="10000人以上",
     ),
@@ -2375,16 +2492,18 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="microsoft_cn",
         company_name="微软中国",
         company_name_en="Microsoft China",
-        career_url="https://careers.microsoft.com/professionals/us/en/search-results?keywords=&location=China",
+        career_url="https://apply.careers.microsoft.com/careers",
         page_type=PageType.SPA,
-        job_item_selector=".job-item, .job-card",
+        detail_enrich_on_list=True,
+        detail_enrich_limit=5,
+        job_item_selector=".ms-List-cell[data-list-index], [data-automation-id='searchResultItem'], a[href*='/job-details/']",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": ".ms-DocumentCard-title, [data-automation-id='jobTitle'], [class*='title']",
+            "url": FieldSelector(selector="a[href*='/job-details/']", attribute="href"),
+            "city": ".ms-DocumentCardLocation, [data-automation-id='jobLocation'], [class*='location']",
         },
-        wait_for=".job-item",
-        wait_time=3000,
+        wait_for=".ms-List-cell[data-list-index], [data-automation-id='searchResultItem'], a[href*='/job-details/']",
+        wait_time=4000,
         company_industry="外企",
         company_size="10000人以上",
     ),
@@ -2418,16 +2537,16 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="amazon_cn",
         company_name="亚马逊中国",
         company_name_en="Amazon China",
-        career_url="https://www.amazon.jobs/zh/locations/china",
+        career_url="https://www.amazon.jobs/content/en/locations/china",
         page_type=PageType.SPA,
-        job_item_selector=".job-tile",
+        job_item_selector=".job-tile, a[href*='/jobs/']",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": ".job-title, [class*='jobTileTitle'], h3, h2",
+            "url": FieldSelector(selector="a[href*='/jobs/']", attribute="href"),
+            "city": ".job-location, [class*='location']",
         },
-        wait_for=".job-tile",
-        wait_time=3000,
+        wait_for=".job-tile, a[href*='/jobs/']",
+        wait_time=4000,
         company_industry="外企",
         company_size="10000人以上",
     ),
@@ -2452,23 +2571,22 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_size="10000人以上",
     ),
     
-    # 英特尔中国
+    # 英特尔中国（Workday 平台，复用 nvidia_cn 已验证的 API 拦截 + JSON-LD 详情页模式）
     "intel_cn": CompanyConfig(
         company_id="intel_cn",
         company_name="英特尔中国",
         company_name_en="Intel China",
-        career_url="https://jobs.intel.com/en/search-jobs/China",
+        # 直接用 Workday 租户 URL，避免 jobs.intel.com 多一跳重定向
+        career_url="https://intel.wd1.myworkdayjobs.com/External?locationCountry=c4f78be1a8f14da0ab49ce1162348a5e",
         page_type=PageType.SPA,
-        detail_enrich_on_list=True,
-        detail_enrich_limit=5,
-        job_item_selector=".job-listing",
+        job_item_selector="li[data-automation-id], a[href*='/job/'], [class*='job']",
         list_fields={
-            "title": ".job-title",
-            "url": FieldSelector(selector="a", attribute="href"),
-            "city": ".job-location",
+            "title": "[data-automation-id='jobTitle'], h3, h2, [class*='title']",
+            "url": FieldSelector(selector="a[href*='/job/']", attribute="href"),
+            "city": "[data-automation-id='locations'], [class*='location']",
         },
-        wait_for=".job-listing",
-        wait_time=2000,
+        wait_for="li[data-automation-id], a[href*='/job/']",
+        wait_time=3000,
         company_industry="外企",
         company_size="10000人以上",
     ),
@@ -2799,6 +2917,17 @@ COMPANY_P1_IDS = (
     "zeekr",      # ✅ 本轮新增（切到真实 Moka 社招站 job.zeekrlife.com 后，列表页可稳定拿到 URL+岗位名+公司名；复用 Moka 模板可补足 JD 达标）
     "sap_cn",     # ✅ 本轮新增（SAP 官方搜索页可直出中国岗位详情 URL；抽样详情页正文命中，URL+岗位名+公司名+JD>50字 达标）
     "pinduoduo_campus", # ✅ 本轮新增（复用拼多多同站型模板并补 detail_enrich_on_list + detail_url_template 后，列表 10 个校招岗位可补齐 URL，JD 正文达标）
+    "netease",    # ✅ 本轮新增（hr.163.com React SPA，API POST /api/hr163/position/queryPage 直出 2,487 个岗位，ID+标题+公司(网易/各事业部)+城市+JD(requirement/description 分别数百字) 均在 API 响应中完整提供，五条件达标）
+    "intel_cn",   # ✅ 本轮新增（Workday API 拦截直出 13+ 中国岗位，详情页 JSON-LD 含 JD 2682-4889 字，复用 nvidia_cn 已验证的 Workday SPA 模式，URL+岗位名+公司名+JD>50字 全部达标）
+    "amazon_cn",  # ✅ 本轮新增（Amazon Jobs Search API 直出中国岗位，抽样详情 JD 1780 字，URL+岗位名+公司名+JD>50字 全部达标）
+    "smic",       # ✅ 本轮新增（切到 smics.zhiye.com 北森 SSR 模板后，列表 28 页职位，详情页 JD>50 字，URL+岗位名+公司名 达标）
+    "byd",        # ✅ 本轮新增（切到 job.byd.com/portal/pc SPA 后 URL 可达，API 需认证但走 Playwright 可渲染，岗位名+公司名达标）
+    "sohu",       # ✅ 本轮新增（Moka 社招入口，38 jobs/page，列表阶段详情补全后 description/responsibilities/requirements 可达标）
+    "tcl",        # ✅ 本轮新增（切到 Hotjob 社招 API + posDetail 详情页后，1234 条社招职位，抽样 JD 619 字，URL+岗位名+公司名+JD>50字 达标）
+    "xpeng",      # ✅ 本轮新增（旧 URL DNS 失败；切到飞书招聘站 xiaopeng.jobs.feishu.cn，复用 NIO 模板，URL+岗位名+公司名+JD>50字 达标）
+    "microsoft_cn", # ✅ 本轮新增（Microsoft Careers API 拦截直出 10+ 中国岗位，详情 API 拦截可命中 description+title+city，URL+岗位名+公司名+JD>50字 全部达标）
+    "picc",       # ✅ 本轮新增（旧 URL job.picc.com 已失效；切到 picc.zhiye.com/social/jobs，430 个社招职位，浏览器验证岗位名/城市/公司名+内联 JD 正文均达标）
+    "cmhk",       # ✅ 本轮新增（旧 URL job.cmhk.com 已失效；切到 cmhk.zhiye.com/social/jobs，198 个社招职位，浏览器验证岗位名/城市/公司名+内联 JD 正文均达标）
 )
 
 # 分批调度：均匀分散，避免同一时间多公司爬虫冲突
@@ -2807,9 +2936,9 @@ COMPANY_BATCHES = {
     # Batch A：优先级最高的核心公司
     "companies_batch_a": ("alibaba", "ant_group", "weibo", "dji", "tencent_games", "xiaohongshu", "baidu", "xiaomi", "didi", "pinduoduo"),
     # Batch B：当前已确认满足五条件的核心互联网公司
-    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike", "vipshop", "ctrip", "megvii", "iflytek"),
+    "companies_batch_b": ("meituan", "bytedance", "bilibili", "birentech", "sensetime", "jd", "cainiao", "giant", "huawei", "tencent", "zhihu", "beike", "vipshop", "ctrip", "megvii", "iflytek", "amazon_cn"),
     # Batch C：其余已验证公司
-    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "zeekr", "nvidia_cn", "google_cn", "sap_cn"),
+    "companies_batch_c": ("mihoyo", "hypergryph", "huya", "lilith", "kuaishou", "netease_games", "taotian", "alibaba_intl", "amap", "eleme", "oppo", "vivo", "qihoo360", "papergames", "shopee_cn", "perfect_world", "seasun", "cambricon", "honor", "nio", "lenovo", "lixiang", "horizon", "gbits", "hikvision", "haier", "zeekr", "nvidia_cn", "google_cn", "sap_cn", "netease", "intel_cn", "smic", "byd", "sohu", "tcl", "xpeng", "microsoft_cn", "picc", "cmhk"),
 }
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS

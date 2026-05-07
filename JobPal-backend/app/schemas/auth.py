@@ -76,6 +76,25 @@ class JobIntentionDetail(BaseModel):
     industries: Optional[list[str]] = Field(None, description="期望行业列表")
 
 
+class ResumeLibraryItem(BaseModel):
+    """账号级简历资料项。"""
+    id: str = Field(..., description="客户端UUID")
+    name: str = Field(..., description="简历名称")
+    file_type: Optional[str] = Field(None, description="文件类型")
+    file_size: Optional[str] = Field(None, description="文件大小")
+    file_name: Optional[str] = Field(None, description="文件名")
+    file_content_base64: Optional[str] = Field(None, description="文件内容 Base64")
+    is_default: bool = Field(False, description="是否默认简历")
+    last_updated: Optional[datetime] = Field(None, description="简历更新时间")
+    created_at: Optional[datetime] = Field(None, description="创建时间")
+    updated_at: Optional[datetime] = Field(None, description="更新时间")
+
+
+class ResumeLibraryPayload(BaseModel):
+    """账号级简历库。"""
+    resumes: list[ResumeLibraryItem] = Field(default_factory=list, description="简历列表")
+
+
 class UpdateJobIntentionRequest(BaseModel):
     """Request to update job intention via token auth."""
     job_type: Optional[str] = Field(None, description="求职类型: full_time, part_time, internship, freelance")
@@ -113,6 +132,7 @@ class UpdateProfileRequest(BaseModel):
     email: Optional[str] = Field(None, max_length=128, description="邮箱")
     job_intention: Optional[str] = Field(None, max_length=128, description="求职意向")
     job_intention_detail: Optional[JobIntentionDetail] = Field(None, description="求职意向详情")
+    resume_library: Optional[ResumeLibraryPayload] = Field(None, description="账号级简历库")
     ai_consent: Optional[bool] = Field(None, description="AI功能使用同意状态")
     ai_consent_date: Optional[datetime] = Field(None, description="AI功能同意时间")
 
