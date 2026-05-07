@@ -287,20 +287,23 @@ class AIChatService {
                     var rawResponsePreview = ""
 
                     func processRawEvent(_ rawEvent: String) {
-                        guard let event = self.parseSSEMessage(rawEvent) else {
-                            return
-                        }
-                        
-                        yieldedAnyEvent = true
-                        continuation.yield(event)
-                        
-                        if case .done = event {
-                            continuation.finish()
-                            streamFinished = true
-                        }
-                        if case .error = event {
-                            continuation.finish()
-                            streamFinished = true
+                        let events = Self.parseSSEMessages(rawEvent)
+                        guard !events.isEmpty else { return }
+
+                        for event in events {
+                            yieldedAnyEvent = true
+                            continuation.yield(event)
+
+                            if case .done = event {
+                                continuation.finish()
+                                streamFinished = true
+                                break
+                            }
+                            if case .error = event {
+                                continuation.finish()
+                                streamFinished = true
+                                break
+                            }
                         }
                     }
 
@@ -432,26 +435,54 @@ class AIChatService {
         print("📥 SSE Data: \(text.prefix(500))")
         #endif
         
-        // Split by double newline to get individual events
-        let events = text.components(separatedBy: "\n\n")
-        
-        for eventStr in events {
-            if let event = parseSSEMessage(eventStr) {
-                DispatchQueue.main.async {
-                    switch event {
-                    case .message(let content, _, _):
-                        onChunk(content)
-                    case .done(let usageCount):
-                        onComplete(usageCount)
-                    case .error(_, let message):
-                        onError(.serverError(message))
-                    }
+        for event in Self.parseSSEMessages(text) {
+            DispatchQueue.main.async {
+                switch event {
+                case .message(let content, _, _):
+                    onChunk(content)
+                case .done(let usageCount):
+                    onComplete(usageCount)
+                case .error(_, let message):
+                    onError(.serverError(message))
                 }
             }
         }
     }
-    
-    private func parseSSEMessage(_ message: String) -> SSEEvent? {
+
+    static func parseSSEMessages(_ text: String) -> [SSEEvent] {
+        let normalizedText = text.replacingOccurrences(of: "\r\n", with: "\n")
+        let lines = normalizedText.components(separatedBy: "\n")
+        var rawEvents: [String] = []
+        var currentLines: [String] = []
+
+        func flushCurrentEvent() {
+            let rawEvent = currentLines.joined(separator: "\n")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !rawEvent.isEmpty {
+                rawEvents.append(rawEvent)
+            }
+            currentLines.removeAll(keepingCapacity: true)
+        }
+
+        for line in lines {
+            if line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                flushCurrentEvent()
+                continue
+            }
+
+            if line.hasPrefix("event:"), !currentLines.isEmpty {
+                flushCurrentEvent()
+            }
+
+            currentLines.append(line)
+        }
+
+        flushCurrentEvent()
+
+        return rawEvents.compactMap { parseSSEMessage($0) }
+    }
+
+    private static func parseSSEMessage(_ message: String) -> SSEEvent? {
         let normalizedMessage = message.replacingOccurrences(of: "\r\n", with: "\n")
         let lines = normalizedMessage.components(separatedBy: "\n")
         var eventType = "message"

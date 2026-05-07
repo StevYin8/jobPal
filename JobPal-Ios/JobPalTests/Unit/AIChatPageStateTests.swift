@@ -173,6 +173,32 @@ struct AIChatPageStateTests {
         #expect(timedOut)
     }
 
+    @Test("SSE 解析支持没有空行分隔的连续事件")
+    func sseParserHandlesCoalescedEventsWithoutBlankLines() {
+        let raw = """
+        event: message
+        data: {"content":"奴才在。","done":false,"truncated":false}
+        event: done
+        data: {"done":true,"usage_count":-1,"usage":{"input_tokens":826,"output_tokens":22}}
+        """
+
+        let events = AIChatService.parseSSEMessages(raw)
+
+        #expect(events.count == 2)
+        if case .message(let content, let done, let truncated) = events[0] {
+            #expect(content == "奴才在。")
+            #expect(done == false)
+            #expect(truncated == false)
+        } else {
+            Issue.record("Expected first SSE event to be message")
+        }
+        if case .done(let usageCount) = events[1] {
+            #expect(usageCount == -1)
+        } else {
+            Issue.record("Expected second SSE event to be done")
+        }
+    }
+
     @Test("额度耗尽时进入 limitedState，并展示受限文案")
     func limitedStateOverridesConversationState() {
         let defaults = UserDefaults(suiteName: "AIChatPageStateTests.limited")!
