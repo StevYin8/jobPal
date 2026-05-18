@@ -55,7 +55,7 @@ struct MainTabView: View {
             }
             .tag(4)
         }
-        .accentColor(.primary)
+        .accentColor(dataManager.currentMode == .publicTrack ? Color.modeAccent : .primary)
         .preferredColorScheme(themeManager.preferredColorScheme)
         .navigationViewStyle(StackNavigationViewStyle()) // 强制在iPad上使用堆栈导航样式
         .refreshOnLanguageChange()
@@ -228,8 +228,11 @@ extension Color {
         })
     }
     
-    static let primaryAccent = Color(hex: "0088FF")
-    static let secondaryAccent = Color(hex: "007AFF")
+    static var primaryAccent: Color { modeAccent }
+    static var secondaryAccent: Color { modeAccent }
+    static var modeAccent: Color {
+        DataManager.shared.currentMode == .publicTrack ? Color(hex: "B42318") : Color(hex: "0088FF")
+    }
     
     static let success = Color(hex: "4CAF50")
     static let error = Color(hex: "F44336")

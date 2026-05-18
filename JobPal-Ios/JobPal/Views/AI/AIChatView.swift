@@ -164,6 +164,10 @@ struct AIChatView: View {
     }
     
     var body: some View {
+        if dataManager.currentMode == .publicTrack {
+            PublicTrackAIView()
+                .environmentObject(dataManager)
+        } else {
         // 如果未登录，显示登录提示界面
         if !authService.isLoggedIn {
             loginPromptView
@@ -172,6 +176,7 @@ struct AIChatView: View {
             aiConsentRequiredView
         } else {
             mainChatView
+        }
         }
     }
     

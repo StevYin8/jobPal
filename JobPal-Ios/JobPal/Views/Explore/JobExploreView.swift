@@ -12,6 +12,7 @@
 import SwiftUI
 
 struct JobExploreView: View {
+    @EnvironmentObject var dataManager: DataManager
     @StateObject private var viewModel = JobExploreViewModel()
     @StateObject private var savedJobsService = SavedJobsService.shared
     @ObservedObject private var profileManager = UserProfileManager.shared
@@ -25,6 +26,10 @@ struct JobExploreView: View {
     @FocusState private var isSearchFocused: Bool
     
     var body: some View {
+        if dataManager.currentMode == .publicTrack {
+            PublicTrackExploreView()
+                .environmentObject(dataManager)
+        } else {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
@@ -118,6 +123,7 @@ struct JobExploreView: View {
                     await profileManager.loadJobIntentionFromServer()
                 }
             }
+        }
         }
     }
     

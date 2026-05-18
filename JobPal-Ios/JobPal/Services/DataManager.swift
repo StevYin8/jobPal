@@ -7,6 +7,16 @@ class DataManager: ObservableObject {
     @Published var jobs: [Job] = []
     @Published var interviews: [Interview] = []
     @Published var resumes: [Resume] = []
+    @Published var currentMode: JobPalMode {
+        didSet {
+            UserDefaults.standard.set(currentMode.rawValue, forKey: currentModeKey)
+        }
+    }
+    @Published var publicOpportunities: [PublicOpportunity] = []
+    @Published var publicExams: [PublicExam] = []
+    @Published var publicTimelineEvents: [PublicTimelineEvent] = []
+    @Published var publicFollows: [PublicFollow] = []
+    @Published var publicProfilePreference: PublicProfilePreference = PublicProfilePreference()
     @Published var isSubscriptionActive: Bool = false
     @Published var isSyncingFromServer: Bool = false
     
@@ -64,6 +74,12 @@ class DataManager: ObservableObject {
     private let jobsKey = "savedJobs"
     private let interviewsKey = "savedInterviews"
     private let resumesKey = "savedResumes"
+    private let currentModeKey = "jobPalCurrentMode"
+    private let publicOpportunitiesKey = "savedPublicOpportunities"
+    private let publicExamsKey = "savedPublicExams"
+    private let publicTimelineEventsKey = "savedPublicTimelineEvents"
+    private let publicFollowsKey = "savedPublicFollows"
+    private let publicPreferenceKey = "savedPublicProfilePreference"
     private let subscriptionKey = "subscriptionActive"
     private let aiConsentBaseKey = "AIConsent"
     private let aiConsentDateBaseKey = "AIConsentDate"
@@ -98,6 +114,12 @@ class DataManager: ObservableObject {
     private var hasPendingSync: Bool = false
     
     init() {
+        if let rawMode = UserDefaults.standard.string(forKey: currentModeKey),
+           let savedMode = JobPalMode(rawValue: rawMode) {
+            self.currentMode = savedMode
+        } else {
+            self.currentMode = .standard
+        }
         // 初始化 iCloud 同步开关状态
         self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
         // 初始化数据库同步开关状态
@@ -438,6 +460,7 @@ class DataManager: ObservableObject {
         loadJobs()
         loadInterviews()
         loadResumes()
+        loadPublicTrackData()
         loadSubscriptionStatus()
     }
     
@@ -522,7 +545,126 @@ class DataManager: ObservableObject {
             print("保存简历数据失败: \(error.localizedDescription)")
         }
     }
-    
+
+    private func loadPublicTrackData() {
+        loadPublicOpportunities()
+        loadPublicExams()
+        loadPublicTimelineEvents()
+        loadPublicFollows()
+        loadPublicProfilePreference()
+        rebuildOpportunityTimelineEvents()
+    }
+
+    private func loadPublicOpportunities() {
+        if let data = UserDefaults.standard.data(forKey: publicOpportunitiesKey) {
+            do {
+                let decoder = JSONDecoder()
+                publicOpportunities = try decoder.decode([PublicOpportunity].self, from: data)
+            } catch {
+                print("加载考公岗位数据失败: \(error.localizedDescription)")
+                publicOpportunities = []
+            }
+        }
+    }
+
+    private func savePublicOpportunities() {
+        do {
+            let encoder = JSONEncoder()
+            let data = try encoder.encode(publicOpportunities)
+            UserDefaults.standard.set(data, forKey: publicOpportunitiesKey)
+        } catch {
+            print("保存考公岗位数据失败: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPublicExams() {
+        if let data = UserDefaults.standard.data(forKey: publicExamsKey) {
+            do {
+                let decoder = JSONDecoder()
+                publicExams = try decoder.decode([PublicExam].self, from: data)
+            } catch {
+                print("加载考试数据失败: \(error.localizedDescription)")
+                publicExams = []
+            }
+        }
+    }
+
+    private func savePublicExams() {
+        do {
+            let encoder = JSONEncoder()
+            let data = try encoder.encode(publicExams)
+            UserDefaults.standard.set(data, forKey: publicExamsKey)
+        } catch {
+            print("保存考试数据失败: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPublicTimelineEvents() {
+        if let data = UserDefaults.standard.data(forKey: publicTimelineEventsKey) {
+            do {
+                let decoder = JSONDecoder()
+                publicTimelineEvents = try decoder.decode([PublicTimelineEvent].self, from: data)
+            } catch {
+                print("加载考试时间线失败: \(error.localizedDescription)")
+                publicTimelineEvents = []
+            }
+        }
+    }
+
+    private func savePublicTimelineEvents() {
+        do {
+            let encoder = JSONEncoder()
+            let data = try encoder.encode(publicTimelineEvents)
+            UserDefaults.standard.set(data, forKey: publicTimelineEventsKey)
+        } catch {
+            print("保存考试时间线失败: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPublicFollows() {
+        if let data = UserDefaults.standard.data(forKey: publicFollowsKey) {
+            do {
+                let decoder = JSONDecoder()
+                publicFollows = try decoder.decode([PublicFollow].self, from: data)
+            } catch {
+                print("加载关注关系失败: \(error.localizedDescription)")
+                publicFollows = []
+            }
+        }
+    }
+
+    private func savePublicFollows() {
+        do {
+            let encoder = JSONEncoder()
+            let data = try encoder.encode(publicFollows)
+            UserDefaults.standard.set(data, forKey: publicFollowsKey)
+        } catch {
+            print("保存关注关系失败: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPublicProfilePreference() {
+        if let data = UserDefaults.standard.data(forKey: publicPreferenceKey) {
+            do {
+                let decoder = JSONDecoder()
+                publicProfilePreference = try decoder.decode(PublicProfilePreference.self, from: data)
+            } catch {
+                print("加载考公偏好失败: \(error.localizedDescription)")
+                publicProfilePreference = PublicProfilePreference()
+            }
+        }
+    }
+
+    private func savePublicProfilePreference() {
+        do {
+            let encoder = JSONEncoder()
+            let data = try encoder.encode(publicProfilePreference)
+            UserDefaults.standard.set(data, forKey: publicPreferenceKey)
+        } catch {
+            print("保存考公偏好失败: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - 职位管理
     
     // 检查是否可以添加新职位
@@ -612,6 +754,269 @@ class DataManager: ObservableObject {
     
     func getJob(byId id: UUID) -> Job? {
         return jobs.first { $0.id == id }
+    }
+
+    func switchMode(to mode: JobPalMode) {
+        currentMode = mode
+    }
+
+    var followedPublicOpportunities: [PublicOpportunity] {
+        publicFollows
+            .filter { $0.followType == .opportunity }
+            .sorted { lhs, rhs in
+                if lhs.pinned != rhs.pinned {
+                    return lhs.pinned && !rhs.pinned
+                }
+                return lhs.createdAt > rhs.createdAt
+            }
+            .compactMap { follow in
+                guard let id = follow.opportunityId else { return nil }
+                return publicOpportunities.first(where: { $0.id == id })
+            }
+    }
+
+    var activePublicOpportunities: [PublicOpportunity] {
+        publicOpportunities
+            .filter { !$0.isArchived }
+            .sorted { lhs, rhs in
+                if lhs.isPinned != rhs.isPinned {
+                    return lhs.isPinned && !rhs.isPinned
+                }
+                let lhsDate = publicOpportunitySortDate(lhs)
+                let rhsDate = publicOpportunitySortDate(rhs)
+                return lhsDate < rhsDate
+            }
+    }
+
+    var followedPublicExams: [PublicExam] {
+        publicFollows
+            .filter { $0.followType == .exam }
+            .sorted { lhs, rhs in
+                if lhs.pinned != rhs.pinned {
+                    return lhs.pinned && !rhs.pinned
+                }
+                return lhs.createdAt > rhs.createdAt
+            }
+            .compactMap { follow in
+                guard let id = follow.examId else { return nil }
+                return publicExams.first(where: { $0.id == id })
+            }
+    }
+
+    func getPublicOpportunity(byId id: UUID) -> PublicOpportunity? {
+        publicOpportunities.first(where: { $0.id == id })
+    }
+
+    func getPublicExam(byId id: UUID) -> PublicExam? {
+        publicExams.first(where: { $0.id == id })
+    }
+
+    func getTimelineEvents(for opportunityId: UUID) -> [PublicTimelineEvent] {
+        publicTimelineEvents
+            .filter { $0.opportunityId == opportunityId }
+            .sorted { $0.date < $1.date }
+    }
+
+    func getUpcomingPublicTimelineEvents(daysAhead: Int = 30) -> [PublicTimelineEvent] {
+        let now = Date()
+        let horizon = Calendar.current.date(byAdding: .day, value: daysAhead, to: now) ?? now
+        return publicTimelineEvents
+            .filter { $0.date >= Calendar.current.startOfDay(for: now) && $0.date <= horizon }
+            .sorted { $0.date < $1.date }
+    }
+
+    func publicEvents(on date: Date) -> [PublicTimelineEvent] {
+        publicTimelineEvents
+            .filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+            .sorted { $0.date < $1.date }
+    }
+
+    func isFollowing(opportunityId: UUID) -> Bool {
+        publicFollows.contains { $0.followType == .opportunity && $0.opportunityId == opportunityId }
+    }
+
+    func isFollowing(examId: UUID) -> Bool {
+        publicFollows.contains { $0.followType == .exam && $0.examId == examId }
+    }
+
+    func togglePublicOpportunityFollow(_ opportunity: PublicOpportunity) {
+        if let index = publicFollows.firstIndex(where: { $0.followType == .opportunity && $0.opportunityId == opportunity.id }) {
+            publicFollows.remove(at: index)
+        } else {
+            publicFollows.append(
+                PublicFollow(
+                    id: UUID(),
+                    followType: .opportunity,
+                    opportunityId: opportunity.id,
+                    examId: nil,
+                    pinned: false,
+                    note: nil,
+                    createdAt: Date()
+                )
+            )
+        }
+        savePublicFollows()
+    }
+
+    func togglePublicExamFollow(_ exam: PublicExam) {
+        if let index = publicFollows.firstIndex(where: { $0.followType == .exam && $0.examId == exam.id }) {
+            publicFollows.remove(at: index)
+        } else {
+            publicFollows.append(
+                PublicFollow(
+                    id: UUID(),
+                    followType: .exam,
+                    opportunityId: nil,
+                    examId: exam.id,
+                    pinned: false,
+                    note: nil,
+                    createdAt: Date()
+                )
+            )
+        }
+        savePublicFollows()
+    }
+
+    func togglePinnedOpportunity(_ opportunityId: UUID) {
+        guard let index = publicOpportunities.firstIndex(where: { $0.id == opportunityId }) else {
+            return
+        }
+        publicOpportunities[index].isPinned.toggle()
+        savePublicOpportunities()
+    }
+
+    func updatePublicProfilePreference(_ preference: PublicProfilePreference) {
+        publicProfilePreference = preference
+        savePublicProfilePreference()
+    }
+
+    func addPublicOpportunity(_ opportunity: PublicOpportunity) {
+        publicOpportunities.append(opportunity)
+        savePublicOpportunities()
+        rebuildOpportunityTimelineEvents()
+    }
+
+    func updatePublicOpportunity(_ opportunity: PublicOpportunity) {
+        guard let index = publicOpportunities.firstIndex(where: { $0.id == opportunity.id }) else { return }
+        publicOpportunities[index] = opportunity
+        savePublicOpportunities()
+        rebuildOpportunityTimelineEvents()
+    }
+
+    func archivePublicOpportunity(_ opportunityId: UUID) {
+        guard let index = publicOpportunities.firstIndex(where: { $0.id == opportunityId }) else { return }
+        publicOpportunities[index].isArchived = true
+        savePublicOpportunities()
+        rebuildOpportunityTimelineEvents()
+    }
+
+    func unarchivePublicOpportunity(_ opportunityId: UUID) {
+        guard let index = publicOpportunities.firstIndex(where: { $0.id == opportunityId }) else { return }
+        publicOpportunities[index].isArchived = false
+        savePublicOpportunities()
+        rebuildOpportunityTimelineEvents()
+    }
+
+    func deletePublicOpportunity(_ opportunityId: UUID) {
+        publicOpportunities.removeAll { $0.id == opportunityId }
+        publicFollows.removeAll { $0.opportunityId == opportunityId }
+        publicTimelineEvents.removeAll { $0.opportunityId == opportunityId }
+        savePublicOpportunities()
+        savePublicFollows()
+        savePublicTimelineEvents()
+    }
+
+    private func publicOpportunitySortDate(_ opportunity: PublicOpportunity) -> Date {
+        let today = Calendar.current.startOfDay(for: Date())
+        let orderedDates = [
+            opportunity.applyStartDate,
+            opportunity.applyEndDate,
+            opportunity.writtenExamDate
+        ]
+        .compactMap { $0 }
+        .sorted()
+
+        if let nextUpcoming = orderedDates.first(where: { $0 >= today }) {
+            return nextUpcoming
+        }
+
+        return orderedDates.last ?? .distantFuture
+    }
+
+    func getArchivedPublicOpportunities() -> [PublicOpportunity] {
+        publicOpportunities
+            .filter { $0.isArchived }
+            .sorted { lhs, rhs in
+                let lhsDate = publicOpportunitySortDate(lhs)
+                let rhsDate = publicOpportunitySortDate(rhs)
+                return lhsDate > rhsDate
+            }
+    }
+
+    private func rebuildOpportunityTimelineEvents() {
+        let preservedStandaloneEvents = publicTimelineEvents.filter { $0.opportunityId == nil }
+        let derivedEvents = publicOpportunities
+            .filter { !$0.isArchived }
+            .flatMap { buildTimelineEvents(for: $0) }
+            .sorted { $0.date < $1.date }
+
+        publicTimelineEvents = (preservedStandaloneEvents + derivedEvents)
+            .sorted { $0.date < $1.date }
+        savePublicTimelineEvents()
+    }
+
+    private func buildTimelineEvents(for opportunity: PublicOpportunity) -> [PublicTimelineEvent] {
+        var events: [PublicTimelineEvent] = []
+
+        if let applyStartDate = opportunity.applyStartDate {
+            events.append(
+                PublicTimelineEvent(
+                    id: UUID(),
+                    opportunityId: opportunity.id,
+                    examId: nil,
+                    title: "\(opportunity.title) 报名开始",
+                    type: .registrationOpen,
+                    date: applyStartDate,
+                    endDate: nil,
+                    note: opportunity.organizationName,
+                    isReminderEnabled: true
+                )
+            )
+        }
+
+        if let applyEndDate = opportunity.applyEndDate {
+            events.append(
+                PublicTimelineEvent(
+                    id: UUID(),
+                    opportunityId: opportunity.id,
+                    examId: nil,
+                    title: "\(opportunity.title) 报名截止",
+                    type: .registrationDeadline,
+                    date: applyEndDate,
+                    endDate: nil,
+                    note: opportunity.organizationName,
+                    isReminderEnabled: true
+                )
+            )
+        }
+
+        if let writtenExamDate = opportunity.writtenExamDate {
+            events.append(
+                PublicTimelineEvent(
+                    id: UUID(),
+                    opportunityId: opportunity.id,
+                    examId: nil,
+                    title: "\(opportunity.title) 笔试",
+                    type: .writtenExam,
+                    date: writtenExamDate,
+                    endDate: nil,
+                    note: opportunity.organizationName,
+                    isReminderEnabled: true
+                )
+            )
+        }
+
+        return events
     }
     
     // MARK: - 面试管理
@@ -957,6 +1362,19 @@ class DataManager: ObservableObject {
         
         // 清除标记
         UserDefaults.standard.set(false, forKey: SampleDataProvider.sampleDataKey)
+    }
+
+    func clearPublicTrackSampleData() {
+        publicOpportunities = []
+        publicExams = []
+        publicTimelineEvents = []
+        publicFollows = []
+        publicProfilePreference = PublicProfilePreference()
+        savePublicOpportunities()
+        savePublicExams()
+        savePublicTimelineEvents()
+        savePublicFollows()
+        savePublicProfilePreference()
     }
     
     /// 检查是否有示例数据

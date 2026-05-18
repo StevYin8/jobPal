@@ -8,6 +8,7 @@ struct CalendarView: View {
     @State private var isCalendarMinimized = false
     @State private var selectedInterview: Interview? = nil
     @State private var showingAddInterviewPicker = false
+    @State private var selectedPublicEvent: PublicTimelineEvent? = nil
     
     private var currentMonthYearText: String {
         let formatter = DateFormatter()
@@ -23,6 +24,14 @@ struct CalendarView: View {
     
     private var allInterviews: [Interview] {
         dataManager.getActiveInterviews().sorted { $0.date < $1.date }
+    }
+
+    private var publicEventsForSelectedDate: [PublicTimelineEvent] {
+        dataManager.publicEvents(on: selectedDate)
+    }
+
+    private var allPublicEvents: [PublicTimelineEvent] {
+        dataManager.getUpcomingPublicTimelineEvents(daysAhead: 90)
     }
     
     var body: some View {
@@ -97,7 +106,8 @@ struct CalendarView: View {
                         calendarDate: $calendarDate,
                         selectedDate: $selectedDate,
                         isMinimized: $isCalendarMinimized,
-                        interviews: dataManager.getActiveInterviews()
+                        interviews: dataManager.getActiveInterviews(),
+                        publicEvents: dataManager.publicTimelineEvents
                     )
                     .padding(.bottom, 8)
                     .onChange(of: selectedDate) { _ in
@@ -112,7 +122,7 @@ struct CalendarView: View {
                 
                 // 面试列表
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(isCalendarMinimized ? LocalizedStrings.calendarUpcoming.localized : LocalizedStrings.calendarToday.localized)
+                    Text(sectionTitle)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(Color.primaryText)
                         .padding(.horizontal, 16)
@@ -121,28 +131,7 @@ struct CalendarView: View {
                     
                     ScrollView {
                         VStack(spacing: 12) {
-                            if isCalendarMinimized {
-                                ForEach(allInterviews) { interview in
-                                    Button(action: { selectedInterview = interview }) {
-                                        CalendarInterviewItemView(interview: interview)
-                                            .padding(.horizontal, 16)
-                                    }
-                                    .buttonStyle(PlainButtonStyle())
-                                }
-                            } else {
-                                if interviewsForSelectedDate.isEmpty {
-                                    NoInterviewsView()
-                                        .padding(.top, 8)
-                                } else {
-                                    ForEach(interviewsForSelectedDate) { interview in
-                                        Button(action: { selectedInterview = interview }) {
-                                            CalendarInterviewItemView(interview: interview)
-                                                .padding(.horizontal, 16)
-                                        }
-                                        .buttonStyle(PlainButtonStyle())
-                                    }
-                                }
-                            }
+                            eventListContent
                         }
                         .padding(.bottom, 100)
                     }
@@ -166,6 +155,12 @@ struct CalendarView: View {
                     .environmentObject(dataManager)
             }
         }
+        .sheet(item: $selectedPublicEvent) { event in
+            NavigationView {
+                PublicTimelineEventDetailView(event: event)
+                    .environmentObject(dataManager)
+            }
+        }
         .sheet(isPresented: $showingAddInterviewPicker) {
             NavigationView {
                 AddInterviewPickerView()
@@ -173,6 +168,60 @@ struct CalendarView: View {
             }
         }
         .refreshOnLanguageChange()
+    }
+
+    private var sectionTitle: String {
+        if dataManager.currentMode == .publicTrack {
+            return isCalendarMinimized ? "考试与报名时间线" : "所选日期的关键节点"
+        }
+        return isCalendarMinimized ? LocalizedStrings.calendarUpcoming.localized : LocalizedStrings.calendarToday.localized
+    }
+
+    @ViewBuilder
+    private var eventListContent: some View {
+        if dataManager.currentMode == .publicTrack {
+            if isCalendarMinimized {
+                ForEach(allPublicEvents) { event in
+                    Button(action: { selectedPublicEvent = event }) {
+                        CalendarPublicEventItemView(event: event)
+                            .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            } else if publicEventsForSelectedDate.isEmpty {
+                NoPublicEventsView()
+                    .padding(.top, 8)
+            } else {
+                ForEach(publicEventsForSelectedDate) { event in
+                    Button(action: { selectedPublicEvent = event }) {
+                        CalendarPublicEventItemView(event: event)
+                            .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+        } else {
+            if isCalendarMinimized {
+                ForEach(allInterviews) { interview in
+                    Button(action: { selectedInterview = interview }) {
+                        CalendarInterviewItemView(interview: interview)
+                            .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            } else if interviewsForSelectedDate.isEmpty {
+                NoInterviewsView()
+                    .padding(.top, 8)
+            } else {
+                ForEach(interviewsForSelectedDate) { interview in
+                    Button(action: { selectedInterview = interview }) {
+                        CalendarInterviewItemView(interview: interview)
+                            .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
+        }
     }
 }
 
@@ -183,6 +232,7 @@ struct CalendarGridView: View {
     @Binding var selectedDate: Date
     @Binding var isMinimized: Bool
     let interviews: [Interview]
+    let publicEvents: [PublicTimelineEvent]
     
     private let columns = Array(repeating: GridItem(.flexible()), count: 7)
     
@@ -203,7 +253,7 @@ struct CalendarGridView: View {
                     .disabled(!day.isCurrentMonth)
                     
                     Circle()
-                        .fill(hasInterview(on: day.date) && day.isCurrentMonth ? Color(hex: "0088FF") : Color.clear)
+                        .fill(indicatorColor(for: day))
                         .frame(width: 4, height: 4)
                 }
                 .frame(height: isMinimized ? 28 : 40)
@@ -265,6 +315,21 @@ struct CalendarGridView: View {
     private func hasInterview(on date: Date) -> Bool {
         interviews.contains { Calendar.current.isDate($0.date, inSameDayAs: date) }
     }
+
+    private func hasPublicEvent(on date: Date) -> Bool {
+        publicEvents.contains { Calendar.current.isDate($0.date, inSameDayAs: date) }
+    }
+
+    private func indicatorColor(for day: CalendarDay) -> Color {
+        guard day.isCurrentMonth else { return .clear }
+        if hasPublicEvent(on: day.date) {
+            return Color(hex: "B42318")
+        }
+        if hasInterview(on: day.date) {
+            return Color(hex: "0088FF")
+        }
+        return .clear
+    }
 }
 
 struct CalendarDay: Identifiable {
@@ -285,6 +350,28 @@ struct NoInterviewsView: View {
                 .font(.system(size: 16))
                 .foregroundColor(Color.secondaryText)
             Text(LocalizedStrings.calendarNoInterviewHint.localized)
+                .font(.system(size: 14))
+                .foregroundColor(Color.tertiaryText)
+                .padding(.bottom, 16)
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color.secondaryBackground)
+        .cornerRadius(12)
+        .padding(.horizontal, 16)
+    }
+}
+
+struct NoPublicEventsView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "calendar.badge.clock")
+                .font(.system(size: 32))
+                .foregroundColor(Color(hex: "B42318"))
+                .padding(.top, 16)
+            Text("当天没有考试或报名节点")
+                .font(.system(size: 16))
+                .foregroundColor(Color.secondaryText)
+            Text("可以先切到月视图看看接下来一周的节奏。")
                 .font(.system(size: 14))
                 .foregroundColor(Color.tertiaryText)
                 .padding(.bottom, 16)
@@ -357,6 +444,154 @@ struct CalendarInterviewItemView: View {
         let startTime = formatter.string(from: date)
         let endDate = Calendar.current.date(byAdding: .hour, value: 1, to: date) ?? date
         return "\(startTime) - \(formatter.string(from: endDate))"
+    }
+}
+
+struct CalendarPublicEventItemView: View {
+    @EnvironmentObject var dataManager: DataManager
+    let event: PublicTimelineEvent
+
+    private var opportunity: PublicOpportunity? {
+        guard let id = event.opportunityId else { return nil }
+        return dataManager.getPublicOpportunity(byId: id)
+    }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            VStack(spacing: 4) {
+                Text(getDayNumber(from: event.date))
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(Color.primaryText)
+                Text(getMonthText(from: event.date))
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+            }
+            .frame(width: 40)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(event.title)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(Color.primaryText)
+                HStack {
+                    Image(systemName: "clock")
+                        .font(.system(size: 12))
+                        .foregroundColor(event.type.tintColor)
+                    Text("\(event.type.displayName) · \(getTimeText(from: event.date))")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                }
+                if let opportunity {
+                    HStack {
+                        Image(systemName: "building.2")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                        Text(opportunity.organizationName)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                }
+            }
+
+            Spacer()
+
+            Circle()
+                .fill(event.type.tintColor.opacity(0.12))
+                .frame(width: 32, height: 32)
+                .overlay(
+                    Image(systemName: "flag.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(event.type.tintColor)
+                )
+        }
+        .padding(16)
+        .background(Color.secondaryBackground)
+        .cornerRadius(12)
+    }
+
+    private func getDayNumber(from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "d"
+        return formatter.string(from: date)
+    }
+
+    private func getMonthText(from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MM月"
+        return formatter.string(from: date)
+    }
+
+    private func getTimeText(from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
+}
+
+struct PublicTimelineEventDetailView: View {
+    @EnvironmentObject var dataManager: DataManager
+    @Environment(\.dismiss) private var dismiss
+    let event: PublicTimelineEvent
+
+    private var opportunity: PublicOpportunity? {
+        guard let id = event.opportunityId else { return nil }
+        return dataManager.getPublicOpportunity(byId: id)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(event.title)
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+                    Text("\(event.type.displayName) · \(formattedDate(event.date))")
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                    if let note = event.note {
+                        Text(note)
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                }
+                .padding(18)
+                .background(Color.secondaryBackground)
+                .cornerRadius(18)
+
+                if let opportunity {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("关联岗位")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(Color.primaryText)
+                        Text(opportunity.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        Text("\(opportunity.organizationName) · \(opportunity.city)")
+                            .font(.system(size: 14))
+                            .foregroundColor(Color.secondaryText)
+                    }
+                    .padding(18)
+                    .background(Color.secondaryBackground)
+                    .cornerRadius(18)
+                }
+            }
+            .padding(16)
+        }
+        .background(Color.background)
+        .navigationTitle("节点详情")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("关闭") {
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    private func formattedDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy年M月d日 HH:mm"
+        return formatter.string(from: date)
     }
 }
 
