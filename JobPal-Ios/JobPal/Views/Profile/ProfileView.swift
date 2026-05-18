@@ -17,6 +17,10 @@ struct ProfileView: View {
     @State private var offerCount = 0
     
     var body: some View {
+        if dataManager.currentMode == .publicTrack {
+            PublicTrackProfileView()
+                .environmentObject(dataManager)
+        } else {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
@@ -36,7 +40,7 @@ struct ProfileView: View {
                     
                     // 用户信息模块
                     userInfoSection
-                    
+
                     // 求职工具区域
                     VStack(spacing: 5) {
                         Text("profile.tools".localized)
@@ -82,6 +86,26 @@ struct ProfileView: View {
                                 iconColor: Color(hex: "AF52DE"),
                                 title: "profile.job.archive.tool".localized,
                                 subtitle: "profile.job.archive.subtitle".localized
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+
+                        NavigationLink(destination: PublicTrackArchiveView().environmentObject(dataManager)) {
+                            SettingsRowWithSubtitle(
+                                icon: "archivebox.fill",
+                                iconColor: Color(hex: "B42318"),
+                                title: "考公归档",
+                                subtitle: "查看已归档的考公岗位记录"
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
+
+                        NavigationLink(destination: PublicPreferenceSettingsView().environmentObject(dataManager)) {
+                            SettingsRowWithSubtitle(
+                                icon: "slider.horizontal.3",
+                                iconColor: Color(hex: "B42318"),
+                                title: "考公偏好设置",
+                                subtitle: "地区、学历、专业、应届等"
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
@@ -250,6 +274,7 @@ struct ProfileView: View {
             updateJobStatistics()
         }
         .refreshOnLanguageChange()
+        }
     }
     
     // 打开外部链接的方法
@@ -259,7 +284,7 @@ struct ProfileView: View {
             UIApplication.shared.open(url)
         }
     }
-    
+
     // 用户信息部分
     private var userInfoSection: some View {
         VStack(spacing: 12) {

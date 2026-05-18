@@ -97,6 +97,10 @@ struct DashboardView: View {
     }
     
     var body: some View {
+        if dataManager.currentMode == .publicTrack {
+            PublicTrackDashboardView()
+                .environmentObject(dataManager)
+        } else {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
@@ -111,9 +115,10 @@ struct DashboardView: View {
                     })
                     .padding(.top, 8)
                 }
-                
+
                 // 搜索栏和日历按钮
                 HStack(spacing: 12) {
+                    modeToggleButton
                     SearchBarView(text: $searchText, placeholder: LocalizedStrings.dashboardSearch.localized)
                     
                     calendarButton
@@ -237,9 +242,15 @@ struct DashboardView: View {
                 .environmentObject(dataManager)
         }
         .refreshOnLanguageChange()
+        }
     }
     
     // 日历按钮（带提醒圆点）
+    private var modeToggleButton: some View {
+        ModeSwitchButtonView()
+            .environmentObject(dataManager)
+    }
+
     private var calendarButton: some View {
         Button(action: {
             showingCalendarView = true

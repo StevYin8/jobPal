@@ -37,6 +37,10 @@ struct AnalyticsViewNew: View {
     }
     
     var body: some View {
+        if dataManager.currentMode == .publicTrack {
+            PublicTrackAnalyticsView()
+                .environmentObject(dataManager)
+        } else {
         ZStack {
             Color.background
                 .ignoresSafeArea(.all, edges: .bottom)
@@ -124,6 +128,7 @@ struct AnalyticsViewNew: View {
                         .environmentObject(dataManager)
                 }
             }
+        }
         }
     }
     
