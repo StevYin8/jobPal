@@ -906,6 +906,30 @@ class ScrapeLogService:
         db.commit()
         db.refresh(log)
         return log
+
+    @staticmethod
+    def mark_stale_running_logs_failed(
+        db: Session,
+        stale_after_minutes: int,
+        error_message: str = "worker_restarted_after_stale_running_log",
+    ) -> int:
+        """Mark old running logs as failed so watchdog restarts do not leave fake active runs."""
+        cutoff = datetime.now() - timedelta(minutes=max(1, int(stale_after_minutes)))
+        logs = db.query(JobScrapeLog).filter(
+            JobScrapeLog.status == "running",
+            JobScrapeLog.started_at < cutoff,
+        ).all()
+
+        for log in logs:
+            log.status = "failed"
+            log.error_message = error_message
+            log.finished_at = datetime.now()
+            if log.started_at:
+                log.duration_seconds = int((log.finished_at - log.started_at).total_seconds())
+
+        if logs:
+            db.commit()
+        return len(logs)
     
     @staticmethod
     def get_recent_logs(db: Session, limit: int = 20) -> List[JobScrapeLog]:
@@ -920,4 +944,3 @@ class ScrapeLogService:
         return db.query(JobScrapeLog).filter(
             JobScrapeLog.source == source
         ).order_by(desc(JobScrapeLog.started_at)).limit(limit).all()
-

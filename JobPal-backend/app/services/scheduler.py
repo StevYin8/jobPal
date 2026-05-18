@@ -91,7 +91,10 @@ class JobScrapeScheduler:
             alert_webhook_url=self.settings.scraper_alert_webhook_url,
             alert_timeout_seconds=self.settings.scraper_alert_timeout_seconds,
         )
-        self._run_lock = ProcessRunLock(self.settings.scraper_lock_file)
+        self._run_lock = ProcessRunLock(
+            self.settings.scraper_lock_file,
+            stale_after_seconds=self.settings.scraper_lock_stale_after_seconds,
+        )
         self._initialized = True
 
     def _on_job_executed(self, event: JobExecutionEvent) -> None:
