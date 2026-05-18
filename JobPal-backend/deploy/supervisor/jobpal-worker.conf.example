@@ -1,6 +1,7 @@
 [program:jobpal-worker]
 directory=/var/www/jobpal-backend
 command=/var/www/jobpal-backend/venv/bin/python run_scraper_worker.py
+environment=SCRAPER_SCHEDULER_ENABLED="true",SCRAPER_RUN_ON_START="true",SCRAPER_RUN_IN_WEB="false"
 autostart=true
 autorestart=true
 startsecs=5

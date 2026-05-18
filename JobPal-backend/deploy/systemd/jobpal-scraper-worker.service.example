@@ -9,6 +9,9 @@ EnvironmentFile=/opt/jobpal/JobPal-backend/.env
 ExecStart=/opt/jobpal/venv/bin/python run_scraper_worker.py
 Restart=on-failure
 RestartSec=10
+Environment=SCRAPER_SCHEDULER_ENABLED=true
+Environment=SCRAPER_RUN_ON_START=true
+Environment=SCRAPER_RUN_IN_WEB=false
 User=jobpal
 Group=jobpal
 Nice=10
