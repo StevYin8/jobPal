@@ -8,6 +8,7 @@ SUPERVISOR_CONF_DIR="${SUPERVISOR_CONF_DIR:-/etc/supervisor/conf.d}"
 RUN_USER="${RUN_USER:-root}"
 RUN_GROUP="${RUN_GROUP:-root}"
 PYTHON_BIN="${PYTHON_BIN:-$VENV_DIR/bin/python}"
+REMOTE_SCRAPER_WORKER_ENABLED="${REMOTE_SCRAPER_WORKER_ENABLED:-false}"
 
 find_existing_jobpal_conf_path() {
   grep -Rsl '^\[program:jobpal\]' /etc/supervisor /etc/supervisord.d /etc 2>/dev/null | head -n 1 || true
@@ -37,7 +38,28 @@ echo "Using worker config path: $WORKER_CONF_PATH"
 echo "Existing jobpal config candidates:"
 grep -Rsl '^\[program:jobpal\]' /etc/supervisor /etc/supervisord.d /etc 2>/dev/null || true
 
-rm -f "$SUPERVISOR_CONF_DIR/jobpal-worker.conf" "$SUPERVISOR_CONF_DIR/jobpal-worker.ini"
+if command -v supervisorctl >/dev/null 2>&1; then
+  supervisorctl stop jobpal-worker 2>/dev/null || true
+else
+  echo "supervisorctl not found" >&2
+  exit 1
+fi
+
+rm -f \
+  "$SUPERVISOR_CONF_DIR/jobpal-worker.conf" \
+  "$SUPERVISOR_CONF_DIR/jobpal-worker.ini" \
+  "$WORKER_CONF_PATH" \
+  /etc/supervisor/conf.d/jobpal-worker.conf \
+  /etc/supervisor/conf.d/jobpal-worker.ini \
+  /etc/supervisord.d/jobpal-worker.conf \
+  /etc/supervisord.d/jobpal-worker.ini
+
+if [ "$REMOTE_SCRAPER_WORKER_ENABLED" != "true" ]; then
+  supervisorctl reread || true
+  supervisorctl update || true
+  echo "Remote scraper worker disabled; removed supervisor config: $WORKER_CONF_PATH"
+  exit 0
+fi
 
 cat > "$WORKER_CONF_PATH" <<EOF
 [program:jobpal-worker]
@@ -59,18 +81,13 @@ stderr_logfile_backups=10
 user=$RUN_USER
 EOF
 
-if command -v supervisorctl >/dev/null 2>&1; then
-  supervisorctl reread || true
-  supervisorctl update || true
+supervisorctl reread || true
+supervisorctl update || true
 
-  WORKER_STATUS="$(supervisorctl status jobpal-worker 2>&1 || true)"
-  echo "$WORKER_STATUS"
-  if echo "$WORKER_STATUS" | grep -q "no such process"; then
-    echo "jobpal-worker is not yet registered in supervisor; a daemon reload may still be required" >&2
-  fi
-else
-  echo "supervisorctl not found" >&2
-  exit 1
+WORKER_STATUS="$(supervisorctl status jobpal-worker 2>&1 || true)"
+echo "$WORKER_STATUS"
+if echo "$WORKER_STATUS" | grep -q "no such process"; then
+  echo "jobpal-worker is not yet registered in supervisor; a daemon reload may still be required" >&2
 fi
 
 echo "Installed/updated supervisor config: $WORKER_CONF_PATH"
