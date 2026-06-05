@@ -6,10 +6,13 @@ public jobs page. Scraper logs, scheduler controls, and admin routes stay out of
 this router so nginx can safely allowlist /api/public/jobs for the public
 subdomain.
 """
+from functools import wraps
+import inspect
 from typing import Optional
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -23,11 +26,63 @@ from app.schemas.job import (
 )
 from app.services.job_ranking_service import job_ranking_service
 from app.services.job_service import HOT_CITIES, JobService
+from app.services.job_filter_normalizer import (
+    normalize_company,
+    normalize_education,
+    normalize_experience,
+)
 
 router = APIRouter(prefix="/public/jobs", tags=["Public Jobs"])
 
 
+def public_api_guard(action: str):
+    def decorator(handler):
+        @wraps(handler)
+        async def wrapper(*args, **kwargs):
+            try:
+                return await handler(*args, **kwargs)
+            except HTTPException:
+                raise
+            except Exception as exc:
+                logger.exception("[PUBLIC_JOBS] {} failed: {}", action, exc)
+                raise HTTPException(
+                    status_code=503,
+                    detail="职位服务暂不可用，请稍后重试",
+                ) from exc
+
+        return wrapper
+
+    return decorator
+
+
+def _call_search_and_rank_compat(**params):
+    signature = inspect.signature(job_ranking_service.search_and_rank)
+    supported_params = {
+        key: value
+        for key, value in params.items()
+        if key in signature.parameters
+    }
+    ignored_params = sorted(set(params) - set(supported_params))
+    if ignored_params:
+        logger.info("[PUBLIC_JOBS] search_and_rank ignores unsupported params: {}", ignored_params)
+    return job_ranking_service.search_and_rank(**supported_params)
+
+
+def _matches_optional_filters(item: dict, education: Optional[str], experience: Optional[str], company: Optional[str]) -> bool:
+    target_education = normalize_education(education)
+    target_experience = normalize_experience(experience)
+    target_company = normalize_company(company)
+    if target_education and normalize_education(item.get("education_required")) != target_education:
+        return False
+    if target_experience and normalize_experience(item.get("experience_required")) != target_experience:
+        return False
+    if target_company and normalize_company(item.get("company")) != target_company:
+        return False
+    return True
+
+
 @router.get("", response_model=JobListResponse)
+@public_api_guard("list")
 async def list_public_jobs(
     keyword: Optional[str] = Query(None, description="搜索关键词"),
     city: Optional[str] = Query(None, description="城市筛选"),
@@ -45,7 +100,7 @@ async def list_public_jobs(
 ):
     """Public read-only job search."""
     started_at = time.time()
-    result = job_ranking_service.search_and_rank(
+    result = _call_search_and_rank_compat(
         db=db,
         keyword=keyword,
         user_intention=None,
@@ -61,6 +116,12 @@ async def list_public_jobs(
         page=page,
         page_size=page_size,
     )
+    if education or experience or company:
+        result["items"] = [
+            item for item in result.get("items", [])
+            if _matches_optional_filters(item, education, experience, company)
+        ]
+        result["total"] = len(result["items"])
 
     query_log = None
     if keyword or city:
@@ -93,12 +154,14 @@ async def list_public_jobs(
 
 
 @router.get("/stats", response_model=JobStatsResponse)
+@public_api_guard("stats")
 async def get_public_job_stats(db: Session = Depends(get_db)):
     """Public aggregate job stats."""
     return JobStatsResponse(**JobService.get_job_stats(db))
 
 
 @router.get("/cities")
+@public_api_guard("cities")
 async def get_public_cities(db: Session = Depends(get_db)):
     """Public city options."""
     available_cities = JobService.get_unique_cities(db, normalized=True)
@@ -110,16 +173,24 @@ async def get_public_cities(db: Session = Depends(get_db)):
 
 
 @router.get("/filter-options")
+@public_api_guard("filter_options")
 async def get_public_filter_options(
     days: int = Query(90, description="最近N天发布", ge=1, le=365),
     company_limit: int = Query(80, description="返回公司数量上限", ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """Public filter options."""
-    return JobService.get_filter_options(db, days=days, company_limit=company_limit)
+    if hasattr(JobService, "get_filter_options"):
+        return JobService.get_filter_options(db, days=days, company_limit=company_limit)
+    return {
+        "education": [{"label": "学历不限", "value": "", "count": None}],
+        "experience": [{"label": "经验不限", "value": "", "count": None}],
+        "company": [{"label": "公司不限", "value": "", "count": None}],
+    }
 
 
 @router.get("/suggest", response_model=JobSuggestResponse)
+@public_api_guard("suggest")
 async def suggest_public_jobs(
     q: str = Query(..., min_length=1, description="搜索前缀 / 联想关键词"),
     limit: int = Query(8, ge=1, le=20, description="建议数量"),
@@ -136,6 +207,7 @@ async def suggest_public_jobs(
 
 
 @router.get("/{job_id}", response_model=JobResponse)
+@public_api_guard("detail")
 async def get_public_job_detail(
     job_id: int,
     db: Session = Depends(get_db),
@@ -149,6 +221,7 @@ async def get_public_job_detail(
 
 
 @router.post("/{job_id}/apply-click")
+@public_api_guard("apply_click")
 async def track_public_apply_click(
     job_id: int,
     db: Session = Depends(get_db),

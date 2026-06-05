@@ -660,9 +660,21 @@
     async function getJson(url, options) {
       const response = await fetch(url, options);
       const text = await response.text();
-      const data = text ? JSON.parse(text) : {};
+      const contentType = response.headers.get("content-type") || "";
+      let data = {};
+      if (text && contentType.includes("application/json")) {
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {
+          data = {};
+        }
+      }
       if (!response.ok) {
-        throw new Error(data.detail || data.message || "请求失败，请稍后重试");
+        const errorMessage = data.detail || data.message || data.error?.message || "职位服务暂不可用，请稍后重试";
+        throw new Error(errorMessage);
+      }
+      if (text && !contentType.includes("application/json")) {
+        throw new Error("职位服务返回异常，请稍后重试");
       }
       return data;
     }
