@@ -8,18 +8,22 @@ FastAPI application for JobPal iOS app AI features including:
 - Interview information parsing
 """
 import sys
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from app.config import get_settings
 from app.database import engine, Base
-from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router, redeem_code_router, career_profile_router, job_router, admin_router, saved_jobs_router
+from app.api.routes import health_router, resume_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router, redeem_code_router, career_profile_router, job_router, public_job_router, admin_router, saved_jobs_router
 from app.middleware import RequestIDMiddleware
 from app.utils.request_context import request_id_filter
 
 settings = get_settings()
+APP_DIR = Path(__file__).resolve().parent
 
 # Configure logging
 logger.remove()
@@ -129,6 +133,12 @@ app.add_middleware(
 # Add Request ID middleware (must be after CORS)
 app.add_middleware(RequestIDMiddleware)
 
+app.mount(
+    "/web-assets",
+    StaticFiles(directory=APP_DIR / "web" / "assets"),
+    name="web-assets",
+)
+
 # Include routers
 app.include_router(health_router, prefix="/api")
 app.include_router(resume_router, prefix="/api")
@@ -144,6 +154,7 @@ app.include_router(payment_router, prefix="/api")
 app.include_router(redeem_code_router, prefix="/api")
 app.include_router(career_profile_router, prefix="/api")
 app.include_router(job_router, prefix="/api")
+app.include_router(public_job_router, prefix="/api")
 app.include_router(admin_router, prefix="/api")
 app.include_router(saved_jobs_router, prefix="/api")
 
@@ -156,6 +167,24 @@ async def root():
         "docs": "/api/docs",
         "health": "/api/health"
     }
+
+
+@app.get("/login", response_class=HTMLResponse)
+async def login_page():
+    """Serve the JobPal web login page."""
+    return (APP_DIR / "web" / "login.html").read_text(encoding="utf-8")
+
+
+@app.get("/jobs", response_class=HTMLResponse)
+async def public_jobs_page():
+    """Serve the public JobPal jobs search page."""
+    return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    """Serve the JobPal favicon at the browser default path."""
+    return FileResponse(APP_DIR / "web" / "assets" / "jobpal-logo.png", media_type="image/png")
 
 
 if __name__ == "__main__":
