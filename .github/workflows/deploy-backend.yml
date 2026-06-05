@@ -109,8 +109,8 @@ jobs:
             echo "Installing Playwright..."
             playwright install chromium --with-deps || echo "Warning: Playwright installation failed"
             
-            # 安装/更新 scraper worker 的 supervisor 配置
-            echo "Installing supervisor worker config..."
+            # 线上只运行 Web API。Scraper worker 已迁移到本地 Mac mini，避免占用 ECS 资源。
+            echo "Disabling remote scraper worker config..."
             APP_DIR=/var/www/jobpal-backend \
             VENV_DIR=/var/www/jobpal-backend/venv \
             LOG_DIR=/var/log/jobpal \
@@ -120,59 +120,24 @@ jobs:
             PYTHON_BIN=/var/www/jobpal-backend/venv/bin/python \
             bash scripts/install_supervisor_worker.sh
             
-            echo "Verifying worker supervisor config..."
-            find /etc -name 'jobpal-worker.conf' 2>/dev/null || true
-            WORKER_CONF_PATH="$(find /etc -name 'jobpal-worker.conf' 2>/dev/null | head -n 1 || true)"
-            test -n "$WORKER_CONF_PATH"
-            test -f "$WORKER_CONF_PATH"
-            echo "Using worker config: $WORKER_CONF_PATH"
-            cat "$WORKER_CONF_PATH"
-            
             echo "Refreshing supervisor and restarting services..."
             supervisorctl reread
             supervisorctl update
 
-            WORKER_REGISTERED="$(supervisorctl status jobpal-worker 2>&1 || true)"
-            echo "$WORKER_REGISTERED"
-            if echo "$WORKER_REGISTERED" | grep -q "no such process"; then
-              echo "jobpal-worker not registered after reread/update; reloading supervisord..."
-              supervisorctl reload || true
-              sleep 8
-            fi
-
             supervisorctl restart jobpal
-
-            WORKER_STATUS_PRESTART="$(supervisorctl status jobpal-worker 2>&1 || true)"
-            echo "$WORKER_STATUS_PRESTART"
-            if echo "$WORKER_STATUS_PRESTART" | grep -q "no such process"; then
-              echo "❌ jobpal-worker is still not registered in supervisor after reload"
-              exit 1
-            fi
-
-            supervisorctl start jobpal-worker || supervisorctl restart jobpal-worker
             
             echo "Waiting for services to stabilize..."
             sleep 5
             WEB_STATUS="$(supervisorctl status jobpal || true)"
-            WORKER_STATUS="$(supervisorctl status jobpal-worker || true)"
             echo "$WEB_STATUS"
-            echo "$WORKER_STATUS"
             
             echo "$WEB_STATUS" | grep -q "RUNNING" || {
               echo "❌ jobpal web process is not RUNNING"
-              exit 1
-            }
-            echo "$WORKER_STATUS" | grep -q "RUNNING" || {
-              echo "❌ jobpal-worker process is not RUNNING"
               exit 1
             }
             
             # 显示最近日志
             echo "=== Recent web logs ==="
             tail -20 /var/log/jobpal/jobpal.log 2>/dev/null || echo "Web log file not yet created"
-            echo "=== Recent worker logs ==="
-            tail -20 /var/log/jobpal/jobpal-worker-supervisor.log 2>/dev/null || echo "Worker supervisor log file not yet created"
-            tail -20 /var/log/jobpal/jobpal-worker-supervisor.err.log 2>/dev/null || echo "Worker supervisor err log file not yet created"
-            tail -20 /var/log/jobpal/jobpal-scraper-worker.log 2>/dev/null || echo "Worker app log file not yet created"
             
             echo "✅ Deployment completed!"
