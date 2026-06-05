@@ -35,7 +35,12 @@ from app.services.job_categories import (
     REMOTE_KEYWORDS,
     CityMatcher
 )
-from app.services.job_service import JobService, normalize_city, get_city_variants, get_nearby_cities
+from app.services.job_service import JobService, flatten_city_values, normalize_city, get_city_variants, get_nearby_cities
+from app.services.job_filter_normalizer import (
+    normalize_company,
+    normalize_education,
+    normalize_experience,
+)
 
 
 class JobRankingService:
@@ -421,6 +426,9 @@ class JobRankingService:
         salary_min: Optional[int] = None,
         salary_max: Optional[int] = None,
         is_remote: Optional[bool] = None,
+        education: Optional[str] = None,
+        experience: Optional[str] = None,
+        company: Optional[str] = None,
         days: int = 30,
         page: int = 1,
         page_size: int = 20,
@@ -492,6 +500,12 @@ class JobRankingService:
             days=days,
             exclude_ids=exclude_ids,
         )
+        recalled_jobs = self._filter_by_normalized_options(
+            recalled_jobs,
+            education=education,
+            experience=experience,
+            company=company,
+        )
 
         if not recalled_jobs and search_term:
             corrections = JobService.suggest_corrections(db, search_term, limit=1)
@@ -512,11 +526,23 @@ class JobRankingService:
                 )
                 if recalled_jobs:
                     query_info = corrected_info
+                recalled_jobs = self._filter_by_normalized_options(
+                    recalled_jobs,
+                    education=education,
+                    experience=experience,
+                    company=company,
+                )
 
         logger.info(f"[JobRanking] 召回数量: {len(recalled_jobs)}")
 
         if not recalled_jobs:
             recalled_jobs = self._get_zero_result_fallback_jobs(db, target_cities, source, days, limit=max(page_size * 4, 40))
+            recalled_jobs = self._filter_by_normalized_options(
+                recalled_jobs,
+                education=education,
+                experience=experience,
+                company=company,
+            )
             if recalled_jobs:
                 fallback_reason = '未命中精确搜索结果，已返回近期高质量职位供兜底浏览'
 
@@ -599,6 +625,31 @@ class JobRankingService:
             "fallback_reason": fallback_reason,
             "query_info": query_info,
         }
+
+    def _filter_by_normalized_options(
+        self,
+        jobs: List[Job],
+        education: Optional[str] = None,
+        experience: Optional[str] = None,
+        company: Optional[str] = None,
+    ) -> List[Job]:
+        target_education = normalize_education(education)
+        target_experience = normalize_experience(experience)
+        target_company = normalize_company(company)
+
+        if not target_education and not target_experience and not target_company:
+            return jobs
+
+        filtered: List[Job] = []
+        for job in jobs:
+            if target_education and normalize_education(job.education_required) != target_education:
+                continue
+            if target_experience and normalize_experience(job.experience_required) != target_experience:
+                continue
+            if target_company and normalize_company(job.company) != target_company:
+                continue
+            filtered.append(job)
+        return filtered
     
     def _recall_jobs(
         self,
@@ -1415,7 +1466,7 @@ class JobRankingService:
             "id": job.id,
             "title": job.title,
             "company": job.company,
-            "city": job.city,
+            "city": flatten_city_values(job.city),
             "salary_min": job.salary_min,
             "salary_max": job.salary_max,
             "salary_raw": job.salary_raw,
@@ -1426,8 +1477,8 @@ class JobRankingService:
             "job_responsibilities": job.job_responsibilities,
             "company_size": job.company_size,
             "company_industry": job.company_industry,
-            "experience_required": job.experience_required,
-            "education_required": job.education_required,
+            "experience_required": normalize_experience(job.experience_required) or job.experience_required,
+            "education_required": normalize_education(job.education_required) or job.education_required,
             "job_type": job.job_type,
             "is_remote": job.is_remote,
             "tags": job.tags,
@@ -1447,4 +1498,3 @@ class JobRankingService:
 
 # 创建单例
 job_ranking_service = JobRankingService()
-
