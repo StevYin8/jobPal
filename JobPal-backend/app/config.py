@@ -130,6 +130,7 @@ class Settings(BaseSettings):
     # Scraper Scheduler Configuration
     scraper_scheduler_enabled: bool = True
     scraper_run_in_web: bool = False
+    scraper_run_on_start: bool = True
     scraper_timezone: str = "Asia/Shanghai"
     scraper_schedule_hour: int = 1
     scraper_schedule_minute: int = 0
@@ -157,7 +158,9 @@ class Settings(BaseSettings):
     scraper_expected_cpu_quota_percent: int = 35
     scraper_expected_cpu_weight: int = 20
     scraper_lock_file: str = "/tmp/jobpal_scraper_worker.lock"
+    scraper_lock_stale_after_seconds: int = 10800
     scraper_state_file: str = "/tmp/jobpal_scraper_state.json"
+    scraper_running_log_stale_after_minutes: int = 120
 
     # Preflight health gates
     scraper_health_cpu_5m_threshold_percent: float = 65.0
