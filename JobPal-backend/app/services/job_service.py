@@ -3,6 +3,7 @@ Job Service - CRUD operations and business logic for job listings.
 """
 import difflib
 import hashlib
+import json
 import re
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Tuple
@@ -14,6 +15,11 @@ from loguru import logger
 from app.models.job import Job, JobScrapeLog, SearchQueryLog
 from app.models.saved_job import SavedJob
 from app.schemas.job import JobCreate, JobUpdate, JobSearchParams
+from app.services.job_filter_normalizer import (
+    normalize_company,
+    normalize_education,
+    normalize_experience,
+)
 
 
 # ============================================================
@@ -75,7 +81,29 @@ CITY_REGIONS = {
 }
 
 
-def normalize_city(city: str) -> str:
+def flatten_city_values(value: Any) -> List[str]:
+    """Return clean city strings from string/list/JSON-shaped city values."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return []
+        if text.startswith("[") or text.startswith("{"):
+            try:
+                return flatten_city_values(json.loads(text))
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return [text]
+    if isinstance(value, (list, tuple, set)):
+        cities: List[str] = []
+        for item in value:
+            cities.extend(flatten_city_values(item))
+        return cities
+    return [str(value).strip()] if str(value).strip() else []
+
+
+def normalize_city(city: Any) -> str:
     """
     将城市名归一化为标准名称
     
@@ -84,8 +112,10 @@ def normalize_city(city: str) -> str:
     - "上海-静安区" -> "上海"
     - "上海市" -> "上海"
     """
-    if not city:
-        return city
+    city_values = flatten_city_values(city)
+    if not city_values:
+        return ""
+    city = city_values[0]
     
     city = city.strip()
     city_lower = city.lower()
@@ -567,11 +597,11 @@ class JobService:
         ).all()
         
         city_counts = {}
-        for (city_list,) in jobs_with_cities:
-            if city_list and isinstance(city_list, list):
-                for city in city_list:
-                    if city:
-                        city_counts[city] = city_counts.get(city, 0) + 1
+        for (city_value,) in jobs_with_cities:
+            for city in flatten_city_values(city_value):
+                city_key = normalize_city(city) or city
+                if city_key:
+                    city_counts[city_key] = city_counts.get(city_key, 0) + 1
         
         # 排序取前10
         jobs_by_city = dict(sorted(city_counts.items(), key=lambda x: x[1], reverse=True)[:10])
@@ -619,13 +649,11 @@ class JobService:
         ).all()
         
         city_counts = {}
-        for (city_list,) in jobs:
-            if city_list and isinstance(city_list, list):
-                for city in city_list:
-                    if city:
-                        # 归一化城市名
-                        city_key = normalize_city(city) if normalized else city
-                        city_counts[city_key] = city_counts.get(city_key, 0) + 1
+        for (city_value,) in jobs:
+            for city in flatten_city_values(city_value):
+                city_key = normalize_city(city) if normalized else city
+                if city_key:
+                    city_counts[city_key] = city_counts.get(city_key, 0) + 1
         
         # 按职位数量排序
         sorted_cities = sorted(city_counts.keys(), key=lambda x: city_counts[x], reverse=True)
@@ -663,6 +691,70 @@ class JobService:
         ).scalar()
         
         return count or 0
+
+    @staticmethod
+    def _sort_filter_options(options: Dict[str, int], kind: str) -> List[Dict[str, Any]]:
+        if kind == "education":
+            order = ["学历不限", "高中/中专", "大专", "本科", "硕士", "博士", "初中"]
+        elif kind == "experience":
+            order = ["经验不限", "应届生", "实习", "0-1年", "1-3年", "3-5年", "5-10年", "10年以上"]
+        else:
+            order = []
+
+        order_map = {label: index for index, label in enumerate(order)}
+        return [
+            {"label": label, "value": label, "count": count}
+            for label, count in sorted(
+                options.items(),
+                key=lambda item: (order_map.get(item[0], 999), -item[1], item[0])
+            )
+        ]
+
+    @staticmethod
+    def get_filter_options(db: Session, days: int = 90, company_limit: int = 80) -> Dict[str, Any]:
+        """Return merged filter options for education, experience, and company."""
+        query = db.query(
+            Job.education_required,
+            Job.experience_required,
+            Job.company,
+        ).filter(Job.is_active == True)
+
+        if days:
+            cutoff_date = datetime.utcnow() - timedelta(days=days)
+            query = query.filter(
+                or_(
+                    Job.pub_date >= cutoff_date,
+                    and_(Job.pub_date.is_(None), Job.created_at >= cutoff_date)
+                )
+            )
+
+        education_counts: Dict[str, int] = {}
+        experience_counts: Dict[str, int] = {}
+        company_counts: Dict[str, int] = {}
+
+        for education, experience, company in query.all():
+            normalized_education = normalize_education(education)
+            if normalized_education:
+                education_counts[normalized_education] = education_counts.get(normalized_education, 0) + 1
+
+            normalized_experience = normalize_experience(experience)
+            if normalized_experience:
+                experience_counts[normalized_experience] = experience_counts.get(normalized_experience, 0) + 1
+
+            normalized_company = normalize_company(company)
+            if normalized_company:
+                company_counts[normalized_company] = company_counts.get(normalized_company, 0) + 1
+
+        company_options = [
+            {"label": label, "value": label, "count": count}
+            for label, count in sorted(company_counts.items(), key=lambda item: (-item[1], item[0]))[:company_limit]
+        ]
+
+        return {
+            "education": [{"label": "学历不限", "value": "", "count": None}] + JobService._sort_filter_options(education_counts, "education"),
+            "experience": [{"label": "经验不限", "value": "", "count": None}] + JobService._sort_filter_options(experience_counts, "experience"),
+            "company": [{"label": "公司不限", "value": "", "count": None}] + company_options,
+        }
     
     @staticmethod
     def suggest_corrections(db: Session, query: Optional[str], limit: int = 3) -> List[str]:

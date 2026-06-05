@@ -10,9 +10,9 @@ FastAPI application for JobPal iOS app AI features including:
 import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
@@ -119,6 +119,16 @@ app = FastAPI(
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json"
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Return JSON for unexpected API failures instead of plain text 500."""
+    logger.exception("Unhandled exception on {} {}: {}", request.method, request.url.path, exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "服务暂不可用，请稍后重试"},
+    )
 
 # Configure CORS
 origins = settings.allow_origins.split(",") if settings.allow_origins != "*" else ["*"]
