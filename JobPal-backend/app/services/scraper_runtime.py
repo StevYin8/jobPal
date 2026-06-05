@@ -41,18 +41,80 @@ class HealthCheckResult:
 
 
 class ProcessRunLock:
-    def __init__(self, path: str):
+    def __init__(self, path: str, stale_after_seconds: int = 10800):
         self.path = Path(path)
+        self.stale_after_seconds = max(60, int(stale_after_seconds))
         self.fd: Optional[int] = None
 
     def acquire(self) -> bool:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            try:
+                self.fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                payload = json.dumps(
+                    {
+                        "pid": os.getpid(),
+                        "created_at": datetime.now().isoformat(),
+                    },
+                    ensure_ascii=False,
+                )
+                os.write(self.fd, payload.encode("utf-8"))
+                return True
+            except FileExistsError:
+                if not self._remove_if_stale():
+                    return False
+        return False
+
+    def _remove_if_stale(self) -> bool:
         try:
-            self.fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(self.fd, str(os.getpid()).encode("utf-8"))
+            lock_age_seconds = datetime.now().timestamp() - self.path.stat().st_mtime
+            raw = self.path.read_text(encoding="utf-8").strip()
+        except OSError:
             return True
-        except FileExistsError:
+
+        pid = self._read_pid(raw)
+        pid_running = self._is_pid_running(pid) if pid else False
+        if pid_running and lock_age_seconds < self.stale_after_seconds:
             return False
+
+        if pid_running:
+            logger.warning(
+                f"Removing stale scraper run lock held by pid={pid} age={lock_age_seconds:.0f}s: {self.path}"
+            )
+        else:
+            logger.warning(f"Removing stale scraper run lock: {self.path}")
+
+        try:
+            self.path.unlink(missing_ok=True)
+            return True
+        except OSError:
+            logger.warning(f"Failed to remove stale run lock: {self.path}")
+            return False
+
+    @staticmethod
+    def _read_pid(raw: str) -> Optional[int]:
+        if not raw:
+            return None
+        try:
+            payload = json.loads(raw)
+            pid = payload.get("pid") if isinstance(payload, dict) else payload
+        except json.JSONDecodeError:
+            pid = raw
+        try:
+            parsed_pid = int(pid)
+            return parsed_pid if parsed_pid > 0 else None
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _is_pid_running(pid: int) -> bool:
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
 
     def release(self) -> None:
         if self.fd is not None:

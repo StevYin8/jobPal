@@ -103,13 +103,16 @@ python run_scraper_worker.py
 
 默认设计：
 - Web 进程默认不启动定时爬虫（`SCRAPER_RUN_IN_WEB=false`）
-- Scraper Worker 独立运行分时任务：`01:00 companies`、`03:00 eleduck`、`04:00 guopin`
+- Scraper Worker 独立运行分时任务：`01:20 companies_batch_a`、`03:20 companies_batch_b`、`05:20 companies_batch_c`、`04:00 guopin`（eleduck 当前默认 mock）
+- Worker 启动后默认立即执行一次补跑（`SCRAPER_RUN_ON_START=true`），服务器重启或 worker 被拉起后不用等到下一次 cron
 - 每个任务带 `±10 分钟` 抖动、系统负载门禁、单轮预算、熔断与低负载恢复
+- 如果进程被 kill，Worker 重启时会清理残留互斥锁，并把超过 `SCRAPER_RUNNING_LOG_STALE_AFTER_MINUTES` 的 `running` 日志标记为 `failed`
 - 可选启用外部告警 webhook（`SCRAPER_ALERT_WEBHOOK_URL`），上报连续高 CPU 与 cgroup OOM 计数增长事件
 
 生产建议：
 - 使用独立 `worker` 进程部署爬虫，不与 API Web 共进程
 - 在 Linux/systemd 下为 worker 设置 `MemoryMax=900M`、`CPUQuota=35%`、`CPUWeight=20`、`Nice=10`
+- 确认进程管理里有 `jobpal-worker`，并且是 `autostart=true`、`autorestart=true`；只启动 web 不会运行爬虫
 - Worker 启动时会校验 cgroup 资源限制并输出 ERROR 日志
 - 可直接参考示例单元：`deploy/systemd/jobpal-scraper-worker.service.example`
 

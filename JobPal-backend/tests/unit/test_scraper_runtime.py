@@ -1,9 +1,11 @@
 import tempfile
 import unittest
+import os
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from app.services.scraper_runtime import (
+    ProcessRunLock,
     ScraperStateStore,
     SystemPressureSnapshot,
     evaluate_system_pressure,
@@ -11,6 +13,26 @@ from app.services.scraper_runtime import (
 
 
 class TestScraperRuntime(unittest.TestCase):
+    def test_process_run_lock_removes_dead_pid_lock(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = Path(tmpdir) / "scraper.lock"
+            lock_path.write_text('{"pid": 999999999, "created_at": "2026-05-01T00:00:00"}', encoding="utf-8")
+
+            lock = ProcessRunLock(str(lock_path), stale_after_seconds=60)
+            self.assertTrue(lock.acquire())
+
+            lock.release()
+            self.assertFalse(lock_path.exists())
+
+    def test_process_run_lock_keeps_active_pid_lock(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lock_path = Path(tmpdir) / "scraper.lock"
+            lock_path.write_text(str(os.getpid()), encoding="utf-8")
+
+            lock = ProcessRunLock(str(lock_path), stale_after_seconds=3600)
+            self.assertFalse(lock.acquire())
+            self.assertTrue(lock_path.exists())
+
     def test_evaluate_system_pressure_flags_thresholds(self):
         snapshot = SystemPressureSnapshot(
             cpu_count=4,

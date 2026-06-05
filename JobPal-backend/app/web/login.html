@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 JobPal</title>
+  <link rel="icon" type="image/png" href="/favicon.ico?v=jobpal-20260603">
+  <link rel="shortcut icon" type="image/png" href="/favicon.ico?v=jobpal-20260603">
+  <link rel="apple-touch-icon" href="/web-assets/jobpal-logo.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #20242c;
+      --muted: #697386;
+      --line: #d7dde8;
+      --primary: #0b5cff;
+      --primary-pressed: #0847c7;
+      --danger: #c91f1f;
+      --success: #117a37;
+      --field: #fbfcff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    main {
+      width: min(100%, 420px);
+      background: var(--panel);
+      border: 1px solid #e8edf5;
+      border-radius: 10px;
+      box-shadow: 0 16px 42px rgba(32, 36, 44, 0.08);
+      padding: 22px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .intro {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 0 14px;
+      border-radius: 8px;
+      background: #eef2f8;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 6px;
+      height: 34px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab[aria-selected="true"] {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(32, 36, 44, 0.12);
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      color: #343946;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.12);
+      background: #fff;
+    }
+
+    .code-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .code-row label {
+      grid-column: 1 / -1;
+      margin-bottom: -4px;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .secondary {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: #20242c;
+      padding: 0 14px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .primary {
+      width: 100%;
+      height: 44px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary:active {
+      background: var(--primary-pressed);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.56;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .status.success {
+      color: var(--success);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .signed-in {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #cfe7d7;
+      border-radius: 8px;
+      background: #f4fbf6;
+      color: #174d2a;
+      font-size: 13px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    @media (max-width: 420px) {
+      main {
+        padding: 18px;
+      }
+
+      .code-row {
+        grid-template-columns: 1fr;
+      }
+
+      .secondary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>登录 JobPal</h1>
+    <p class="intro" id="intro">可使用手机验证码或密码登录，登录后账号数据会同步到当前浏览器。</p>
+
+    <div class="tabs" role="tablist" aria-label="登录方式">
+      <button class="tab" id="codeTab" type="button" role="tab" aria-selected="true" aria-controls="codePanel">验证码登录</button>
+      <button class="tab" id="passwordTab" type="button" role="tab" aria-selected="false" aria-controls="passwordPanel">密码登录</button>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <label for="phone">手机号</label>
+      <input id="phone" name="phone" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="请输入 11 位手机号" required>
+
+      <section id="codePanel" role="tabpanel" aria-labelledby="codeTab">
+        <div class="code-row">
+          <label for="code">验证码</label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码">
+          <button class="secondary" id="sendCode" type="button">发送验证码</button>
+        </div>
+      </section>
+
+      <section id="passwordPanel" class="hidden" role="tabpanel" aria-labelledby="passwordTab">
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="32" placeholder="请输入密码">
+      </section>
+
+      <button class="primary" id="submitButton" type="submit">登录</button>
+    </form>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="signed-in hidden" id="signedIn"></div>
+  </main>
+
+  <script>
+    const apiBase = "/api";
+    const phoneInput = document.querySelector("#phone");
+    const codeInput = document.querySelector("#code");
+    const passwordInput = document.querySelector("#password");
+    const codeTab = document.querySelector("#codeTab");
+    const passwordTab = document.querySelector("#passwordTab");
+    const codePanel = document.querySelector("#codePanel");
+    const passwordPanel = document.querySelector("#passwordPanel");
+    const sendCodeButton = document.querySelector("#sendCode");
+    const submitButton = document.querySelector("#submitButton");
+    const statusBox = document.querySelector("#status");
+    const signedInBox = document.querySelector("#signedIn");
+    let mode = "code";
+    let countdownTimer = null;
+
+    function setStatus(message, type = "") {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type}`.trim();
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isCode = mode === "code";
+      codeTab.setAttribute("aria-selected", String(isCode));
+      passwordTab.setAttribute("aria-selected", String(!isCode));
+      codePanel.classList.toggle("hidden", !isCode);
+      passwordPanel.classList.toggle("hidden", isCode);
+      codeInput.required = isCode;
+      passwordInput.required = !isCode;
+      setStatus("");
+    }
+
+    function isValidPhone(phone) {
+      return /^1[3-9]\d{9}$/.test(phone);
+    }
+
+    async function requestJson(path, body) {
+      const response = await fetch(`${apiBase}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Device-Id": getDeviceId()
+        },
+        body: JSON.stringify(body)
+      });
+
+      const text = await response.text();
+      let data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {
+          data = { detail: text };
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || "请求失败，请稍后重试");
+      }
+      return data;
+    }
+
+    function getDeviceId() {
+      const key = "jobpal_web_device_id";
+      let deviceId = localStorage.getItem(key);
+      if (!deviceId) {
+        deviceId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+        localStorage.setItem(key, deviceId);
+      }
+      return deviceId;
+    }
+
+    function persistLogin(result) {
+      localStorage.setItem("jobpal_auth_token", result.token);
+      localStorage.setItem("jobpal_user", JSON.stringify({
+        user_id: result.user_id,
+        phone: result.phone,
+        nickname: result.nickname,
+        email: result.email,
+        is_pro: result.is_pro
+      }));
+      signedInBox.classList.remove("hidden");
+      signedInBox.textContent = `已登录：${result.phone || "JobPal 用户"}，用户 ID ${result.user_id}`;
+    }
+
+    function startCountdown(seconds) {
+      let left = seconds;
+      sendCodeButton.disabled = true;
+      sendCodeButton.textContent = `${left}s 后重试`;
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(countdownTimer);
+          sendCodeButton.disabled = false;
+          sendCodeButton.textContent = "发送验证码";
+          return;
+        }
+        sendCodeButton.textContent = `${left}s 后重试`;
+      }, 1000);
+    }
+
+    async function sendCode() {
+      const phone = phoneInput.value.trim();
+      if (!isValidPhone(phone)) {
+        setStatus("请输入正确的 11 位手机号", "error");
+        phoneInput.focus();
+        return;
+      }
+
+      sendCodeButton.disabled = true;
+      setStatus("正在发送验证码...");
+      try {
+        const result = await requestJson("/auth/send-code", { phone });
+        setStatus(result.message || "验证码已发送", "success");
+        startCountdown(60);
+      } catch (error) {
+        sendCodeButton.disabled = false;
+        setStatus(error.message, "error");
+      }
+    }
+
+    async function login(event) {
+      event.preventDefault();
+      const phone = phoneInput.value.trim();
+      if (!isValidPhone(phone)) {
+        setStatus("请输入正确的 11 位手机号", "error");
+        phoneInput.focus();
+        return;
+      }
+
+      const payload = {
+        phone,
+        platform: "web",
+        app_version: "web"
+      };
+      let path = "/auth/login";
+      if (mode === "code") {
+        const code = codeInput.value.trim();
+        if (!/^\d{6}$/.test(code)) {
+          setStatus("请输入 6 位验证码", "error");
+          codeInput.focus();
+          return;
+        }
+        payload.code = code;
+      } else {
+        const password = passwordInput.value;
+        if (password.length < 6) {
+          setStatus("密码至少 6 位", "error");
+          passwordInput.focus();
+          return;
+        }
+        payload.password = password;
+        path = "/auth/phone-login";
+      }
+
+      submitButton.disabled = true;
+      setStatus("正在登录...");
+      try {
+        const result = await requestJson(path, payload);
+        persistLogin(result);
+        setStatus(result.message || "登录成功", "success");
+      } catch (error) {
+        setStatus(error.message, "error");
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
+    codeTab.addEventListener("click", () => setMode("code"));
+    passwordTab.addEventListener("click", () => setMode("password"));
+    sendCodeButton.addEventListener("click", sendCode);
+    document.querySelector("#loginForm").addEventListener("submit", login);
+
+    const savedUser = localStorage.getItem("jobpal_user");
+    if (localStorage.getItem("jobpal_auth_token") && savedUser) {
+      try {
+        const user = JSON.parse(savedUser);
+        signedInBox.classList.remove("hidden");
+        signedInBox.textContent = `当前浏览器已登录：${user.phone || "JobPal 用户"}，用户 ID ${user.user_id}`;
+      } catch (_error) {
+        localStorage.removeItem("jobpal_user");
+      }
+    }
+  </script>
+</body>
+</html>

@@ -43,6 +43,7 @@ cat > "$WORKER_CONF_PATH" <<EOF
 [program:jobpal-worker]
 directory=$APP_DIR
 command=$PYTHON_BIN run_scraper_worker.py
+environment=SCRAPER_SCHEDULER_ENABLED="true",SCRAPER_RUN_ON_START="true",SCRAPER_RUN_IN_WEB="false"
 autostart=true
 autorestart=true
 startsecs=5

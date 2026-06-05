@@ -9,7 +9,9 @@ from contextlib import suppress
 
 from loguru import logger
 
+from app.database import SessionLocal
 from app.config import get_settings
+from app.services.job_service import ScrapeLogService
 from app.services.scheduler import shutdown_scheduler, start_scheduler
 
 
@@ -44,6 +46,7 @@ async def run_scraper_worker() -> None:
     settings = get_settings()
 
     logger.info("Starting JobPal scraper worker...")
+    _mark_stale_running_logs(settings.scraper_running_log_stale_after_minutes)
     scheduler = start_scheduler(
         enabled=settings.scraper_scheduler_enabled,
         hour=settings.scraper_schedule_hour,
@@ -58,6 +61,10 @@ async def run_scraper_worker() -> None:
         logger.warning("Scraper worker is disabled by configuration")
         return
 
+    startup_run_task = None
+    if settings.scraper_run_on_start:
+        startup_run_task = asyncio.create_task(_run_startup_scrape(scheduler))
+
     stop_event = asyncio.Event()
 
     def _handle_stop(*_args):
@@ -70,5 +77,36 @@ async def run_scraper_worker() -> None:
             loop.add_signal_handler(signame, _handle_stop)
 
     await stop_event.wait()
+    if startup_run_task and not startup_run_task.done():
+        startup_run_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await startup_run_task
     shutdown_scheduler(wait=True)
     logger.info("JobPal scraper worker stopped")
+
+
+def _mark_stale_running_logs(stale_after_minutes: int) -> None:
+    db = SessionLocal()
+    try:
+        stale_count = ScrapeLogService.mark_stale_running_logs_failed(
+            db,
+            stale_after_minutes=stale_after_minutes,
+        )
+        if stale_count:
+            logger.warning(f"Marked {stale_count} stale running scrape logs as failed")
+    except Exception as exc:
+        logger.warning(f"Could not mark stale running scrape logs: {exc}")
+    finally:
+        db.close()
+
+
+async def _run_startup_scrape(scheduler) -> None:
+    await asyncio.sleep(5)
+    try:
+        logger.info("Running startup scraper catch-up")
+        result = await scheduler.run_now(manual=False)
+        logger.info(f"Startup scraper catch-up finished: {result}")
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.error(f"Startup scraper catch-up failed: {exc}")
