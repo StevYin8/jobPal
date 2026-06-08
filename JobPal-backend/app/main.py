@@ -169,14 +169,10 @@ app.include_router(admin_router, prefix="/api")
 app.include_router(saved_jobs_router, prefix="/api")
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 async def root():
-    """Root endpoint redirect to API docs."""
-    return {
-        "message": "JobPal AI Backend",
-        "docs": "/api/docs",
-        "health": "/api/health"
-    }
+    """Serve the public JobPal web homepage."""
+    return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
 
 
 @app.get("/login", response_class=HTMLResponse)

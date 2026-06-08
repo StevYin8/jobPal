@@ -1550,6 +1550,10 @@
 "job.intention.preview.hint" = "完善下方信息，预览你的求职名片";
 "job.intention.setup.title" = "设置你的求职意向";
 "job.intention.setup.subtitle" = "告诉我们你想找什么工作，AI 将为你提供更精准的建议";
+"job.intention.login.required.title" = "请先登录";
+"job.intention.login.required.message" = "求职名片需要保存到线上账号，登录后即可同步到云端。";
+"job.intention.save.failed.title" = "保存失败";
+"job.intention.save.failed.network" = "网络连接失败，请检查网络后重试。";
 "job.intention.select.cities" = "选择工作城市";
 "job.intention.city.input.placeholder" = "输入其他城市";
 "job.intention.add" = "添加";

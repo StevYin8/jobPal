@@ -326,6 +326,11 @@ class JobService:
             for key, value in payload.items():
                 if key != 'url':
                     setattr(existing_job, key, value)
+            existing_job.is_active = True
+            existing_job.inactive_reason = None
+            existing_job.link_check_status = "unchecked"
+            existing_job.link_check_reason = None
+            existing_job.link_checked_at = None
             existing_job.last_scraped_at = datetime.utcnow()
             db.commit()
             db.refresh(existing_job)
@@ -335,6 +340,7 @@ class JobService:
         job = Job(
             **payload,
             url_hash=url_hash,
+            link_check_status="unchecked",
             last_scraped_at=datetime.utcnow()
         )
         db.add(job)
@@ -362,12 +368,18 @@ class JobService:
                     for key, value in payload.items():
                         if key != 'url':
                             setattr(existing_job, key, value)
+                    existing_job.is_active = True
+                    existing_job.inactive_reason = None
+                    existing_job.link_check_status = "unchecked"
+                    existing_job.link_check_reason = None
+                    existing_job.link_checked_at = None
                     existing_job.last_scraped_at = datetime.utcnow()
                     stats["updated"] += 1
                 else:
                     job = Job(
                         **payload,
                         url_hash=url_hash,
+                        link_check_status="unchecked",
                         last_scraped_at=datetime.utcnow()
                     )
                     db.add(job)

@@ -31,6 +31,11 @@ struct JobIntentionEditView: View {
     
     // 加载状态
     @State private var isLoading = false
+    @State private var isSaving = false
+    @State private var showLoginSheet = false
+    @State private var showLoginRequiredAlert = false
+    @State private var showSaveErrorAlert = false
+    @State private var saveErrorMessage = ""
     
     // 动画状态
     @State private var cardScale: CGFloat = 0.95
@@ -66,6 +71,9 @@ struct JobIntentionEditView: View {
         }
         .navigationTitle("job.intention.card.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showLoginSheet) {
+            LoginView()
+        }
         .sheet(isPresented: $showCitySheet) {
             CitySelectionSheet(
                 selectedCities: $pendingWorkCities,
@@ -100,6 +108,24 @@ struct JobIntentionEditView: View {
                 cardScale = 1.0
                 cardOpacity = 1.0
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .userDidLogin)) { _ in
+            Task {
+                await loadFromServer()
+            }
+        }
+        .alert("job.intention.login.required.title".localized, isPresented: $showLoginRequiredAlert) {
+            Button("login.button".localized) {
+                showLoginSheet = true
+            }
+            Button("common.cancel".localized, role: .cancel) {}
+        } message: {
+            Text("job.intention.login.required.message".localized)
+        }
+        .alert("job.intention.save.failed.title".localized, isPresented: $showSaveErrorAlert) {
+            Button("common.ok".localized) {}
+        } message: {
+            Text(saveErrorMessage)
         }
     }
     
@@ -457,9 +483,14 @@ struct JobIntentionEditView: View {
     private var saveButton: some View {
         Button(action: saveData) {
             HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                Text("profile.save.button".localized)
+                if isSaving {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                }
+                Text(isSaving ? "common.saving".localized : "profile.save.button".localized)
                     .font(.system(size: 17, weight: .semibold))
             }
             .foregroundColor(.white)
@@ -489,6 +520,8 @@ struct JobIntentionEditView: View {
             .frame(height: 120)
             .allowsHitTesting(false)
         )
+        .disabled(isSaving)
+        .opacity(isSaving ? 0.75 : 1)
     }
     
     // MARK: - Data Methods
@@ -528,6 +561,11 @@ struct JobIntentionEditView: View {
     }
     
     private func saveData() {
+        guard AuthService.shared.isLoggedIn else {
+            showLoginRequiredAlert = true
+            return
+        }
+
         let intention = JobIntention(
             id: profileManager.jobIntention?.id ?? UUID(),
             jobType: jobType,
@@ -540,13 +578,28 @@ struct JobIntentionEditView: View {
             createdAt: profileManager.jobIntention?.createdAt ?? Date(),
             updatedAt: Date()
         )
-        profileManager.setJobIntention(intention)
-        
-        // 触觉反馈
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
-        
-        presentationMode.wrappedValue.dismiss()
+
+        isSaving = true
+        Task {
+            do {
+                try await profileManager.saveJobIntentionToServerThenLocal(intention)
+                await MainActor.run {
+                    isSaving = false
+
+                    // 触觉反馈
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+
+                    presentationMode.wrappedValue.dismiss()
+                }
+            } catch {
+                await MainActor.run {
+                    isSaving = false
+                    saveErrorMessage = error.localizedDescription
+                    showSaveErrorAlert = true
+                }
+            }
+        }
     }
 }
 
