@@ -67,31 +67,222 @@
     }
 
     .topbar-inner {
-      width: min(1180px, calc(100% - 32px));
-      height: 62px;
+      width: min(1260px, calc(100% - 32px));
+      height: 58px;
       margin: 0 auto;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 16px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
       font-weight: 800;
+      color: #0a56d6;
+      font-size: 26px;
+      text-decoration: none;
     }
 
     .brand img {
-      width: 32px;
-      height: 32px;
-      border-radius: 7px;
+      display: none;
     }
 
     .brand span {
       white-space: nowrap;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      margin-right: auto;
+      font-size: 14px;
+    }
+
+    .nav a {
+      position: relative;
+      color: #2f3745;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .nav a.active {
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .nav a.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -20px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .login-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 0 16px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.42);
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .login-modal {
+      width: min(100%, 420px);
+      border: 1px solid #e6ebf3;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .icon-button {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: #334155;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .login-form {
+      padding: 0 20px 20px;
+    }
+
+    .login-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      margin: 6px 0 14px;
+      border-radius: 9px;
+      background: #eef2f8;
+    }
+
+    .login-tab {
+      height: 34px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .login-tab[aria-selected="true"] {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 36, 48, 0.12);
+    }
+
+    .login-form label {
+      display: block;
+      margin: 12px 0 6px;
+      color: #343946;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .login-form input {
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 0 12px;
+    }
+
+    .login-form input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.12);
+      background: #fff;
+    }
+
+    .code-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .code-row label {
+      grid-column: 1 / -1;
+      margin-bottom: -4px;
+    }
+
+    .login-submit {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .login-status {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .login-status.error {
+      color: var(--danger);
+    }
+
+    .login-status.success {
+      color: var(--success);
+    }
+
+    .hidden {
+      display: none;
     }
 
     .top-meta {
@@ -100,31 +291,31 @@
       color: var(--muted);
       font-size: 13px;
       white-space: nowrap;
+      margin-left: auto;
     }
 
     .main {
-      width: min(1180px, calc(100% - 32px));
+      width: min(1260px, calc(100% - 32px));
       margin: 0 auto;
-      padding: 24px 0 44px;
+      padding: 20px 0 44px;
     }
 
     .search-band {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 12px;
-      align-items: start;
-      margin-bottom: 14px;
+      grid-template-columns: minmax(0, 980px);
+      justify-content: center;
+      margin-bottom: 16px;
     }
 
     .search-box {
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(130px, 0.42fr) minmax(120px, 0.36fr);
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid #e5ebf4;
-      border-radius: 8px;
+      grid-template-columns: minmax(0, 1.6fr) minmax(150px, 0.45fr) minmax(150px, 0.5fr) minmax(110px, auto);
+      gap: 0;
+      padding: 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
       background: var(--panel);
-      box-shadow: 0 10px 30px rgba(31, 36, 48, 0.06);
+      box-shadow: 0 10px 24px rgba(31, 36, 48, 0.07);
     }
 
     .field {
@@ -135,26 +326,30 @@
     input,
     select {
       width: 100%;
-      height: 42px;
-      border: 1px solid var(--line);
-      border-radius: 7px;
-      background: #fbfcff;
+      height: 40px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       color: var(--text);
-      padding: 0 12px;
+      padding: 0 18px;
       outline: none;
     }
 
     input:focus,
     select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.12);
-      background: #fff;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .search-box .field,
+    .search-box select {
+      border-right: 1px solid #e4e9f1;
     }
 
     .primary {
-      height: 42px;
+      height: 40px;
       border: 0;
-      border-radius: 7px;
+      border-radius: 10px;
       background: var(--primary);
       color: #fff;
       font-weight: 800;
@@ -167,13 +362,875 @@
     }
 
     .secondary {
-      height: 38px;
+      height: 34px;
       border: 1px solid var(--line);
-      border-radius: 7px;
+      border-radius: 999px;
       background: #fff;
-      color: var(--text);
+      color: #174ea6;
       padding: 0 12px;
       white-space: nowrap;
+    }
+
+    .page[hidden] {
+      display: none;
+    }
+
+    .home-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
+      gap: 28px;
+      align-items: center;
+      min-height: 430px;
+      padding: 34px 0 26px;
+    }
+
+    .home-copy {
+      display: grid;
+      gap: 16px;
+      align-content: center;
+    }
+
+    .eyebrow {
+      width: fit-content;
+      border: 1px solid rgba(11, 92, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(11, 92, 255, 0.08);
+      color: #0746b8;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .home-title {
+      max-width: 760px;
+      margin: 0;
+      font-size: clamp(42px, 6vw, 76px);
+      line-height: 0.98;
+      letter-spacing: 0;
+    }
+
+    .home-title strong {
+      color: var(--primary);
+    }
+
+    .home-subtitle {
+      max-width: 660px;
+      margin: 0;
+      color: #4d596b;
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .home-search {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(130px, 0.35fr) auto;
+      gap: 8px;
+      max-width: 720px;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 18px 42px rgba(31, 36, 48, 0.1);
+    }
+
+    .home-trust {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 720px;
+    }
+
+    .home-trust span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #40506a;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .home-search input {
+      height: 44px;
+      border: 1px solid #e4e9f1;
+      border-radius: 10px;
+      background: #fbfcff;
+    }
+
+    .home-search .primary {
+      height: 44px;
+      border-radius: 10px;
+    }
+
+    .home-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 680px;
+    }
+
+    .stat {
+      border: 1px solid #e4eaf3;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 14px;
+    }
+
+    .stat strong {
+      display: block;
+      color: #151b28;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .home-visual {
+      position: relative;
+      min-height: 430px;
+      border: 1px solid #dde5f0;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(11, 92, 255, 0.08), rgba(15, 122, 58, 0.06)),
+        #ffffff;
+      box-shadow: 0 24px 54px rgba(31, 36, 48, 0.1);
+      overflow: hidden;
+    }
+
+    .home-visual::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(101, 112, 131, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(101, 112, 131, 0.1) 1px, transparent 1px);
+      background-size: 34px 34px;
+      opacity: 0.55;
+    }
+
+    .visual-board {
+      position: absolute;
+      inset: 24px;
+      display: grid;
+      grid-template-rows: auto auto auto;
+      gap: 12px;
+    }
+
+    .pipeline-card,
+    .insight-card {
+      border: 1px solid #e1e8f2;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 18px 42px rgba(31, 36, 48, 0.12);
+    }
+
+    .pipeline-card {
+      padding: 14px;
+    }
+
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: 88px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf1f7;
+      color: #384253;
+      font-size: 14px;
+    }
+
+    .pipeline-row:last-child {
+      border-bottom: 0;
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #dce6f4;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .job-preview-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .job-preview {
+      display: grid;
+      gap: 6px;
+      border: 1px solid #e1e8f2;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 11px 12px;
+      box-shadow: 0 14px 34px rgba(31, 36, 48, 0.1);
+    }
+
+    .job-preview strong {
+      color: #172033;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .job-preview span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .job-preview small {
+      width: fit-content;
+      border-radius: 999px;
+      background: #edf4ff;
+      color: #0a56d6;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .insight-card {
+      width: min(320px, calc(100% - 64px));
+      padding: 16px;
+    }
+
+    .insight-card h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    .insight-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .home-section {
+      padding: 18px 0 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .feature-grid,
+    .featured-jobs,
+    .saved-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .feature,
+    .mini-job,
+    .saved-card {
+      border: 1px solid #e3eaf4;
+      border-radius: 8px;
+      background: #fff;
+      padding: 16px;
+    }
+
+    .feature {
+      min-height: 132px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .feature:hover {
+      border-color: rgba(11, 92, 255, 0.24);
+      box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .feature-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: #edf4ff;
+      color: #0a56d6;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .feature h3,
+    .mini-job h3,
+    .saved-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      line-height: 1.4;
+    }
+
+    .feature p,
+    .mini-job p,
+    .saved-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .app-download {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 22px;
+      align-items: center;
+      margin: 36px 0 6px;
+      border: 1px solid #dbe6f4;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(11, 92, 255, 0.09), rgba(15, 122, 58, 0.07)),
+        #fff;
+      padding: 24px;
+      box-shadow: 0 20px 48px rgba(31, 36, 48, 0.08);
+    }
+
+    .app-download-copy {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+
+    .app-icon {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #0b5cff, #0a46c8);
+      color: #fff;
+      font-size: 19px;
+      font-weight: 900;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 24px rgba(11, 92, 255, 0.24);
+    }
+
+    .app-download h2 {
+      margin: 0 0 7px;
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .app-download p {
+      margin: 0;
+      max-width: 720px;
+      color: #526073;
+      line-height: 1.65;
+    }
+
+    .app-store-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 168px;
+      height: 48px;
+      border-radius: 12px;
+      background: #111827;
+      color: #fff;
+      font-weight: 900;
+      text-decoration: none;
+      padding: 0 18px;
+      box-shadow: 0 14px 30px rgba(17, 24, 39, 0.18);
+    }
+
+    .app-store-button:hover {
+      background: #0b1220;
+    }
+
+    .saved-hero {
+      display: grid;
+      gap: 10px;
+      padding: 28px 0 18px;
+    }
+
+    .saved-hero h1 {
+      margin: 0;
+      font-size: 40px;
+      letter-spacing: 0;
+    }
+
+    .saved-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 10px 0 16px;
+    }
+
+    .saved-count {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .saved-overview {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .saved-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .save-action {
+      height: 40px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #fff;
+      color: #174ea6;
+      font-weight: 800;
+      padding: 0 14px;
+      white-space: nowrap;
+    }
+
+    .save-action.saved {
+      border-color: rgba(11, 92, 255, 0.38);
+      background: rgba(11, 92, 255, 0.08);
+      color: #073fa6;
+    }
+
+    .saved-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      border: 1px solid #dde6f2;
+      border-radius: 8px;
+      background: #fff;
+      padding: 16px;
+    }
+
+    .saved-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .saved-card h3 {
+      margin: 0 0 7px;
+      color: #172033;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .saved-card p {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .saved-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .saved-salary {
+      min-width: 96px;
+      color: var(--primary);
+      font-size: 18px;
+      font-weight: 900;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .workspace-hero {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 32px 0 18px;
+    }
+
+    .workspace-hero h1 {
+      max-width: 720px;
+      margin: 12px 0 8px;
+      font-size: 36px;
+      line-height: 1.18;
+      letter-spacing: 0;
+    }
+
+    .workspace-hero p {
+      max-width: 760px;
+      margin: 0;
+      color: #526073;
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    .workspace-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .workspace-actions a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 92px;
+      text-decoration: none;
+    }
+
+    .workspace-status {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .workspace-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .summary-tile,
+    .workspace-panel {
+      border: 1px solid #dde6f2;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .summary-tile {
+      min-height: 96px;
+      padding: 14px;
+    }
+
+    .summary-tile span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .summary-tile strong {
+      display: block;
+      margin-top: 9px;
+      color: #172033;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .summary-tile small {
+      display: block;
+      margin-top: 6px;
+      color: #6a7587;
+      line-height: 1.45;
+    }
+
+    .workspace-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .workspace-side {
+      display: grid;
+      gap: 14px;
+    }
+
+    .resume-panel {
+      grid-column: 1 / -1;
+    }
+
+    .workspace-panel {
+      min-height: 220px;
+      padding: 16px;
+    }
+
+    .workspace-panel-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .workspace-panel-head h2 {
+      margin: 0;
+      color: #172033;
+      font-size: 19px;
+      letter-spacing: 0;
+    }
+
+    .workspace-panel-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .panel-tools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      min-width: 132px;
+    }
+
+    .panel-badge {
+      border: 1px solid #d8e3f1;
+      border-radius: 999px;
+      background: #f7faff;
+      color: #38506f;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .panel-edit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      border: 1px solid rgba(11, 92, 255, 0.28);
+      border-radius: 999px;
+      background: rgba(11, 92, 255, 0.07);
+      color: #0a56d6;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .panel-edit:hover {
+      background: rgba(11, 92, 255, 0.12);
+    }
+
+    .workspace-empty {
+      border: 1px dashed #d8e3f1;
+      border-radius: 8px;
+      background: #fbfcff;
+      color: var(--muted);
+      padding: 14px;
+      line-height: 1.6;
+    }
+
+    .workspace-kv {
+      display: grid;
+      grid-template-columns: 86px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      border-top: 1px solid #edf1f7;
+      padding: 10px 0;
+      color: #263246;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .workspace-kv:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .workspace-kv span:first-child {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .profile-lead {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+      border: 1px solid #edf1f7;
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 14px;
+    }
+
+    .profile-score {
+      display: grid;
+      place-items: center;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #eaf2ff;
+      color: var(--primary);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .profile-lead h3 {
+      margin: 0 0 5px;
+      color: #172033;
+      font-size: 18px;
+    }
+
+    .profile-lead p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tag-list span {
+      border: 1px solid #dce6f4;
+      border-radius: 999px;
+      background: #f7faff;
+      color: #334155;
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .workspace-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .workspace-item {
+      display: grid;
+      gap: 5px;
+      border: 1px solid #edf1f7;
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 12px;
+    }
+
+    .workspace-item strong {
+      color: #182235;
+      line-height: 1.4;
+    }
+
+    .workspace-item span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .resume-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .resume-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 120px 90px;
+      gap: 12px;
+      align-items: center;
+      border-top: 1px solid #edf1f7;
+      padding: 12px 0;
+      font-size: 14px;
+    }
+
+    .resume-row:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .resume-row strong {
+      color: #172033;
+    }
+
+    .resume-row span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .calendar-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .calendar-board {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .calendar-day {
+      min-height: 76px;
+      border: 1px solid #edf1f7;
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 8px;
+      color: #526073;
+      font-size: 12px;
+    }
+
+    .calendar-weekday {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .calendar-day.has-event {
+      border-color: rgba(11, 92, 255, 0.36);
+      background: #f3f7ff;
+      color: #172033;
+    }
+
+    .calendar-day strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .calendar-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      margin-right: 4px;
+      border-radius: 50%;
+      background: var(--primary);
+      vertical-align: middle;
     }
 
     .suggestions {
@@ -218,9 +1275,19 @@
 
     .filters {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: 110px minmax(170px, 1fr) 110px 135px 135px 110px auto;
       gap: 10px;
-      margin-bottom: 18px;
+      width: min(980px, 100%);
+      margin: 0 auto 18px;
+    }
+
+    .filters select {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      padding: 0 14px;
+      font-size: 13px;
     }
 
     .filter-line {
@@ -250,9 +1317,11 @@
 
     .content {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
+      grid-template-columns: 470px minmax(0, 1fr);
       gap: 18px;
       align-items: start;
+      width: min(1160px, 100%);
+      margin: 0 auto;
     }
 
     .list-panel,
@@ -291,12 +1360,12 @@
 
     .job-card {
       display: grid;
-      gap: 9px;
+      gap: 8px;
       border: 0;
       border-bottom: 1px solid #edf1f7;
       background: #fff;
       color: var(--text);
-      padding: 16px;
+      padding: 15px 16px;
       text-align: left;
     }
 
@@ -321,14 +1390,6 @@
       font-size: 17px;
       line-height: 1.35;
       letter-spacing: 0;
-    }
-
-    .score {
-      min-width: 54px;
-      color: var(--success);
-      font-weight: 800;
-      text-align: right;
-      white-space: nowrap;
     }
 
     .meta,
@@ -375,7 +1436,7 @@
 
     .detail-title {
       margin: 0 0 8px;
-      font-size: 21px;
+      font-size: 24px;
       line-height: 1.35;
       letter-spacing: 0;
     }
@@ -412,7 +1473,7 @@
     }
 
     .description {
-      max-height: 52vh;
+      max-height: none;
       overflow: auto;
       white-space: pre-wrap;
       color: #303746;
@@ -428,13 +1489,32 @@
     }
 
     @media (max-width: 980px) {
+      .home-hero,
       .search-band,
-      .content {
+      .content,
+      .app-download {
         grid-template-columns: 1fr;
+      }
+
+      .app-download {
+        align-items: start;
+      }
+
+      .app-store-button {
+        width: fit-content;
       }
 
       .filters {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .feature-grid,
+      .featured-jobs,
+      .saved-grid,
+      .saved-overview,
+      .workspace-layout,
+      .calendar-layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       .detail-panel {
@@ -452,13 +1532,68 @@
         display: none;
       }
 
+      .nav {
+        display: none;
+      }
+
+      .account span {
+        display: none;
+      }
+
       .search-box,
-      .filters {
+      .filters,
+      .home-search,
+      .home-stats,
+      .app-download-copy,
+      .feature-grid,
+      .featured-jobs,
+      .saved-grid,
+      .saved-overview,
+      .workspace-summary,
+      .workspace-layout,
+      .calendar-layout {
         grid-template-columns: 1fr;
+      }
+
+      .workspace-hero {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .workspace-actions {
+        white-space: normal;
+      }
+
+      .workspace-panel-head {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .panel-tools {
+        justify-content: flex-start;
+        min-width: 0;
+      }
+
+      .resume-row {
+        grid-template-columns: 1fr;
+      }
+
+      .saved-card {
+        grid-template-columns: 1fr;
+      }
+
+      .saved-salary {
+        text-align: left;
       }
 
       .search-box {
         padding: 10px;
+      }
+
+      .search-box .field,
+      .search-box select {
+        border-right: 0;
+        border-bottom: 1px solid #e4e9f1;
       }
 
       .job-title-row,
@@ -467,8 +1602,47 @@
         flex-direction: column;
       }
 
-      .score {
-        text-align: left;
+      .home-title {
+        font-size: 42px;
+      }
+
+      .home-visual {
+        min-height: 420px;
+      }
+
+      .visual-board {
+        inset: 14px;
+      }
+
+      .pipeline-card {
+        padding: 14px;
+      }
+
+      .pipeline-row {
+        grid-template-columns: 58px 1fr auto;
+        gap: 8px;
+      }
+
+      .job-preview-stack,
+      .insight-card,
+      .app-store-button {
+        width: 100%;
+      }
+
+      .job-preview-stack {
+        grid-template-columns: 1fr;
+      }
+
+      .job-preview:nth-child(2) {
+        display: none;
+      }
+
+      .app-download {
+        padding: 18px;
+      }
+
+      .saved-hero h1 {
+        font-size: 32px;
       }
     }
   </style>
@@ -477,30 +1651,151 @@
   <div class="shell">
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
+        <a class="brand" href="/jobs#home">
           <img src="/web-assets/jobpal-logo.png" alt="JobPal">
-          <span>JobPal 职位搜索</span>
-        </div>
+          <span>JobPal</span>
+        </a>
+        <nav class="nav" aria-label="主导航">
+          <a data-nav="home" href="/jobs#home">首页</a>
+          <a data-nav="jobs" class="active" href="/jobs">职位搜索</a>
+          <a data-nav="saved" href="/jobs#saved">收藏</a>
+          <a data-nav="workspace" href="/jobs#workspace">工作台</a>
+          <a data-nav="calendar" href="/jobs#calendar">日历</a>
+        </nav>
         <div class="top-meta">
           <span id="totalMeta">职位加载中</span>
           <span id="updatedMeta">实时聚合</span>
+        </div>
+        <div class="account">
+          <span id="accountStatus">未登录</span>
+          <button class="login-link" id="openLoginButton" type="button">登录</button>
         </div>
       </div>
     </header>
 
     <main class="main">
+      <section class="page" id="homePage" hidden>
+        <section class="home-hero" aria-label="JobPal 首页">
+          <div class="home-copy">
+            <div class="eyebrow">实时聚合官方职位 · AI 求职工作台</div>
+            <h1 class="home-title">把分散的机会，整理成你的 <strong>下一步</strong></h1>
+            <p class="home-subtitle">JobPal 聚合企业官网、校招社招和远程职位，帮你快速筛选城市、薪资、经验与技能，并把值得跟进的岗位收进收藏。</p>
+            <div class="home-trust" aria-label="产品能力">
+              <span>官网职位入口</span>
+              <span>近 7 天优先</span>
+              <span>收藏后继续跟进</span>
+            </div>
+            <form class="home-search" id="homeSearchForm">
+              <input id="homeKeywordInput" autocomplete="off" placeholder="搜索岗位、公司或技能">
+              <input id="homeCityInput" autocomplete="off" placeholder="城市">
+              <button class="primary" type="submit">开始搜索</button>
+            </form>
+            <div class="home-stats">
+              <div class="stat">
+                <strong id="homeTotalStat">--</strong>
+                <span>有效职位</span>
+              </div>
+              <div class="stat">
+                <strong id="homeCompanyStat">120+</strong>
+                <span>重点公司</span>
+              </div>
+              <div class="stat">
+                <strong id="homeSavedStat">0</strong>
+                <span>已收藏</span>
+              </div>
+            </div>
+          </div>
+          <div class="home-visual" aria-hidden="true">
+            <div class="visual-board">
+              <div class="pipeline-card">
+                <div class="pipeline-row"><span>搜索</span><div class="bar"><span style="width: 92%"></span></div><strong>17k+</strong></div>
+                <div class="pipeline-row"><span>筛选</span><div class="bar"><span style="width: 68%"></span></div><strong>精准</strong></div>
+                <div class="pipeline-row"><span>收藏</span><div class="bar"><span style="width: 44%"></span></div><strong>跟进</strong></div>
+              </div>
+              <div class="job-preview-stack">
+                <div class="job-preview">
+                  <strong>AI 产品经理</strong>
+                  <span>上海 · 25k-45k/月 · 近 3 天更新</span>
+                  <small>可投递</small>
+                </div>
+                <div class="job-preview">
+                  <strong>前端工程师</strong>
+                  <span>杭州 · 本科 · 官网入口</span>
+                  <small>已收藏</small>
+                </div>
+              </div>
+              <div class="insight-card">
+                <h2>今日建议</h2>
+                <p>优先看近 7 天更新、技能匹配度高、原始投递入口可访问的职位。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="home-section">
+          <div class="section-head">
+            <div>
+              <h2>求职流程</h2>
+              <p>从搜索到跟进，保持一个清晰的职位池。</p>
+            </div>
+          </div>
+          <div class="feature-grid">
+            <article class="feature">
+              <span class="feature-step">01</span>
+              <h3>职位聚合</h3>
+              <p>集中查看官网、校招、社招和远程岗位，减少重复打开招聘站点的成本。</p>
+            </article>
+            <article class="feature">
+              <span class="feature-step">02</span>
+              <h3>快速筛选</h3>
+              <p>按城市、公司、经验、学历、薪资和更新时间过滤，快速收敛到可投递范围。</p>
+            </article>
+            <article class="feature">
+              <span class="feature-step">03</span>
+              <h3>收藏跟进</h3>
+              <p>把想投递、待比较和稍后看的岗位保存起来，回到收藏页继续处理。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="home-section">
+          <div class="section-head">
+            <div>
+              <h2>最近机会</h2>
+              <p>来自当前职位库的最新结果。</p>
+            </div>
+            <a class="secondary" href="/jobs">查看全部</a>
+          </div>
+          <div class="featured-jobs" id="featuredJobs"></div>
+        </section>
+
+        <section class="app-download" aria-label="下载 JobPal iOS App">
+          <div class="app-download-copy">
+            <div class="app-icon" aria-hidden="true">JP</div>
+            <div>
+              <h2>在 iPhone 上继续管理求职进展</h2>
+              <p>把收藏职位、面试安排和简历准备放到移动端，通勤路上也能继续推进下一步。</p>
+            </div>
+          </div>
+          <a class="app-store-button" href="https://apps.apple.com/cn/app/jobpal-%E6%B1%82%E8%81%8C%E8%AE%B0-ai%E6%B1%82%E8%81%8C%E5%8A%A9%E6%89%8B/id6746758577" target="_blank" rel="noopener noreferrer">前往 App Store</a>
+        </section>
+      </section>
+
+      <section class="page" id="jobsPage">
       <section class="search-band" aria-label="职位搜索">
         <form class="search-box" id="searchForm">
           <div class="field">
             <input id="keywordInput" name="keyword" autocomplete="off" placeholder="搜索岗位、公司、技能，例如：产品经理 小红书 上海">
             <div class="suggestions" id="suggestions"></div>
           </div>
-          <select id="citySelect" name="city" aria-label="城市">
-            <option value="">全部城市</option>
+          <select id="citySelect" aria-label="国家或地区">
+            <option value="CN">中国</option>
           </select>
-          <button class="primary" type="submit">搜索</button>
+          <select id="areaSelect" name="city" aria-label="城市">
+            <option value="">城市，例如 上海 / 远程</option>
+          </select>
+          <button class="primary" type="submit">搜索职位</button>
         </form>
-        <button class="secondary" id="resetButton" type="button">清空筛选</button>
       </section>
 
       <section class="filters" aria-label="筛选条件">
@@ -529,6 +1824,7 @@
           <option value="20000">20k 以上</option>
           <option value="30000">30k 以上</option>
         </select>
+        <button class="secondary" id="resetButton" type="button">重置</button>
       </section>
 
       <div class="filter-line" id="cityChips"></div>
@@ -550,24 +1846,247 @@
           <div class="detail-body" id="detailBody" hidden></div>
         </aside>
       </section>
+      </section>
+
+      <section class="page" id="savedPage" hidden>
+        <div class="workspace-hero">
+          <div>
+            <div class="eyebrow">收藏夹</div>
+            <h1>我的收藏职位</h1>
+            <p>这里展示账号收藏的职位，登录后会自动同步线上收藏。未登录时会临时展示当前浏览器保存的收藏。</p>
+          </div>
+          <div class="workspace-actions">
+            <a class="secondary" href="/jobs">继续找职位</a>
+            <button class="primary" id="refreshSavedButton" type="button">刷新收藏</button>
+          </div>
+        </div>
+        <div class="saved-overview">
+          <div class="summary-tile">
+            <span>收藏职位</span>
+            <strong id="savedTotal">0 个</strong>
+            <small id="savedSource">登录后同步账号收藏</small>
+          </div>
+          <div class="summary-tile">
+            <span>最近收藏</span>
+            <strong id="savedLatest">暂无</strong>
+            <small>按收藏时间倒序排列</small>
+          </div>
+          <div class="summary-tile">
+            <span>下一步</span>
+            <strong id="savedNextStep">筛选投递</strong>
+            <small>打开职位详情后继续投递或移除收藏</small>
+          </div>
+        </div>
+        <div class="saved-toolbar">
+          <div class="saved-count" id="savedCount">正在读取收藏</div>
+          <button class="secondary" id="clearSavedButton" type="button">清空本地收藏</button>
+        </div>
+        <div class="saved-list" id="savedJobs"></div>
+      </section>
+
+      <section class="page" id="workspacePage" hidden>
+        <div class="workspace-hero">
+          <div>
+            <div class="eyebrow">个人工作台</div>
+            <h1>求职资料与投递准备</h1>
+            <p>集中查看求职意愿、职业档案和简历库。资料越完整，后续筛选职位、准备投递和面试复盘越顺手。</p>
+          </div>
+          <div class="workspace-actions">
+            <a class="secondary" href="/jobs">继续找职位</a>
+            <a class="primary" href="/jobs#calendar">查看日历</a>
+          </div>
+        </div>
+        <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
+        <div class="workspace-summary" id="workspaceSummary"></div>
+        <div class="workspace-layout">
+          <section class="workspace-panel profile-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>职业档案</h2>
+                <p>用于描述你的背景、技能和最近经历。</p>
+              </div>
+              <div class="panel-tools">
+                <span class="panel-badge" id="profileBadge">待完善</span>
+                <button class="panel-edit" type="button" data-edit-section="职业档案">编辑</button>
+              </div>
+            </div>
+            <div id="careerProfilePanel"></div>
+          </section>
+          <aside class="workspace-side">
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>求职意愿</h2>
+                  <p>决定搜索和推荐的方向。</p>
+                </div>
+                <div class="panel-tools">
+                  <span class="panel-badge" id="intentionBadge">待完善</span>
+                  <button class="panel-edit" type="button" data-edit-section="求职意愿">编辑</button>
+                </div>
+              </div>
+              <div id="jobIntentionPanel"></div>
+            </section>
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>下一场面试</h2>
+                  <p>完整排期在日历页查看。</p>
+                </div>
+                <div class="panel-tools">
+                  <span class="panel-badge" id="interviewBadge">0 场</span>
+                  <a class="panel-edit" href="/jobs#calendar">日历</a>
+                </div>
+              </div>
+              <div id="interviewPanel"></div>
+            </section>
+          </aside>
+          <section class="workspace-panel resume-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>简历库</h2>
+                <p>管理不同岗位方向的简历版本。</p>
+              </div>
+              <div class="panel-tools">
+                <span class="panel-badge" id="resumeBadge">0 份</span>
+                <button class="panel-edit" type="button" data-edit-section="简历库">管理</button>
+              </div>
+            </div>
+            <div id="resumePanel"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page" id="calendarPage" hidden>
+        <div class="workspace-hero">
+          <div>
+            <div class="eyebrow">面试日历</div>
+            <h1>接下来要准备的面试</h1>
+            <p>按日期查看面试安排、公司、职位和地点。没有排期时，这里会作为后续面试记录的入口。</p>
+          </div>
+          <div class="workspace-actions">
+            <a class="secondary" href="/jobs#workspace">返回工作台</a>
+            <a class="primary" href="/jobs">继续找职位</a>
+          </div>
+        </div>
+        <div class="workspace-status" id="calendarStatus">登录后自动加载面试安排。</div>
+        <div class="calendar-layout">
+          <section class="workspace-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>本月视图</h2>
+                <p>有面试的日期会高亮。</p>
+              </div>
+            </div>
+            <div class="calendar-board" id="calendarBoard"></div>
+          </section>
+          <section class="workspace-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>面试列表</h2>
+                <p>按时间顺序排列。</p>
+              </div>
+            </div>
+            <div id="agendaList"></div>
+          </section>
+        </div>
+      </section>
     </main>
+
+    <div class="modal-backdrop" id="loginModal" hidden>
+      <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+        <div class="modal-head">
+          <h2 id="loginTitle">登录 JobPal</h2>
+          <button class="icon-button" id="closeLoginButton" type="button" aria-label="关闭登录弹窗">×</button>
+        </div>
+        <form class="login-form" id="loginForm" novalidate>
+          <div class="login-tabs" role="tablist" aria-label="登录方式">
+            <button class="login-tab" id="codeTab" type="button" role="tab" aria-selected="true" aria-controls="codePanel">验证码登录</button>
+            <button class="login-tab" id="passwordTab" type="button" role="tab" aria-selected="false" aria-controls="passwordPanel">密码登录</button>
+          </div>
+
+          <label for="loginPhone">手机号</label>
+          <input id="loginPhone" name="phone" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="请输入 11 位手机号" required>
+
+          <section id="codePanel" role="tabpanel" aria-labelledby="codeTab">
+            <div class="code-row">
+              <label for="loginCode">验证码</label>
+              <input id="loginCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码">
+              <button class="secondary" id="sendCodeButton" type="button">发送验证码</button>
+            </div>
+          </section>
+
+          <section id="passwordPanel" class="hidden" role="tabpanel" aria-labelledby="passwordTab">
+            <label for="loginPassword">密码</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="32" placeholder="请输入密码">
+          </section>
+
+          <button class="primary login-submit" id="submitLoginButton" type="submit">登录</button>
+          <div class="login-status" id="loginStatus" aria-live="polite"></div>
+        </form>
+      </section>
+    </div>
   </div>
 
   <script>
     const apiBase = "/api/public/jobs";
+    const authApiBases = Array.from(new Set([
+      window.JOBPAL_AUTH_API_BASE || "/api",
+      "http://120.55.96.42:8000/api"
+    ]));
     const state = {
       page: 1,
       pageSize: 20,
       total: 0,
       loading: false,
       selectedId: null,
-      items: []
+      items: [],
+      savedJobs: loadSavedJobs(),
+      account: null,
+      career: null,
+      syncData: null
     };
+    let loginMode = "code";
+    let loginCountdownTimer = null;
 
     const el = {
+      homePage: document.querySelector("#homePage"),
+      jobsPage: document.querySelector("#jobsPage"),
+      savedPage: document.querySelector("#savedPage"),
+      workspacePage: document.querySelector("#workspacePage"),
+      calendarPage: document.querySelector("#calendarPage"),
+      navLinks: document.querySelectorAll("[data-nav]"),
+      homeSearchForm: document.querySelector("#homeSearchForm"),
+      homeKeywordInput: document.querySelector("#homeKeywordInput"),
+      homeCityInput: document.querySelector("#homeCityInput"),
+      homeTotalStat: document.querySelector("#homeTotalStat"),
+      homeCompanyStat: document.querySelector("#homeCompanyStat"),
+      homeSavedStat: document.querySelector("#homeSavedStat"),
+      featuredJobs: document.querySelector("#featuredJobs"),
+      savedCount: document.querySelector("#savedCount"),
+      savedTotal: document.querySelector("#savedTotal"),
+      savedSource: document.querySelector("#savedSource"),
+      savedLatest: document.querySelector("#savedLatest"),
+      savedNextStep: document.querySelector("#savedNextStep"),
+      savedJobs: document.querySelector("#savedJobs"),
+      clearSavedButton: document.querySelector("#clearSavedButton"),
+      refreshSavedButton: document.querySelector("#refreshSavedButton"),
+      workspaceStatus: document.querySelector("#workspaceStatus"),
+      workspaceSummary: document.querySelector("#workspaceSummary"),
+      intentionBadge: document.querySelector("#intentionBadge"),
+      profileBadge: document.querySelector("#profileBadge"),
+      resumeBadge: document.querySelector("#resumeBadge"),
+      interviewBadge: document.querySelector("#interviewBadge"),
+      jobIntentionPanel: document.querySelector("#jobIntentionPanel"),
+      careerProfilePanel: document.querySelector("#careerProfilePanel"),
+      resumePanel: document.querySelector("#resumePanel"),
+      interviewPanel: document.querySelector("#interviewPanel"),
+      calendarStatus: document.querySelector("#calendarStatus"),
+      calendarBoard: document.querySelector("#calendarBoard"),
+      agendaList: document.querySelector("#agendaList"),
       searchForm: document.querySelector("#searchForm"),
       keywordInput: document.querySelector("#keywordInput"),
       citySelect: document.querySelector("#citySelect"),
+      areaSelect: document.querySelector("#areaSelect"),
       companySelect: document.querySelector("#companySelect"),
       experienceSelect: document.querySelector("#experienceSelect"),
       educationSelect: document.querySelector("#educationSelect"),
@@ -584,7 +2103,22 @@
       detailEmpty: document.querySelector("#detailEmpty"),
       detailBody: document.querySelector("#detailBody"),
       totalMeta: document.querySelector("#totalMeta"),
-      updatedMeta: document.querySelector("#updatedMeta")
+      updatedMeta: document.querySelector("#updatedMeta"),
+      accountStatus: document.querySelector("#accountStatus"),
+      openLoginButton: document.querySelector("#openLoginButton"),
+      loginModal: document.querySelector("#loginModal"),
+      closeLoginButton: document.querySelector("#closeLoginButton"),
+      loginForm: document.querySelector("#loginForm"),
+      loginPhone: document.querySelector("#loginPhone"),
+      loginCode: document.querySelector("#loginCode"),
+      loginPassword: document.querySelector("#loginPassword"),
+      codeTab: document.querySelector("#codeTab"),
+      passwordTab: document.querySelector("#passwordTab"),
+      codePanel: document.querySelector("#codePanel"),
+      passwordPanel: document.querySelector("#passwordPanel"),
+      sendCodeButton: document.querySelector("#sendCodeButton"),
+      submitLoginButton: document.querySelector("#submitLoginButton"),
+      loginStatus: document.querySelector("#loginStatus")
     };
 
     function setStatus(message, type = "") {
@@ -634,10 +2168,142 @@
       });
     }
 
+    function normalizeCityToken(value) {
+      let city = String(value || "").trim();
+      if (!city) return "";
+
+      city = city
+        .replace(/^中国/, "")
+        .replace(/^(?:广东|江苏|浙江|山东|河南|河北|湖南|湖北|四川|福建|安徽|江西|辽宁|吉林|黑龙江|陕西|山西|云南|贵州|甘肃|青海|海南|台湾)省/, "")
+        .replace(/^(?:广西|宁夏|新疆|西藏|内蒙古)自治区/, "")
+        .replace(/^香港特别行政区/, "香港")
+        .replace(/^澳门特别行政区/, "澳门")
+        .replace(/市$/, "");
+
+      if (!city || /^(全国|不限|远程|中国|美国|日本|德国|英国|省|自治区)$/.test(city)) return "";
+      if (/省$|自治区$/.test(city)) return "";
+      return city;
+    }
+
+    function normalizeCityOptions(items) {
+      const seen = new Set();
+      const options = [];
+      const collator = new Intl.Collator("zh-Hans-u-co-pinyin");
+
+      (items || []).forEach((item) => {
+        const raw = optionValue(item) || optionLabel(item);
+        String(raw || "")
+          .split(/[、,，/／|｜;；\s]+|(?:\s*-\s*)|(?:\s*·\s*)/)
+          .map(normalizeCityToken)
+          .filter(Boolean)
+          .forEach((city) => {
+            if (seen.has(city)) return;
+            seen.add(city);
+            options.push(city);
+          });
+      });
+
+      return options.sort((a, b) => collator.compare(a, b));
+    }
+
+    function normalizedFilterText(item) {
+      return String(optionValue(item) || optionLabel(item) || "")
+        .trim()
+        .replace(/（/g, "(")
+        .replace(/）/g, ")")
+        .replace(/\s+/g, "")
+        .toLowerCase();
+    }
+
+    function uniqueSortedOptions(items, normalizer, order = null) {
+      const seen = new Set();
+      const options = [];
+      const collator = new Intl.Collator("zh-Hans-u-co-pinyin", { numeric: true });
+
+      (items || []).forEach((item) => {
+        const normalized = normalizer(item);
+        if (!normalized) return;
+        const key = normalized.value || normalized.label;
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        options.push(normalized);
+      });
+
+      if (order) {
+        return options.sort((a, b) => {
+          const aIndex = order.indexOf(a.label);
+          const bIndex = order.indexOf(b.label);
+          if (aIndex !== -1 || bIndex !== -1) {
+            return (aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex) - (bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex);
+          }
+          return collator.compare(a.label, b.label);
+        });
+      }
+
+      return options.sort((a, b) => collator.compare(a.label, b.label));
+    }
+
+    function normalizeEducationOption(item) {
+      const text = normalizedFilterText(item);
+      if (!text || /^(学历不限|不限|无学历要求|不要求|unknown|other|其他|-|无|no_limit)$/.test(text)) return null;
+      if (/博士|phd|doctor/.test(text)) return { label: "博士", value: "博士" };
+      if (/硕士|研究生|master/.test(text)) return { label: "硕士", value: "硕士" };
+      if (/本科|学士|bachelor/.test(text)) return { label: "本科", value: "本科" };
+      if (/大专|专科|associate|college/.test(text)) return { label: "大专", value: "大专" };
+      if (/高中|中专|中技/.test(text)) return { label: "高中/中专", value: "高中/中专" };
+      if (/初中/.test(text)) return { label: "初中", value: "初中" };
+      const label = optionLabel(item).trim();
+      return label ? { label, value: optionValue(item) || label } : null;
+    }
+
+    function normalizeExperienceOption(item) {
+      const text = normalizedFilterText(item);
+      if (!text || /^(经验不限|不限|无经验要求|unknown|other|其他|-|无|no_limit)$/.test(text)) return null;
+      if (/应届|校招|校园|在校生|fresh|graduate|campus/.test(text)) return { label: "应届生", value: "应届生" };
+      if (/实习|intern/.test(text)) return { label: "实习", value: "实习" };
+      if (/0[-_to]*1|zero[_-]?to[_-]?one|一年以内|1年以内/.test(text)) return { label: "0-1年", value: "0-1年" };
+      if (/1[-_to]*3|one[_-]?to[_-]?three|1至3|1到3/.test(text)) return { label: "1-3年", value: "1-3年" };
+      if (/3[-_to]*5|three[_-]?to[_-]?five|3至5|3到5/.test(text)) return { label: "3-5年", value: "3-5年" };
+      if (/5[-_to]*10|five[_-]?to[_-]?ten|5至10|5到10/.test(text)) return { label: "5-10年", value: "5-10年" };
+      if (/10年以上|10\+|ten[_-]?plus|more[_-]?than[_-]?ten|above[_-]?ten/.test(text)) return { label: "10年以上", value: "10年以上" };
+
+      const rangeMatch = text.match(/(\d+)[-~至到_]*(\d+)/);
+      if (rangeMatch) {
+        const low = Number(rangeMatch[1]);
+        const high = Number(rangeMatch[2]);
+        if (high <= 1) return { label: "0-1年", value: "0-1年" };
+        if (low <= 1 && high <= 3) return { label: "1-3年", value: "1-3年" };
+        if (low <= 3 && high <= 5) return { label: "3-5年", value: "3-5年" };
+        if (low <= 5 && high <= 10) return { label: "5-10年", value: "5-10年" };
+        return { label: "10年以上", value: "10年以上" };
+      }
+
+      const yearMatch = text.match(/(\d+)/);
+      if (yearMatch) {
+        const years = Number(yearMatch[1]);
+        if (years <= 1) return { label: "0-1年", value: "0-1年" };
+        if (years <= 3) return { label: "1-3年", value: "1-3年" };
+        if (years <= 5) return { label: "3-5年", value: "3-5年" };
+        if (years <= 10) return { label: "5-10年", value: "5-10年" };
+        return { label: "10年以上", value: "10年以上" };
+      }
+
+      const label = optionLabel(item).trim();
+      return label ? { label, value: optionValue(item) || label } : null;
+    }
+
+    function normalizeCompanyOption(item) {
+      const label = String(optionLabel(item)).trim();
+      const value = String(optionValue(item)).trim();
+      const text = (value || label).replace(/\s+/g, "").toLowerCase();
+      if (!text || /^(全部公司|公司不限|不限|unknown|other|其他|-|无)$/.test(text)) return null;
+      return { label: label || value, value: value || label };
+    }
+
     function buildParams(nextPage = 1) {
       const params = new URLSearchParams();
       const keyword = el.keywordInput.value.trim();
-      const city = el.citySelect.value;
+      const city = el.areaSelect.value;
       const company = el.companySelect.value;
       const experience = el.experienceSelect.value;
       const education = el.educationSelect.value;
@@ -679,6 +2345,840 @@
       return data;
     }
 
+    function isRouteNotFound(response, data) {
+      const detail = String(data.detail || data.message || "").trim().toLowerCase();
+      return response.status === 404 && (!detail || detail === "not found");
+    }
+
+    function getAuthErrorMessage(response, data) {
+      if (isRouteNotFound(response, data)) {
+        return "登录接口暂不可用，请确认后端已部署最新版本";
+      }
+      return data.detail || data.message || "请求失败，请稍后重试";
+    }
+
+    async function requestAuthJson(path, body) {
+      let lastRouteNotFound = null;
+      let lastNetworkError = null;
+
+      for (const authApiBase of authApiBases) {
+        let response;
+        try {
+          response = await fetch(`${authApiBase}${path}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Device-Id": getDeviceId()
+            },
+            body: JSON.stringify(body)
+          });
+        } catch (error) {
+          lastNetworkError = error;
+          continue;
+        }
+
+        const text = await response.text();
+        let data = {};
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (_error) {
+            data = { detail: text };
+          }
+        }
+
+        if (response.ok) return data;
+
+        if (isRouteNotFound(response, data)) {
+          lastRouteNotFound = { response, data };
+          continue;
+        }
+
+        throw new Error(getAuthErrorMessage(response, data));
+      }
+
+      if (lastRouteNotFound) {
+        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+      }
+      if (lastNetworkError) {
+        throw new Error("登录服务连接失败，请稍后重试");
+      }
+      throw new Error("请求失败，请稍后重试");
+    }
+
+    async function requestAuthGet(path, token) {
+      let lastRouteNotFound = null;
+      let lastNetworkError = null;
+
+      for (const authApiBase of authApiBases) {
+        let response;
+        try {
+          response = await fetch(`${authApiBase}${path}`, {
+            method: "GET",
+            headers: token ? { "Authorization": `Bearer ${token}` } : {}
+          });
+        } catch (error) {
+          lastNetworkError = error;
+          continue;
+        }
+
+        const text = await response.text();
+        let data = {};
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (_error) {
+            data = { detail: text };
+          }
+        }
+
+        if (response.ok) return data;
+
+        if (isRouteNotFound(response, data)) {
+          lastRouteNotFound = { response, data };
+          continue;
+        }
+
+        throw new Error(getAuthErrorMessage(response, data));
+      }
+
+      if (lastRouteNotFound) {
+        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+      }
+      if (lastNetworkError) {
+        throw new Error("账号数据连接失败，请稍后重试");
+      }
+      throw new Error("请求失败，请稍后重试");
+    }
+
+    async function requestProtectedJson(path, { method = "GET", body = null } = {}) {
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) throw new Error("请先登录");
+
+      let lastRouteNotFound = null;
+      let lastNetworkError = null;
+
+      for (const authApiBase of authApiBases) {
+        let response;
+        try {
+          response = await fetch(`${authApiBase}${path}`, {
+            method,
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: body ? JSON.stringify(body) : null
+          });
+        } catch (error) {
+          lastNetworkError = error;
+          continue;
+        }
+
+        const text = await response.text();
+        let data = {};
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (_error) {
+            data = { detail: text };
+          }
+        }
+
+        if (response.ok) return data;
+
+        if (isRouteNotFound(response, data)) {
+          lastRouteNotFound = { response, data };
+          continue;
+        }
+
+        throw new Error(getAuthErrorMessage(response, data));
+      }
+
+      if (lastRouteNotFound) {
+        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+      }
+      if (lastNetworkError) {
+        throw new Error("服务连接失败，请稍后重试");
+      }
+      throw new Error("请求失败，请稍后重试");
+    }
+
+    function getDeviceId() {
+      const key = "jobpal_web_device_id";
+      let deviceId = localStorage.getItem(key);
+      if (!deviceId) {
+        const randomId = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+        deviceId = randomId;
+        localStorage.setItem(key, deviceId);
+      }
+      return deviceId;
+    }
+
+    function isValidPhone(phone) {
+      return /^1[3-9]\d{9}$/.test(phone);
+    }
+
+    function setLoginStatus(message, type = "") {
+      el.loginStatus.textContent = message;
+      el.loginStatus.className = `login-status ${type}`.trim();
+    }
+
+    function setLoginMode(nextMode) {
+      loginMode = nextMode;
+      const isCode = loginMode === "code";
+      el.codeTab.setAttribute("aria-selected", String(isCode));
+      el.passwordTab.setAttribute("aria-selected", String(!isCode));
+      el.codePanel.classList.toggle("hidden", !isCode);
+      el.passwordPanel.classList.toggle("hidden", isCode);
+      el.loginCode.required = isCode;
+      el.loginPassword.required = !isCode;
+      setLoginStatus("");
+    }
+
+    function openLoginModal() {
+      el.loginModal.hidden = false;
+      setLoginStatus("");
+      setTimeout(() => el.loginPhone.focus(), 0);
+    }
+
+    function closeLoginModal() {
+      el.loginModal.hidden = true;
+    }
+
+    function persistLogin(result) {
+      localStorage.setItem("jobpal_auth_token", result.token);
+      localStorage.setItem("jobpal_user", JSON.stringify({
+        user_id: result.user_id,
+        anonymous_id: result.anonymous_id,
+        phone: result.phone,
+        nickname: result.nickname,
+        email: result.email,
+        is_pro: result.is_pro
+      }));
+      updateAccountState(result);
+      loadWorkspaceData();
+      fetchSavedJobs();
+    }
+
+    function updateAccountState(user) {
+      const display = user.nickname || user.phone || "已登录";
+      el.accountStatus.textContent = "已登录";
+      el.openLoginButton.textContent = display;
+      el.openLoginButton.title = "进入工作台";
+      el.openLoginButton.disabled = false;
+    }
+
+    function hydrateLoginState() {
+      const savedUser = localStorage.getItem("jobpal_user");
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token || !savedUser) return;
+      try {
+        updateAccountState(JSON.parse(savedUser));
+        loadWorkspaceData();
+        fetchSavedJobs();
+      } catch (_error) {
+        localStorage.removeItem("jobpal_user");
+      }
+    }
+
+    function getRoute() {
+      if (window.location.hash === "#home") return "home";
+      if (window.location.hash === "#saved") return "saved";
+      if (window.location.hash === "#workspace") return "workspace";
+      if (window.location.hash === "#calendar") return "calendar";
+      if (window.location.pathname === "/") return "home";
+      return "jobs";
+    }
+
+    function showPage(route = getRoute()) {
+      el.homePage.hidden = route !== "home";
+      el.jobsPage.hidden = route !== "jobs";
+      el.savedPage.hidden = route !== "saved";
+      el.workspacePage.hidden = route !== "workspace";
+      el.calendarPage.hidden = route !== "calendar";
+      el.navLinks.forEach((link) => {
+        link.classList.toggle("active", link.dataset.nav === route);
+      });
+      if (route === "saved") fetchSavedJobs();
+      if (route === "home") renderHomeFeatured();
+      if (route === "workspace") loadWorkspaceData();
+      if (route === "calendar") loadWorkspaceData();
+    }
+
+    function loadSavedJobs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("jobpal_saved_jobs") || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch (_error) {
+        return [];
+      }
+    }
+
+    function persistSavedJobs() {
+      localStorage.setItem("jobpal_saved_jobs", JSON.stringify(state.savedJobs.slice(0, 100)));
+      updateSavedStats();
+      renderSavedJobs("local");
+    }
+
+    function isSavedJob(jobId) {
+      return state.savedJobs.some((job) => String(job.id) === String(jobId));
+    }
+
+    function getSavedSnapshot(job) {
+      return {
+        id: job.id,
+        job_id: job.id,
+        title: job.title,
+        company: job.company,
+        city: job.city,
+        salary_raw: job.salary_raw,
+        salary_min: job.salary_min,
+        salary_max: job.salary_max,
+        experience_required: job.experience_required,
+        education_required: job.education_required,
+        tags: job.tags || [],
+        skills: job.skills || [],
+        url: job.url,
+        pub_date: job.pub_date,
+        saved_at: new Date().toISOString()
+      };
+    }
+
+    function normalizeServerSavedJob(item) {
+      return {
+        id: item.job_id,
+        saved_record_id: item.id,
+        job_id: item.job_id,
+        title: item.title,
+        company: item.company,
+        city: item.city,
+        salary_min: item.salary_min,
+        salary_max: item.salary_max,
+        salary_raw: item.salary_raw,
+        is_remote: item.is_remote,
+        source: item.source,
+        url: item.url,
+        pub_date: item.pub_date,
+        saved_at: item.saved_at
+      };
+    }
+
+    async function fetchSavedJobs() {
+      if (!el.savedJobs) return;
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) {
+        state.savedJobs = loadSavedJobs();
+        renderSavedJobs("local");
+        return;
+      }
+
+      el.savedCount.textContent = "正在同步账号收藏...";
+      el.savedJobs.innerHTML = '<div class="workspace-empty">正在读取收藏职位...</div>';
+      try {
+        const result = await requestProtectedJson("/saved-jobs/list?page=1&page_size=100");
+        state.savedJobs = (result.items || []).map(normalizeServerSavedJob);
+        renderSavedJobs("server", result.total);
+      } catch (error) {
+        state.savedJobs = loadSavedJobs();
+        renderSavedJobs("fallback");
+        el.savedCount.textContent = `账号收藏读取失败：${error.message}`;
+      }
+    }
+
+    async function toggleSavedJob(job) {
+      const exists = isSavedJob(job.id);
+      const token = localStorage.getItem("jobpal_auth_token");
+
+      if (token) {
+        try {
+          await requestProtectedJson(exists ? "/saved-jobs/unsave" : "/saved-jobs/save", {
+            method: "POST",
+            body: { job_id: Number(job.id) }
+          });
+          if (exists) {
+            state.savedJobs = state.savedJobs.filter((item) => String(item.id) !== String(job.id));
+          } else {
+            state.savedJobs.unshift(getSavedSnapshot(job));
+          }
+          renderSavedJobs("server");
+        } catch (error) {
+          setStatus(`收藏同步失败：${error.message}`, "error");
+          return;
+        }
+      } else {
+        if (exists) {
+          state.savedJobs = state.savedJobs.filter((item) => String(item.id) !== String(job.id));
+        } else {
+          state.savedJobs.unshift(getSavedSnapshot(job));
+        }
+        persistSavedJobs();
+      }
+
+      const saveButton = document.querySelector("#saveDetailButton");
+      if (saveButton) updateSaveButton(saveButton, job.id);
+    }
+
+    function updateSaveButton(button, jobId) {
+      const saved = isSavedJob(jobId);
+      button.classList.toggle("saved", saved);
+      button.textContent = saved ? "已收藏" : "收藏";
+      button.setAttribute("aria-pressed", String(saved));
+    }
+
+    function updateSavedStats(source = localStorage.getItem("jobpal_auth_token") ? "server" : "local", totalOverride = null) {
+      const count = state.savedJobs.length;
+      el.homeSavedStat.textContent = count.toLocaleString("zh-CN");
+      el.savedCount.textContent = count ? `已收藏 ${count.toLocaleString("zh-CN")} 个职位` : "暂无收藏";
+      if (el.savedTotal) el.savedTotal.textContent = `${(totalOverride ?? count).toLocaleString("zh-CN")} 个`;
+      if (el.savedSource) {
+        el.savedSource.textContent = source === "server"
+          ? "已同步账号收藏"
+          : source === "fallback"
+            ? "账号收藏读取失败，显示本地临时收藏"
+            : "当前浏览器临时收藏";
+      }
+      if (el.savedLatest) {
+        const latest = state.savedJobs[0];
+        el.savedLatest.textContent = latest?.saved_at ? formatDate(latest.saved_at) : "暂无";
+      }
+      if (el.savedNextStep) {
+        el.savedNextStep.textContent = count ? "筛选投递" : "先收藏职位";
+      }
+      if (el.clearSavedButton) {
+        const isServer = source === "server";
+        el.clearSavedButton.hidden = isServer;
+        el.clearSavedButton.disabled = count === 0;
+      }
+    }
+
+    function renderSavedJobs(source = localStorage.getItem("jobpal_auth_token") ? "server" : "local", totalOverride = null) {
+      if (!el.savedJobs) return;
+      updateSavedStats(source, totalOverride);
+      if (!state.savedJobs.length) {
+        el.savedJobs.innerHTML = '<div class="workspace-empty">还没有收藏职位。打开职位详情后点击「收藏」，这里会生成你的跟进清单。</div>';
+        return;
+      }
+
+      el.savedJobs.innerHTML = state.savedJobs.map((job) => {
+        const tags = [
+          ...(job.experience_required ? [job.experience_required] : []),
+          ...(job.education_required ? [job.education_required] : []),
+          ...(job.is_remote ? ["远程"] : []),
+          ...(job.source ? [job.source] : []),
+          ...(job.tags || []),
+          ...(job.skills || [])
+        ].slice(0, 5);
+        return `
+          <article class="saved-card">
+            <div>
+              <h3>${escapeHtml(job.title || "职位待确认")}</h3>
+              <p>${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))}</p>
+              <div class="tags">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>
+              <div class="saved-meta">
+                <span>收藏于 ${escapeHtml(formatDate(job.saved_at) || "未知时间")}</span>
+                ${job.pub_date ? `<span>发布于 ${escapeHtml(formatDate(job.pub_date))}</span>` : ""}
+              </div>
+            </div>
+            <div class="saved-card-actions">
+              <div class="saved-salary">${escapeHtml(formatSalary(job))}</div>
+              <a class="apply" href="${escapeAttr(job.url)}" target="_blank" rel="noopener noreferrer">去投递</a>
+              <button class="secondary" type="button" data-remove-saved="${escapeAttr(job.id)}">移除</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      el.savedJobs.querySelectorAll("[data-remove-saved]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const jobId = button.dataset.removeSaved;
+          const token = localStorage.getItem("jobpal_auth_token");
+          if (token) {
+            try {
+              await requestProtectedJson("/saved-jobs/unsave", {
+                method: "POST",
+                body: { job_id: Number(jobId) }
+              });
+            } catch (error) {
+              el.savedCount.textContent = `取消收藏失败：${error.message}`;
+              return;
+            }
+          }
+          state.savedJobs = state.savedJobs.filter((job) => String(job.id) !== String(jobId));
+          if (!token) persistSavedJobs();
+          renderSavedJobs(token ? "server" : "local");
+          if (state.selectedId) {
+            const saveButton = document.querySelector("#saveDetailButton");
+            if (saveButton) updateSaveButton(saveButton, state.selectedId);
+          }
+        });
+      });
+    }
+
+    function renderHomeFeatured() {
+      if (!el.featuredJobs) return;
+      updateSavedStats();
+      const jobs = state.items.slice(0, 6);
+      if (!jobs.length) {
+        el.featuredJobs.innerHTML = '<div class="empty">职位加载后会显示最新机会。</div>';
+        return;
+      }
+      el.featuredJobs.innerHTML = jobs.map((job) => `
+        <article class="mini-job">
+          <h3>${escapeHtml(job.title)}</h3>
+          <p>${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))} · ${escapeHtml(formatSalary(job))}</p>
+        </article>
+      `).join("");
+    }
+
+    function getSavedUser() {
+      try {
+        return JSON.parse(localStorage.getItem("jobpal_user") || "null");
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function formatTextList(values) {
+      return (values || []).filter(Boolean).join("、") || "未填写";
+    }
+
+    function formatJobType(type) {
+      const labels = {
+        full_time: "全职",
+        part_time: "兼职",
+        internship: "实习",
+        freelance: "自由职业"
+      };
+      return labels[type] || type || "未填写";
+    }
+
+    function renderKeyValues(container, rows) {
+      container.innerHTML = rows.filter(([, value]) => value).map(([label, value]) => `
+        <div class="workspace-kv">
+          <span>${escapeHtml(label)}</span>
+          <span>${escapeHtml(value || "未填写")}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderWorkspaceEmpty(container, message) {
+      container.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
+    }
+
+    function getActiveResumes(account = state.account, syncData = state.syncData) {
+      const accountResumes = account?.resume_library?.resumes || [];
+      const syncResumes = syncData?.resumes || [];
+      const byId = new Map();
+      [...accountResumes, ...syncResumes].forEach((resume) => {
+        if (!resume || resume.isDeleted || resume.is_deleted) return;
+        byId.set(resume.id || resume.name || Math.random().toString(36), resume);
+      });
+      return Array.from(byId.values());
+    }
+
+    function getActiveInterviews(syncData = state.syncData) {
+      return (syncData?.interviews || [])
+        .filter((interview) => !interview.isDeleted && !interview.is_deleted)
+        .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    }
+
+    function renderWorkspaceSummary(account, career, syncData) {
+      const profile = career?.profile || {};
+      const detail = account?.job_intention_detail || {};
+      const resumes = getActiveResumes(account, syncData);
+      const interviews = getActiveInterviews(syncData);
+      const nextInterview = interviews.find((interview) => !interview.date || new Date(interview.date) >= new Date()) || interviews[0];
+      el.workspaceSummary.innerHTML = `
+        <div class="summary-tile">
+          <span>目标职位</span>
+          <strong>${escapeHtml(detail.position || account?.job_intention || "未填写")}</strong>
+          <small>${escapeHtml(formatTextList(detail.work_cities || []))}</small>
+        </div>
+        <div class="summary-tile">
+          <span>档案完整度</span>
+          <strong>${escapeHtml(profile.completeness != null ? `${profile.completeness}%` : "待完善")}</strong>
+          <small>${escapeHtml(profile.headline || "补齐背景后更便于筛选职位")}</small>
+        </div>
+        <div class="summary-tile">
+          <span>简历版本</span>
+          <strong>${resumes.length} 份</strong>
+          <small>${escapeHtml(resumes.find((resume) => resume.isDefault || resume.is_default)?.name || "可按岗位方向维护不同版本")}</small>
+        </div>
+        <div class="summary-tile">
+          <span>下一场面试</span>
+          <strong>${escapeHtml(nextInterview ? (nextInterview.date || "").slice(5, 16) : "暂无")}</strong>
+          <small>${escapeHtml(nextInterview ? `${nextInterview.companyName || "公司待确认"} · ${nextInterview.jobTitle || "职位待确认"}` : "有面试后会显示最近安排")}</small>
+        </div>
+      `;
+    }
+
+    function renderJobIntention(account) {
+      const detail = account?.job_intention_detail || {};
+      const hasData = Boolean(account?.job_intention || detail.position || (detail.work_cities || []).length || (detail.industries || []).length);
+      el.intentionBadge.textContent = hasData ? "已设置" : "待完善";
+      if (!hasData) {
+        renderWorkspaceEmpty(el.jobIntentionPanel, "还没有求职意愿。建议先填写目标职位、城市、行业和薪资范围。");
+        return;
+      }
+      const salary = detail.custom_salary || (
+        detail.salary_min || detail.salary_max
+          ? `${detail.salary_min || 0}-${detail.salary_max || 0}K`
+          : "未填写"
+      );
+      renderKeyValues(el.jobIntentionPanel, [
+        ["目标职位", detail.position || account.job_intention],
+        ["求职类型", formatJobType(detail.job_type)],
+        ["目标城市", formatTextList(detail.work_cities)],
+        ["期望行业", formatTextList(detail.industries || (detail.industry ? [detail.industry] : []))],
+        ["期望薪资", salary]
+      ]);
+    }
+
+    function renderCareerProfile(profileData) {
+      const profile = profileData?.profile || {};
+      const skills = (profile.skills || []).map((skill) => skill.name).filter(Boolean);
+      const hasData = Boolean(profile.headline || profile.bio || profile.location || skills.length || (profile.experiences || []).length || (profile.educations || []).length);
+      el.profileBadge.textContent = hasData ? `${profile.completeness || 0}%` : "待完善";
+      if (!hasData) {
+        renderWorkspaceEmpty(el.careerProfilePanel, "还没有职业档案。补充职业定位、技能、经历和教育背景后，这里会形成一份可复用的求职资料。");
+        return;
+      }
+      const latestExperience = (profile.experiences || [])[0];
+      const latestEducation = (profile.educations || [])[0];
+      const rows = [
+        ["职业定位", profile.headline],
+        ["所在地", profile.location],
+        ["工作年限", profile.years_of_experience != null ? `${profile.years_of_experience} 年` : ""],
+        ["最近经历", latestExperience ? `${latestExperience.company || ""} ${latestExperience.position || ""}`.trim() : ""],
+        ["教育背景", latestEducation ? `${latestEducation.school || ""} ${latestEducation.major || ""}`.trim() : ""]
+      ].filter(([, value]) => value);
+      el.careerProfilePanel.innerHTML = `
+        <div class="profile-lead">
+          <div class="profile-score">${escapeHtml(String(profile.completeness || 0))}</div>
+          <div>
+            <h3>${escapeHtml(profile.headline || "未填写职业定位")}</h3>
+            <p>${escapeHtml(profile.bio || "补充个人简介后，可更快判断岗位匹配度。")}</p>
+            ${skills.length ? `<div class="tag-list">${skills.slice(0, 12).map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div>` : ""}
+          </div>
+        </div>
+        ${rows.map(([label, value]) => `
+          <div class="workspace-kv">
+            <span>${escapeHtml(label)}</span>
+            <span>${escapeHtml(value)}</span>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function renderResumes(account, syncData) {
+      const resumes = getActiveResumes(account, syncData);
+      el.resumeBadge.textContent = `${resumes.length} 份`;
+      if (!resumes.length) {
+        renderWorkspaceEmpty(el.resumePanel, "还没有简历。上传或生成简历后，可在这里按岗位方向管理版本。");
+        return;
+      }
+      el.resumePanel.innerHTML = `<div class="resume-list">${resumes.slice(0, 8).map((resume) => `
+        <div class="resume-row">
+          <strong>${escapeHtml(resume.name || resume.fileName || resume.file_name || "未命名简历")}</strong>
+          <span>${escapeHtml(resume.fileType || resume.file_type || "简历")}</span>
+          <span>${resume.isDefault || resume.is_default ? "默认" : escapeHtml(resume.fileSize || resume.file_size || "未标记")}</span>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderInterviews(syncData) {
+      const interviews = getActiveInterviews(syncData);
+      el.interviewBadge.textContent = `${interviews.length} 场`;
+      if (!interviews.length) {
+        renderWorkspaceEmpty(el.interviewPanel, "暂无面试安排。有排期后可在日历页查看时间、公司和地点。");
+        return;
+      }
+      el.interviewPanel.innerHTML = `<div class="workspace-list">${interviews.slice(0, 2).map((interview) => `
+        <div class="workspace-item">
+          <strong>${escapeHtml(interview.companyName || "公司待确认")} · ${escapeHtml(interview.jobTitle || "职位待确认")}</strong>
+          <span>${escapeHtml((interview.date || "").slice(0, 16))} · ${escapeHtml(interview.type || "面试")} · ${escapeHtml(interview.location || "地点待确认")}</span>
+        </div>
+      `).join("")}</div><a class="secondary" href="/jobs#calendar">查看完整日历</a>`;
+    }
+
+    function renderCalendar(syncData = state.syncData) {
+      const interviews = getActiveInterviews(syncData);
+      el.calendarStatus.textContent = interviews.length ? `已同步 ${interviews.length} 场面试。` : "暂无面试安排。";
+      const eventsByDay = new Map();
+      interviews.forEach((interview) => {
+        const key = (interview.date || "").slice(0, 10);
+        if (!key) return;
+        if (!eventsByDay.has(key)) eventsByDay.set(key, []);
+        eventsByDay.get(key).push(interview);
+      });
+
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth();
+      const first = new Date(year, month, 1);
+      const startOffset = first.getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < startOffset; i += 1) cells.push("");
+      for (let day = 1; day <= daysInMonth; day += 1) cells.push(String(day));
+
+      const weekdayHeaders = ["日", "一", "二", "三", "四", "五", "六"]
+        .map((day) => `<div class="calendar-weekday">${day}</div>`)
+        .join("");
+      el.calendarBoard.innerHTML = weekdayHeaders + cells.map((day) => {
+        if (!day) return '<div class="calendar-day"></div>';
+        const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const dayEvents = eventsByDay.get(key) || [];
+        return `
+          <div class="calendar-day ${dayEvents.length ? "has-event" : ""}">
+            <strong>${day}</strong>
+            ${dayEvents.slice(0, 2).map((event) => `<div><span class="calendar-dot"></span>${escapeHtml(event.companyName || "面试")}</div>`).join("")}
+          </div>
+        `;
+      }).join("");
+
+      if (!interviews.length) {
+        renderWorkspaceEmpty(el.agendaList, "暂无面试记录。");
+        return;
+      }
+      el.agendaList.innerHTML = `<div class="workspace-list">${interviews.map((interview) => `
+        <div class="workspace-item">
+          <strong>${escapeHtml(interview.companyName || "公司待确认")} · ${escapeHtml(interview.jobTitle || "职位待确认")}</strong>
+          <span>${escapeHtml((interview.date || "").slice(0, 16))} · ${escapeHtml(interview.type || "面试")} · ${escapeHtml(interview.location || "地点待确认")}</span>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    async function loadWorkspaceData() {
+      const token = localStorage.getItem("jobpal_auth_token");
+      const savedUser = getSavedUser();
+      if (!token || !savedUser) {
+        renderWorkspaceSummary(null, null, null);
+        renderCalendar(null);
+        el.workspaceStatus.textContent = "登录后自动加载你的求职资料。";
+        el.calendarStatus.textContent = "登录后自动加载面试安排。";
+        renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
+        renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
+        renderWorkspaceEmpty(el.resumePanel, "请先登录。");
+        renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
+        return;
+      }
+
+      el.workspaceStatus.textContent = "正在读取求职资料...";
+      el.calendarStatus.textContent = "正在读取面试安排...";
+
+      const accountResult = await Promise.allSettled([
+        requestAuthGet("/auth/user/profile", token),
+        requestAuthGet(`/career-profile?provider=phone&provider_user_id=${encodeURIComponent(savedUser.anonymous_id || savedUser.phone || "")}`, token),
+        requestAuthGet("/sync/download", token)
+      ]);
+
+      const account = accountResult[0].status === "fulfilled" ? accountResult[0].value : savedUser;
+      const career = accountResult[1].status === "fulfilled" ? accountResult[1].value : null;
+      const syncData = accountResult[2].status === "fulfilled" ? accountResult[2].value : null;
+      state.account = account;
+      state.career = career;
+      state.syncData = syncData;
+
+      renderWorkspaceSummary(account, career, syncData);
+      renderJobIntention(account);
+      renderCareerProfile(career);
+      renderResumes(account, syncData);
+      renderInterviews(syncData);
+      renderCalendar(syncData);
+
+      const failed = accountResult.filter((result) => result.status === "rejected").length;
+      el.workspaceStatus.textContent = failed
+        ? "部分资料暂未读取到；已展示当前可用数据。"
+        : "求职资料已同步。";
+    }
+
+    function startLoginCountdown(seconds) {
+      let left = seconds;
+      el.sendCodeButton.disabled = true;
+      el.sendCodeButton.textContent = `${left}s 后重试`;
+      clearInterval(loginCountdownTimer);
+      loginCountdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(loginCountdownTimer);
+          el.sendCodeButton.disabled = false;
+          el.sendCodeButton.textContent = "发送验证码";
+          return;
+        }
+        el.sendCodeButton.textContent = `${left}s 后重试`;
+      }, 1000);
+    }
+
+    async function sendLoginCode() {
+      const phone = el.loginPhone.value.trim();
+      if (!isValidPhone(phone)) {
+        setLoginStatus("请输入正确的 11 位手机号", "error");
+        el.loginPhone.focus();
+        return;
+      }
+
+      el.sendCodeButton.disabled = true;
+      setLoginStatus("正在发送验证码...");
+      try {
+        const result = await requestAuthJson("/auth/send-code", { phone });
+        setLoginStatus(result.message || "验证码已发送", "success");
+        startLoginCountdown(result.expires_in ? Math.min(result.expires_in, 60) : 60);
+      } catch (error) {
+        el.sendCodeButton.disabled = false;
+        setLoginStatus(error.message, "error");
+      }
+    }
+
+    async function submitLogin(event) {
+      event.preventDefault();
+      const phone = el.loginPhone.value.trim();
+      if (!isValidPhone(phone)) {
+        setLoginStatus("请输入正确的 11 位手机号", "error");
+        el.loginPhone.focus();
+        return;
+      }
+
+      const payload = {
+        phone,
+        platform: "web",
+        app_version: "web"
+      };
+      let path = "/auth/login";
+
+      if (loginMode === "code") {
+        const code = el.loginCode.value.trim();
+        if (!/^\d{6}$/.test(code)) {
+          setLoginStatus("请输入 6 位验证码", "error");
+          el.loginCode.focus();
+          return;
+        }
+        payload.code = code;
+      } else {
+        const password = el.loginPassword.value;
+        if (password.length < 6) {
+          setLoginStatus("密码至少 6 位", "error");
+          el.loginPassword.focus();
+          return;
+        }
+        payload.password = password;
+        path = "/auth/phone-login";
+      }
+
+      el.submitLoginButton.disabled = true;
+      setLoginStatus("正在登录...");
+      try {
+        const result = await requestAuthJson(path, payload);
+        persistLogin(result);
+        setLoginStatus(result.message || "登录成功", "success");
+        setTimeout(closeLoginModal, 450);
+      } catch (error) {
+        setLoginStatus(error.message, "error");
+      } finally {
+        el.submitLoginButton.disabled = false;
+      }
+    }
+
     function renderJobs(append = false) {
       if (!append) el.jobsList.innerHTML = "";
       if (!state.items.length) {
@@ -696,7 +3196,6 @@
         card.innerHTML = `
           <div class="job-title-row">
             <h2 class="job-title">${escapeHtml(job.title)}</h2>
-            ${job.match_score ? `<div class="score">${Math.round(job.match_score)} 分</div>` : ""}
           </div>
           <div class="meta">
             <span>${escapeHtml(job.company || "公司待确认")}</span>
@@ -731,6 +3230,7 @@
         el.resultCount.textContent = `找到 ${state.total.toLocaleString("zh-CN")} 个职位`;
         setStatus(data.corrected_query ? `已按「${data.corrected_query}」优化结果` : "");
         renderJobs(nextPage > 1);
+        renderHomeFeatured();
         el.loadMoreButton.hidden = state.items.length >= state.total;
         if (!state.selectedId && state.items[0]) selectJob(state.items[0].id, false);
       } catch (error) {
@@ -776,6 +3276,7 @@
         </div>
         <div class="detail-actions">
           <a class="apply" href="#" id="applyLink">去投递</a>
+          <button class="save-action" id="saveDetailButton" type="button" aria-pressed="false">收藏</button>
           <a class="secondary" href="${escapeAttr(job.url)}" target="_blank" rel="noopener noreferrer">原始页面</a>
         </div>
         ${job.company_intro ? `<h3 class="section-title">公司信息</h3><div class="description">${escapeHtml(job.company_intro)}</div>` : ""}
@@ -791,6 +3292,9 @@
           window.open(job.url, "_blank", "noopener,noreferrer");
         }
       });
+      const saveButton = document.querySelector("#saveDetailButton");
+      updateSaveButton(saveButton, job.id);
+      saveButton.addEventListener("click", () => toggleSavedJob(job));
     }
 
     async function loadOptions() {
@@ -800,14 +3304,31 @@
         getJson(`${apiBase}/stats`)
       ]);
 
-      fillSelect(el.citySelect, cities.available_cities || cities.hot_cities || [], "全部城市");
-      fillSelect(el.companySelect, filters.company || filters.companies || filters.company_options || [], "全部公司");
-      fillSelect(el.experienceSelect, filters.experience || filters.experiences || filters.experience_options || [], "经验不限");
-      fillSelect(el.educationSelect, filters.education || filters.educations || filters.education_options || [], "学历不限");
-      renderCityChips(cities.hot_cities || []);
+      const cityOptions = normalizeCityOptions(cities.available_cities || cities.hot_cities || []);
+      const hotCityOptions = normalizeCityOptions(cities.hot_cities || []);
+      const companyOptions = uniqueSortedOptions(filters.company || filters.companies || filters.company_options || [], normalizeCompanyOption);
+      const experienceOptions = uniqueSortedOptions(
+        filters.experience || filters.experiences || filters.experience_options || [],
+        normalizeExperienceOption,
+        ["应届生", "实习", "0-1年", "1-3年", "3-5年", "5-10年", "10年以上"]
+      );
+      const educationOptions = uniqueSortedOptions(
+        filters.education || filters.educations || filters.education_options || [],
+        normalizeEducationOption,
+        ["初中", "高中/中专", "大专", "本科", "硕士", "博士"]
+      );
+
+      fillSelect(el.areaSelect, cityOptions, "城市，例如 上海 / 远程");
+      fillSelect(el.companySelect, companyOptions, "全部公司");
+      fillSelect(el.experienceSelect, experienceOptions, "经验不限");
+      fillSelect(el.educationSelect, educationOptions, "学历不限");
+      renderCityChips(hotCityOptions);
 
       el.totalMeta.textContent = `${(stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN")} 个有效职位`;
       el.updatedMeta.textContent = stats.last_updated ? `更新于 ${formatDate(stats.last_updated)}` : "持续更新";
+      el.homeTotalStat.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
+      el.homeCompanyStat.textContent = `${Math.max(companyOptions.length, 120).toLocaleString("zh-CN")}+`;
+      updateSavedStats();
     }
 
     function renderCityChips(cities) {
@@ -818,7 +3339,7 @@
         chip.className = "chip";
         chip.textContent = city;
         chip.addEventListener("click", () => {
-          el.citySelect.value = city;
+          el.areaSelect.value = city;
           updateCityChips();
           search(1);
         });
@@ -828,7 +3349,7 @@
 
     function updateCityChips() {
       document.querySelectorAll(".chip").forEach((chip) => {
-        chip.classList.toggle("active", chip.textContent === el.citySelect.value);
+        chip.classList.toggle("active", chip.textContent === el.areaSelect.value);
       });
     }
 
@@ -882,10 +3403,24 @@
       el.suggestions.classList.remove("show");
       search(1);
     });
+    el.homeSearchForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      el.keywordInput.value = el.homeKeywordInput.value.trim();
+      const requestedCity = el.homeCityInput.value.trim();
+      if (requestedCity) {
+        const matchingOption = Array.from(el.areaSelect.options).find((option) => option.value === requestedCity || option.textContent === requestedCity);
+        el.areaSelect.value = matchingOption ? matchingOption.value : "";
+        if (!matchingOption) el.keywordInput.value = `${el.keywordInput.value} ${requestedCity}`.trim();
+      }
+      history.pushState(null, "", "/jobs");
+      showPage("jobs");
+      updateCityChips();
+      search(1);
+    });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
-      el.citySelect.value = "";
+      el.areaSelect.value = "";
       el.companySelect.value = "";
       el.experienceSelect.value = "";
       el.educationSelect.value = "";
@@ -895,7 +3430,11 @@
       updateCityChips();
       search(1);
     });
-    [el.citySelect, el.companySelect, el.experienceSelect, el.educationSelect, el.remoteSelect, el.daysSelect, el.salarySelect].forEach((select) => {
+    el.areaSelect.addEventListener("change", () => {
+      updateCityChips();
+      search(1);
+    });
+    [el.companySelect, el.experienceSelect, el.educationSelect, el.remoteSelect, el.daysSelect, el.salarySelect].forEach((select) => {
       select.addEventListener("change", () => {
         updateCityChips();
         search(1);
@@ -905,7 +3444,53 @@
     document.addEventListener("click", (event) => {
       if (!event.target.closest(".field")) el.suggestions.classList.remove("show");
     });
+    el.openLoginButton.addEventListener("click", () => {
+      if (localStorage.getItem("jobpal_auth_token")) {
+        history.pushState(null, "", "/jobs#workspace");
+        showPage("workspace");
+        return;
+      }
+      openLoginModal();
+    });
+    el.closeLoginButton.addEventListener("click", closeLoginModal);
+    el.loginModal.addEventListener("click", (event) => {
+      if (event.target === el.loginModal) closeLoginModal();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !el.loginModal.hidden) closeLoginModal();
+    });
+    el.codeTab.addEventListener("click", () => setLoginMode("code"));
+    el.passwordTab.addEventListener("click", () => setLoginMode("password"));
+    el.sendCodeButton.addEventListener("click", sendLoginCode);
+    el.loginForm.addEventListener("submit", submitLogin);
+    el.clearSavedButton.addEventListener("click", () => {
+      state.savedJobs = [];
+      persistSavedJobs();
+      if (state.selectedId) {
+        const saveButton = document.querySelector("#saveDetailButton");
+        if (saveButton) updateSaveButton(saveButton, state.selectedId);
+      }
+    });
+    el.refreshSavedButton.addEventListener("click", fetchSavedJobs);
+    document.querySelectorAll("[data-edit-section]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!localStorage.getItem("jobpal_auth_token")) {
+          openLoginModal();
+          return;
+        }
+        const section = button.dataset.editSection;
+        el.workspaceStatus.textContent = `${section}编辑入口已预留，后续会在当前模块打开编辑面板。`;
+        el.workspaceStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+    window.addEventListener("hashchange", () => showPage());
+    window.addEventListener("popstate", () => showPage());
 
+    renderWorkspaceSummary(null, null, null);
+    renderCalendar(null);
+    hydrateLoginState();
+    showPage();
+    updateSavedStats();
     loadOptions()
       .catch((error) => setStatus(error.message, "error"))
       .finally(() => search(1));
