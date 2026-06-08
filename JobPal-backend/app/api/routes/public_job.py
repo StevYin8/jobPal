@@ -26,6 +26,7 @@ from app.schemas.job import (
 )
 from app.services.job_ranking_service import job_ranking_service
 from app.services.job_service import HOT_CITIES, JobService
+from app.services.job_link_health_service import JobLinkHealthService
 from app.services.job_filter_normalizer import (
     normalize_company,
     normalize_education,
@@ -214,7 +215,7 @@ async def get_public_job_detail(
 ):
     """Public job detail."""
     job = JobService.get_job_by_id(db, job_id)
-    if not job:
+    if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
     JobService.increment_view_count(db, job_id)
     return JobResponse.model_validate(job)
@@ -228,8 +229,11 @@ async def track_public_apply_click(
 ):
     """Track a public apply click and return the original apply URL."""
     job = JobService.get_job_by_id(db, job_id)
-    if not job:
+    if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
+    if job.link_check_status == "invalid":
+        JobLinkHealthService.mark_job_invalid(db, job, job.link_check_reason or "invalid_link")
+        raise HTTPException(status_code=404, detail="职位已失效")
     JobService.increment_apply_count(db, job_id)
     return {
         "success": True,

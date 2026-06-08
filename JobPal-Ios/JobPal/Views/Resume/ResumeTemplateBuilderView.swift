@@ -116,6 +116,13 @@ struct ResumeTemplateBuilderView: View {
     @State private var exportConversationMessages: [EnrichmentConversationMessage] = []
     @State private var builderNote = ""
     @State private var selectedOptimizeFocus: OptimizeFocus = .balanced
+    @State private var showStrategyConfirmation = false
+    @State private var hasConfirmedCurrentStrategy = false
+    @State private var isAdvancedStrategyExpanded = false
+    @State private var supplementalTargetRole = ""
+    @State private var supplementalHighlights = ""
+    @State private var supplementalConstraints = ""
+    @State private var hasAcknowledgedDiagnosis = false
     @State private var previewPDFURL: URL?
     @State private var showGeneratedPreview = false
     @State private var generationStage: GenerationStage?
@@ -173,7 +180,10 @@ struct ResumeTemplateBuilderView: View {
 
     private enum GenerationStage: String, CaseIterable, Identifiable {
         case preparing = "准备上下文"
-        case optimizing = "生成首稿"
+        case summary = "生成个人优势"
+        case experience = "生成经历项目"
+        case skills = "生成技能关键词"
+        case finalizing = "整合最终稿"
         case reviewing = "AI 审稿"
         case rendering = "生成预览"
 
@@ -183,8 +193,14 @@ struct ResumeTemplateBuilderView: View {
             switch self {
             case .preparing:
                 return "正在读取职业档案、求职意向和当前简历。"
-            case .optimizing:
-                return "AI 正在生成结构化简历初稿。"
+            case .summary:
+                return "AI 正在先写个人优势，确定这版简历的开头定位。"
+            case .experience:
+                return "AI 正在重写工作/实习经历和项目经历。"
+            case .skills:
+                return "AI 正在整理技能、关键词和证书表达。"
+            case .finalizing:
+                return "AI 正在把各模块整合成统一风格的完整简历。"
             case .reviewing:
                 return "AI reviewer 正在做质量检验与风险审稿。"
             case .rendering:
@@ -307,11 +323,9 @@ struct ResumeTemplateBuilderView: View {
         Group {
             if currentMode == .optimizeExisting {
                 resumeSelectionSection
-                optimizeStrategySection
             } else {
                 careerProfileSection
                 jobIntentionSection
-                optimizeStrategySection
             }
         }
     }
@@ -363,9 +377,12 @@ struct ResumeTemplateBuilderView: View {
             headerSection
             modeSelectionSection
             diagnosisSection
+            diagnosisConfirmationSection
             templateSelectionSection
             generationReadinessSection
             modeSpecificSection
+            strategyConfirmationSection
+            advancedStrategySection
             generateButton
             if isProcessing {
                 progressSection
@@ -485,6 +502,7 @@ struct ResumeTemplateBuilderView: View {
                 bootstrapLocalData()
             }
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: dataManager.resumes) { _ in
@@ -492,27 +510,33 @@ struct ResumeTemplateBuilderView: View {
                 bootstrapLocalData()
             }
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: selectedTemplate) { template in
+            invalidateStrategyConfirmation()
             updateDocument { document in
                 document.currentTemplate = template
             }
         }
         .onChange(of: selectedResumeId) { _ in
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: selectedResumeText) { _ in
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: userProfileManager.jobIntention) { _ in
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
         .onChange(of: careerProfileService.profile.completeness) { _ in
             rebuildDiagnosisHighlights()
+            invalidateStrategyConfirmation()
             triggerAutoGenerationIfNeeded()
         }
     }
@@ -609,6 +633,77 @@ struct ResumeTemplateBuilderView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    private var diagnosisConfirmationSection: some View {
+        Group {
+            if shouldShowDiagnosisConfirmation {
+                WorkspaceSectionCard(
+                    title: "补充关键信息",
+                    subtitle: "资料模糊时先补 1-3 个关键点，后面会按模块生成，避免整份简历写偏。"
+                ) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if !diagnosisQuestions.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(diagnosisQuestions, id: \.self) { question in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Image(systemName: "questionmark.circle.fill")
+                                            .foregroundColor(Color(hex: "F59E0B"))
+                                            .padding(.top, 1)
+                                        Text(question)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(Color.primaryText)
+                                            .lineSpacing(3)
+                                        Spacer(minLength: 0)
+                                    }
+                                }
+                            }
+                            .padding(12)
+                            .background(Color(hex: "FFF7ED"))
+                            .cornerRadius(10)
+                        }
+
+                        WorkspaceMultilineField(
+                            title: "目标岗位/方向",
+                            text: $supplementalTargetRole,
+                            minHeight: 58
+                        )
+
+                        WorkspaceMultilineField(
+                            title: "最想突出的经历或成果",
+                            text: $supplementalHighlights,
+                            minHeight: 86
+                        )
+
+                        WorkspaceMultilineField(
+                            title: "不希望 AI 怎么写",
+                            text: $supplementalConstraints,
+                            minHeight: 70
+                        )
+
+                        Button {
+                            hasAcknowledgedDiagnosis = true
+                            if !supplementalTargetRole.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                !supplementalHighlights.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                !supplementalConstraints.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                isAdvancedStrategyExpanded = true
+                                builderNote = mergeSupplementalNote()
+                            }
+                        } label: {
+                            Label("已补充，继续", systemImage: "checkmark.circle.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Color.primaryAccent)
+                                .cornerRadius(10)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
     }
 
     private var agentControlCenterSection: some View {
@@ -967,6 +1062,145 @@ struct ResumeTemplateBuilderView: View {
         return "先补资料再生成：当前资料还不够稳，建议优先补齐目标岗位、项目成果或职业档案。"
     }
 
+    private enum GenerationMaterialQuality {
+        case sufficient
+        case ambiguous
+        case blocked
+
+        var displayName: String {
+            switch self {
+            case .sufficient:
+                return "足够"
+            case .ambiguous:
+                return "模糊"
+            case .blocked:
+                return "不足"
+            }
+        }
+    }
+
+    private var generationMaterialQuality: GenerationMaterialQuality {
+        guard canGenerate else { return .blocked }
+
+        if currentMode == .optimizeExisting {
+            if hasSelectedResumeText && (hasJobIntentionContent || !builderNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                return .sufficient
+            }
+            return .ambiguous
+        }
+
+        if hasCareerProfileContent(careerProfileService.profile) && hasJobIntentionContent {
+            return .sufficient
+        }
+        if hasSelectedResumeText && hasJobIntentionContent {
+            return .sufficient
+        }
+        return .ambiguous
+    }
+
+    private var shouldShowDiagnosisConfirmation: Bool {
+        generationMaterialQuality == .ambiguous && !hasAcknowledgedDiagnosis && generatedDocument == nil
+    }
+
+    private var diagnosisQuestions: [String] {
+        var questions: [String] = []
+        if !hasJobIntentionContent {
+            questions.append("这版简历主要投什么岗位？例如产品经理、iOS 开发、数据分析。")
+        }
+        if currentMode == .createFromProfile && !hasCareerProfileContent(careerProfileService.profile) {
+            questions.append("有没有 1-2 段最能证明能力的项目、实习或工作经历？")
+        }
+        if currentMode == .optimizeExisting && !hasCareerProfileContent(careerProfileService.profile) {
+            questions.append("原简历之外，有没有需要补进去但文件里没写清楚的经历或成果？")
+        }
+        if selectedResumeText.count < 600 && !hasCareerProfileContent(careerProfileService.profile) {
+            questions.append("是否有可量化结果、技术栈、协作对象或交付成果可以补充？")
+        }
+        if questions.isEmpty {
+            questions.append("如果目标岗位、重点经历或禁忌表达有变化，请在这里补一句。")
+        }
+        return Array(questions.prefix(3))
+    }
+
+    private var shouldRequireStrategyConfirmation: Bool {
+        generationMaterialQuality == .ambiguous && !hasConfirmedCurrentStrategy
+    }
+
+    private var generationReadinessHeadline: String {
+        switch generationMaterialQuality {
+        case .sufficient:
+            return "资料足够，点击生成会直接开始，不打断。"
+        case .ambiguous:
+            return showStrategyConfirmation ? "资料方向仍有不确定，请先确认生成策略。" : "资料可生成但方向偏模糊，点击生成前会先给你看策略。"
+        case .blocked:
+            return generationBlockingMessage
+        }
+    }
+
+    private var generationReadinessIcon: String {
+        switch generationMaterialQuality {
+        case .sufficient:
+            return "checkmark.seal.fill"
+        case .ambiguous:
+            return "questionmark.diamond.fill"
+        case .blocked:
+            return "exclamationmark.triangle.fill"
+        }
+    }
+
+    private var generationReadinessTint: Color {
+        switch generationMaterialQuality {
+        case .sufficient:
+            return Color(hex: "10B981")
+        case .ambiguous:
+            return Color(hex: "F59E0B")
+        case .blocked:
+            return Color(hex: "EF4444")
+        }
+    }
+
+    private var strategyPositioningText: String {
+        let target = normalizedString(userProfileManager.jobIntention?.position) ?? "通用求职方向"
+        if currentMode == .optimizeExisting {
+            return "基于现有简历重排内容，优先让表达更贴近 \(target)。"
+        }
+        return "基于职业档案生成首版简历，优先面向 \(target) 建立岗位匹配度。"
+    }
+
+    private var strategyFocusText: String {
+        selectedOptimizeFocus.rawValue + "：\(selectedOptimizeFocus.subtitle)"
+    }
+
+    private var strategyRiskText: String {
+        if !hasJobIntentionContent {
+            return "目标岗位不明确，生成结果会更偏通用稿。建议补求职意向，或在高级策略里写清楚目标。"
+        }
+        if currentMode == .createFromProfile && !hasCareerProfileContent(careerProfileService.profile) {
+            return "职业档案偏空，AI 会更依赖求职意向生成，经历细节可能不足。"
+        }
+        if currentMode == .optimizeExisting && !hasCareerProfileContent(careerProfileService.profile) {
+            return "职业档案偏空，AI 会主要依赖原简历，适合重写表达，但不适合大幅补内容。"
+        }
+        return "方向基本清楚，按当前策略生成即可；如需更精确，可展开高级策略补一句投递重点。"
+    }
+
+    private func mergeSupplementalNote() -> String {
+        var parts: [String] = []
+        if let existing = normalizedString(builderNote) {
+            parts.append(existing)
+        }
+        if let target = normalizedString(supplementalTargetRole) {
+            parts.append("目标岗位/方向：\(target)")
+        }
+        if let highlights = normalizedString(supplementalHighlights) {
+            parts.append("重点突出：\(highlights)")
+        }
+        if let constraints = normalizedString(supplementalConstraints) {
+            parts.append("避免：\(constraints)")
+        }
+        return parts.joined(separator: "\n")
+    }
+
     private var exportConfidenceTitle: String {
         guard let report = generatedDocument?.reviewerReport else {
             return "还未完成投递前确认"
@@ -1063,13 +1297,13 @@ struct ResumeTemplateBuilderView: View {
     private var generationReadinessSection: some View {
         WorkspaceSectionCard(
             title: "生成前检查",
-            subtitle: "明确告诉你为什么现在能生成，或者还差哪一步。"
+            subtitle: "资料足够时一键生成；资料模糊时先确认方向，避免 AI 写偏。"
         ) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: canGenerate ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                        .foregroundColor(canGenerate ? Color(hex: "10B981") : Color(hex: "F59E0B"))
-                    Text(canGenerate ? "当前条件已满足，可以直接生成。" : generationBlockingMessage)
+                    Image(systemName: generationReadinessIcon)
+                        .foregroundColor(generationReadinessTint)
+                    Text(generationReadinessHeadline)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(Color.primaryText)
                     Spacer()
@@ -1097,6 +1331,77 @@ struct ResumeTemplateBuilderView: View {
             }
         }
         .padding(.horizontal, 16)
+    }
+
+    private var strategyConfirmationSection: some View {
+        Group {
+            if showStrategyConfirmation {
+                WorkspaceSectionCard(
+                    title: "确认生成方向",
+                    subtitle: "资料还不够明确，先确认 AI 准备怎么写；方向没问题再生成。"
+                ) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 12) {
+                            WorkspaceMetricPill(title: "资料状态", value: generationMaterialQuality.displayName)
+                            WorkspaceMetricPill(title: "目标岗位", value: normalizedString(userProfileManager.jobIntention?.position) ?? "未设置")
+                            WorkspaceMetricPill(title: "模板", value: selectedTemplate.displayName)
+                        }
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            strategyPreviewRow(title: "推荐路径", detail: recommendedPathDescription)
+                            strategyPreviewRow(title: "简历定位", detail: strategyPositioningText)
+                            strategyPreviewRow(title: "重点突出", detail: strategyFocusText)
+                            strategyPreviewRow(title: "需要注意", detail: strategyRiskText)
+                        }
+
+                        HStack(spacing: 10) {
+                            Button {
+                                isAdvancedStrategyExpanded = true
+                            } label: {
+                                Label("展开高级策略", systemImage: "slider.horizontal.3")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(Color.primaryAccent)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(Color.primaryAccent.opacity(0.08))
+                                    .cornerRadius(10)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+
+                            Button {
+                                confirmStrategyAndGenerate()
+                            } label: {
+                                Label("按这个方向生成", systemImage: "wand.and.stars")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                                    .background(Color.primaryAccent)
+                                    .cornerRadius(10)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
+    private func strategyPreviewRow(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(Color.secondaryText)
+            Text(detail)
+                .font(.system(size: 13))
+                .foregroundColor(Color.primaryText)
+                .lineSpacing(4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(hex: "F8F8F8"))
+        .cornerRadius(10)
     }
 
     private func readinessRow(title: String, detail: String, isDone: Bool) -> some View {
@@ -1224,76 +1529,97 @@ struct ResumeTemplateBuilderView: View {
         .padding(.horizontal, 16)
     }
 
-    private var optimizeStrategySection: some View {
+    private var advancedStrategySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(currentMode == .optimizeExisting ? "优化策略" : "生成策略")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Color.primaryText)
-
-            Text(currentMode == .optimizeExisting ? "你可以先写备注、选优化方向，再生成。生成后还能继续给 AI 提意见反复改。" : "新建简历也支持指定风格方向，避免一次性吐出不可用内容。")
-                .font(.system(size: 12))
-                .foregroundColor(Color.secondaryText)
-                .lineSpacing(4)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("优化方向")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-
-                ForEach(OptimizeFocus.allCases) { focus in
-                    Button(action: { selectedOptimizeFocus = focus }) {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: selectedOptimizeFocus == focus ? "largecircle.fill.circle" : "circle")
-                                .foregroundColor(selectedOptimizeFocus == focus ? .primaryAccent : .tertiaryText)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(focus.rawValue)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(Color.primaryText)
-                                Text(focus.subtitle)
-                                    .font(.system(size: 12))
-                                    .foregroundColor(Color.secondaryText)
-                            }
-                            Spacer()
-                        }
-                        .padding(12)
-                        .background(Color(hex: "F8F8F8"))
-                        .cornerRadius(10)
-                    }
-                    .buttonStyle(PlainButtonStyle())
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isAdvancedStrategyExpanded.toggle()
                 }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("给 AI 的备注")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(Color.primaryText)
-
-                TextEditor(text: $builderNote)
-                    .frame(minHeight: 108)
-                    .padding(8)
-                    .background(Color.white)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.black.opacity(0.06), lineWidth: 1)
-                    )
-                    .cornerRadius(8)
-                    .overlay(alignment: .topLeading) {
-                        if builderNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text(currentMode == .optimizeExisting ? "例如：保留原来产品经历，但要更像资深产品经理；弱化杂项经历；强调增长结果。" : "例如：想投 iOS / PM / 增长岗，希望更专业、更像一页正式简历。")
-                                .font(.system(size: 12))
-                                .foregroundColor(Color.tertiaryText)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 16)
-                        }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(currentMode == .optimizeExisting ? "高级优化策略" : "高级生成策略")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Color.primaryText)
+                        Text("可选：手动指定优化方向和备注。默认收起，不影响一键生成。")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color.secondaryText)
+                            .lineSpacing(4)
                     }
+                    Spacer()
+                    Image(systemName: isAdvancedStrategyExpanded ? "chevron.up.circle.fill" : "chevron.down.circle.fill")
+                        .foregroundColor(Color.primaryAccent)
+                }
+                .padding(14)
+                .background(Color.secondaryBackground)
+                .cornerRadius(14)
             }
+            .buttonStyle(PlainButtonStyle())
 
-            if currentMode == .optimizeExisting, !selectedResumeText.isEmpty {
-                WorkspaceInfoCard(
-                    title: "AI 建议的优化切入点",
-                    subtitle: "先给用户一个可操作方向，再进入生成与反复修改。",
-                    contentText: suggestedOptimizePromptText
-                )
+            if isAdvancedStrategyExpanded {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("优化方向")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color.primaryText)
+
+                    ForEach(OptimizeFocus.allCases) { focus in
+                        Button(action: {
+                            selectedOptimizeFocus = focus
+                            hasConfirmedCurrentStrategy = false
+                        }) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: selectedOptimizeFocus == focus ? "largecircle.fill.circle" : "circle")
+                                    .foregroundColor(selectedOptimizeFocus == focus ? .primaryAccent : .tertiaryText)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(focus.rawValue)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundColor(Color.primaryText)
+                                    Text(focus.subtitle)
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Color.secondaryText)
+                                }
+                                Spacer()
+                            }
+                            .padding(12)
+                            .background(Color(hex: "F8F8F8"))
+                            .cornerRadius(10)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("给 AI 的备注")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color.primaryText)
+
+                    TextEditor(text: $builderNote)
+                        .frame(minHeight: 108)
+                        .padding(8)
+                        .background(Color.white)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+                        )
+                        .cornerRadius(8)
+                        .overlay(alignment: .topLeading) {
+                            if builderNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Text(currentMode == .optimizeExisting ? "例如：保留原来产品经历，但要更像资深产品经理；弱化杂项经历；强调增长结果。" : "例如：想投 iOS / PM / 增长岗，希望更专业、更像一页正式简历。")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color.tertiaryText)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 16)
+                            }
+                        }
+                }
+
+                if currentMode == .optimizeExisting, !selectedResumeText.isEmpty {
+                    WorkspaceInfoCard(
+                        title: "AI 建议的优化切入点",
+                        subtitle: "先给用户一个可操作方向，再进入生成与反复修改。",
+                        contentText: suggestedOptimizePromptText
+                    )
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -1360,7 +1686,7 @@ struct ResumeTemplateBuilderView: View {
 
     private var generateButton: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button(action: generateResume) {
+            Button(action: handleGenerateButtonTap) {
                 HStack {
                     if isProcessing {
                         ProgressView()
@@ -2088,6 +2414,9 @@ struct ResumeTemplateBuilderView: View {
     private var generateButtonTitle: String {
         if isProcessing {
             return generationStageMessage.isEmpty ? "正在生成中..." : generationStageMessage
+        }
+        if canGenerate && shouldRequireStrategyConfirmation {
+            return showStrategyConfirmation ? "请先确认生成方向" : "查看生成方向"
         }
         if canGenerate {
             return AIResumeModePolicy.actionTitle(for: currentMode, hasGeneratedResult: generatedDocument != nil)
@@ -3327,6 +3656,11 @@ struct ResumeTemplateBuilderView: View {
         guard generatedDocument == nil else { return }
         guard dataManager.getSubscriptionStatus() else { return }
         guard canGenerate else { return }
+        guard !shouldShowDiagnosisConfirmation else { return }
+        guard generationMaterialQuality == .sufficient || hasConfirmedCurrentStrategy else {
+            showStrategyConfirmation = true
+            return
+        }
 
         hasAttemptedAutoGeneration = true
         generateResume()
@@ -3354,6 +3688,44 @@ struct ResumeTemplateBuilderView: View {
         }
     }
 
+    private func invalidateStrategyConfirmation() {
+        hasConfirmedCurrentStrategy = false
+        hasAcknowledgedDiagnosis = false
+        if generationMaterialQuality != .ambiguous {
+            showStrategyConfirmation = false
+        }
+    }
+
+    private func handleGenerateButtonTap() {
+        guard canGenerate else {
+            alertMessage = generationBlockingMessage
+            showAlert = true
+            return
+        }
+
+        if shouldShowDiagnosisConfirmation {
+            alertMessage = "资料方向还比较模糊，请先补充 1-3 个关键点，或点击“已补充，继续”确认跳过。"
+            showAlert = true
+            return
+        }
+
+        if shouldRequireStrategyConfirmation {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showStrategyConfirmation = true
+            }
+            return
+        }
+
+        showStrategyConfirmation = false
+        generateResume()
+    }
+
+    private func confirmStrategyAndGenerate() {
+        hasConfirmedCurrentStrategy = true
+        showStrategyConfirmation = false
+        generateResume()
+    }
+
     private func selectResume(_ resume: Resume) {
         selectedResumeId = resume.id
 
@@ -3365,6 +3737,7 @@ struct ResumeTemplateBuilderView: View {
             showAlert = true
         }
         rebuildDiagnosisHighlights()
+        invalidateStrategyConfirmation()
     }
 
     private func generateResume() {
@@ -3387,22 +3760,15 @@ struct ResumeTemplateBuilderView: View {
                 let optimizedResume: OptimizedResume
                 await MainActor.run {
                     isProcessing = true
-                    generationStage = .optimizing
-                    generationStageMessage = currentMode == .optimizeExisting ? "AI 正在优化已有简历..." : "AI 正在生成新简历..."
+                    generationStage = .summary
+                    generationStageMessage = "AI 正在生成个人优势..."
                     appendOrUpdateHistoryRecord(status: .processing, optimizedResume: nil, errorMessage: nil, outputResume: nil)
                 }
 
                 if JobPalUITestConfiguration.isResumeFlowEnabled, JobPalUITestConfiguration.shouldMockAIResult {
                     optimizedResume = makeUITestOptimizedResume()
                 } else {
-                    let response = try await AIService.shared.optimizeResumeWithTemplate(
-                        resumeText: buildOptimizationInput(),
-                        targetJobTitle: normalizedString(userProfileManager.jobIntention?.position),
-                        template: selectedTemplate.rawValue,
-                        language: "zh",
-                        tone: "professional"
-                    )
-                    optimizedResume = response.optimizedResume
+                    optimizedResume = try await generateResumeBySections()
                 }
 
                 var document = buildResumeDocument(from: optimizedResume)
@@ -3586,6 +3952,149 @@ struct ResumeTemplateBuilderView: View {
         AIResumeHistoryStore.save(records)
     }
 
+    private func generateResumeBySections() async throws -> OptimizedResume {
+        let baseInput = buildOptimizationInput()
+        let targetJobTitle = normalizedString(userProfileManager.jobIntention?.position)
+
+        await MainActor.run {
+            generationStage = .summary
+            generationStageMessage = "AI 正在生成个人优势..."
+        }
+        let summaryResponse = try await AIService.shared.optimizeResumeWithTemplate(
+            resumeText: buildSectionGenerationInput(
+                sectionName: "个人优势",
+                sectionInstruction: "只生成个人优势摘要。要求 80-120 字，建立岗位匹配度，不要输出完整简历。",
+                baseInput: baseInput,
+                previousSections: nil
+            ),
+            targetJobTitle: targetJobTitle,
+            template: selectedTemplate.rawValue,
+            language: "zh",
+            tone: "professional"
+        )
+        let summaryDraft = summaryResponse.optimizedResume
+
+        await MainActor.run {
+            generationStage = .experience
+            generationStageMessage = "AI 正在生成经历和项目..."
+        }
+        let experienceResponse = try await AIService.shared.optimizeResumeWithTemplate(
+            resumeText: buildSectionGenerationInput(
+                sectionName: "工作经历与项目经历",
+                sectionInstruction: "重点生成工作/实习经历和项目经历。每段 2-4 条要点，突出职责、动作、结果。不要编造事实。",
+                baseInput: baseInput,
+                previousSections: "个人优势：\(summaryDraft.summary ?? "")"
+            ),
+            targetJobTitle: targetJobTitle,
+            template: selectedTemplate.rawValue,
+            language: "zh",
+            tone: "professional"
+        )
+        let experienceDraft = experienceResponse.optimizedResume
+
+        await MainActor.run {
+            generationStage = .skills
+            generationStageMessage = "AI 正在整理技能关键词..."
+        }
+        let skillsResponse = try await AIService.shared.optimizeResumeWithTemplate(
+            resumeText: buildSectionGenerationInput(
+                sectionName: "核心技能",
+                sectionInstruction: "只整理核心技能、工具、证书和岗位关键词。技能必须能被用户素材或经历支撑，不要硬塞无依据关键词。",
+                baseInput: baseInput,
+                previousSections: [
+                    "个人优势：\(summaryDraft.summary ?? "")",
+                    "经历/项目：\((experienceDraft.projects ?? []).map { "\($0.title)：\($0.content)" }.joined(separator: "\n"))"
+                ].joined(separator: "\n\n")
+            ),
+            targetJobTitle: targetJobTitle,
+            template: selectedTemplate.rawValue,
+            language: "zh",
+            tone: "professional"
+        )
+        let skillsDraft = skillsResponse.optimizedResume
+
+        await MainActor.run {
+            generationStage = .finalizing
+            generationStageMessage = "AI 正在整合最终简历..."
+        }
+        let mergedDraft = mergeSectionDrafts(summary: summaryDraft, experience: experienceDraft, skills: skillsDraft)
+        let finalResponse = try await AIService.shared.optimizeResumeWithTemplate(
+            resumeText: buildFinalizationInput(baseInput: baseInput, mergedDraft: mergedDraft),
+            targetJobTitle: targetJobTitle,
+            template: selectedTemplate.rawValue,
+            language: "zh",
+            tone: "professional"
+        )
+
+        return mergeSectionDrafts(summary: finalResponse.optimizedResume, experience: mergedDraft, skills: mergedDraft)
+    }
+
+    private func buildSectionGenerationInput(sectionName: String, sectionInstruction: String, baseInput: String, previousSections: String?) -> String {
+        var sections: [String] = []
+        sections.append("【三段式生成：当前模块】\n\(sectionName)")
+        sections.append("【模块任务】\n\(sectionInstruction)")
+        sections.append("【完整素材与策略】\n\(baseInput)")
+        if let previousSections, !previousSections.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sections.append("【已生成模块，避免重复】\n\(previousSections)")
+        }
+        sections.append("【输出要求】\n仍按接口 JSON 结构返回，但本轮只需重点填充当前模块相关字段；raw_markdown 可包含当前模块草稿。")
+        return sections.joined(separator: "\n\n")
+    }
+
+    private func buildFinalizationInput(baseInput: String, mergedDraft: OptimizedResume) -> String {
+        var sections: [String] = []
+        sections.append("【三段式生成：最终整合】")
+        sections.append("【完整素材与策略】\n\(baseInput)")
+        if let summary = mergedDraft.summary {
+            sections.append("【个人优势草稿】\n\(summary)")
+        }
+        if let projects = mergedDraft.projects, !projects.isEmpty {
+            sections.append("【经历/项目草稿】\n\(projects.map { "\($0.title)：\($0.content)" }.joined(separator: "\n"))")
+        }
+        if let skills = mergedDraft.skills, !skills.isEmpty {
+            sections.append("【技能草稿】\n\(skills.joined(separator: "、"))")
+        }
+        sections.append("【最终整合要求】\n整合成一份完整、统一风格、可投递的正式简历。保留事实边界，不虚构经历和数据。raw_markdown 必须包含完整简历。")
+        return sections.joined(separator: "\n\n")
+    }
+
+    private func mergeSectionDrafts(summary: OptimizedResume, experience: OptimizedResume, skills: OptimizedResume) -> OptimizedResume {
+        let summaryText = normalizedString(summary.summary) ?? normalizedString(experience.summary) ?? normalizedString(skills.summary)
+        let projects = mergeProjectItems((summary.projects ?? []) + (experience.projects ?? []) + (skills.projects ?? []))
+        let mergedSkills = mergeUniqueKeywords(existing: summary.skills ?? [], incoming: (experience.skills ?? []) + (skills.skills ?? []))
+        let rawMarkdown = [
+            normalizedString(summary.rawMarkdown),
+            normalizedString(experience.rawMarkdown),
+            normalizedString(skills.rawMarkdown)
+        ]
+            .compactMap { $0 }
+            .joined(separator: "\n\n")
+
+        return OptimizedResume(
+            summary: summaryText,
+            projects: projects.isEmpty ? nil : projects,
+            skills: mergedSkills.isEmpty ? nil : mergedSkills,
+            rawMarkdown: rawMarkdown.isEmpty ? nil : rawMarkdown
+        )
+    }
+
+    private func mergeProjectItems(_ items: [ProjectItem]) -> [ProjectItem] {
+        var results: [ProjectItem] = []
+        for item in items {
+            let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let content = item.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty || !content.isEmpty else { continue }
+            if let index = results.firstIndex(where: { $0.title.caseInsensitiveCompare(title) == .orderedSame }) {
+                if content.count > results[index].content.count {
+                    results[index] = item
+                }
+            } else {
+                results.append(item)
+            }
+        }
+        return results
+    }
+
     private func buildOutputSnapshot(from optimizedResume: OptimizedResume?) -> AIResumeWorkspaceHistoryRecord.OutputSnapshot? {
         guard let optimizedResume else { return nil }
         let projectHighlights = (optimizedResume.projects ?? []).map(\.title).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -3677,6 +4186,10 @@ struct ResumeTemplateBuilderView: View {
         sections.append("【优化方向】\n\(selectedOptimizeFocus.rawValue)：\(selectedOptimizeFocus.subtitle)")
         if let note = normalizedString(builderNote) {
             sections.append("【用户备注】\n\(note)")
+        }
+        let supplementalNote = mergeSupplementalNote()
+        if !supplementalNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            sections.append("【诊断阶段补充信息】\n\(supplementalNote)")
         }
         if currentMode == .optimizeExisting, !suggestedOptimizePromptText.isEmpty {
             sections.append("【系统建议优化点】\n\(suggestedOptimizePromptText)")

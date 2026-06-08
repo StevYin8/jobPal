@@ -1551,6 +1551,10 @@
 "job.intention.preview.hint" = "Fill in the info below to preview your job card";
 "job.intention.setup.title" = "Set Your Job Intention";
 "job.intention.setup.subtitle" = "Tell us what job you're looking for, AI will provide more accurate suggestions";
+"job.intention.login.required.title" = "Sign In Required";
+"job.intention.login.required.message" = "Your job card must be saved to your online account. Sign in to sync it to the cloud.";
+"job.intention.save.failed.title" = "Save Failed";
+"job.intention.save.failed.network" = "Network connection failed. Please check your connection and try again.";
 "job.intention.select.cities" = "Select Work Cities";
 "job.intention.city.input.placeholder" = "Enter other city";
 "job.intention.add" = "Add";

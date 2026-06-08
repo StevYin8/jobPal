@@ -19,6 +19,7 @@
 import re
 import json
 import asyncio
+import html
 from datetime import datetime
 from typing import List, Optional, Dict, Any, Union
 from urllib.parse import urljoin, urlencode, urlparse, parse_qs
@@ -32,6 +33,10 @@ from bs4 import BeautifulSoup
 
 from app.services.scraper.base import BaseScraper, JobItem
 from app.services.scraper.factory import register_scraper
+from app.services.scraper.adaptive_selectors import (
+    extract_adaptive_field,
+    find_job_like_cards,
+)
 
 
 class PageType(str, Enum):
@@ -134,14 +139,26 @@ class CompanyConfig:
     # 浏览器配置
     wait_for: Optional[str] = None         # 等待元素出现
     wait_time: int = 2000                  # 额外等待时间 (毫秒)
+    detail_wait_for: Optional[str] = None  # 详情页等待元素；未配置时不复用列表页 wait_for
+    detail_wait_time: Optional[int] = None # 详情页额外等待时间 (毫秒)
+    detail_prefer_http: bool = False       # 详情页优先用 HTTP 拉取 HTML 并解析结构化数据
     scroll_to_bottom: bool = False         # 是否滚动到底部
     scroll_delay: int = 1000               # 每次滚动后的等待时间 (毫秒)
     custom_js: Optional[str] = None        # 可选：页面加载后执行的自定义 JS（用于点 Tab/关闭弹窗/触发渲染）
     custom_js_timeout: int = 10000         # custom_js 执行超时 (毫秒)
     init_js: Optional[str] = None          # 可选：页面脚本执行前注入的 JS（通过 add_init_script，用于拦截 SSR 数据等）
     prefer_html_parse: bool = False        # SPA 场景下优先走 DOM 解析，再按需回退 API
+    prefer_http_list: bool = False         # 静态列表页优先用 HTTP 获取 HTML，避免浏览器加载超时
+    adaptive_selectors_enabled: bool = False  # CSS 失效时启用语义/相似结构兜底（默认关闭）
     detail_enrich_on_list: bool = False   # 列表阶段是否对缺失字段做详情补全
     detail_enrich_limit: int = 10         # 列表阶段详情补全的职位上限
+    detail_enrich_concurrency: int = 4    # 列表阶段详情补全并发数
+    drop_incomplete_jobs_on_list: bool = False  # 详情补全后仍不完整的职位不输出
+    observed_job_limit: Optional[int] = None  # 列表阶段最多保留的观测职位数
+    validate_detail_url_on_list: bool = False  # 列表阶段校验 URL 可打开且对应当前职位
+    detail_url_validation_limit: int = 10      # URL 校验上限
+    detail_url_validation_concurrency: int = 4 # URL 校验并发数
+    trust_list_jd_for_url_validation: bool = False  # 官方列表/API 已含完整 JD 时，URL 非 4xx 即可通过
     
     # 反爬配置
     use_stealth: bool = True               # 使用 stealth 模式
@@ -149,10 +166,12 @@ class CompanyConfig:
     
     # 数据处理
     post_processors: List[str] = field(default_factory=list)  # 后处理函数
+    exclude_title_patterns: List[str] = field(default_factory=list)  # 可选：按标题正则排除已确认不完整/非职位项
     
     # 公司元信息
     company_industry: Optional[str] = None
     company_size: Optional[str] = None
+    default_location: Optional[str] = None
 
     # 聚合招聘配置（可选）
     aggregator_config: Optional[Dict[str, Any]] = None
@@ -165,6 +184,8 @@ class CompanyConfig:
     # 详情页 URL 模板（可选）—— API fallback 时用于构造详情页链接
     # 使用 API 返回的字段名作为占位符，如 "https://example.com/job-detail/{jobId}"
     detail_url_template: Optional[str] = None
+    # 静态页字段值需拼接成 URL 时使用，value 为提取到的字段值
+    url_prefix_template: Optional[str] = None
 
     # SSR 数据提取配置（可选）—— 从 SSR HTML 中的 window.__INITIAL_DATA__ 等内联数据提取职位
     # 适用于 React/Next.js 等 SSR 应用，hydration 后 DOM 被清空但原始 HTML 中包含数据
@@ -247,10 +268,17 @@ class CompanyCareerScraper(BaseScraper):
         'entityitem',  # vivo 城市树/字典数据 API
         'getjobcount',  # 携程职位分类计数，不是职位列表
         'getlocation', 'getcategory',  # 携程地点/分类元数据
+        'location/', '/location', 'citylist', 'chncitylist', 'city/list',
+        'region', 'region/list', 'area/list', 'office/location',
+        'searchcondition', 'searchconditions', 'condition', 'conditions',
+        'project/list', 'projectlist',
+        'footer/', '/footer', 'geinfolist', 'getfooter', 'recruit-common',
+        'global-recruitment-recruit-common', 'webcnf/event',
         'privacy-policy', 'callingcodes',  # Moka 平台隐私协议/电话区号
         'apollo-proxy', 'findenumlist', 'aggenumlist',  # 小红书/通用枚举/配置API
         'jobcategory', 'jobyoe',  # vivo 职位分类/经验要求元数据
         '/env',  # Moka 环境配置
+        'informationmaterial', 'getcarmodel', 'select.do',
     )
     # API 响应捕获限流：避免在复杂 SPA 上解析大量无关 JSON 导致 CPU 飙升
     _MAX_CAPTURED_API_RESPONSES = 30
@@ -544,7 +572,13 @@ class CompanyCareerScraper(BaseScraper):
             value = None
             
             if selector_config.type == SelectorType.CSS:
-                if selector_config.multiple:
+                if selector_config.selector == "self":
+                    found = element
+                    if selector_config.attribute:
+                        value = found.get(selector_config.attribute) if hasattr(found, "get") else None
+                    else:
+                        value = found.get_text(strip=True) if hasattr(found, "get_text") else str(found)
+                elif selector_config.multiple:
                     elements = element.select(selector_config.selector)
                     values = []
                     for el in elements:
@@ -617,6 +651,227 @@ class CompanyCareerScraper(BaseScraper):
             return result
         except:
             return None
+
+    def _get_mapped_json_value(self, data: dict, mapping: Any, default_path: str) -> Optional[Any]:
+        """Resolve an API field mapping.
+
+        A mapping can be a JSON path string or a list of JSON path strings. Lists are
+        joined with newlines, which is useful for JD fields split into duty/requirement.
+        """
+        if isinstance(mapping, list):
+            values = []
+            for path in mapping:
+                prefix = ""
+                if isinstance(path, dict):
+                    prefix = str(path.get("prefix") or "")
+                    path = path.get("path")
+                value = self._get_json_path(data, path)
+                if isinstance(value, list):
+                    value = "，".join(str(item).strip() for item in value if str(item).strip())
+                if value is not None and str(value).strip():
+                    values.append(f"{prefix}{str(value).strip()}")
+            return self._strip_html_tags("\n".join(values)) if values else None
+        if isinstance(mapping, dict):
+            value = self._get_json_path(data, mapping.get("path") or default_path)
+            if isinstance(value, list):
+                value = "，".join(str(item).strip() for item in value if str(item).strip())
+            if value is not None and str(value).strip():
+                return self._strip_html_tags(f"{mapping.get('prefix') or ''}{str(value).strip()}")
+            return None
+        value = self._get_json_path(data, mapping or default_path)
+        return self._strip_html_tags(value) if isinstance(value, str) else value
+
+    def _is_invalid_detail_page_text(self, text: str) -> bool:
+        normalized = re.sub(r"\s+", " ", str(text or "")).strip().lower()
+        if not normalized:
+            return True
+        invalid_tokens = (
+            "http error 404",
+            "404 not found",
+            "找不到",
+            "页面不存在",
+            "网页不存在",
+            "职位已失效",
+            "该职位已失效",
+            "职位不存在",
+            "职位已关闭",
+            "用户登录",
+            "请先登录",
+            "login required",
+            "please login",
+            "position closed",
+            "job not found",
+            "this job is no longer available",
+        )
+        return any(token in normalized for token in invalid_tokens)
+
+    def _detail_page_matches_job(self, title: str, text: str) -> bool:
+        title = re.sub(r"\s+", " ", str(title or "")).strip()
+        text = re.sub(r"\s+", " ", str(text or "")).strip()
+        if not title or not text:
+            return False
+        if title in text:
+            return True
+        normalized_title = re.sub(
+            r"\s*[（(]\s*(?:J|JR|R|REQ|JOB)?\d[\w-]*\s*[)）]\s*$",
+            "",
+            title,
+            flags=re.IGNORECASE,
+        ).strip()
+        if normalized_title and normalized_title != title and normalized_title in text:
+            return True
+        title_tokens = [
+            token.lower()
+            for token in re.split(r"[\s,，/／|｜()（）【】\[\]\-_:：]+", normalized_title or title)
+            if len(token.strip()) >= 3
+            and not re.match(r"^(?:j|jr|r|req|job)?\d[\w-]*$", token.strip(), re.IGNORECASE)
+        ]
+        if not title_tokens:
+            return False
+        text_lower = text.lower()
+        hits = sum(1 for token in title_tokens if token in text_lower)
+        return hits >= max(1, min(3, len(title_tokens)))
+
+    @staticmethod
+    def _job_detail_text(job: JobItem) -> str:
+        return "\n".join(
+            str(part).strip()
+            for part in (
+                getattr(job, "description", None),
+                getattr(job, "job_requirements", None),
+                getattr(job, "job_responsibilities", None),
+            )
+            if part and str(part).strip()
+        )
+
+    def _detail_item_confirms_job(self, expected: JobItem, detail: Optional[JobItem]) -> bool:
+        if not detail:
+            return False
+        detail_text = self._job_detail_text(detail)
+        if len(detail_text) <= 20:
+            return False
+        expected_title = str(getattr(expected, "title", "") or "").strip()
+        observed = "\n".join(
+            part for part in (
+                str(getattr(detail, "title", "") or "").strip(),
+                detail_text,
+            )
+            if part
+        )
+        return self._detail_page_matches_job(expected_title, observed)
+
+    async def _validate_detail_url_for_job(
+        self,
+        client: httpx.AsyncClient,
+        job: JobItem,
+    ) -> bool:
+        url = str(getattr(job, "url", "") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            return False
+
+        list_jd_text = self._job_detail_text(job)
+        trust_list_jd = len(list_jd_text) > 20 and getattr(self.config, "trust_list_jd_for_url_validation", False)
+        rendered_confirms = False
+
+        response = None
+        last_exc: Optional[Exception] = None
+        request_headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        }
+        attempts = 3 if "jobs.feishu.cn/index/position/" in url else 1
+        for attempt in range(attempts):
+            try:
+                response = await client.get(url, headers=request_headers)
+                break
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(0.4 * (attempt + 1))
+                    continue
+        if response is None:
+            logger.debug(f"[{self.config.company_name}] detail URL validation request failed: {url[:100]} | {last_exc}")
+            return False
+
+        if response.status_code >= 400:
+            logger.debug(f"[{self.config.company_name}] detail URL status invalid: {response.status_code} {url[:100]}")
+            return False
+
+        if trust_list_jd:
+            return True
+
+        content_type = response.headers.get("content-type", "")
+        if "text/html" not in content_type and "application/xhtml" not in content_type:
+            return True
+
+        rendered_detail: Optional[JobItem] = None
+        # SPA/hash detail pages often return a generic HTML shell over HTTP.
+        # Render/intercept APIs only after the raw URL is proven reachable.
+        try:
+            rendered_detail = await self.fetch_job_detail(url)
+            rendered_confirms = self._detail_item_confirms_job(job, rendered_detail)
+        except Exception as exc:
+            logger.debug(f"[{self.config.company_name}] rendered detail validation failed: {url[:100]} | {exc}")
+
+        soup = BeautifulSoup(response.text, "html.parser")
+        for tag in soup(["script", "style", "noscript"]):
+            tag.decompose()
+        page_text = soup.get_text(" ", strip=True)
+        if self._is_invalid_detail_page_text(page_text):
+            logger.debug(f"[{self.config.company_name}] detail URL invalid page text: {url[:100]}")
+            return False
+        if rendered_confirms:
+            return True
+        if not self._detail_page_matches_job(getattr(job, "title", ""), page_text):
+            logger.debug(
+                f"[{self.config.company_name}] detail URL title mismatch: "
+                f"{getattr(job, 'title', '')[:60]} | {str(response.url)[:100]}"
+            )
+            return False
+        return True
+
+    async def _filter_jobs_by_valid_detail_urls(self, jobs: List[JobItem]) -> List[JobItem]:
+        if not jobs or not getattr(self.config, "validate_detail_url_on_list", False):
+            return jobs
+
+        limit = max(0, int(getattr(self.config, "detail_url_validation_limit", 10) or 10))
+        if limit <= 0:
+            return jobs
+
+        timeout_s = min(max(self.config.timeout / 1000, 10), 25)
+        concurrency = max(1, min(6, int(getattr(self.config, "detail_url_validation_concurrency", 4) or 4)))
+        semaphore = asyncio.Semaphore(concurrency)
+
+        async with httpx.AsyncClient(verify=False, timeout=timeout_s, follow_redirects=True) as client:
+            async def _bounded(job: JobItem) -> tuple[JobItem, bool]:
+                async with semaphore:
+                    return job, await self._validate_detail_url_for_job(client, job)
+
+            checked = await asyncio.gather(
+                *[_bounded(job) for job in jobs[:limit]],
+                return_exceptions=True,
+            )
+
+        valid_by_id: dict[int, bool] = {}
+        for item in checked:
+            if isinstance(item, Exception):
+                continue
+            job, valid = item
+            valid_by_id[id(job)] = valid
+
+        filtered = [
+            job for job in jobs
+            if id(job) not in valid_by_id or valid_by_id[id(job)]
+        ]
+        dropped = len(jobs) - len(filtered)
+        if dropped:
+            logger.warning(
+                f"[{self.config.company_name}] dropped {dropped}/{len(jobs)} jobs with invalid or mismatched detail URLs"
+            )
+        return filtered
     
     async def fetch_job_list(
         self,
@@ -635,8 +890,29 @@ class CompanyCareerScraper(BaseScraper):
             else:
                 jobs = await self._fetch_from_html(keyword, city, page)
             
+            observed_limit = getattr(self.config, "observed_job_limit", None)
+            if observed_limit:
+                try:
+                    limit_n = max(1, int(observed_limit))
+                    if len(jobs) > limit_n:
+                        jobs = jobs[:limit_n]
+                except (TypeError, ValueError):
+                    pass
+
             if jobs and self.config.detail_enrich_on_list:
                 jobs = await self._enrich_jobs_with_details(jobs)
+
+            if jobs and self.config.drop_incomplete_jobs_on_list:
+                before_count = len(jobs)
+                jobs = [job for job in jobs if self._has_required_job_fields(job)]
+                if len(jobs) != before_count:
+                    logger.info(
+                        f"[{self.config.company_name}] 过滤不完整职位: "
+                        f"{before_count - len(jobs)}/{before_count}"
+                    )
+
+            if jobs and self.config.validate_detail_url_on_list:
+                jobs = await self._filter_jobs_by_valid_detail_urls(jobs)
 
             logger.info(
                 f"[{self.config.company_name}] Fetched {len(jobs)} jobs "
@@ -647,6 +923,29 @@ class CompanyCareerScraper(BaseScraper):
             logger.error(f"[{self.config.company_name}] Failed to fetch job list: {e}")
         
         return jobs
+
+    def _has_required_job_fields(self, job: JobItem) -> bool:
+        jd_text = "\n".join(
+            str(part).strip()
+            for part in (
+                getattr(job, "description", None),
+                getattr(job, "job_requirements", None),
+                getattr(job, "job_responsibilities", None),
+            )
+            if part and str(part).strip()
+        )
+        city_value = (
+            getattr(job, "cities", None)
+            or getattr(job, "city", None)
+            or getattr(job, "company_address", None)
+        )
+        return bool(
+            getattr(job, "title", None)
+            and getattr(job, "company", None)
+            and getattr(job, "url", None)
+            and city_value
+            and len(jd_text) > 20
+        )
     
     async def _enrich_jobs_with_details(self, jobs: List[JobItem]) -> List[JobItem]:
         """对列表阶段缺字段的职位做详情补全。"""
@@ -654,37 +953,43 @@ class CompanyCareerScraper(BaseScraper):
         if limit <= 0:
             return jobs
 
-        enriched = 0
-        for job in jobs[:limit]:
-            needs_desc = not (job.description and str(job.description).strip())
-            needs_city = not (job.city and str(job.city).strip())
+        async def _enrich_one(job: JobItem) -> bool:
+            jd_parts = [
+                getattr(job, "description", None),
+                getattr(job, "job_requirements", None),
+                getattr(job, "job_responsibilities", None),
+            ]
+            jd_text = "\n".join(str(part).strip() for part in jd_parts if part and str(part).strip())
+            needs_desc = len(jd_text.strip()) <= 20
+            needs_city = not (
+                (job.city and str(job.city).strip())
+                or (getattr(job, "cities", None) and any(str(c).strip() for c in job.cities))
+                or (getattr(job, "company_address", None) and str(job.company_address).strip())
+            )
             needs_req = not (job.job_requirements and str(job.job_requirements).strip())
             if not (needs_desc or needs_city or needs_req):
-                continue
+                return False
             if not job.url:
-                continue
+                return False
             try:
                 detail = await self.fetch_job_detail(job.url)
                 if not detail:
-                    continue
-                if needs_desc and getattr(detail, 'description', None):
-                    job.description = detail.description
-                if needs_city and getattr(detail, 'city', None):
-                    job.city = detail.city
-                if needs_req and getattr(detail, 'job_requirements', None):
-                    job.job_requirements = detail.job_requirements
-                if not job.job_responsibilities and getattr(detail, 'job_responsibilities', None):
-                    job.job_responsibilities = detail.job_responsibilities
-                if not job.education_required and getattr(detail, 'education_required', None):
-                    job.education_required = detail.education_required
-                if not job.experience_required and getattr(detail, 'experience_required', None):
-                    job.experience_required = detail.experience_required
-                if not job.skills and getattr(detail, 'skills', None):
-                    job.skills = detail.skills
-                enriched += 1
+                    return False
+                self._merge_detail_into_job(job, detail)
+                return True
             except Exception as e:
                 logger.debug(f"[{self.config.company_name}] detail enrich failed for {job.url[:80]}: {e}")
-                continue
+                return False
+
+        concurrency = max(1, min(5, int(getattr(self.config, "detail_enrich_concurrency", 4) or 4)))
+        semaphore = asyncio.Semaphore(concurrency)
+
+        async def _bounded(job: JobItem) -> bool:
+            async with semaphore:
+                return await _enrich_one(job)
+
+        results = await asyncio.gather(*[_bounded(job) for job in jobs[:limit]], return_exceptions=True)
+        enriched = sum(1 for item in results if item is True)
         if enriched:
             logger.info(f"[{self.config.company_name}] 列表阶段详情补全完成: {enriched} 个职位")
         return jobs
@@ -724,6 +1029,8 @@ class CompanyCareerScraper(BaseScraper):
             return jobs
         
         api_config = self.config.api
+        if api_config.get("static_items"):
+            return self._parse_api_response({"items": api_config.get("static_items") or []})
         url = api_config.get("url", "")
         method = api_config.get("method", "GET").upper()
         
@@ -743,14 +1050,13 @@ class CompanyCareerScraper(BaseScraper):
             params[page_param] = self._get_pagination_param_value(page)
         
         # 优先使用 httpx 直接请求（无需浏览器，速度更快）
-        if method == "GET":
-            try:
-                return await self._fetch_api_via_httpx(url, params, api_config)
-            except Exception as e:
-                logger.warning(
-                    f"[{self.config.company_name}] httpx API request failed: {e}, "
-                    f"falling back to Playwright"
-                )
+        try:
+            return await self._fetch_api_via_httpx(url, params, api_config)
+        except Exception as e:
+            logger.warning(
+                f"[{self.config.company_name}] httpx API request failed: {e}, "
+                f"falling back to Playwright"
+            )
         
         # 回退: 使用 Playwright 获取 API 数据
         browser_page = await self._get_page()
@@ -810,14 +1116,117 @@ class CompanyCareerScraper(BaseScraper):
         async with httpx.AsyncClient(
             verify=False, timeout=timeout_s, follow_redirects=True
         ) as client:
-            resp = await client.get(url, params=params or None, headers=headers)
+            method = api_config.get("method", "GET").upper()
+            if method == "POST":
+                if api_config.get("body_format") == "form":
+                    resp = await client.post(url, data=params, headers=headers)
+                else:
+                    resp = await client.post(url, json=params, headers=headers)
+            else:
+                resp = await client.get(url, params=params or None, headers=headers)
             resp.raise_for_status()
+            if api_config.get("encoding"):
+                resp.encoding = str(api_config.get("encoding"))
             data = resp.json()
         
-        jobs = self._parse_api_response(data)
+            jobs = self._parse_api_response(data)
+            if jobs and api_config.get("detail_api"):
+                jobs = await self._enrich_api_jobs_with_detail_api(jobs, data, api_config, client=client)
         logger.debug(
             f"[{self.config.company_name}] httpx API: {len(jobs)} jobs from {url}"
         )
+        return jobs
+
+    async def _enrich_api_jobs_with_detail_api(
+        self,
+        jobs: List[JobItem],
+        response_data: dict,
+        api_config: Dict[str, Any],
+        client: Optional[httpx.AsyncClient] = None,
+    ) -> List[JobItem]:
+        """Use an API_JSON detail endpoint to fill missing JD/location fields."""
+        detail_api = api_config.get("detail_api") or {}
+        data_path = api_config.get("data_path", "")
+        items = self._get_json_path(response_data, data_path) if data_path else response_data
+        if not isinstance(items, list):
+            return jobs
+
+        limit = max(0, int(detail_api.get("limit", getattr(self.config, "detail_enrich_limit", 10)) or 10))
+        if limit <= 0:
+            return jobs
+
+        headers = dict(detail_api.get("headers") or api_config.get("headers", {}))
+        headers.setdefault("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")
+        headers.setdefault("Accept", "application/json")
+        timeout_s = self.config.timeout / 1000
+        method = detail_api.get("method", "GET").upper()
+        params_template = detail_api.get("params", {})
+        field_mapping = detail_api.get("field_mapping", {})
+
+        owns_client = client is None
+        if client is None:
+            client = httpx.AsyncClient(verify=False, timeout=timeout_s, follow_redirects=True)
+        try:
+            for job, item in zip(jobs[:limit], items[:limit]):
+                needs_detail = not (
+                    (job.description and str(job.description).strip())
+                    and (job.job_requirements and str(job.job_requirements).strip())
+                    and (job.city and str(job.city).strip())
+                )
+                if not needs_detail:
+                    continue
+
+                params = {}
+                for key, mapping in params_template.items():
+                    if isinstance(mapping, str) and mapping.startswith("{") and mapping.endswith("}"):
+                        params[key] = self._get_mapped_json_value(item, mapping[1:-1], "") or ""
+                    else:
+                        params[key] = mapping
+
+                try:
+                    detail_url = detail_api.get("url", "")
+                    if isinstance(detail_url, str) and "{" in detail_url:
+                        try:
+                            detail_url = detail_url.format(**item)
+                        except (KeyError, ValueError):
+                            detail_url = detail_api.get("url", "")
+                    if method == "POST":
+                        if detail_api.get("body_format") == "form":
+                            resp = await client.post(detail_url, data=params or None, headers=headers)
+                        else:
+                            resp = await client.post(detail_url, json=params or None, headers=headers)
+                    else:
+                        resp = await client.get(detail_url, params=params or None, headers=headers)
+                    resp.raise_for_status()
+                    try:
+                        detail_data = resp.json()
+                    except json.JSONDecodeError:
+                        # Some legacy endpoints return JSON-like text with raw control
+                        # characters inside string values.
+                        cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', resp.text)
+                        detail_data = json.loads(cleaned, strict=False)
+                    detail_item = self._get_json_path(detail_data, detail_api.get("data_path", "")) if detail_api.get("data_path") else detail_data
+                    if not isinstance(detail_item, dict):
+                        continue
+                    detail_job = JobItem(
+                        title=self._get_mapped_json_value(detail_item, field_mapping.get("title"), "title") or job.title,
+                        company=self.config.company_name,
+                        url=job.url,
+                        source=self.SOURCE_NAME,
+                        city=self._get_mapped_json_value(detail_item, field_mapping.get("city"), "city"),
+                        description=self._get_mapped_json_value(detail_item, field_mapping.get("description"), "description"),
+                        job_requirements=self._get_mapped_json_value(detail_item, field_mapping.get("requirements"), "_skip_"),
+                        job_responsibilities=self._get_mapped_json_value(detail_item, field_mapping.get("responsibilities"), "_skip_"),
+                        experience_required=self._get_mapped_json_value(detail_item, field_mapping.get("experience"), "experience"),
+                        education_required=self._get_mapped_json_value(detail_item, field_mapping.get("education"), "education"),
+                    )
+                    self._merge_detail_into_job(job, detail_job)
+                except Exception as e:
+                    logger.debug(f"[{self.config.company_name}] detail_api enrich failed for {job.url[:80]}: {e}")
+        finally:
+            if owns_client:
+                await client.aclose()
+
         return jobs
     
     def _parse_api_response(self, data: dict) -> List[JobItem]:
@@ -836,9 +1245,46 @@ class CompanyCareerScraper(BaseScraper):
         
         field_mapping = self.config.api.get("field_mapping", {})
         url_template = self.config.api.get("url_template", "")
+        exclude_status_values = {
+            str(value).lower()
+            for value in self.config.api.get("exclude_status_values", [])
+        }
+        status_field = self.config.api.get("status_field", "status")
+        required_source_fields = self.config.api.get("required_source_fields", [])
+        required_any_source_fields = self.config.api.get("required_any_source_fields", [])
+        min_combined_jd_length = int(self.config.api.get("min_combined_jd_length", 0) or 0)
+        combined_jd_fields = self.config.api.get("combined_jd_fields", ["description", "requirements", "responsibilities"])
+        include_field_values = self.config.api.get("include_field_values", {})
         
         for item in items:
             try:
+                if exclude_status_values and isinstance(item, dict):
+                    status_value = self._get_json_path(item, status_field) if status_field else None
+                    if str(status_value or "").lower() in exclude_status_values:
+                        continue
+                if required_source_fields and isinstance(item, dict):
+                    if any(not self._get_mapped_json_value(item, path, "") for path in required_source_fields):
+                        continue
+                if required_any_source_fields and isinstance(item, dict):
+                    if not any(self._get_mapped_json_value(item, path, "") for path in required_any_source_fields):
+                        continue
+                if min_combined_jd_length and isinstance(item, dict):
+                    combined_jd = "\n".join(
+                        str(self._get_mapped_json_value(item, path, "") or "").strip()
+                        for path in combined_jd_fields
+                    ).strip()
+                    if len(combined_jd) < min_combined_jd_length:
+                        continue
+                if include_field_values and isinstance(item, dict):
+                    include_item = True
+                    for path, allowed_values in include_field_values.items():
+                        value = str(self._get_mapped_json_value(item, path, "") or "")
+                        allowed = {str(v) for v in allowed_values}
+                        if value not in allowed:
+                            include_item = False
+                            break
+                    if not include_item:
+                        continue
                 # 构建 URL：优先从 field_mapping 取，否则用 url_template
                 job_url = ""
                 if "url" in field_mapping:
@@ -848,22 +1294,44 @@ class CompanyCareerScraper(BaseScraper):
                         job_url = url_template.format(**item)
                     except (KeyError, ValueError):
                         job_url = ""
+                if isinstance(job_url, str) and job_url and not job_url.startswith("http"):
+                    job_url = urljoin(self.config.career_url, job_url)
                 
                 job = JobItem(
-                    title=self._get_json_path(item, field_mapping.get("title", "title")) or "Unknown",
+                    title=self._get_mapped_json_value(item, field_mapping.get("title"), "title") or "Unknown",
                     company=self.config.company_name,
                     url=job_url,
                     source=self.SOURCE_NAME,
-                    city=self._get_json_path(item, field_mapping.get("city", "city")),
-                    salary_raw=self._get_json_path(item, field_mapping.get("salary", "salary")),
-                    description=self._get_json_path(item, field_mapping.get("description", "description")),
-                    job_requirements=self._get_json_path(item, field_mapping.get("requirements", "_skip_")),
-                    job_responsibilities=self._get_json_path(item, field_mapping.get("responsibilities", "_skip_")),
-                    experience_required=self._get_json_path(item, field_mapping.get("experience", "experience")),
-                    education_required=self._get_json_path(item, field_mapping.get("education", "education")),
+                    city=self._get_mapped_json_value(item, field_mapping.get("city"), "city"),
+                    salary_raw=self._get_mapped_json_value(item, field_mapping.get("salary"), "salary"),
+                    description=self._get_mapped_json_value(item, field_mapping.get("description"), "description"),
+                    job_requirements=self._get_mapped_json_value(item, field_mapping.get("requirements"), "_skip_"),
+                    job_responsibilities=self._get_mapped_json_value(item, field_mapping.get("responsibilities"), "_skip_"),
+                    experience_required=self._get_mapped_json_value(item, field_mapping.get("experience"), "experience"),
+                    education_required=self._get_mapped_json_value(item, field_mapping.get("education"), "education"),
                     company_industry=self.config.company_industry,
                     company_size=self.config.company_size,
                 )
+
+                if not (job.city and str(job.city).strip()) and isinstance(item, dict):
+                    city_regex = self.config.api.get("city_regex")
+                    city_regex_source = self.config.api.get("city_regex_source")
+                    if city_regex and city_regex_source:
+                        source_text = str(self._get_mapped_json_value(item, city_regex_source, "") or "")
+                        city_match = re.search(city_regex, source_text)
+                        if city_match:
+                            job.city = next((g for g in city_match.groups() if g), city_match.group(0))
+
+                if self.config.default_location and not (job.city or job.cities or job.company_address):
+                    job.city = self.config.default_location
+                    job.company_address = self.config.default_location
+
+                if self.config.exclude_title_patterns and any(
+                    re.search(pattern, job.title) for pattern in self.config.exclude_title_patterns
+                ):
+                    logger.debug(f"[{self.config.company_name}] 按配置过滤 API 职位标题: {job.title}")
+                    continue
+                self._clean_job_text_fields(job)
                 
                 # 解析薪资
                 if job.salary_raw:
@@ -884,7 +1352,7 @@ class CompanyCareerScraper(BaseScraper):
     ) -> List[JobItem]:
         """从 HTML 页面获取数据"""
         jobs = []
-        browser_page = await self._get_page()
+        browser_page = None
         
         try:
             # 构建 URL
@@ -915,6 +1383,24 @@ class CompanyCareerScraper(BaseScraper):
                     url = f"{url}/{page}"
             
             logger.debug(f"[{self.config.company_name}] Fetching: {url}")
+
+            if self.config.prefer_http_list:
+                async with httpx.AsyncClient(verify=False, timeout=self.config.timeout / 1000, follow_redirects=True) as client:
+                    response = await client.get(
+                        url,
+                        headers={
+                            "User-Agent": (
+                                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+                            ),
+                            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                        },
+                    )
+                    response.raise_for_status()
+                soup = BeautifulSoup(response.text, "html.parser")
+                return self._parse_job_list(soup)
+
+            browser_page = await self._get_page()
             
             # 捕获API响应，用于SPA URL解析（在goto之前设置，才能捕获页面加载时的请求）
             self._captured_api_responses = []
@@ -1354,7 +1840,8 @@ class CompanyCareerScraper(BaseScraper):
         except Exception as e:
             logger.error(f"[{self.config.company_name}] Failed to fetch HTML: {e}")
         finally:
-            await browser_page.close()
+            if browser_page is not None:
+                await browser_page.close()
         
         return jobs
     
@@ -1404,6 +1891,13 @@ class CompanyCareerScraper(BaseScraper):
                 items = found_items
                 logger.debug(f"[{self.config.company_name}] Selector '{selector}' found {len(found_items)} items")
                 break
+
+        if not items and self.config.adaptive_selectors_enabled:
+            items = find_job_like_cards(container)
+            if items:
+                logger.info(
+                    f"[{self.config.company_name}] Adaptive selectors found {len(items)} likely job items"
+                )
         
         if not items:
             logger.debug(
@@ -1432,6 +1926,10 @@ class CompanyCareerScraper(BaseScraper):
             
             for item in sample_items:
                 has_url = False
+                own_href = item.get("href") if hasattr(item, "get") else None
+                if own_href and own_href not in ('#', '/#', 'javascript:void(0)', 'javascript:;') \
+                        and not str(own_href).lower().startswith('javascript:'):
+                    has_url = True
                 link = item.find('a')
                 if link:
                     href = link.get('href')
@@ -1466,6 +1964,11 @@ class CompanyCareerScraper(BaseScraper):
             try:
                 job = self._parse_job_item(item)
                 if not job or not job.title:
+                    continue
+                if self.config.exclude_title_patterns and any(
+                    re.search(pattern, job.title) for pattern in self.config.exclude_title_patterns
+                ):
+                    logger.debug(f"[{self.config.company_name}] 按配置过滤职位标题: {job.title}")
                     continue
 
                 # 🔍 实时打印抓到的职位（方便调试）- 显示更多信息
@@ -1510,7 +2013,16 @@ class CompanyCareerScraper(BaseScraper):
         # 遇到此情况时清除 URL，让后续的 _fetch_from_html 走点击导航/Playwright 提取。
         if jobs:
             _urls_with_value = [j.url for j in jobs if j.url]
-            if len(_urls_with_value) > 3 and len(set(_urls_with_value)) <= 1:
+            _titles_for_duplicated_url = {
+                re.sub(r"\s+", " ", str(j.title or "")).strip()
+                for j in jobs
+                if j.url
+            }
+            if (
+                len(_urls_with_value) > 3
+                and len(set(_urls_with_value)) <= 1
+                and len(_titles_for_duplicated_url) > 1
+            ):
                 _dup_url = _urls_with_value[0]
                 logger.warning(
                     f"[{self.config.company_name}] 检测到所有 {len(_urls_with_value)} 个职位"
@@ -1575,6 +2087,14 @@ class CompanyCareerScraper(BaseScraper):
             value = self._extract_field(item, selector_config)
             if value:
                 fields[field_name] = value
+
+        if self.config.adaptive_selectors_enabled:
+            for field_name in ("title", "url", "city", "salary", "experience", "education"):
+                if fields.get(field_name):
+                    continue
+                value = extract_adaptive_field(item, field_name)
+                if value:
+                    fields[field_name] = value
         
         # 必须有标题
         if not fields.get("title"):
@@ -1600,19 +2120,85 @@ class CompanyCareerScraper(BaseScraper):
             if _city_matches:
                 # 取最后一个城市片段，避开前面公司/标签等噪音；重复值自动去重
                 fields["city"] = _city_matches[-1]
+        if not fields.get("city"):
+            _plain_city_match = re.search(
+                r'(北京|上海|天津|重庆|深圳|广州|杭州|成都|南京|苏州|武汉|西安|长沙|厦门|郑州|青岛|合肥|无锡|宁波|佛山|东莞|珠海|香港|澳门|台北)'
+                r'(?:\s|$|发布于|全职|兼职|实习|正式员工)',
+                raw_text_for_fallback,
+            )
+            if _plain_city_match:
+                fields["city"] = _plain_city_match.group(1)
+        if not fields.get("city"):
+            # 中国英才网等静态专题页常把地点揉进岗位标题里，例如“中山区支行-U培生”。
+            _branch_city_match = re.search(
+                r'([\u4e00-\u9fa5]{2,}(?:市|区|县|新区|开发区|高新区|自治州|自治县))(?:支行|分行|中心支行|营业部)',
+                title,
+            )
+            if _branch_city_match:
+                fields["city"] = _branch_city_match.group(1)
         
         # 🔍 过滤导航元素：这些不是真正的职位
         invalid_titles = [
             "首页", "意向单", "社会招聘", "校园招聘", "实习生招聘", "返回", "登录", "注册",
             "A Star 人才计划", "管培生人才计划", "A Star", "管培生", "人才计划",
             "全部职位", "热门职位", "推荐职位", "最新职位", "查看更多", "更多",
+            "工作机会", "走进中兴", "招聘类别", "职位列表", "招贤纳士", "简历投递",
             "了解我们", "个人中心", "我的申请", "我的收藏", "账号设置", "退出登录",
-            "Home", "Login", "Register", "Back", "All Jobs", "Hot Jobs", "My Profile"
+            "招聘动态", "为什么选择中兴", "员工福利", "数字经济筑路者",
+            "社会公众登录", "内部员工登录", "Loaded",
+            "服务与支持", "解决方案", "了解详情", "产品中心", "新闻中心",
+            "热门产品", "开发者社区", "企业文化", "请选择", "企业名录",
+            "关于我们", "联系我们", "公司介绍", "隐私政策",
+            "您访问的站点出错", "页面已经被移走", "您请求的页面不存在", "您访问的页面不存在",
+            "找不到与以下网址对应的网页", "HTTP ERROR 404", "404", "Not Found",
+            "net::ERR_CERT_DATE_INVALID", "net::ERR_NAME_NOT_RESOLVED",
+            "Home", "Login", "Register", "Back", "All Jobs", "Hot Jobs", "My Profile",
+            "SEARCH CAREERS", "Search Careers", "See All Open Roles", "Saved jobs",
+            "Clear all", "Options", "Menu", "菜单", "Search Results", "Job Alerts"
         ]
         
         # 完全匹配或包含关键词
         if title in invalid_titles:
             logger.debug(f"[{self.config.company_name}] 过滤导航元素: {title}")
+            return None
+        if re.search(r"(公司名称|姓名|电话|邮箱|验证码|留言内容)\s*[:：]\s*\*?$", title):
+            logger.debug(f"[{self.config.company_name}] 过滤表单字段标题: {title}")
+            return None
+        page_chrome_pattern = (
+            r"(企业名录|招聘动态|为什么选择|员工福利|服务与支持|解决方案|了解详情|"
+            r"产品中心|新闻中心|热门产品|开发者社区|企业文化|联系我们|隐私政策|"
+            r"版权所有|ICP备案|公众号|扫码|关注我们|公司介绍|关于我们|查看详情|"
+            r"SEARCH CAREERS|See All Open Roles|Saved jobs|Clear all|Job Alerts)"
+        )
+        job_semantic_pattern = (
+            r"(工程师|经理|专家|专员|主管|负责人|研究员|开发|运营|销售|产品|"
+            r"算法|设计|测试|架构|顾问|实习|校招|社招|岗位职责|任职要求|职位描述|"
+            r"Engineer|Manager|Developer|Intern|Analyst|Architect|Scientist|Designer|"
+            r"Consultant|Specialist|Associate|Director|Researcher|Product|Software|"
+            r"Hardware|Sales|Marketing|Operations|Customer|Executive|Program|Project|"
+            r"Finance|Tax|Audit|Advisory|Assurance|Consulting|Risk|AI)"
+        )
+        combined_text = f"{title} {raw_text_for_fallback}"
+        if re.search(page_chrome_pattern, combined_text) and not re.search(job_semantic_pattern, combined_text):
+            logger.debug(f"[{self.config.company_name}] 过滤页面导航/介绍元素: {title}")
+            return None
+        if re.search(r"(汽车|金融|零售|政务|能源|制造|互联网).{0,30}查看详情", title) and not re.search(job_semantic_pattern, title):
+            logger.debug(f"[{self.config.company_name}] 过滤行业解决方案卡片: {title}")
+            return None
+        if re.search(r"(招聘官网|社招$|校招$|校招.*招聘$|校园招聘$|共\d+个职位$|^\d{4}-\d{2}$)", title):
+            logger.debug(f"[{self.config.company_name}] 过滤入口/分类标题: {title}")
+            return None
+        if re.search(r"(菜单|电话|邮箱|地址|在线客服|了解更多|职位搜索|搜索职位)\s*[:：]?$", title, re.I):
+            logger.debug(f"[{self.config.company_name}] 过滤站点控件标题: {title}")
+            return None
+        if re.search(r"[\w.+-]+@[\w.-]+\.\w+|(?:\+?\d[\d -]{7,})", title):
+            logger.debug(f"[{self.config.company_name}] 过滤联系方式标题: {title}")
+            return None
+        if len(title) > 40 and not re.search(job_semantic_pattern, title, re.I):
+            logger.debug(f"[{self.config.company_name}] 过滤长段落标题: {title[:60]}")
+            return None
+        if len(title) > 80:
+            logger.debug(f"[{self.config.company_name}] 过滤超长标题: {title[:60]}")
             return None
         
         # 标题太短（少于3个字符）很可能是导航
@@ -1672,6 +2258,11 @@ class CompanyCareerScraper(BaseScraper):
 
         # 转换为绝对URL
         if url and not url.startswith("http"):
+            if self.config.url_prefix_template:
+                try:
+                    url = self.config.url_prefix_template.format(value=url)
+                except (KeyError, ValueError):
+                    pass
             if url.startswith("#/") and '#/' in self.config.career_url:
                 _base = self.config.career_url.split('#')[0]
                 url = f"{_base}{url}"
@@ -1735,6 +2326,11 @@ class CompanyCareerScraper(BaseScraper):
         """
         if not self.config.detail_enabled:
             return None
+
+        if getattr(self.config, "detail_prefer_http", False):
+            http_detail = await self._fetch_job_detail_via_http(job_url)
+            if http_detail:
+                return http_detail
         
         browser_page = await self._get_page()
         
@@ -1767,16 +2363,20 @@ class CompanyCareerScraper(BaseScraper):
                 await browser_page.goto(job_url, timeout=self.config.timeout)
             
             # 等待页面加载
-            if self.config.wait_for:
+            detail_wait_for = getattr(self.config, "detail_wait_for", None)
+            if detail_wait_for:
                 try:
                     await browser_page.wait_for_selector(
-                        self.config.wait_for,
-                        timeout=min(self.config.timeout, 10000)  # 详情页等待上限 10s
+                        detail_wait_for,
+                        timeout=min(self.config.timeout, 5000)  # 详情页等待上限 5s
                     )
                 except:
                     pass
             
-            await asyncio.sleep(self.config.wait_time / 1000 if self.config.wait_time else 1)
+            detail_wait_time = self.config.detail_wait_time
+            if detail_wait_time is None:
+                detail_wait_time = min(self.config.wait_time or 1000, 1500)
+            await asyncio.sleep(detail_wait_time / 1000 if detail_wait_time else 0.8)
             
             content = await browser_page.content()
             soup = BeautifulSoup(content, 'html.parser')
@@ -1790,6 +2390,13 @@ class CompanyCareerScraper(BaseScraper):
                 value = self._extract_field(soup, selector_config)
                 if value:
                     fields[field_name] = value
+
+            # ---- 策略 1.5: 标准 JSON-LD JobPosting ----
+            json_ld_fields = self._extract_detail_from_json_ld(soup)
+            if json_ld_fields:
+                for k, v in json_ld_fields.items():
+                    if k not in fields or not fields[k]:
+                        fields[k] = v
             
             # ---- 策略 2: 从拦截的 API JSON 中提取描述 ----
             if not fields.get('description') and _detail_api_responses:
@@ -1839,6 +2446,24 @@ class CompanyCareerScraper(BaseScraper):
                 company_industry=self.config.company_industry,
                 company_size=self.config.company_size,
             )
+
+            if not job.city:
+                city_source = "\n".join(
+                    part for part in (
+                        job.title,
+                        job.description,
+                        job.job_requirements,
+                        job.job_responsibilities,
+                    )
+                    if part
+                )
+                city_match = re.search(
+                    r'((?:[\u4e00-\u9fa5]+·)?[\u4e00-\u9fa5]{2,}(?:市|区|县|新区|开发区|高新区|自治州|自治县))'
+                    r'|(北京|上海|天津|重庆|深圳|广州|杭州|成都|南京|苏州|武汉|西安|长沙|厦门|郑州|青岛|合肥|无锡|宁波|佛山|东莞|珠海|香港|澳门|台北)',
+                    city_source,
+                )
+                if city_match:
+                    job.city = next((g for g in city_match.groups() if g), None)
             
             # 解析薪资
             if job.salary_raw:
@@ -1860,6 +2485,110 @@ class CompanyCareerScraper(BaseScraper):
             return None
         finally:
             await browser_page.close()
+
+    async def _fetch_job_detail_via_http(self, job_url: str) -> Optional[JobItem]:
+        """Fetch detail HTML directly when structured JobPosting data is in source."""
+        try:
+            async with httpx.AsyncClient(
+                timeout=min(max(self.config.timeout / 1000, 10), 30),
+                follow_redirects=True,
+                headers={
+                    "User-Agent": (
+                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/124.0 Safari/537.36"
+                    ),
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                },
+            ) as client:
+                response = await client.get(job_url)
+                response.raise_for_status()
+            soup = BeautifulSoup(response.text, "html.parser")
+            fields = self._extract_detail_from_json_ld(soup)
+            if not fields.get("description"):
+                meta_desc = soup.find("meta", attrs={"name": "description"})
+                if meta_desc and meta_desc.get("content"):
+                    fields["description"] = meta_desc.get("content")
+                    fields["requirements"] = meta_desc.get("content")
+            if not fields.get("description"):
+                return None
+            return JobItem(
+                title=fields.get("title", ""),
+                company=self.config.company_name,
+                url=job_url,
+                source=self.SOURCE_NAME,
+                city=fields.get("city"),
+                description=fields.get("description"),
+                job_requirements=fields.get("requirements"),
+                job_responsibilities=fields.get("responsibilities"),
+                company_industry=self.config.company_industry,
+                company_size=self.config.company_size,
+            )
+        except Exception as e:
+            logger.debug(f"[{self.config.company_name}] HTTP detail fetch failed for {job_url[:80]}: {e}")
+            return None
+
+    def _extract_detail_from_json_ld(self, soup: BeautifulSoup) -> dict:
+        """Extract fields from schema.org JobPosting JSON-LD."""
+        fields: dict = {}
+
+        def _iter_items(value):
+            if isinstance(value, list):
+                for item in value:
+                    yield from _iter_items(item)
+            elif isinstance(value, dict):
+                graph = value.get("@graph")
+                if isinstance(graph, list):
+                    yield from _iter_items(graph)
+                yield value
+
+        def _clean_html(value: Any) -> str:
+            if value is None:
+                return ""
+            text = BeautifulSoup(str(value), "html.parser").get_text("\n", strip=True)
+            return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+        def _location_to_text(location: Any) -> str:
+            candidates = []
+            for loc in _iter_items(location):
+                address = loc.get("address") if isinstance(loc, dict) else None
+                if isinstance(address, dict):
+                    candidates.extend([
+                        address.get("addressLocality"),
+                        address.get("addressRegion"),
+                        address.get("addressCountry", {}).get("name")
+                        if isinstance(address.get("addressCountry"), dict)
+                        else address.get("addressCountry"),
+                    ])
+                elif isinstance(address, str):
+                    candidates.append(address)
+            return ", ".join(str(v).strip() for v in candidates if str(v or "").strip())
+
+        for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+            raw = script.string or script.get_text()
+            if not raw or "JobPosting" not in raw:
+                continue
+            try:
+                data = json.loads(raw)
+            except Exception:
+                continue
+            for item in _iter_items(data):
+                item_type = item.get("@type")
+                types = item_type if isinstance(item_type, list) else [item_type]
+                if "JobPosting" not in types:
+                    continue
+                title = _clean_html(item.get("title"))
+                desc = _clean_html(item.get("description"))
+                city = _location_to_text(item.get("jobLocation"))
+                if title:
+                    fields["title"] = title
+                if desc:
+                    fields["description"] = desc
+                    fields["requirements"] = desc
+                if city:
+                    fields["city"] = city
+                return fields
+        return fields
 
     def _extract_detail_from_api_responses(self, api_responses: list) -> dict:
         """从详情页拦截的 API JSON 响应中提取职位描述/要求/城市/经验/学历。
@@ -2101,6 +2830,7 @@ class CompanyCareerScraper(BaseScraper):
         try:
             import pymysql
             import re
+            import os
             from urllib.parse import unquote
             from app.config import get_settings
             
@@ -2121,13 +2851,29 @@ class CompanyCareerScraper(BaseScraper):
             connect_host = host
             connect_port = port
             
+            # The local dashboard rewrites DB_URL to its managed tunnel before
+            # importing app.database. In that mode, connect directly to the
+            # forwarded local port instead of opening per-scraper SSH sessions.
+            db_url_is_local_tunnel = host in {"127.0.0.1", "localhost"}
+
             # SSH 隧道支持
-            if settings.use_ssh_tunnel:
+            if settings.use_ssh_tunnel and not db_url_is_local_tunnel:
                 try:
                     from sshtunnel import SSHTunnelForwarder
                     
                     # 复用已有的隧道（避免每次都创建新隧道）
-                    if not hasattr(self, '_ssh_tunnel') or self._ssh_tunnel is None or not self._ssh_tunnel.is_active:
+                    if (
+                        not hasattr(self, '_ssh_tunnel')
+                        or self._ssh_tunnel is None
+                        or not self._ssh_tunnel.is_active
+                        or not self._ssh_tunnel.is_alive
+                    ):
+                        if getattr(self, "_ssh_tunnel", None) is not None:
+                            try:
+                                self._ssh_tunnel.stop()
+                            except Exception:
+                                pass
+                            self._ssh_tunnel = None
                         self._ssh_tunnel = SSHTunnelForwarder(
                             (settings.ssh_host, settings.ssh_port),
                             ssh_username=settings.ssh_user,
@@ -2138,14 +2884,18 @@ class CompanyCareerScraper(BaseScraper):
                         )
                         self._ssh_tunnel.start()
                         logger.info(f"SSH tunnel established, local port: {self._ssh_tunnel.local_bind_port}")
+                    if not self._ssh_tunnel.is_active or not self._ssh_tunnel.is_alive:
+                        raise RuntimeError("SSH tunnel is not active after start")
                     
                     connect_host = '127.0.0.1'
                     connect_port = self._ssh_tunnel.local_bind_port
                     
                 except ImportError:
-                    logger.warning("sshtunnel not installed, connecting directly to database")
+                    logger.warning("sshtunnel not installed; DB connection is unavailable")
+                    return None
                 except Exception as e:
-                    logger.warning(f"SSH tunnel failed ({e}), trying direct connection")
+                    logger.warning(f"SSH tunnel failed ({e}); DB connection is unavailable")
+                    return None
             
             conn = pymysql.connect(
                 host=connect_host,
@@ -2154,9 +2904,9 @@ class CompanyCareerScraper(BaseScraper):
                 password=password,
                 database=database,
                 charset='utf8mb4',
-                connect_timeout=30,
-                read_timeout=300,
-                write_timeout=300,
+                connect_timeout=int(os.environ.get("JOBPAL_DB_CONNECT_TIMEOUT", "30")),
+                read_timeout=int(os.environ.get("JOBPAL_DB_READ_TIMEOUT", "300")),
+                write_timeout=int(os.environ.get("JOBPAL_DB_WRITE_TIMEOUT", "300")),
                 cursorclass=pymysql.cursors.DictCursor
             )
             return conn
@@ -2220,6 +2970,10 @@ class CompanyCareerScraper(BaseScraper):
             job.company_intro = detail.company_intro
         if detail.company_address and not job.company_address:
             job.company_address = detail.company_address
+        if detail.company_address and not job.city:
+            job.city = detail.company_address
+        if self.config.default_location and not (job.city or job.cities or job.company_address):
+            job.company_address = self.config.default_location
         if detail.experience_required and not job.experience_required:
             job.experience_required = detail.experience_required
         if detail.education_required and not job.education_required:
@@ -2232,12 +2986,14 @@ class CompanyCareerScraper(BaseScraper):
             job.city = detail.city
         if detail.cities and not job.cities:
             job.cities = detail.cities[:5]
+        if detail.url and not job.url:
+            job.url = detail.url
         if detail.skills and not job.skills:
             job.skills = detail.skills
         if detail.tags and not job.tags:
             job.tags = detail.tags
 
-        return job
+        return self._clean_job_text_fields(job)
     
     async def _save_jobs_incremental(
         self,
@@ -2301,6 +3057,8 @@ class CompanyCareerScraper(BaseScraper):
                                     f"[{self.config.company_name}] 增量详情补抓失败: "
                                     f"{job.url} | {detail_exc}"
                                 )
+
+                        self._clean_job_text_fields(job)
                         
                         # 插入新职位
                         sql = """
@@ -2480,27 +3238,31 @@ class CompanyCareerScraper(BaseScraper):
             
             # 获取详情（仅非增量模式）
             if fetch_details and self.config.detail_enabled and not incremental:
-                _detail_ok = 0
-                for i, job in enumerate(all_jobs):
-                    if job.url:
+                concurrency = max(1, min(5, int(getattr(self.config, "detail_enrich_concurrency", 4) or 4)))
+                semaphore = asyncio.Semaphore(concurrency)
+
+                async def _fetch_and_merge_detail(job: JobItem) -> bool:
+                    async with semaphore:
+                        if not job.url:
+                            return False
                         detail = await self.fetch_job_detail(job.url)
-                        if detail:
-                            job.description = detail.description or job.description
-                            job.job_requirements = detail.job_requirements or job.job_requirements
-                            job.job_responsibilities = detail.job_responsibilities or job.job_responsibilities
-                            job.company_intro = detail.company_intro
-                            job.skills = detail.skills or job.skills
-                            if detail.description:
-                                _detail_ok += 1
-                        
+                        if not detail:
+                            return False
+                        self._merge_detail_into_job(job, detail)
                         await asyncio.sleep(self.RATE_LIMIT)
-                        
-                        if (i + 1) % 10 == 0:
-                            logger.info(
-                                f"[{self.config.company_name}] "
-                                f"Fetched details: {i + 1}/{len(all_jobs)} "
-                                f"(有描述: {_detail_ok})"
-                            )
+                        return bool(job.description)
+
+                results = await asyncio.gather(
+                    *[_fetch_and_merge_detail(job) for job in all_jobs],
+                    return_exceptions=True,
+                )
+                _detail_ok = sum(1 for item in results if item is True)
+                for i in range(0, len(all_jobs), 10):
+                    logger.info(
+                        f"[{self.config.company_name}] "
+                        f"Fetched details: {min(i + 10, len(all_jobs))}/{len(all_jobs)} "
+                        f"(有描述: {_detail_ok})"
+                    )
                 if all_jobs:
                     logger.info(
                         f"[{self.config.company_name}] 详情页完成: "
@@ -3127,14 +3889,32 @@ class CompanyCareerScraper(BaseScraper):
                         timeout=per_site_timeout,
                     )
                 except asyncio.TimeoutError:
-                    logger.error(
-                        f"  -> [{display_name}] 整体超时 ({per_site_timeout}s)，强制跳过"
-                    )
-                    self.aggregator_results.append({
-                        "name": display_name, "link": link, "status": "timeout",
-                        "job_count": sub_total_saved if incremental else sub_total_found,
-                        "error": f"per_site_timeout ({per_site_timeout}s)",
-                    })
+                    if sub_total_found > 0:
+                        site_succeeded = True
+                        logger.warning(
+                            f"  -> [{display_name}] 已获取 {sub_total_found} 个职位后触发整体超时 "
+                            f"({per_site_timeout}s)，保留已获取结果并继续下一个子站"
+                        )
+                        if not any(
+                            item.get("link") == link and item.get("status") == "success"
+                            for item in self.aggregator_results
+                        ):
+                            self.aggregator_results.append({
+                                "name": display_name,
+                                "link": link,
+                                "status": "partial_timeout",
+                                "job_count": sub_total_saved if incremental else sub_total_found,
+                                "error": f"per_site_timeout_after_results ({per_site_timeout}s)",
+                            })
+                    else:
+                        logger.error(
+                            f"  -> [{display_name}] 整体超时 ({per_site_timeout}s)，强制跳过"
+                        )
+                        self.aggregator_results.append({
+                            "name": display_name, "link": link, "status": "timeout",
+                            "job_count": 0,
+                            "error": f"per_site_timeout ({per_site_timeout}s)",
+                        })
                 except Exception as e:
                     logger.error(f"  -> [{display_name}] Failed: {e}")
                     self.aggregator_results.append({"name": display_name, "link": link, "status": "failed", "job_count": 0, "error": str(e)})
@@ -3506,7 +4286,7 @@ class CompanyCareerScraper(BaseScraper):
             if _placeholders:
                 try:
                     record_ids = await page.evaluate("""
-                        (selector, idFields) => {
+                        ({ selector, idFields }) => {
                             function findFiberKey(el) {
                                 return Object.keys(el).find(k =>
                                     k.startsWith('__reactFiber') ||
@@ -3552,7 +4332,7 @@ class CompanyCareerScraper(BaseScraper):
                             const items = document.querySelectorAll(selector);
                             return Array.from(items).map(item => findRecordId(item, idFields));
                         }
-                    """, selector, _placeholders)
+                    """, {"selector": selector, "idFields": _placeholders})
 
                     if record_ids:
                         resolved_count = 0
@@ -3976,19 +4756,34 @@ class CompanyCareerScraper(BaseScraper):
 
             # 构建 JobItem
             jobs = []
+            include_field_values = cfg.get('include_field_values', {})
             for item_data in job_list:
                 if not isinstance(item_data, dict):
                     continue
+                if include_field_values:
+                    include_item = True
+                    for path, allowed_values in include_field_values.items():
+                        value = str(self._get_mapped_json_value(item_data, path, "") or "")
+                        allowed = {str(v) for v in allowed_values}
+                        if value not in allowed:
+                            include_item = False
+                            break
+                    if not include_item:
+                        continue
 
                 fields = {}
                 for job_field, src_field in field_mapping.items():
                     if isinstance(src_field, list):
                         # 多字段拼接
-                        parts = [str(item_data.get(f, '') or '') for f in src_field if item_data.get(f)]
+                        parts = [
+                            str(self._get_mapped_json_value(item_data, f, '') or '')
+                            for f in src_field
+                            if self._get_mapped_json_value(item_data, f, '')
+                        ]
                         if parts:
                             fields[job_field] = '\n'.join(parts)
                     elif isinstance(src_field, str):
-                        val = item_data.get(src_field)
+                        val = self._get_mapped_json_value(item_data, src_field, '')
                         if val is not None:
                             fields[job_field] = str(val)
 
@@ -4395,6 +5190,22 @@ class CompanyCareerScraper(BaseScraper):
                             f"[{self.config.company_name}] 跳过 link_key URL（与列表页相同）: {_link_url[:80]}"
                         )
 
+            # Some Ali-family APIs expose the exact detail path as positionUrl.
+            # Use it even when the generic Ali host template guessed a different
+            # route (for example Cainiao social jobs require /off-campus/...).
+            if link_key:
+                raw_link = item.get(link_key, '')
+                if isinstance(raw_link, str) and raw_link.strip() and raw_link.strip().lower() not in ('none', 'null', 'undefined'):
+                    raw_link = raw_link.strip()
+                    if raw_link.startswith('http'):
+                        _link_url = raw_link
+                    elif raw_link.startswith('/'):
+                        _link_url = f"{base_origin}{raw_link}"
+                    else:
+                        _link_url = urljoin(base_url, raw_link)
+                    if _link_url and '/position-detail' in _link_url and _link_url != detail_url:
+                        detail_url = _link_url
+
             # discovered URL pattern 兜底
             if not detail_url:
                 discovered = getattr(self, '_discovered_url_pattern', None)
@@ -4549,8 +5360,14 @@ class CompanyCareerScraper(BaseScraper):
                 score = self._score_as_job_list(arr)
 
                 # URL加分：如果URL包含职位相关关键词
-                if any(h in resp_url for h in self._JOB_API_URL_BOOST_HINTS):
+                if 'api.mokahr.com/v1/jobs' in resp_url or '/position/search' in resp_url:
+                    score += 6
+                elif any(h in resp_url for h in self._JOB_API_URL_BOOST_HINTS):
                     score += 2
+                elif score < 5:
+                    # 对未知 API 保守处理：字段分数不高且 URL 不像招聘接口时，
+                    # 容易把新闻、车型、视频等列表误识别成职位。
+                    continue
 
                 if score > best_score:
                     best_score = score
@@ -4558,7 +5375,7 @@ class CompanyCareerScraper(BaseScraper):
                     best_url = resp['url']
 
         # 至少需要3分（有title+id等）才认为是职位列表
-        return (best, best_url) if best_score >= 3 else (None, None)
+        return (best, best_url) if best_score >= 5 else (None, None)
 
     def _iter_arrays_in_json(self, data, depth: int = 0, max_depth: int = 6):
         """递归遍历JSON结构，yield所有 List[dict] 类型的数组。"""
@@ -4579,9 +5396,17 @@ class CompanyCareerScraper(BaseScraper):
         if not arr or not isinstance(arr[0], dict):
             return 0
 
-        keys_lower = {k.lower() for k in arr[0].keys()}
+        keys_lower = {k: k.lower() for k in arr[0].keys()}
+        key_names = set(keys_lower.values())
         num_keys = len(arr[0].keys())
         score = 0
+        sample_items = [item for item in arr[:5] if isinstance(item, dict)]
+        sample_values = [
+            str(v).strip()
+            for item in sample_items
+            for v in item.values()
+            if isinstance(v, str) and str(v).strip()
+        ]
 
         # 字段数量惩罚：分类列表通常只有 2-6 个字段，真实职位列表有 7+ 个字段
         # 快手 /positions/label 返回的地点分类只有 10 个字段但不是职位
@@ -4595,8 +5420,8 @@ class CompanyCareerScraper(BaseScraper):
         # 元数据/字典特征字段 (-5)：Code, CustomCode, OrderNumber, ParentId 等
         # 典型于配置/枚举数据（如腾讯 GetMultiDictionary 返回的 BG 列表，快手 /positions/label）
         meta_hints = ('code', 'customcode', 'ordernumber', 'parentid', 'sortorder', 'keyid',
-                      'parentcode', 'typecode', 'ifactive')  # 快手 label API 特征
-        meta_count = sum(1 for k in keys_lower if any(h == k for h in meta_hints))
+                      'parentcode', 'typecode', 'ifactive', 'hasmore', 'sort', 'ids')  # 快手 label API 特征
+        meta_count = sum(1 for k in key_names if any(h == k for h in meta_hints))
         if meta_count >= 2:
             score -= 6  # 多个元数据字段，几乎不可能是职位列表
 
@@ -4605,7 +5430,7 @@ class CompanyCareerScraper(BaseScraper):
         # 典型案例：快手 /positions/label 返回 {id, name, children, parentCode, ...}
         tree_hints = ('children', 'parentcode', 'parenttypecode', 'parentid',
                       'childcount', 'treelevel', 'treepath', 'childnodes')
-        tree_count = sum(1 for k in keys_lower if any(h == k for h in tree_hints))
+        tree_count = sum(1 for k in key_names if any(h == k for h in tree_hints))
         if tree_count >= 1:
             score -= 8  # 有任何树形字段都几乎不可能是职位列表
 
@@ -4616,32 +5441,77 @@ class CompanyCareerScraper(BaseScraper):
 
         # 职位名称相关字段 (+3)
         title_hints = (
-            'title', 'name', 'postname', 'positionname',
+            'title', 'postname', 'positionname',
             'jobtitle', 'recruitpostname', 'post_name',
         )
-        if any(h in k for k in keys_lower for h in title_hints):
+        if any(h in k for k in key_names for h in title_hints):
             score += 3
+        elif 'name' in key_names and num_keys >= 8:
+            score += 1
 
         # ID相关字段 (+2)
         id_hints = ('id', 'postid', 'jobid', 'positionid', 'recruitpostid', 'post_id')
-        if any(h in k for k in keys_lower for h in id_hints):
+        if any(h in k for k in key_names for h in id_hints):
             score += 2
 
         # 地点相关字段 (+1)
         loc_hints = ('city', 'location', 'area', 'place', 'workplace', 'locationname')
-        if any(h in k for k in keys_lower for h in loc_hints):
+        if any(h in k for k in key_names for h in loc_hints):
             score += 1
 
         # 描述/要求相关字段 (+1)
         desc_hints = ('description', 'desc', 'requirement', 'responsibility', 'duties', 'content',
                       'mainbusiness', 'mostlyduty', 'jobrequire', 'demand')
-        if any(h in k for k in keys_lower for h in desc_hints):
+        if any(h in k for k in key_names for h in desc_hints):
             score += 1
 
         # 部门/类别相关字段 (+1)
         dept_hints = ('department', 'dept', 'category', 'team', 'businessgroup')
-        if any(h in k for k in keys_lower for h in dept_hints):
+        if any(h in k for k in key_names for h in dept_hints):
             score += 1
+
+        # 真实岗位值通常包含工程师/经理/专员/实习等职位词。
+        # 只有 China/北京/上海 这类地区名的字典，即使有 name+id，也不能当岗位。
+        job_title_terms = (
+            '工程师', '开发', '算法', '产品', '运营', '设计', '测试', '数据',
+            '经理', '专家', '顾问', '专员', '实习', '校招', '社招',
+            'engineer', 'developer', 'manager', 'specialist', 'intern',
+            'analyst', 'designer', 'consultant', 'researcher',
+        )
+        if any(term in value.lower() for value in sample_values for term in job_title_terms):
+            score += 3
+
+        location_only_terms = {
+            'china', 'mainland china', 'global', 'beijing', 'shanghai', 'shenzhen',
+            'guangzhou', 'hangzhou', 'chengdu', 'wuhan', 'nanjing', 'xian',
+            '北京', '上海', '深圳', '广州', '杭州', '成都', '武汉', '南京', '西安',
+            '中国', '全国', '海外',
+        }
+        name_like_keys = [
+            k for k in keys_lower
+            if keys_lower[k] in ('name', 'cityname', 'locationname', 'areaname', 'countryname')
+            or keys_lower[k].endswith(('cityname', 'locationname', 'areaname', 'countryname'))
+        ]
+        if name_like_keys and sample_values:
+            name_values = []
+            for item in sample_items:
+                for k in name_like_keys:
+                    v = item.get(k)
+                    if isinstance(v, str) and v.strip():
+                        name_values.append(v.strip().lower())
+            if name_values and all(v in location_only_terms for v in name_values[:5]):
+                score -= 8
+
+        # 明显非招聘列表的字段组合：车型、资讯、视频、媒体素材等。
+        non_job_hints = (
+            'car_type', 'carmodel', 'cartype', 'vehicle', 'coverimg', 'coverimgurl',
+            'releaseTime'.lower(), 'publishdate', 'pubdate', 'bvid', 'aid', 'videos',
+            'pic', 'duration', 'owner', 'stat', 'material', 'information',
+            'longitude', 'latitude', 'province', 'country',
+            'hasmore', 'ids',
+        )
+        if any(h in k for k in key_names for h in non_job_hints):
+            score -= 6
 
         return score
 
@@ -4773,18 +5643,39 @@ class CompanyCareerScraper(BaseScraper):
         处理 API 返回的 HTML 格式描述（如 <p><strong>岗位职责</strong></p>...）。
         使用 BeautifulSoup 解析以正确处理嵌套标签和实体字符。
         """
-        if not text or '<' not in text:
+        if text is None:
             return text
+        text = html.unescape(str(text)).replace("\xa0", " ")
+        if not text:
+            return text
+        has_tag = bool(re.search(r"</?[A-Za-z][^>]*>", text))
+        if not has_tag:
+            return re.sub(r"[ \t]{2,}", " ", text).strip()
         try:
             soup = BeautifulSoup(text, 'html.parser')
             # get_text 会将 <br> <p> 等块级标签转换为换行
             cleaned = soup.get_text(separator='\n', strip=True)
             # 合并连续空行
             cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+            cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
             return cleaned.strip()
         except Exception:
             # 回退：用正则去除标签
-            return re.sub(r'<[^>]+>', '', text).strip()
+            return re.sub(r"[ \t]{2,}", " ", re.sub(r'<[^>]+>', '', text)).strip()
+
+    def _clean_job_text_fields(self, job: JobItem) -> JobItem:
+        """Normalize HTML-rich text fields before validation or persistence."""
+        for field_name in (
+            "description",
+            "job_requirements",
+            "job_responsibilities",
+            "benefits",
+            "company_intro",
+        ):
+            value = getattr(job, field_name, None)
+            if isinstance(value, str) and value:
+                setattr(job, field_name, self._strip_html_tags(value))
+        return job
 
     # 导航菜单关键词：当描述文本中包含多个这些词时，判定为误抓的导航文本
     _NAV_KEYWORDS = (

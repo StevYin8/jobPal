@@ -120,6 +120,55 @@ class UserProfileManager: ObservableObject {
             }
         }
     }
+
+    /// 保存求职意向到服务器，成功后才更新本地缓存
+    @MainActor
+    func saveJobIntentionToServerThenLocal(_ intention: JobIntention) async throws {
+        guard AuthService.shared.isLoggedIn,
+              let token = AuthService.shared.token else {
+            throw ProfileSyncError.notLoggedIn
+        }
+
+        isSyncing = true
+        defer { isSyncing = false }
+
+        let url = URL(string: "\(apiBase)/auth/user/job-intention")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 15
+
+        let body: [String: Any] = [
+            "job_type": intention.jobType.rawValue,
+            "work_cities": intention.workCities,
+            "position": intention.position,
+            "salary_min": intention.salaryRange.min,
+            "salary_max": intention.salaryRange.max,
+            "industries": intention.industries,
+            "experience": intention.experience.rawValue,
+            "education": intention.education.rawValue
+        ]
+
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw ProfileSyncError.networkError
+        }
+
+        guard httpResponse.statusCode == 200 else {
+            if let errorJson = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let detail = errorJson["detail"] as? String,
+               !detail.isEmpty {
+                throw ProfileSyncError.serverError(detail)
+            }
+            throw ProfileSyncError.serverError("HTTP \(httpResponse.statusCode)")
+        }
+
+        self.jobIntention = intention
+        print("[UserProfileManager] 求职意向保存到服务器成功")
+    }
     
     /// 清除求职意向
     /// - Parameter syncToServer: 是否同步到服务器，默认为 true
@@ -350,4 +399,21 @@ struct ServerJobIntention: Codable {
     let industries: [String]?
     let experience: String?
     let education: String?
+}
+
+enum ProfileSyncError: LocalizedError {
+    case notLoggedIn
+    case networkError
+    case serverError(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .notLoggedIn:
+            return "job.intention.login.required.message".localized
+        case .networkError:
+            return "job.intention.save.failed.network".localized
+        case .serverError(let message):
+            return message
+        }
+    }
 }
