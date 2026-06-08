@@ -288,12 +288,19 @@
       });
 
       const text = await response.text();
+      const contentType = response.headers.get("content-type") || "";
       let data = {};
       if (text) {
-        try {
-          data = JSON.parse(text);
-        } catch (_error) {
-          data = { detail: text };
+        if (contentType.includes("application/json")) {
+          try {
+            data = JSON.parse(text);
+          } catch (_error) {
+            data = {};
+          }
+        } else {
+          data = {
+            detail: "服务暂不可用，请稍后重试"
+          };
         }
       }
 
