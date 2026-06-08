@@ -146,7 +146,15 @@ class Settings(BaseSettings):
     scraper_schedule_companies_batch_c: str = "20 5 * * *"
     scraper_schedule_eleduck: str = "0 3 * * *"
     scraper_schedule_guopin: str = "0 4 * * *"
+    scraper_schedule_daily_sequence: str = "0 0 * * *"
+    job_link_health_schedule: str = "0 */6 * * *"
+    job_link_health_auto_enabled: bool = True
+    job_link_health_limit: int = 300
+    job_link_health_concurrency: int = 8
+    job_link_health_stale_hours: int = 24
+    scraper_daily_sequence_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
     scraper_schedule_jitter_minutes: int = 10
+    scraper_enabled_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
     
     # Mock sources (临时禁用，专注于公司扩容)
     scraper_mock_eleduck: bool = True
@@ -163,9 +171,10 @@ class Settings(BaseSettings):
     scraper_running_log_stale_after_minutes: int = 120
 
     # Preflight health gates
-    scraper_health_cpu_5m_threshold_percent: float = 65.0
-    scraper_health_memory_available_threshold_percent: float = 25.0
-    scraper_health_load1_per_cpu_threshold: float = 1.2
+    scraper_health_cpu_5m_threshold_percent: float = 90.0
+    scraper_health_cpu_resume_threshold_percent: float = 80.0
+    scraper_health_memory_available_threshold_percent: float = 0.0
+    scraper_health_load1_per_cpu_threshold: float = 999.0
     scraper_health_retry_delay_minutes: int = 30
     scraper_health_max_retries: int = 1
 
@@ -180,9 +189,10 @@ class Settings(BaseSettings):
     scraper_company_batch_c_ids: str = DEFAULT_COMPANY_BATCH_C_IDS
     scraper_eleduck_max_pages: int = 2
     scraper_eleduck_page_timeout_seconds: int = 300
-    scraper_guopin_max_pages: int = 2
+    scraper_guopin_max_pages: int = 50
     scraper_guopin_page_timeout_seconds: int = 300
     scraper_guopin_detail_timeout_seconds: int = 60
+    scraper_guopin_duplicate_page_stop_threshold: int = 3
 
     # Circuit breaker
     scraper_circuit_break_threshold: int = 3
@@ -192,6 +202,14 @@ class Settings(BaseSettings):
     scraper_high_cpu_alert_streak: int = 2
     scraper_alert_webhook_url: str = ""
     scraper_alert_timeout_seconds: int = 3
+    scraper_control_file: str = ""
+    scraper_runtime_status_file: str = ""
+    scraper_auto_enabled_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
+    scraper_schedule_preset_companies_batch_a: str = "daily"
+    scraper_schedule_preset_companies_batch_b: str = "daily"
+    scraper_schedule_preset_companies_batch_c: str = "daily"
+    scraper_schedule_preset_eleduck: str = "daily"
+    scraper_schedule_preset_guopin: str = "daily"
     
     class Config:
         env_file = ".env"

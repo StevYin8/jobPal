@@ -95,35 +95,92 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - ReDoc 文档: http://localhost:8000/api/redoc
 - 健康检查: http://localhost:8000/api/health
 
-### 5. 运行独立 Scraper Worker
+### 5. Scraper Worker 本地运行
 
 ```bash
-python run_scraper_worker.py
+scripts/local/run_mac_scraper_worker.sh
 ```
 
 默认设计：
-- Web 进程默认不启动定时爬虫（`SCRAPER_RUN_IN_WEB=false`）
-- Scraper Worker 独立运行分时任务：`01:20 companies_batch_a`、`03:20 companies_batch_b`、`05:20 companies_batch_c`、`04:00 guopin`（eleduck 当前默认 mock）
-- Worker 启动后默认立即执行一次补跑（`SCRAPER_RUN_ON_START=true`），服务器重启或 worker 被拉起后不用等到下一次 cron
-- 每个任务带 `±10 分钟` 抖动、系统负载门禁、单轮预算、熔断与低负载恢复
+- 线上 Web 进程默认不启动定时爬虫（`SCRAPER_RUN_IN_WEB=false`）
+- Scraper Worker 迁移到本地 Mac mini 独立运行，直接写入同一个线上数据库
+- 本地脚本默认不做启动补跑（`SCRAPER_RUN_ON_START=false`），避免开机或重启时和 OpenClaw 抢资源
+- 本地脚本使用 `nice -n 15`、更低 CPU/内存阈值、较短单轮预算和更少页面数
+- Worker 每日 `00:00` 会按顺序串行运行：`companies_batch_a`、`companies_batch_b`、`companies_batch_c`、`guopin`。如果已有任何爬虫正在运行，会被全局运行锁跳过，不会并发重入；Eleduck 当前默认 mock，不在每日串行任务中运行
+- Worker 仍保留独立分时任务作为补跑窗口：`01:20 companies_batch_a`、`03:20 companies_batch_b`、`04:00 guopin`、`05:20 companies_batch_c`
+- Guopin 默认最多扫描 50 页作为安全上限；正常退出条件是遇到空页，或连续 3 页全部为数据库已有职位
+- 每个任务带系统负载门禁、单轮预算、熔断与低负载恢复
 - 如果进程被 kill，Worker 重启时会清理残留互斥锁，并把超过 `SCRAPER_RUNNING_LOG_STALE_AFTER_MINUTES` 的 `running` 日志标记为 `failed`
 - 可选启用外部告警 webhook（`SCRAPER_ALERT_WEBHOOK_URL`），上报连续高 CPU 与 cgroup OOM 计数增长事件
 
-生产建议：
-- 使用独立 `worker` 进程部署爬虫，不与 API Web 共进程
-- 在 Linux/systemd 下为 worker 设置 `MemoryMax=900M`、`CPUQuota=35%`、`CPUWeight=20`、`Nice=10`
-- 确认进程管理里有 `jobpal-worker`，并且是 `autostart=true`、`autorestart=true`；只启动 web 不会运行爬虫
-- Worker 启动时会校验 cgroup 资源限制并输出 ERROR 日志
-- 可直接参考示例单元：`deploy/systemd/jobpal-scraper-worker.service.example`
+本地 Mac mini 常驻运行：
 
-### 5.1 ECS + Supervisor 自动部署说明（当前生效）
+```bash
+mkdir -p ~/Library/LaunchAgents
+mkdir -p /Users/stev/Projects/jobPal/JobPal-backend/logs
+cp /Users/stev/Projects/jobPal/JobPal-backend/deploy/launchd/com.jobpal.scraper-worker.plist.example ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist
+launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist
+launchctl enable "gui/$(id -u)/com.jobpal.scraper-worker"
+launchctl kickstart -k "gui/$(id -u)/com.jobpal.scraper-worker"
+```
+
+查看状态和日志：
+
+```bash
+launchctl print "gui/$(id -u)/com.jobpal.scraper-worker"
+tail -f /Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-launchd.out.log
+tail -f /Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-worker.log
+```
+
+停止本地 worker：
+
+```bash
+launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist
+```
+
+### 5.1 本地 Scraper 看板
+
+看板是单独的本地服务，不启动线上 Web 后端入口 `app.main`。它只监听 `127.0.0.1`，读取本地 worker lock/state 文件、数据库爬虫日志和本地白名单配置。
+
+```bash
+/Users/stev/Projects/jobPal/JobPal-backend/scripts/local/run_scraper_dashboard.sh
+```
+
+打开：
+
+```text
+http://127.0.0.1:8765/api/admin/scraper/dashboard
+```
+
+JSON 状态接口：
+
+```text
+http://127.0.0.1:8765/api/admin/scraper/dashboard/status
+```
+
+公开职位搜索页不会链接到这个本地看板。线上子域名只应放行 `/jobs`、`/web-assets/`、`/favicon.ico` 和 `/api/public/jobs`，不要把 `/api/jobs` 或 `/api/admin` 暴露给公网。
+
+### 5.1.1 公开职位搜索页
+
+后端提供独立页面和只读公开 API：
+
+```text
+http://127.0.0.1:8000/jobs
+http://127.0.0.1:8000/api/public/jobs
+```
+
+stevyin.com 子域名 nginx 示例见：
+
+```text
+deploy/nginx/jobpal.stevyin.com.conf.example
+```
+
+### 5.2 ECS + Supervisor 自动部署说明（当前生效）
 
 当前仓库已提供：
 
-- `scripts/start_web.sh`
-- `scripts/start_worker.sh`
 - `scripts/install_supervisor_worker.sh`
-- `deploy/supervisor/jobpal-worker.conf.example`
 - `.github/workflows/deploy-backend.yml`
 
 当前自动部署链路会在 push 到 `main` 后：
@@ -131,47 +188,36 @@ python run_scraper_worker.py
 1. GitHub Actions 打包 `JobPal-backend`
 2. 上传到 ECS：`/var/www/jobpal-backend`
 3. 安装依赖、执行 `alembic upgrade head`
-4. 执行 `scripts/install_supervisor_worker.sh`
-5. 自动写入/更新：`/etc/supervisor/conf.d/jobpal-worker.conf`
-6. 自动执行：
+4. 执行 `scripts/install_supervisor_worker.sh`，默认停止并移除远端 `jobpal-worker`
+5. 自动执行：
 
 ```bash
 supervisorctl reread
 supervisorctl update
 supervisorctl restart jobpal
-supervisorctl restart jobpal-worker
 ```
 
-这样服务器上会同时存在两个常驻进程：
+这样服务器上只保留一个常驻进程：
 
 ```text
 jobpal        -> Web API
-jobpal-worker -> Scraper Worker
 ```
 
 其中：
 
 - `jobpal` 继续负责 FastAPI Web 服务
-- `jobpal-worker` 独立负责 `python run_scraper_worker.py`
-- Worker 配置为 `autostart=true`、`autorestart=true`
-- 机器重启后，Supervisor 会自动拉起 worker
-
-默认 worker supervisor 配置示例见：
-
-- `deploy/supervisor/jobpal-worker.conf.example`
+- 远端 `jobpal-worker` 默认禁用，避免爬虫占用线上 CPU、内存和 Playwright 资源
+- 如果临时需要恢复远端 worker，手动执行 `REMOTE_SCRAPER_WORKER_ENABLED=true scripts/install_supervisor_worker.sh`
 
 默认日志位置：
 
 - Web 日志：`/var/log/jobpal/jobpal.log`
-- Worker supervisor 日志：`/var/log/jobpal/jobpal-worker-supervisor.log`
-- Worker 应用日志：`/var/log/jobpal/jobpal-scraper-worker.log`
 
 注意：
 
 - 当前线上部署是 **ECS + Supervisor + GitHub Actions**，不是 Railway 双 service
-- 因此这里的“双 service”实际落地为 **Supervisor 下的两个 program**，不是 PaaS 上两个独立容器
-- Web 侧建议保持：`SCRAPER_RUN_IN_WEB=false`
-- Scheduler 由 `jobpal-worker` 独立承载，避免与 Web 抢资源
+- Web 侧保持：`SCRAPER_RUN_IN_WEB=false`
+- Scheduler 由本地 Mac mini 独立承载，避免与线上 Web API 抢资源
 
 ### 6. 测试爬虫功能（可选）
 

@@ -215,7 +215,7 @@ struct AIResumeBuilderView: View {
     private var taskCardSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("AI 简历助手")
+                Text("AI 简历工作台")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(Color.primaryText)
                 Spacer()
@@ -228,11 +228,15 @@ struct AIResumeBuilderView: View {
                     .cornerRadius(10)
             }
 
-            Text("本次目标：生成结构清晰、可直接投递的岗位定向简历")
+            Text(recommendedActionTitle)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            Text(recommendedActionSubtitle)
                 .font(.system(size: 14))
                 .foregroundColor(Color.secondaryText)
 
-            Text("当前模式：\(currentMode == .optimizeExisting ? "优化" : "新建") · \(AIResumeModePolicy.statusText(for: currentMode))")
+            Text("当前策略：\(currentMode == .optimizeExisting ? "基于原简历重写" : "基于职业档案成稿") · \(selectedTargetJobLabel)")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(Color.secondaryAccent)
 
@@ -277,6 +281,7 @@ struct AIResumeBuilderView: View {
                 .foregroundColor(Color.primaryText)
 
             readinessChipsSection
+            qualityChecklistSection
             targetJobSection
             careerProfileSection
             jobIntentionSection
@@ -290,7 +295,7 @@ struct AIResumeBuilderView: View {
 
     private var noteSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("需求备注区（可选）")
+            Text("投递重点（可选）")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(Color.primaryText)
 
@@ -302,7 +307,7 @@ struct AIResumeBuilderView: View {
                 .cornerRadius(10)
                 .overlay(alignment: .topLeading) {
                     if builderNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("告诉 AI 你的特别要求（可选）。例如：突出管理经验 / 语气更专业 / 重点投产品经理")
+                        Text("告诉 AI 这版简历要打哪类岗位、突出哪段经历、避免什么表达。例如：重点投产品经理，突出数据分析和跨部门推进。")
                             .font(.system(size: 13))
                             .foregroundColor(Color.tertiaryText)
                             .padding(.horizontal, 14)
@@ -410,6 +415,57 @@ struct AIResumeBuilderView: View {
                     statusChip("去上传简历", color: Color(hex: "F59E0B"))
                 }
             }
+        }
+    }
+
+    private var qualityChecklistSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("生成前质量检查")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(Color.primaryText)
+
+            VStack(spacing: 8) {
+                qualityCheckRow(
+                    isReady: !careerProfileMissing,
+                    title: "职业档案",
+                    detail: careerProfileMissing ? "缺少经历、项目或技能，生成质量会明显下降" : "已读取经历、项目和技能素材"
+                )
+                qualityCheckRow(
+                    isReady: !jobIntentionMissing || selectedTargetJob != nil,
+                    title: "投递方向",
+                    detail: (jobIntentionMissing && selectedTargetJob == nil) ? "建议补目标岗位或选择一个职位做定向优化" : "已具备岗位方向"
+                )
+                qualityCheckRow(
+                    isReady: currentMode == .createFromProfile || !selectedResumeText.isEmpty,
+                    title: "原简历素材",
+                    detail: currentMode == .createFromProfile ? "将从职业档案生成首版" : "已读取原简历文本"
+                )
+            }
+        }
+        .padding(12)
+        .background(Color(hex: "F8FAFC"))
+        .cornerRadius(10)
+        .padding(.horizontal, 16)
+    }
+
+    private func qualityCheckRow(isReady: Bool, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: isReady ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(isReady ? Color.green : Color(hex: "F59E0B"))
+                .frame(width: 18)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Color.primaryText)
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer()
         }
     }
 
@@ -997,6 +1053,29 @@ struct AIResumeBuilderView: View {
         return "\(selectedTargetJob.position) @ \(selectedTargetJob.companyName)"
     }
 
+    private var recommendedActionTitle: String {
+        if selectedTargetJob != nil {
+            return "推荐：生成一版岗位定向简历"
+        }
+        if currentMode == .optimizeExisting {
+            return "推荐：先重写当前简历，再保存为新版本"
+        }
+        return "推荐：先生成首版简历，再按岗位微调"
+    }
+
+    private var recommendedActionSubtitle: String {
+        if careerProfileMissing && selectedResumeText.isEmpty {
+            return "当前素材偏少，建议先上传简历或补职业档案，否则 AI 只能生成框架稿。"
+        }
+        if selectedTargetJob != nil {
+            return "AI 会按目标岗位提炼关键词、重排经历优先级，并输出一版可直接保存的 Markdown 简历。"
+        }
+        if jobIntentionMissing {
+            return "还没有明确投递方向，AI 会按通用求职简历处理；补充岗位后质量会更稳定。"
+        }
+        return "AI 会读取职业档案、求职意向和原简历，优先保留真实经历，重写成更适合投递的表达。"
+    }
+
     private var selectedResume: Resume? {
         guard let selectedResumeId else { return nil }
         return dataManager.resumes.first(where: { $0.id == selectedResumeId })
@@ -1390,6 +1469,7 @@ struct AIResumeBuilderView: View {
 
         var sections: [String] = []
         sections.append("【模式】\n\(currentMode == .optimizeExisting ? "优化已有简历" : "从职业档案新建简历")")
+        sections.append(buildResumeQualityBrief())
 
         if let resume = selectedResume, !cleanedResume.isEmpty {
             let chunkBody = usedChunks.enumerated().map { index, chunk in
@@ -1402,7 +1482,8 @@ struct AIResumeBuilderView: View {
             sections.append("【现有简历】\n当前用户暂无可读取简历文件，请基于职业档案与求职意向生成首版简历。")
         }
 
-        sections.append("【职业档案】\n\(careerProfileSummary)")
+        sections.append("【职业档案摘要】\n\(careerProfileSummary)")
+        sections.append("【职业档案结构化事实】\n\(buildStructuredCareerProfileFacts())")
         sections.append("【求职意向】\n\(jobIntentionSummary)")
 
         if let note = normalizedString(builderNote) {
@@ -1427,6 +1508,102 @@ struct AIResumeBuilderView: View {
         )
 
         return AIResumeInputPayload(prompt: sections.joined(separator: "\n\n"), stats: stats)
+    }
+
+    private func buildResumeQualityBrief() -> String {
+        """
+        【成稿目标】
+        - 产出一版可直接投递的正式简历，而不是修改建议。
+        - 优先适配目标岗位；没有目标岗位时，按求职意向处理。
+        - 只使用用户提供的事实素材，不编造公司、学校、项目、年份、职级、奖项或具体数字。
+        - 如果缺少量化结果，用“提升转化效率”“优化协作流程”等稳健表达，不写虚假百分比。
+        - raw_markdown 必须包含：姓名/联系方式占位、个人优势、工作/实习经历、项目经历、核心技能、教育背景。
+        - 每段经历用 2-4 条项目符号表达，动作动词开头，突出职责、方法和结果。
+        - 删除口语化、自评式、空泛表达，例如“学习能力强”“认真负责”，改为可验证行为。
+        """
+    }
+
+    private func buildStructuredCareerProfileFacts() -> String {
+        let profile = careerProfileService.profile
+        var lines: [String] = []
+
+        appendFact("职业定位", profile.headline, to: &lines)
+        appendFact("所在地", profile.location, to: &lines)
+        if profile.yearsOfExperience > 0 {
+            lines.append("- 工作年限：\(profile.yearsOfExperience)年")
+        }
+        appendFact("个人简介", profile.bio, to: &lines)
+
+        let skills = profile.skills.map(\.name).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if !skills.isEmpty {
+            lines.append("- 技能：\(skills.joined(separator: "、"))")
+        }
+
+        if !profile.experiences.isEmpty {
+            lines.append("工作/实习经历：")
+            for exp in profile.experiences.prefix(6) {
+                let header = [exp.company, exp.position, exp.dateRangeText]
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " / ")
+                if !header.isEmpty { lines.append("- \(header)") }
+                appendIndentedFact(exp.description, to: &lines)
+                for achievement in exp.achievements.prefix(4) {
+                    appendIndentedFact(achievement, to: &lines)
+                }
+            }
+        }
+
+        if !profile.projects.isEmpty {
+            lines.append("项目经历：")
+            for project in profile.projects.prefix(6) {
+                let header = [project.name, project.role, project.dateRangeText]
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " / ")
+                if !header.isEmpty { lines.append("- \(header)") }
+                appendIndentedFact(project.description, to: &lines)
+                if !project.techStack.isEmpty {
+                    lines.append("  技术/工具：\(project.techStack.joined(separator: "、"))")
+                }
+                for highlight in project.highlights.prefix(4) {
+                    appendIndentedFact(highlight, to: &lines)
+                }
+            }
+        }
+
+        if !profile.educations.isEmpty {
+            lines.append("教育背景：")
+            for edu in profile.educations.prefix(4) {
+                let header = [edu.school, edu.major, edu.degreeText, edu.dateRangeText]
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " / ")
+                if !header.isEmpty { lines.append("- \(header)") }
+                appendIndentedFact(edu.description, to: &lines)
+            }
+        }
+
+        if !profile.certifications.isEmpty {
+            lines.append("- 证书：\(profile.certifications.joined(separator: "、"))")
+        }
+        if !profile.languages.isEmpty {
+            lines.append("- 语言：\(profile.languages.joined(separator: "、"))")
+        }
+
+        return lines.isEmpty ? "暂无结构化职业档案，请主要基于原简历和求职意向生成。" : lines.joined(separator: "\n")
+    }
+
+    private func appendFact(_ label: String, _ value: String, to lines: inout [String]) {
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return }
+        lines.append("- \(label)：\(normalized)")
+    }
+
+    private func appendIndentedFact(_ value: String, to lines: inout [String]) {
+        let normalized = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return }
+        lines.append("  - \(normalized)")
     }
 
     private func sanitizeInputText(_ text: String) -> String {

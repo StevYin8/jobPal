@@ -54,8 +54,8 @@ class TestScraperRuntime(unittest.TestCase):
 
         self.assertFalse(result.healthy)
         self.assertIn("cpu_5m>65.0%", result.details["reasons"])
-        self.assertIn("memory_available<25.0%", result.details["reasons"])
-        self.assertIn("load1>1.20x_cpu", result.details["reasons"])
+        self.assertNotIn("memory_available<25.0%", result.details["reasons"])
+        self.assertNotIn("load1>1.20x_cpu", result.details["reasons"])
 
     def test_circuit_breaker_opens_after_threshold(self):
         with tempfile.TemporaryDirectory() as tmpdir:

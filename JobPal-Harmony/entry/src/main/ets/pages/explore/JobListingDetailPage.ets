@@ -170,6 +170,16 @@ struct JobListingDetailPage {
     }
   }
 
+  openMap(): void {
+    if (!this.job) return;
+    const query = this.getMapQuery();
+    if (query.length === 0) {
+      this.showToastMsg('暂无可定位地址');
+      return;
+    }
+    this.openUrl(`https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}`);
+  }
+
   showToastMsg(msg: string): void {
     this.toastMessage = msg;
     this.showToast = true;
@@ -203,8 +213,9 @@ struct JobListingDetailPage {
                 // 头部信息卡片
                 this.HeaderCard()
 
-                // 基本信息
-                this.InfoSection()
+                // 公司画像与位置
+                this.CompanyInsightSection()
+                this.LocationSection()
 
                 // 职位描述
                 if (this.job!.jobResponsibilities.length > 0) {
@@ -233,9 +244,6 @@ struct JobListingDetailPage {
                 if (this.job!.hasContactInfo) {
                   this.ContactSection()
                 }
-
-                // 公司信息
-                this.CompanySection()
               }
               .padding({ bottom: 120 })
             }
@@ -274,130 +282,293 @@ struct JobListingDetailPage {
   @Builder
   HeaderCard() {
     Column() {
-      // 职位名称和薪资
-      Row() {
+      Row({ space: 14 }) {
+        this.CompanyAvatar(58)
+
         Column() {
+          Row({ space: 8 }) {
+            Text(this.job!.company)
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(AppColors.TEXT_SECONDARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+            Row({ space: 4 }) {
+              Circle().width(6).height(6).fill(this.job!.sourceColor)
+              Text(this.job!.sourceDisplayName)
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.job!.sourceColor)
+            }
+            .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+            .backgroundColor(this.hexWithAlpha(this.job!.sourceColor, 0.1))
+            .borderRadius(8)
+          }
+          .width('100%')
+
           Text(this.job!.title)
-            .fontSize(22)
+            .fontSize(24)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppColors.TEXT_PRIMARY)
-          Text(this.job!.company)
-            .fontSize(16)
-            .fontColor(AppColors.TEXT_SECONDARY)
-            .margin({ top: 6 })
+            .lineHeight(32)
+            .margin({ top: 8 })
+
+          Row({ space: 8 }) {
+            Text(this.job!.formattedSalary)
+              .fontSize(22)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppColors.PRIMARY)
+
+            if (this.job!.pubDate.length > 0) {
+              Text(this.formatDate(this.job!.pubDate))
+                .fontSize(12)
+                .fontColor(AppColors.TEXT_TERTIARY)
+            }
+          }
+          .margin({ top: 10 })
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
-
-        Text(this.job!.formattedSalary)
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(AppColors.PRIMARY)
       }
       .width('100%')
 
-      // 标签
-      Row({ space: 8 }) {
+      Flex({ wrap: FlexWrap.Wrap }) {
         if (this.job!.fullLocation.length > 0) {
-          this.DetailTag('📍', this.job!.fullLocation)
+          this.DetailTag('location', this.job!.fullLocation)
         }
         if (this.job!.isRemote) {
-          Text('远程')
-            .fontSize(12)
-            .fontColor('#4CAF50')
-            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-            .backgroundColor('rgba(76, 175, 80, 0.15)')
-            .borderRadius(6)
+          this.DetailTag('house', '远程友好')
         }
         if (this.job!.experienceRequired.length > 0) {
-          this.DetailTag('💼', this.job!.experienceRequired)
+          this.DetailTag('briefcase', this.job!.experienceRequired)
         }
         if (this.job!.educationRequired.length > 0) {
-          this.DetailTag('🎓', this.job!.educationRequired)
+          this.DetailTag('book', this.job!.educationRequired)
+        }
+        if (this.job!.jobType.length > 0) {
+          this.DetailTag('clock', this.job!.jobTypeDisplayName)
         }
       }
       .width('100%')
-      .margin({ top: 16 })
-
-      // 来源和发布时间
-      Row() {
-        Row({ space: 4 }) {
-          Circle().width(6).height(6).fill(this.job!.sourceColor)
-          Text(this.job!.sourceDisplayName)
-            .fontSize(11).fontWeight(FontWeight.Medium).fontColor(this.job!.sourceColor)
-        }
-        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .backgroundColor(this.hexWithAlpha(this.job!.sourceColor, 0.1))
-        .borderRadius(4)
-
-        Blank()
-
-        if (this.job!.pubDate.length > 0) {
-          Row({ space: 4 }) {
-            Text('🕐').fontSize(12)
-            Text(this.formatDate(this.job!.pubDate)).fontSize(12).fontColor(AppColors.TEXT_TERTIARY)
-          }
-        }
-      }
-      .width('100%')
-      .margin({ top: 16 })
+      .margin({ top: 18 })
     }
     .width('100%')
-    .padding(20)
-    .backgroundColor(AppColors.BACKGROUND_CARD)
+    .padding({ left: 18, right: 18, top: 22, bottom: 22 })
+    .linearGradient({
+      direction: GradientDirection.RightBottom,
+      colors: [[this.hexWithAlpha(AppColors.PRIMARY, 0.14), 0], [AppColors.BACKGROUND_CARD, 1]]
+    })
+    .borderRadius(0)
   }
 
   @Builder
-  DetailTag(icon: string, text: string) {
-    Row({ space: 4 }) {
-      Text(icon).fontSize(11)
-      Text(text).fontSize(12).fontColor(AppColors.TEXT_SECONDARY)
-    }
-    .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-    .backgroundColor(AppColors.BACKGROUND_TERTIARY)
-    .borderRadius(6)
-  }
-
-  @Builder
-  InfoSection() {
+  CompanyAvatar(size: number) {
     Column() {
-      Text('基本信息')
-        .fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ bottom: 12 })
+      Text(this.getCompanyInitial())
+        .fontSize(size >= 50 ? 22 : 16)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#FFFFFF')
+    }
+    .width(size)
+    .height(size)
+    .justifyContent(FlexAlign.Center)
+    .linearGradient({
+      direction: GradientDirection.RightBottom,
+      colors: [[this.getCompanyColor(), 0], [this.getCompanyAccentColor(), 1]]
+    })
+    .borderRadius(14)
+    .shadow({ radius: 8, color: this.hexWithAlpha(this.getCompanyColor(), 0.24), offsetX: 0, offsetY: 4 })
+  }
+
+  @Builder
+  DetailTag(iconName: string, text: string) {
+    Row({ space: 4 }) {
+      Image($r(`sys.symbol.${iconName}`))
+        .width(12)
+        .height(12)
+        .fillColor(AppColors.TEXT_TERTIARY)
+      Text(text)
+        .fontSize(12)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(AppColors.TEXT_SECONDARY)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+    .backgroundColor(this.hexWithAlpha(AppColors.PRIMARY, 0.08))
+    .borderRadius(10)
+    .margin({ right: 8, bottom: 8 })
+  }
+
+  @Builder
+  CompanyInsightSection() {
+    Column() {
+      this.SectionTitle('公司画像')
 
       Column() {
-        if (this.job!.jobType.length > 0) {
-          this.InfoRow('工作类型', this.job!.jobTypeDisplayName)
-          Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
+        Row({ space: 12 }) {
+          this.CompanyAvatar(46)
+          Column() {
+            Text(this.job!.company)
+              .fontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppColors.TEXT_PRIMARY)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.getCompanyMetaLine())
+              .fontSize(13)
+              .fontColor(AppColors.TEXT_SECONDARY)
+              .margin({ top: 4 })
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+
+          Text(this.getCompanyDataLabel())
+            .fontSize(11)
+            .fontColor(AppColors.PRIMARY)
+            .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+            .backgroundColor(this.hexWithAlpha(AppColors.PRIMARY, 0.1))
+            .borderRadius(8)
         }
-        this.InfoRow('浏览次数', `${this.job!.viewCount}`)
+        .width('100%')
+
+        if (this.job!.companyIntro.length > 0) {
+          Text(this.job!.companyIntro)
+            .fontSize(14)
+            .fontColor(AppColors.TEXT_SECONDARY)
+            .lineHeight(22)
+            .maxLines(4)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ top: 14 })
+        } else {
+          Text('暂未抓取到公司简介。当前展示公司名称、职位来源和岗位侧信息，后续可由后端接入公开公司资料补全。')
+            .fontSize(13)
+            .fontColor(AppColors.TEXT_TERTIARY)
+            .lineHeight(20)
+            .margin({ top: 14 })
+        }
+
+        Row({ space: 10 }) {
+          this.MetricPill('浏览', `${this.job!.viewCount}`)
+          this.MetricPill('申请点击', `${this.job!.applyCount}`)
+          if (this.job!.publisherName.length > 0) {
+            this.MetricPill('发布者', this.job!.publisherName)
+          }
+        }
+        .margin({ top: 14 })
       }
+      .padding(16)
       .backgroundColor(AppColors.BACKGROUND_CARD)
-      .borderRadius(12)
-      .shadow({ radius: 4, color: 'rgba(0, 0, 0, 0.04)', offsetX: 0, offsetY: 1 })
+      .borderRadius(16)
+      .shadow({ radius: 10, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 3 })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 20 })
+    .padding({ left: 16, right: 16, top: 18 })
     .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
-  InfoRow(label: string, value: string) {
-    Row() {
-      Text(label).fontSize(14).fontColor(AppColors.TEXT_SECONDARY)
-      Blank()
-      Text(value).fontSize(14).fontColor(AppColors.TEXT_PRIMARY)
+  LocationSection() {
+    Column() {
+      this.SectionTitle('位置')
+
+      Column() {
+        Row({ space: 12 }) {
+          Column() {
+            Image($r('sys.symbol.location_fill'))
+              .width(20)
+              .height(20)
+              .fillColor(AppColors.PRIMARY)
+          }
+          .width(42)
+          .height(42)
+          .justifyContent(FlexAlign.Center)
+          .backgroundColor(this.hexWithAlpha(AppColors.PRIMARY, 0.1))
+          .borderRadius(12)
+
+          Column() {
+            Text(this.getLocationTitle())
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(AppColors.TEXT_PRIMARY)
+            Text(this.getLocationSubtitle())
+              .fontSize(13)
+              .fontColor(AppColors.TEXT_SECONDARY)
+              .lineHeight(19)
+              .margin({ top: 4 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+        }
+        .width('100%')
+
+        if (this.getMapQuery().length > 0) {
+          Button() {
+            Row({ space: 8 }) {
+              Image($r('sys.symbol.map'))
+                .width(15)
+                .height(15)
+                .fillColor(AppColors.PRIMARY)
+              Text('用 OpenStreetMap 查看')
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(AppColors.PRIMARY)
+            }
+          }
+          .height(42)
+          .width('100%')
+          .backgroundColor(this.hexWithAlpha(AppColors.PRIMARY, 0.08))
+          .borderRadius(12)
+          .margin({ top: 14 })
+          .onClick(() => { this.openMap(); })
+        }
+      }
+      .padding(16)
+      .backgroundColor(AppColors.BACKGROUND_CARD)
+      .borderRadius(16)
+      .shadow({ radius: 10, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 3 })
     }
     .width('100%')
-    .padding(16)
+    .padding({ left: 16, right: 16, top: 18 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  SectionTitle(title: string) {
+    Text(title)
+      .fontSize(17)
+      .fontWeight(FontWeight.Bold)
+      .fontColor(AppColors.TEXT_PRIMARY)
+      .margin({ bottom: 12 })
+  }
+
+  @Builder
+  MetricPill(label: string, value: string) {
+    Column() {
+      Text(value)
+        .fontSize(14)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppColors.TEXT_PRIMARY)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      Text(label)
+        .fontSize(11)
+        .fontColor(AppColors.TEXT_TERTIARY)
+        .margin({ top: 2 })
+    }
+    .layoutWeight(1)
+    .padding({ top: 10, bottom: 10, left: 8, right: 8 })
+    .backgroundColor(AppColors.BACKGROUND_TERTIARY)
+    .borderRadius(12)
   }
 
   @Builder
   DescriptionSection(title: string, content: string) {
     Column() {
-      Text(title)
-        .fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ bottom: 12 })
+      this.SectionTitle(title)
 
       Text(content)
         .fontSize(14)
@@ -406,8 +577,8 @@ struct JobListingDetailPage {
         .width('100%')
         .padding(16)
         .backgroundColor(AppColors.BACKGROUND_CARD)
-        .borderRadius(12)
-        .shadow({ radius: 4, color: 'rgba(0, 0, 0, 0.04)', offsetX: 0, offsetY: 1 })
+        .borderRadius(16)
+        .shadow({ radius: 10, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 3 })
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 20 })
@@ -417,9 +588,7 @@ struct JobListingDetailPage {
   @Builder
   SkillsSection() {
     Column() {
-      Text('技能要求')
-        .fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ bottom: 12 })
+      this.SectionTitle('技能要求')
 
       Flex({ wrap: FlexWrap.Wrap }) {
         ForEach(this.job!.skills, (skill: string) => {
@@ -434,8 +603,8 @@ struct JobListingDetailPage {
       }
       .padding(16)
       .backgroundColor(AppColors.BACKGROUND_CARD)
-      .borderRadius(12)
-      .shadow({ radius: 4, color: 'rgba(0, 0, 0, 0.04)', offsetX: 0, offsetY: 1 })
+      .borderRadius(16)
+      .shadow({ radius: 10, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 3 })
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 20 })
@@ -445,30 +614,28 @@ struct JobListingDetailPage {
   @Builder
   ContactSection() {
     Column() {
-      Text('联系方式')
-        .fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ bottom: 12 })
+      this.SectionTitle('联系与投递')
 
       Column() {
         if (this.job!.contactEmail.length > 0) {
-          this.ContactRow('📧', '邮箱', this.job!.contactEmail)
+          this.ContactRow('envelope', '邮箱', this.job!.contactEmail)
         }
         if (this.job!.contactPhone.length > 0) {
           Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          this.ContactRow('📱', '电话', this.job!.contactPhone)
+          this.ContactRow('phone', '电话', this.job!.contactPhone)
         }
         if (this.job!.contactWechat.length > 0) {
           Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          this.ContactRow('💬', '微信', this.job!.contactWechat)
+          this.ContactRow('message', '微信', this.job!.contactWechat)
         }
-        if (this.job!.companyAddress.length > 0) {
+        if (this.job!.applicationUrl.length > 0) {
           Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          this.ContactRow('📍', '地址', this.job!.companyAddress)
+          this.ContactRow('link', '官方投递', this.job!.applicationUrl)
         }
       }
       .backgroundColor(AppColors.BACKGROUND_CARD)
-      .borderRadius(12)
-      .shadow({ radius: 4, color: 'rgba(0, 0, 0, 0.04)', offsetX: 0, offsetY: 1 })
+      .borderRadius(16)
+      .shadow({ radius: 10, color: 'rgba(0, 0, 0, 0.05)', offsetX: 0, offsetY: 3 })
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 20 })
@@ -476,9 +643,13 @@ struct JobListingDetailPage {
   }
 
   @Builder
-  ContactRow(icon: string, label: string, value: string) {
+  ContactRow(iconName: string, label: string, value: string) {
     Row() {
-      Text(icon).fontSize(14).width(24)
+      Image($r(`sys.symbol.${iconName}`))
+        .width(16)
+        .height(16)
+        .fillColor(AppColors.TEXT_TERTIARY)
+        .margin({ right: 8 })
       Text(label).fontSize(14).fontColor(AppColors.TEXT_SECONDARY)
       Blank()
       Text(value).fontSize(14).fontColor(AppColors.TEXT_PRIMARY).maxLines(1)
@@ -486,44 +657,6 @@ struct JobListingDetailPage {
     }
     .width('100%')
     .padding(16)
-  }
-
-  @Builder
-  CompanySection() {
-    Column() {
-      Text('公司信息')
-        .fontSize(16).fontWeight(FontWeight.Bold).fontColor(AppColors.TEXT_PRIMARY)
-        .margin({ bottom: 12 })
-
-      Column() {
-        this.InfoRow('公司名称', this.job!.company)
-        if (this.job!.companyIndustry.length > 0) {
-          Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          this.InfoRow('所属行业', this.job!.companyIndustry)
-        }
-        if (this.job!.companySize.length > 0) {
-          Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          this.InfoRow('公司规模', this.job!.companySize)
-        }
-        if (this.job!.companyIntro.length > 0) {
-          Divider().color(AppColors.SEPARATOR).opacity(0.5).margin({ left: 16, right: 16 })
-          Column() {
-            Text('公司简介').fontSize(14).fontColor(AppColors.TEXT_SECONDARY)
-            Text(this.job!.companyIntro)
-              .fontSize(14).fontColor(AppColors.TEXT_PRIMARY).lineHeight(20).margin({ top: 8 })
-          }
-          .width('100%')
-          .padding(16)
-          .alignItems(HorizontalAlign.Start)
-        }
-      }
-      .backgroundColor(AppColors.BACKGROUND_CARD)
-      .borderRadius(12)
-      .shadow({ radius: 4, color: 'rgba(0, 0, 0, 0.04)', offsetX: 0, offsetY: 1 })
-    }
-    .width('100%')
-    .padding({ left: 16, right: 16, top: 20 })
-    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -587,6 +720,84 @@ struct JobListingDetailPage {
     const g = parseInt(hex.slice(3, 5), 16);
     const b = parseInt(hex.slice(5, 7), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  getCompanyInitial(): string {
+    if (!this.job || this.job.company.length === 0) return 'J';
+    const name = this.job.company.trim();
+    const first = name.charAt(0);
+    if (/[a-zA-Z0-9]/.test(first)) {
+      const letters = name.replace(/[^a-zA-Z0-9]/g, '');
+      return (letters.length >= 2 ? letters.substring(0, 2) : first).toUpperCase();
+    }
+    return first;
+  }
+
+  getCompanyColor(): string {
+    if (!this.job) return AppColors.PRIMARY;
+    const palette: string[] = ['#0F766E', '#2563EB', '#7C3AED', '#C2410C', '#BE123C', '#047857', '#4338CA'];
+    let code = 0;
+    for (let i = 0; i < this.job.company.length; i++) {
+      code += this.job.company.charCodeAt(i);
+    }
+    return palette[code % palette.length];
+  }
+
+  getCompanyAccentColor(): string {
+    if (!this.job) return AppColors.PRIMARY_DARK;
+    const palette: string[] = ['#14B8A6', '#60A5FA', '#A78BFA', '#FB923C', '#FB7185', '#34D399', '#818CF8'];
+    let code = 0;
+    for (let i = 0; i < this.job.company.length; i++) {
+      code += this.job.company.charCodeAt(i) * (i + 1);
+    }
+    return palette[code % palette.length];
+  }
+
+  getCompanyMetaLine(): string {
+    if (!this.job) return '';
+    const parts: string[] = [];
+    if (this.job.companyIndustry.length > 0) parts.push(this.job.companyIndustry);
+    if (this.job.companySize.length > 0) parts.push(this.job.companySize);
+    if (parts.length === 0) parts.push(this.job.sourceDisplayName);
+    return parts.join(' · ');
+  }
+
+  getCompanyDataLabel(): string {
+    if (!this.job) return '职位来源';
+    if (this.job.companyIntro.length > 0 || this.job.companyIndustry.length > 0 || this.job.companySize.length > 0) {
+      return '已抓取';
+    }
+    return '待补全';
+  }
+
+  getMapQuery(): string {
+    if (!this.job) return '';
+    if (this.job.companyAddress.length > 0) {
+      return `${this.job.companyAddress} ${this.job.company}`;
+    }
+    if (this.job.fullLocation.length > 0) {
+      return `${this.job.fullLocation} ${this.job.company}`;
+    }
+    return '';
+  }
+
+  getLocationTitle(): string {
+    if (!this.job) return '暂无地点';
+    if (this.job.companyAddress.length > 0) return this.job.companyAddress;
+    if (this.job.fullLocation.length > 0) return this.job.fullLocation;
+    if (this.job.isRemote) return '远程工作';
+    return '暂无地点';
+  }
+
+  getLocationSubtitle(): string {
+    if (!this.job) return '';
+    if (this.job.companyAddress.length > 0) {
+      return '已抓取到具体地址，可用免费 OpenStreetMap 查询周边位置。';
+    }
+    if (this.job.fullLocation.length > 0) {
+      return '当前只有城市级位置，没有精确办公地址。';
+    }
+    return '原职位暂未提供地址信息。';
   }
 
   formatDate(dateStr: string): string {

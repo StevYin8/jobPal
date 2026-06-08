@@ -24,6 +24,8 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
             scraper_health_retry_delay_minutes=1,
             scraper_budget_round_minutes=1,
             scraper_alert_webhook_url="",
+            scraper_enabled_sources="companies,companies_batch_a,companies_batch_b,companies_batch_c,eleduck,guopin",
+            scraper_mock_eleduck=False,
         )
         self.scheduler = scheduler_module.JobScrapeScheduler(settings=self.settings)
 
@@ -43,8 +45,9 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
             },
         }
 
-        with patch.object(self.scheduler._run_lock, "acquire", return_value=True), patch.object(
-            self.scheduler._run_lock, "release"
+        run_lock = self.scheduler._get_source_run_lock("companies")
+        with patch.object(run_lock, "acquire", return_value=True), patch.object(
+            run_lock, "release"
         ), patch.object(self.scheduler, "preflight_health_check", return_value=unhealthy), patch.object(
             self.scheduler, "_schedule_retry"
         ) as schedule_retry_mock, patch.object(
@@ -116,8 +119,9 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         )
         execute_mock = AsyncMock(return_value=run_result)
 
-        with patch.object(self.scheduler._run_lock, "acquire", return_value=True), patch.object(
-            self.scheduler._run_lock, "release"
+        run_lock = self.scheduler._get_source_run_lock("companies")
+        with patch.object(run_lock, "acquire", return_value=True), patch.object(
+            run_lock, "release"
         ), patch.object(self.scheduler, "preflight_health_check", return_value=healthy), patch.object(
             self.scheduler, "_execute_source_run", execute_mock
         ), patch.object(
@@ -133,6 +137,61 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "completed")
         self.assertTrue(result["metrics"]["low_load_mode"])
         self.assertFalse(self.scheduler._state_store.get_source_state("companies")["low_load_next"])
+
+    async def test_mutex_is_source_scoped(self):
+        companies_a_lock = self.scheduler._get_source_run_lock("companies_batch_a")
+        self.assertTrue(companies_a_lock.acquire())
+
+        healthy = {
+            "healthy": True,
+            "reason": None,
+            "details": {
+                "cpu_1m_percent": 10.0,
+                "cpu_5m_percent": 12.0,
+                "peak_process_memory_mb": 128.0,
+            },
+        }
+        run_result = {
+            "status": "completed",
+            "source": "companies_batch_b",
+            "results": {},
+            "metrics": {},
+            "anomaly_reason": None,
+        }
+        finished_snapshot = SystemPressureSnapshot(
+            cpu_count=8,
+            load1=0.5,
+            load5=0.4,
+            load15=0.3,
+            cpu_1m_percent=6.25,
+            cpu_5m_percent=5.0,
+            memory_available_percent=60.0,
+            peak_process_memory_mb=140.0,
+        )
+        execute_mock = AsyncMock(return_value=run_result)
+
+        try:
+            with patch.object(self.scheduler, "preflight_health_check", return_value=healthy), patch.object(
+                self.scheduler, "_execute_source_run", execute_mock
+            ), patch.object(
+                scheduler_module, "capture_system_pressure", return_value=finished_snapshot
+            ):
+                same_source = await self.scheduler._run_source(
+                    source="companies_batch_a",
+                    manual=True,
+                    retry_count=0,
+                )
+                other_source = await self.scheduler._run_source(
+                    source="companies_batch_b",
+                    manual=True,
+                    retry_count=0,
+                )
+        finally:
+            companies_a_lock.release()
+
+        self.assertEqual(same_source["status"], "skipped_due_to_mutex")
+        self.assertEqual(other_source["status"], "completed")
+        execute_mock.assert_awaited_once_with("companies_batch_b", False)
 
     async def test_run_now_without_source_uses_batch_sources_only(self):
         run_source_mock = AsyncMock(side_effect=lambda source, manual, retry_count: {"source": source})
@@ -154,6 +213,24 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
             ]
         )
 
+    async def test_daily_sequence_runs_sources_serially_and_skips_mocked_eleduck(self):
+        self.scheduler.settings.scraper_daily_sequence_sources = "companies_batch_a,eleduck,guopin"
+        self.scheduler.settings.scraper_mock_eleduck = True
+        run_source_mock = AsyncMock(side_effect=lambda source, manual, retry_count: {"source": source})
+
+        with patch.object(self.scheduler, "_run_source", run_source_mock):
+            result = await self.scheduler._run_daily_sequence()
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["sequence"], ["companies_batch_a", "guopin"])
+        self.assertEqual(list(result["results"].keys()), ["companies_batch_a", "guopin"])
+        run_source_mock.assert_has_awaits(
+            [
+                call(source="companies_batch_a", manual=False, retry_count=0),
+                call(source="guopin", manual=False, retry_count=0),
+            ]
+        )
+
     def test_get_status_exposes_company_batches(self):
         status = self.scheduler.get_status()
 
@@ -169,6 +246,11 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
             status["company_batches"]["companies_batch_c"],
             list(COMPANY_BATCHES["companies_batch_c"]),
         )
+        self.assertEqual(
+            status["daily_sequence_sources"],
+            ["companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin"],
+        )
+        self.assertEqual(status["schedules"]["daily_sequence"], "0 0 * * *")
 
     def test_build_company_quality_summary(self):
         jobs = [
@@ -217,6 +299,63 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metrics["detail_sample_size"], 2)
         self.assertEqual(metrics["detail_sample_success"], 1)
         self.assertAlmostEqual(metrics["detail_success_rate"], 0.5)
+
+    async def test_guopin_stops_after_consecutive_duplicate_pages(self):
+        self.scheduler.settings.scraper_guopin_max_pages = 50
+        self.scheduler.settings.scraper_guopin_duplicate_page_stop_threshold = 3
+
+        class DummyGuopinScraper:
+            def __init__(self, proxy_url=None):
+                self.pages = []
+
+            async def fetch_job_list(self, page, page_size):
+                self.pages.append(page)
+                return [
+                    JobItem(
+                        title=f"岗位{page}",
+                        company="国聘公司",
+                        url=f"https://example.com/guopin/{page}",
+                        source="guopin",
+                    )
+                ]
+
+            async def check_existing_jobs(self, urls):
+                return set(urls)
+
+            async def close(self):
+                return None
+
+        class DummyLog:
+            id = 123
+
+        with patch("app.services.scraper.sources.guopin.GuoPinScraper", DummyGuopinScraper), patch.object(
+            scheduler_module, "SessionLocal"
+        ) as session_mock, patch.object(
+            scheduler_module.ScrapeLogService, "create_log", return_value=DummyLog()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "update_log"
+        ) as update_log_mock, patch.object(
+            scheduler_module, "capture_system_pressure"
+        ) as pressure_mock:
+            session_mock.return_value.close.return_value = None
+            pressure_mock.return_value = SystemPressureSnapshot(
+                cpu_count=8,
+                load1=0.1,
+                load5=0.1,
+                load15=0.1,
+                cpu_1m_percent=1.0,
+                cpu_5m_percent=1.0,
+                memory_available_percent=80.0,
+                peak_process_memory_mb=100.0,
+            )
+
+            result = await self.scheduler._run_guopin(low_load_mode=False)
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["metrics"]["pages_processed"], 3)
+        self.assertEqual(result["metrics"]["stop_reason"], "consecutive_duplicate_pages")
+        self.assertEqual(result["metrics"]["consecutive_duplicate_pages"], 3)
+        update_log_mock.assert_called_once()
 
 
 if __name__ == "__main__":

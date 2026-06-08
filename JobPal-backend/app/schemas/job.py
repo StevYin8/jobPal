@@ -67,6 +67,10 @@ class JobResponse(JobBase):
     publisher_name: Optional[str] = None
     pub_date: Optional[datetime] = None
     is_active: bool = True
+    inactive_reason: Optional[str] = Field(None, description="下架/失效原因")
+    link_check_status: Optional[str] = Field(None, description="链接检查状态")
+    link_check_reason: Optional[str] = Field(None, description="链接检查详情")
+    link_checked_at: Optional[datetime] = Field(None, description="最后链接检查时间")
     view_count: int = 0
     apply_count: int = 0
     created_at: Optional[datetime] = None

@@ -456,15 +456,6 @@ def evaluate_system_pressure(
     if snapshot.cpu_5m_percent > cpu_5m_threshold_percent:
         reasons.append(f"cpu_5m>{cpu_5m_threshold_percent:.1f}%")
 
-    if (
-        snapshot.memory_available_percent is not None
-        and snapshot.memory_available_percent < memory_available_threshold_percent
-    ):
-        reasons.append(f"memory_available<{memory_available_threshold_percent:.1f}%")
-
-    if snapshot.load1 > load1_per_cpu_threshold * snapshot.cpu_count:
-        reasons.append(f"load1>{load1_per_cpu_threshold:.2f}x_cpu")
-
     details = asdict(snapshot)
     details["reasons"] = reasons
     return HealthCheckResult(
@@ -563,12 +554,11 @@ def _darwin_available_memory_percent() -> Optional[float]:
             key, value = line.split(":", 1)
             pages[key.strip()] = int(value.strip().rstrip(".").replace(".", ""))
 
-        free_like_pages = (
-            pages.get("Pages free", 0)
-            + pages.get("Pages inactive", 0)
-            + pages.get("Pages speculative", 0)
-        )
-        available_bytes = free_like_pages * page_size
+        active_pages = pages.get("Pages active", 0)
+        wired_pages = pages.get("Pages wired down", 0)
+        compressed_pages = pages.get("Pages occupied by compressor", 0)
+        used_bytes = (active_pages + wired_pages + compressed_pages) * page_size
+        available_bytes = max(0, total_bytes - used_bytes)
         return (available_bytes / total_bytes) * 100 if total_bytes else None
     except Exception:
         return None

@@ -16,10 +16,52 @@ from app.services.scraper.sources.company_configs import (
     COMPANY_P0_IDS,
     COMPANY_P1_IDS,
 )
+from app.services.scraper.sources.company_candidate_urls import COMPANY_CAREER_CANDIDATES
 import app.services.scheduler as scheduler_module
 
 
 class TestCompanyStage2Config(unittest.TestCase):
+    def test_full_candidate_pool_has_domestic_market_career_urls(self):
+        self.assertGreaterEqual(len(COMPANY_CAREER_CANDIDATES), 150)
+        blocked_domains = (
+            "zhipin.com",
+            "liepin.com",
+            "51job.com",
+            "zhaopin.com",
+            "lagou.com",
+            "kanzhun.com",
+            "linkedin.com",
+            "indeed.com",
+            "glassdoor.com",
+            "chinahr.com",
+        )
+        forbidden_sources = (
+            "awesome-remote-job",
+            "companies-hiring-security-remote",
+            "career-ops portals.example.yml",
+            "careerslist.pages.dev",
+            "Greenhouse board API verified",
+            "Lever postings API verified",
+        )
+        ids = set()
+        urls = set()
+        for candidate in COMPANY_CAREER_CANDIDATES:
+            self.assertTrue(candidate["id"])
+            self.assertTrue(candidate["name"])
+            self.assertTrue(candidate["career_url"].startswith(("https://", "http://")))
+            self.assertNotIn(candidate["id"], ids)
+            self.assertNotIn(candidate["career_url"], urls)
+            self.assertFalse(
+                any(domain in candidate["career_url"].lower() for domain in blocked_domains),
+                candidate,
+            )
+            self.assertFalse(
+                any(source in candidate["source_note"] for source in forbidden_sources),
+                candidate,
+            )
+            ids.add(candidate["id"])
+            urls.add(candidate["career_url"])
+
     def test_prd_stage2_company_pools_exist_in_configs(self):
         # P0 池会随新公司达标而扩展，不再写死数量
         self.assertGreaterEqual(len(COMPANY_P0_IDS), 8)
