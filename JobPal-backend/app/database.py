@@ -1,6 +1,8 @@
 """
 Database connection and session management.
 """
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from app.config import get_settings
@@ -18,13 +20,13 @@ else:
     engine_kwargs.update({
         "pool_pre_ping": True,  # Test connections before using them (critical for RDS)
         "pool_recycle": 300,     # Recycle connections after 5 minutes (from 10 min, faster recycling)
-        "pool_size": 20,         # Increased from 5 to 20 for concurrent scraper operations
-        "max_overflow": 30,      # Increased from 10 to 30 (total 50 connections available)
-        "pool_timeout": 60,      # Increased from 30 to 60 seconds for getting connection from pool
+        "pool_size": int(os.environ.get("JOBPAL_DB_POOL_SIZE", "20")),  # Override for local dashboards/workers
+        "max_overflow": int(os.environ.get("JOBPAL_DB_MAX_OVERFLOW", "30")),
+        "pool_timeout": int(os.environ.get("JOBPAL_DB_POOL_TIMEOUT", "60")),
         "connect_args": {
-            "connect_timeout": 30,  # Connection timeout
-            "read_timeout": 300,    # 5 minutes read timeout for long queries
-            "write_timeout": 300,   # 5 minutes write timeout
+            "connect_timeout": int(os.environ.get("JOBPAL_DB_CONNECT_TIMEOUT", "30")),
+            "read_timeout": int(os.environ.get("JOBPAL_DB_READ_TIMEOUT", "300")),
+            "write_timeout": int(os.environ.get("JOBPAL_DB_WRITE_TIMEOUT", "300")),
             "charset": "utf8mb4",   # Use utf8mb4 for full Unicode support
             "autocommit": False,    # Explicit autocommit control
             "sql_mode": "STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO",

@@ -18,6 +18,7 @@
 """
 
 import asyncio
+import hashlib
 import os
 import re
 from datetime import datetime, timedelta
@@ -889,40 +890,27 @@ class GuoPinScraper(BaseScraper):
         """
         if not job_urls:
             return set()
-        
-        import hashlib
-        
-        # 计算URL的hash值
+
+        from app.database import SessionLocal
+        from app.models.job import Job
+
         url_hashes = {hashlib.md5(url.encode('utf-8')).hexdigest(): url for url in job_urls}
-        
-        conn = None
+        db = SessionLocal()
         try:
-            conn = self._get_db_connection()
-            if conn is None:
-                logger.warning("无法连接数据库，跳过重复检查")
-                return set()
-            
-            with conn.cursor() as cursor:
-                # 批量查询已存在的URL hash
-                placeholders = ', '.join(['%s'] * len(url_hashes))
-                query = f"SELECT url_hash FROM jobs WHERE url_hash IN ({placeholders})"
-                cursor.execute(query, tuple(url_hashes.keys()))
-                
-                existing_hashes = {row[0] for row in cursor.fetchall()}
-                existing_urls = {url_hashes[h] for h in existing_hashes if h in url_hashes}
-                
-                logger.info(f"数据库检查: {len(job_urls)} 个职位中有 {len(existing_urls)} 个已存在")
-                return existing_urls
-                
-        except Exception as e:
-            logger.error(f"检查已存在职位失败: {e}")
+            existing_hashes = {
+                row[0]
+                for row in db.query(Job.url_hash)
+                .filter(Job.url_hash.in_(list(url_hashes.keys())))
+                .all()
+            }
+            existing_urls = {url_hashes[h] for h in existing_hashes if h in url_hashes}
+            logger.info(f"数据库检查: {len(job_urls)} 个职位中有 {len(existing_urls)} 个已存在")
+            return existing_urls
+        except Exception:
+            logger.exception("检查已存在职位失败")
             return set()
         finally:
-            if conn:
-                try:
-                    conn.close()
-                except:
-                    pass
+            db.close()
 
     def _get_db_connection(self):
         """
@@ -1026,19 +1014,96 @@ class GuoPinScraper(BaseScraper):
 
     async def save_jobs_to_db(self, jobs: List[JobItem], batch_size: int = 50) -> int:
         """
-        智能批量保存职位到数据库（优化版 - 2024-02-13）
-        
-        使用通用的批量插入辅助函数
-        
-        Args:
-            jobs: JobItem 列表
-            batch_size: 批量大小，默认 50
-        
-        Returns:
-            成功保存的数量
+        保存职位到数据库。
+
+        国聘运行在本地 worker/dashboard 时，应用入口已经负责建立 DB/SSH
+        连接配置。这里复用统一的 SQLAlchemy Session，避免爬虫内部重复停止
+        和重建 SSH tunnel，导致写入阶段长时间卡住。
         """
-        from app.services.scraper.batch_insert_helper import smart_batch_insert
-        return await smart_batch_insert(jobs, self._get_db_connection, batch_size)
+        from app.database import SessionLocal
+        from app.models.job import Job
+
+        if not jobs:
+            return 0
+
+        saved = 0
+        total_batches = (len(jobs) + batch_size - 1) // batch_size
+        logger.info(f"Saving GuoPin jobs via SQLAlchemy: {len(jobs)} jobs, {total_batches} batches")
+
+        for batch_idx in range(0, len(jobs), batch_size):
+            batch = jobs[batch_idx:batch_idx + batch_size]
+            db = SessionLocal()
+            try:
+                url_hashes = [hashlib.md5(job.url.encode("utf-8")).hexdigest() for job in batch if job.url]
+                existing_hashes = set()
+                if url_hashes:
+                    existing_hashes = {
+                        row[0]
+                        for row in db.query(Job.url_hash)
+                        .filter(Job.url_hash.in_(url_hashes))
+                        .all()
+                    }
+
+                batch_saved = 0
+                for job in batch:
+                    url_hash = hashlib.md5(job.url.encode("utf-8")).hexdigest()
+                    if url_hash in existing_hashes:
+                        continue
+                    db.add(self._job_item_to_model(job, url_hash))
+                    existing_hashes.add(url_hash)
+                    batch_saved += 1
+
+                db.commit()
+                saved += batch_saved
+                logger.info(
+                    f"GuoPin batch {batch_idx // batch_size + 1}/{total_batches}: "
+                    f"saved {batch_saved}/{len(batch)} jobs (total: {saved})"
+                )
+            except Exception:
+                db.rollback()
+                logger.exception("Failed to save GuoPin job batch")
+            finally:
+                db.close()
+
+        return saved
+
+    def _job_item_to_model(self, job: JobItem, url_hash: str):
+        from app.models.job import Job
+
+        job_data = job.to_dict()
+        return Job(
+            title=job_data.get("title") or "",
+            company=job_data.get("company") or "",
+            url=job_data.get("url") or "",
+            source=job_data.get("source") or self.SOURCE_NAME,
+            url_hash=url_hash,
+            city=job_data.get("city"),
+            salary_min=job_data.get("salary_min"),
+            salary_max=job_data.get("salary_max"),
+            salary_raw=job_data.get("salary_raw"),
+            description=job_data.get("description"),
+            benefits=job_data.get("benefits"),
+            company_intro=job_data.get("company_intro"),
+            job_requirements=job_data.get("job_requirements"),
+            job_responsibilities=job_data.get("job_responsibilities"),
+            company_address=job_data.get("company_address"),
+            company_size=job_data.get("company_size"),
+            company_industry=job_data.get("company_industry"),
+            experience_required=job_data.get("experience_required"),
+            education_required=job_data.get("education_required"),
+            job_type=job_data.get("job_type") or "full-time",
+            is_remote=bool(job_data.get("is_remote")),
+            tags=job_data.get("tags") or None,
+            skills=job_data.get("skills") or None,
+            source_id=job_data.get("source_id"),
+            publisher_name=job_data.get("publisher_name"),
+            pub_date=job_data.get("pub_date"),
+            contact_email=job_data.get("contact_email"),
+            contact_phone=job_data.get("contact_phone"),
+            contact_wechat=job_data.get("contact_wechat"),
+            application_url=job_data.get("application_url"),
+            last_scraped_at=datetime.now(),
+        )
 
     async def fetch_and_save_jobs_batch(
         self,

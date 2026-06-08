@@ -76,6 +76,10 @@ class Job(Base):
 
     # === 状态与元数据 ===
     is_active = Column(Boolean, default=True, comment="职位是否有效")
+    inactive_reason = Column(String(100), nullable=True, comment="下架/失效原因")
+    link_check_status = Column(String(30), nullable=True, comment="链接检查状态: unchecked, ok, invalid, error")
+    link_check_reason = Column(String(255), nullable=True, comment="链接检查详情")
+    link_checked_at = Column(DateTime(timezone=True), nullable=True, comment="最后链接检查时间")
     view_count = Column(Integer, default=0, comment="浏览次数")
     apply_count = Column(Integer, default=0, comment="申请次数")
 
@@ -93,6 +97,8 @@ class Job(Base):
         Index('idx_jobs_title_normalized', 'title_normalized'),
         Index('idx_jobs_company_normalized', 'company_normalized'),
         Index('idx_jobs_search_quality_score', 'search_quality_score'),
+        Index('idx_jobs_link_check_status', 'link_check_status'),
+        Index('idx_jobs_link_checked_at', 'link_checked_at'),
     )
 
     def __repr__(self):
@@ -130,6 +136,10 @@ class Job(Base):
             "publisher_name": self.publisher_name,
             "pub_date": self.pub_date.isoformat() if self.pub_date else None,
             "is_active": self.is_active,
+            "inactive_reason": self.inactive_reason,
+            "link_check_status": self.link_check_status,
+            "link_check_reason": self.link_check_reason,
+            "link_checked_at": self.link_checked_at.isoformat() if self.link_checked_at else None,
             "view_count": self.view_count,
             "apply_count": self.apply_count,
             "created_at": self.created_at.isoformat() if self.created_at else None,

@@ -4,7 +4,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import inspect
+import json
+import os
+import threading
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Dict, Optional, List
 
 from apscheduler.events import EVENT_JOB_ERROR, EVENT_JOB_EXECUTED, JobExecutionEvent
@@ -17,6 +21,7 @@ from app.config import Settings, get_settings
 from app.services.scraper.base import JobItem
 from app.database import SessionLocal
 from app.services.job_service import ScrapeLogService
+from app.services.job_link_health_service import JobLinkHealthService
 from app.services.scraper_runtime import (
     ProcessRunLock,
     ScraperStateStore,
@@ -44,6 +49,64 @@ COMPANY_BATCH_SOURCES = ("companies_batch_a", "companies_batch_b", "companies_ba
 ALL_COMPANY_SOURCES = ("companies", *COMPANY_BATCH_SOURCES)
 ALL_SUPPORTED_SOURCES = (*ALL_COMPANY_SOURCES, "eleduck", "guopin")
 DEFAULT_RUN_NOW_SOURCES = (*COMPANY_BATCH_SOURCES, "eleduck", "guopin")
+SCHEDULE_PRESETS: Dict[str, Dict[str, str]] = {
+    "hourly": {"label": "每小时一次", "cron": "0 * * * *"},
+    "every_2_hours": {"label": "每 2 小时一次", "cron": "0 */2 * * *"},
+    "every_6_hours": {"label": "每 6 小时一次", "cron": "0 */6 * * *"},
+    "daily": {"label": "每天一次", "cron": "0 1 * * *"},
+    "weekly": {"label": "每周一次", "cron": "0 1 * * 1"},
+}
+
+
+def _split_enabled_sources(value: str) -> set[str]:
+    return {item.strip() for item in (value or "").split(",") if item.strip()}
+
+
+def _read_enabled_sources_from_file(path: str, fallback: set[str]) -> set[str]:
+    if not path:
+        return fallback
+    file_path = Path(path)
+    if not file_path.exists():
+        return fallback
+    try:
+        for line in file_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("SCRAPER_ENABLED_SOURCES="):
+                raw = line.split("=", 1)[1].strip().strip('"').strip("'")
+                return _split_enabled_sources(raw)
+    except Exception as exc:
+        logger.warning(f"Failed to read scraper control file {path}: {exc}")
+    return fallback
+
+
+def _read_source_set_from_file(path: str, key: str, fallback: set[str]) -> set[str]:
+    if not path:
+        return fallback
+    file_path = Path(path)
+    if not file_path.exists():
+        return fallback
+    try:
+        for line in file_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith(f"{key}="):
+                raw = line.split("=", 1)[1].strip().strip('"').strip("'")
+                return _split_enabled_sources(raw)
+    except Exception as exc:
+        logger.warning(f"Failed to read scraper control value {key} from {path}: {exc}")
+    return fallback
+
+
+def _read_control_value_from_file(path: str, key: str, fallback: str) -> str:
+    if not path:
+        return fallback
+    file_path = Path(path)
+    if not file_path.exists():
+        return fallback
+    try:
+        for line in file_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith(f"{key}="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception as exc:
+        logger.warning(f"Failed to read scraper control value {key} from {path}: {exc}")
+    return fallback
 
 
 class JobScrapeScheduler:
@@ -95,7 +158,89 @@ class JobScrapeScheduler:
             self.settings.scraper_lock_file,
             stale_after_seconds=self.settings.scraper_lock_stale_after_seconds,
         )
+        self._run_locks: Dict[str, ProcessRunLock] = {}
+        self._runtime_status_lock = threading.Lock()
+        self.enabled_sources = self._read_enabled_sources()
         self._initialized = True
+
+    def _read_enabled_sources(self) -> set[str]:
+        fallback = _split_enabled_sources(self.settings.scraper_enabled_sources)
+        return _read_enabled_sources_from_file(self.settings.scraper_control_file, fallback)
+
+    def _read_auto_enabled_sources(self) -> set[str]:
+        fallback = _split_enabled_sources(self.settings.scraper_auto_enabled_sources)
+        return _read_source_set_from_file(self.settings.scraper_control_file, "SCRAPER_AUTO_ENABLED_SOURCES", fallback)
+
+    def _schedule_preset_for_source(self, source: str) -> str:
+        env_key = f"SCRAPER_SCHEDULE_PRESET_{source.upper()}"
+        setting_key = f"scraper_schedule_preset_{source}"
+        fallback = str(getattr(self.settings, setting_key, "daily") or "daily")
+        preset = _read_control_value_from_file(self.settings.scraper_control_file, env_key, fallback)
+        return preset if preset in SCHEDULE_PRESETS else "daily"
+
+    def _cron_for_source(self, source: str, default_cron: str) -> str:
+        preset = self._schedule_preset_for_source(source)
+        return SCHEDULE_PRESETS.get(preset, {}).get("cron") or default_cron
+
+    def _is_source_enabled(self, source: str) -> bool:
+        return source in self._read_enabled_sources()
+
+    def _get_source_run_lock(self, source: str) -> ProcessRunLock:
+        lock_source = source.replace("/", "_").replace(":", "_")
+        if lock_source not in self._run_locks:
+            base_path = Path(self.settings.scraper_lock_file)
+            source_path = base_path.with_name(f"{base_path.stem}.{lock_source}{base_path.suffix}")
+            self._run_locks[lock_source] = ProcessRunLock(
+                str(source_path),
+                stale_after_seconds=self.settings.scraper_lock_stale_after_seconds,
+            )
+        return self._run_locks[lock_source]
+
+    def _write_runtime_status(self, source: Optional[str], phase: str, extra: Optional[Dict[str, Any]] = None) -> None:
+        path = self.settings.scraper_runtime_status_file
+        if not path:
+            return
+        file_path = Path(path)
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._runtime_status_lock:
+            existing = {}
+            if file_path.exists():
+                try:
+                    existing = json.loads(file_path.read_text(encoding="utf-8"))
+                except Exception:
+                    existing = {}
+            tasks = existing.get("tasks") if isinstance(existing.get("tasks"), dict) else {}
+            last_runs = existing.get("last_runs") if isinstance(existing.get("last_runs"), dict) else {}
+            now = datetime.now().isoformat()
+            task_payload = {
+                "pid": os.getpid(),
+                "source": source,
+                "phase": phase,
+                "updated_at": now,
+                **(extra or {}),
+            }
+            if source:
+                if phase == "running":
+                    previous = tasks.get(source) if isinstance(tasks.get(source), dict) else {}
+                    task_payload["started_at"] = previous.get("started_at") or now
+                    tasks[source] = task_payload
+                else:
+                    previous = tasks.pop(source, {}) if isinstance(tasks.get(source), dict) else {}
+                    task_payload["started_at"] = previous.get("started_at")
+                    last_runs[source] = task_payload
+            payload = {
+                "pid": os.getpid(),
+                "source": source if len(tasks) <= 1 else None,
+                "phase": "running" if tasks else "idle",
+                "updated_at": now,
+                "tasks": tasks,
+                "last_runs": last_runs,
+            }
+            if len(tasks) == 1:
+                only_task = next(iter(tasks.values()))
+                payload["source"] = only_task.get("source")
+                payload["started_at"] = only_task.get("started_at")
+            file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def _on_job_executed(self, event: JobExecutionEvent) -> None:
         logger.info(f"Scraper job executed: {event.job_id}")
@@ -125,16 +270,23 @@ class JobScrapeScheduler:
             self.settings.scraper_expected_cpu_quota_percent,
         )
 
+        auto_enabled_sources = self._read_auto_enabled_sources()
         company_batch_schedules = {
             "companies_batch_a": self.settings.scraper_schedule_companies_batch_a,
             "companies_batch_b": self.settings.scraper_schedule_companies_batch_b,
             "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
         }
         for batch_source, cron_expr in company_batch_schedules.items():
+            if batch_source not in self.enabled_sources:
+                logger.info(f"{batch_source} scraper is disabled by SCRAPER_ENABLED_SOURCES")
+                continue
+            if batch_source not in auto_enabled_sources:
+                logger.info(f"{batch_source} auto schedule is disabled by SCRAPER_AUTO_ENABLED_SOURCES")
+                continue
             self.scheduler.add_job(
                 self._run_scheduled_source,
                 trigger=CronTrigger.from_crontab(
-                    cron_expr,
+                    self._cron_for_source(batch_source, cron_expr),
                     timezone=self.settings.scraper_timezone,
                 ),
                 args=[batch_source],
@@ -144,11 +296,15 @@ class JobScrapeScheduler:
             )
 
         # Mock eleduck if configured
-        if not self.settings.scraper_mock_eleduck:
+        if "eleduck" not in self.enabled_sources:
+            logger.info("Eleduck scraper is disabled by SCRAPER_ENABLED_SOURCES")
+        elif "eleduck" not in auto_enabled_sources:
+            logger.info("Eleduck auto schedule is disabled by SCRAPER_AUTO_ENABLED_SOURCES")
+        elif not self.settings.scraper_mock_eleduck:
             self.scheduler.add_job(
                 self._run_scheduled_source,
                 trigger=CronTrigger.from_crontab(
-                    self.settings.scraper_schedule_eleduck,
+                    self._cron_for_source("eleduck", self.settings.scraper_schedule_eleduck),
                     timezone=self.settings.scraper_timezone,
                 ),
                 args=["eleduck"],
@@ -159,17 +315,53 @@ class JobScrapeScheduler:
         else:
             logger.info("Eleduck scraper is mocked (temporarily disabled)")
         
-        self.scheduler.add_job(
-            self._run_scheduled_source,
-            trigger=CronTrigger.from_crontab(
-                self.settings.scraper_schedule_guopin,
-                timezone=self.settings.scraper_timezone,
-            ),
-            args=["guopin"],
-            id="scrape_guopin",
-            name="Guopin Scraper",
-            replace_existing=True,
-        )
+        if "guopin" in self.enabled_sources and "guopin" in auto_enabled_sources:
+            self.scheduler.add_job(
+                self._run_scheduled_source,
+                trigger=CronTrigger.from_crontab(
+                    self._cron_for_source("guopin", self.settings.scraper_schedule_guopin),
+                    timezone=self.settings.scraper_timezone,
+                ),
+                args=["guopin"],
+                id="scrape_guopin",
+                name="Guopin Scraper",
+                replace_existing=True,
+            )
+        elif "guopin" in self.enabled_sources:
+            logger.info("Guopin auto schedule is disabled by SCRAPER_AUTO_ENABLED_SOURCES")
+        else:
+            logger.info("Guopin scraper is disabled by SCRAPER_ENABLED_SOURCES")
+
+        daily_sequence_sources = self._get_daily_sequence_sources()
+        if "daily_sequence" in auto_enabled_sources and daily_sequence_sources:
+            self.scheduler.add_job(
+                self._run_daily_sequence,
+                trigger=CronTrigger.from_crontab(
+                    self.settings.scraper_schedule_daily_sequence,
+                    timezone=self.settings.scraper_timezone,
+                ),
+                id="scrape_daily_sequence",
+                name="Daily Sequential Scraper Run",
+                replace_existing=True,
+            )
+        elif "daily_sequence" in auto_enabled_sources:
+            logger.info("Daily scraper sequence has no runnable sources")
+        else:
+            logger.info("Daily scraper sequence auto schedule is disabled by SCRAPER_AUTO_ENABLED_SOURCES")
+
+        if self.settings.job_link_health_auto_enabled:
+            self.scheduler.add_job(
+                self._run_job_link_health_check,
+                trigger=CronTrigger.from_crontab(
+                    self.settings.job_link_health_schedule,
+                    timezone=self.settings.scraper_timezone,
+                ),
+                id="job_link_health_check",
+                name="Job Link Health Check",
+                replace_existing=True,
+            )
+        else:
+            logger.info("Job link health auto schedule is disabled")
 
         self.scheduler.add_listener(self._on_job_executed, EVENT_JOB_EXECUTED)
         self.scheduler.add_listener(self._on_job_error, EVENT_JOB_ERROR)
@@ -184,6 +376,8 @@ class JobScrapeScheduler:
                 self.scheduler.get_job("scrape_companies_batch_c"),
                 self.scheduler.get_job("scrape_eleduck"),
                 self.scheduler.get_job("scrape_guopin"),
+                self.scheduler.get_job("scrape_daily_sequence"),
+                self.scheduler.get_job("job_link_health_check"),
             ]
             if job
         }
@@ -200,6 +394,57 @@ class JobScrapeScheduler:
     async def _run_scheduled_source(self, source: str) -> Dict[str, Any]:
         return await self._run_source(source=source, manual=False, retry_count=0)
 
+    async def _run_daily_sequence(self) -> Dict[str, Any]:
+        sources = self._get_daily_sequence_sources()
+        results: Dict[str, Any] = {}
+        logger.info(f"Starting daily scraper sequence: {sources}")
+        for source in sources:
+            if not self._is_source_enabled(source):
+                results[source] = {
+                    "status": "disabled",
+                    "source": source,
+                    "reason": "disabled_by_scraper_control",
+                }
+                continue
+            if source == "eleduck" and self.settings.scraper_mock_eleduck:
+                results[source] = {
+                    "status": "mocked",
+                    "source": source,
+                    "reason": "temporarily_disabled_for_company_expansion",
+                }
+                continue
+            results[source] = await self._run_source(
+                source=source,
+                manual=False,
+                retry_count=0,
+            )
+        logger.info(f"Daily scraper sequence finished: {results}")
+        return {
+            "status": "completed",
+            "source": "daily_sequence",
+            "sequence": sources,
+            "results": results,
+        }
+
+    async def _run_job_link_health_check(self) -> Dict[str, Any]:
+        db = SessionLocal()
+        try:
+            result = await JobLinkHealthService.check_jobs(
+                db,
+                limit=self.settings.job_link_health_limit,
+                concurrency=self.settings.job_link_health_concurrency,
+                stale_hours=self.settings.job_link_health_stale_hours,
+                include_recent=False,
+                only_active=True,
+            )
+            return {
+                "status": "completed",
+                "source": "job_link_health_check",
+                "result": result,
+            }
+        finally:
+            db.close()
+
     async def run_now(self, source: Optional[str] = None, manual: bool = True) -> Dict[str, Any]:
         if source is not None and source not in ALL_SUPPORTED_SOURCES:
             raise ValueError(f"Unsupported source: {source}")
@@ -209,6 +454,13 @@ class JobScrapeScheduler:
 
         results: Dict[str, Any] = {}
         for current_source in DEFAULT_RUN_NOW_SOURCES:
+            if current_source not in self._read_enabled_sources():
+                results[current_source] = {
+                    "status": "disabled",
+                    "source": current_source,
+                    "reason": "disabled_by_scraper_enabled_sources",
+                }
+                continue
             results[current_source] = await self._run_source(
                 source=current_source,
                 manual=manual,
@@ -224,6 +476,15 @@ class JobScrapeScheduler:
     ) -> Dict[str, Any]:
         if source not in ALL_SUPPORTED_SOURCES:
             raise ValueError(f"Unsupported source: {source}")
+
+        if not self._is_source_enabled(source):
+            result = {
+                "status": "disabled",
+                "source": source,
+                "reason": "disabled_by_scraper_control",
+            }
+            logger.info(f"[{source}] skipped because it is disabled")
+            return result
 
         # Check if source is mocked
         if source == "eleduck" and self.settings.scraper_mock_eleduck:
@@ -247,13 +508,14 @@ class JobScrapeScheduler:
             logger.warning(f"[{source}] skipped because circuit is open")
             return result
 
-        if not self._run_lock.acquire():
+        run_lock = self._get_source_run_lock(source)
+        if not run_lock.acquire():
             result = {
                 "status": "skipped_due_to_mutex",
                 "source": source,
-                "reason": "another scraper run is in progress",
+                "reason": "the same scraper source is already running",
             }
-            logger.warning(f"[{source}] skipped because another scraper run holds the lock")
+            logger.warning(f"[{source}] skipped because the same source run holds the lock")
             return result
 
         started_at = datetime.now()
@@ -262,6 +524,7 @@ class JobScrapeScheduler:
         peak_memory_mb = 0.0
 
         try:
+            self._write_runtime_status(source, "running", {"manual": manual, "retry_count": retry_count})
             jitter_seconds = 0 if manual else self._calculate_jitter_seconds(source)
             if jitter_seconds:
                 logger.info(f"[{source}] applying jitter delay: {jitter_seconds}s")
@@ -271,6 +534,13 @@ class JobScrapeScheduler:
             peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_1m_percent") or 0.0))
             peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_5m_percent") or 0.0))
             peak_memory_mb = max(peak_memory_mb, float(health["details"].get("peak_process_memory_mb") or 0.0))
+
+            if not health["healthy"]:
+                await self._wait_for_cpu_to_cool_down(source, health)
+                health = self.preflight_health_check()
+                peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_1m_percent") or 0.0))
+                peak_cpu_percent = max(peak_cpu_percent, float(health["details"].get("cpu_5m_percent") or 0.0))
+                peak_memory_mb = max(peak_memory_mb, float(health["details"].get("peak_process_memory_mb") or 0.0))
 
             if not health["healthy"] and not manual:
                 if retry_count < self.settings.scraper_health_max_retries:
@@ -308,12 +578,19 @@ class JobScrapeScheduler:
                 }
 
             if not health["healthy"] and manual:
-                logger.warning(f"[{source}] manual override under system pressure: {health['reason']}")
+                logger.warning(f"[{source}] continuing after CPU gate wait, current pressure: {health['reason']}")
 
-            run_result = await asyncio.wait_for(
-                self._execute_source_run(source, low_load_mode),
-                timeout=round_timeout_seconds,
-            )
+            if source in ALL_COMPANY_SOURCES:
+                logger.info(
+                    f"[{source}] round budget disabled for company crawler; "
+                    "running until configured companies finish or health gates stop it"
+                )
+                run_result = await self._execute_source_run(source, low_load_mode)
+            else:
+                run_result = await asyncio.wait_for(
+                    self._execute_source_run(source, low_load_mode),
+                    timeout=round_timeout_seconds,
+                )
 
             finished_snapshot = capture_system_pressure()
             peak_cpu_percent = max(
@@ -388,7 +665,8 @@ class JobScrapeScheduler:
                 "anomaly_reason": "budget_exceeded",
             }
         finally:
-            self._run_lock.release()
+            run_lock.release()
+            self._write_runtime_status(source, "idle", {"finished_at": datetime.now().isoformat()})
 
     def _schedule_retry(self, source: str, retry_count: int, retry_at: datetime) -> None:
         job_id = f"retry_{source}_{int(retry_at.timestamp())}"
@@ -400,6 +678,50 @@ class JobScrapeScheduler:
             name=f"Retry {source}",
             replace_existing=True,
         )
+
+    async def _wait_for_cpu_to_cool_down(self, source: str, initial_health: Dict[str, Any]) -> None:
+        start_threshold = float(self.settings.scraper_health_cpu_5m_threshold_percent)
+        resume_threshold = float(getattr(
+            self.settings,
+            "scraper_health_cpu_resume_threshold_percent",
+            80.0,
+        ))
+        check_interval_seconds = 30
+        waited_seconds = 0
+        health = initial_health
+        while True:
+            details = health.get("details") or {}
+            cpu_5m = float(details.get("cpu_5m_percent") or 0.0)
+            if cpu_5m < resume_threshold:
+                logger.info(
+                    f"[{source}] CPU gate released: "
+                    f"cpu_5m={cpu_5m:.1f}% < {resume_threshold:.1f}%"
+                )
+                return
+            logger.warning(
+                f"[{source}] CPU gate active: cpu_5m={cpu_5m:.1f}% "
+                f"> {start_threshold:.1f}%, waiting until < {resume_threshold:.1f}%"
+            )
+            await asyncio.sleep(check_interval_seconds)
+            waited_seconds += check_interval_seconds
+            snapshot = capture_system_pressure()
+            if snapshot.cpu_5m_percent < resume_threshold:
+                logger.info(
+                    f"[{source}] CPU gate released after {waited_seconds}s: "
+                    f"cpu_5m={snapshot.cpu_5m_percent:.1f}% < {resume_threshold:.1f}%"
+                )
+                return
+            health_result = evaluate_system_pressure(
+                snapshot=snapshot,
+                cpu_5m_threshold_percent=start_threshold,
+                memory_available_threshold_percent=self.settings.scraper_health_memory_available_threshold_percent,
+                load1_per_cpu_threshold=self.settings.scraper_health_load1_per_cpu_threshold,
+            )
+            health = {
+                "healthy": health_result.healthy,
+                "reason": health_result.reason,
+                "details": health_result.details,
+            }
 
     def preflight_health_check(self) -> Dict[str, Any]:
         snapshot = capture_system_pressure()
@@ -552,8 +874,10 @@ class JobScrapeScheduler:
         results: Dict[str, Any] = {}
         failure_count = 0
         saved_total = 0
+        round_total_found = 0
+        round_updated = 0
 
-        for company_id in company_ids:
+        for index, company_id in enumerate(company_ids):
             company_started = datetime.now()
             snapshot = capture_system_pressure()
             metrics["peak_cpu_percent"] = max(
@@ -566,15 +890,36 @@ class JobScrapeScheduler:
                 snapshot.peak_process_memory_mb,
             )
 
-            db = SessionLocal()
-            company_log = None
+            company_log_id = None
             scraper = None
+            current_company_name = company_id
             try:
                 config = get_config_by_id(company_id)
                 if not config:
                     raise RuntimeError("config not found")
+                current_company_name = config.company_name
+                self._write_runtime_status(
+                    source,
+                    "running",
+                    {
+                        "current_company_id": company_id,
+                        "current_company_name": current_company_name,
+                        "current_company_index": index + 1,
+                        "target_company_count": len(company_ids),
+                        "round_total_found": round_total_found,
+                        "round_new_added": saved_total,
+                        "round_updated": round_updated,
+                        "round_failed": failure_count,
+                    },
+                )
 
-                company_log = ScrapeLogService.create_log(db, source=company_id)
+                db = SessionLocal()
+                try:
+                    company_log = ScrapeLogService.create_log(db, source=company_id)
+                    company_log_id = company_log.id
+                finally:
+                    db.close()
+
                 scraper = config.create_scraper(headless=True)
                 jobs = await asyncio.wait_for(
                     scraper.fetch_all_jobs(
@@ -589,13 +934,17 @@ class JobScrapeScheduler:
 
                 stats = getattr(scraper, "incremental_stats", {}) or {}
                 saved_count = int(stats.get("new_saved") or 0)
+                total_found = int(stats.get("total_found") or 0)
+                duplicates = int(stats.get("duplicates") or 0)
                 saved_total += saved_count
+                round_total_found += total_found
+                round_updated += duplicates
                 quality_summary = self._build_company_quality_summary(jobs)
                 detail_summary = await self._sample_company_detail_metrics(config, jobs)
                 results[company_id] = {
-                    "total_found": int(stats.get("total_found") or 0),
+                    "total_found": total_found,
                     "saved": saved_count,
-                    "duplicates": int(stats.get("duplicates") or 0),
+                    "duplicates": duplicates,
                     **quality_summary,
                     **detail_summary,
                     "validation_basis": "new_jobs_only",
@@ -606,41 +955,67 @@ class JobScrapeScheduler:
                     **detail_summary,
                 }
 
-                ScrapeLogService.update_log(
-                    db,
-                    company_log.id,
-                    total_found=results[company_id]["total_found"],
-                    new_added=saved_count,
-                    updated=results[company_id]["duplicates"],
-                    status="completed",
-                )
+                if company_log_id:
+                    db = SessionLocal()
+                    try:
+                        ScrapeLogService.update_log(
+                            db,
+                            company_log_id,
+                            total_found=results[company_id]["total_found"],
+                            new_added=saved_count,
+                            updated=results[company_id]["duplicates"],
+                            status="completed",
+                        )
+                    finally:
+                        db.close()
             except asyncio.TimeoutError:
                 failure_count += 1
                 results[company_id] = {"error": "timeout_failed", "saved": 0}
-                if company_log:
-                    ScrapeLogService.update_log(
-                        db,
-                        company_log.id,
-                        status="failed",
-                        error_message="timeout_failed",
-                    )
+                if company_log_id:
+                    db = SessionLocal()
+                    try:
+                        ScrapeLogService.update_log(
+                            db,
+                            company_log_id,
+                            status="failed",
+                            error_message="timeout_failed",
+                        )
+                    finally:
+                        db.close()
             except Exception as exc:
                 failure_count += 1
                 results[company_id] = {"error": str(exc), "saved": 0}
-                if company_log:
-                    ScrapeLogService.update_log(
-                        db,
-                        company_log.id,
-                        status="failed",
-                        error_message=str(exc),
-                    )
+                if company_log_id:
+                    db = SessionLocal()
+                    try:
+                        ScrapeLogService.update_log(
+                            db,
+                            company_log_id,
+                            status="failed",
+                            error_message=str(exc),
+                        )
+                    finally:
+                        db.close()
             finally:
                 if scraper is not None:
                     await self._maybe_await(getattr(scraper, "close", None))
-                db.close()
 
             metrics["company_durations"][company_id] = round(
                 (datetime.now() - company_started).total_seconds(), 2
+            )
+            self._write_runtime_status(
+                source,
+                "running",
+                {
+                    "current_company_id": company_id,
+                    "current_company_name": current_company_name,
+                    "current_company_index": index + 1,
+                    "target_company_count": len(company_ids),
+                    "round_total_found": round_total_found,
+                    "round_new_added": saved_total,
+                    "round_updated": round_updated,
+                    "round_failed": failure_count,
+                },
             )
             after_snapshot = capture_system_pressure()
             metrics["peak_cpu_percent"] = max(
@@ -797,6 +1172,8 @@ class JobScrapeScheduler:
             "peak_cpu_percent": 0.0,
             "peak_memory_mb": 0.0,
             "failed_details": 0,
+            "consecutive_duplicate_pages": 0,
+            "stop_reason": None,
         }
         stats = {
             "total_found": 0,
@@ -807,6 +1184,10 @@ class JobScrapeScheduler:
         try:
             scrape_log = ScrapeLogService.create_log(db, source="guopin")
             scraper = GuoPinScraper(proxy_url=self.proxy_url)
+            duplicate_page_stop_threshold = max(
+                1,
+                int(self.settings.scraper_guopin_duplicate_page_stop_threshold),
+            )
 
             for page_num in range(1, max_pages + 1):
                 jobs = await asyncio.wait_for(
@@ -826,6 +1207,7 @@ class JobScrapeScheduler:
                 )
 
                 if not jobs:
+                    metrics["stop_reason"] = "no_jobs_on_page"
                     break
 
                 stats["total_found"] += len(jobs)
@@ -833,6 +1215,19 @@ class JobScrapeScheduler:
                 new_jobs = [job for job in jobs if job.url not in existing_urls]
                 stats["already_exists"] += len(existing_urls)
 
+                if not new_jobs:
+                    metrics["consecutive_duplicate_pages"] += 1
+                    logger.info(
+                        f"[guopin] page {page_num} has no new jobs "
+                        f"({metrics['consecutive_duplicate_pages']}/{duplicate_page_stop_threshold} duplicate pages)"
+                    )
+                    if metrics["consecutive_duplicate_pages"] >= duplicate_page_stop_threshold:
+                        metrics["stop_reason"] = "consecutive_duplicate_pages"
+                        break
+                    await asyncio.sleep(2)
+                    continue
+
+                metrics["consecutive_duplicate_pages"] = 0
                 detailed_jobs = []
                 for job in new_jobs:
                     try:
@@ -853,6 +1248,9 @@ class JobScrapeScheduler:
 
                 await asyncio.sleep(2)
 
+            if not metrics["stop_reason"] and metrics["pages_processed"] >= max_pages:
+                metrics["stop_reason"] = "max_pages_reached"
+
             ScrapeLogService.update_log(
                 db,
                 scrape_log.id,
@@ -871,6 +1269,7 @@ class JobScrapeScheduler:
                         "saved": stats["saved"],
                         "duplicates": stats["already_exists"],
                         "failed": metrics["failed_details"],
+                        "stop_reason": metrics["stop_reason"],
                     }
                 },
                 "metrics": metrics,
@@ -923,6 +1322,7 @@ class JobScrapeScheduler:
             "scrape_companies_batch_c",
             "scrape_eleduck",
             "scrape_guopin",
+            "scrape_daily_sequence",
         ):
             job = self.scheduler.get_job(job_id)
             next_runs[job_id] = job.next_run_time.isoformat() if job and job.next_run_time else None
@@ -950,7 +1350,9 @@ class JobScrapeScheduler:
                 "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
                 "eleduck": self.settings.scraper_schedule_eleduck,
                 "guopin": self.settings.scraper_schedule_guopin,
+                "daily_sequence": self.settings.scraper_schedule_daily_sequence,
             },
+            "daily_sequence_sources": self._get_daily_sequence_sources(),
             "company_batches": {
                 "companies": self._split_csv(self.settings.scraper_company_ids),
                 "companies_batch_a": self._split_csv(self.settings.scraper_company_batch_a_ids),
@@ -975,6 +1377,17 @@ class JobScrapeScheduler:
 
     def _split_csv(self, value: str) -> list[str]:
         return [item.strip() for item in value.split(",") if item.strip()]
+
+    def _get_daily_sequence_sources(self) -> list[str]:
+        sources = []
+        for source in self._split_csv(self.settings.scraper_daily_sequence_sources):
+            if source not in ALL_SUPPORTED_SOURCES:
+                logger.warning(f"Ignoring unsupported daily scraper sequence source: {source}")
+                continue
+            if source == "eleduck" and self.settings.scraper_mock_eleduck:
+                continue
+            sources.append(source)
+        return sources
 
     async def _maybe_await(self, maybe_callable) -> Any:
         if maybe_callable is None:

@@ -89,26 +89,6 @@ struct ProfileView: View {
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
-
-                        NavigationLink(destination: PublicTrackArchiveView().environmentObject(dataManager)) {
-                            SettingsRowWithSubtitle(
-                                icon: "archivebox.fill",
-                                iconColor: Color(hex: "B42318"),
-                                title: "考公归档",
-                                subtitle: "查看已归档的考公岗位记录"
-                            )
-                        }
-                        .buttonStyle(PlainButtonStyle())
-
-                        NavigationLink(destination: PublicPreferenceSettingsView().environmentObject(dataManager)) {
-                            SettingsRowWithSubtitle(
-                                icon: "slider.horizontal.3",
-                                iconColor: Color(hex: "B42318"),
-                                title: "考公偏好设置",
-                                subtitle: "地区、学历、专业、应届等"
-                            )
-                        }
-                        .buttonStyle(PlainButtonStyle())
                     }
                     .padding(.vertical, 8)
                     

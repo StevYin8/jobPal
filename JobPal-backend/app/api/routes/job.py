@@ -16,6 +16,7 @@ from loguru import logger
 
 from app.database import get_db
 from app.services.job_service import JobService, ScrapeLogService
+from app.services.job_link_health_service import JobLinkHealthService
 from app.services.job_ranking_service import job_ranking_service
 from app.services.scheduler import get_scheduler
 from app.schemas.job import (
@@ -42,6 +43,9 @@ async def list_jobs(
     salary_min: Optional[int] = Query(None, description="最低薪资筛选"),
     salary_max: Optional[int] = Query(None, description="最高薪资筛选"),
     is_remote: Optional[bool] = Query(None, description="是否远程"),
+    education: Optional[str] = Query(None, description="学历筛选（使用 /jobs/filter-options 返回的 value）"),
+    experience: Optional[str] = Query(None, description="经验筛选（使用 /jobs/filter-options 返回的 value）"),
+    company: Optional[str] = Query(None, description="公司筛选（使用 /jobs/filter-options 返回的 value）"),
     days: int = Query(30, description="最近N天发布", ge=1, le=90),
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
@@ -115,6 +119,9 @@ async def list_jobs(
         salary_min=salary_min,
         salary_max=salary_max,
         is_remote=is_remote,
+        education=education,
+        experience=experience,
+        company=company,
         days=days,
         page=page,
         page_size=page_size,
@@ -219,6 +226,23 @@ async def get_sources(db: Session = Depends(get_db)):
     """获取所有数据来源列表"""
     sources = JobService.get_unique_sources(db)
     return {"sources": sources}
+
+
+@router.get("/filter-options")
+async def get_filter_options(
+    days: int = Query(90, description="最近N天发布", ge=1, le=365),
+    company_limit: int = Query(80, description="返回公司数量上限", ge=1, le=300),
+    db: Session = Depends(get_db)
+):
+    """
+    获取已合并的筛选选项。
+
+    学历、经验、公司会把同义/脏数据合并为稳定标签，例如：
+    - bachelor / 本科及以上 -> 本科
+    - 3年以上 / 三年以上工作经验 / 3+ years -> 3-5年
+    - 淘天集团 / 饿了么 / 阿里巴巴集团 -> 阿里巴巴
+    """
+    return JobService.get_filter_options(db, days=days, company_limit=company_limit)
 
 
 @router.get("/city-check/{city}")
@@ -336,7 +360,7 @@ async def get_job_detail(
     返回职位的完整信息，包括 JD 描述
     """
     job = JobService.get_job_by_id(db, job_id)
-    if not job:
+    if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
     
     # Increment view count
@@ -356,14 +380,17 @@ async def track_apply_click(
     用于统计职位申请点击率
     """
     job = JobService.get_job_by_id(db, job_id)
-    if not job:
+    if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
+    if job.link_check_status == "invalid":
+        JobLinkHealthService.mark_job_invalid(db, job, job.link_check_reason or "invalid_link")
+        raise HTTPException(status_code=404, detail="职位已失效")
     
     JobService.increment_apply_count(db, job_id)
     
     return {
         "success": True,
-        "redirect_url": job.url  # 返回原始链接供前端跳转
+        "redirect_url": job.application_url or job.url
     }
 
 

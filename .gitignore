@@ -26,3 +26,4 @@ build/
 # Local assistant artifacts
 .openclaw/
 .build/
+.gstack/
