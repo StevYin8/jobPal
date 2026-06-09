@@ -2030,6 +2030,7 @@
   <script>
     const apiBase = "/api/public/jobs";
     const authApiBases = Array.from(new Set([
+      window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
       window.JOBPAL_AUTH_API_BASE || "/api",
       "http://120.55.96.42:8000/api"
     ]));
@@ -2346,8 +2347,7 @@
     }
 
     function isRouteNotFound(response, data) {
-      const detail = String(data.detail || data.message || "").trim().toLowerCase();
-      return response.status === 404 && (!detail || detail === "not found");
+      return response.status === 404;
     }
 
     function getAuthErrorMessage(response, data) {
@@ -2355,6 +2355,20 @@
         return "登录接口暂不可用，请确认后端已部署最新版本";
       }
       return data.detail || data.message || "请求失败，请稍后重试";
+    }
+
+    async function parseApiResponse(response, fallbackDetail = "服务暂不可用，请稍后重试") {
+      const text = await response.text();
+      const contentType = response.headers.get("content-type") || "";
+      if (!text) return {};
+      if (!contentType.includes("application/json")) {
+        return { detail: fallbackDetail };
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_error) {
+        return { detail: fallbackDetail };
+      }
     }
 
     async function requestAuthJson(path, body) {
@@ -2377,15 +2391,7 @@
           continue;
         }
 
-        const text = await response.text();
-        let data = {};
-        if (text) {
-          try {
-            data = JSON.parse(text);
-          } catch (_error) {
-            data = { detail: text };
-          }
-        }
+        const data = await parseApiResponse(response);
 
         if (response.ok) return data;
 
@@ -2422,15 +2428,7 @@
           continue;
         }
 
-        const text = await response.text();
-        let data = {};
-        if (text) {
-          try {
-            data = JSON.parse(text);
-          } catch (_error) {
-            data = { detail: text };
-          }
-        }
+        const data = await parseApiResponse(response);
 
         if (response.ok) return data;
 
@@ -2474,15 +2472,7 @@
           continue;
         }
 
-        const text = await response.text();
-        let data = {};
-        if (text) {
-          try {
-            data = JSON.parse(text);
-          } catch (_error) {
-            data = { detail: text };
-          }
-        }
+        const data = await parseApiResponse(response);
 
         if (response.ok) return data;
 
