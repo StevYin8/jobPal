@@ -11,11 +11,23 @@ import inspect
 from typing import Optional
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from loguru import logger
 from sqlalchemy.orm import Session
 
+from app.api.routes.auth import (
+    login_with_phone,
+    login_with_phone_password,
+    send_sms_code,
+)
 from app.database import get_db
+from app.schemas.auth import (
+    LoginResponse,
+    PhonePasswordLoginRequest,
+    SendSmsCodeRequest,
+    SendSmsCodeResponse,
+    VerifySmsCodeRequest,
+)
 from app.schemas.job import (
     JobListItem,
     JobListResponse,
@@ -205,6 +217,36 @@ async def suggest_public_jobs(
         corrected_query=corrections[0]["text"] if corrections else None,
         suggestions=[JobSuggestionItem(**item) for item in suggestions],
     )
+
+
+@router.post("/auth/send-code", response_model=SendSmsCodeResponse)
+async def send_public_login_sms_code(
+    request: SendSmsCodeRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Compatibility auth endpoint for the public jobs page nginx allowlist."""
+    return await send_sms_code(request, req, db)
+
+
+@router.post("/auth/login", response_model=LoginResponse)
+async def login_public_jobs_with_phone_code(
+    request: VerifySmsCodeRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Compatibility auth endpoint for the public jobs page nginx allowlist."""
+    return await login_with_phone(request, req, db)
+
+
+@router.post("/auth/phone-login", response_model=LoginResponse)
+async def login_public_jobs_with_phone_password(
+    request: PhonePasswordLoginRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Compatibility auth endpoint for the public jobs page nginx allowlist."""
+    return await login_with_phone_password(request, req, db)
 
 
 @router.get("/{job_id}", response_model=JobResponse)
