@@ -285,15 +285,6 @@
       display: none;
     }
 
-    .top-meta {
-      display: flex;
-      gap: 16px;
-      color: var(--muted);
-      font-size: 13px;
-      white-space: nowrap;
-      margin-left: auto;
-    }
-
     .main {
       width: min(1260px, calc(100% - 32px));
       margin: 0 auto;
@@ -309,7 +300,7 @@
 
     .search-box {
       display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(150px, 0.45fr) minmax(150px, 0.5fr) minmax(110px, auto);
+      grid-template-columns: minmax(0, 1.75fr) minmax(190px, 0.55fr) minmax(110px, auto);
       gap: 0;
       padding: 7px;
       border: 1px solid #cbd5e1;
@@ -342,8 +333,144 @@
     }
 
     .search-box .field,
-    .search-box select {
+    .city-picker {
       border-right: 1px solid #e4e9f1;
+    }
+
+    .area-select-hidden {
+      display: none;
+    }
+
+    .city-picker {
+      position: relative;
+      border-right: 1px solid #e4e9f1;
+      min-width: 0;
+    }
+
+    .city-picker-button {
+      width: 100%;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      padding: 0 14px 0 18px;
+      text-align: left;
+    }
+
+    .city-picker-button:hover {
+      background: #f7f9fc;
+    }
+
+    .city-picker-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .city-picker-caret {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .city-picker-panel {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      z-index: 20;
+      width: min(680px, calc(100vw - 32px));
+      max-height: 460px;
+      overflow: auto;
+      border: 1px solid #d7e0ec;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+      padding: 14px;
+    }
+
+    .city-picker-panel[hidden] {
+      display: none;
+    }
+
+    .city-picker-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #edf1f7;
+      margin-bottom: 12px;
+    }
+
+    .city-search-input {
+      width: min(240px, 100%);
+      height: 34px;
+      margin-left: auto;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fbfcff;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+
+    .city-search-input:focus {
+      border-color: rgba(11, 92, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.1);
+      background: #fff;
+    }
+
+    .city-option {
+      min-height: 30px;
+      border: 1px solid #e0e7f1;
+      border-radius: 999px;
+      background: #fff;
+      color: #2f3745;
+      padding: 0 11px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .city-option:hover,
+    .city-option.active {
+      border-color: rgba(11, 92, 255, 0.35);
+      background: rgba(11, 92, 255, 0.08);
+      color: #073fa6;
+    }
+
+    .city-region {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f3f8;
+    }
+
+    .city-region:last-child {
+      border-bottom: 0;
+    }
+
+    .city-region-title {
+      color: #536176;
+      font-size: 13px;
+      font-weight: 800;
+      padding-top: 5px;
+    }
+
+    .city-region-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .city-picker-empty {
+      color: var(--muted);
+      padding: 26px 0 18px;
+      text-align: center;
+      font-size: 13px;
     }
 
     .primary {
@@ -622,6 +749,96 @@
     .home-section {
       padding: 18px 0 0;
     }
+
+    .company-showcase {
+      padding: 24px 0 2px;
+    }
+
+    .company-shell {
+      position: relative;
+      border: 1px solid #e2e9f3;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      overflow: hidden;
+    }
+
+    .company-shell::before,
+    .company-shell::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 2;
+      width: 46px;
+      pointer-events: none;
+    }
+
+    .company-shell::before {
+      left: 0;
+      background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0));
+    }
+
+    .company-shell::after {
+      right: 0;
+      background: linear-gradient(270deg, #fff, rgba(255, 255, 255, 0));
+    }
+
+    .company-track {
+      display: flex;
+      width: max-content;
+      padding: 16px;
+      animation: company-marquee 96s linear infinite;
+      will-change: transform;
+    }
+
+    .company-shell:hover .company-track {
+      animation-play-state: paused;
+    }
+
+    .company-set {
+      display: flex;
+      gap: 12px;
+      padding-right: 12px;
+    }
+
+    .company-card {
+      flex: 0 0 168px;
+      display: grid;
+      place-items: center;
+      gap: 10px;
+      min-height: 118px;
+      border: 1px solid #e4ebf5;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px 12px;
+      text-decoration: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .company-card:hover {
+      border-color: rgba(11, 92, 255, 0.3);
+      box-shadow: 0 10px 24px rgba(31, 36, 48, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .company-logo {
+      width: 104px;
+      height: 52px;
+      object-fit: contain;
+    }
+
+    @keyframes company-marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .company-card span {
+      color: #40506a;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+
 
     .section-head {
       display: flex;
@@ -1528,15 +1745,7 @@
         width: min(100% - 24px, 1180px);
       }
 
-      .top-meta {
-        display: none;
-      }
-
       .nav {
-        display: none;
-      }
-
-      .account span {
         display: none;
       }
 
@@ -1591,7 +1800,7 @@
       }
 
       .search-box .field,
-      .search-box select {
+      .city-picker {
         border-right: 0;
         border-bottom: 1px solid #e4e9f1;
       }
@@ -1629,6 +1838,14 @@
         width: 100%;
       }
 
+      .company-track {
+        padding: 12px;
+      }
+
+      .company-card {
+        flex-basis: 142px;
+      }
+
       .job-preview-stack {
         grid-template-columns: 1fr;
       }
@@ -1662,12 +1879,7 @@
           <a data-nav="workspace" href="/jobs#workspace">工作台</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
         </nav>
-        <div class="top-meta">
-          <span id="totalMeta">职位加载中</span>
-          <span id="updatedMeta">实时聚合</span>
-        </div>
         <div class="account">
-          <span id="accountStatus">未登录</span>
           <button class="login-link" id="openLoginButton" type="button">登录</button>
         </div>
       </div>
@@ -1732,6 +1944,18 @@
           </div>
         </section>
 
+        <section class="company-showcase" aria-label="JobPal 收录企业">
+          <div class="section-head">
+            <div>
+              <h2>已收录企业职位</h2>
+              <p>已覆盖阿里巴巴、腾讯、字节跳动、华为、比亚迪等 120+ 家企业，优先聚合官方招聘入口与校招社招页面。</p>
+            </div>
+          </div>
+          <div class="company-shell">
+            <div class="company-track" id="companyLogoTrack"></div>
+          </div>
+        </section>
+
         <section class="home-section">
           <div class="section-head">
             <div>
@@ -1788,12 +2012,23 @@
             <input id="keywordInput" name="keyword" autocomplete="off" placeholder="搜索岗位、公司、技能，例如：产品经理 小红书 上海">
             <div class="suggestions" id="suggestions"></div>
           </div>
-          <select id="citySelect" aria-label="国家或地区">
-            <option value="CN">中国</option>
-          </select>
-          <select id="areaSelect" name="city" aria-label="城市">
+          <select class="area-select-hidden" id="areaSelect" name="city" aria-label="城市">
             <option value="">城市，例如 上海 / 远程</option>
           </select>
+          <div class="city-picker" id="cityPicker">
+            <button class="city-picker-button" id="cityPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="city-picker-label" id="cityPickerLabel">城市，例如 上海 / 远程</span>
+              <span class="city-picker-caret">⌄</span>
+            </button>
+            <div class="city-picker-panel" id="cityPickerPanel" role="listbox" hidden>
+              <div class="city-picker-actions">
+                <button class="city-option" type="button" data-city-value="">全部城市</button>
+                <button class="city-option" type="button" data-city-value="远程">远程</button>
+                <input class="city-search-input" id="citySearchInput" type="search" autocomplete="off" placeholder="搜索城市">
+              </div>
+              <div id="cityPickerGroups"></div>
+            </div>
+          </div>
           <button class="primary" type="submit">搜索职位</button>
         </form>
       </section>
@@ -2029,10 +2264,99 @@
 
   <script>
     const apiBase = "/api/public/jobs";
+    const companyLogoTrack = document.querySelector("#companyLogoTrack");
+    const companyLogos = [
+      { slug: 'alibaba', name: '阿里巴巴' },
+      { slug: 'tencent', name: '腾讯' },
+      { slug: 'bytedance', name: '字节跳动', file: 'bytedance.svg' },
+      { slug: 'meituan', name: '美团' },
+      { slug: 'jd', name: '京东' },
+      { slug: 'pdd', name: '拼多多' },
+      { slug: 'baidu', name: '百度' },
+      { slug: 'huawei', name: '华为' },
+      { slug: 'xiaomi', name: '小米' },
+      { slug: 'nio', name: '蔚来' },
+      { slug: 'byd', name: '比亚迪' },
+      { slug: 'dji', name: '大疆' },
+      { slug: 'netease', name: '网易' },
+      { slug: 'kuaishou', name: '快手' },
+      { slug: 'bilibili', name: '哔哩哔哩' },
+      { slug: 'mihoyo', name: '米哈游' },
+      { slug: 'cmb', name: '招商银行' },
+      { slug: 'ant_group', name: '蚂蚁集团' },
+      { slug: 'cainiao', name: '菜鸟' },
+      { slug: 'taotian', name: '淘天集团' },
+      { slug: 'douyin', name: '抖音' },
+      { slug: 'volcengine', name: '火山引擎' },
+      { slug: 'tencent_cloud', name: '腾讯云' },
+      { slug: 'xiaohongshu', name: '小红书' },
+      { slug: 'didi', name: '滴滴' },
+      { slug: 'ctrip', name: '携程' },
+      { slug: 'beike', name: '贝壳' },
+      { slug: 'dewu', name: '得物' },
+      { slug: 'lark', name: '飞书' },
+      { slug: 'iqiyi', name: '爱奇艺' },
+      { slug: 'mango_tv', name: '芒果 TV' },
+      { slug: 'douyu', name: '斗鱼' },
+      { slug: 'eleme', name: '饿了么' },
+      { slug: 'autohome', name: '汽车之家' },
+      { slug: 'youzan', name: '有赞' },
+      { slug: 'weimob', name: '微盟' },
+      { slug: 'ximalaya', name: '喜马拉雅' },
+      { slug: 'zuoyebang', name: '作业帮' },
+      { slug: 'yuanfudao', name: '猿辅导' },
+      { slug: 'lenovo', name: '联想' },
+      { slug: 'oppo', name: 'OPPO' },
+      { slug: 'vivo', name: 'vivo' },
+      { slug: 'honor', name: '荣耀' },
+      { slug: 'midea', name: '美的' },
+      { slug: 'gree', name: '格力' },
+      { slug: 'haier', name: '海尔' },
+      { slug: 'tcl', name: 'TCL' },
+      { slug: 'catl', name: '宁德时代' },
+      { slug: 'xpeng', name: '小鹏汽车' },
+      { slug: 'geely', name: '吉利汽车' },
+      { slug: 'changan', name: '长安汽车' },
+      { slug: 'gac', name: '广汽集团' },
+      { slug: 'zeekr', name: '极氪' },
+      { slug: 'leapmotor', name: '零跑汽车' },
+      { slug: 'roborock', name: '石头科技' },
+      { slug: 'ecovacs', name: '科沃斯' },
+      { slug: 'sensetime', name: '商汤科技' },
+      { slug: 'deepseek', name: 'DeepSeek' },
+      { slug: 'moonshot', name: '月之暗面' },
+      { slug: 'zhipuai', name: '智谱 AI' },
+      { slug: 'minimax', name: 'MiniMax' },
+      { slug: 'modelbest', name: '面壁智能' },
+      { slug: 'horizon', name: '地平线' },
+      { slug: 'cambricon', name: '寒武纪' },
+      { slug: 'boe', name: '京东方' },
+      { slug: 'citic', name: '中信集团' },
+      { slug: 'china_mobile', name: '中国移动' }
+    ];
     const authApiBases = Array.from(new Set([
+      window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
       window.JOBPAL_AUTH_API_BASE || "/api",
       "http://120.55.96.42:8000/api"
     ]));
+
+    function renderCompanyLogos() {
+      if (!companyLogoTrack) return;
+      const cards = companyLogos.map((company) => `
+        <a class="company-card" href="/jobs?keyword=${encodeURIComponent(company.name)}&company=${encodeURIComponent(company.name)}#jobs" aria-label="查看${escapeAttr(company.name)}的职位">
+          <img class="company-logo" src="/web-assets/company-logos/${company.file || `${company.slug}.png`}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async">
+          <span>${escapeHtml(company.name)}</span>
+        </a>
+      `).join("");
+      companyLogoTrack.innerHTML = `<div class="company-set">${cards}</div><div class="company-set" aria-hidden="true">${cards}</div>`;
+    }
+
+    companyLogoTrack?.addEventListener("error", (event) => {
+      event.target?.closest?.(".company-card")?.remove();
+    }, true);
+
+    renderCompanyLogos();
+
     const state = {
       page: 1,
       pageSize: 20,
@@ -2085,8 +2409,13 @@
       agendaList: document.querySelector("#agendaList"),
       searchForm: document.querySelector("#searchForm"),
       keywordInput: document.querySelector("#keywordInput"),
-      citySelect: document.querySelector("#citySelect"),
       areaSelect: document.querySelector("#areaSelect"),
+      cityPicker: document.querySelector("#cityPicker"),
+      cityPickerButton: document.querySelector("#cityPickerButton"),
+      cityPickerLabel: document.querySelector("#cityPickerLabel"),
+      cityPickerPanel: document.querySelector("#cityPickerPanel"),
+      citySearchInput: document.querySelector("#citySearchInput"),
+      cityPickerGroups: document.querySelector("#cityPickerGroups"),
       companySelect: document.querySelector("#companySelect"),
       experienceSelect: document.querySelector("#experienceSelect"),
       educationSelect: document.querySelector("#educationSelect"),
@@ -2102,9 +2431,6 @@
       loadMoreButton: document.querySelector("#loadMoreButton"),
       detailEmpty: document.querySelector("#detailEmpty"),
       detailBody: document.querySelector("#detailBody"),
-      totalMeta: document.querySelector("#totalMeta"),
-      updatedMeta: document.querySelector("#updatedMeta"),
-      accountStatus: document.querySelector("#accountStatus"),
       openLoginButton: document.querySelector("#openLoginButton"),
       loginModal: document.querySelector("#loginModal"),
       closeLoginButton: document.querySelector("#closeLoginButton"),
@@ -2168,11 +2494,27 @@
       });
     }
 
+    const cityRegionGroups = [
+      { label: "热门", cities: ["北京", "上海", "深圳", "广州", "杭州", "成都", "武汉", "南京", "苏州", "西安", "重庆", "长沙"] },
+      { label: "直辖市", cities: ["北京", "上海", "天津", "重庆"] },
+      { label: "华北", cities: ["石家庄", "唐山", "秦皇岛", "邯郸", "保定", "张家口", "承德", "沧州", "廊坊", "衡水", "太原", "大同", "阳泉", "长治", "晋城", "朔州", "晋中", "运城", "忻州", "临汾", "吕梁", "呼和浩特", "包头", "乌海", "赤峰", "通辽", "鄂尔多斯", "呼伦贝尔", "巴彦淖尔", "乌兰察布"] },
+      { label: "东北", cities: ["沈阳", "大连", "鞍山", "抚顺", "本溪", "丹东", "锦州", "营口", "阜新", "辽阳", "盘锦", "铁岭", "朝阳", "葫芦岛", "长春", "吉林", "四平", "辽源", "通化", "白山", "松原", "白城", "哈尔滨", "齐齐哈尔", "鸡西", "鹤岗", "双鸭山", "大庆", "伊春", "佳木斯", "七台河", "牡丹江", "黑河", "绥化"] },
+      { label: "华东", cities: ["南京", "无锡", "徐州", "常州", "苏州", "南通", "连云港", "淮安", "盐城", "扬州", "镇江", "泰州", "宿迁", "杭州", "宁波", "温州", "嘉兴", "湖州", "绍兴", "金华", "衢州", "舟山", "台州", "丽水", "合肥", "芜湖", "蚌埠", "淮南", "马鞍山", "淮北", "铜陵", "安庆", "黄山", "滁州", "阜阳", "宿州", "六安", "亳州", "池州", "宣城", "福州", "厦门", "莆田", "三明", "泉州", "漳州", "南平", "龙岩", "宁德", "南昌", "景德镇", "萍乡", "九江", "新余", "鹰潭", "赣州", "吉安", "宜春", "抚州", "上饶", "济南", "青岛", "淄博", "枣庄", "东营", "烟台", "潍坊", "济宁", "泰安", "威海", "日照", "临沂", "德州", "聊城", "滨州", "菏泽"] },
+      { label: "华中", cities: ["郑州", "开封", "洛阳", "平顶山", "安阳", "鹤壁", "新乡", "焦作", "濮阳", "许昌", "漯河", "三门峡", "南阳", "商丘", "信阳", "周口", "驻马店", "武汉", "黄石", "十堰", "宜昌", "襄阳", "鄂州", "荆门", "孝感", "荆州", "黄冈", "咸宁", "随州", "长沙", "株洲", "湘潭", "衡阳", "邵阳", "岳阳", "常德", "张家界", "益阳", "郴州", "永州", "怀化", "娄底"] },
+      { label: "华南", cities: ["广州", "深圳", "珠海", "汕头", "佛山", "韶关", "湛江", "肇庆", "江门", "茂名", "惠州", "梅州", "汕尾", "河源", "阳江", "清远", "东莞", "中山", "潮州", "揭阳", "云浮", "南宁", "柳州", "桂林", "梧州", "北海", "防城港", "钦州", "贵港", "玉林", "百色", "贺州", "河池", "来宾", "崇左", "海口", "三亚", "三沙", "儋州"] },
+      { label: "西南", cities: ["成都", "自贡", "攀枝花", "泸州", "德阳", "绵阳", "广元", "遂宁", "内江", "乐山", "南充", "眉山", "宜宾", "广安", "达州", "雅安", "巴中", "资阳", "贵阳", "六盘水", "遵义", "安顺", "毕节", "铜仁", "昆明", "曲靖", "玉溪", "保山", "昭通", "丽江", "普洱", "临沧", "拉萨", "日喀则", "昌都", "林芝", "山南", "那曲"] },
+      { label: "西北", cities: ["西安", "铜川", "宝鸡", "咸阳", "渭南", "延安", "汉中", "榆林", "安康", "商洛", "兰州", "嘉峪关", "金昌", "白银", "天水", "武威", "张掖", "平凉", "酒泉", "庆阳", "定西", "陇南", "西宁", "海东", "银川", "石嘴山", "吴忠", "固原", "中卫", "乌鲁木齐", "克拉玛依", "吐鲁番", "哈密"] }
+    ];
+    const knownCityNames = [...new Set(cityRegionGroups.flatMap((group) => group.cities).flatMap((city) => city.includes("-") ? [city, city.split("-").pop()] : [city]))];
+    const allStandardCities = [...new Set(cityRegionGroups.flatMap((group) => group.cities))];
+    const nonMainlandCityPattern = /^(香港|澳门|台北|新北|桃园|台中|台南|高雄|台湾|新加坡|东京|大阪|纽约|旧金山|洛杉矶|西雅图|伦敦|多伦多|温哥华|悉尼|墨尔本|阿姆斯特丹|柏林|巴黎)$/;
+
     function normalizeCityToken(value) {
       let city = String(value || "").trim();
       if (!city) return "";
 
       city = city
+        .replace(/^[（(【]([^）)】]+)[）)】]/, "$1")
         .replace(/^中国/, "")
         .replace(/^(?:广东|江苏|浙江|山东|河南|河北|湖南|湖北|四川|福建|安徽|江西|辽宁|吉林|黑龙江|陕西|山西|云南|贵州|甘肃|青海|海南|台湾)省/, "")
         .replace(/^(?:广西|宁夏|新疆|西藏|内蒙古)自治区/, "")
@@ -2180,8 +2522,15 @@
         .replace(/^澳门特别行政区/, "澳门")
         .replace(/市$/, "");
 
-      if (!city || /^(全国|不限|远程|中国|美国|日本|德国|英国|省|自治区)$/.test(city)) return "";
+      const knownCity = knownCityNames.find((name) => city.includes(name));
+      if (knownCity) return knownCity;
+
+      if (!city || /^(全国|不限|远程|中国|美国|日本|德国|英国|法国|加拿大|澳大利亚|荷兰|阿尔巴尼亚|阿尔及利亚|阿富汗|阿根廷|阿曼|阿联酋|埃及|埃塞俄比亚|爱尔兰|爱沙尼亚|安道尔|安哥拉|省|自治区)$/.test(city)) return "";
+      if (nonMainlandCityPattern.test(city)) return "";
       if (/省$|自治区$/.test(city)) return "";
+      if (/^\d+[A-Za-z]?$/.test(city) || /^\d+(?:楼|层|室|号)?$/.test(city)) return "";
+      if (/(?:路|街|道|号|弄|栋|幢|楼|层|室|园区|大厦|中心|广场|基地|校区|镇|乡|村|试验区|开发区|高新区|科技园|产业园|单元|总部|办公室)/.test(city)) return "";
+      if (city.length > 12) return "";
       return city;
     }
 
@@ -2204,6 +2553,110 @@
       });
 
       return options.sort((a, b) => collator.compare(a, b));
+    }
+
+    function cityDisplayName(city) {
+      return String(city || "").includes("-") ? String(city).split("-").pop() : String(city || "");
+    }
+
+    function fillCitySelect(options) {
+      el.areaSelect.innerHTML = '<option value="">全部城市</option>';
+      (options || []).forEach((city) => {
+        const option = document.createElement("option");
+        option.value = city;
+        option.textContent = cityDisplayName(city);
+        el.areaSelect.appendChild(option);
+      });
+    }
+
+    let cityPickerGroupsData = [];
+
+    function bindCityPickerButtons() {
+      el.cityPickerPanel.querySelectorAll("[data-city-value]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setSelectedCity(button.dataset.cityValue || "", true);
+          closeCityPicker();
+        });
+      });
+    }
+
+    function renderCityPickerGroups(groups) {
+      const visibleGroups = (groups || []).filter((group) => group.cities.length);
+      if (!visibleGroups.length) {
+        el.cityPickerGroups.innerHTML = '<div class="city-picker-empty">没有匹配城市</div>';
+        bindCityPickerButtons();
+        return;
+      }
+
+      el.cityPickerGroups.innerHTML = visibleGroups.map((group) => `
+        <div class="city-region">
+          <div class="city-region-title">${escapeHtml(group.label)}</div>
+          <div class="city-region-list">
+            ${group.cities.map((city) => `
+              <button class="city-option" type="button" data-city-value="${escapeAttr(city)}">${escapeHtml(cityDisplayName(city))}</button>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+      bindCityPickerButtons();
+      setSelectedCity(el.areaSelect.value, false);
+    }
+
+    function filterCityPickerOptions() {
+      const query = el.citySearchInput.value.trim().toLowerCase();
+      if (!query) {
+        renderCityPickerGroups(cityPickerGroupsData);
+        return;
+      }
+
+      const filteredGroups = cityPickerGroupsData.map((group) => ({
+        label: group.label,
+        cities: group.cities.filter((city) => {
+          const value = String(city || "").toLowerCase();
+          const label = cityDisplayName(city).toLowerCase();
+          return value.includes(query) || label.includes(query);
+        })
+      }));
+      renderCityPickerGroups(filteredGroups);
+    }
+
+    function renderCityPicker(availableCities) {
+      const cleanAvailableCities = normalizeCityOptions(availableCities);
+      const extraCities = cleanAvailableCities.filter((city) => !allStandardCities.includes(city));
+      const groups = extraCities.length
+        ? cityRegionGroups.concat([{ label: "其他", cities: extraCities }])
+        : cityRegionGroups;
+      const selectableCities = [...new Set(groups.flatMap((group) => group.cities))];
+
+      cityPickerGroupsData = groups;
+      fillCitySelect(selectableCities);
+      filterCityPickerOptions();
+    }
+
+    function openCityPicker() {
+      el.cityPickerPanel.hidden = false;
+      el.cityPickerButton.setAttribute("aria-expanded", "true");
+      el.citySearchInput.focus();
+    }
+
+    function closeCityPicker() {
+      el.cityPickerPanel.hidden = true;
+      el.cityPickerButton.setAttribute("aria-expanded", "false");
+      el.citySearchInput.value = "";
+      filterCityPickerOptions();
+    }
+
+    function setSelectedCity(city, shouldSearch = false) {
+      const requested = String(city || "");
+      const hasOption = requested === "" || Array.from(el.areaSelect.options).some((option) => option.value === requested);
+      const selectedCity = hasOption ? requested : "";
+      el.areaSelect.value = selectedCity;
+      el.cityPickerLabel.textContent = selectedCity ? cityDisplayName(selectedCity) : "城市，例如 上海 / 远程";
+      el.cityPickerPanel.querySelectorAll("[data-city-value]").forEach((button) => {
+        button.classList.toggle("active", (button.dataset.cityValue || "") === selectedCity);
+      });
+      updateCityChips();
+      if (shouldSearch) search(1);
     }
 
     function normalizedFilterText(item) {
@@ -2550,8 +3003,7 @@
     }
 
     function updateAccountState(user) {
-      const display = user.nickname || user.phone || "已登录";
-      el.accountStatus.textContent = "已登录";
+      const display = user.nickname || user.phone || "JobPal 用户";
       el.openLoginButton.textContent = display;
       el.openLoginButton.title = "进入工作台";
       el.openLoginButton.disabled = false;
@@ -2592,6 +3044,25 @@
       if (route === "home") renderHomeFeatured();
       if (route === "workspace") loadWorkspaceData();
       if (route === "calendar") loadWorkspaceData();
+    }
+
+    function applyJobSearchParams() {
+      const params = new URLSearchParams(window.location.search);
+      const keyword = params.get("keyword")?.trim();
+      const company = params.get("company")?.trim();
+      const city = params.get("city")?.trim();
+      if (keyword) el.keywordInput.value = keyword;
+      if (city) setSelectedCity(city, false);
+      if (!company) return;
+
+      const matchingOption = Array.from(el.companySelect.options).find((option) => option.value === company || option.textContent === company);
+      if (matchingOption) {
+        el.companySelect.value = matchingOption.value;
+      } else {
+        el.companySelect.value = "";
+        el.keywordInput.value = keyword || company;
+      }
+      showPage("jobs");
     }
 
     function loadSavedJobs() {
@@ -3293,7 +3764,6 @@
         getJson(`${apiBase}/stats`)
       ]);
 
-      const cityOptions = normalizeCityOptions(cities.available_cities || cities.hot_cities || []);
       const hotCityOptions = normalizeCityOptions(cities.hot_cities || []);
       const companyOptions = uniqueSortedOptions(filters.company || filters.companies || filters.company_options || [], normalizeCompanyOption);
       const experienceOptions = uniqueSortedOptions(
@@ -3307,14 +3777,13 @@
         ["初中", "高中/中专", "大专", "本科", "硕士", "博士"]
       );
 
-      fillSelect(el.areaSelect, cityOptions, "城市，例如 上海 / 远程");
+      renderCityPicker(cities.available_cities || cities.hot_cities || []);
       fillSelect(el.companySelect, companyOptions, "全部公司");
       fillSelect(el.experienceSelect, experienceOptions, "经验不限");
       fillSelect(el.educationSelect, educationOptions, "学历不限");
       renderCityChips(hotCityOptions);
+      applyJobSearchParams();
 
-      el.totalMeta.textContent = `${(stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN")} 个有效职位`;
-      el.updatedMeta.textContent = stats.last_updated ? `更新于 ${formatDate(stats.last_updated)}` : "持续更新";
       el.homeTotalStat.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
       el.homeCompanyStat.textContent = `${Math.max(companyOptions.length, 120).toLocaleString("zh-CN")}+`;
       updateSavedStats();
@@ -3328,9 +3797,7 @@
         chip.className = "chip";
         chip.textContent = city;
         chip.addEventListener("click", () => {
-          el.areaSelect.value = city;
-          updateCityChips();
-          search(1);
+          setSelectedCity(city, true);
         });
         el.cityChips.appendChild(chip);
       });
@@ -3398,7 +3865,7 @@
       const requestedCity = el.homeCityInput.value.trim();
       if (requestedCity) {
         const matchingOption = Array.from(el.areaSelect.options).find((option) => option.value === requestedCity || option.textContent === requestedCity);
-        el.areaSelect.value = matchingOption ? matchingOption.value : "";
+        setSelectedCity(matchingOption ? matchingOption.value : "", false);
         if (!matchingOption) el.keywordInput.value = `${el.keywordInput.value} ${requestedCity}`.trim();
       }
       history.pushState(null, "", "/jobs");
@@ -3409,19 +3876,32 @@
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
-      el.areaSelect.value = "";
+      setSelectedCity("", false);
       el.companySelect.value = "";
       el.experienceSelect.value = "";
       el.educationSelect.value = "";
       el.remoteSelect.value = "";
       el.daysSelect.value = "30";
       el.salarySelect.value = "";
-      updateCityChips();
       search(1);
     });
     el.areaSelect.addEventListener("change", () => {
-      updateCityChips();
+      setSelectedCity(el.areaSelect.value, false);
       search(1);
+    });
+    el.cityPickerButton.addEventListener("click", () => {
+      if (el.cityPickerPanel.hidden) openCityPicker();
+      else closeCityPicker();
+    });
+    el.citySearchInput.addEventListener("input", filterCityPickerOptions);
+    el.citySearchInput.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      const firstMatch = el.cityPickerGroups.querySelector("[data-city-value]");
+      if (!firstMatch) return;
+      setSelectedCity(firstMatch.dataset.cityValue || "", true);
+      closeCityPicker();
     });
     [el.companySelect, el.experienceSelect, el.educationSelect, el.remoteSelect, el.daysSelect, el.salarySelect].forEach((select) => {
       select.addEventListener("change", () => {
@@ -3432,6 +3912,7 @@
     el.keywordInput.addEventListener("input", loadSuggestions);
     document.addEventListener("click", (event) => {
       if (!event.target.closest(".field")) el.suggestions.classList.remove("show");
+      if (!event.target.closest("#cityPicker")) closeCityPicker();
     });
     el.openLoginButton.addEventListener("click", () => {
       if (localStorage.getItem("jobpal_auth_token")) {
@@ -3447,6 +3928,7 @@
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !el.loginModal.hidden) closeLoginModal();
+      if (event.key === "Escape") closeCityPicker();
     });
     el.codeTab.addEventListener("click", () => setLoginMode("code"));
     el.passwordTab.addEventListener("click", () => setLoginMode("password"));
