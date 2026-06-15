@@ -1,0 +1,83 @@
+"""Intent routing for jojo agent."""
+from typing import Any, Dict
+
+from app.schemas.chat import ChatRequest
+
+
+AGENT_INTENTS = {
+    "career_planning",
+    "resume_diagnosis",
+    "jd_matching",
+    "interview_prep",
+    "star_answer",
+    "offer_analysis",
+    "job_recommendation",
+    "job_search",
+    "general_qa",
+    "memory_update",
+    "task_followup",
+}
+
+
+class IntentRouter:
+    """Rule-first intent router for low-latency agent setup."""
+
+    @staticmethod
+    def route(request: ChatRequest) -> Dict[str, Any]:
+        text = f"{request.scene_type or ''} {request.message or ''}".lower()
+
+        if any(word in text for word in ["记住", "以后都", "不要再推荐", "忘记"]):
+            intent = "memory_update"
+        elif any(word in text for word in ["offer", "录用", "薪资包", "总包", "谈薪", "接不接"]):
+            intent = "offer_analysis"
+        elif request.scene_type == "interview_prep" or any(word in text for word in ["面试", "star", "行为题", "追问"]):
+            intent = "star_answer" if "star" in text else "interview_prep"
+        elif any(word in text for word in ["匹配", "适不适合", "jd", "这个岗位", "值得投"]):
+            intent = "jd_matching"
+        elif request.scene_type == "resume_optimize" or any(word in text for word in ["简历", "改写", "优化", "诊断"]):
+            intent = "resume_diagnosis"
+        elif any(word in text for word in ["规划", "方向", "职业", "转 ai", "秋招方向", "主攻"]):
+            intent = "career_planning"
+        elif any(word in text for word in ["推荐岗位", "找岗位", "搜索", "投哪些", "有哪些岗位"]):
+            intent = "job_recommendation"
+        elif request.scene_type == "job_analysis":
+            intent = "jd_matching"
+        else:
+            intent = "general_qa"
+
+        tools_by_intent = {
+            "career_planning": ["memory_reader", "job_search", "skill_gap_analyzer", "career_path_planner"],
+            "resume_diagnosis": ["resume_parser", "jd_parser", "resume_jd_matcher", "resume_rewriter"],
+            "jd_matching": ["resume_parser", "jd_parser", "resume_jd_matcher", "skill_gap_analyzer"],
+            "interview_prep": ["resume_parser", "jd_parser", "interview_question_generator", "star_answer_generator"],
+            "star_answer": ["resume_parser", "star_answer_generator"],
+            "offer_analysis": ["memory_reader", "offer_analyzer"],
+            "job_recommendation": ["memory_reader", "job_search", "skill_gap_analyzer"],
+            "job_search": ["job_search"],
+            "memory_update": ["memory_reader", "memory_writer"],
+            "task_followup": ["memory_reader"],
+            "general_qa": ["memory_reader"],
+        }
+        required_context_by_intent = {
+            "career_planning": ["profile", "resume", "preferences", "jobs", "memory"],
+            "resume_diagnosis": ["resume", "target_job", "memory"],
+            "jd_matching": ["resume", "target_job", "jobs", "memory"],
+            "interview_prep": ["resume", "target_job", "interviews", "memory"],
+            "star_answer": ["resume", "project_experience"],
+            "offer_analysis": ["preferences", "goal", "offers", "memory"],
+            "job_recommendation": ["preferences", "resume", "jobs", "memory"],
+            "job_search": ["preferences", "jobs"],
+            "memory_update": ["memory"],
+            "task_followup": ["history", "memory"],
+            "general_qa": ["memory"],
+        }
+
+        return {
+            "intent": intent,
+            "confidence": 0.86 if intent != "general_qa" else 0.62,
+            "required_context": required_context_by_intent.get(intent, ["memory"]),
+            "requires_retrieval": intent
+            in {"career_planning", "resume_diagnosis", "jd_matching", "interview_prep", "job_recommendation", "job_search"},
+            "requires_tools": tools_by_intent.get(intent, ["memory_reader"]),
+        }
+

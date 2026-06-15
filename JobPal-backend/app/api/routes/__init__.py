@@ -16,6 +16,7 @@ from app.api.routes.job import router as job_router
 from app.api.routes.public_job import router as public_job_router
 from app.api.routes.admin import router as admin_router
 from app.api.routes.saved_jobs import router as saved_jobs_router
+from app.api.routes.agent_memory import router as agent_memory_router
 
 __all__ = [
     "health_router", 
@@ -35,4 +36,5 @@ __all__ = [
     "public_job_router",
     "admin_router",
     "saved_jobs_router",
+    "agent_memory_router",
 ]
