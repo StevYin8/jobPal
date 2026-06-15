@@ -1,10 +1,13 @@
 """System-decided memory service for jojo agent."""
 import json
 from datetime import datetime
+from uuid import uuid4
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
+from app.models.agent import AgentMemory
 from app.models.user import User
 from app.schemas.chat import ChatRequest
 from app.services.agent.utils import extract_keywords, safe_json_loads, truncate
@@ -22,10 +25,53 @@ class MemoryService:
     def __init__(self, db: Session):
         self.db = db
 
-    def list_user_memories(self, user: User) -> List[Dict[str, Any]]:
+    def _serialize_memory(self, memory: AgentMemory) -> Dict[str, Any]:
+        return {
+            "id": memory.id,
+            "memory_id": memory.memory_id,
+            "user_id": memory.user_id,
+            "memory_type": memory.memory_type,
+            "type": memory.memory_type,
+            "key": memory.key,
+            "value": memory.value,
+            "source": memory.source,
+            "confidence": memory.confidence,
+            "priority": memory.priority,
+            "visibility": memory.visibility,
+            "status": memory.status,
+            "applies_to_recommendations": memory.applies_to_recommendations,
+            "decision_reason": memory.decision_reason,
+            "metadata": memory.metadata_json or {},
+            "created_at": memory.created_at.isoformat() if memory.created_at else None,
+            "updated_at": memory.updated_at.isoformat() if memory.updated_at else None,
+        }
+
+    def _legacy_json_memories(self, user: User) -> List[Dict[str, Any]]:
         profile = safe_json_loads(user.career_profile_data, {})
         memories = profile.get(self.MEMORY_KEY) or []
         return [m for m in memories if m.get("status", "active") == "active"]
+
+    def list_user_memories(self, user: User) -> List[Dict[str, Any]]:
+        if not self.db:
+            return self._legacy_json_memories(user)
+
+        rows = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.status == "active")
+            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .all()
+        )
+        items = [self._serialize_memory(row) for row in rows]
+
+        # Backward compatibility while older deployments still have memories in
+        # users.career_profile_data.
+        existing_ids = {item.get("memory_id") for item in items}
+        for item in self._legacy_json_memories(user):
+            if item.get("memory_id") not in existing_ids:
+                migrated = dict(item)
+                migrated["legacy"] = True
+                items.append(migrated)
+        return items
 
     def search_memory(self, user: User, query: str, intent: str, limit: int = 8) -> List[Dict[str, Any]]:
         memories = self.list_user_memories(user)
@@ -68,6 +114,30 @@ class MemoryService:
         return "【User Career Memory】\n" + "\n".join(lines)
 
     def create_memory(self, user: User, memory: Dict[str, Any]) -> Dict[str, Any]:
+        if self.db:
+            now = datetime.utcnow()
+            item = AgentMemory(
+                memory_id=memory.get("memory_id") or f"mem_{uuid4().hex[:16]}",
+                user_id=user.id,
+                memory_type=memory.get("memory_type") or memory.get("type") or "explicit",
+                key=memory.get("key") or "note",
+                value=str(memory.get("value") or ""),
+                source=memory.get("source") or "explicit_user_request",
+                confidence=float(memory.get("confidence", 0.9)),
+                priority=memory.get("priority", "high"),
+                visibility=memory.get("visibility", "user_visible"),
+                status=memory.get("status", "active"),
+                applies_to_recommendations=bool(memory.get("applies_to_recommendations", True)),
+                decision_reason=memory.get("decision_reason"),
+                metadata_json=memory.get("metadata") or memory.get("metadata_json"),
+                created_at=now,
+                updated_at=now,
+            )
+            self.db.add(item)
+            self.db.commit()
+            self.db.refresh(item)
+            return self._serialize_memory(item)
+
         profile = safe_json_loads(user.career_profile_data, {})
         memories = profile.get(self.MEMORY_KEY) or []
         now = datetime.utcnow().isoformat()
@@ -93,6 +163,30 @@ class MemoryService:
         return item
 
     def update_memory(self, user: User, memory_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if self.db:
+            memory = (
+                self.db.query(AgentMemory)
+                .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id == memory_id)
+                .first()
+            )
+            if not memory or memory.status == "deleted":
+                return None
+            for key in ("memory_type", "key", "confidence", "priority", "visibility", "status"):
+                if key in patch:
+                    setattr(memory, key, patch[key])
+            if "type" in patch:
+                memory.memory_type = patch["type"]
+            if "value" in patch:
+                memory.value = str(patch["value"] or "")
+            if "applies_to_recommendations" in patch:
+                memory.applies_to_recommendations = bool(patch["applies_to_recommendations"])
+            if "metadata" in patch or "metadata_json" in patch:
+                memory.metadata_json = patch.get("metadata") or patch.get("metadata_json")
+            memory.updated_at = datetime.utcnow()
+            self.db.commit()
+            self.db.refresh(memory)
+            return self._serialize_memory(memory)
+
         profile = safe_json_loads(user.career_profile_data, {})
         memories = profile.get(self.MEMORY_KEY) or []
         for memory in memories:
@@ -113,6 +207,19 @@ class MemoryService:
         return self._set_memory_status(user, memory_id, "deleted")
 
     def _set_memory_status(self, user: User, memory_id: str, status: str) -> bool:
+        if self.db:
+            memory = (
+                self.db.query(AgentMemory)
+                .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id == memory_id)
+                .first()
+            )
+            if not memory:
+                return False
+            memory.status = status
+            memory.updated_at = datetime.utcnow()
+            self.db.commit()
+            return True
+
         profile = safe_json_loads(user.career_profile_data, {})
         memories = profile.get(self.MEMORY_KEY) or []
         for memory in memories:

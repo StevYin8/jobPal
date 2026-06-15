@@ -10,6 +10,7 @@ from app.services.agent.intent_router import IntentRouter
 from app.services.agent.memory_service import MemoryService
 from app.services.agent.planner import AgentPlanner
 from app.services.agent.rag_service import RAGService
+from app.services.agent.user_model_service import CareerUserModelService
 from app.services.agent.response_composer import ResponseComposer, render_agent_prompt_context
 from app.services.agent.tool_service import ToolService
 
@@ -21,10 +22,13 @@ class AgentOrchestrator:
         self.memory_service = MemoryService(db)
         self.rag_service = RAGService(db)
         self.tool_service = ToolService()
+        self.user_model_service = CareerUserModelService(db)
 
     def run(self, user: User, request: ChatRequest) -> Dict[str, Any]:
         route = IntentRouter.route(request)
         context = self.context_loader.load(user, request)
+        user_model = self.user_model_service.build(user)
+        context["career_user_model"] = user_model
         memories = self.memory_service.search_memory(user, request.message, route["intent"])
         memory_summary = self.memory_service.generate_memory_summary(memories)
 
@@ -44,6 +48,7 @@ class AgentOrchestrator:
             "evidence": evidence[:8],
             "tool_results": tool_results,
             "memory_summary": memory_summary,
+            "user_model": user_model,
             "memory_suggestions": memory_suggestions,
             "written_memories": written_memories,
         }
