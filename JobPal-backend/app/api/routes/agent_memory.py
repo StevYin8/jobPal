@@ -28,6 +28,7 @@ class MemoryPayload(BaseModel):
     confidence: float = 0.9
     priority: str = "medium"
     visibility: str = "user_visible"
+    applies_to_recommendations: bool = True
 
 
 class MemoryUpdatePayload(BaseModel):
@@ -37,6 +38,7 @@ class MemoryUpdatePayload(BaseModel):
     confidence: Optional[float] = None
     priority: Optional[str] = None
     visibility: Optional[str] = None
+    applies_to_recommendations: Optional[bool] = None
 
 
 class MemorySearchPayload(BaseModel):
