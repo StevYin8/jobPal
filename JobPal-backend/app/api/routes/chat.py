@@ -26,6 +26,7 @@ from app.services.prompts import (
     normalize_stage_label,
     stage_strategy_hint as persona_stage_strategy_hint,
 )
+from app.services.agent.orchestrator import AgentOrchestrator, render_agent_prompt_context
 
 from app.services.qwen_compatible_client import (
     QwenCompatibleClient,
@@ -280,7 +281,12 @@ def build_scene_context(scene_type: str) -> str:
     return f"【当前场景】\n- {prompt}"
 
 
-async def build_chat_messages_async(request: ChatRequest) -> list:
+async def build_chat_messages_async(
+    request: ChatRequest,
+    user: Optional[User] = None,
+    db: Optional[Session] = None,
+    agent_trace: Optional[dict] = None,
+) -> list:
     """Build message list for the AI model."""
     # Get system prompt with persona customization
     system_prompt = get_system_prompt_with_persona(request.persona, request.persona_prompt)
@@ -296,6 +302,10 @@ async def build_chat_messages_async(request: ChatRequest) -> list:
     scene_context = build_scene_context(request.scene_type)
     if scene_context:
         messages.append({"role": "system", "content": scene_context})
+
+    agent_context = render_agent_prompt_context(agent_trace or {})
+    if agent_context:
+        messages.append({"role": "system", "content": agent_context})
 
     # Add conversation history
     if request.history:
@@ -442,7 +452,8 @@ async def stream_with_rate_limit(
     db: Session,
     request: ChatRequest,
     messages: list,
-    request_id: Optional[str] = None
+    request_id: Optional[str] = None,
+    agent_trace: Optional[dict] = None,
 ):
     """Wrapper to handle rate limiting and usage tracking for chat streaming."""
     log = logger.bind(request_id=request_id, user_id=user.id)
@@ -483,6 +494,17 @@ async def stream_with_rate_limit(
     full_content_parts = []
     
     try:
+        if agent_trace:
+            for step in agent_trace.get("plan") or []:
+                yield create_sse_message({
+                    "agent_step": step,
+                    "intent": (agent_trace.get("intent") or {}).get("intent"),
+                }, "agent_progress")
+            if agent_trace.get("evidence"):
+                yield create_sse_message({
+                    "agent_evidence": agent_trace.get("evidence", [])[:6],
+                }, "agent_evidence")
+
         for chunk in stream_chat_response(messages, model, request_id=request_id):
             if chunk.get("error"):
                 log.error("AI stream returned error | error={}", chunk.get("error"))
@@ -542,6 +564,7 @@ async def stream_with_rate_limit(
                 yield create_sse_message({
                     "done": True,
                     "usage_count": calls_remaining,  # 返回剩余次数，不是已使用次数
+                    "agent_trace": agent_trace,
                     "usage": {
                         "input_tokens": total_input_tokens,
                         "output_tokens": total_output_tokens
@@ -566,6 +589,7 @@ async def stream_with_rate_limit(
             yield create_sse_message({
                 "done": True,
                 "usage_count": calls_remaining,  # 返回剩余次数
+                "agent_trace": agent_trace,
                 "usage": {
                     "input_tokens": total_input_tokens,
                     "output_tokens": total_output_tokens
@@ -587,7 +611,8 @@ async def run_chat_with_rate_limit_sync(
     db: Session,
     request: ChatRequest,
     messages: list,
-    request_id: Optional[str] = None
+    request_id: Optional[str] = None,
+    agent_trace: Optional[dict] = None,
 ) -> dict:
     """Run chat once and return aggregated non-streaming result."""
     log = logger.bind(request_id=request_id, user_id=user.id)
@@ -669,6 +694,7 @@ async def run_chat_with_rate_limit_sync(
         "data": ChatResponse(
             answer=full_content,
             usage_count=calls_remaining,
+            agent_trace=agent_trace,
         ).dict()
     }
 
@@ -701,15 +727,19 @@ async def stream_chat(
         user.is_pro = request.is_pro
         db.commit()
     
+    agent_trace = None
+    if request.agent_mode:
+        agent_trace = AgentOrchestrator(db).run(user, request)
+
     # Build messages for the model (with URL content fetching)
-    messages = await build_chat_messages_async(request)
+    messages = await build_chat_messages_async(request, user=user, db=db, agent_trace=agent_trace)
     log.debug(
         "AI chat messages built | messages={}",
         _messages_for_log(messages, content_limit=2000),
     )
     
     return StreamingResponse(
-        stream_with_rate_limit(user, db, request, messages, request_id=request_id),
+        stream_with_rate_limit(user, db, request, messages, request_id=request_id, agent_trace=agent_trace),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -740,13 +770,17 @@ async def chat_sync(
         user.is_pro = request.is_pro
         db.commit()
     
-    messages = await build_chat_messages_async(request)
+    agent_trace = None
+    if request.agent_mode:
+        agent_trace = AgentOrchestrator(db).run(user, request)
+
+    messages = await build_chat_messages_async(request, user=user, db=db, agent_trace=agent_trace)
     log.debug(
         "AI sync chat messages built | messages={}",
         _messages_for_log(messages, content_limit=2000),
     )
     
-    result = await run_chat_with_rate_limit_sync(user, db, request, messages, request_id=request_id)
+    result = await run_chat_with_rate_limit_sync(user, db, request, messages, request_id=request_id, agent_trace=agent_trace)
     if result["success"]:
         return APIResponse.ok(result["data"])
     

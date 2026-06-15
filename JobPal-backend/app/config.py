@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     ai_model_pro_budget: str = "qwen3.6-plus"  # Pro 用户兜底模型
     ai_jd_parse_model: str = "qwen3.6-plus"  # JD 解析专用模型
     ai_scraper_model: str = "qwen3.6-plus"  # 爬虫解析模型（批量，成本优先）
+    ai_embedding_model: str = "text-embedding-v4"  # jojo RAG 向量检索模型
     
     # AI Model pricing（元 / 百万 token）
     # 用于根据 token 数计算调用成本
