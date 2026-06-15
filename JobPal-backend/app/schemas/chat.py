@@ -1,7 +1,7 @@
 """
 Chat API schemas for AI assistant.
 """
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -36,12 +36,24 @@ class ChatRequest(BaseModel):
         default=None,
         description="Custom system prompt for the selected persona"
     )
+    agent_mode: bool = Field(
+        default=False,
+        description="Enable Agentic RAG orchestration before composing the chat response"
+    )
+    agent_options: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Optional Agentic RAG options, such as retrieval filters or requested output style"
+    )
 
 
 class ChatResponse(BaseModel):
     """Non-streaming chat response."""
     answer: str = Field(..., description="AI assistant's response")
     usage_count: int = Field(default=0, description="Current month's usage count")
+    agent_trace: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Agentic RAG execution trace, including intent, plan, tools, evidence, and memory suggestions"
+    )
 
 
 class UsageInfo(BaseModel):
