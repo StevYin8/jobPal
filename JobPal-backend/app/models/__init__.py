@@ -16,6 +16,13 @@ from app.models.user_sync import (
     UserMBTIResult,
     SyncMetadata,
 )
+from app.models.agent import (
+    AgentFeedback,
+    AgentMemory,
+    AgentTask,
+    JobEmbedding,
+    JobIntelligence,
+)
 
 __all__ = [
     "User",
@@ -37,4 +44,9 @@ __all__ = [
     "UserResume",
     "UserMBTIResult",
     "SyncMetadata",
+    "AgentFeedback",
+    "AgentMemory",
+    "AgentTask",
+    "JobEmbedding",
+    "JobIntelligence",
 ]
