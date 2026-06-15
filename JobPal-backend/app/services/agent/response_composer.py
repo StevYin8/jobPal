@@ -134,6 +134,20 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
     if memory_summary:
         lines.append(memory_summary)
 
+    user_model = trace.get("user_model") or {}
+    if user_model:
+        lines.append("【Career User Model】")
+        lines.append(
+            f"- stage={user_model.get('stage')} roles={', '.join(user_model.get('target_roles') or [])} "
+            f"cities={', '.join(user_model.get('target_cities') or [])}"
+        )
+        skills = user_model.get("skills") or []
+        if skills:
+            lines.append(f"- skills={', '.join(skills[:16])}")
+        negative = user_model.get("negative_preferences") or []
+        if negative:
+            lines.append("- negative_preferences=" + "；".join(item.get("label") or item.get("reason") or "" for item in negative[:6]))
+
     evidence = trace.get("evidence") or []
     if evidence:
         lines.append("【检索证据】")
@@ -169,4 +183,3 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
     lines.append("- 如果证据不足，明确说“不确定”，并只追问 1 个最关键问题。")
     lines.append("- 如果系统已更新记忆，可以轻描淡写提一句“我会记住这个偏好/目标”。")
     return "\n".join(lines)
-

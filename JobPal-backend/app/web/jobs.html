@@ -1590,6 +1590,172 @@
       background: rgba(11, 92, 255, 0.12);
     }
 
+    .agent-panel {
+      grid-column: 1 / -1;
+      min-height: 0;
+    }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .agent-model {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .agent-pill-box {
+      border: 1px solid #dce7f4;
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+      min-height: 82px;
+    }
+
+    .agent-pill-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .agent-pill-box strong {
+      display: block;
+      margin-top: 7px;
+      color: #172033;
+      font-size: 16px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .recommendation-list,
+    .agent-memory-list,
+    .agent-task-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .recommendation-card {
+      border: 1px solid #dbe6f3;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .recommendation-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .recommendation-head h3 {
+      margin: 0;
+      color: #172033;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .recommendation-score {
+      flex: 0 0 auto;
+      min-width: 54px;
+      border-radius: 8px;
+      background: #0b5cff;
+      color: #fff;
+      padding: 7px 8px;
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .recommendation-meta {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .recommendation-section {
+      margin-top: 10px;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .recommendation-section strong {
+      color: #172033;
+    }
+
+    .recommendation-actions,
+    .feedback-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .feedback-chip {
+      min-height: 28px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #38506f;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .feedback-chip:hover {
+      border-color: rgba(180, 35, 24, 0.22);
+      background: #fff7f7;
+      color: var(--danger);
+    }
+
+    .agent-memory-item,
+    .agent-task-item {
+      border: 1px solid #dce7f4;
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .agent-memory-item strong,
+    .agent-task-item strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #172033;
+      font-size: 14px;
+    }
+
+    .agent-memory-item small,
+    .agent-task-item small {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .memory-form {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .memory-form textarea {
+      min-height: 72px;
+      resize: vertical;
+      border: 1px solid #dbe5f2;
+      border-radius: 8px;
+      padding: 10px;
+      font: inherit;
+      line-height: 1.5;
+    }
+
     .workspace-empty {
       border: 1px dashed #d8e3f1;
       border-radius: 8px;
@@ -2463,6 +2629,44 @@
         <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
         <div class="workspace-summary" id="workspaceSummary"></div>
         <div class="workspace-layout">
+          <section class="workspace-panel agent-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>jojo Personalized Career Agent</h2>
+                <p>基于记忆、职业档案、收藏、反馈和岗位理解生成个性化推荐。</p>
+              </div>
+              <div class="panel-tools">
+                <span class="panel-badge" id="agentBadge">待同步</span>
+                <button class="panel-edit" id="refreshAgentButton" type="button">刷新</button>
+              </div>
+            </div>
+            <div id="agentModelPanel"></div>
+            <div class="agent-grid">
+              <section>
+                <div class="workspace-panel-head">
+                  <div>
+                    <h2>推荐岗位</h2>
+                    <p>每张卡包含匹配原因、风险和下一步。</p>
+                  </div>
+                </div>
+                <div class="recommendation-list" id="agentRecommendations"></div>
+              </section>
+              <aside>
+                <div class="workspace-panel-head">
+                  <div>
+                    <h2>记忆与任务</h2>
+                    <p>你可以直接修改 jojo 长期记住的偏好。</p>
+                  </div>
+                </div>
+                <form class="memory-form" id="memoryForm">
+                  <textarea id="memoryInput" placeholder="例如：记住，我优先看杭州/上海的 AI Agent 产品岗位，不想看外包和低于 25k 的职位。"></textarea>
+                  <button class="primary" type="submit">让 jojo 记住</button>
+                </form>
+                <div class="agent-memory-list" id="agentMemories"></div>
+                <div class="agent-task-list" id="agentTasks"></div>
+              </aside>
+            </div>
+          </section>
           <section class="workspace-panel profile-panel">
             <div class="workspace-panel-head">
               <div>
@@ -2741,6 +2945,9 @@
       account: null,
       career: null,
       syncData: null,
+      agent: null,
+      agentMemories: [],
+      agentTasks: [],
       jojoScene: "general",
       jojoMessages: []
     };
@@ -2779,6 +2986,14 @@
       careerProfilePanel: document.querySelector("#careerProfilePanel"),
       resumePanel: document.querySelector("#resumePanel"),
       interviewPanel: document.querySelector("#interviewPanel"),
+      agentBadge: document.querySelector("#agentBadge"),
+      refreshAgentButton: document.querySelector("#refreshAgentButton"),
+      agentModelPanel: document.querySelector("#agentModelPanel"),
+      agentRecommendations: document.querySelector("#agentRecommendations"),
+      agentMemories: document.querySelector("#agentMemories"),
+      agentTasks: document.querySelector("#agentTasks"),
+      memoryForm: document.querySelector("#memoryForm"),
+      memoryInput: document.querySelector("#memoryInput"),
       calendarStatus: document.querySelector("#calendarStatus"),
       calendarBoard: document.querySelector("#calendarBoard"),
       agendaList: document.querySelector("#agendaList"),
@@ -3994,6 +4209,216 @@
       `).join("");
     }
 
+    function unwrapApiData(result) {
+      return result?.success && result.data ? result.data : result;
+    }
+
+    function renderAgentEmpty(message) {
+      if (el.agentModelPanel) el.agentModelPanel.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
+      if (el.agentRecommendations) el.agentRecommendations.innerHTML = "";
+      if (el.agentMemories) el.agentMemories.innerHTML = "";
+      if (el.agentTasks) el.agentTasks.innerHTML = "";
+      if (el.agentBadge) el.agentBadge.textContent = "未启用";
+    }
+
+    async function loadAgentWorkspace() {
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) {
+        renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
+        return;
+      }
+      if (el.agentBadge) el.agentBadge.textContent = "同步中";
+      if (el.agentRecommendations) el.agentRecommendations.innerHTML = '<div class="workspace-empty">jojo 正在生成个性化推荐...</div>';
+      try {
+        const [recommendationResult, memoryResult] = await Promise.all([
+          requestProtectedJson("/agent/recommendations/jobs?limit=8"),
+          requestProtectedJson("/agent/memory/list")
+        ]);
+        const recommendationData = unwrapApiData(recommendationResult);
+        const memoryData = unwrapApiData(memoryResult);
+        state.agent = recommendationData;
+        state.agentMemories = memoryData.memories || recommendationData.user_model?.memories || [];
+        state.agentTasks = recommendationData.tasks || [];
+        renderAgentWorkspace(recommendationData);
+      } catch (error) {
+        renderAgentEmpty(`jojo 个性化数据读取失败：${error.message}`);
+      }
+    }
+
+    function renderAgentWorkspace(data = state.agent || {}) {
+      const userModel = data.user_model || {};
+      const recommendations = data.recommendations || [];
+      const memories = state.agentMemories || [];
+      const tasks = state.agentTasks || data.tasks || [];
+      if (el.agentBadge) el.agentBadge.textContent = recommendations.length ? `${recommendations.length} 个推荐` : "已同步";
+      renderAgentModel(userModel);
+      renderAgentRecommendations(recommendations);
+      renderAgentMemories(memories);
+      renderAgentTasks(tasks);
+    }
+
+    function renderAgentModel(userModel) {
+      if (!el.agentModelPanel) return;
+      const stageLabels = {
+        exploring: "探索方向",
+        shortlisting: "筛选岗位",
+        active_applying: "集中投递",
+        interviewing: "面试推进",
+        offer_compare: "Offer 比较"
+      };
+      const salary = userModel.salary || {};
+      const salaryText = salary.min || salary.max ? `${salary.min || 0}-${salary.max || "不限"}K` : "未填写";
+      el.agentModelPanel.innerHTML = `
+        <div class="agent-model">
+          <div class="agent-pill-box"><span>阶段</span><strong>${escapeHtml(stageLabels[userModel.stage] || userModel.stage || "待判断")}</strong></div>
+          <div class="agent-pill-box"><span>目标岗位</span><strong>${escapeHtml(formatTextList(userModel.target_roles || []))}</strong></div>
+          <div class="agent-pill-box"><span>目标城市</span><strong>${escapeHtml(formatTextList(userModel.target_cities || []))}</strong></div>
+          <div class="agent-pill-box"><span>薪资偏好</span><strong>${escapeHtml(salaryText)}</strong></div>
+        </div>
+      `;
+    }
+
+    function renderAgentRecommendations(recommendations) {
+      if (!el.agentRecommendations) return;
+      if (!recommendations.length) {
+        el.agentRecommendations.innerHTML = '<div class="workspace-empty">暂时没有足够信号。补充求职意愿或让 jojo 记住你的目标后再刷新。</div>';
+        return;
+      }
+      el.agentRecommendations.innerHTML = recommendations.map((item) => {
+        const job = item.job || {};
+        const tags = [...(job.tags || []), ...(job.skills || [])].slice(0, 5);
+        return `
+          <article class="recommendation-card" data-agent-job-id="${escapeAttr(job.id)}">
+            <div class="recommendation-head">
+              <div>
+                <h3>${escapeHtml(job.title || "职位待确认")}</h3>
+                <div class="recommendation-meta">${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))} · ${escapeHtml(formatSalary(job))}</div>
+              </div>
+              <div class="recommendation-score">${escapeHtml(String(Math.round(item.score || 0)))}</div>
+            </div>
+            <div class="tags">${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>
+            <div class="recommendation-section"><strong>推荐原因：</strong>${escapeHtml((item.reasons || []).join("；") || "与当前求职模型匹配。")}</div>
+            <div class="recommendation-section"><strong>风险：</strong>${escapeHtml((item.risks || []).join("；") || "暂无明显风险。")}</div>
+            <div class="recommendation-section"><strong>下一步：</strong>${escapeHtml((item.next_actions || []).join("；") || "让 jojo 继续分析。")}</div>
+            <div class="recommendation-actions">
+              <button class="primary" type="button" data-open-recommendation="${escapeAttr(job.id)}">查看职位</button>
+              <button class="secondary" type="button" data-jojo-recommendation="${escapeAttr(job.id)}">问 jojo</button>
+            </div>
+            <div class="feedback-row" aria-label="推荐反馈">
+              <button class="feedback-chip" type="button" data-feedback-reason="irrelevant">不相关</button>
+              <button class="feedback-chip" type="button" data-feedback-reason="salary_low">薪资低</button>
+              <button class="feedback-chip" type="button" data-feedback-reason="location_bad">地点不合适</button>
+              <button class="feedback-chip" type="button" data-feedback-reason="too_junior">太初级</button>
+              <button class="feedback-chip" type="button" data-feedback-reason="outsourcing">外包/驻场</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderAgentMemories(memories) {
+      if (!el.agentMemories) return;
+      if (!memories.length) {
+        el.agentMemories.innerHTML = '<div class="workspace-empty">jojo 还没有长期记忆。你可以在上方写一句偏好。</div>';
+        return;
+      }
+      el.agentMemories.innerHTML = memories.slice(0, 8).map((memory) => `
+        <article class="agent-memory-item">
+          <strong>${escapeHtml(memory.memory_type || memory.type || "memory")} · ${escapeHtml(memory.key || "note")}</strong>
+          <div>${escapeHtml(memory.value || "")}</div>
+          <small>置信度 ${escapeHtml(String(Math.round((memory.confidence || 0) * 100)))}% · ${escapeHtml(memory.source || "jojo")}</small>
+          <button class="panel-edit" type="button" data-delete-memory="${escapeAttr(memory.memory_id || "")}">删除</button>
+        </article>
+      `).join("");
+    }
+
+    function renderAgentTasks(tasks) {
+      if (!el.agentTasks) return;
+      if (!tasks.length) {
+        el.agentTasks.innerHTML = '<div class="workspace-empty">暂无主动任务。</div>';
+        return;
+      }
+      el.agentTasks.innerHTML = tasks.slice(0, 6).map((task) => `
+        <article class="agent-task-item">
+          <strong>${escapeHtml(task.title || "任务")}</strong>
+          <div>${escapeHtml(task.description || "")}</div>
+          <small>${escapeHtml(task.priority || "medium")} · ${escapeHtml(task.due_at ? `截止 ${formatDate(task.due_at)}` : "无截止时间")}</small>
+          <button class="panel-edit" type="button" data-complete-task="${escapeAttr(task.task_id || "")}">完成</button>
+        </article>
+      `).join("");
+    }
+
+    async function submitAgentMemory(event) {
+      event.preventDefault();
+      const value = el.memoryInput.value.trim();
+      if (!value) return;
+      try {
+        const result = await requestProtectedJson("/agent/memory/create", {
+          method: "POST",
+          body: {
+            memory_type: value.includes("不想") || value.includes("不要") ? "preference" : "explicit",
+            key: value.includes("岗位") || value.includes("方向") ? "target_role" : "career_preference",
+            value,
+            source: "web_memory_center",
+            confidence: 0.95,
+            priority: "high",
+            applies_to_recommendations: true
+          }
+        });
+        const data = unwrapApiData(result);
+        state.agentMemories.unshift(data.memory);
+        el.memoryInput.value = "";
+        renderAgentMemories(state.agentMemories);
+        loadAgentWorkspace();
+      } catch (error) {
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
+    async function deleteAgentMemory(memoryId) {
+      if (!memoryId) return;
+      try {
+        await requestProtectedJson(`/agent/memory/${encodeURIComponent(memoryId)}`, { method: "DELETE" });
+        state.agentMemories = state.agentMemories.filter((memory) => memory.memory_id !== memoryId);
+        renderAgentMemories(state.agentMemories);
+        loadAgentWorkspace();
+      } catch (error) {
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
+    async function completeAgentTask(taskId) {
+      if (!taskId) return;
+      try {
+        await requestProtectedJson(`/agent/tasks/${encodeURIComponent(taskId)}`, {
+          method: "PUT",
+          body: { status: "done" }
+        });
+        state.agentTasks = state.agentTasks.filter((task) => task.task_id !== taskId);
+        renderAgentTasks(state.agentTasks);
+      } catch (error) {
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
+    async function sendRecommendationFeedback(jobId, reason, card) {
+      try {
+        await requestProtectedJson("/agent/feedback", {
+          method: "POST",
+          body: {
+            event_type: "not_interested",
+            job_id: Number(jobId),
+            reason,
+            context: { surface: "web_agent_recommendation" }
+          }
+        });
+        card?.remove();
+        if (el.agentBadge) el.agentBadge.textContent = "反馈已记录";
+      } catch (error) {
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
     function getSavedUser() {
       try {
         return JSON.parse(localStorage.getItem("jobpal_user") || "null");
@@ -4225,6 +4650,7 @@
         renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
         renderWorkspaceEmpty(el.resumePanel, "请先登录。");
         renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
+        renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
         return;
       }
 
@@ -4250,6 +4676,7 @@
       renderResumes(account, syncData);
       renderInterviews(syncData);
       renderCalendar(syncData);
+      loadAgentWorkspace();
 
       const failed = accountResult.filter((result) => result.status === "rejected").length;
       el.workspaceStatus.textContent = failed
@@ -4641,6 +5068,39 @@
       const scene = button.textContent.includes("职位") ? "job_analysis" : "general";
       setJojoScene(scene);
       sendJojoMessage(button.dataset.jojoPrompt);
+    });
+    el.refreshAgentButton?.addEventListener("click", () => loadAgentWorkspace());
+    el.memoryForm?.addEventListener("submit", submitAgentMemory);
+    el.agentMemories?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-memory]");
+      if (!button) return;
+      deleteAgentMemory(button.dataset.deleteMemory);
+    });
+    el.agentTasks?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-complete-task]");
+      if (!button) return;
+      completeAgentTask(button.dataset.completeTask);
+    });
+    el.agentRecommendations?.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-agent-job-id]");
+      const jobId = card?.dataset.agentJobId;
+      if (!jobId) return;
+      const feedbackButton = event.target.closest("[data-feedback-reason]");
+      if (feedbackButton) {
+        sendRecommendationFeedback(jobId, feedbackButton.dataset.feedbackReason, card);
+        return;
+      }
+      if (event.target.closest("[data-open-recommendation]")) {
+        window.location.hash = "#jobs";
+        showPage("jobs");
+        selectJob(Number(jobId));
+        return;
+      }
+      if (event.target.closest("[data-jojo-recommendation]")) {
+        const recommendation = (state.agent?.recommendations || []).find((item) => String(item.job?.id) === String(jobId));
+        const job = recommendation?.job || {};
+        openJojoChat(`帮我基于你的推荐理由，进一步判断「${job.company || ""} ${job.title || ""}」是否值得投，并给我下一步动作。`);
+      }
     });
     el.jojoInput.addEventListener("input", () => {
       el.jojoInput.style.height = "auto";
