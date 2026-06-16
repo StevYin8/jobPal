@@ -16,42 +16,41 @@ from app.schemas.career_profile import (
     CareerProfileResponse,
     UpdateCareerProfileRequest,
 )
+from app.api.routes.auth import get_current_user_from_token
+from app.services.resume_profile_sync import calculate_profile_completeness
 
 router = APIRouter(prefix="/career-profile", tags=["Career Profile"])
 
 
 def calculate_completeness(profile: CareerProfile) -> int:
     """计算档案完整度（不含求职意向，求职意向已独立管理）"""
-    score = 0
-    total = 100
-    
-    # 基本信息 20分
-    if profile.headline:
-        score += 5
-    if profile.bio:
-        score += 5
-    if profile.location:
-        score += 5
-    if profile.years_of_experience is not None:
-        score += 5
-    
-    # 技能 20分
-    if profile.skills and len(profile.skills) > 0:
-        score += min(20, len(profile.skills) * 4)
-    
-    # 教育经历 20分
-    if profile.educations and len(profile.educations) > 0:
-        score += 20
-    
-    # 工作经历 30分
-    if profile.experiences and len(profile.experiences) > 0:
-        score += min(30, len(profile.experiences) * 15)
-    
-    # 项目经历 10分
-    if profile.projects and len(profile.projects) > 0:
-        score += min(10, len(profile.projects) * 5)
-    
-    return min(score, total)
+    return calculate_profile_completeness(profile)
+
+
+def _profile_from_user(user: User) -> CareerProfile:
+    profile = CareerProfile()
+    if user.career_profile_data:
+        try:
+            profile_dict = json.loads(user.career_profile_data)
+            profile = CareerProfile(**profile_dict)
+        except (json.JSONDecodeError, Exception) as e:
+            logger.warning(f"[CAREER] parse_failed | user_id={user.id} | err={str(e)[:100]}")
+
+    profile.completeness = calculate_completeness(profile)
+    profile.updated_at = user.updated_at
+    return profile
+
+
+@router.get("/me", response_model=CareerProfileResponse)
+async def get_current_career_profile(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """获取当前登录用户的职业档案"""
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+    profile = _profile_from_user(user)
+    return CareerProfileResponse(user_id=user.id, profile=profile)
 
 
 @router.get("", response_model=CareerProfileResponse)
@@ -78,18 +77,7 @@ async def get_career_profile(
         logger.warning(f"[CAREER][GET] not_found | trace={trace_id}")
         raise HTTPException(status_code=404, detail="用户不存在")
     
-    # 从 career_profile_data 字段解析
-    profile = CareerProfile()
-    if user.career_profile_data:
-        try:
-            profile_dict = json.loads(user.career_profile_data)
-            profile = CareerProfile(**profile_dict)
-        except (json.JSONDecodeError, Exception) as e:
-            logger.warning(f"[CAREER][GET] parse_failed | trace={trace_id} | err={str(e)[:100]}")
-    
-    # 计算完整度
-    profile.completeness = calculate_completeness(profile)
-    profile.updated_at = user.updated_at
+    profile = _profile_from_user(user)
     
     elapsed_ms = int((time.perf_counter() - start) * 1000)
     logger.info(f"[CAREER][GET] ok | trace={trace_id} | user_id={user.id} | completeness={profile.completeness} | elapsed_ms={elapsed_ms}")

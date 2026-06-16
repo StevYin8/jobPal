@@ -1913,6 +1913,37 @@
       font-size: 13px;
     }
 
+    .resume-tag-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .resume-tag-cell span {
+      border: 1px solid #dce6f4;
+      border-radius: 999px;
+      background: #f7faff;
+      color: #38506f;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .resume-tag-cell .default {
+      border-color: rgba(11, 92, 255, 0.28);
+      background: rgba(11, 92, 255, 0.08);
+      color: #0a56d6;
+    }
+
+    .resume-tag-cell .language {
+      border-color: rgba(20, 125, 86, 0.24);
+      background: #f0fdf7;
+      color: #147d56;
+    }
+
     .resume-main {
       min-width: 0;
     }
@@ -4889,7 +4920,7 @@
             <small>${escapeHtml(resume.file_name || resume.fileName || resume.original_file_name || "云端简历版本")}</small>
           </div>
           <span>${escapeHtml(resume.fileType || resume.file_type || "简历")}</span>
-          <span>${isDefault ? "默认" : escapeHtml(resume.fileSize || resume.file_size || "未标记")}</span>
+          ${renderResumeTagCell(resume, isDefault)}
           <div class="resume-actions">
             ${hasFile ? `<button class="resume-action" type="button" data-download-resume="${escapeAttr(resumeId)}">下载</button>` : ""}
             ${!isDefault && resumeId ? `<button class="resume-action" type="button" data-default-resume="${escapeAttr(resumeId)}">设默认</button>` : ""}
@@ -4967,6 +4998,30 @@
       return ext === "MD" ? "Markdown" : ext;
     }
 
+    function normalizeResumeTags(resume, isDefault) {
+      const tags = Array.isArray(resume.tags) ? [...resume.tags] : [];
+      const language = resume.detected_language || resume.detectedLanguage || "";
+      if (isDefault && !tags.includes("默认")) tags.unshift("默认");
+      if (language === "en" && !tags.includes("英文简历")) tags.push("英文简历");
+      if (language === "bilingual" && !tags.includes("中英文简历")) tags.push("中英文简历");
+      if (language === "zh" && !tags.includes("中文简历")) tags.push("中文简历");
+      return [...new Set(tags)].slice(0, 4);
+    }
+
+    function renderResumeTagCell(resume, isDefault) {
+      const tags = normalizeResumeTags(resume, isDefault);
+      const fallback = isDefault ? "默认" : (resume.fileSize || resume.file_size || "未标记");
+      if (!tags.length) return `<span>${escapeHtml(fallback)}</span>`;
+      return `
+        <div class="resume-tag-cell">
+          ${tags.map((tag) => {
+            const className = tag === "默认" ? "default" : /英文|中文/.test(tag) ? "language" : "";
+            return `<span class="${className}">${escapeHtml(tag)}</span>`;
+          }).join("")}
+        </div>
+      `;
+    }
+
     function upsertFailedResumeUpload({ id, file, errorMessage, status = "failed" }) {
       const existing = state.resumeUploadAttempts.find((attempt) => attempt.id === id);
       const nextAttempt = {
@@ -5011,6 +5066,27 @@
       return data;
     }
 
+    async function requestCareerProfileData(token) {
+      try {
+        return await requestAuthGet("/career-profile/me", token);
+      } catch (error) {
+        const account = state.account || getSavedUser();
+        const phone = account?.phone;
+        if (!phone) throw error;
+        return requestAuthGet(`/career-profile?provider=phone&provider_user_id=${encodeURIComponent(phone)}`, token);
+      }
+    }
+
+    async function refreshCareerProfile() {
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) return null;
+      const data = await requestCareerProfileData(token);
+      state.career = data;
+      renderWorkspaceSummary(state.account, state.career, state.syncData);
+      renderCareerProfile(state.career);
+      return data;
+    }
+
     async function uploadResumeFile(file, retryUploadId = "") {
       if (!file) return;
       const formData = new FormData();
@@ -5036,7 +5112,23 @@
         });
         setResumeUploadProgress("refresh", 90, "正在刷新简历列表...");
         await refreshResumeLibrary();
-        setResumeStatus("简历已上传。");
+        let profileRefreshOk = true;
+        try {
+          await refreshCareerProfile();
+        } catch (error) {
+          profileRefreshOk = false;
+          logResumeUpload("warn", "career_profile_refresh_failed", { fileName: file.name, message: error.message });
+        }
+        const synced = Boolean(uploadResult?.resume?.profile_synced_at);
+        if (uploadResult?.is_duplicate) {
+          setResumeStatus("这份简历已经上传过了，已显示在简历库。");
+        } else if (synced && profileRefreshOk) {
+          setResumeStatus("简历已上传，并已同步到职业档案。");
+        } else if (synced) {
+          setResumeStatus("简历已上传，职业档案已在云端更新；当前页面稍后刷新即可看到。");
+        } else {
+          setResumeStatus("简历已上传。");
+        }
         state.resumeUploadPhase = "done";
         state.resumeUploadPercent = 100;
         removeResumeUploadAttempt(uploadId);
@@ -5077,6 +5169,11 @@
           body: { is_default: true }
         });
         await refreshResumeLibrary();
+        try {
+          await refreshCareerProfile();
+        } catch (error) {
+          logResumeUpload("warn", "career_profile_refresh_failed_after_default", { resumeId, message: error.message });
+        }
         setResumeStatus("默认简历已更新。");
       } catch (error) {
         setResumeStatus(error.message);
@@ -5198,7 +5295,7 @@
 
       const accountResult = await Promise.allSettled([
         requestAuthGet("/auth/user/profile", token),
-        requestAuthGet(`/career-profile?provider=phone&provider_user_id=${encodeURIComponent(savedUser.anonymous_id || savedUser.phone || "")}`, token),
+        requestCareerProfileData(token),
         requestAuthGet("/sync/download", token),
         requestProtectedJson("/resume-library")
       ]);
