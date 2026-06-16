@@ -58,6 +58,9 @@ class LocalObjectStorage:
             raise OSSStorageError("本地简历文件不存在")
         return target
 
+    def download_bytes(self, object_key: str) -> bytes:
+        return self.local_file_path(object_key).read_bytes()
+
     def delete_object(self, object_key: str) -> None:
         target = self._path_for_key(object_key)
         if target.exists():
@@ -205,6 +208,15 @@ class OSSObjectStorage:
         string_to_sign = "\n".join(["GET", "", "", str(expires_at), canonical_resource])
         params["Signature"] = self._sign(string_to_sign)
         return f"{self._object_url(object_key)}?{urlencode(params)}"
+
+    def download_bytes(self, object_key: str) -> bytes:
+        response = requests.get(
+            self.signed_download_url(object_key, expires_seconds=300),
+            timeout=self.timeout_seconds,
+        )
+        if response.status_code != 200:
+            raise OSSStorageError(f"OSS 下载失败: {response.status_code} {response.text[:200]}")
+        return response.content
 
     def delete_object(self, object_key: str) -> None:
         request_date = formatdate(timeval=None, localtime=False, usegmt=True)

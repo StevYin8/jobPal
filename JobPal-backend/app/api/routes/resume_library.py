@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 import uuid
+import json
+import hashlib
 from datetime import datetime
 from pathlib import PurePosixPath
 from time import perf_counter
@@ -27,6 +29,12 @@ from app.schemas.resume_library import (
     ResumeUploadResponse,
 )
 from app.services.oss_storage import LocalObjectStorage, OSSConfigError, OSSObjectStorage, OSSStorageError
+from app.services.resume_profile_sync import (
+    build_resume_tags,
+    detect_resume_language,
+    extract_resume_text,
+    sync_career_profile_from_resume,
+)
 
 
 router = APIRouter(prefix="/resume-library", tags=["Resume Library"])
@@ -109,6 +117,7 @@ def _extension(filename: str) -> str:
 
 
 def _resume_to_response(resume: UserResume) -> ResumeLibraryItemResponse:
+    tags = _resume_tags(resume)
     return ResumeLibraryItemResponse(
         id=resume.client_id,
         name=resume.name,
@@ -117,13 +126,78 @@ def _resume_to_response(resume: UserResume) -> ResumeLibraryItemResponse:
         file_size=resume.file_size or _format_file_size(resume.file_size_bytes),
         file_size_bytes=resume.file_size_bytes,
         content_type=resume.content_type,
+        content_sha256=resume.content_sha256,
         is_default=bool(resume.is_default),
+        tags=tags,
+        detected_language=resume.detected_language,
         has_file=bool(resume.object_key),
         storage_provider=resume.storage_provider,
+        profile_synced_at=resume.profile_synced_at,
         last_updated=resume.last_updated,
         created_at=resume.created_at,
         updated_at=resume.updated_at,
     )
+
+
+def _resume_tags(resume: UserResume) -> list[str]:
+    if resume.tags_json:
+        try:
+            tags = json.loads(resume.tags_json)
+            if isinstance(tags, list):
+                return [str(tag) for tag in tags if tag]
+        except (json.JSONDecodeError, TypeError):
+            pass
+    return build_resume_tags(bool(resume.is_default), resume.detected_language)
+
+
+def _set_resume_tags(resume: UserResume) -> None:
+    resume.tags_json = json.dumps(build_resume_tags(bool(resume.is_default), resume.detected_language), ensure_ascii=False)
+
+
+def _ensure_one_default_resume(db: Session, user_id: int) -> None:
+    resumes = _active_resume_query(db, user_id).order_by(UserResume.is_default.desc(), UserResume.updated_at.desc()).all()
+    if not resumes or any(resume.is_default for resume in resumes):
+        return
+
+    resumes[0].is_default = True
+    resumes[0].client_updated_at = datetime.utcnow()
+    resumes[0].updated_at = datetime.utcnow()
+    _set_resume_tags(resumes[0])
+    db.flush()
+
+
+def _sync_profile_from_resume_object_if_needed(user: User, resume: UserResume) -> bool:
+    if not resume.object_key or resume.profile_synced_at:
+        return False
+
+    try:
+        storage = _get_storage()
+        data = storage.download_bytes(resume.object_key)
+        resume_text = extract_resume_text(data, resume.original_file_name or resume.name, resume.content_type or "")
+        language = detect_resume_language(resume_text, resume.original_file_name or resume.name) if resume_text else detect_resume_language("", resume.original_file_name or resume.name)
+        resume.detected_language = language if language != "unknown" else resume.detected_language
+        _set_resume_tags(resume)
+        resume.profile_synced_at = datetime.utcnow()
+        if not resume_text:
+            return True
+
+        sync_career_profile_from_resume(user, resume, resume_text)
+        return True
+    except (OSSConfigError, OSSStorageError) as exc:
+        logger.warning(
+            "[RESUME_LIBRARY] profile_sync_object_read_failed | user_id={} | resume_id={} | err={}",
+            user.id,
+            resume.client_id,
+            exc,
+        )
+    except Exception as exc:
+        logger.warning(
+            "[RESUME_LIBRARY] profile_sync_object_failed | user_id={} | resume_id={} | err={}",
+            user.id,
+            resume.client_id,
+            exc,
+        )
+    return False
 
 
 def _get_storage() -> OSSObjectStorage | LocalObjectStorage:
@@ -157,11 +231,18 @@ async def list_resumes(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _ensure_one_default_resume(db, user.id)
     resumes = (
         _active_resume_query(db, user.id)
         .order_by(UserResume.is_default.desc(), UserResume.updated_at.desc())
         .all()
     )
+    default_resume = next((resume for resume in resumes if resume.is_default), None)
+    if default_resume and _sync_profile_from_resume_object_if_needed(user, default_resume):
+        db.commit()
+        db.refresh(default_resume)
+    else:
+        db.commit()
     items = [_resume_to_response(resume) for resume in resumes]
     return ResumeLibraryListResponse(resumes=items, total=len(items))
 
@@ -203,6 +284,51 @@ async def upload_resume(
         logger.warning("[RESUME_LIBRARY] upload_rejected_too_large | max_bytes={} | {}", max_bytes, upload_context)
         raise HTTPException(status_code=413, detail=f"简历文件不能超过 {settings.resume_upload_max_mb} MB")
 
+    content_sha256 = hashlib.sha256(data).hexdigest()
+    upload_context["content_sha256"] = content_sha256[:12]
+    duplicate_resume = (
+        _active_resume_query(db, user.id)
+        .filter(UserResume.content_sha256 == content_sha256)
+        .order_by(UserResume.is_default.desc(), UserResume.updated_at.desc())
+        .first()
+    )
+    duplicate_hash_backfilled = False
+    if not duplicate_resume:
+        duplicate_resume = (
+            _active_resume_query(db, user.id)
+            .filter(
+                UserResume.original_file_name == original_filename,
+                UserResume.file_size_bytes == len(data),
+            )
+            .order_by(UserResume.is_default.desc(), UserResume.updated_at.desc())
+            .first()
+        )
+        if duplicate_resume and not duplicate_resume.content_sha256:
+            duplicate_resume.content_sha256 = content_sha256
+            duplicate_hash_backfilled = True
+
+    if duplicate_resume:
+        changed = _sync_profile_from_resume_object_if_needed(user, duplicate_resume)
+        if changed or duplicate_hash_backfilled:
+            duplicate_resume.content_sha256 = content_sha256
+            duplicate_resume.client_updated_at = datetime.utcnow()
+            duplicate_resume.updated_at = datetime.utcnow()
+            db.commit()
+            db.refresh(duplicate_resume)
+        logger.info(
+            "[RESUME_LIBRARY] upload_duplicate | request_id={} | user_id={} | existing_resume_id={} | filename={} | bytes={}",
+            upload_context["request_id"],
+            user.id,
+            duplicate_resume.client_id,
+            original_filename,
+            len(data),
+        )
+        return ResumeUploadResponse(
+            resume=_resume_to_response(duplicate_resume),
+            is_duplicate=True,
+            message="这份简历已经上传过了",
+        )
+
     resume_id = uuid.uuid4().hex
     content_type = file.content_type or DEFAULT_CONTENT_TYPES.get(ext) or "application/octet-stream"
     object_key = f"users/{user.id}/resumes/{resume_id}/original{ext}"
@@ -239,6 +365,7 @@ async def upload_resume(
         file_size_bytes=len(data),
         original_file_name=original_filename,
         content_type=content_type,
+        content_sha256=content_sha256,
         storage_provider=settings.resume_storage_provider.strip().lower(),
         storage_bucket=settings.oss_bucket,
         storage_region=settings.oss_region,
@@ -250,6 +377,24 @@ async def upload_resume(
         client_created_at=now,
         client_updated_at=now,
     )
+
+    resume_text = extract_resume_text(data, original_filename, content_type)
+    detected_language = detect_resume_language(resume_text, original_filename) if resume_text else detect_resume_language("", original_filename)
+    resume.detected_language = detected_language if detected_language != "unknown" else None
+    _set_resume_tags(resume)
+    if resume_text:
+        resume.profile_synced_at = now
+        try:
+            changed, _ = sync_career_profile_from_resume(user, resume, resume_text)
+            upload_context["career_profile_synced"] = True
+            upload_context["career_profile_changed"] = changed
+        except Exception as exc:
+            resume.profile_synced_at = None
+            logger.warning("[RESUME_LIBRARY] profile_sync_failed | {} | err={}", upload_context, exc)
+            upload_context["career_profile_synced"] = False
+    else:
+        upload_context["career_profile_synced"] = False
+
     db.add(resume)
     logger.info("[RESUME_LIBRARY] db_save_start | {}", upload_context)
     db.commit()
@@ -267,7 +412,7 @@ async def upload_resume(
         should_be_default,
         upload_context["total_elapsed_ms"],
     )
-    return ResumeUploadResponse(resume=_resume_to_response(resume))
+    return ResumeUploadResponse(resume=_resume_to_response(resume), is_duplicate=False, message="简历已上传")
 
 
 @router.patch("/{resume_id}", response_model=ResumeLibraryItemResponse)
@@ -284,11 +429,17 @@ async def update_resume(
         resume.name = request.name.strip()[:255]
     if request.is_default is not None:
         if request.is_default:
-            _active_resume_query(db, user.id).update({UserResume.is_default: False}, synchronize_session=False)
+            previous_defaults = _active_resume_query(db, user.id).filter(UserResume.is_default == True).all()  # noqa: E712
+            for previous in previous_defaults:
+                previous.is_default = False
+                _set_resume_tags(previous)
             resume.is_default = True
         else:
             resume.is_default = False
 
+    _set_resume_tags(resume)
+    if resume.is_default:
+        _sync_profile_from_resume_object_if_needed(user, resume)
     resume.last_updated = now
     resume.client_updated_at = now
     resume.updated_at = now
@@ -403,6 +554,7 @@ async def delete_resume(
     deleted_response = _resume_to_response(resume)
     resume.is_deleted = True
     resume.is_default = False
+    _set_resume_tags(resume)
     resume.client_updated_at = datetime.utcnow()
     resume.updated_at = datetime.utcnow()
     db.commit()
@@ -410,6 +562,7 @@ async def delete_resume(
     next_default = _active_resume_query(db, user.id).order_by(UserResume.updated_at.desc()).first()
     if next_default:
         next_default.is_default = True
+        _set_resume_tags(next_default)
         next_default.client_updated_at = datetime.utcnow()
         db.commit()
 

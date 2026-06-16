@@ -1,0 +1,510 @@
+"""Resume parsing helpers for keeping career profiles in sync."""
+from __future__ import annotations
+
+import json
+import re
+import zipfile
+from datetime import datetime
+from io import BytesIO
+from typing import Iterable, Optional
+from xml.etree import ElementTree
+
+from loguru import logger
+
+from app.models.user import User
+from app.models.user_sync import UserResume
+from app.schemas.career_profile import CareerProfile, Education, Experience, Project, Skill
+
+
+TECH_KEYWORDS = [
+    "Python",
+    "Java",
+    "JavaScript",
+    "TypeScript",
+    "C++",
+    "C#",
+    "Go",
+    "Rust",
+    "Swift",
+    "Kotlin",
+    "SQL",
+    "React",
+    "Vue",
+    "Angular",
+    "Node.js",
+    "Spring",
+    "Django",
+    "Flask",
+    "FastAPI",
+    "Linux",
+    "Docker",
+    "Kubernetes",
+    "AWS",
+    "GCP",
+    "Azure",
+    "MySQL",
+    "PostgreSQL",
+    "Redis",
+    "MongoDB",
+    "TensorFlow",
+    "PyTorch",
+    "机器学习",
+    "深度学习",
+    "数据分析",
+    "产品设计",
+    "项目管理",
+]
+
+SECTION_ALIASES = {
+    "education": ["教育经历", "教育背景", "教育", "Education", "Academic Background"],
+    "experience": ["工作经历", "实习经历", "职业经历", "Experience", "Work Experience", "Professional Experience"],
+    "project": ["项目经历", "项目经验", "Projects", "Project Experience"],
+    "skills": ["技能", "专业技能", "技能清单", "Skills", "Technical Skills"],
+    "summary": ["个人简介", "自我评价", "Profile", "Summary", "Objective"],
+}
+
+
+def calculate_profile_completeness(profile: CareerProfile) -> int:
+    """Calculate profile completeness without job intention fields."""
+    score = 0
+
+    if profile.headline:
+        score += 5
+    if profile.bio:
+        score += 5
+    if profile.location:
+        score += 5
+    if profile.years_of_experience is not None:
+        score += 5
+
+    if profile.skills:
+        score += min(20, len(profile.skills) * 4)
+    if profile.educations:
+        score += 20
+    if profile.experiences:
+        score += min(30, len(profile.experiences) * 15)
+    if profile.projects:
+        score += min(10, len(profile.projects) * 5)
+
+    return min(score, 100)
+
+
+def extract_resume_text(data: bytes, filename: str, content_type: str = "") -> str:
+    """Best-effort text extraction without requiring network or AI services."""
+    ext = _extension(filename)
+    if ext in {".txt", ".md"}:
+        return _decode_text(data)
+    if ext == ".docx":
+        return _extract_docx_text(data)
+    if ext == ".pdf":
+        return _extract_pdf_text(data)
+    if ext == ".doc":
+        return _decode_text(data)
+    if content_type.startswith("text/"):
+        return _decode_text(data)
+    return ""
+
+
+def build_resume_tags(is_default: bool, language: Optional[str]) -> list[str]:
+    tags: list[str] = []
+    if is_default:
+        tags.append("默认")
+    if language == "en":
+        tags.append("英文简历")
+    elif language == "bilingual":
+        tags.append("中英文简历")
+    elif language == "zh":
+        tags.append("中文简历")
+    return tags
+
+
+def detect_resume_language(text: str, filename: str = "") -> str:
+    sample = f"{filename}\n{text or ''}"[:12000]
+    cjk_count = len(re.findall(r"[\u4e00-\u9fff]", sample))
+    latin_words = len(re.findall(r"\b[A-Za-z][A-Za-z+\-.#]{1,}\b", sample))
+    english_markers = len(re.findall(r"\b(resume|education|experience|skills|project|summary|university|engineer)\b", sample, re.I))
+    chinese_markers = len(re.findall(r"(简历|教育|经历|技能|项目|大学|工程师|求职)", sample))
+
+    if cjk_count >= 20 and latin_words >= 25 and english_markers:
+        return "bilingual"
+    if latin_words >= max(20, cjk_count * 2) or (english_markers >= 2 and cjk_count < 20):
+        return "en"
+    if cjk_count >= 8 or chinese_markers:
+        return "zh"
+    return "unknown"
+
+
+def sync_career_profile_from_resume(user: User, resume: UserResume, resume_text: str) -> tuple[bool, CareerProfile]:
+    """Merge parsed resume data into the user's online career profile."""
+    existing = _load_profile(user.career_profile_data)
+    parsed = parse_resume_profile(resume_text)
+    merged = _merge_profiles(existing, parsed)
+
+    changed = merged.model_dump(mode="json") != existing.model_dump(mode="json")
+    merged.updated_at = datetime.utcnow()
+    merged.completeness = calculate_profile_completeness(merged)
+    if changed:
+        user.career_profile_data = merged.model_dump_json(exclude_none=False)
+        user.updated_at = datetime.utcnow()
+        resume.last_updated = datetime.utcnow()
+    return changed, merged
+
+
+def parse_resume_profile(text: str) -> CareerProfile:
+    cleaned = _normalize_text(text)
+    lines = [line.strip(" -•\t") for line in cleaned.splitlines() if line.strip(" -•\t")]
+    sections = _split_sections(lines)
+
+    headline = _infer_headline(lines)
+    bio = _infer_bio(sections.get("summary") or lines)
+    location = _infer_location(cleaned)
+    years = _infer_years_of_experience(cleaned)
+    skills = [Skill(name=name, level=3, category=_skill_category(name)) for name in _extract_skills(cleaned, sections.get("skills"))]
+    educations = _extract_educations(sections.get("education") or lines)
+    experiences = _extract_experiences(sections.get("experience") or lines)
+    projects = _extract_projects(sections.get("project") or [])
+    languages = _extract_languages(cleaned)
+
+    profile = CareerProfile(
+        headline=headline,
+        bio=bio,
+        location=location,
+        years_of_experience=years,
+        skills=skills,
+        educations=educations,
+        experiences=experiences,
+        projects=projects,
+        languages=languages or None,
+    )
+    profile.completeness = calculate_profile_completeness(profile)
+    profile.updated_at = datetime.utcnow()
+    return profile
+
+
+def _load_profile(raw: Optional[str]) -> CareerProfile:
+    if not raw:
+        return CareerProfile()
+    try:
+        return CareerProfile(**json.loads(raw))
+    except Exception as exc:
+        logger.warning("[RESUME_PROFILE_SYNC] career_profile_parse_failed | err={}", exc)
+        return CareerProfile()
+
+
+def _merge_profiles(existing: CareerProfile, parsed: CareerProfile) -> CareerProfile:
+    merged = existing.model_copy(deep=True)
+    for field in ("headline", "bio", "location", "years_of_experience", "languages"):
+        if _is_empty(getattr(merged, field)) and not _is_empty(getattr(parsed, field)):
+            setattr(merged, field, getattr(parsed, field))
+
+    merged.skills = _merge_named_items(merged.skills or [], parsed.skills or [], "name")
+    merged.educations = _merge_named_items(merged.educations or [], parsed.educations or [], "school")
+    merged.experiences = _merge_named_items(merged.experiences or [], parsed.experiences or [], "company")
+    merged.projects = _merge_named_items(merged.projects or [], parsed.projects or [], "name")
+    return merged
+
+
+def _merge_named_items(existing: list, parsed: list, attr: str) -> list:
+    seen = {str(getattr(item, attr, "")).strip().lower() for item in existing if getattr(item, attr, "")}
+    merged = list(existing)
+    for item in parsed:
+        key = str(getattr(item, attr, "")).strip().lower()
+        if key and key not in seen:
+            merged.append(item)
+            seen.add(key)
+    return merged
+
+
+def _is_empty(value) -> bool:
+    return value is None or value == "" or value == [] or value == {}
+
+
+def _extension(filename: str) -> str:
+    match = re.search(r"(\.[A-Za-z0-9]+)$", filename or "")
+    return match.group(1).lower() if match else ""
+
+
+def _decode_text(data: bytes) -> str:
+    for encoding in ("utf-8", "utf-8-sig", "gb18030", "gbk", "latin-1"):
+        try:
+            text = data.decode(encoding)
+            printable = sum(1 for char in text if char.isprintable() or char.isspace())
+            if text and printable / max(1, len(text)) > 0.78:
+                return text
+        except UnicodeDecodeError:
+            continue
+    return ""
+
+
+def _extract_docx_text(data: bytes) -> str:
+    try:
+        with zipfile.ZipFile(BytesIO(data)) as archive:
+            xml = archive.read("word/document.xml")
+        root = ElementTree.fromstring(xml)
+        texts = [node.text for node in root.iter() if node.tag.endswith("}t") and node.text]
+        return "\n".join(texts)
+    except Exception as exc:
+        logger.info("[RESUME_PROFILE_SYNC] docx_extract_failed | err={}", exc)
+        return ""
+
+
+def _extract_pdf_text(data: bytes) -> str:
+    try:
+        from pypdf import PdfReader  # type: ignore
+
+        reader = PdfReader(BytesIO(data))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Exception:
+        pass
+    try:
+        from PyPDF2 import PdfReader  # type: ignore
+
+        reader = PdfReader(BytesIO(data))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Exception:
+        pass
+
+    decoded = _decode_text(data)
+    chunks = re.findall(r"\(([^()]{2,200})\)\s*Tj", decoded)
+    chunks.extend(re.findall(r"<([0-9A-Fa-f]{4,})>\s*Tj", decoded))
+    text_parts = []
+    for chunk in chunks[:800]:
+        if re.fullmatch(r"[0-9A-Fa-f]+", chunk) and len(chunk) % 4 == 0:
+            try:
+                text_parts.append(bytes.fromhex(chunk).decode("utf-16-be", errors="ignore"))
+            except ValueError:
+                continue
+        else:
+            text_parts.append(chunk.replace(r"\(", "(").replace(r"\)", ")"))
+    return "\n".join(text_parts)
+
+
+def _normalize_text(text: str) -> str:
+    text = re.sub(r"\r\n?", "\n", text or "")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _split_sections(lines: list[str]) -> dict[str, list[str]]:
+    sections: dict[str, list[str]] = {}
+    current: Optional[str] = None
+    for line in lines:
+        matched = _section_key(line)
+        if matched:
+            current = matched
+            sections.setdefault(current, [])
+            continue
+        if current:
+            sections[current].append(line)
+    return sections
+
+
+def _section_key(line: str) -> Optional[str]:
+    compact = line.strip().strip(":：").lower()
+    if len(compact) > 48:
+        return None
+    for key, aliases in SECTION_ALIASES.items():
+        if any(compact == alias.lower() for alias in aliases):
+            return key
+    return None
+
+
+def _infer_headline(lines: list[str]) -> Optional[str]:
+    title_pattern = re.compile(r"(工程师|开发|产品经理|设计师|运营|分析师|研究员|Engineer|Developer|Manager|Designer|Analyst)", re.I)
+    for line in lines[:18]:
+        if _looks_like_contact(line):
+            continue
+        if title_pattern.search(line) and len(line) <= 90:
+            return line
+    for line in lines[:8]:
+        if not _looks_like_contact(line) and 4 <= len(line) <= 64:
+            return line
+    return None
+
+
+def _infer_bio(lines: Iterable[str]) -> Optional[str]:
+    for line in lines:
+        if _looks_like_contact(line):
+            continue
+        if 24 <= len(line) <= 260:
+            return line
+    return None
+
+
+def _looks_like_contact(line: str) -> bool:
+    return bool(re.search(r"(@|https?://|github\.com|linkedin\.com|\b1[3-9]\d{9}\b|\b\d{3}[- ]?\d{3,})", line, re.I))
+
+
+def _infer_location(text: str) -> Optional[str]:
+    cities = ["北京", "上海", "广州", "深圳", "杭州", "成都", "南京", "武汉", "西安", "苏州", "重庆", "天津", "Remote", "Singapore", "Hong Kong"]
+    for city in cities:
+        if re.search(re.escape(city), text, re.I):
+            return city
+    match = re.search(r"(Location|所在地|现居地|城市)[:：]\s*([A-Za-z\u4e00-\u9fff ,，-]{2,40})", text, re.I)
+    return match.group(2).strip() if match else None
+
+
+def _infer_years_of_experience(text: str) -> Optional[int]:
+    patterns = [
+        r"(\d{1,2})\s*(?:年|years?)\s*(?:工作)?(?:经验|experience)",
+        r"(?:经验|experience)[:：]?\s*(\d{1,2})\s*(?:年|years?)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text, re.I)
+        if match:
+            return min(int(match.group(1)), 60)
+    return None
+
+
+def _extract_skills(text: str, skill_lines: Optional[list[str]]) -> list[str]:
+    found: list[str] = []
+    source = "\n".join(skill_lines or []) or text
+    for keyword in TECH_KEYWORDS:
+        if re.search(rf"(?<![A-Za-z0-9+#]){re.escape(keyword)}(?![A-Za-z0-9+#])", source, re.I):
+            found.append(keyword)
+    if skill_lines:
+        tokens = re.split(r"[,，、/|;；]", " ".join(skill_lines))
+        for token in tokens:
+            token = token.strip(" .:：")
+            if 2 <= len(token) <= 28 and not re.search(r"(熟悉|掌握|了解|responsible|experience)", token, re.I):
+                found.append(token)
+    return _unique(found)[:24]
+
+
+def _skill_category(name: str) -> Optional[str]:
+    if name in {"Python", "Java", "JavaScript", "TypeScript", "C++", "C#", "Go", "Rust", "Swift", "Kotlin", "SQL"}:
+        return "language"
+    if name in {"React", "Vue", "Angular", "Spring", "Django", "Flask", "FastAPI"}:
+        return "framework"
+    if name in {"Linux", "Docker", "Kubernetes", "AWS", "GCP", "Azure", "MySQL", "PostgreSQL", "Redis", "MongoDB"}:
+        return "tool"
+    return None
+
+
+def _extract_educations(lines: list[str]) -> list[Education]:
+    results: list[Education] = []
+    degree_pattern = r"(博士|硕士|本科|学士|大专|PhD|Doctor|Master|Bachelor|B\.S\.|M\.S\.)"
+    school_pattern = r"([\u4e00-\u9fffA-Za-z .&-]{2,60}(?:大学|学院|University|College|Institute|School))"
+    for index, line in enumerate(lines[:80]):
+        school = re.search(school_pattern, line, re.I)
+        degree = re.search(degree_pattern, line, re.I)
+        if not school and not degree:
+            continue
+        major = _extract_major(line)
+        results.append(
+            Education(
+                id=f"edu-{index + 1}",
+                school=(school.group(1).strip() if school else line[:60].strip()),
+                major=major,
+                degree=_normalize_degree(degree.group(1)) if degree else None,
+                start_date=_extract_first_date(line),
+                end_date=_extract_last_date(line),
+                is_current=bool(re.search(r"至今|Present|Current", line, re.I)),
+                description=line,
+            )
+        )
+        if len(results) >= 3:
+            break
+    return results
+
+
+def _extract_experiences(lines: list[str]) -> list[Experience]:
+    results: list[Experience] = []
+    role_pattern = r"(工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|Engineer|Developer|Manager|Designer|Analyst|Intern)"
+    company_pattern = r"([\u4e00-\u9fffA-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|Inc\.?|Ltd\.?|LLC|Technology|Group))"
+    for index, line in enumerate(lines[:100]):
+        role = re.search(role_pattern, line, re.I)
+        company = re.search(company_pattern, line, re.I)
+        if not role and not company:
+            continue
+        results.append(
+            Experience(
+                id=f"exp-{index + 1}",
+                company=(company.group(1).strip() if company else "未识别公司"),
+                position=(role.group(1).strip() if role else "未识别职位"),
+                start_date=_extract_first_date(line),
+                end_date=_extract_last_date(line),
+                is_current=bool(re.search(r"至今|Present|Current", line, re.I)),
+                description=line,
+            )
+        )
+        if len(results) >= 4:
+            break
+    return results
+
+
+def _extract_projects(lines: list[str]) -> list[Project]:
+    results: list[Project] = []
+    for index, line in enumerate(lines[:80]):
+        if len(line) < 8:
+            continue
+        if not re.search(r"(项目|平台|系统|App|Application|System|Platform)", line, re.I):
+            continue
+        results.append(
+            Project(
+                id=f"project-{index + 1}",
+                name=line[:60],
+                description=line,
+                tech_stack=[skill for skill in _extract_skills(line, None)[:8]],
+            )
+        )
+        if len(results) >= 4:
+            break
+    return results
+
+
+def _extract_languages(text: str) -> list[str]:
+    results = []
+    if re.search(r"(英语|English|CET-?6|IELTS|TOEFL)", text, re.I):
+        results.append("English")
+    if re.search(r"(中文|Mandarin|Chinese)", text, re.I):
+        results.append("Chinese")
+    return results
+
+
+def _extract_major(line: str) -> Optional[str]:
+    match = re.search(r"(专业|Major)[:：]?\s*([\u4e00-\u9fffA-Za-z /&-]{2,40})", line, re.I)
+    return match.group(2).strip() if match else None
+
+
+def _normalize_degree(value: str) -> str:
+    value_lower = value.lower()
+    if "博士" in value or "phd" in value_lower or "doctor" in value_lower:
+        return "phd"
+    if "硕士" in value or "master" in value_lower or "m.s" in value_lower:
+        return "master"
+    if "本科" in value or "学士" in value or "bachelor" in value_lower or "b.s" in value_lower:
+        return "bachelor"
+    if "大专" in value:
+        return "associate"
+    return value
+
+
+def _extract_first_date(line: str) -> Optional[str]:
+    dates = _extract_dates(line)
+    return dates[0] if dates else None
+
+
+def _extract_last_date(line: str) -> Optional[str]:
+    dates = _extract_dates(line)
+    return dates[-1] if len(dates) > 1 else None
+
+
+def _extract_dates(line: str) -> list[str]:
+    dates = []
+    for year, month in re.findall(r"(20\d{2}|19\d{2})[./年-]?\s*(0?[1-9]|1[0-2])?", line):
+        dates.append(f"{year}-{month.zfill(2) if month else '01'}")
+    return dates[:2]
+
+
+def _unique(items: Iterable[str]) -> list[str]:
+    seen = set()
+    result = []
+    for item in items:
+        key = item.strip().lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        result.append(item.strip())
+    return result
