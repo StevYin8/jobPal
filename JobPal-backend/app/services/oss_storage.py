@@ -145,6 +145,18 @@ class OSSObjectStorage:
             resource = f"{resource}?{'&'.join(canonical_params)}"
         return resource
 
+    def _canonical_oss_headers(self, headers: dict[str, str]) -> str:
+        oss_headers = []
+        for key, value in headers.items():
+            lower_key = key.lower()
+            if not lower_key.startswith("x-oss-"):
+                continue
+            clean_value = " ".join(str(value).strip().split())
+            oss_headers.append((lower_key, clean_value))
+        if not oss_headers:
+            return ""
+        return "".join(f"{key}:{value}\n" for key, value in sorted(oss_headers))
+
     def _object_url(self, object_key: str) -> str:
         return f"https://{self.bucket_host}/{quote(object_key, safe='/')}"
 
@@ -152,19 +164,20 @@ class OSSObjectStorage:
         content_md5 = base64.b64encode(hashlib.md5(data).digest()).decode("utf-8")
         request_date = formatdate(timeval=None, localtime=False, usegmt=True)
         canonical_resource = self._canonical_resource(object_key)
-        string_to_sign = "\n".join(["PUT", content_md5, content_type, request_date, canonical_resource])
+        headers = {
+            "Content-MD5": content_md5,
+            "Content-Type": content_type,
+            "Date": request_date,
+            "x-oss-server-side-encryption": "AES256",
+        }
+        canonical_headers = self._canonical_oss_headers(headers)
+        string_to_sign = "\n".join(["PUT", content_md5, content_type, request_date, f"{canonical_headers}{canonical_resource}"])
         authorization = f"OSS {self.access_key_id}:{self._sign(string_to_sign)}"
 
         response = requests.put(
             self._object_url(object_key),
             data=data,
-            headers={
-                "Authorization": authorization,
-                "Content-MD5": content_md5,
-                "Content-Type": content_type,
-                "Date": request_date,
-                "x-oss-server-side-encryption": "AES256",
-            },
+            headers={**headers, "Authorization": authorization},
             timeout=self.timeout_seconds,
         )
         if response.status_code not in (200, 201):

@@ -123,3 +123,22 @@ def test_local_object_storage_upload_read_delete(tmp_path):
 
     storage.delete_object(object_key)
     assert not path.exists()
+
+
+def test_oss_canonical_headers_include_x_oss_headers():
+    storage = resume_library.OSSObjectStorage(
+        access_key_id="test-ak",
+        access_key_secret="test-secret",
+        bucket="jobpal-resumes-prod",
+        endpoint="https://oss-cn-beijing.aliyuncs.com",
+    )
+
+    canonical_headers = storage._canonical_oss_headers(
+        {
+            "Date": "Tue, 16 Jun 2026 02:00:00 GMT",
+            "X-OSS-Meta-Name": "  Alice   Smith  ",
+            "x-oss-server-side-encryption": "AES256",
+        }
+    )
+
+    assert canonical_headers == "x-oss-meta-name:Alice Smith\nx-oss-server-side-encryption:AES256\n"
