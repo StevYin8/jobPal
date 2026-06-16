@@ -283,8 +283,8 @@
 
     .jojo-launcher {
       position: fixed;
-      right: max(18px, calc((100vw - 1260px) / 2 - 8px));
-      bottom: 86px;
+      right: 24px;
+      bottom: 24px;
       z-index: 70;
       width: 68px;
       height: 68px;
@@ -402,8 +402,8 @@
 
     .jojo-chat {
       position: fixed;
-      right: max(18px, calc((100vw - 1260px) / 2 - 8px));
-      bottom: 164px;
+      right: 24px;
+      bottom: 104px;
       z-index: 90;
       width: min(420px, calc(100vw - 32px));
       height: min(640px, calc(100vh - 138px));
@@ -597,14 +597,14 @@
     @media (max-width: 720px) {
       .jojo-launcher {
         right: 14px;
-        bottom: 76px;
+        bottom: 18px;
         width: 60px;
         height: 60px;
       }
 
       .jojo-chat {
         right: 12px;
-        bottom: 146px;
+        bottom: 90px;
         width: calc(100vw - 24px);
         height: min(620px, calc(100vh - 112px));
       }
@@ -1590,6 +1590,12 @@
       background: rgba(11, 92, 255, 0.12);
     }
 
+    .panel-edit:disabled,
+    .resume-action:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+    }
+
     .agent-panel {
       grid-column: 1 / -1;
       min-height: 0;
@@ -1884,6 +1890,20 @@
       padding-top: 0;
     }
 
+    .resume-row.failed {
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: #fff7f7;
+      padding: 12px;
+    }
+
+    .resume-row.uploading {
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: #eff6ff;
+      padding: 12px;
+    }
+
     .resume-row strong {
       color: #172033;
     }
@@ -1938,6 +1958,18 @@
       color: #0a56d6;
     }
 
+    .resume-action.primary {
+      border-color: rgba(11, 92, 255, 0.32);
+      background: #0b5cff;
+      color: #fff;
+    }
+
+    .resume-action.primary:hover {
+      border-color: #0a56d6;
+      background: #0a56d6;
+      color: #fff;
+    }
+
     .resume-action.danger:hover {
       border-color: rgba(180, 35, 24, 0.24);
       background: #fff7f7;
@@ -1953,6 +1985,122 @@
       padding: 11px 12px;
       font-size: 13px;
       line-height: 1.55;
+    }
+
+    .resume-upload-progress {
+      display: grid;
+      gap: 9px;
+      margin-bottom: 10px;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: #eff6ff;
+      padding: 12px;
+    }
+
+    .resume-upload-progress strong {
+      color: #172033;
+      font-size: 14px;
+    }
+
+    .resume-upload-progress span {
+      color: #38506f;
+      font-size: 13px;
+    }
+
+    .resume-progress-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .resume-progress-percent {
+      color: #0a56d6;
+      font-size: 13px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .resume-progress-track {
+      position: relative;
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #dbeafe;
+    }
+
+    .resume-progress-track i {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--resume-upload-progress, 12%);
+      min-width: 28px;
+      max-width: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0b5cff, #38bdf8);
+      transition: width 220ms ease;
+    }
+
+    .resume-progress-track::after {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 42%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0b5cff, #38bdf8);
+      content: "";
+      opacity: 0.28;
+      animation: resumeUploadProgress 1s ease-in-out infinite;
+    }
+
+    .resume-upload-steps {
+      display: grid;
+      gap: 5px;
+      margin: 2px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .resume-upload-steps li {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      color: #5f708a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .resume-upload-steps li::before {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 999px;
+      background: #bfdbfe;
+      content: "";
+    }
+
+    .resume-upload-steps li.done {
+      color: #26604f;
+    }
+
+    .resume-upload-steps li.done::before {
+      background: #10b981;
+    }
+
+    .resume-upload-steps li.active {
+      color: #0a56d6;
+    }
+
+    .resume-upload-steps li.active::before {
+      background: #0b5cff;
+      box-shadow: 0 0 0 4px rgba(11, 92, 255, 0.14);
+    }
+
+    @keyframes resumeUploadProgress {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(240%);
+      }
     }
 
     .calendar-layout {
@@ -3013,6 +3161,12 @@
       career: null,
       syncData: null,
       resumeLibrary: null,
+      resumeUploading: false,
+      resumeUploadingFileName: "",
+      resumeUploadPhase: "idle",
+      resumeUploadPercent: 0,
+      resumeUploadId: "",
+      resumeUploadAttempts: [],
       agent: null,
       agentMemories: [],
       agentTasks: [],
@@ -3614,7 +3768,7 @@
       throw new Error("请求失败，请稍后重试");
     }
 
-    async function requestProtectedForm(path, formData, { method = "POST" } = {}) {
+    async function requestProtectedForm(path, formData, { method = "POST", requestId = "" } = {}) {
       const token = localStorage.getItem("jobpal_auth_token");
       if (!token) throw new Error("请先登录");
 
@@ -3627,7 +3781,8 @@
           response = await fetch(`${authApiBase}${path}`, {
             method,
             headers: {
-              "Authorization": `Bearer ${token}`
+              "Authorization": `Bearer ${token}`,
+              ...(requestId ? { "X-Request-ID": requestId } : {})
             },
             body: formData
           });
@@ -4679,13 +4834,51 @@
 
     function renderResumes(account, syncData, resumeLibrary = state.resumeLibrary) {
       const resumes = getActiveResumes(account, syncData, resumeLibrary);
-      el.resumeBadge.textContent = `${resumes.length} 份`;
-      const uploadNote = '<div class="resume-upload-note">支持 PDF、DOC、DOCX、TXT、Markdown。原文件会保存到私有 OSS Bucket，下载时生成短期链接。</div>';
-      if (!resumes.length) {
-        el.resumePanel.innerHTML = `${uploadNote}<div class="workspace-empty">还没有简历。上传简历后，可在这里按岗位方向管理版本。</div>`;
-        return;
-      }
-      el.resumePanel.innerHTML = `${uploadNote}<div class="resume-list">${resumes.slice(0, 12).map((resume) => {
+      const failedAttempts = state.resumeUploadAttempts.filter((attempt) => attempt.status === "failed" || attempt.status === "uploading");
+      el.resumeBadge.textContent = `${resumes.length + failedAttempts.length} 份`;
+      const uploadNote = '<div class="resume-upload-note">支持 PDF、DOC、DOCX、TXT、Markdown。原文件会保存到私有存储，下载时生成短期链接。</div>';
+      const uploadSteps = [
+        ["prepare", "准备文件"],
+        ["upload", "上传到服务器"],
+        ["save", "保存到简历库"],
+        ["refresh", "刷新列表"]
+      ];
+      const activeStepIndex = Math.max(0, uploadSteps.findIndex(([phase]) => phase === state.resumeUploadPhase));
+      const uploadPercent = Math.max(0, Math.min(100, state.resumeUploadPercent || 0));
+      const uploadProgress = state.resumeUploading ? `
+        <div class="resume-upload-progress" role="status" aria-live="polite">
+          <div class="resume-progress-head">
+            <strong>${escapeHtml(resumeUploadPhaseText(state.resumeUploadPhase))}</strong>
+            <b class="resume-progress-percent">${uploadPercent}%</b>
+          </div>
+          <span>${escapeHtml(state.resumeUploadingFileName || "正在准备文件...")}</span>
+          <div class="resume-progress-track" style="--resume-upload-progress: ${uploadPercent}%;" aria-hidden="true"><i></i></div>
+          <ol class="resume-upload-steps">
+            ${uploadSteps.map(([phase, label], index) => {
+              const className = index < activeStepIndex ? "done" : index === activeStepIndex ? "active" : "";
+              return `<li class="${className}">${escapeHtml(label)}</li>`;
+            }).join("")}
+          </ol>
+        </div>
+      ` : "";
+      const failedRows = failedAttempts.map((attempt) => {
+        const isUploading = attempt.status === "uploading";
+        return `
+        <div class="resume-row ${isUploading ? "uploading" : "failed"}" data-upload-attempt="${escapeAttr(attempt.id)}">
+          <div class="resume-main">
+            <strong>${escapeHtml(attempt.name || "未命名简历")}</strong>
+            <small>${escapeHtml(isUploading ? "正在重试上传..." : attempt.errorMessage || "上传失败，可点击重试")}</small>
+          </div>
+          <span>${escapeHtml(attempt.fileType || "简历")}</span>
+          <span>${escapeHtml(isUploading ? "上传中" : "上传失败")}</span>
+          <div class="resume-actions">
+            <button class="resume-action primary" type="button" data-retry-resume-upload="${escapeAttr(attempt.id)}" ${isUploading ? "disabled" : ""}>重试</button>
+            <button class="resume-action danger" type="button" data-remove-resume-upload="${escapeAttr(attempt.id)}" ${isUploading ? "disabled" : ""}>移除</button>
+          </div>
+        </div>
+      `;
+      });
+      const uploadedRows = resumes.slice(0, 12).map((resume) => {
         const resumeId = resume.id || resume.client_id || "";
         const isDefault = Boolean(resume.isDefault || resume.is_default);
         const hasFile = resume.has_file !== false && Boolean(resumeId);
@@ -4704,11 +4897,110 @@
             ${resumeId ? `<button class="resume-action danger" type="button" data-delete-resume="${escapeAttr(resumeId)}">删除</button>` : ""}
           </div>
         </div>
-      `}).join("")}</div>`;
+      `;
+      });
+      const rows = [...failedRows, ...uploadedRows];
+      if (!rows.length) {
+        el.resumePanel.innerHTML = `${uploadNote}${uploadProgress}<div class="workspace-empty">还没有简历。上传简历后，可在这里按岗位方向管理版本。</div>`;
+        return;
+      }
+      el.resumePanel.innerHTML = `${uploadNote}${uploadProgress}<div class="resume-list">${rows.join("")}</div>`;
     }
 
     function setResumeStatus(message) {
       el.workspaceStatus.textContent = message;
+    }
+
+    function resumeUploadPhaseText(phase) {
+      const labels = {
+        prepare: "正在准备简历文件",
+        upload: "正在上传到服务器",
+        save: "正在保存到简历库",
+        refresh: "正在刷新简历列表",
+        done: "简历上传完成"
+      };
+      return labels[phase] || "正在上传简历";
+    }
+
+    function createUploadId() {
+      const randomId = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      return `resume-${randomId}`.slice(0, 32);
+    }
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes)) return "未知大小";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    }
+
+    function logResumeUpload(level, event, details = {}) {
+      const payload = {
+        uploadId: state.resumeUploadId || details.uploadId || "",
+        phase: state.resumeUploadPhase,
+        percent: state.resumeUploadPercent,
+        ...details
+      };
+      console[level](`[RESUME_LIBRARY] ${event}`, payload);
+    }
+
+    function setResumeUploadProgress(phase, percent, statusMessage = "") {
+      state.resumeUploadPhase = phase;
+      state.resumeUploadPercent = percent;
+      if (statusMessage) setResumeStatus(statusMessage);
+      renderResumes(state.account, state.syncData, state.resumeLibrary);
+    }
+
+    function setResumeUploading(isUploading, fileName = "", uploadId = "") {
+      state.resumeUploading = isUploading;
+      state.resumeUploadingFileName = fileName;
+      state.resumeUploadId = uploadId;
+      state.resumeUploadPhase = isUploading ? state.resumeUploadPhase || "prepare" : "idle";
+      state.resumeUploadPercent = isUploading ? state.resumeUploadPercent : 0;
+      el.uploadResumeButton.disabled = isUploading;
+      el.uploadResumeButton.textContent = isUploading ? "上传中..." : "上传简历";
+      renderResumes(state.account, state.syncData, state.resumeLibrary);
+    }
+
+    function fileExtensionLabel(fileName) {
+      const ext = (fileName.match(/\.([^.]+)$/)?.[1] || "简历").toUpperCase();
+      return ext === "MD" ? "Markdown" : ext;
+    }
+
+    function upsertFailedResumeUpload({ id, file, errorMessage, status = "failed" }) {
+      const existing = state.resumeUploadAttempts.find((attempt) => attempt.id === id);
+      const nextAttempt = {
+        id,
+        file,
+        name: file?.name?.replace(/\.[^.]+$/, "") || "未命名简历",
+        fileName: file?.name || "未命名简历",
+        fileType: fileExtensionLabel(file?.name || ""),
+        fileSize: formatBytes(file?.size || 0),
+        errorMessage,
+        status,
+        updatedAt: new Date().toISOString()
+      };
+      if (existing) {
+        Object.assign(existing, nextAttempt);
+      } else {
+        state.resumeUploadAttempts.unshift(nextAttempt);
+      }
+      renderResumes(state.account, state.syncData, state.resumeLibrary);
+    }
+
+    function removeResumeUploadAttempt(uploadId) {
+      state.resumeUploadAttempts = state.resumeUploadAttempts.filter((attempt) => attempt.id !== uploadId);
+      renderResumes(state.account, state.syncData, state.resumeLibrary);
+    }
+
+    async function retryResumeUpload(uploadId) {
+      const attempt = state.resumeUploadAttempts.find((item) => item.id === uploadId);
+      if (!attempt?.file) {
+        setResumeStatus("无法重试：浏览器没有保留原文件，请重新选择文件。");
+        return;
+      }
+      upsertFailedResumeUpload({ id: uploadId, file: attempt.file, errorMessage: "正在重试上传...", status: "uploading" });
+      await uploadResumeFile(attempt.file, uploadId);
     }
 
     async function refreshResumeLibrary() {
@@ -4719,22 +5011,42 @@
       return data;
     }
 
-    async function uploadResumeFile(file) {
+    async function uploadResumeFile(file, retryUploadId = "") {
       if (!file) return;
       const formData = new FormData();
       formData.append("file", file);
       formData.append("name", file.name.replace(/\.[^.]+$/, ""));
+      const uploadId = retryUploadId || createUploadId();
+      const startedAt = performance.now();
 
-      el.uploadResumeButton.disabled = true;
-      setResumeStatus("正在上传简历...");
+      state.resumeUploadPhase = "prepare";
+      state.resumeUploadPercent = 8;
+      setResumeUploading(true, file.name, uploadId);
+      setResumeStatus(`正在准备简历：${file.name}（${formatBytes(file.size)}）`);
       try {
-        await requestProtectedForm("/resume-library/upload", formData);
+        logResumeUpload("info", "upload_prepare", { fileName: file.name, size: file.size, sizeLabel: formatBytes(file.size), type: file.type || "unknown" });
+        setResumeUploadProgress("upload", 28, `正在上传简历：${file.name}`);
+        const uploadResult = await requestProtectedForm("/resume-library/upload", formData, { requestId: uploadId });
+        setResumeUploadProgress("save", 76, "服务器已接收，正在保存到简历库...");
+        logResumeUpload("info", "upload_server_saved", {
+          fileName: file.name,
+          resumeId: uploadResult?.resume?.id || "",
+          storageProvider: uploadResult?.resume?.storage_provider || "",
+          elapsedMs: Math.round(performance.now() - startedAt)
+        });
+        setResumeUploadProgress("refresh", 90, "正在刷新简历列表...");
         await refreshResumeLibrary();
         setResumeStatus("简历已上传。");
+        state.resumeUploadPhase = "done";
+        state.resumeUploadPercent = 100;
+        removeResumeUploadAttempt(uploadId);
+        logResumeUpload("info", "upload_success", { fileName: file.name, size: file.size, elapsedMs: Math.round(performance.now() - startedAt) });
       } catch (error) {
+        upsertFailedResumeUpload({ id: uploadId, file, errorMessage: error.message, status: "failed" });
+        logResumeUpload("error", "upload_failed", { fileName: file.name, size: file.size, message: error.message, elapsedMs: Math.round(performance.now() - startedAt) });
         setResumeStatus(error.message);
       } finally {
-        el.uploadResumeButton.disabled = false;
+        setResumeUploading(false);
         el.resumeFileInput.value = "";
       }
     }
@@ -5312,6 +5624,17 @@
       uploadResumeFile(el.resumeFileInput.files?.[0]);
     });
     el.resumePanel?.addEventListener("click", (event) => {
+      const retryUploadButton = event.target.closest("[data-retry-resume-upload]");
+      if (retryUploadButton) {
+        retryResumeUpload(retryUploadButton.dataset.retryResumeUpload);
+        return;
+      }
+      const removeUploadButton = event.target.closest("[data-remove-resume-upload]");
+      if (removeUploadButton) {
+        removeResumeUploadAttempt(removeUploadButton.dataset.removeResumeUpload);
+        setResumeStatus("已移除失败上传记录。");
+        return;
+      }
       const downloadButton = event.target.closest("[data-download-resume]");
       if (downloadButton) {
         downloadResume(downloadButton.dataset.downloadResume);

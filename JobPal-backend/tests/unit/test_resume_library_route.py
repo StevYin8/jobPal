@@ -15,6 +15,7 @@ from app.database import Base, SessionLocal, engine
 from app.models.user import User
 from app.models.user_sync import UserResume
 from app.schemas.resume_library import ResumeUpdateRequest
+from app.services.oss_storage import LocalObjectStorage
 
 
 class FakeUploadFile:
@@ -42,6 +43,13 @@ class FakeStorage:
         self.deleted.append(object_key)
 
 
+class FakeRequest:
+    headers = {}
+
+    def url_for(self, route_name, **params):
+        return f"http://testserver/api/resume-library/{params['resume_id']}/download-file"
+
+
 @pytest.fixture()
 def db():
     Base.metadata.drop_all(bind=engine)
@@ -67,6 +75,7 @@ async def test_resume_upload_list_download_update_delete(monkeypatch, db):
 
     user = get_user(db)
     upload = await resume_library.upload_resume(
+        request=FakeRequest(),
         file=FakeUploadFile("backend-resume.pdf", b"%PDF-1.4"),
         name="后端工程师简历",
         is_default=False,
@@ -93,7 +102,7 @@ async def test_resume_upload_list_download_update_delete(monkeypatch, db):
     assert renamed.name == "Java 后端投递版"
     assert renamed.is_default is True
 
-    download = await resume_library.get_resume_download_url(resume_id=resume_id, user=user, db=db)
+    download = await resume_library.get_resume_download_url(resume_id=resume_id, request=FakeRequest(), user=user, db=db)
     assert download.download_url.startswith("https://signed.example.com/users/2001/resumes/")
 
     deleted = await resume_library.delete_resume(resume_id=resume_id, user=user, db=db)
@@ -101,3 +110,35 @@ async def test_resume_upload_list_download_update_delete(monkeypatch, db):
     assert fake_storage.deleted
     remaining = db.query(UserResume).filter(UserResume.user_id == user.id, UserResume.is_deleted == False).all()  # noqa: E712
     assert remaining == []
+
+
+def test_local_object_storage_upload_read_delete(tmp_path):
+    storage = LocalObjectStorage(root_dir=str(tmp_path))
+    object_key = "users/2001/resumes/resume-1/original.pdf"
+
+    storage.upload_bytes(object_key, b"%PDF-1.4 local", "application/pdf")
+
+    path = storage.local_file_path(object_key)
+    assert path.read_bytes() == b"%PDF-1.4 local"
+
+    storage.delete_object(object_key)
+    assert not path.exists()
+
+
+def test_oss_canonical_headers_include_x_oss_headers():
+    storage = resume_library.OSSObjectStorage(
+        access_key_id="test-ak",
+        access_key_secret="test-secret",
+        bucket="jobpal-resumes-prod",
+        endpoint="https://oss-cn-beijing.aliyuncs.com",
+    )
+
+    canonical_headers = storage._canonical_oss_headers(
+        {
+            "Date": "Tue, 16 Jun 2026 02:00:00 GMT",
+            "X-OSS-Meta-Name": "  Alice   Smith  ",
+            "x-oss-server-side-encryption": "AES256",
+        }
+    )
+
+    assert canonical_headers == "x-oss-meta-name:Alice Smith\nx-oss-server-side-encryption:AES256\n"

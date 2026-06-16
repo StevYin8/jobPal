@@ -13,6 +13,7 @@ import hmac
 import time
 from dataclasses import dataclass
 from email.utils import formatdate
+from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlencode, urlparse
 
@@ -25,6 +26,42 @@ class OSSConfigError(RuntimeError):
 
 class OSSStorageError(RuntimeError):
     """Raised when an OSS operation fails."""
+
+
+@dataclass(frozen=True)
+class LocalObjectStorage:
+    """Filesystem-backed object storage for local development and smoke tests."""
+
+    root_dir: str
+
+    def __post_init__(self) -> None:
+        if not self.root_dir:
+            raise OSSConfigError("本地简历存储目录未配置")
+        Path(self.root_dir).mkdir(parents=True, exist_ok=True)
+
+    def _path_for_key(self, object_key: str) -> Path:
+        root = Path(self.root_dir).resolve()
+        target = (root / object_key).resolve()
+        if root not in target.parents and target != root:
+            raise OSSStorageError("本地存储路径非法")
+        return target
+
+    def upload_bytes(self, object_key: str, data: bytes, content_type: str) -> None:
+        del content_type
+        target = self._path_for_key(object_key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+
+    def local_file_path(self, object_key: str) -> Path:
+        target = self._path_for_key(object_key)
+        if not target.is_file():
+            raise OSSStorageError("本地简历文件不存在")
+        return target
+
+    def delete_object(self, object_key: str) -> None:
+        target = self._path_for_key(object_key)
+        if target.exists():
+            target.unlink()
 
 
 @dataclass(frozen=True)
