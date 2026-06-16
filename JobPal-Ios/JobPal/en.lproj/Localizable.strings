@@ -840,7 +840,7 @@
 "ai.persona.ice.queen.name" = "Ice Queen";
 "ai.persona.sweet.girl.name" = "Sweet Girl";
 "ai.persona.eunuch.name" = "Eunuch Mode";
-"ai.persona.bestie.name" = "Bestie Big Sis";
+"ai.persona.bestie.name" = "jojo";
 "ai.persona.ceo.name" = "CEO Alpha";
 "ai.persona.puppy.name" = "Puppy Sidekick";
 "ai.persona.royal.name" = "Royal Servant";
@@ -850,7 +850,7 @@
 "ai.persona.ice.queen.desc" = "High standards, direct and sharp";
 "ai.persona.sweet.girl.desc" = "Warm, uplifting, low-pressure push";
 "ai.persona.eunuch.desc" = "Respectful executor, pre-screens for you";
-"ai.persona.bestie.desc" = "Balanced support across all stages";
+"ai.persona.bestie.desc" = "Clear-headed career buddy who turns anxiety into action";
 "ai.persona.ceo.desc" = "Result-first, cuts low-value actions";
 "ai.persona.puppy.desc" = "Task-heavy, fast execution partner";
 "ai.persona.royal.desc" = "Steady strategist with clear tradeoffs";
@@ -860,7 +860,7 @@
 "ai.persona.ice.queen.welcome.1" = "{{name}}, you're here? Sit down. Tell me about your job search clearly, and I'll tell you what to do.";
 "ai.persona.sweet.girl.welcome.1" = "Hehe, {{name}}~ I'm here! Want me to help with your resume? Or check job matching? 💗";
 "ai.persona.eunuch.welcome.1" = "Your humble servant greets {{name}}, Your Majesty. Please command me on job-related matters, I shall do my utmost.";
-"ai.persona.bestie.welcome.1" = "Hey {{name}}~ What's on your mind today? Sis is here to help you through this job search journey.";
+"ai.persona.bestie.welcome.1" = "{{name}}, I'm jojo. Send me a job, resume, or interview detail, and I'll help you find the next step.";
 "ai.persona.ceo.welcome.1" = "{{name}}, you're here. Tell me, what's your goal? I'll help you get it done.";
 "ai.persona.puppy.welcome.1" = "{{name}}, I'm here! What can I help you with today? I'll try super hard! 🐶";
 "ai.persona.royal.welcome.1" = "Greetings, {{name}} Your Highness. Please instruct me on today's assistance needs, I shall give my all.";
@@ -870,7 +870,7 @@
 "ai.persona.ice.queen.welcome.2" = "{{name}}? Hmm, finally here. State your questions directly, don't waste my time.";
 "ai.persona.sweet.girl.welcome.2" = "Wow~ Hi {{name}}! What would you like to chat about today? I'm so excited to help! 💕";
 "ai.persona.eunuch.welcome.2" = "{{name}}, Your Majesty has arrived. Your humble servant has been waiting. Please command, I shall handle it with utmost care.";
-"ai.persona.bestie.welcome.2" = "{{name}} babe! Finally! What's going on today? Tell sis everything.";
+"ai.persona.bestie.welcome.2" = "{{name}}, I'm here. Send me the current blocker, and we'll look at the part most likely to affect results.";
 "ai.persona.ceo.welcome.2" = "{{name}}. Time is valuable, get to the point. I'll help you plan the next steps.";
 "ai.persona.puppy.welcome.2" = "{{name}}! So happy to see you! Is there anything I can help with today? 🐾";
 "ai.persona.royal.welcome.2" = "{{name}}, Your Highness is well. Your servant stands ready, please instruct me on today's matters.";
@@ -880,7 +880,7 @@
 "ai.persona.ice.queen.welcome.3" = "Oh, it's {{name}}. Since you're here, explain the situation clearly. I don't like guessing games.";
 "ai.persona.sweet.girl.welcome.3" = "{{name}}~ Hehe, here we are again! What shall we do today? Resume polish or interview prep? ✨";
 "ai.persona.eunuch.welcome.3" = "Your humble servant pays respects to {{name}}, Your Majesty. What are Your Majesty's commands today? I am all ears.";
-"ai.persona.bestie.welcome.3" = "Oh {{name}}! Was just thinking about you! Come come, what's on your mind?";
+"ai.persona.bestie.welcome.3" = "{{name}}, let's keep your search moving. Do you want to judge a role, improve your resume, or prepare for an interview first?";
 "ai.persona.ceo.welcome.3" = "{{name}}, good, you're on time. Now tell me, what help do you need?";
 "ai.persona.puppy.welcome.3" = "Yay {{name}} is here! I'm all ready! Let's get started anytime! 💪🐶";
 "ai.persona.royal.welcome.3" = "Welcome, {{name}} Your Highness. Your servant is prepared, please instruct me on today's needs.";

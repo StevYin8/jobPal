@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html class="" lang="zh-CN" style="font-size: 100px;"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,viewport-fit=cover,user-scalable=no" name="viewport"/><meta content="IE=edge,chrome=1" http-equiv="X-UA-Compatible"/><meta content="no-cache, no-store, must-revalidate" http-equiv="Cache-Control"/><meta content="no-cache" http-equiv="Pragma"/><meta content="0" http-equiv="Expires"/><link href="https://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/logo_home.ico" rel="icon" type="image/vnd.microsoft.icon"/><link href="https://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/logo_home.ico" rel="apple-touch-icon"/><link href="https://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/logo_home.ico" rel="shortcut icon" type="image/x-icon"/><link href="https://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/logo_home.ico" rel="icon" type="image/x-icon"/><meta content="零跑科技" property="og:title"/><meta content="https://www.leapmotor.com/" property="og:url"/><meta content="零跑科技是一家具备全域自研自造能力的科技型智能电动汽车企业；坚持以用户为中心的价值主张，致力于提升车主的全生命周期体验；以价值最大化为导向，致力于提供越级的产品和服务。" property="og:description"/><meta content="零跑科技是一家具备全域自研自造能力的科技型智能电动汽车企业；坚持以用户为中心的价值主张，致力于提升车主的全生命周期体验；以价值最大化为导向，致力于提供越级的产品和服务。" name="Description"/><style>body {
+			margin: 0;
+			padding: 0;
+			height: 100vh;
+		}
+
+		* {
+			appearance: none;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		.loading-container {
+			width: 100vw;
+			height: 100vh;
+			z-index: 999;
+			position: fixed;
+			left: 0;
+			top: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background-color: #ccc;
+		}
+
+		.gray-html {
+			-webkit-filter: grayscale(100%);
+			-moz-filter: grayscale(100%);
+			-ms-filter: grayscale(100%);
+			-o-filter: grayscale(100%);
+			filter: progid:DXImageTransform.Microsoft.BasicImage(grayscale=1);
+			_filter: none;
+		}
+
+		.vc-switch,
+		.vc-mask,
+		.vc-panel {
+			z-index: 999999 !important;
+		}
+		:root {
+			--leap-green-highlight: #009100;
+    		--size-scale: 0.85;
+		}</style><script defer="defer" src="/js/runtime.8b8cebab.js"></script><script defer="defer" src="/js/main.f5c66965.js"></script><link href="/main.214cf5b9.css" rel="stylesheet"/><script src="https://ueapp.oss-cn-hangzhou.aliyuncs.com/H5Common/offical/sdk_release_td.js"></script><title>零跑汽车</title><link href="/824.234d5dc5.css" rel="stylesheet" type="text/css"/><style type="text/css">/**
+ * Swiper 4.5.1
+ * Most modern mobile touch slider and framework with hardware accelerated transitions
+ * http://www.idangero.us/swiper/
+ *
+ * Copyright 2014-2019 Vladimir Kharlampidi
+ *
+ * Released under the MIT License
+ *
+ * Released on: September 13, 2019
+ */
+.swiper-container {
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+  overflow: hidden;
+  list-style: none;
+  padding: 0;
+  /* Fix of Webkit flickering */
+  z-index: 1;
+}
+.swiper-container-no-flexbox .swiper-slide {
+  float: left;
+}
+.swiper-container-vertical > .swiper-wrapper {
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -webkit-flex-direction: column;
+  -ms-flex-direction: column;
+  flex-direction: column;
+}
+.swiper-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-transition-property: -webkit-transform;
+  transition-property: -webkit-transform;
+  -o-transition-property: transform;
+  transition-property: transform;
+  transition-property: transform, -webkit-transform;
+  -webkit-box-sizing: content-box;
+  box-sizing: content-box;
+}
+.swiper-container-android .swiper-slide,
+.swiper-wrapper {
+  -webkit-transform: translate3d(0px, 0, 0);
+  transform: translate3d(0px, 0, 0);
+}
+.swiper-container-multirow > .swiper-wrapper {
+  -webkit-flex-wrap: wrap;
+  -ms-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
+.swiper-container-free-mode > .swiper-wrapper {
+  -webkit-transition-timing-function: ease-out;
+  -o-transition-timing-function: ease-out;
+  transition-timing-function: ease-out;
+  margin: 0 auto;
+}
+.swiper-slide {
+  -webkit-flex-shrink: 0;
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  -webkit-transition-property: -webkit-transform;
+  transition-property: -webkit-transform;
+  -o-transition-property: transform;
+  transition-property: transform;
+  transition-property: transform, -webkit-transform;
+}
+.swiper-slide-invisible-blank {
+  visibility: hidden;
+}
+/* Auto Height */
+.swiper-container-autoheight,
+.swiper-container-autoheight .swiper-slide {
+  height: auto;
+}
+.swiper-container-autoheight .swiper-wrapper {
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  -ms-flex-align: start;
+  align-items: flex-start;
+  -webkit-transition-property: height, -webkit-transform;
+  transition-property: height, -webkit-transform;
+  -o-transition-property: transform, height;
+  transition-property: transform, height;
+  transition-property: transform, height, -webkit-transform;
+}
+/* 3D Effects */
+.swiper-container-3d {
+  -webkit-perspective: 1200px;
+  perspective: 1200px;
+}
+.swiper-container-3d .swiper-wrapper,
+.swiper-container-3d .swiper-slide,
+.swiper-container-3d .swiper-slide-shadow-left,
+.swiper-container-3d .swiper-slide-shadow-right,
+.swiper-container-3d .swiper-slide-shadow-top,
+.swiper-container-3d .swiper-slide-shadow-bottom,
+.swiper-container-3d .swiper-cube-shadow {
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+.swiper-container-3d .swiper-slide-shadow-left,
+.swiper-container-3d .swiper-slide-shadow-right,
+.swiper-container-3d .swiper-slide-shadow-top,
+.swiper-container-3d .swiper-slide-shadow-bottom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+.swiper-container-3d .swiper-slide-shadow-left {
+  background-image: -webkit-gradient(linear, right top, left top, from(rgba(0, 0, 0, 0.5)), to(rgba(0, 0, 0, 0)));
+  background-image: -webkit-linear-gradient(right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: -o-linear-gradient(right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: linear-gradient(to left, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+}
+.swiper-container-3d .swiper-slide-shadow-right {
+  background-image: -webkit-gradient(linear, left top, right top, from(rgba(0, 0, 0, 0.5)), to(rgba(0, 0, 0, 0)));
+  background-image: -webkit-linear-gradient(left, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: -o-linear-gradient(left, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+}
+.swiper-container-3d .swiper-slide-shadow-top {
+  background-image: -webkit-gradient(linear, left bottom, left top, from(rgba(0, 0, 0, 0.5)), to(rgba(0, 0, 0, 0)));
+  background-image: -webkit-linear-gradient(bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: -o-linear-gradient(bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+}
+.swiper-container-3d .swiper-slide-shadow-bottom {
+  background-image: -webkit-gradient(linear, left top, left bottom, from(rgba(0, 0, 0, 0.5)), to(rgba(0, 0, 0, 0)));
+  background-image: -webkit-linear-gradient(top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: -o-linear-gradient(top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+}
+/* IE10 Windows Phone 8 Fixes */
+.swiper-container-wp8-horizontal,
+.swiper-container-wp8-horizontal > .swiper-wrapper {
+  -ms-touch-action: pan-y;
+  touch-action: pan-y;
+}
+.swiper-container-wp8-vertical,
+.swiper-container-wp8-vertical > .swiper-wrapper {
+  -ms-touch-action: pan-x;
+  touch-action: pan-x;
+}
+.swiper-button-prev,
+.swiper-button-next {
+  position: absolute;
+  top: 50%;
+  width: 27px;
+  height: 44px;
+  margin-top: -22px;
+  z-index: 10;
+  cursor: pointer;
+  background-size: 27px 44px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.swiper-button-prev.swiper-button-disabled,
+.swiper-button-next.swiper-button-disabled {
+  opacity: 0.35;
+  cursor: auto;
+  pointer-events: none;
+}
+.swiper-button-prev,
+.swiper-container-rtl .swiper-button-next {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M0%2C22L22%2C0l2.1%2C2.1L4.2%2C22l19.9%2C19.9L22%2C44L0%2C22L0%2C22L0%2C22z'%20fill%3D'%23007aff'%2F%3E%3C%2Fsvg%3E");
+  left: 10px;
+  right: auto;
+}
+.swiper-button-next,
+.swiper-container-rtl .swiper-button-prev {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M27%2C22L27%2C22L5%2C44l-2.1-2.1L22.8%2C22L2.9%2C2.1L5%2C0L27%2C22L27%2C22z'%20fill%3D'%23007aff'%2F%3E%3C%2Fsvg%3E");
+  right: 10px;
+  left: auto;
+}
+.swiper-button-prev.swiper-button-white,
+.swiper-container-rtl .swiper-button-next.swiper-button-white {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M0%2C22L22%2C0l2.1%2C2.1L4.2%2C22l19.9%2C19.9L22%2C44L0%2C22L0%2C22L0%2C22z'%20fill%3D'%23ffffff'%2F%3E%3C%2Fsvg%3E");
+}
+.swiper-button-next.swiper-button-white,
+.swiper-container-rtl .swiper-button-prev.swiper-button-white {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M27%2C22L27%2C22L5%2C44l-2.1-2.1L22.8%2C22L2.9%2C2.1L5%2C0L27%2C22L27%2C22z'%20fill%3D'%23ffffff'%2F%3E%3C%2Fsvg%3E");
+}
+.swiper-button-prev.swiper-button-black,
+.swiper-container-rtl .swiper-button-next.swiper-button-black {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M0%2C22L22%2C0l2.1%2C2.1L4.2%2C22l19.9%2C19.9L22%2C44L0%2C22L0%2C22L0%2C22z'%20fill%3D'%23000000'%2F%3E%3C%2Fsvg%3E");
+}
+.swiper-button-next.swiper-button-black,
+.swiper-container-rtl .swiper-button-prev.swiper-button-black {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2027%2044'%3E%3Cpath%20d%3D'M27%2C22L27%2C22L5%2C44l-2.1-2.1L22.8%2C22L2.9%2C2.1L5%2C0L27%2C22L27%2C22z'%20fill%3D'%23000000'%2F%3E%3C%2Fsvg%3E");
+}
+.swiper-button-lock {
+  display: none;
+}
+.swiper-pagination {
+  position: absolute;
+  text-align: center;
+  -webkit-transition: 300ms opacity;
+  -o-transition: 300ms opacity;
+  transition: 300ms opacity;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  z-index: 10;
+}
+.swiper-pagination.swiper-pagination-hidden {
+  opacity: 0;
+}
+/* Common Styles */
+.swiper-pagination-fraction,
+.swiper-pagination-custom,
+.swiper-container-horizontal > .swiper-pagination-bullets {
+  bottom: 10px;
+  left: 0;
+  width: 100%;
+}
+/* Bullets */
+.swiper-pagination-bullets-dynamic {
+  overflow: hidden;
+  font-size: 0;
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet {
+  -webkit-transform: scale(0.33);
+  -ms-transform: scale(0.33);
+  transform: scale(0.33);
+  position: relative;
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active {
+  -webkit-transform: scale(1);
+  -ms-transform: scale(1);
+  transform: scale(1);
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active-main {
+  -webkit-transform: scale(1);
+  -ms-transform: scale(1);
+  transform: scale(1);
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active-prev {
+  -webkit-transform: scale(0.66);
+  -ms-transform: scale(0.66);
+  transform: scale(0.66);
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active-prev-prev {
+  -webkit-transform: scale(0.33);
+  -ms-transform: scale(0.33);
+  transform: scale(0.33);
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active-next {
+  -webkit-transform: scale(0.66);
+  -ms-transform: scale(0.66);
+  transform: scale(0.66);
+}
+.swiper-pagination-bullets-dynamic .swiper-pagination-bullet-active-next-next {
+  -webkit-transform: scale(0.33);
+  -ms-transform: scale(0.33);
+  transform: scale(0.33);
+}
+.swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  border-radius: 100%;
+  background: #000;
+  opacity: 0.2;
+}
+button.swiper-pagination-bullet {
+  border: none;
+  margin: 0;
+  padding: 0;
+  -webkit-box-shadow: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+.swiper-pagination-clickable .swiper-pagination-bullet {
+  cursor: pointer;
+}
+.swiper-pagination-bullet-active {
+  opacity: 1;
+  background: #007aff;
+}
+.swiper-container-vertical > .swiper-pagination-bullets {
+  right: 10px;
+  top: 50%;
+  -webkit-transform: translate3d(0px, -50%, 0);
+  transform: translate3d(0px, -50%, 0);
+}
+.swiper-container-vertical > .swiper-pagination-bullets .swiper-pagination-bullet {
+  margin: 6px 0;
+  display: block;
+}
+.swiper-container-vertical > .swiper-pagination-bullets.swiper-pagination-bullets-dynamic {
+  top: 50%;
+  -webkit-transform: translateY(-50%);
+  -ms-transform: translateY(-50%);
+  transform: translateY(-50%);
+  width: 8px;
+}
+.swiper-container-vertical > .swiper-pagination-bullets.swiper-pagination-bullets-dynamic .swiper-pagination-bullet {
+  display: inline-block;
+  -webkit-transition: 200ms top, 200ms -webkit-transform;
+  transition: 200ms top, 200ms -webkit-transform;
+  -o-transition: 200ms transform, 200ms top;
+  transition: 200ms transform, 200ms top;
+  transition: 200ms transform, 200ms top, 200ms -webkit-transform;
+}
+.swiper-container-horizontal > .swiper-pagination-bullets .swiper-pagination-bullet {
+  margin: 0 4px;
+}
+.swiper-container-horizontal > .swiper-pagination-bullets.swiper-pagination-bullets-dynamic {
+  left: 50%;
+  -webkit-transform: translateX(-50%);
+  -ms-transform: translateX(-50%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.swiper-container-horizontal > .swiper-pagination-bullets.swiper-pagination-bullets-dynamic .swiper-pagination-bullet {
+  -webkit-transition: 200ms left, 200ms -webkit-transform;
+  transition: 200ms left, 200ms -webkit-transform;
+  -o-transition: 200ms transform, 200ms left;
+  transition: 200ms transform, 200ms left;
+  transition: 200ms transform, 200ms left, 200ms -webkit-transform;
+}
+.swiper-container-horizontal.swiper-container-rtl > .swiper-pagination-bullets-dynamic .swiper-pagination-bullet {
+  -webkit-transition: 200ms right, 200ms -webkit-transform;
+  transition: 200ms right, 200ms -webkit-transform;
+  -o-transition: 200ms transform, 200ms right;
+  transition: 200ms transform, 200ms right;
+  transition: 200ms transform, 200ms right, 200ms -webkit-transform;
+}
+/* Progress */
+.swiper-pagination-progressbar {
+  background: rgba(0, 0, 0, 0.25);
+  position: absolute;
+}
+.swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+  background: #007aff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-transform: scale(0);
+  -ms-transform: scale(0);
+  transform: scale(0);
+  -webkit-transform-origin: left top;
+  -ms-transform-origin: left top;
+  transform-origin: left top;
+}
+.swiper-container-rtl .swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+  -webkit-transform-origin: right top;
+  -ms-transform-origin: right top;
+  transform-origin: right top;
+}
+.swiper-container-horizontal > .swiper-pagination-progressbar,
+.swiper-container-vertical > .swiper-pagination-progressbar.swiper-pagination-progressbar-opposite {
+  width: 100%;
+  height: 4px;
+  left: 0;
+  top: 0;
+}
+.swiper-container-vertical > .swiper-pagination-progressbar,
+.swiper-container-horizontal > .swiper-pagination-progressbar.swiper-pagination-progressbar-opposite {
+  width: 4px;
+  height: 100%;
+  left: 0;
+  top: 0;
+}
+.swiper-pagination-white .swiper-pagination-bullet-active {
+  background: #ffffff;
+}
+.swiper-pagination-progressbar.swiper-pagination-white {
+  background: rgba(255, 255, 255, 0.25);
+}
+.swiper-pagination-progressbar.swiper-pagination-white .swiper-pagination-progressbar-fill {
+  background: #ffffff;
+}
+.swiper-pagination-black .swiper-pagination-bullet-active {
+  background: #000000;
+}
+.swiper-pagination-progressbar.swiper-pagination-black {
+  background: rgba(0, 0, 0, 0.25);
+}
+.swiper-pagination-progressbar.swiper-pagination-black .swiper-pagination-progressbar-fill {
+  background: #000000;
+}
+.swiper-pagination-lock {
+  display: none;
+}
+/* Scrollbar */
+.swiper-scrollbar {
+  border-radius: 10px;
+  position: relative;
+  -ms-touch-action: none;
+  background: rgba(0, 0, 0, 0.1);
+}
+.swiper-container-horizontal > .swiper-scrollbar {
+  position: absolute;
+  left: 1%;
+  bottom: 3px;
+  z-index: 50;
+  height: 5px;
+  width: 98%;
+}
+.swiper-container-vertical > .swiper-scrollbar {
+  position: absolute;
+  right: 3px;
+  top: 1%;
+  z-index: 50;
+  width: 5px;
+  height: 98%;
+}
+.swiper-scrollbar-drag {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 10px;
+  left: 0;
+  top: 0;
+}
+.swiper-scrollbar-cursor-drag {
+  cursor: move;
+}
+.swiper-scrollbar-lock {
+  display: none;
+}
+.swiper-zoom-container {
+  width: 100%;
+  height: 100%;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  -ms-flex-align: center;
+  align-items: center;
+  text-align: center;
+}
+.swiper-zoom-container > img,
+.swiper-zoom-container > svg,
+.swiper-zoom-container > canvas {
+  max-width: 100%;
+  max-height: 100%;
+  -o-object-fit: contain;
+  object-fit: contain;
+}
+.swiper-slide-zoomed {
+  cursor: move;
+}
+/* Preloader */
+.swiper-lazy-preloader {
+  width: 42px;
+  height: 42px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-left: -21px;
+  margin-top: -21px;
+  z-index: 10;
+  -webkit-transform-origin: 50%;
+  -ms-transform-origin: 50%;
+  transform-origin: 50%;
+  -webkit-animation: swiper-preloader-spin 1s steps(12, end) infinite;
+  animation: swiper-preloader-spin 1s steps(12, end) infinite;
+}
+.swiper-lazy-preloader:after {
+  display: block;
+  content: '';
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20viewBox%3D'0%200%20120%20120'%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20xmlns%3Axlink%3D'http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink'%3E%3Cdefs%3E%3Cline%20id%3D'l'%20x1%3D'60'%20x2%3D'60'%20y1%3D'7'%20y2%3D'27'%20stroke%3D'%236c6c6c'%20stroke-width%3D'11'%20stroke-linecap%3D'round'%2F%3E%3C%2Fdefs%3E%3Cg%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(30%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(60%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(90%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(120%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(150%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.37'%20transform%3D'rotate(180%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.46'%20transform%3D'rotate(210%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.56'%20transform%3D'rotate(240%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.66'%20transform%3D'rotate(270%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.75'%20transform%3D'rotate(300%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.85'%20transform%3D'rotate(330%2060%2C60)'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-position: 50%;
+  background-size: 100%;
+  background-repeat: no-repeat;
+}
+.swiper-lazy-preloader-white:after {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20viewBox%3D'0%200%20120%20120'%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20xmlns%3Axlink%3D'http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink'%3E%3Cdefs%3E%3Cline%20id%3D'l'%20x1%3D'60'%20x2%3D'60'%20y1%3D'7'%20y2%3D'27'%20stroke%3D'%23fff'%20stroke-width%3D'11'%20stroke-linecap%3D'round'%2F%3E%3C%2Fdefs%3E%3Cg%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(30%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(60%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(90%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(120%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.27'%20transform%3D'rotate(150%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.37'%20transform%3D'rotate(180%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.46'%20transform%3D'rotate(210%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.56'%20transform%3D'rotate(240%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.66'%20transform%3D'rotate(270%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.75'%20transform%3D'rotate(300%2060%2C60)'%2F%3E%3Cuse%20xlink%3Ahref%3D'%23l'%20opacity%3D'.85'%20transform%3D'rotate(330%2060%2C60)'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+@-webkit-keyframes swiper-preloader-spin {
+  100% {
+    -webkit-transform: rotate(360deg);
+    transform: rotate(360deg);
+  }
+}
+@keyframes swiper-preloader-spin {
+  100% {
+    -webkit-transform: rotate(360deg);
+    transform: rotate(360deg);
+  }
+}
+/* a11y */
+.swiper-container .swiper-notification {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: -1000;
+}
+.swiper-container-fade.swiper-container-free-mode .swiper-slide {
+  -webkit-transition-timing-function: ease-out;
+  -o-transition-timing-function: ease-out;
+  transition-timing-function: ease-out;
+}
+.swiper-container-fade .swiper-slide {
+  pointer-events: none;
+  -webkit-transition-property: opacity;
+  -o-transition-property: opacity;
+  transition-property: opacity;
+}
+.swiper-container-fade .swiper-slide .swiper-slide {
+  pointer-events: none;
+}
+.swiper-container-fade .swiper-slide-active,
+.swiper-container-fade .swiper-slide-active .swiper-slide-active {
+  pointer-events: auto;
+}
+.swiper-container-cube {
+  overflow: visible;
+}
+.swiper-container-cube .swiper-slide {
+  pointer-events: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  z-index: 1;
+  visibility: hidden;
+  -webkit-transform-origin: 0 0;
+  -ms-transform-origin: 0 0;
+  transform-origin: 0 0;
+  width: 100%;
+  height: 100%;
+}
+.swiper-container-cube .swiper-slide .swiper-slide {
+  pointer-events: none;
+}
+.swiper-container-cube.swiper-container-rtl .swiper-slide {
+  -webkit-transform-origin: 100% 0;
+  -ms-transform-origin: 100% 0;
+  transform-origin: 100% 0;
+}
+.swiper-container-cube .swiper-slide-active,
+.swiper-container-cube .swiper-slide-active .swiper-slide-active {
+  pointer-events: auto;
+}
+.swiper-container-cube .swiper-slide-active,
+.swiper-container-cube .swiper-slide-next,
+.swiper-container-cube .swiper-slide-prev,
+.swiper-container-cube .swiper-slide-next + .swiper-slide {
+  pointer-events: auto;
+  visibility: visible;
+}
+.swiper-container-cube .swiper-slide-shadow-top,
+.swiper-container-cube .swiper-slide-shadow-bottom,
+.swiper-container-cube .swiper-slide-shadow-left,
+.swiper-container-cube .swiper-slide-shadow-right {
+  z-index: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.swiper-container-cube .swiper-cube-shadow {
+  position: absolute;
+  left: 0;
+  bottom: 0px;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  opacity: 0.6;
+  -webkit-filter: blur(50px);
+  filter: blur(50px);
+  z-index: 0;
+}
+.swiper-container-flip {
+  overflow: visible;
+}
+.swiper-container-flip .swiper-slide {
+  pointer-events: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  z-index: 1;
+}
+.swiper-container-flip .swiper-slide .swiper-slide {
+  pointer-events: none;
+}
+.swiper-container-flip .swiper-slide-active,
+.swiper-container-flip .swiper-slide-active .swiper-slide-active {
+  pointer-events: auto;
+}
+.swiper-container-flip .swiper-slide-shadow-top,
+.swiper-container-flip .swiper-slide-shadow-bottom,
+.swiper-container-flip .swiper-slide-shadow-left,
+.swiper-container-flip .swiper-slide-shadow-right {
+  z-index: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.swiper-container-coverflow .swiper-wrapper {
+  /* Windows 8 IE 10 fix */
+  -ms-perspective: 1200px;
+}
+</style><link data-vue-meta="true" href="https://www.leapmotor.com/global" hreflang="x-default" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/" hreflang="zh-cn" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/au/" hreflang="en-au" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/be_nl" hreflang="nl-be" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/be_fr" hreflang="fr-be" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/es_es" hreflang="es-es" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/fr_fr" hreflang="fr-fr" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/it" hreflang="it-it" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/lu_fr" hreflang="fr-lu" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/nl_nl" hreflang="nl-nl" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com/nz/" hreflang="en-nz" rel="alternate"/><link data-vue-meta="true" href="https://www.leapmotor.com" rel="canonical"/></head><body data-spy="scroll" data-target="#myScrollspy"><div data-v-7ba5bd90="" id="app"><div data-v-61dd7a3d="" data-v-7ba5bd90=""><div class="container-fuild" data-v-61dd7a3d="" id="header"><div class="el-menu-demo" data-v-61dd7a3d="" id="headbox" mode="horizontal"><div class="hear_bg displayflex_spacebetween" data-v-61dd7a3d=""><div class="hear_imgbox" data-v-61dd7a3d=""><a class="router-link-active" data-v-61dd7a3d="" href="/"><img alt="leapmotor" class="hear_logo" data-v-61dd7a3d="" src="data:image/png;base64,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"/></a></div> <div class="hear_style hear_itemsright" data-v-61dd7a3d="" style="display: flex; justify-content: space-between; color: rgb(255, 255, 255);"><div class="hear_style hear_itemscenter" data-v-61dd7a3d=""><a class="" data-v-61dd7a3d="" href="/Lafa5.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                            Lafa5
+                        </div></a> <a class="" data-v-61dd7a3d="" href="/D19.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                            D19
+                        </div></a> <a class="" data-v-61dd7a3d="" href="/A10.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                            A10
+                        </div></a> <a class="" data-v-61dd7a3d="" href="/B01-selling.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                B01
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/B10-intelligent.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                B10
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/D99.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                D99
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/C11-aggregation.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                C11
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/C16-polymerization.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                C16
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/C10-26.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                C10
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/T03-polymerization.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                T03
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/C01-aggregation.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                C01
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/C-intelligence.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                智行版
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/expreience/expreienceStore.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                门店
+                            </div></a> <a class="" data-v-61dd7a3d="" href="/about-us/index.html"><div class="head_item menu-center" data-v-61dd7a3d="" style="color: rgb(255, 255, 255);">
+                                关于零跑
+                            </div></a></div> <div class="btn" data-v-61dd7a3d=""><div class="head_item head_item_empty thin-border" data-v-61dd7a3d="" style="width: 80px; height: 32px; line-height: 32px; border-radius: 2px; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial;">
+                            预约试驾
+                        </div></div> <!-- --> <div class="head_item btn-nav head_item_empty" data-v-61dd7a3d=""><img alt="leapmotor" data-v-61dd7a3d="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAAAARzQklUCAgICHwIZIgAAADeSURBVHic7dkxSgRBEIbRv0VMlb2fd/EMewS9ncmuqUkZuGAiLaJF08t7yWRdNTMME3wJAAAAAAAAAADAL1XVoaqOVXWqfZzqc+fD6uf3Z5cb2dWx+/mMzsOr6i7Ja5L7zjmN3sYYD50DbjoP52etL2CM8Z7kuXNGs/bdb7sHJHm6XB+TtH7O/+ic5CVfu+/v8j/Ywk67AgAAAACQRJRfrkT5KVF+TpS/dqL8nCi/iCi/0k67AgAAAACQRJRfrkT5KVF+TpS/dqL8nCi/iCi/0k67AgAAAAAAAADANz4A6ROho65mrV0AAAAASUVORK5CYII=" style="display: inherit;"/></div></div></div></div></div> <div class="nav fadeIn" data-v-61dd7a3d="" style="display: none;"><div class="nav-box slideInRight" data-v-61dd7a3d=""><div class="actions" data-v-61dd7a3d=""><div class="hear_style hear_itemsright" data-v-61dd7a3d="" style="display: flex; justify-content: space-between; height: 72px; color: rgb(51, 51, 51);"><a data-v-61dd7a3d="" href="javascript:void(0);" style="height: 32px; width: 32px;"><img data-v-61dd7a3d="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/delete_icon.png"/></a></div></div> <div class="nav-lsit" data-v-61dd7a3d=""><a class="mini slideInRight-world router-link-active" data-v-61dd7a3d="" href="/">首页</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/Lafa5.html">Lafa5</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/D19.html">D19</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/A10.html">A10</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/B01-selling.html">B01</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/B10-intelligent.html">B10</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/D99.html">D99</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/C11-aggregation.html">C11</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/C16-polymerization.html">C16</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/C10-26.html">C10</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/T03-polymerization.html">T03</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/C01-aggregation.html">C01</a> <a class="mini slideInRight-world" data-v-61dd7a3d="" href="/C-intelligence.html">智行版</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/about-us/index.html">关于零跑</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/news/news.html">新闻资讯</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/expreience/expreienceStore.html">门店</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/intelligenceServices/intelligenceServices.html">服务</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/tech-info.html">全域自研</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/partner-recruitment.html">伙伴招募</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/used-car-partner.html">二手车出口伙伴招募</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/join/societyRecruitment.html">工作机会</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="https://ir.leapmotor.com/en/" target="_blank">投资者关系</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/supplier-cooperation-invitation.html">供应链合作邀请</a> <a class="slideInRight-world" data-v-61dd7a3d="" href="/compliance.html">合规与诚信</a></div> <div class="lang-box" data-v-61dd7a3d=""><div class="item" data-v-61dd7a3d="" style="display: flex; align-items: center;"><a class="slideInRight-world" data-v-61dd7a3d="" href="javascript:void(0)" style="display: flex;"><img data-v-61dd7a3d="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/world.png" style="margin-right: 8px; height: 20px;"/> <label data-v-61dd7a3d="" style="margin-right: 8px; cursor: pointer;">简体中文</label></a> <a class="slideInRight-world englist-tab" data-v-61dd7a3d="" href="https://en.leapmotor.com/" style="padding-left: 8px;">English</a></div></div></div></div></div> <div class="" data-v-44bbb6fa="" data-v-7ba5bd90="" id="leap_home" style="background-color: black; z-index: 0;"><main data-v-44bbb6fa=""><section class="hero" data-v-44bbb6fa=""><div class="swiper-container v-swiper swiper-container-initialized swiper-container-horizontal" data-v-44bbb6fa="" style="height: 100%;"> <div class="swiper-wrapper" style="transition-duration: 0ms; transform: translate3d(-5760px, 0px, 0px);"><div class="swiper-slide swiper-slide-duplicate" data-swiper-slide-index="10" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250627/d0249b301dab46d2a4d20506f40d56af.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/6c017f7f371f488098363ecf0bd0ab05.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">全球经典小车 好看好开</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="0" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/b0ad2e745ea64c10bc6a01a1351a0ae2.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/4ed8cc989d574cf893d02370f09bebfd.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">高颜值运动轿跑</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide swiper-slide-prev" data-swiper-slide-index="1" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260416/35e93d03b763481bb951727e278bcc44.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251016/f0e782a596d54fbc9d8b48627995f35e.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">科技豪华旗舰SUV</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide swiper-slide-active" data-swiper-slide-index="2" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260327/75b94ee43e714fbb95e1ad5378dd8648.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251121/ff2fd2978ef44ec9a98bf51280a4cce4.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">智能精品长续航SUV</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide swiper-slide-next" data-swiper-slide-index="3" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251127/3d05a7055d9948fab7952425ff0f805f.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250908/70eef9d5a51d40b3a09e34233caba277.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">高颜值运动轿跑</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="4" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250630/91d6fcdff7d5486d84d163bff4049823.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/57b84892b44f4c378dfe1578447c321d.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">年轻人的高品质智能轿车</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="5" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250627/b014441fa2a74aed9a1faf3414f2d81d.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/c28417bd4f68449db4c2593a39d35976.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">全球智趣长续航SUV</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="6" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251226/335601c7d0dc4b2fb09924d56588f4be.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251226/531101834430496da750813ca573130a.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">科技豪华旗舰MPV</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约咨询</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="7" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250709/d8626a5f40084dcf80260ab11f9928ed.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/df00e1dd119c4723b3a04db8d43234ea.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">智能越享中型SUV</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="8" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250627/0b5ec6c7369e47e7b475700478a237dd.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/e80dac44d6e44093b7ddb249af274f96.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">冠军6座 全新5座</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="9" data-v-44bbb6fa="" style="width: 1920px;"><video autoplay="autoplay" data-v-44bbb6fa="" loop="loop" muted="muted" poster="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250627/0eeab681b98d4e29bc4674be4d49b7a4.jpg?x-oss-process=image/format,webp" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250725/99990cf58bc74c5fbf7d7c0f64aa9034.mp4" style="width: 100%; height: 100%; object-fit: cover;"></video> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/64b5659c1f0a48faa125ee8809957a77.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">全球年轻人更理想的家</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div></div></div></div></div><div class="swiper-slide" data-swiper-slide-index="10" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250627/d0249b301dab46d2a4d20506f40d56af.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/6c017f7f371f488098363ecf0bd0ab05.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">全球经典小车 好看好开</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div></div></div></div></div> <div class="swiper-slide swiper-slide-duplicate" data-swiper-slide-index="0" data-v-44bbb6fa="" style="width: 1920px;"><div class="hero-content" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/b0ad2e745ea64c10bc6a01a1351a0ae2.jpg?x-oss-process=image/format,webp");'></div> <div class="hero-bg" data-v-44bbb6fa=""><div class="hero-content-inner" data-v-44bbb6fa=""><div class="hero-content-inner-title" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/4ed8cc989d574cf893d02370f09bebfd.png"/> <div class="hero-content-inner-title-desc" data-v-44bbb6fa="">高颜值运动轿跑</div></div> <div class="hero-btns" data-v-44bbb6fa=""><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约试驾</label></div><div class="hero-btns-item" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label></div></div></div></div></div></div> <div class="swiper-pagination smallPagination swiper-pagination-clickable swiper-pagination-bullets" data-v-44bbb6fa=""><span aria-label="Go to slide 1" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 2" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 3" class="swiper-pagination-bullet swiper-pagination-bullet-active" role="button" tabindex="0"></span><span aria-label="Go to slide 4" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 5" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 6" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 7" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 8" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 9" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 10" class="swiper-pagination-bullet" role="button" tabindex="0"></span><span aria-label="Go to slide 11" class="swiper-pagination-bullet" role="button" tabindex="0"></span></div> <div aria-label="Previous slide" class="swiper-button-prev Big-prev hide" data-v-44bbb6fa="" role="button" tabindex="0"></div> <div aria-label="Next slide" class="swiper-button-next Big-next hide" data-v-44bbb6fa="" role="button" tabindex="0"></div> <span aria-atomic="true" aria-live="assertive" class="swiper-notification"></span></div></section> <div class="hero-car-type" data-v-44bbb6fa=""><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/82111b9e87dd43d3af4dcb8a62fec37e.jpg?x-oss-process=image/format,webp" style="opacity: 1;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260416/3e23be2c0ff64ba7a6faca44db155a0d.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251121/ffdbc1a655454b4daf469603d0024bac.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251107/2a195e4bcf1043e8916adca884993904.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/a53241f536f946a2a7bead37642c8fb5.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/3b3ce4633d9e44eb97db3ccfa31e74b5.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251228/eb251988a9004d439f79d78de7737986.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250703/cebe10e0daf84fee9a39446e205c6b97.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250617/7862939f676741fe9f4b049338c1852e.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/dcb456b3226e492daa3fda59ee30a88b.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/afa0a55dcefd452ba821f9af8be36555.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/><img class="car-type-bg-style" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/ed1ebfafa79e4aa48ecf4ba19908ec1d.jpg?x-oss-process=image/format,webp" style="opacity: 0;"/> <div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 1; z-index: 1;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 1;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/7987a79650024a73bffdd5ed3b71f77e.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                高颜值运动轿跑
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251016/7ca41b65f11042c989dbdeaa19557038.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                科技豪华旗舰SUV
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251121/c9aa12d13af044509ec898d6c52d4fb6.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                智能精品长续航SUV
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250908/e2a106a3d4d643e0b46a9c8dc8c11183.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                高颜值运动轿跑
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/3737f326386a4113b984e4c79f7d791b.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                年轻人的高品质智能轿车
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/a098329bf8b34bce86251b64e65058d1.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                全球智趣长续航SUV
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251228/ed351db15e5f4e84b146c1a91c38ded4.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                科技豪华旗舰MPV
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">预约咨询</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/135ac860089740caa9ef7b258a45fc5a.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                智能越享中型SUV
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/b442a9fd468942e4a450a76259cd6c08.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                冠军6座 全新5座
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/8d9e4c41ecf6460a86270fecae5605d7.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                全球年轻人更理想的家
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/eff7546bf5184827a58b36481f0f545c.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                全球经典小车 好看好开
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <div class="reserve-rightnow hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">立即预定</label> <img data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-icon.png" style="width: 5px; margin-left: 8px;"/></div></div></div> <!-- --> <!-- --></div></div><div class="hero-car-content" data-v-44bbb6fa="" style="opacity: 0; z-index: 0;"><div class="hero-car-footer" data-v-44bbb6fa="" style="z-index: 0;"><div class="hero-car-footer-line1" data-v-44bbb6fa=""><div class="hero-car-footer-line1-left" data-v-44bbb6fa=""><div data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250702/1c56735b30eb48eab842a819a7a118a8.png?x-oss-process=image/format,webp"/></div> <div class="hero-car-footer-line1-left-desc" data-v-44bbb6fa="">
+                                新能源轿车价值旗舰
+                            </div></div> <div class="hero-car-footer-line1-right" data-v-44bbb6fa=""><div class="know-detail hero-car-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div> <!-- --></div></div> <!-- --> <!-- --></div></div> <div class="hero-car-type-content" data-v-44bbb6fa=""><div class="hero-car-title" data-v-44bbb6fa="">零跑全系车型</div> <div class="hero-car-list" data-v-44bbb6fa=""><div class="car-tab" data-v-44bbb6fa="" style="opacity: 1;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20260424/c4d99ceba1a04c1e877d9d04aab74eda.png?x-oss-process=image/format,webp" style="height: 20px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251016/c08aae4b5e9247bb8916b610c8d6b97c.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251121/026664c7f553454d9d14c02887ef59d2.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250908/cdaad129431149339c9f49c484643205.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/6bd0852a318344efa4f7f77aa1db28c2.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/0dc9ff07d99245d69f8e8a6e8ade03fc.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20251228/5a201d59e97f47ab83b6308f2217dd37.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/fe60b06610114b1c8ebdc3dcd85cc508.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/2c7e265416a84d0b9269bc138e896dbb.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/3650d43c20904594b2edeea34375088d.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/bd141071aa294a0fa18aec21cdef9470.png?x-oss-process=image/format,webp" style="height: 12px;"/></div><div class="car-tab" data-v-44bbb6fa="" style="opacity: 0.8;"><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250702/92e04ca9e81747d28c727f1697bc12e1.png?x-oss-process=image/format,webp" style="height: 12px;"/></div> <div class="car-tab-slider" data-v-44bbb6fa="" style="transform: translateX(0px) scaleY(0.25); width: 226px;"></div></div></div> <div class="swiper-container swiper-container-initialized swiper-container-horizontal" data-v-44bbb6fa=""> <div class="swiper-wrapper" style="transform: translate3d(0px, 0px, 0px);"><div class="car-type-slide swiper-slide swiper-slide-active" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20260424/728be143715047e5a6a2f76dfd365c4a.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20260424/052416609e514325a582e0094f730891.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20260424/4ae623e3f615420a916a2f13fd1dcc5d.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20260424/228c2800429b4a56a9e1dd896a31a250.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide swiper-slide-next" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251016/b7dde45d9adc46ce952e2674ff20a45b.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251016/39537b44de3d496db5d2e4b98fd46fb2.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251016/98804757065643e29155cba102952cf2.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251016/f978351f097348e6bf3d263a584b6b85.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251121/6c40c62c61e44d66aa27179811d2afc5.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251121/68275db960a1425cad546b367303a448.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251121/3952035c07e04a729c78a5684a625c16.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251121/ce0091c3d6b847e7a03d961e509d894e.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250908/c62d6254f92f4716ab03343b62b577f8.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250908/f730e3f8ccdf48a6b9ab6a18ff35a84f.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250908/d52380c3233f48b3853e8ffc8f4f8d34.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250908/750923977f21465ca276fab991aeb75b.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250627/bc5c880425ad4fda8087cebec463836f.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250627/04c89c3375d94c218f9afbbeda25dec2.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250627/d1a1879b109043f0bcf608fb5ce9aa41.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250627/cf91526e53984b1c908f296b88a96a84.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/41431a18a5844160b88c2ff7da0bc276.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/ae0ee2ab2fb541e28a5bb54762cbd298.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/4a53462035304af99f535b0c9b844c57.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/062de815653c4c09b5027696571fa65f.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251228/b4263a581e0b4277b435e80cbc65f8be.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251228/bfcfaedabd8d4915af27ed1bc5decc73.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251228/b4dfdeeb8ee54b5281219af7b8c65892.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20251228/a875258503184d33ada6d0cc31fc44bb.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250703/b4adebbb65764889ba0c8aa24d7b1206.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250703/49beb6651f7642ab89e1507d1b51095f.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250703/b8a2cc80abae4c9f8971cdbd47119591.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250703/1cfeb18e20d54f74b3ea719a621401df.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250617/78a3f7bb1cc04a648f55705927b6b790.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250617/a4d0e88d082f4470a7ea43398f60739c.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250617/bdcca95ea9624ad4a378652629fe8652.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250617/40d0cb1c7b7f4584a8da61bca686d684.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/e3d04f4ff70a448f978b35b4ded14cf4.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/4a04ed8cf1fc48d8af15fe7c7b7d7d92.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/455891dbea5d44d1ae2e54dc2baf2a4a.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/4be426a37fb94cc881554486c7bf984a.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/d7f982542ee54738923396d760d63912.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/64230f1404c146f69f1e4d02d8522332.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/6e15f9020097453886f3b4b46261986a.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/f89310b440fc493abe42b8aa524caf21.webm" type="video/webm"/></video></div><div class="car-type-slide swiper-slide" data-v-44bbb6fa="" style="width: 1152px;"><video data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 1;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/cbcdbfe4436d4215b43e7fcb672ca3c8.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/d6f1dd01b2974b30a43d561f42067bfd.webm" type="video/webm"/></video> <video data-animation-forward="" data-v-44bbb6fa="" muted="muted" playsinline="" preload="" style="z-index: 0;"><source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/defa8d65b3ab41309df6e210272870c9.mov" type="video/mp4; codecs=hvc1"/> <source data-animation-forward="" data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/video/web/webBannerConfigVideo/20250612/9e020cd123e049f69c4c78406d23b5f3.webm" type="video/webm"/></video></div></div> <span aria-atomic="true" aria-live="assertive" class="swiper-notification"></span></div> <!-- --> <img class="arrow-right arrow" data-v-44bbb6fa="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/right-arrow.svg"/></div> <div class="tech-info" data-v-44bbb6fa=""><div class="tech-info-content" data-v-44bbb6fa=""><div class="tech-title" data-v-44bbb6fa="">全域自研</div> <div class="tech-desc" data-v-44bbb6fa="">基于核心部件的自研自造，以技术创新，为用户带来持续受益的智能电动体验</div> <div class="tech-btn" data-v-44bbb6fa="">了解详情</div></div> <!-- --> <div class="s1-img" data-v-44bbb6fa=""><img alt="" data-v-44bbb6fa="" src="https://lp-website.oss-cn-hangzhou.aliyuncs.com/Leapmotor-Chinese-web/tech-info/PC/top-image.png"/></div></div> <div class="intelligent-sharing-service" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/68c68ea0ae4e457dba158341afa6d765.jpg?x-oss-process=image/format,webp");'><div class="intelligent-sharing-service-content trans-line" data-v-44bbb6fa=""><div class="intelligent-sharing-service-title" data-v-44bbb6fa="">
+                    零跑智享服务
+                </div> <div class="intelligent-sharing-service-desc" data-v-44bbb6fa="">以安心、信赖、便利的理念<br/>提供覆盖车辆全生命周期的智享服务</div> <div class="intelligent-sharing-service-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解详情</label></div></div></div> <section class="leap-store" data-v-44bbb6fa="" style='background-image: url("https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/0908262c51c640e4bbcd0cfbafde8f42.jpg?x-oss-process=image/format,webp");'><div class="leap-store-content trans-line" data-v-44bbb6fa=""><div class="leap-store-content-title" data-v-44bbb6fa="">
+                    零跑门店
+                </div> <div class="leap-store-content-desc" data-v-44bbb6fa="">零跑门店为您提供便捷、舒适的购车<br/>及售后体验</div> <div class="leap-store-content-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">查看全国门店</label></div></div></section> <div class="leap-news" data-v-44bbb6fa=""><div class="leap-news-content" data-v-44bbb6fa=""><div class="leap-news-title" data-v-44bbb6fa="">新闻资讯</div> <div class="leap-news-cards" data-v-44bbb6fa=""><div class="leap-news-card trans-line" data-v-44bbb6fa=""><div class="card" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/information_material/20260603/6dcf2b9f47564e6eb353737119b77bcc.png?x-oss-process=image/format,webp"/></div> <div class="leap-news-card-desc" data-v-44bbb6fa="">
+                            零跑汽车携旗下全系车型亮相浙江省全省党政机关新能源汽车推广会
+                        </div></div><div class="leap-news-card trans-line" data-v-44bbb6fa=""><div class="card" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/information_material/20260601/3922c028e6cc44a2b94f3c4497d2319f.jpg?x-oss-process=image/format,webp"/></div> <div class="leap-news-card-desc" data-v-44bbb6fa="">
+                            零跑5月交付超8万台再创纪录！全新C10、C11、C16即将焕新上市
+                        </div></div><div class="leap-news-card trans-line" data-v-44bbb6fa=""><div class="card" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/information_material/20260501/9e13711105ce4174bc92352e9a8b8e27.png?x-oss-process=image/format,webp"/></div> <div class="leap-news-card-desc" data-v-44bbb6fa="">
+                            新纪录！零跑汽车4月交付达71387台，创历史新高
+                        </div></div></div> <div class="leap-news-footer" data-v-44bbb6fa=""><div class="leap-news-btn" data-v-44bbb6fa=""><label data-v-44bbb6fa="">了解更多</label></div></div></div></div> <div class="leap-download-wrap" data-v-44bbb6fa=""><div class="leap-download-desc" data-v-44bbb6fa=""><div class="leap-download-title" data-v-44bbb6fa="">
+                    下载零跑App
+                </div> <div class="leap-download-subtitle" data-v-44bbb6fa="">
+                    购车·控车·聊车
+                </div> <!-- --> <!-- --></div> <div class="leap-download-img" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/18a079cc73a84ed4b708d865c0174510.png?x-oss-process=image/format,webp"/></div> <div class="leap-download-qrcode-wrap" data-v-44bbb6fa=""><div class="leap-download-qrcode" data-v-44bbb6fa=""><img data-v-44bbb6fa="" src="https://ueapp-oss-static.leapmotor.com/img/web/webBannerConfigPicture/20250612/a808c9ce099d4f6493474719aa1a4190.png"/></div> <div class="leap-download-qrcode-desc" data-v-44bbb6fa="">
+                    开发者：浙江零跑科技股份有限公司
+                    <div data-v-44bbb6fa=""><a data-v-44bbb6fa="" style="cursor: pointer;">隐私政策</a> <a data-v-44bbb6fa="" style="cursor: pointer;">
+                            | 权限说明</a></div></div></div></div> <div class="container-fluid" data-v-40ab164b="" data-v-44bbb6fa="" id="footer"><div class="pc-content pc-show" data-v-40ab164b="" id="pc-content"><div class="menu" data-v-40ab164b=""><div class="menu-item menu-item-box" data-v-40ab164b=""><div class="item-text item-text-blod" data-v-40ab164b="">
+                    车型
+                    <!-- --></div> <div data-v-40ab164b="" style="display: flex; flex-flow: column wrap;"><div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/Lafa5.html">Lafa5</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/D19.html">D19</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/A10.html">A10</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/B01-selling.html">B01</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/B10-intelligent.html">B10</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/D99.html">D99</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/C11-aggregation.html">C11</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/C16-polymerization.html">C16</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/C10-26.html">C10</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/T03-polymerization.html">T03</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/C01-aggregation.html">C01</a></div> <div class="item-text sub-item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/C-intelligence.html">智行版</a></div></div></div> <div class="menu-item menu-item-box" data-v-40ab164b=""><div class="item-text item-text-blod" data-v-40ab164b="">
+                    购买支持
+                    <!-- --></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/expreience/expreienceStore.html">门店</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/intelligenceServices/intelligenceServices.html">服务</a></div></div> <div class="menu-item menu-item-box" data-v-40ab164b=""><div class="item-text item-text-blod" data-v-40ab164b="">
+                    关于零跑
+                    <!-- --></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/news/news.html">资讯新闻</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/about-us/index.html">关于我们</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/partner-recruitment.html">伙伴招募</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/used-car-partner.html">二手车出口伙伴招募</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/join/societyRecruitment.html">工作机会</a></div> <div class="item-text" data-v-40ab164b=""><a data-v-40ab164b="" href="https://ir.leapmotor.com/en/" target="_blank">投资者关系</a></div> <div class="item-text" data-v-40ab164b=""><a data-v-40ab164b="" href="/supplier-cooperation-invitation.html" target="_self">供应链合作邀请</a></div> <div class="item-text" data-v-40ab164b=""><a data-v-40ab164b="" href="/compliance.html">合规与诚信</a></div></div> <div class="menu-item menu-item-box" data-v-40ab164b=""><div class="item-text item-text-blod" data-v-40ab164b="">
+                    移动应用
+                    <!-- --></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/download/new.html">零跑App</a></div> <div class="item-text" data-v-40ab164b=""><a data-v-40ab164b="">零跑小程序</a> <div class="ewmlink weixin" data-v-40ab164b=""><img data-v-40ab164b="" src="https://lp-website-oss-static.leapmotor.com/Leapmotor-Chinese-web/icon/mini-program.png"/></div></div></div> <div class="menu-item menu-item-box" data-v-40ab164b=""><div class="item-text item-text-blod" data-v-40ab164b="">
+                    更多
+                    <!-- --></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/join/callForBids.html">招标信息</a></div> <div class="item-text" data-v-40ab164b=""><a data-v-40ab164b="" href="https://itp-open.leapmotor.com" target="_blank">维修信息公开</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/battery-information.html">动力电池信息</a></div> <div class="item-text" data-v-40ab164b=""><a class="qr-word" data-v-40ab164b="" href="https://ueapp-oss-static.leapmotor.com/pdf/web/关于部分2019款零跑S01因软件问题实施召回的通知.pdf?timestamp=1780627304362" target="_blank">召回公告</a></div> <div class="item-text" data-v-40ab164b=""><a class="qr-word" data-v-40ab164b="">智享服务承诺</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/verificationCode.html">环保信息公开</a></div> <div class="item-text" data-v-40ab164b=""><a class="" data-v-40ab164b="" href="/informationSecurity.html">信息安全</a></div></div></div> <div class="service" data-v-40ab164b=""><div data-v-40ab164b=""><div class="item-text-blod" data-v-40ab164b="" style="font-size: 14px; margin-bottom: 24px;">
+                    联系我们
+                </div> <div class="service-content" data-v-40ab164b=""><div class="service-content-left" data-v-40ab164b=""><a class="phone" data-v-40ab164b="" href="tel:400-008-1234">400-008-1234</a> <div class="service-time" data-v-40ab164b="">
+                            周一至周日 08:00-21:00
+                        </div></div> <!-- --></div></div> <div class="social-icon" data-v-40ab164b=""><a class="title clearfix" data-v-40ab164b=""><div alt="leapmotor" data-v-40ab164b=""></div>
+                    在线客服</a> <a class="weibo-style" data-v-40ab164b="" href="https://weibo.com/u/5872290888" target="_blank"></a> <a class="weixin-style" data-v-40ab164b=""><div data-v-40ab164b="" style="width: 100%; height: 100%;"></div> <div class="ewmlink weixin" data-v-40ab164b=""><img alt="leapmotor" data-v-40ab164b="" src="http://ueapp.oss-cn-hangzhou.aliyuncs.com/cn-website/qrcode_2.png" style="width: 100%; height: 100%;"/></div></a></div></div></div> <div class="pc-copyright pc-show" data-v-40ab164b=""><div class="bot-copyright" data-v-40ab164b="">
+            COPYRIGHT ©2021 浙江零跑科技股份有限公司
+            <div data-v-40ab164b="" style="display: flex; margin-top: 0px;"><a data-v-40ab164b="" href="https://beian.miit.gov.cn/#/Integrated/index">浙ICP备16040062号-1</a> <a class="ic" data-v-40ab164b="" href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33010802008691" target="_blank">
+                    浙公网安备 33010802008691号</a>
+                    
+            </div> <div data-v-40ab164b="" style="display: flex; justify-content: center; margin-top: 0px;"><a class="" data-v-40ab164b="" href="/privacy-agreement.html" style="margin-right: 5px;">隐私政策</a>
+                |
+                <a class="" data-v-40ab164b="" href="/terms-services.html" style="margin-left: 5px;">服务条款</a></div></div></div></div></main></div></div><script src="https://ueapp-oss-static.leapmotor.com/H5Common/offical/vue@2.7.16.min.js"></script></body></html>

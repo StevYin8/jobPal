@@ -1214,6 +1214,7 @@ class CompanyCareerScraper(BaseScraper):
                         url=job.url,
                         source=self.SOURCE_NAME,
                         city=self._get_mapped_json_value(detail_item, field_mapping.get("city"), "city"),
+                        company_address=self._get_mapped_json_value(detail_item, field_mapping.get("address"), "address"),
                         description=self._get_mapped_json_value(detail_item, field_mapping.get("description"), "description"),
                         job_requirements=self._get_mapped_json_value(detail_item, field_mapping.get("requirements"), "_skip_"),
                         job_responsibilities=self._get_mapped_json_value(detail_item, field_mapping.get("responsibilities"), "_skip_"),
@@ -1303,6 +1304,7 @@ class CompanyCareerScraper(BaseScraper):
                     url=job_url,
                     source=self.SOURCE_NAME,
                     city=self._get_mapped_json_value(item, field_mapping.get("city"), "city"),
+                    company_address=self._get_mapped_json_value(item, field_mapping.get("address"), "address"),
                     salary_raw=self._get_mapped_json_value(item, field_mapping.get("salary"), "salary"),
                     description=self._get_mapped_json_value(item, field_mapping.get("description"), "description"),
                     job_requirements=self._get_mapped_json_value(item, field_mapping.get("requirements"), "_skip_"),
@@ -2299,6 +2301,7 @@ class CompanyCareerScraper(BaseScraper):
             city=fields.get("city"),
             salary_raw=fields.get("salary"),
             description=fields.get("description"),
+            company_address=fields.get("address"),
             experience_required=fields.get("experience"),
             education_required=fields.get("education"),
             job_type=fields.get("job_type", "full-time"),
@@ -2521,6 +2524,7 @@ class CompanyCareerScraper(BaseScraper):
                 description=fields.get("description"),
                 job_requirements=fields.get("requirements"),
                 job_responsibilities=fields.get("responsibilities"),
+                company_address=fields.get("address"),
                 company_industry=self.config.company_industry,
                 company_size=self.config.company_size,
             )
@@ -2587,6 +2591,7 @@ class CompanyCareerScraper(BaseScraper):
                     fields["requirements"] = desc
                 if city:
                     fields["city"] = city
+                    fields["address"] = city
                 return fields
         return fields
 

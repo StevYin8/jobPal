@@ -14,3 +14,11 @@ def test_public_job_router_keeps_link_health_admin_routes_out():
     paths = {route.path for route in router.routes}
 
     assert not any("link-health" in path for path in paths)
+
+
+def test_public_job_router_exposes_jobs_page_auth_compat_routes():
+    paths = {route.path for route in router.routes}
+
+    assert "/public/jobs/auth/send-code" in paths
+    assert "/public/jobs/auth/login" in paths
+    assert "/public/jobs/auth/phone-login" in paths

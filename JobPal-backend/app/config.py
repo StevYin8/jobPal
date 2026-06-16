@@ -116,6 +116,18 @@ class Settings(BaseSettings):
     smtp_from_name: str = "JobPal"
     smtp_use_tls: bool = False
 
+    # Alibaba Cloud OSS for private resume files
+    oss_access_key_id: str = ""
+    oss_access_key_secret: str = ""
+    oss_bucket: str = "jobpal-resumes-prod"
+    oss_region: str = "oss-cn-beijing"
+    oss_endpoint: str = "https://oss-cn-beijing.aliyuncs.com"
+    oss_internal_endpoint: str = "https://oss-cn-beijing-internal.aliyuncs.com"
+    oss_use_internal_endpoint: bool = False
+    oss_public_bucket_domain: str = "jobpal-resumes-prod.oss-cn-beijing.aliyuncs.com"
+    oss_signed_url_expires_seconds: int = 900
+    resume_upload_max_mb: int = 12
+
     # 华为账号配置 (需要和客户端module.json5中的client_id一致) 
     
     huawei_client_id: str = "6917591987849697473"

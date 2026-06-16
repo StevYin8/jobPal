@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="--brandColor: #0068FF; --brandColorRGB: 0, 104, 255; --cardRadius: 16; --buttonRadius: 300;"><head><style>/*! normalize.css v2.1.3 | MIT License | git.io/normalize */
+
+/* ==========================================================================
+   HTML5 display definitions
+   ========================================================================== */
+
+/**
+ * Correct `block` display not defined in IE 8/9.
+ */
+
+article,
+aside,
+details,
+figcaption,
+figure,
+footer,
+header,
+hgroup,
+main,
+nav,
+section,
+summary {
+    display: block;
+}
+
+/**
+ * Correct `inline-block` display not defined in IE 8/9.
+ */
+
+audio,
+canvas,
+video {
+    display: inline-block;
+}
+
+/**
+ * Prevent modern browsers from displaying `audio` without controls.
+ * Remove excess height in iOS 5 devices.
+ */
+
+audio:not([controls]) {
+    display: none;
+    height: 0;
+}
+
+/**
+ * Address `[hidden]` styling not present in IE 8/9.
+ * Hide the `template` element in IE, Safari, and Firefox < 22.
+ */
+
+[hidden],
+template {
+    display: none;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+/**
+ * 1. Set default font family to sans-serif.
+ * 2. Prevent iOS text size adjust after orientation change, without disabling
+ *    user zoom.
+ */
+
+html {
+    font-family: sans-serif; /* 1 */
+    -ms-text-size-adjust: 100%; /* 2 */
+    -webkit-text-size-adjust: 100%; /* 2 */
+}
+
+/**
+ * Remove default margin.
+ */
+
+body {
+    margin: 0;
+}
+
+/* ==========================================================================
+   Links
+   ========================================================================== */
+
+/**
+ * Remove the gray background color from active links in IE 10.
+ */
+
+a {
+    background: transparent;
+}
+
+/**
+ * Address `outline` inconsistency between Chrome and other browsers.
+ */
+
+a:focus {
+    outline: thin dotted;
+}
+
+/**
+ * Improve readability when focused and also mouse hovered in all browsers.
+ */
+
+a:active,
+a:hover {
+    outline: 0;
+}
+
+/* ==========================================================================
+   Typography
+   ========================================================================== */
+
+/**
+ * Address variable `h1` font-size and margin within `section` and `article`
+ * contexts in Firefox 4+, Safari 5, and Chrome.
+ */
+
+h1 {
+    font-size: 2em;
+    margin: 0.67em 0;
+}
+
+/**
+ * Address styling not present in IE 8/9, Safari 5, and Chrome.
+ */
+
+abbr[title] {
+    border-bottom: 1px dotted;
+}
+
+/**
+ * Address style set to `bolder` in Firefox 4+, Safari 5, and Chrome.
+ */
+
+b,
+strong {
+    font-weight: bold;
+}
+
+/**
+ * Address styling not present in Safari 5 and Chrome.
+ */
+
+dfn {
+    font-style: italic;
+}
+
+/**
+ * Address differences between Firefox and other browsers.
+ */
+
+hr {
+    -moz-box-sizing: content-box;
+    box-sizing: content-box;
+    height: 0;
+}
+
+/**
+ * Address styling not present in IE 8/9.
+ */
+
+mark {
+    background: #ff0;
+    color: #000;
+}
+
+/**
+ * Correct font family set oddly in Safari 5 and Chrome.
+ */
+
+code,
+kbd,
+pre,
+samp {
+    font-family: monospace, serif;
+    font-size: 1em;
+}
+
+/**
+ * Improve readability of pre-formatted text in all browsers.
+ */
+
+pre {
+    white-space: pre-wrap;
+}
+
+/**
+ * Set consistent quote types.
+ */
+
+q {
+    quotes: "\201C" "\201D" "\2018" "\2019";
+}
+
+/**
+ * Address inconsistent and variable font size in all browsers.
+ */
+
+small {
+    font-size: 80%;
+}
+
+/**
+ * Prevent `sub` and `sup` affecting `line-height` in all browsers.
+ */
+
+sub,
+sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+}
+
+sup {
+    top: -0.5em;
+}
+
+sub {
+    bottom: -0.25em;
+}
+
+/* ==========================================================================
+   Embedded content
+   ========================================================================== */
+
+/**
+ * Remove border when inside `a` element in IE 8/9.
+ */
+
+img {
+    border: 0;
+}
+
+/**
+ * Correct overflow displayed oddly in IE 9.
+ */
+
+svg:not(:root) {
+    overflow: hidden;
+}
+
+/* ==========================================================================
+   Figures
+   ========================================================================== */
+
+/**
+ * Address margin not present in IE 8/9 and Safari 5.
+ */
+
+figure {
+    margin: 0;
+}
+
+/* ==========================================================================
+   Forms
+   ========================================================================== */
+
+/**
+ * Define consistent border, margin, and padding.
+ */
+
+fieldset {
+    border: 1px solid #c0c0c0;
+    margin: 0 2px;
+    padding: 0.35em 0.625em 0.75em;
+}
+
+/**
+ * 1. Correct `color` not being inherited in IE 8/9.
+ * 2. Remove padding so people aren't caught out if they zero out fieldsets.
+ */
+
+legend {
+    border: 0; /* 1 */
+    padding: 0; /* 2 */
+}
+
+/**
+ * 1. Correct font family not being inherited in all browsers.
+ * 2. Correct font size not being inherited in all browsers.
+ * 3. Address margins set differently in Firefox 4+, Safari 5, and Chrome.
+ */
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit; /* 1 */
+    font-size: 100%; /* 2 */
+    margin: 0; /* 3 */
+}
+
+/**
+ * Address Firefox 4+ setting `line-height` on `input` using `!important` in
+ * the UA stylesheet.
+ */
+
+button,
+input {
+    line-height: normal;
+}
+
+/**
+ * Address inconsistent `text-transform` inheritance for `button` and `select`.
+ * All other form control elements do not inherit `text-transform` values.
+ * Correct `button` style inheritance in Chrome, Safari 5+, and IE 8+.
+ * Correct `select` style inheritance in Firefox 4+ and Opera.
+ */
+
+button,
+select {
+    text-transform: none;
+}
+
+/**
+ * 1. Avoid the WebKit bug in Android 4.0.* where (2) destroys native `audio`
+ *    and `video` controls.
+ * 2. Correct inability to style clickable `input` types in iOS.
+ * 3. Improve usability and consistency of cursor style between image-type
+ *    `input` and others.
+ */
+
+button,
+html input[type="button"], /* 1 */
+input[type="reset"],
+input[type="submit"] {
+    -webkit-appearance: button; /* 2 */
+    cursor: pointer; /* 3 */
+}
+
+/**
+ * Re-set default cursor for disabled elements.
+ */
+
+button[disabled],
+html input[disabled] {
+    cursor: default;
+}
+
+/**
+ * 1. Address box sizing set to `content-box` in IE 8/9/10.
+ * 2. Remove excess padding in IE 8/9/10.
+ */
+
+input[type="checkbox"],
+input[type="radio"] {
+    box-sizing: border-box; /* 1 */
+    padding: 0; /* 2 */
+}
+
+/**
+ * 1. Address `appearance` set to `searchfield` in Safari 5 and Chrome.
+ * 2. Address `box-sizing` set to `border-box` in Safari 5 and Chrome
+ *    (include `-moz` to future-proof).
+ */
+
+input[type="search"] {
+    -webkit-appearance: textfield; /* 1 */
+    -moz-box-sizing: content-box;
+    -webkit-box-sizing: content-box; /* 2 */
+    box-sizing: content-box;
+}
+
+/**
+ * Remove inner padding and search cancel button in Safari 5 and Chrome
+ * on OS X.
+ */
+
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+}
+
+/**
+ * Remove inner padding and border in Firefox 4+.
+ */
+
+button::-moz-focus-inner,
+input::-moz-focus-inner {
+    border: 0;
+    padding: 0;
+}
+
+/**
+ * 1. Remove default vertical scrollbar in IE 8/9.
+ * 2. Improve readability and alignment in all browsers.
+ */
+
+textarea {
+    overflow: auto; /* 1 */
+    vertical-align: top; /* 2 */
+}
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+
+/**
+ * Remove most spacing between table cells.
+ */
+
+table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+</style><meta charset="utf-8"/><meta content="IE=edge" http-equiv="X-UA-Compatible"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="webkit" name="renderer"/><link href="/icon/style.css" rel="stylesheet" type="text/css"/><link href="data:image/x-icon;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" rel="icon"/><script src="https://hm.baidu.com/hm.js?81855791c290e31cd52ffbf04ad5c002"></script><script>if (Boolean(true)) {
+  (function() {
+    if (1 === 1) {
+      document.documentElement.lang = 'zh-CN';
+    } else if (typeof navigator !== 'undefined' && /en/i.test(navigator.language)) {
+      document.documentElement.lang = 'en-US';
+    } else {
+      document.documentElement.lang = 'zh-CN';
+    }
+  })();
+}
+</script><script>document.documentElement.lang = document.documentElement.lang || 'zh-CN';
+</script><title>芒果TV-招聘</title><meta content="芒果TV社会招聘,芒果TV社招,芒果TV招聘,芒果TV招聘官网,芒果TV招聘官方网站" name="keywords"/><meta content="2026年芒果TV社会招聘正在进行，点击申请职位" name="description"/><!--[if lt IE 10]><script>//- Only support IE >= 10
+(function () {
+    window.location = '/browser-not-support';
+}());</script><![endif]--><script>function report(error) {
+  if (window.location.origin.indexOf("localhost") !== -1 || window.location.origin.indexOf("staging") !== -1) {
+    return null;
+  }
+  function createXHR() {
+      if (typeof window.XMLHttpRequest !== "undefined") {
+      return new window.XMLHttpRequest();
+    } else if (typeof window.ActiveXObject !== "undefined") {
+      if (typeof arguments.callee.activeXString !== "string") {
+        var versions = [
+          "Msxml3.XMLHTTP",
+          "MSXML2.XMLHttp.6.0",
+          "MSXML2.XMLHttp.3.0",
+          "MSXML2.XMLHttp",
+          "Microsoft.XMLHTTP",
+        ];
+        for (var i = 0, len = versions.length; i < len; i++) {
+          try {
+            var xhr = new window.ActiveXObject(versions[i]);
+            arguments.callee.activeXString = versions[i];
+            return xhr;
+          } catch (error) {
+            console.error(error);
+            //跳过
+          }
+        }
+      }
+      return new window.ActiveXObject(arguments.callee.activeXString);
+    } else {
+      return null;
+    }
+  }
+
+  var xhr = createXHR();
+  if (!xhr) {
+    return null;
+  }
+
+  function getEventId() {
+    var a = window.crypto || window.msCrypto;
+    if (a && a.getRandomValues) {
+        var b = new Uint16Array(8);
+        a.getRandomValues(b), b[3] = 4095 & b[3] | 16384, b[4] = 16383 & b[4] | 32768;
+        var c = function (a) {
+            for (var b = a.toString(16); b.length < 4;) b = "0" + b;
+            return b
+        };
+        return c(b[0]) + c(b[1]) + c(b[2]) + c(b[3]) + c(b[4]) + c(b[5]) + c(b[6]) + c(b[7])
+    }
+    return "xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g, function (a) {
+        var b = 16 * Math.random() | 0,
+            c = "x" === a ? b : 3 & b | 8;
+        return c.toString(16)
+    })
+  }
+  xhr.open("POST", "https://sentry-fe.mokahr.com/api/107/store/?sentry_version=7&sentry_client=raven-js%2F3.26.4&sentry_key=840dcafb7d524b21a665748fae084418");
+  xhr.send(JSON.stringify({
+    project: "107",
+    logger: "javascript",
+    platform: "javascript",
+    request: {
+        headers: {
+          "User-Agent": window.navigator.userAgent
+        },
+        url: window.location.href
+    },
+    exception: {
+      values: [error],
+      mechanism: {
+        type: "generic",
+        handled: true
+      }
+    },
+    level: "fatal",
+    tags: { "user.orgId": "", "user.role": "" },
+    user: {
+      id: "",
+      orgId: "",
+      pay: "",
+      role: "",
+      isGrayReleased: "1",
+    },
+    environment: "gray-ali",
+    release: "20260529-1601-c1e7b-gray-release",
+    event_id: getEventId()
+  }));
+}
+
+window.MOKA_RETRY = {
+  origins: ["https://static-ats.mokahr.com","https://static.mokahr.com","https://app.mokahr.com"],
+  pointer: 0,
+  timer: null,
+  getCdnPath: function() {
+    return window.MOKA_RETRY.origins[window.MOKA_RETRY.pointer] || window.location.origin;
+  },
+  refreshOriginPathFunc: function() {
+    var oldPath = window.MOKA_RETRY.getCdnPath();
+
+    window.MOKA_RETRY.pointer = window.MOKA_RETRY.pointer + 1;
+
+    var newPath = window.MOKA_RETRY.getCdnPath();
+
+    report({
+      type: "cdn资源事故！！！",
+      value: oldPath + " 出现故障：切换至 " + newPath + " --- window.MOKA_RETRY:" +  (window.MOKA_RETRY ? JSON.stringify(window.MOKA_RETRY) : " MOKA_RETRY not found")
+    });
+
+    if (!window.MOKA_RETRY.timer) {
+      window.MOKA_RETRY.timer = setTimeout(function(){
+        window.MOKA_RETRY.pointer = 0;
+      }, 30 * 60 * 1000)
+    }
+  },
+  onError: function(error){
+    report({
+      type: "cdn资源事故！！！ " + error.type,
+      value: error.message
+    });
+  },
+}
+
+window.addEventListener("error", function(e) {
+  if (!(e instanceof ErrorEvent) && e.target instanceof HTMLElement) {
+    var type = e.target.tagName;
+    var src = type === "SCRIPT" ? e.target.src : type === "LINK" ? e.target.href : "";
+    var url = src.split("/");
+    var origin = src.split("//").length > 1 ? url[0] + "//" + url[2]: window.location.origin;
+    var extraMessage = "";
+    if (!src || (origin.indexOf("mokahr.com") === -1 && !/new_i18n.*messages/.test(src)) || src.indexOf(".chunk.") > -1 || src.indexOf("style_") > -1 || src.indexOf("micro-app") > -1) {
+      return;
+    }
+    if(window.performance){
+      try {
+        var performanceData = window.performance.getEntriesByName(e.target.src);
+        var mainData = performanceData[0] ? performanceData[0].duration : "";
+        extraMessage = "duration:" + mainData+ "\\n" + JSON.stringify(performanceData);
+      } catch (e) {
+        extraMessage = "performance data error";
+      }
+    }
+    var error = new Error();
+    error.message = origin + " 出现故障：" + "Loading static failed after 0 retries. \\n(" + src + ")" +"\\n extraMessage:" + extraMessage;
+    error.request = src;
+    error.type = "failed";
+    window.MOKA_RETRY.onError(error);
+
+    if (origin === window.location.origin && window.MOKA_RETRY.getCdnPath() === window.location.origin) {
+      return;
+    } else if (origin === window.MOKA_RETRY.getCdnPath()) {
+      window.MOKA_RETRY.refreshOriginPathFunc();
+    }
+    
+    var el = null;
+    if (type === "SCRIPT") {
+      el = document.createElement("script");
+      el.setAttribute("crossorigin", "anonymous");
+      el.src = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    } else if (type === "LINK") {
+      el = document.createElement("link");
+      el.setAttribute("rel", "stylesheet");
+      el.href = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    }
+
+    if (el) {
+      var head = document.querySelector("head");
+      head.appendChild(el);
+    }
+  }
+}, true);</script><script>window.MATERIAL_PLATFORM_HOST = "";
+window.MATERIAL_PLATFORM_PUBLIC_PATHS = ["https://static-ats.mokahr.com","https://static.mokahr.com","https://app.mokahr.com"];</script><script crossorigin="anonymous" data-dev-ignore="true" src="https://static-ats.mokahr.com/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_cn_messages.5c1d788fa4d4a53aee798fcbf4db9e99.js" type="text/javascript"></script><script>window.languageManifest = {"new_i18n_en_us_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_en_us_messages.d53d393daa3786a5f24146e762ddae95.js","new_i18n_zh_cn_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_cn_messages.5c1d788fa4d4a53aee798fcbf4db9e99.js","new_i18n_en_dingtalk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_en_dingtalk_messages.2fdc46d4bc2af31f120dd9ae51f2fdb0.js","new_i18n_zh_dingtalk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_dingtalk_messages.18fdd599ccbcb29485726ea271836278.js","new_i18n_fr_fr_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_fr_fr_messages.ed8338295ff27cbfde6e464a8f28b41e.js","new_i18n_ms_my_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ms_my_messages.afa13ea15e777325da34034151b179aa.js","new_i18n_vi_vn_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_vi_vn_messages.ed4e669ffefdd882e90ad68a1042e4b4.js","new_i18n_es_es_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_es_es_messages.9d1c11067fe0797e11d23b606ea1501b.js","new_i18n_th_th_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_th_th_messages.4ea8bdbc04b10831dfaa95123a8ed0e2.js","new_i18n_id_id_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_id_id_messages.d00210b67903c49b9f4c7251cd0b6020.js","new_i18n_sr_sp_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_sr_sp_messages.a17a125286d10b216a67ece5612e8499.js","new_i18n_de_de_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_de_de_messages.9458e332e45ebd5ddd3bfa7e9cd40fde.js","new_i18n_zh_tw_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_tw_messages.fed8a278c9651ea9e23ff55c0cf14cf3.js","new_i18n_zh_hk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_hk_messages.bd8ea975f2a461e1e011e5ae00f95ac1.js","new_i18n_ja_jp_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ja_jp_messages.b1bd59a624d72315973269df6e9e0d5e.js","new_i18n_ko_kr_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ko_kr_messages.b0fc7d04bdd67e6d09253ad158726bc5.js","new_i18n_pt_pt_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_pt_pt_messages.694e02dbdb307e6502dd0ebd274cb0c6.js","new_i18n_tl_ph_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_tl_ph_messages.dd6664b37284a7e981131cca945af2e0.js","new_i18n_ru_ru_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ru_ru_messages.2687fd4ff39fbf6acf1fb26706cedd2f.js","new_i18n_ta_lk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ta_lk_messages.2f72e5f043ec0d3abf281f30fef242c5.js","new_i18n_uz_uz_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_uz_uz_messages.b349c15d3097ad6ea2df7c3c46fdaab9.js","new_i18n_kk_kz_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_kk_kz_messages.940b4edb02b61763b131912f954911b9.js"};
+window.orgMainLocale = "zh-CN";
+window.orgSupportLocales = ["zh-CN","en-US"];</script><link href="https://static-ats.mokahr.com/recruitment-web-client/stylesheets/recruitmentWeb-20260529-1601-c1e7b-gray-release.css" rel="stylesheet" type="text/css"/><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/sentry-0391c5210d1478c1df01880d317a7d6b.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/initial-da88e1b62aff5c17dd60d2046248e31d.js"></script><script>var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?81855791c290e31cd52ffbf04ad5c002";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+_hmt.push([
+  '_trackCustomEvent',
+  'recruitment_info',
+  {
+    'org_id': 'mgtv', // 官网所属的org，文本类型
+    'site_id': '44505', // 官网site_id，文本类型
+    'node_env': 'production', // 官网所在环境，文本类型
+    'source': 'recruitment_web' // 官网所属项目，文本类型
+  }
+])
+
+</script><style></style><style></style><style id="0823721925"></style><style id="0712247309">
+      .navbar-gtb7M9m5eP {
+        color: #000000;
+        background-color: #ffffff;
+        box-shadow: none;
+      }
+      .navbar-gtb7M9m5eP .logo-link-XLQBXKms_Y {
+        width: 81.66351606805293px;
+        height: 24px;
+        background-image: url(https://public-cdn.mokahr.com/91d22423-8ebe-4564-9901-75ec3bc5ab57.png);;
+      }
+      .navbar-gtb7M9m5eP .menu-item-OEA_UqrB87:hover,
+      .navbar-gtb7M9m5eP .menu-item-active-Y2i7A4URmE {
+        color: #000000;
+      }
+      .navbar-gtb7M9m5eP .menu-item-OEA_UqrB87::after {
+        background-color: #000000;
+      }
+
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 {
+        color: #000000;
+        background-color: #ffffff;
+        box-shadow: 0 0px 3px rgba(0, 0, 0, 0.1);
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .logo-link-XLQBXKms_Y {
+        width: 81.66351606805293px;
+        height: 24px;
+        background-image: url(https://public-cdn.mokahr.com/703d610a-4b54-4dd0-a58e-736c3f7232ad.png);;
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-OEA_UqrB87:hover,
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-active-Y2i7A4URmE {
+        color: #000000;
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-OEA_UqrB87::after {
+        background-color: #000000;
+      }
+      .portal-label-lSh2wLmmoi {
+        color: #000;
+        background-color: #FFFFFF;
+        display: none;
+      }
+      .portal-label-lSh2wLmmoi.portal-label-sd-MlR_q6965C {
+        color: #000;
+        background-color: #FFFFFF;
+        display: none;
+      }
+      .nav-wrapper-NdvPddMehp {
+        margin-left: 80px;
+        flex-direction: row;
+      }
+      .menu-YoueIwA2cU {
+        font-size: 14px;
+      }
+    </style></head><body><input data-gray-released="1" data-version="20260529-1601-c1e7b-gray-release" id="moka-version" style="display: none"/><div id="app"><div class="apply-container home-bg-color"><div style="background-color: rgb(255, 255, 255); min-width: 960px;"><div class="nav-y6uNkj9ulJ"><div class="navbar-gtb7M9m5eP"><div class="navbar-head-nCSbkoIYek"><div class="logo-m7uLpIojj8"><a class="logo-link-XLQBXKms_Y not-link-k5C0e5evBK" target="_self"></a></div><div class="portal-label-lSh2wLmmoi">社会招聘</div><div class="nav-wrapper-NdvPddMehp"><div class="menu-YoueIwA2cU"><div class="menu-item-OEA_UqrB87"><a target="_self" title="首页">首页</a></div><div class="menu-item-OEA_UqrB87"><a href="#/page/社会招聘" target="_self">社会招聘</a></div><div class="menu-item-OEA_UqrB87"><a href="https://app.mokahr.com/campus-recruitment/mgtv/46450?previewKey=20c9fc31a2724d069c53d1d4bd0b336d463f162413c3469e9355912d430b0f6c#/" target="_self" title="实习生招聘">实习生招聘</a></div><div class="menu-item-OEA_UqrB87"><a href="https://hr.mgtv.com/campus-recruitment/mgtv/44490" target="_self" title="2026年青芒计划">2026年青芒计划</a></div></div><div class="op-gt77J3kICx"><div class="account-q4V9o0gFXX"><button class="login-btn-dn0ttnTZYc">登录</button></div></div></div></div><form class="navbar-search-hidden-WFZ8CwwxX2 navbar-search-gODSWZAo4h"><input class="navbar-search-input-JsaVlauxLX" placeholder="输入职位关键字" title="搜索职位"/></form></div></div><div class="relative-QEoe3uxTQ0" style="padding-top: 0px;"><div id="Nav" style="width: 1px; height: 1px; position: absolute; top: 124px;"></div><div class="relative-QEoe3uxTQ0" id="3498038568"><div class="video-lvWKNq710v" id="3498038568"><video autoplay="" height="1080px" loop="" src="https://public-cdn.mokahr.com/mgtv/564529c2980846cfbf40bdaad6310bde.mp4?Expires=3822560533&amp;OSSAccessKeyId=LTAI5tBgSyttQYpne6XoQCpt&amp;Signature=DeMPtUwGiav3u0ksEqGoC318psg%3D&amp;timestamp=1675076886056" style="object-fit: cover;"></video><div class="content-mVabive9Xi" style="align-items: center; text-align: center;"></div></div><div class="slide-down-PCOze9ykYI"><span class="sd-Icon-container-18tcO sd-Icon-icondoubleLeft-3bywx slide-down-icon-c0EcKFI3vt" style="font-size: 22px;"></span></div></div><div class="title-TOdr3eqtPv" id="6942784596" style="padding-top: 40px; padding-bottom: 40px;"><div class="title-wrap-VE5gt5ouhK add-scroll-animation show-scrolled-animation"><div class="text-box-g4rh_zLlJB title-TOdr3eqtPv" style="padding-top: 0px; padding-bottom: 0px;"><p class="text-OiX7wg1RW7" style="font-weight: normal; font-size: 40px; color: rgb(41, 44, 50); text-align: center; word-spacing: 0px; letter-spacing: 0px;" title="公司介绍">公司介绍</p></div></div></div><div class="rich-SQz8yzB5oN" id="6553808167" style="padding-top: 20px; padding-bottom: 20px;"><div class="textarea-list-BVxHwkAuRv"><div class="textarea-ZVIBWfiQFs textarea-mkCHuoNk4U add-scroll-animation fade-in-up-slow show-scrolled-animation"><div class="ql-editor"><p class="ql-align-center"><strong class="ql-size-20px" style="color:rgb(237, 125, 49);">芒果TV——聚焦核心用户的青春平台</strong></p><p class="ql-align-center"><br/></p><p><span class="ql-size-14px">	芒果TV是以视听互动为核心，融网络特色与电视特色于一体，实现“多屏合一”独播、跨屏、自制的新媒体视听综合传播服务平台，同时也是湖南广电旗下唯一互联网视频平台。芒果TV是首家扭亏为盈，并实现营业额持续递增的互联网视频企业。在“2020年中国互联网企业100强榜单”中，芒果TV保持第20位，是排名第一的国有控股企业。</span></p><p><br/></p><p class="ql-align-center"><span class="ql-size-20px"> </span><strong class="ql-size-20px" style="color:rgb(237, 125, 49);">超强自制——自制是青春的底气</strong></p><p class="ql-align-center"><br/></p><p><span class="ql-size-14px">	芒果TV积极寻找“独特”定位，集结内容生产制作顶级团队，尝试更多开创性内容模式，通过对使用者的敏锐洞察开启全新爆款潮流，打造了一批高热度的《披荆斩棘的哥哥》《乘风破浪的姐姐》《明星大侦探》《妻子的浪漫旅行》《密室大逃脱》《朋友请听好》等网生综艺，成为最受年轻一代追捧的全媒体平台，截至目前，全行业综艺播放量Top10芒果TV占据7席（骨朵数据）。</span></p><p><br/></p><p class="ql-align-center"><span class="ql-size-14px"> </span><strong class="ql-size-20px" style="color:rgb(237, 125, 49);">与时俱进——拥抱前沿是青春常驻的秘笈</strong></p><p class="ql-align-center"><br/></p><p class="ql-align-center"><span class="ql-size-14px">	芒果TV目前工程师数量达600余人，占比超40%，致力于提升智能算法和大数据等尖端竞争力，不懈探索创新赋能业务，追求极致体验。拥有中国首家、全球第三家VR应用实验室，与高校围绕智能影像视觉、光场技术、AR/VR、5G全息等领域的研究展开合作。其中，动态全息光场采集系统是除了西雅图的微软和硅谷的8i之外，中国唯一的4K光场拍摄棚。</span></p><p><br/></p></div></div></div></div></div><div class="footer-container-OdXtXkNqKa"><div class="default-license-text-yrgr0lr6z0"><img class="public-security-icon-NRyimlPyhd" height="16" src="https://static-ats.mokahr.com/recruitment-web-client/images/publicSecurityIcon.png" width="16"/><div class="license-text-nlwT5vIICg"><a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=11010802024479" target="_blank">京公网安备 11010802024479号</a><a href="https://beian.miit.gov.cn" target="_blank">京ICP备15060035号-3</a></div></div><p class="powered-by-QQJ4wlsK8K"><a class="powered-by-img-UA8DhuYgb3" href="https://www.mokahr.com/" target="_blank"></a></p></div></div><button class="button-WAkb5zsITq hidden-button-h20AieGNsD"><span class="sd-Icon-container-18tcO sd-Icon-iconbackToTop-2Et4S back-top-icon-wILEaCyTvy" style="font-size: 16px;"></span></button></div></div><script>window.TurboApply = window.TurboApply || {};
+var $initData = document.getElementById('init-data');
+window.TurboApply.data = JSON.parse($initData.value);
+$initData.remove && $initData.remove();
+try {
+  localStorage.setItem('TY_DISTINCT_ID', window.TurboApply.data.org.id);
+} catch(e) {}
+
+window.MAGE_PUBLIC_PATH = 'https://static-ats.mokahr.com';
+</script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/runtime-9838894ff295e1f78208dccf8fbb6818.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/vendor-a8568013107dad301e6b8a719a12a6cb.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/recruitmentWeb-20260529-1601-c1e7b-gray-release.js"></script><div style="visibility: hidden; position: fixed; top: 0px; left: 0px; pointer-events: none; font-size: 14px;"><div>2026年青芒计划</div></div><script src="//cstaticdun-v6.126.net/load.min.js"></script></body></html>

@@ -85,8 +85,39 @@ def test_mixed_query_prioritizes_company_and_role_double_match():
     assert both_score > role_score
 
 
+def test_city_priority_handles_list_city_values():
+    job = make_job(city=["北京市，上海市"])
+
+    assert service._calculate_city_priority(job, ["北京"]) == service.CITY_PRIORITY_EXACT
+
+
 def test_company_alias_dji_can_match_dajiang():
     query_info = service._analyze_query("dji")
     job = make_job(company="大疆创新", title="嵌入式工程师", skills=["c++"], tags=["嵌入式"])
 
     assert service._match_company(job, query_info) in {"alias", "canonical", "exact"}
+
+
+def test_company_filter_participates_in_recall(monkeypatch):
+    captured_terms = []
+
+    monkeypatch.setattr(
+        "app.services.job_ranking_service.JobService.get_search_suggestions",
+        lambda *args, **kwargs: [],
+    )
+    monkeypatch.setattr(
+        "app.services.job_ranking_service.JobService.suggest_corrections",
+        lambda *args, **kwargs: [],
+    )
+
+    def fake_recall_jobs(**kwargs):
+        captured_terms.append(kwargs["search_term"])
+        return []
+
+    monkeypatch.setattr(service, "_recall_jobs", fake_recall_jobs)
+    monkeypatch.setattr(service, "_get_zero_result_fallback_jobs", lambda *args, **kwargs: [])
+
+    result = service.search_and_rank(db=None, company="蚂蚁集团", days=30)
+
+    assert result["total"] == 0
+    assert captured_terms[0] == "蚂蚁集团"

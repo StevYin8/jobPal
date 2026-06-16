@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff7ea"/>
+      <stop offset="48%" stop-color="#f8fbff"/>
+      <stop offset="100%" stop-color="#eef8f5"/>
+    </linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff4d3d"/>
+      <stop offset="100%" stop-color="#ff8a2a"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1264ff"/>
+      <stop offset="100%" stop-color="#11a894"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#14213d" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1080" height="1440" fill="url(#bg)"/>
+  <circle cx="940" cy="140" r="170" fill="#ffddd1" opacity="0.58"/>
+  <circle cx="128" cy="1258" r="230" fill="#d8f2ea" opacity="0.74"/>
+  <circle cx="958" cy="1230" r="150" fill="#d8e8ff" opacity="0.68"/>
+  <path d="M0 225 C170 155 320 258 500 194 C700 124 856 133 1080 46 L1080 0 L0 0 Z" fill="#ffffff" opacity="0.52"/>
+  <text x="56" y="72" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" fill="#667085" font-weight="600">具身智能 / 机器人方向</text>
+  <text x="56" y="150" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="72" font-weight="950" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="56" dy="0">今年最热赛道：</tspan><tspan x="56" dy="77.76">具身智能</tspan></text>
+  <text x="58" y="322" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="700" fill="#475467" text-anchor="start" opacity="1" class=""><tspan x="58" dy="0">算法、机械、自动化、嵌入式、机器人方向重点看</tspan></text>
+  <g transform="translate(56 400)">
+    
+  <g filter="url(#shadow)">
+    <rect x="0" y="0" width="464" height="192" rx="26" fill="#ffffff" stroke="none" stroke-width="0" opacity="1"/>
+  </g>
+  <rect x="0" y="0" width="9" height="192" rx="5" fill="#12a184" stroke="none" stroke-width="0" opacity="1"/>
+  <text x="32" y="52" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="38" font-weight="900" fill="#151f2e" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">③ 宇树科技</tspan></text>
+  <text x="32" y="88" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#12a184" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">100个岗位在招</tspan></text>
+  <text x="32" y="126" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="500" fill="#4b5565" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">算法工程师 25K-50K·13薪</tspan></text>
+  <rect x="292" y="123" width="132" height="58" rx="29" fill="#12a184" stroke="none" stroke-width="0" opacity="1"/><text x="358" y="162" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="358" dy="0">杭/沪</tspan></text>
+  
+    <g transform="translate(340 58)">
+    <rect x="0" y="18" width="92" height="74" rx="22" fill="#12a184" opacity="0.13"/>
+    <rect x="14" y="0" width="64" height="58" rx="20" fill="#12a184"/>
+    <circle cx="34" cy="29" r="6" fill="#fff"/>
+    <circle cx="58" cy="29" r="6" fill="#fff"/>
+    <path d="M34 46 Q46 54 58 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="46" y1="0" x2="46" y2="-18" stroke="#12a184" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="46" cy="-25" r="8" fill="#12a184"/>
+  </g>
+    
+  <g filter="url(#shadow)">
+    <rect x="504" y="0" width="464" height="192" rx="26" fill="#ffffff" stroke="none" stroke-width="0" opacity="1"/>
+  </g>
+  <rect x="504" y="0" width="9" height="192" rx="5" fill="#1264ff" stroke="none" stroke-width="0" opacity="1"/>
+  <text x="536" y="52" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="38" font-weight="900" fill="#151f2e" text-anchor="start" opacity="1" class=""><tspan x="536" dy="0">④ 华为具身智能</tspan></text>
+  <text x="536" y="88" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#1264ff" text-anchor="start" opacity="1" class=""><tspan x="536" dy="0">大量招人中</tspan></text>
+  <text x="536" y="126" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="500" fill="#4b5565" text-anchor="start" opacity="1" class=""><tspan x="536" dy="0">具身执行 / 大模型规划 / Agent</tspan></text>
+  <rect x="796" y="123" width="132" height="58" rx="29" fill="#1264ff" stroke="none" stroke-width="0" opacity="1"/><text x="862" y="162" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="862" dy="0">落地</tspan></text>
+  
+    <g transform="translate(844 58)">
+    <rect x="0" y="18" width="92" height="74" rx="22" fill="#1264ff" opacity="0.13"/>
+    <rect x="14" y="0" width="64" height="58" rx="20" fill="#1264ff"/>
+    <circle cx="34" cy="29" r="6" fill="#fff"/>
+    <circle cx="58" cy="29" r="6" fill="#fff"/>
+    <path d="M34 46 Q46 54 58 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="46" y1="0" x2="46" y2="-18" stroke="#1264ff" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="46" cy="-25" r="8" fill="#1264ff"/>
+  </g>
+    
+  <g filter="url(#shadow)">
+    <rect x="0" y="244" width="464" height="192" rx="26" fill="#ffffff" stroke="none" stroke-width="0" opacity="1"/>
+  </g>
+  <rect x="0" y="244" width="9" height="192" rx="5" fill="#7c3aed" stroke="none" stroke-width="0" opacity="1"/>
+  <text x="32" y="296" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="38" font-weight="900" fill="#151f2e" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">⑤ 银河通用机器人</tspan></text>
+  <text x="32" y="332" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#7c3aed" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">面向26届应届</tspan></text>
+  <text x="32" y="370" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="500" fill="#4b5565" text-anchor="start" opacity="1" class=""><tspan x="32" dy="0">具身大模型算法方向</tspan></text>
+  <rect x="292" y="367" width="132" height="58" rx="29" fill="#7c3aed" stroke="none" stroke-width="0" opacity="1"/><text x="358" y="406" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="358" dy="0">前沿</tspan></text>
+  
+    <g transform="translate(340 302)">
+    <rect x="0" y="18" width="92" height="74" rx="22" fill="#7c3aed" opacity="0.13"/>
+    <rect x="14" y="0" width="64" height="58" rx="20" fill="#7c3aed"/>
+    <circle cx="34" cy="29" r="6" fill="#fff"/>
+    <circle cx="58" cy="29" r="6" fill="#fff"/>
+    <path d="M34 46 Q46 54 58 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="46" y1="0" x2="46" y2="-18" stroke="#7c3aed" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="46" cy="-25" r="8" fill="#7c3aed"/>
+  </g>
+    <g filter="url(#shadow)">
+      <rect x="504" y="244" width="464" height="192" rx="26" fill="#111827" stroke="none" stroke-width="0" opacity="1"/>
+    </g>
+    <text x="536" y="304" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="38" font-weight="950" fill="#ffffff" text-anchor="start" opacity="1" class=""><tspan x="536" dy="0">赛道信号</tspan></text>
+    <text x="536" y="358" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="800" fill="#d9f99d" text-anchor="start" opacity="1" class=""><tspan x="536" dy="0">具身智能招聘需求</tspan><tspan x="536" dy="41.85">同比飙升 215%</tspan></text>
+  </g>
+  <g transform="translate(56 920)">
+    <rect x="0" y="0" width="968" height="290" rx="34" fill="#ffffff" stroke="none" stroke-width="0" opacity="1"/>
+    <text x="38" y="70" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="44" font-weight="950" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="38" dy="0">适合谁投？</tspan></text>
+    <rect x="38" y="108" width="58" height="58" rx="29" fill="#1264ff" stroke="none" stroke-width="0" opacity="1"/><text x="67" y="147" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="67" dy="0">1</tspan></text><text x="116" y="148" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="29" font-weight="700" fill="#344054" text-anchor="start" opacity="1" class=""><tspan x="116" dy="0">计算机 / AI：大模型、规划、Agent、算法工程</tspan></text><rect x="38" y="166" width="58" height="58" rx="29" fill="#12a184" stroke="none" stroke-width="0" opacity="1"/><text x="67" y="205" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="67" dy="0">2</tspan></text><text x="116" y="206" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="29" font-weight="700" fill="#344054" text-anchor="start" opacity="1" class=""><tspan x="116" dy="0">自动化 / 机械：运动控制、机器人结构、执行系统</tspan></text><rect x="38" y="224" width="58" height="58" rx="29" fill="#7c3aed" stroke="none" stroke-width="0" opacity="1"/><text x="67" y="263" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="67" dy="0">3</tspan></text><text x="116" y="264" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="29" font-weight="700" fill="#344054" text-anchor="start" opacity="1" class=""><tspan x="116" dy="0">电子 / 嵌入式：传感器、硬件、系统联调</tspan></text>
+  </g>
+  
+  <line x1="56" y1="1340" x2="1024" y2="1340" stroke="#d8dee9" stroke-width="2"/>
+  <text x="56" y="1384" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="600" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="56" dy="0">投递前以官网/招聘平台最新发布为准</tspan></text>
+  <text x="1024" y="1384" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="800" fill="#17212f" text-anchor="end" opacity="1" class=""><tspan x="1024" dy="0">3 / 4</tspan></text>
+  </svg>
