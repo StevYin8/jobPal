@@ -123,7 +123,7 @@ class JobEmbedding(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     job_id = Column(BigInteger, nullable=False, unique=True, index=True)
-    vector = Column(JSON, nullable=False)
+    vector = Column(JSON, nullable=True)
     backend = Column(String(60), nullable=False, default="hash_fallback")
     text_hash = Column(String(64), nullable=False)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
