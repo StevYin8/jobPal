@@ -20,6 +20,7 @@ from app.services.job_filter_normalizer import (
     normalize_education,
     normalize_experience,
 )
+from app.services.city_extractor import CityExtractor
 
 
 # ============================================================
@@ -79,6 +80,24 @@ CITY_REGIONS = {
     "南京": ["上海", "苏州", "无锡", "杭州", "合肥"],
     "苏州": ["上海", "无锡", "南京", "杭州", "常州"],
 }
+
+COUNTRY_OR_REGION_NAMES = {
+    "中国", "美国", "日本", "德国", "英国", "法国", "加拿大", "澳大利亚", "荷兰",
+    "阿尔巴尼亚", "阿尔及利亚", "阿富汗", "阿根廷", "阿曼", "阿联酋", "埃及",
+    "埃塞俄比亚", "爱尔兰", "爱沙尼亚", "安道尔", "安哥拉", "安提瓜和巴布达",
+}
+
+CHINA_PROVINCE_NAMES = {
+    "广东", "江苏", "浙江", "山东", "河南", "河北", "湖南", "湖北", "四川", "福建",
+    "安徽", "江西", "辽宁", "吉林", "黑龙江", "陕西", "山西", "云南", "贵州",
+    "甘肃", "青海", "海南", "台湾", "广西", "宁夏", "新疆", "西藏", "内蒙古",
+    "香港特别行政区", "澳门特别行政区",
+}
+
+ADDRESS_NOISE_PATTERN = re.compile(
+    r"(?:路|街|道|号|弄|栋|幢|楼|层|室|园|园区|大厦|中心|广场|基地|校区|镇|乡|村|"
+    r"试验区|开发区|高新区|科技园|产业园|单元|总部|办公室)"
+)
 
 
 def flatten_city_values(value: Any) -> List[str]:
@@ -140,6 +159,79 @@ def normalize_city(city: Any) -> str:
     
     # 4. 返回原始值
     return city
+
+
+def normalize_city_option(city: Any) -> str:
+    """Return a displayable city filter option, rejecting addresses and codes."""
+    city_values = flatten_city_values(city)
+    if not city_values:
+        return ""
+
+    raw = city_values[0].strip()
+    if not raw:
+        return ""
+
+    text = (
+        raw.replace("（", "(")
+        .replace("）", ")")
+        .replace("【", "(")
+        .replace("】", ")")
+        .strip()
+    )
+    lowered = text.lower()
+
+    if lowered in CITY_ALIASES:
+        return CITY_ALIASES[lowered]
+
+    if text in CityExtractor.INTERNATIONAL_CITIES:
+        return CityExtractor.INTERNATIONAL_CITIES[text]
+    if lowered in CityExtractor.INTERNATIONAL_CITIES:
+        return CityExtractor.INTERNATIONAL_CITIES[lowered]
+    if text in CityExtractor.INTERNATIONAL_CITIES.values():
+        return text
+
+    stripped = re.sub(r"^(?:中国|中华人民共和国)", "", text).strip()
+    stripped = re.sub(
+        r"^(?:广东|江苏|浙江|山东|河南|河北|湖南|湖北|四川|福建|安徽|江西|辽宁|吉林|黑龙江|陕西|山西|云南|贵州|甘肃|青海|海南|台湾)省",
+        "",
+        stripped,
+    ).strip()
+    stripped = re.sub(r"^(?:广西|宁夏|新疆|西藏|内蒙古)自治区", "", stripped).strip()
+
+    if stripped.endswith("市") and stripped[:-1] in CityExtractor.CHINA_CITIES:
+        return stripped[:-1]
+    if stripped in CityExtractor.CHINA_CITIES or stripped in HOT_CITIES:
+        return stripped
+
+    for landmark, landmark_city in CityExtractor.LANDMARK_TO_CITY.items():
+        if landmark in stripped:
+            return landmark_city
+
+    # Detail addresses often arrive as "(上海) ...路5000号"; keep the city only.
+    for known_city in sorted(CityExtractor.CHINA_CITIES | set(HOT_CITIES), key=len, reverse=True):
+        if known_city and known_city in stripped:
+            return known_city
+
+    if stripped in COUNTRY_OR_REGION_NAMES or stripped in CHINA_PROVINCE_NAMES:
+        return ""
+    if stripped.endswith(("省", "自治区")):
+        return ""
+    if re.fullmatch(r"\d+[A-Za-z]?", stripped):
+        return ""
+    if re.fullmatch(r"\d+(?:楼|层|室|号)?", stripped):
+        return ""
+    if ADDRESS_NOISE_PATTERN.search(stripped):
+        return ""
+    if len(stripped) > 12:
+        return ""
+
+    normalized = normalize_city(stripped)
+    if normalized in CityExtractor.CHINA_CITIES or normalized in HOT_CITIES:
+        return normalized
+    if normalized in CityExtractor.INTERNATIONAL_CITIES.values():
+        return normalized
+
+    return ""
 
 
 def get_city_variants(city: str) -> List[str]:
@@ -611,7 +703,7 @@ class JobService:
         city_counts = {}
         for (city_value,) in jobs_with_cities:
             for city in flatten_city_values(city_value):
-                city_key = normalize_city(city) or city
+                city_key = normalize_city_option(city)
                 if city_key:
                     city_counts[city_key] = city_counts.get(city_key, 0) + 1
         
@@ -663,7 +755,7 @@ class JobService:
         city_counts = {}
         for (city_value,) in jobs:
             for city in flatten_city_values(city_value):
-                city_key = normalize_city(city) if normalized else city
+                city_key = normalize_city_option(city) if normalized else city
                 if city_key:
                     city_counts[city_key] = city_counts.get(city_key, 0) + 1
         
