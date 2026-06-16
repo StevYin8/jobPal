@@ -475,8 +475,14 @@ class JobRankingService:
         elif user_intention.get("work_cities"):
             target_cities = user_intention["work_cities"]
         
-        # 确定搜索关键词
-        search_term = keyword or user_intention.get("position", "")
+        # 确定搜索关键词。公司筛选也必须进入召回，否则 company-only 查询
+        # 会先取近期 500 条再过滤，容易把真实存在的公司职位过滤成 0。
+        base_search_term = keyword or user_intention.get("position", "")
+        company_search_term = normalize_company(company) if company else None
+        if company_search_term and company_search_term not in base_search_term:
+            search_term = f"{company_search_term} {base_search_term}".strip()
+        else:
+            search_term = base_search_term
         query_info = self._analyze_query(search_term)
         if not target_cities and query_info.get('city_terms'):
             target_cities = query_info['city_terms']
@@ -1304,12 +1310,13 @@ class JobRankingService:
         if job.is_remote:
             return self.CITY_PRIORITY_REMOTE
         
-        job_cities = job.city or []
+        job_cities = flatten_city_values(job.city)
         if not job_cities:
             return self.CITY_PRIORITY_OTHER  # 无城市信息
         
         # 归一化目标城市
-        normalized_targets = [normalize_city(c) for c in target_cities]
+        target_city_values = flatten_city_values(target_cities)
+        normalized_targets = [normalize_city(c) for c in target_city_values]
         
         best_priority = 99
         
@@ -1321,7 +1328,7 @@ class JobRankingService:
             
             normalized_job_city = normalize_city(job_city)
             
-            for target_city, normalized_target in zip(target_cities, normalized_targets):
+            for target_city, normalized_target in zip(target_city_values, normalized_targets):
                 # 1. 精确匹配目标城市
                 if normalized_job_city == normalized_target:
                     return self.CITY_PRIORITY_EXACT

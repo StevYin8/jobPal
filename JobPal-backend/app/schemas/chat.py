@@ -30,7 +30,7 @@ class ChatRequest(BaseModel):
     )
     persona: Optional[str] = Field(
         default=None,
-        description="AI persona type: ice_queen, sweet_girl, eunuch_mode, bestie_big_sis, ceo_alpha, younger_puppy, royal_servant, consultant_pro"
+        description="AI persona type: jojo, ice_queen, sweet_girl, eunuch_mode, bestie_big_sis, ceo_alpha, younger_puppy, royal_servant, consultant_pro"
     )
     persona_prompt: Optional[str] = Field(
         default=None,

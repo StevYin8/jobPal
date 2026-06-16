@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff8f0"/>
+      <stop offset="45%" stop-color="#f7fbff"/>
+      <stop offset="100%" stop-color="#eefaf6"/>
+    </linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff3d2e"/>
+      <stop offset="100%" stop-color="#ff8a1f"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#155eef"/>
+      <stop offset="100%" stop-color="#12a184"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#14213d" flood-opacity="0.12"/>
+    </filter>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#17212f" flood-opacity="0.10"/>
+    </filter>
+    <style>
+      .font { font-family: "PingFang SC", "Arial Unicode MS", "Heiti SC", sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1440" fill="url(#bg)"/>
+  <path d="M0 0 H1080 V202 C875 118 680 189 504 124 C324 58 170 88 0 172 Z" fill="#ffffff" opacity="0.66"/>
+  <circle cx="936" cy="146" r="166" fill="#ffd7cb" opacity="0.72"/>
+  <circle cx="128" cy="1258" r="220" fill="#d8f4ea" opacity="0.86"/>
+  <circle cx="948" cy="1228" r="150" fill="#dcecff" opacity="0.74"/>
+
+  <text x="58" y="76" class="font" font-size="25" fill="#667085" font-weight="700">字节跳动 2026届校招</text>
+  <g transform="translate(58 114)">
+    <rect x="0" y="0" width="226" height="58" rx="29" fill="#17212f"/>
+    <text x="113" y="39" class="font" font-size="25" font-weight="800" fill="#ffffff" text-anchor="middle">现在还在面</text>
+    <rect x="246" y="0" width="188" height="58" rx="29" fill="url(#hot)"/>
+    <text x="340" y="39" class="font" font-size="25" font-weight="800" fill="#ffffff" text-anchor="middle">滚动招聘</text>
+  </g>
+
+  <text x="58" y="296" class="font" font-size="96" font-weight="950" fill="#111827">
+    <tspan x="58" dy="0">字节校招</tspan>
+    <tspan x="58" dy="100">扩招中！</tspan>
+  </text>
+
+  <g transform="translate(58 450)">
+    <rect x="0" y="0" width="532" height="142" rx="28" fill="url(#hot)" filter="url(#softShadow)"/>
+    <text x="36" y="58" class="font" font-size="37" font-weight="900" fill="#ffffff">5000+ 岗位</text>
+    <text x="36" y="108" class="font" font-size="31" font-weight="800" fill="#fff7ed">比去年 4000+ 明显扩招</text>
+    <path d="M405 30 L470 30 L470 94 L490 94 L438 126 L386 94 L405 94 Z" fill="#ffffff" opacity="0.22"/>
+  </g>
+
+  <g transform="translate(58 650)" filter="url(#shadow)">
+    <rect x="0" y="0" width="964" height="470" rx="34" fill="#ffffff"/>
+    <rect x="0" y="0" width="964" height="88" rx="34" fill="#fff1ed"/>
+    <text x="38" y="58" class="font" font-size="36" font-weight="950" fill="#d92d20">这轮机会有多大？</text>
+
+    <g transform="translate(42 126)">
+      <circle cx="30" cy="30" r="30" fill="#ff5630" opacity="0.13"/>
+      <text x="30" y="41" class="font" font-size="30" font-weight="950" fill="#ff5630" text-anchor="middle">1</text>
+      <text x="84" y="24" class="font" font-size="34" font-weight="950" fill="#111827">研发岗 +23%</text>
+      <text x="84" y="66" class="font" font-size="25" font-weight="700" fill="#667085">算法 / 前端 / 客户端增幅最猛</text>
+    </g>
+
+    <g transform="translate(42 238)">
+      <circle cx="30" cy="30" r="30" fill="#155eef" opacity="0.13"/>
+      <text x="30" y="41" class="font" font-size="30" font-weight="950" fill="#155eef" text-anchor="middle">2</text>
+      <text x="84" y="24" class="font" font-size="34" font-weight="950" fill="#111827">非研发 1500+ 人</text>
+      <text x="84" y="66" class="font" font-size="25" font-weight="700" fill="#667085">产品 / 运营 / 设计 / 销售等都开放</text>
+    </g>
+
+    <g transform="translate(42 350)">
+      <circle cx="30" cy="30" r="30" fill="#12a184" opacity="0.14"/>
+      <text x="30" y="41" class="font" font-size="30" font-weight="950" fill="#12a184" text-anchor="middle">3</text>
+      <text x="84" y="24" class="font" font-size="34" font-weight="950" fill="#111827">产品岗 offer 翻倍</text>
+      <text x="84" y="66" class="font" font-size="25" font-weight="700" fill="#667085">想冲产品经理，今年别错过窗口</text>
+    </g>
+  </g>
+
+  <g transform="translate(58 1162)">
+    <rect x="0" y="0" width="964" height="118" rx="30" fill="#17212f"/>
+    <text x="36" y="46" class="font" font-size="30" font-weight="900" fill="#ffffff">适合 2025.9 - 2026.8 毕业应届生</text>
+    <text x="36" y="88" class="font" font-size="25" font-weight="700" fill="#d0d5dd">投递入口：job.toutiao.com</text>
+    <rect x="724" y="30" width="188" height="58" rx="29" fill="url(#blue)"/>
+    <text x="818" y="69" class="font" font-size="25" font-weight="900" fill="#ffffff" text-anchor="middle">别再等了</text>
+  </g>
+
+  <line x1="58" y1="1340" x2="1022" y2="1340" stroke="#d8dee9" stroke-width="2"/>
+  <text x="58" y="1384" class="font" font-size="24" font-weight="700" fill="#667085">薪资/规模按行业口径整理，投递以官网最新为准</text>
+  <text x="1022" y="1384" class="font" font-size="24" font-weight="900" fill="#17212f" text-anchor="end">Jobpal 求职记</text>
+</svg>

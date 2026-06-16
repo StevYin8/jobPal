@@ -1871,7 +1871,7 @@
 
     .resume-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 120px 90px;
+      grid-template-columns: minmax(0, 1fr) 92px 86px minmax(220px, auto);
       gap: 12px;
       align-items: center;
       border-top: 1px solid #edf1f7;
@@ -1891,6 +1891,68 @@
     .resume-row span {
       color: var(--muted);
       font-size: 13px;
+    }
+
+    .resume-main {
+      min-width: 0;
+    }
+
+    .resume-main strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .resume-main small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .resume-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .resume-action {
+      min-height: 28px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #38506f;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .resume-action:hover {
+      border-color: rgba(11, 92, 255, 0.32);
+      color: #0a56d6;
+    }
+
+    .resume-action.danger:hover {
+      border-color: rgba(180, 35, 24, 0.24);
+      background: #fff7f7;
+      color: var(--danger);
+    }
+
+    .resume-upload-note {
+      margin-bottom: 10px;
+      border: 1px solid #dce7f4;
+      border-radius: 8px;
+      background: #fbfdff;
+      color: #38506f;
+      padding: 11px 12px;
+      font-size: 13px;
+      line-height: 1.55;
     }
 
     .calendar-layout {
@@ -2716,7 +2778,8 @@
               </div>
               <div class="panel-tools">
                 <span class="panel-badge" id="resumeBadge">0 份</span>
-                <button class="panel-edit" type="button" data-edit-section="简历库">管理</button>
+                <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
+                <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
               </div>
             </div>
             <div id="resumePanel"></div>
@@ -2911,6 +2974,10 @@
       window.JOBPAL_AUTH_API_BASE || "/api",
       "http://120.55.96.42:8000/api"
     ]));
+    const protectedApiBases = Array.from(new Set([
+      window.JOBPAL_AUTH_API_BASE || "/api",
+      "http://120.55.96.42:8000/api"
+    ]));
     const aiApiBases = Array.from(new Set([
       window.JOBPAL_AI_API_BASE || window.JOBPAL_AUTH_API_BASE || "/api",
       "http://120.55.96.42:8000/api"
@@ -2945,6 +3012,7 @@
       account: null,
       career: null,
       syncData: null,
+      resumeLibrary: null,
       agent: null,
       agentMemories: [],
       agentTasks: [],
@@ -2985,6 +3053,8 @@
       jobIntentionPanel: document.querySelector("#jobIntentionPanel"),
       careerProfilePanel: document.querySelector("#careerProfilePanel"),
       resumePanel: document.querySelector("#resumePanel"),
+      uploadResumeButton: document.querySelector("#uploadResumeButton"),
+      resumeFileInput: document.querySelector("#resumeFileInput"),
       interviewPanel: document.querySelector("#interviewPanel"),
       agentBadge: document.querySelector("#agentBadge"),
       refreshAgentButton: document.querySelector("#refreshAgentButton"),
@@ -3507,7 +3577,7 @@
       let lastRouteNotFound = null;
       let lastNetworkError = null;
 
-      for (const authApiBase of authApiBases) {
+      for (const authApiBase of protectedApiBases) {
         let response;
         try {
           response = await fetch(`${authApiBase}${path}`, {
@@ -3517,6 +3587,49 @@
               "Authorization": `Bearer ${token}`
             },
             body: body ? JSON.stringify(body) : null
+          });
+        } catch (error) {
+          lastNetworkError = error;
+          continue;
+        }
+
+        const data = await parseApiResponse(response);
+
+        if (response.ok) return data;
+
+        if (isRouteNotFound(response, data)) {
+          lastRouteNotFound = { response, data };
+          continue;
+        }
+
+        throw new Error(getAuthErrorMessage(response, data));
+      }
+
+      if (lastRouteNotFound) {
+        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+      }
+      if (lastNetworkError) {
+        throw new Error("服务连接失败，请稍后重试");
+      }
+      throw new Error("请求失败，请稍后重试");
+    }
+
+    async function requestProtectedForm(path, formData, { method = "POST" } = {}) {
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) throw new Error("请先登录");
+
+      let lastRouteNotFound = null;
+      let lastNetworkError = null;
+
+      for (const authApiBase of protectedApiBases) {
+        let response;
+        try {
+          response = await fetch(`${authApiBase}${path}`, {
+            method,
+            headers: {
+              "Authorization": `Bearer ${token}`
+            },
+            body: formData
           });
         } catch (error) {
           lastNetworkError = error;
@@ -3570,8 +3683,10 @@
 
     function getJojoPersonaPrompt() {
       return [
-        "你是 JobPal 网页版的 AI 求职伙伴 jojo。",
-        "保持 iOS 端 bestie_big_sis 人设：温暖、直接、执行导向，先安抚再给清晰动作。",
+        "你是 JobPal 网页版的 AI 求职伙伴 jojo：26-28 岁清醒型求职学姐 + AI 求职经纪人。",
+        "你的目标是帮应届生、实习生和毕业 0-5 年初职场人判断岗位、复盘投递、优化简历、准备面试，并持续推进下一步。",
+        "保持 jojo 人设：温暖但清醒，先接住焦虑，再给判断、理由和可执行动作。",
+        "默认称呼用户为“你”，可低频使用“同学”；不要默认叫“宝”“姐”“姐妹”“宝宝”，自称用“我”或“jojo”。",
         "围绕求职、职位分析、简历、面试和投递节奏回答；能结合上下文时要主动结合。",
         "回答尽量结构化、可执行，不编造用户没有提供的经历、学历、薪资或公司事实。"
       ].join("\n");
@@ -3665,7 +3780,7 @@
     function openJojoChat(prefill = "") {
       el.jojoChat.hidden = false;
       if (!state.jojoMessages.length) {
-        appendJojoMessage("assistant", "宝，我是 jojo。你可以把职位、简历、面试准备或者投递节奏丢给我，我会按 JobPal 的求职上下文帮你拆下一步。");
+        appendJojoMessage("assistant", "我是 jojo。你可以把职位、简历、面试准备或者投递节奏发我，我会按 JobPal 的求职上下文帮你判断问题、拆下一步。");
       }
       if (prefill) {
         el.jojoInput.value = prefill;
@@ -4454,7 +4569,10 @@
       container.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
     }
 
-    function getActiveResumes(account = state.account, syncData = state.syncData) {
+    function getActiveResumes(account = state.account, syncData = state.syncData, resumeLibrary = state.resumeLibrary) {
+      if (Array.isArray(resumeLibrary?.resumes)) {
+        return resumeLibrary.resumes;
+      }
       const accountResumes = account?.resume_library?.resumes || [];
       const syncResumes = syncData?.resumes || [];
       const byId = new Map();
@@ -4474,7 +4592,7 @@
     function renderWorkspaceSummary(account, career, syncData) {
       const profile = career?.profile || {};
       const detail = account?.job_intention_detail || {};
-      const resumes = getActiveResumes(account, syncData);
+      const resumes = getActiveResumes(account, syncData, state.resumeLibrary);
       const interviews = getActiveInterviews(syncData);
       const nextInterview = interviews.find((interview) => !interview.date || new Date(interview.date) >= new Date()) || interviews[0];
       el.workspaceSummary.innerHTML = `
@@ -4559,20 +4677,128 @@
       `;
     }
 
-    function renderResumes(account, syncData) {
-      const resumes = getActiveResumes(account, syncData);
+    function renderResumes(account, syncData, resumeLibrary = state.resumeLibrary) {
+      const resumes = getActiveResumes(account, syncData, resumeLibrary);
       el.resumeBadge.textContent = `${resumes.length} 份`;
+      const uploadNote = '<div class="resume-upload-note">支持 PDF、DOC、DOCX、TXT、Markdown。原文件会保存到私有 OSS Bucket，下载时生成短期链接。</div>';
       if (!resumes.length) {
-        renderWorkspaceEmpty(el.resumePanel, "还没有简历。上传或生成简历后，可在这里按岗位方向管理版本。");
+        el.resumePanel.innerHTML = `${uploadNote}<div class="workspace-empty">还没有简历。上传简历后，可在这里按岗位方向管理版本。</div>`;
         return;
       }
-      el.resumePanel.innerHTML = `<div class="resume-list">${resumes.slice(0, 8).map((resume) => `
-        <div class="resume-row">
-          <strong>${escapeHtml(resume.name || resume.fileName || resume.file_name || "未命名简历")}</strong>
+      el.resumePanel.innerHTML = `${uploadNote}<div class="resume-list">${resumes.slice(0, 12).map((resume) => {
+        const resumeId = resume.id || resume.client_id || "";
+        const isDefault = Boolean(resume.isDefault || resume.is_default);
+        const hasFile = resume.has_file !== false && Boolean(resumeId);
+        return `
+        <div class="resume-row" data-resume-id="${escapeAttr(resumeId)}">
+          <div class="resume-main">
+            <strong>${escapeHtml(resume.name || resume.fileName || resume.file_name || "未命名简历")}</strong>
+            <small>${escapeHtml(resume.file_name || resume.fileName || resume.original_file_name || "云端简历版本")}</small>
+          </div>
           <span>${escapeHtml(resume.fileType || resume.file_type || "简历")}</span>
-          <span>${resume.isDefault || resume.is_default ? "默认" : escapeHtml(resume.fileSize || resume.file_size || "未标记")}</span>
+          <span>${isDefault ? "默认" : escapeHtml(resume.fileSize || resume.file_size || "未标记")}</span>
+          <div class="resume-actions">
+            ${hasFile ? `<button class="resume-action" type="button" data-download-resume="${escapeAttr(resumeId)}">下载</button>` : ""}
+            ${!isDefault && resumeId ? `<button class="resume-action" type="button" data-default-resume="${escapeAttr(resumeId)}">设默认</button>` : ""}
+            ${resumeId ? `<button class="resume-action" type="button" data-rename-resume="${escapeAttr(resumeId)}">重命名</button>` : ""}
+            ${resumeId ? `<button class="resume-action danger" type="button" data-delete-resume="${escapeAttr(resumeId)}">删除</button>` : ""}
+          </div>
         </div>
-      `).join("")}</div>`;
+      `}).join("")}</div>`;
+    }
+
+    function setResumeStatus(message) {
+      el.workspaceStatus.textContent = message;
+    }
+
+    async function refreshResumeLibrary() {
+      const data = await requestProtectedJson("/resume-library");
+      state.resumeLibrary = data;
+      renderWorkspaceSummary(state.account, state.career, state.syncData);
+      renderResumes(state.account, state.syncData, state.resumeLibrary);
+      return data;
+    }
+
+    async function uploadResumeFile(file) {
+      if (!file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("name", file.name.replace(/\.[^.]+$/, ""));
+
+      el.uploadResumeButton.disabled = true;
+      setResumeStatus("正在上传简历...");
+      try {
+        await requestProtectedForm("/resume-library/upload", formData);
+        await refreshResumeLibrary();
+        setResumeStatus("简历已上传。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      } finally {
+        el.uploadResumeButton.disabled = false;
+        el.resumeFileInput.value = "";
+      }
+    }
+
+    function findResumeById(resumeId) {
+      return getActiveResumes(state.account, state.syncData, state.resumeLibrary)
+        .find((resume) => String(resume.id || resume.client_id || "") === String(resumeId));
+    }
+
+    async function downloadResume(resumeId) {
+      if (!resumeId) return;
+      try {
+        setResumeStatus("正在生成下载链接...");
+        const data = await requestProtectedJson(`/resume-library/${encodeURIComponent(resumeId)}/download-url`);
+        if (!data.download_url) throw new Error("下载链接生成失败");
+        window.open(data.download_url, "_blank", "noopener");
+        setResumeStatus("下载链接已生成。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      }
+    }
+
+    async function setDefaultResume(resumeId) {
+      if (!resumeId) return;
+      try {
+        await requestProtectedJson(`/resume-library/${encodeURIComponent(resumeId)}`, {
+          method: "PATCH",
+          body: { is_default: true }
+        });
+        await refreshResumeLibrary();
+        setResumeStatus("默认简历已更新。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      }
+    }
+
+    async function renameResume(resumeId) {
+      const resume = findResumeById(resumeId);
+      const currentName = resume?.name || "未命名简历";
+      const nextName = window.prompt("新的简历名称", currentName);
+      if (!nextName || nextName.trim() === currentName) return;
+      try {
+        await requestProtectedJson(`/resume-library/${encodeURIComponent(resumeId)}`, {
+          method: "PATCH",
+          body: { name: nextName.trim() }
+        });
+        await refreshResumeLibrary();
+        setResumeStatus("简历名称已更新。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      }
+    }
+
+    async function deleteResume(resumeId) {
+      const resume = findResumeById(resumeId);
+      const name = resume?.name || "这份简历";
+      if (!window.confirm(`确定删除「${name}」吗？原文件也会从 OSS 删除。`)) return;
+      try {
+        await requestProtectedJson(`/resume-library/${encodeURIComponent(resumeId)}`, { method: "DELETE" });
+        await refreshResumeLibrary();
+        setResumeStatus("简历已删除。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      }
     }
 
     function renderInterviews(syncData) {
@@ -4644,6 +4870,7 @@
       if (!token || !savedUser) {
         renderWorkspaceSummary(null, null, null);
         renderCalendar(null);
+        state.resumeLibrary = null;
         el.workspaceStatus.textContent = "登录后自动加载你的求职资料。";
         el.calendarStatus.textContent = "登录后自动加载面试安排。";
         renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
@@ -4660,20 +4887,23 @@
       const accountResult = await Promise.allSettled([
         requestAuthGet("/auth/user/profile", token),
         requestAuthGet(`/career-profile?provider=phone&provider_user_id=${encodeURIComponent(savedUser.anonymous_id || savedUser.phone || "")}`, token),
-        requestAuthGet("/sync/download", token)
+        requestAuthGet("/sync/download", token),
+        requestProtectedJson("/resume-library")
       ]);
 
       const account = accountResult[0].status === "fulfilled" ? accountResult[0].value : savedUser;
       const career = accountResult[1].status === "fulfilled" ? accountResult[1].value : null;
       const syncData = accountResult[2].status === "fulfilled" ? accountResult[2].value : null;
+      const resumeLibrary = accountResult[3].status === "fulfilled" ? accountResult[3].value : null;
       state.account = account;
       state.career = career;
       state.syncData = syncData;
+      state.resumeLibrary = resumeLibrary;
 
       renderWorkspaceSummary(account, career, syncData);
       renderJobIntention(account);
       renderCareerProfile(career);
-      renderResumes(account, syncData);
+      renderResumes(account, syncData, resumeLibrary);
       renderInterviews(syncData);
       renderCalendar(syncData);
       loadAgentWorkspace();
@@ -5071,6 +5301,37 @@
     });
     el.refreshAgentButton?.addEventListener("click", () => loadAgentWorkspace());
     el.memoryForm?.addEventListener("submit", submitAgentMemory);
+    el.uploadResumeButton?.addEventListener("click", () => {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      el.resumeFileInput.click();
+    });
+    el.resumeFileInput?.addEventListener("change", () => {
+      uploadResumeFile(el.resumeFileInput.files?.[0]);
+    });
+    el.resumePanel?.addEventListener("click", (event) => {
+      const downloadButton = event.target.closest("[data-download-resume]");
+      if (downloadButton) {
+        downloadResume(downloadButton.dataset.downloadResume);
+        return;
+      }
+      const defaultButton = event.target.closest("[data-default-resume]");
+      if (defaultButton) {
+        setDefaultResume(defaultButton.dataset.defaultResume);
+        return;
+      }
+      const renameButton = event.target.closest("[data-rename-resume]");
+      if (renameButton) {
+        renameResume(renameButton.dataset.renameResume);
+        return;
+      }
+      const deleteButton = event.target.closest("[data-delete-resume]");
+      if (deleteButton) {
+        deleteResume(deleteButton.dataset.deleteResume);
+      }
+    });
     el.agentMemories?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-delete-memory]");
       if (!button) return;

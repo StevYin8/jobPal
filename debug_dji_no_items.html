@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="--brandColor: #0068FF; --brandColorRGB: 0, 104, 255; --cardRadius: 16; --buttonRadius: 300;"><head><style>/*! normalize.css v2.1.3 | MIT License | git.io/normalize */
+
+/* ==========================================================================
+   HTML5 display definitions
+   ========================================================================== */
+
+/**
+ * Correct `block` display not defined in IE 8/9.
+ */
+
+article,
+aside,
+details,
+figcaption,
+figure,
+footer,
+header,
+hgroup,
+main,
+nav,
+section,
+summary {
+    display: block;
+}
+
+/**
+ * Correct `inline-block` display not defined in IE 8/9.
+ */
+
+audio,
+canvas,
+video {
+    display: inline-block;
+}
+
+/**
+ * Prevent modern browsers from displaying `audio` without controls.
+ * Remove excess height in iOS 5 devices.
+ */
+
+audio:not([controls]) {
+    display: none;
+    height: 0;
+}
+
+/**
+ * Address `[hidden]` styling not present in IE 8/9.
+ * Hide the `template` element in IE, Safari, and Firefox < 22.
+ */
+
+[hidden],
+template {
+    display: none;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+/**
+ * 1. Set default font family to sans-serif.
+ * 2. Prevent iOS text size adjust after orientation change, without disabling
+ *    user zoom.
+ */
+
+html {
+    font-family: sans-serif; /* 1 */
+    -ms-text-size-adjust: 100%; /* 2 */
+    -webkit-text-size-adjust: 100%; /* 2 */
+}
+
+/**
+ * Remove default margin.
+ */
+
+body {
+    margin: 0;
+}
+
+/* ==========================================================================
+   Links
+   ========================================================================== */
+
+/**
+ * Remove the gray background color from active links in IE 10.
+ */
+
+a {
+    background: transparent;
+}
+
+/**
+ * Address `outline` inconsistency between Chrome and other browsers.
+ */
+
+a:focus {
+    outline: thin dotted;
+}
+
+/**
+ * Improve readability when focused and also mouse hovered in all browsers.
+ */
+
+a:active,
+a:hover {
+    outline: 0;
+}
+
+/* ==========================================================================
+   Typography
+   ========================================================================== */
+
+/**
+ * Address variable `h1` font-size and margin within `section` and `article`
+ * contexts in Firefox 4+, Safari 5, and Chrome.
+ */
+
+h1 {
+    font-size: 2em;
+    margin: 0.67em 0;
+}
+
+/**
+ * Address styling not present in IE 8/9, Safari 5, and Chrome.
+ */
+
+abbr[title] {
+    border-bottom: 1px dotted;
+}
+
+/**
+ * Address style set to `bolder` in Firefox 4+, Safari 5, and Chrome.
+ */
+
+b,
+strong {
+    font-weight: bold;
+}
+
+/**
+ * Address styling not present in Safari 5 and Chrome.
+ */
+
+dfn {
+    font-style: italic;
+}
+
+/**
+ * Address differences between Firefox and other browsers.
+ */
+
+hr {
+    -moz-box-sizing: content-box;
+    box-sizing: content-box;
+    height: 0;
+}
+
+/**
+ * Address styling not present in IE 8/9.
+ */
+
+mark {
+    background: #ff0;
+    color: #000;
+}
+
+/**
+ * Correct font family set oddly in Safari 5 and Chrome.
+ */
+
+code,
+kbd,
+pre,
+samp {
+    font-family: monospace, serif;
+    font-size: 1em;
+}
+
+/**
+ * Improve readability of pre-formatted text in all browsers.
+ */
+
+pre {
+    white-space: pre-wrap;
+}
+
+/**
+ * Set consistent quote types.
+ */
+
+q {
+    quotes: "\201C" "\201D" "\2018" "\2019";
+}
+
+/**
+ * Address inconsistent and variable font size in all browsers.
+ */
+
+small {
+    font-size: 80%;
+}
+
+/**
+ * Prevent `sub` and `sup` affecting `line-height` in all browsers.
+ */
+
+sub,
+sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+}
+
+sup {
+    top: -0.5em;
+}
+
+sub {
+    bottom: -0.25em;
+}
+
+/* ==========================================================================
+   Embedded content
+   ========================================================================== */
+
+/**
+ * Remove border when inside `a` element in IE 8/9.
+ */
+
+img {
+    border: 0;
+}
+
+/**
+ * Correct overflow displayed oddly in IE 9.
+ */
+
+svg:not(:root) {
+    overflow: hidden;
+}
+
+/* ==========================================================================
+   Figures
+   ========================================================================== */
+
+/**
+ * Address margin not present in IE 8/9 and Safari 5.
+ */
+
+figure {
+    margin: 0;
+}
+
+/* ==========================================================================
+   Forms
+   ========================================================================== */
+
+/**
+ * Define consistent border, margin, and padding.
+ */
+
+fieldset {
+    border: 1px solid #c0c0c0;
+    margin: 0 2px;
+    padding: 0.35em 0.625em 0.75em;
+}
+
+/**
+ * 1. Correct `color` not being inherited in IE 8/9.
+ * 2. Remove padding so people aren't caught out if they zero out fieldsets.
+ */
+
+legend {
+    border: 0; /* 1 */
+    padding: 0; /* 2 */
+}
+
+/**
+ * 1. Correct font family not being inherited in all browsers.
+ * 2. Correct font size not being inherited in all browsers.
+ * 3. Address margins set differently in Firefox 4+, Safari 5, and Chrome.
+ */
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit; /* 1 */
+    font-size: 100%; /* 2 */
+    margin: 0; /* 3 */
+}
+
+/**
+ * Address Firefox 4+ setting `line-height` on `input` using `!important` in
+ * the UA stylesheet.
+ */
+
+button,
+input {
+    line-height: normal;
+}
+
+/**
+ * Address inconsistent `text-transform` inheritance for `button` and `select`.
+ * All other form control elements do not inherit `text-transform` values.
+ * Correct `button` style inheritance in Chrome, Safari 5+, and IE 8+.
+ * Correct `select` style inheritance in Firefox 4+ and Opera.
+ */
+
+button,
+select {
+    text-transform: none;
+}
+
+/**
+ * 1. Avoid the WebKit bug in Android 4.0.* where (2) destroys native `audio`
+ *    and `video` controls.
+ * 2. Correct inability to style clickable `input` types in iOS.
+ * 3. Improve usability and consistency of cursor style between image-type
+ *    `input` and others.
+ */
+
+button,
+html input[type="button"], /* 1 */
+input[type="reset"],
+input[type="submit"] {
+    -webkit-appearance: button; /* 2 */
+    cursor: pointer; /* 3 */
+}
+
+/**
+ * Re-set default cursor for disabled elements.
+ */
+
+button[disabled],
+html input[disabled] {
+    cursor: default;
+}
+
+/**
+ * 1. Address box sizing set to `content-box` in IE 8/9/10.
+ * 2. Remove excess padding in IE 8/9/10.
+ */
+
+input[type="checkbox"],
+input[type="radio"] {
+    box-sizing: border-box; /* 1 */
+    padding: 0; /* 2 */
+}
+
+/**
+ * 1. Address `appearance` set to `searchfield` in Safari 5 and Chrome.
+ * 2. Address `box-sizing` set to `border-box` in Safari 5 and Chrome
+ *    (include `-moz` to future-proof).
+ */
+
+input[type="search"] {
+    -webkit-appearance: textfield; /* 1 */
+    -moz-box-sizing: content-box;
+    -webkit-box-sizing: content-box; /* 2 */
+    box-sizing: content-box;
+}
+
+/**
+ * Remove inner padding and search cancel button in Safari 5 and Chrome
+ * on OS X.
+ */
+
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+}
+
+/**
+ * Remove inner padding and border in Firefox 4+.
+ */
+
+button::-moz-focus-inner,
+input::-moz-focus-inner {
+    border: 0;
+    padding: 0;
+}
+
+/**
+ * 1. Remove default vertical scrollbar in IE 8/9.
+ * 2. Improve readability and alignment in all browsers.
+ */
+
+textarea {
+    overflow: auto; /* 1 */
+    vertical-align: top; /* 2 */
+}
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+
+/**
+ * Remove most spacing between table cells.
+ */
+
+table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+</style><meta charset="utf-8"/><meta content="IE=edge" http-equiv="X-UA-Compatible"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="webkit" name="renderer"/><link href="/icon/style.css" rel="stylesheet" type="text/css"/><link href="https://moka-public.oss-cn-beijing.aliyuncs.com/dji/8aefdf9ccb274ec08ebeb16ec445ebb5.jpg?x-oss-process=image/resize,m_lfit,h_32,w_32" rel="icon" type="image/png"/><script src="https://hm.baidu.com/hm.js?81855791c290e31cd52ffbf04ad5c002"></script><script>if (Boolean(true)) {
+  (function() {
+    if (1 === 1) {
+      document.documentElement.lang = 'zh-CN';
+    } else if (typeof navigator !== 'undefined' && /en/i.test(navigator.language)) {
+      document.documentElement.lang = 'en-US';
+    } else {
+      document.documentElement.lang = 'zh-CN';
+    }
+  })();
+}
+</script><script>document.documentElement.lang = document.documentElement.lang || 'zh-CN';
+</script><title>社会招聘-DJI 大疆招聘</title><meta content="DJI 大疆社会招聘,DJI 大疆社招,DJI 大疆招聘,DJI 大疆招聘官网,DJI 大疆招聘官方网站" name="keywords"/><meta content="2026年DJI 大疆社会招聘正在进行，点击申请职位" name="description"/><!--[if lt IE 10]><script>//- Only support IE >= 10
+(function () {
+    window.location = '/browser-not-support';
+}());</script><![endif]--><script>function report(error) {
+  if (window.location.origin.indexOf("localhost") !== -1 || window.location.origin.indexOf("staging") !== -1) {
+    return null;
+  }
+  function createXHR() {
+      if (typeof window.XMLHttpRequest !== "undefined") {
+      return new window.XMLHttpRequest();
+    } else if (typeof window.ActiveXObject !== "undefined") {
+      if (typeof arguments.callee.activeXString !== "string") {
+        var versions = [
+          "Msxml3.XMLHTTP",
+          "MSXML2.XMLHttp.6.0",
+          "MSXML2.XMLHttp.3.0",
+          "MSXML2.XMLHttp",
+          "Microsoft.XMLHTTP",
+        ];
+        for (var i = 0, len = versions.length; i < len; i++) {
+          try {
+            var xhr = new window.ActiveXObject(versions[i]);
+            arguments.callee.activeXString = versions[i];
+            return xhr;
+          } catch (error) {
+            console.error(error);
+            //跳过
+          }
+        }
+      }
+      return new window.ActiveXObject(arguments.callee.activeXString);
+    } else {
+      return null;
+    }
+  }
+
+  var xhr = createXHR();
+  if (!xhr) {
+    return null;
+  }
+
+  function getEventId() {
+    var a = window.crypto || window.msCrypto;
+    if (a && a.getRandomValues) {
+        var b = new Uint16Array(8);
+        a.getRandomValues(b), b[3] = 4095 & b[3] | 16384, b[4] = 16383 & b[4] | 32768;
+        var c = function (a) {
+            for (var b = a.toString(16); b.length < 4;) b = "0" + b;
+            return b
+        };
+        return c(b[0]) + c(b[1]) + c(b[2]) + c(b[3]) + c(b[4]) + c(b[5]) + c(b[6]) + c(b[7])
+    }
+    return "xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx".replace(/[xy]/g, function (a) {
+        var b = 16 * Math.random() | 0,
+            c = "x" === a ? b : 3 & b | 8;
+        return c.toString(16)
+    })
+  }
+  xhr.open("POST", "https://sentry-fe.mokahr.com/api/107/store/?sentry_version=7&sentry_client=raven-js%2F3.26.4&sentry_key=840dcafb7d524b21a665748fae084418");
+  xhr.send(JSON.stringify({
+    project: "107",
+    logger: "javascript",
+    platform: "javascript",
+    request: {
+        headers: {
+          "User-Agent": window.navigator.userAgent
+        },
+        url: window.location.href
+    },
+    exception: {
+      values: [error],
+      mechanism: {
+        type: "generic",
+        handled: true
+      }
+    },
+    level: "fatal",
+    tags: { "user.orgId": "", "user.role": "" },
+    user: {
+      id: "",
+      orgId: "",
+      pay: "",
+      role: "",
+      isGrayReleased: "1",
+    },
+    environment: "gray-ali",
+    release: "20260529-1601-c1e7b-gray-release",
+    event_id: getEventId()
+  }));
+}
+
+window.MOKA_RETRY = {
+  origins: ["https://static-ats.mokahr.com","https://static.mokahr.com","https://app.mokahr.com"],
+  pointer: 0,
+  timer: null,
+  getCdnPath: function() {
+    return window.MOKA_RETRY.origins[window.MOKA_RETRY.pointer] || window.location.origin;
+  },
+  refreshOriginPathFunc: function() {
+    var oldPath = window.MOKA_RETRY.getCdnPath();
+
+    window.MOKA_RETRY.pointer = window.MOKA_RETRY.pointer + 1;
+
+    var newPath = window.MOKA_RETRY.getCdnPath();
+
+    report({
+      type: "cdn资源事故！！！",
+      value: oldPath + " 出现故障：切换至 " + newPath + " --- window.MOKA_RETRY:" +  (window.MOKA_RETRY ? JSON.stringify(window.MOKA_RETRY) : " MOKA_RETRY not found")
+    });
+
+    if (!window.MOKA_RETRY.timer) {
+      window.MOKA_RETRY.timer = setTimeout(function(){
+        window.MOKA_RETRY.pointer = 0;
+      }, 30 * 60 * 1000)
+    }
+  },
+  onError: function(error){
+    report({
+      type: "cdn资源事故！！！ " + error.type,
+      value: error.message
+    });
+  },
+}
+
+window.addEventListener("error", function(e) {
+  if (!(e instanceof ErrorEvent) && e.target instanceof HTMLElement) {
+    var type = e.target.tagName;
+    var src = type === "SCRIPT" ? e.target.src : type === "LINK" ? e.target.href : "";
+    var url = src.split("/");
+    var origin = src.split("//").length > 1 ? url[0] + "//" + url[2]: window.location.origin;
+    var extraMessage = "";
+    if (!src || (origin.indexOf("mokahr.com") === -1 && !/new_i18n.*messages/.test(src)) || src.indexOf(".chunk.") > -1 || src.indexOf("style_") > -1 || src.indexOf("micro-app") > -1) {
+      return;
+    }
+    if(window.performance){
+      try {
+        var performanceData = window.performance.getEntriesByName(e.target.src);
+        var mainData = performanceData[0] ? performanceData[0].duration : "";
+        extraMessage = "duration:" + mainData+ "\\n" + JSON.stringify(performanceData);
+      } catch (e) {
+        extraMessage = "performance data error";
+      }
+    }
+    var error = new Error();
+    error.message = origin + " 出现故障：" + "Loading static failed after 0 retries. \\n(" + src + ")" +"\\n extraMessage:" + extraMessage;
+    error.request = src;
+    error.type = "failed";
+    window.MOKA_RETRY.onError(error);
+
+    if (origin === window.location.origin && window.MOKA_RETRY.getCdnPath() === window.location.origin) {
+      return;
+    } else if (origin === window.MOKA_RETRY.getCdnPath()) {
+      window.MOKA_RETRY.refreshOriginPathFunc();
+    }
+    
+    var el = null;
+    if (type === "SCRIPT") {
+      el = document.createElement("script");
+      el.setAttribute("crossorigin", "anonymous");
+      el.src = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    } else if (type === "LINK") {
+      el = document.createElement("link");
+      el.setAttribute("rel", "stylesheet");
+      el.href = src.replace(origin, window.MOKA_RETRY.getCdnPath());
+    }
+
+    if (el) {
+      var head = document.querySelector("head");
+      head.appendChild(el);
+    }
+  }
+}, true);</script><script>window.MATERIAL_PLATFORM_HOST = "";
+window.MATERIAL_PLATFORM_PUBLIC_PATHS = ["https://static-ats.mokahr.com","https://static.mokahr.com","https://app.mokahr.com"];</script><script crossorigin="anonymous" data-dev-ignore="true" src="https://static-ats.mokahr.com/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_cn_messages.5c1d788fa4d4a53aee798fcbf4db9e99.js" type="text/javascript"></script><script>window.languageManifest = {"new_i18n_en_us_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_en_us_messages.d53d393daa3786a5f24146e762ddae95.js","new_i18n_zh_cn_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_cn_messages.5c1d788fa4d4a53aee798fcbf4db9e99.js","new_i18n_en_dingtalk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_en_dingtalk_messages.2fdc46d4bc2af31f120dd9ae51f2fdb0.js","new_i18n_zh_dingtalk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_dingtalk_messages.18fdd599ccbcb29485726ea271836278.js","new_i18n_fr_fr_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_fr_fr_messages.ed8338295ff27cbfde6e464a8f28b41e.js","new_i18n_ms_my_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ms_my_messages.afa13ea15e777325da34034151b179aa.js","new_i18n_vi_vn_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_vi_vn_messages.ed4e669ffefdd882e90ad68a1042e4b4.js","new_i18n_es_es_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_es_es_messages.9d1c11067fe0797e11d23b606ea1501b.js","new_i18n_th_th_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_th_th_messages.4ea8bdbc04b10831dfaa95123a8ed0e2.js","new_i18n_id_id_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_id_id_messages.d00210b67903c49b9f4c7251cd0b6020.js","new_i18n_sr_sp_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_sr_sp_messages.a17a125286d10b216a67ece5612e8499.js","new_i18n_de_de_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_de_de_messages.9458e332e45ebd5ddd3bfa7e9cd40fde.js","new_i18n_zh_tw_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_tw_messages.fed8a278c9651ea9e23ff55c0cf14cf3.js","new_i18n_zh_hk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_zh_hk_messages.bd8ea975f2a461e1e011e5ae00f95ac1.js","new_i18n_ja_jp_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ja_jp_messages.b1bd59a624d72315973269df6e9e0d5e.js","new_i18n_ko_kr_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ko_kr_messages.b0fc7d04bdd67e6d09253ad158726bc5.js","new_i18n_pt_pt_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_pt_pt_messages.694e02dbdb307e6502dd0ebd274cb0c6.js","new_i18n_tl_ph_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_tl_ph_messages.dd6664b37284a7e981131cca945af2e0.js","new_i18n_ru_ru_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ru_ru_messages.2687fd4ff39fbf6acf1fb26706cedd2f.js","new_i18n_ta_lk_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_ta_lk_messages.2f72e5f043ec0d3abf281f30fef242c5.js","new_i18n_uz_uz_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_uz_uz_messages.b349c15d3097ad6ea2df7c3c46fdaab9.js","new_i18n_kk_kz_messages":"/moka-fe-public/mage-i18n/javascripts/new_i18n_kk_kz_messages.940b4edb02b61763b131912f954911b9.js"};
+window.orgMainLocale = "zh-CN";
+window.orgSupportLocales = ["zh-CN","en-US"];</script><link href="https://static-ats.mokahr.com/recruitment-web-client/stylesheets/recruitmentWeb-20260529-1601-c1e7b-gray-release.css" rel="stylesheet" type="text/css"/><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/sentry-0391c5210d1478c1df01880d317a7d6b.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/initial-da88e1b62aff5c17dd60d2046248e31d.js"></script><script>var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?81855791c290e31cd52ffbf04ad5c002";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+_hmt.push([
+  '_trackCustomEvent',
+  'recruitment_info',
+  {
+    'org_id': 'dji', // 官网所属的org，文本类型
+    'site_id': '170070', // 官网site_id，文本类型
+    'node_env': 'production', // 官网所在环境，文本类型
+    'source': 'recruitment_web' // 官网所属项目，文本类型
+  }
+])
+
+</script><style></style><style></style><style id="1521361413">@font-face {
+          font-family: 'custom-font';
+          src: url(https://public-cdn.mokahr.com/dji/cdb549b68b284307b9df57d6c66d90b6.woff2?Expires=3927184082&OSSAccessKeyId=LTAI5tBgSyttQYpne6XoQCpt&Signature=87DDWC3aK6PW%2Fqb1GXdTcx2Y%2Bts%3D&timestamp=1779700435880) format('woff2')
+              ;
+              
+          font-weight: normal;
+          font-style: normal;
+        }</style><style id="6847835696">
+      .navbar-gtb7M9m5eP {
+        color: #000000;
+        background-color: #FFFFFF;
+        box-shadow: none;
+      }
+      .navbar-gtb7M9m5eP .logo-link-XLQBXKms_Y {
+        width: 37.5px;
+        height: 24px;
+        background-image: url(https://public-cdn.mokahr.com/dji/68b21ef6-b3f4-42ea-989d-8090cb7ef688.png);;
+      }
+      .navbar-gtb7M9m5eP .menu-item-OEA_UqrB87:hover,
+      .navbar-gtb7M9m5eP .menu-item-active-Y2i7A4URmE {
+        color: #000000;
+      }
+      .navbar-gtb7M9m5eP .menu-item-OEA_UqrB87::after {
+        background-color: #000000;
+      }
+
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 {
+        color: #F5F9FF;
+        background-color: #141933;
+        box-shadow: 0 0px 3px rgba(0, 0, 0, 0.1);
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .logo-link-XLQBXKms_Y {
+        width: 0px;
+        height: 24px;
+        ;
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-OEA_UqrB87:hover,
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-active-Y2i7A4URmE {
+        color: #F5F9FF;
+      }
+      .navbar-gtb7M9m5eP.navbar-sd-NlnjvRjLj6 .menu-item-OEA_UqrB87::after {
+        background-color: #F5F9FF;
+      }
+      .portal-label-lSh2wLmmoi {
+        color: #0068FF;
+        background-color: #FFFFFF;
+        display: none;
+      }
+      .portal-label-lSh2wLmmoi.portal-label-sd-MlR_q6965C {
+        color: #0068FF;
+        background-color: #FFFFFF;
+        display: block;
+      }
+      .nav-wrapper-NdvPddMehp {
+        margin-left: 80px;
+        flex-direction: row;
+      }
+      .menu-YoueIwA2cU {
+        font-size: 14px;
+      }
+    </style><style id="6776447442">
+        button.button-container-only-hover-XfHqZLLi4g[class*=sd-Button-container]:hover {
+          color: #0068FF;
+        }
+      </style><style id="5905359635">
+      .input-container-EGF0I0KU6X[class*="sd-Input-focus"] {
+        border-color: #0068FF;
+      }
+
+    </style><style id="1980697330">
+      .tree-select-container-GQlETQ4ETG span[class *="sd-Checkbox-active"] {
+        background: #0068FF;
+        border-color: #0068FF;
+        color: #F5F9FF !important;
+      }
+      .tree-select-container-GQlETQ4ETG span[class *="sd-Checkbox-active"]:hover {
+        background: hsl(215.5, 100%, 42.5%);
+        border-color: hsl(215.5, 100%, 42.5%);
+        color: #F5F9FF !important;
+      }
+    </style><style id="1855485197">
+        .checkbox-container-j5w8ED_hTV span[class *="sd-Checkbox-active"] {
+            background: #0068FF;
+            border-color: #0068FF;
+        }
+        .checkbox-container-j5w8ED_hTV span[class *="sd-Checkbox-active"]:hover {
+            background: hsl(215.5, 100%, 42.5%);
+            border-color: hsl(215.5, 100%, 42.5%);
+        }
+
+    </style><style id="0150176253">
+        button.button-container-only-hover-XfHqZLLi4g[class*=sd-Button-container]:hover {
+          color: #0068FF;
+        }
+      </style><style id="image-shadow-23145550199518923568">
+      .image-shadow-23145550199518923568::after{
+        position: absolute;
+        content: ' ';
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        background: transparent;
+        
+        
+      }
+    </style><style id="2819952056">
+      .input-container-EGF0I0KU6X[class*="sd-Input-focus"] {
+        border-color: #0068FF;
+      }
+
+    </style><style id="8213923978">
+        .checkbox-container-j5w8ED_hTV span[class *="sd-Checkbox-active"] {
+            background: #0068FF;
+            border-color: #0068FF;
+        }
+        .checkbox-container-j5w8ED_hTV span[class *="sd-Checkbox-active"]:hover {
+            background: hsl(215.5, 100%, 42.5%);
+            border-color: hsl(215.5, 100%, 42.5%);
+        }
+
+    </style><style id="5756474351">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8651631370">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="2327424667">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="2690230795">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8909177979">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="7851953609">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="4491989379">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8180432052">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8029913674">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="7773912042">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="1667980238">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="4056040066">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="3421965709">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="0545734324">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="4183169804">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="3817567702">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="1256479136">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="9890550085">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8843181101">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="4373313825">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="3849645755">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="5234359705">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8148656705">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="2739591652">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8542743432">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8795900673">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8129903937">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="5175005693">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="8815257449">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="1603575590">
+      .link-txmgVOCVz9 .target-color-container:hover{
+        color: #0068FF;
+      }
+      .link-txmgVOCVz9 .linked-ele:hover + .target-color-container{
+        color: #0068FF;
+      }
+
+    </style><style id="3906976149">
+        .item-container-j0gVZYQ2EJ ul button[class *="sd-Pagination-item"]:not([class *="sd-Pagination-is-active"]) {
+            color: #0068FF;
+        }
+        .item-container-j0gVZYQ2EJ button[class *="sd-Pagination-backward"]:hover,
+        .item-container-j0gVZYQ2EJ button[class *="sd-Pagination-forward"]:hover{
+            color: #0068FF !important;
+        }
+        .item-container-j0gVZYQ2EJ span[class *="sd-Icon-icondoubleRight"] {
+            color: #0068FF !important;
+        }
+        .quick-jumper-container-fMj1ZuD2mP label[class *="sd-Input-focus"],
+        .page-size-changer-container-YWLanpCzZe[class *="sd-Input-focus"] {
+            border-color: #0068FF;
+        }
+        .page-size-changer-container-YWLanpCzZe + span div[class *="sd-Menu-active"]{
+            color: #0068FF;
+        },
+
+    </style><style id="9174811617">
+        button.button-container-only-hover-XfHqZLLi4g[class*=sd-Button-container]:hover {
+          color: #0068FF;
+        }
+      </style><style id="6655647551">
+        button.button-container-only-hover-XfHqZLLi4g[class*=sd-Button-container]:hover {
+          color: #0068FF;
+        }
+      </style></head><body><input data-gray-released="1" data-version="20260529-1601-c1e7b-gray-release" id="moka-version" style="display: none"/><div id="app"><div class="apply-container"><div class="page-Jc4HNqfXLP"><div class="nav-y6uNkj9ulJ"><div class="navbar-gtb7M9m5eP"><div class="navbar-head-nCSbkoIYek"><div class="logo-m7uLpIojj8"><a class="logo-link-XLQBXKms_Y" href="https://careers.dji.com/zh-CN" target="_self" title="首页"></a></div><div class="portal-label-lSh2wLmmoi">社会招聘</div><div class="nav-wrapper-NdvPddMehp"><div class="menu-YoueIwA2cU"><div class="menu-item-OEA_UqrB87 menu-item-active-Y2i7A4URmE"><a href="#/jobs" target="_self">社会招聘</a></div><div class="menu-item-OEA_UqrB87"><a href="https://careers.dji.com/zh-CN/campus" target="_self" title="校园招聘">校园招聘</a></div><div class="menu-item-OEA_UqrB87"><a href="https://careers.dji.com/zh-CN/better-us" target="_self" title="人在大疆">人在大疆</a></div><div class="menu-item-OEA_UqrB87"><a href="https://careers.dji.com/zh-CN/about" target="_self" title="关于大疆">关于大疆</a></div></div><div class="op-gt77J3kICx"><div class="account-q4V9o0gFXX"><button class="login-btn-dn0ttnTZYc" style="border-radius: 300px;">登录</button></div></div></div></div></div></div><div class="flex1-RnXKT9C5vW" style="padding-top: 60px; background-color: rgb(244, 246, 251);"><div class="grid-container-Spkk1KdrAY" id="8107647198" style="padding-top: 0px; padding-bottom: 0px; background-color: rgb(0, 0, 0);"><div class=""><div class="relative-QEoe3uxTQ0"><div class="react-grid-layout" style="height: 63.3103px;"><div class="react-grid-item cssTransforms react-resizable-hide react-resizable" data-grid="[object Object]" style="z-index: 1; width: 262px; height: 63px; position: absolute; transform: translate(66px, 0px);"><div class="sd-Dropdown-container-282zZ dropdown-GIavq5_yST"><div class="grid-cell-xqkGnjByHH grid-item-C_TUXIUaqU grid-item-hover-PZ0SnuZb7r"><div class="w-full-mRUtzMQLHs h-full-qUj3Ya3PYT relative-QEoe3uxTQ0"><div style="padding: 0px 0px 0px 15px; width: 75%; height: 75%; transform: scale(1.33333); transform-origin: 0px 0px;"><a href="#/jobs" target="_self"><div class="button-ropiO6WeA0" style="justify-content: center;"><div class="ellipsis-s4h2VX0z8O pdx8-SmfrmeTx90" style="color: rgb(255, 255, 255); font-weight: bold; font-size: 20px;">社会招聘</div></div></a></div></div></div></div><span class="react-resizable-handle react-resizable-handle-s"></span><span class="react-resizable-handle react-resizable-handle-e"></span><span class="react-resizable-handle react-resizable-handle-se"></span></div><div class="react-grid-item cssTransforms react-resizable-hide react-resizable" data-grid="[object Object]" style="z-index: 1; width: 196px; height: 63px; position: absolute; transform: translate(1658px, 0px);"><div class="sd-Dropdown-container-282zZ dropdown-GIavq5_yST"><div class="grid-cell-xqkGnjByHH grid-item-C_TUXIUaqU grid-item-hover-PZ0SnuZb7r"><div class="w-full-mRUtzMQLHs h-full-qUj3Ya3PYT relative-QEoe3uxTQ0"><div style="padding: 0px 29px 0px 0px; width: 75%; height: 75%; transform: scale(1.33333); transform-origin: 0px 0px;"><a href="#/page/社招常见问题" target="_self"><div class="button-ropiO6WeA0" style="justify-content: center;"><div class="ellipsis-s4h2VX0z8O pdx8-SmfrmeTx90" style="color: rgb(255, 255, 255); font-weight: normal; font-size: 14px;">常见问题</div></div></a></div></div></div></div><span class="react-resizable-handle react-resizable-handle-s"></span><span class="react-resizable-handle react-resizable-handle-e"></span><span class="react-resizable-handle react-resizable-handle-se"></span></div></div></div></div></div><div class="grid-container-Spkk1KdrAY" id="2314555019" style="padding-top: 0px; padding-bottom: 0px; background-color: rgb(0, 0, 0);"><div class=""><div class="relative-QEoe3uxTQ0"><div class="react-grid-layout" style="height: 537.844px;"><div class="react-grid-item cssTransforms react-resizable-hide react-resizable" data-grid="[object Object]" style="z-index: 1; width: 1920px; height: 538px; position: absolute; transform: translate(0px, 0px);"><div class="sd-Dropdown-container-282zZ dropdown-GIavq5_yST"><div class="grid-cell-xqkGnjByHH grid-item-C_TUXIUaqU grid-item-hover-PZ0SnuZb7r"><div class="image-container-S24g_nn07i fullscreen-AJCxFRnO2g within-grid-yUMgfhQIPU" style="padding-top: 0px; padding-bottom: 0px;"><div class="image-box-KbFE00FKY_ image-shadow-23145550199518923568 animation-image-lUv2cbP5ya"><a class="not-link-k5C0e5evBK" target="_self"><img alt="图片" class="image-RaoqN769X2" src="https://public-cdn.mokahr.com/dji/369f6555-8775-46c6-a288-f3ee4e05cd14.jpg"/></a></div></div></div></div><span class="react-resizable-handle react-resizable-handle-s"></span><span class="react-resizable-handle react-resizable-handle-e"></span><span class="react-resizable-handle react-resizable-handle-se"></span></div></div></div></div></div><div class="grid-container-Spkk1KdrAY" id="9242630097" style="padding-top: 30px; padding-bottom: 0px;"><div class=""><div class="relative-QEoe3uxTQ0"><div class="react-grid-layout" style="height: 84.4091px;"><div class="react-grid-item cssTransforms react-resizable-hide react-resizable" data-grid="[object Object]" style="z-index: 1; width: 696px; height: 84px; position: absolute; transform: translate(612px, 0px);"><div class="sd-Dropdown-container-282zZ dropdown-GIavq5_yST"><div class="grid-cell-xqkGnjByHH grid-item-C_TUXIUaqU grid-item-hover-PZ0SnuZb7r"><div class="textarea-ZVIBWfiQFs h-full-qUj3Ya3PYT release-max-width-RR_CPQ3GiJ" id="6287894216" style="padding-top: 0px; padding-bottom: 0px;"><div class="ql-editor" style="width: 75%; height: 75%; transform: scale(1.33333); transform-origin: 0px 0px;"><p class="ql-align-center"><strong class="ql-size-40px">找到你心仪的职位</strong></p></div></div></div></div><span class="react-resizable-handle react-resizable-handle-s"></span><span class="react-resizable-handle react-resizable-handle-e"></span><span class="react-resizable-handle react-resizable-handle-se"></span></div></div></div></div></div><div class="container-HQ9J7oiUXS" id="8215939104"><div class="container-APdjrLBxpW" style="border-radius: 16px;"><div class="head-SvD85vphgn"><div class="head-title-njxxcPAfmB">职位筛选</div><button class="sd_global_focus_controller_class sd-Button-container-3NnDx sd-foundation-bold-body-secondary-1O9LQ sd-Button-text-1YLKb sd-Button-lg-8Tnvq sd-Button-has-right-icon-1UfVF text-button-YTmAavsvKu button-container-only-hover-XfHqZLLi4g" type="button"><span class="sd-Button-content-bz_6k"><span>清除</span><span class="sd-Icon-container-18tcO sd-Icon-iconclear-2Yuvt sd-Button-right-icon-3YFCh" style="font-size: 12px;"></span></span></button></div><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-center-mXUhd sd-Spacing-wrap-2IGwA sd-foundation-n60-2BytB"><span style="margin-right: 8px; margin-bottom: 8px;">已选<span> 0 </span>条件</span><span style="margin-right: 8px; margin-bottom: 8px;">|</span><span style="margin-right: 8px; margin-bottom: 8px;"><span style="color: rgb(0, 104, 255);"> 443 </span>结果</span></div><div class="mgb24-Op7tNrWlm3"><div class="item-label-smKGQG2JrA">职位搜索</div><label class="sd-Input-container-3OoVt input-container-EGF0I0KU6X sd-Input-md-1DRBt" style="width: 100%;"><input class="sd-Input-input-QsLkW sd-Input-common-input-21SDH sd-Input-has-addon-SMZCZ" maxlength="255" placeholder="搜索职位关键词" type="text" value=""/><span class="sd-Input-addon-29hJw"><div class="sd-Input-shadow-21f5l"></div><span class="sd-Icon-container-18tcO sd-Icon-iconsearch-JVmcR sd-Input-icon-NiizW" style="font-size: 12px;"></span></span></label></div><span class="sd-foundation-heading-70-289sG mgt24-CHQA0wRj4J mgb16-sMad5kqeGS block-pzEcF4Dzm5">职能类型</span><div class="sd-Dropdown-container-282zZ" style="width: 100%;"><label class="sd-Input-container-3OoVt sd-Select-container-D6nZH sd-Input-md-1DRBt" style="width: 100%;"><div><div class="sd-Input-input-QsLkW sd-Input-tag-container-yi-Y7 sd-Input-md-1DRBt sd-Input-has-addon-SMZCZ" style="max-height: 94px; overflow-y: auto; display: inline-block;"><div class="rc-overflow sd-Input-tag-overflow-11u77"><div class="rc-overflow-item rc-overflow-item-suffix" style="opacity: 1;"><input autocomplete="nope" class="sd-Input-tag-input-3zwKP sd-Input-common-input-21SDH" maxlength="-1" placeholder="请选择" style="min-width: 160px; width: auto;" type="text" value=""/></div></div></div></div><span class="sd-Input-addon-29hJw sd-Select-addon-3AtZz"><div class="sd-Input-shadow-21f5l"></div><span class="sd-Icon-container-18tcO sd-Icon-iconcaretDown-C6PEX sd-Input-icon-NiizW sd-Select-icon-2NS0X" style="font-size: 12px;"></span></span></label><span></span></div><div class="container-n7dUN77Z3J"><div class="header-ESlG1v07bO"><span class="sd-foundation-heading-70-289sG mgr8-YRSrvfcVFO">工作地点</span><span class="sd-Icon-container-18tcO sd-Icon-iconup-3-ey_ more-icon-FQaa30OwdH mgr16-WkofEzoGL7" style="font-size: 16px;"></span></div><div class="collapse-panel-DK3QIHkB7g"><label class="sd-Input-container-3OoVt mgb12-rCoVyNkQUD input-container-EGF0I0KU6X sd-Input-md-1DRBt" style="width: 100%;"><input class="sd-Input-input-QsLkW sd-Input-common-input-21SDH sd-Input-has-addon-SMZCZ" maxlength="255" placeholder="搜索地点关键词" type="text" value=""/><span class="sd-Input-addon-29hJw"><div class="sd-Input-shadow-21f5l"></div></span></label><div class="checkbox-container-j5w8ED_hTV"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-flex-vertical-dtdZe" style="width: 100%;"><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">深圳市</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">上海市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">上海市</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">北京市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">北京市</div></div></div></span></label></div></div></div></div><div class="container-n7dUN77Z3J"><div class="header-ESlG1v07bO"><span class="sd-foundation-heading-70-289sG mgr8-YRSrvfcVFO">所属团队</span><span class="sd-Icon-container-18tcO sd-Icon-iconup-3-ey_ more-icon-FQaa30OwdH mgr16-WkofEzoGL7" style="font-size: 16px;"></span></div><div class="collapse-panel-DK3QIHkB7g"><div class="selector-panel-RJQDLi1ztY"><div class="checkbox-container-j5w8ED_hTV"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-flex-vertical-dtdZe" style="width: 100%;"><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">研发团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">研发团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">营销团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">营销团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">供应链团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">供应链团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">流程 IT 团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">流程 IT 团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">基础架构及信息安全管理团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">基础架构及信息安全管理团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">产品应用技术支持团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">产品应用技术支持团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">职能团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">职能团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw" style="margin-bottom: 8px;"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">设计团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">设计团队</div></div></div></span></label><label class="sd-Checkbox-container-1n9Pw"><span class="sd-Checkbox-box-2U1yI"><span class="sd-Checkbox-checker-2QjLR"><input class="sd-Checkbox-input-3JNJP" type="checkbox" value=""/><svg class="sd-Checkbox-svg-3wOMN" fill="none" height="14" viewbox="0 0 14 14" width="14" xmlns="http://www.w3.org/2000/svg"></svg></span></span><span class="sd-Checkbox-label-1hBiz"><div class="sd-Checkbox-label-text-1fNQy" style="vertical-align: top;"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">RoboMaster 团队</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">RoboMaster 团队</div></div></div></span></label></div></div></div></div></div></div><div class="jobs-list-WmE84RgZxp normal-eVfpQ9teXJ" style="border-radius: 16px;"><div class="title-vi2RDGmS68 card-title-NEemI8rNVP" style="border-radius: 16px;">在招职位<div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><button class="sd_global_focus_controller_class sd-Button-container-3NnDx sd-foundation-bold-body-secondary-1O9LQ sd-Button-text-1YLKb sd-Button-lg-8Tnvq text-button-lq93bmzoe7 button-container-only-hover-XfHqZLLi4g" type="button"><span class="sd-Button-content-bz_6k"><span>分享<span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX mgl4-i0K3aAxyKy" style="font-size: 16px;"></span></span></span></button></div></div><div class="results-B3yJdKsHBN"><div class="jobs-AkItzswt6b"><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/1b3b357b-ac51-4131-b1b2-a8e14449de4c"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级嵌入式工程师（Linux中间件及功能开发-深圳）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-03</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">嵌入式</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">嵌入式</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 设计及开发软硬互联系统中间件/SDK；
+2. 设计及开发分布式系统互联互通组件，包括远程调用、发布订阅、文件及数据传输；
+3. 与其他模块协同，负责业务功能的设计、开发、调试工作；
+4. 优化系统性能，满足可靠性要求。
+
+任职要求：
+1. 计算机、软件工程或同等专业本科及以上学历，3年以上Linux应用及中间件开发经验；
+2. 熟练掌握C++，设计开发过大型应用及中间件，熟悉软件架构设计；
+3. 具有分布式系统开发经验，熟悉一到两种物联网协议如MQTT、Coap、DDS；
+4. 有一定底层开发经验，熟悉操作系统原理，熟悉网络协议栈；
+5. 有技术热情、良好的团队合作经验，喜欢挑战。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 设计及开发软硬互联系统中间件/SDK；
+2. 设计及开发分布式系统互联互通组件，包括远程调用、发布订阅、文件及数据传输；
+3. 与其他模块协同，负责业务功能的设计、开发、调试工作；
+4. 优化系统性能，满足可靠性要求。
+
+任职要求：
+1. 计算机、软件工程或同等专业本科及以上学历，3年以上Linux应用及中间件开发经验；
+2. 熟练掌握C++，设计开发过大型应用及中间件，熟悉软件架构设计；
+3. 具有分布式系统开发经验，熟悉一到两种物联网协议如MQTT、Coap、DDS；
+4. 有一定底层开发经验，熟悉操作系统原理，熟悉网络协议栈；
+5. 有技术热情、良好的团队合作经验，喜欢挑战。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/b2e30ae3-9b1b-446b-88cf-c93a93fffd14"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级零售管理岗（消费级产品）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-03</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">销售</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">销售</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 统筹全球重点国家/渠道市场的零售洞察，基于洞察结果迭代总部的零售管理机制、输出阵地零售标准、制定零售目标并拆解；
+2. 根据零售目标，提炼业务打法，赋能区域；
+3. 负责阵地团队的管理。
+
+任职要求：
+1. 本科及以上学历，具备7年以上零售管理工作经验、有总部标准化建设经验、海外零售经营者优先；
+2. 对零售业务有热情，具备良好的零售系统性思维、抗压能力和出色的跨部门沟通协调能力；
+3. 执行力强、擅长团队管理，具备一定的领导力；
+4. 具备一定的数据敏感度及发现问题解决问题的能力；
+5. 英语可作为工作语言。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 统筹全球重点国家/渠道市场的零售洞察，基于洞察结果迭代总部的零售管理机制、输出阵地零售标准、制定零售目标并拆解；
+2. 根据零售目标，提炼业务打法，赋能区域；
+3. 负责阵地团队的管理。
+
+任职要求：
+1. 本科及以上学历，具备7年以上零售管理工作经验、有总部标准化建设经验、海外零售经营者优先；
+2. 对零售业务有热情，具备良好的零售系统性思维、抗压能力和出色的跨部门沟通协调能力；
+3. 执行力强、擅长团队管理，具备一定的领导力；
+4. 具备一定的数据敏感度及发现问题解决问题的能力；
+5. 英语可作为工作语言。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/7bf4bb15-e345-4524-96e1-ffdd3557df7e"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级营销数字化变革岗（渠道/零售/GTM/经营）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-03</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">销售</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">销售</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+结合业界优秀实践和业务痛点，推动销售业务数字化转型和创新发展：
+1. 变革设计：负责变革方案设计、端到端流程设计、组织分工&amp;角色授权设计；
+2. 变革推进：统筹业务和数字化落地及推广方案设计，通过关键指标管理，跟进变革效果&amp;确保变革落地。
+
+任职要求：
+1. 业务经验：8年销售经验（5年以上对应模块业务经验），有清晰的业务认知，能提炼业务打法；
+2. 变革经验：参与过0-1销售变革，掌握变革管理、流程管理及企业架构方法论；
+3. 具备系统思维，有编程视角者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+结合业界优秀实践和业务痛点，推动销售业务数字化转型和创新发展：
+1. 变革设计：负责变革方案设计、端到端流程设计、组织分工&amp;角色授权设计；
+2. 变革推进：统筹业务和数字化落地及推广方案设计，通过关键指标管理，跟进变革效果&amp;确保变革落地。
+
+任职要求：
+1. 业务经验：8年销售经验（5年以上对应模块业务经验），有清晰的业务认知，能提炼业务打法；
+2. 变革经验：参与过0-1销售变革，掌握变革管理、流程管理及企业架构方法论；
+3. 具备系统思维，有编程视角者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/72f79608-8636-4e5f-9bd9-7d65878ed5dc"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级嵌入式工程师（RTOS-深圳）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-03</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">嵌入式</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">嵌入式</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责嵌入式RTOS系统平台开发和验证，以及MCU外设驱动和外围器件驱动开发；
+2. 负责项目的硬件方案选型、固件开发、性能优化、进度把控；
+3. 负责协助功能、算法等上层应用开发过程中遇到的嵌入式问题。
+
+任职要求：
+1. 本科及以上学历，计算机、电子、通信、自动控制等相关专业；
+2. 精通C语言/C++，了解汇编，掌握基于对象的编程方法；熟悉嵌入式实时操作系统（uCOS. RTOS.RTT等），具有扎实的数字电路、模拟电路、微机原理等嵌入式专业理论基础；具有一定的硬件基础知识，能够看懂原理图，掌握基本的硬件调试接口和调试方法；
+3. 有丰富的产品级嵌入式开发经验，熟悉微控制器体系架构（如ARM CortexM0/M3/M4/M7、RISC-V等），精通常见的基本微控制器外设，如TIMER/USART/I2C/SPI/DMA/WDI，熟悉USB/CAN/ETH/SDIO等高级外设；
+4. 精通MCUBootloader的开发；
+5. 熟悉软硬件协同的嵌入式开发方法，能够基于控制器的硬件特性优化底层、应用层，提高系统运行效率和实时性；
+6. 具备较强的学习、沟通表达能力；
+7. 具有无人机、机器人电子类竞赛开发经验者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责嵌入式RTOS系统平台开发和验证，以及MCU外设驱动和外围器件驱动开发；
+2. 负责项目的硬件方案选型、固件开发、性能优化、进度把控；
+3. 负责协助功能、算法等上层应用开发过程中遇到的嵌入式问题。
+
+任职要求：
+1. 本科及以上学历，计算机、电子、通信、自动控制等相关专业；
+2. 精通C语言/C++，了解汇编，掌握基于对象的编程方法；熟悉嵌入式实时操作系统（uCOS. RTOS.RTT等），具有扎实的数字电路、模拟电路、微机原理等嵌入式专业理论基础；具有一定的硬件基础知识，能够看懂原理图，掌握基本的硬件调试接口和调试方法；
+3. 有丰富的产品级嵌入式开发经验，熟悉微控制器体系架构（如ARM CortexM0/M3/M4/M7、RISC-V等），精通常见的基本微控制器外设，如TIMER/USART/I2C/SPI/DMA/WDI，熟悉USB/CAN/ETH/SDIO等高级外设；
+4. 精通MCUBootloader的开发；
+5. 熟悉软硬件协同的嵌入式开发方法，能够基于控制器的硬件特性优化底层、应用层，提高系统运行效率和实时性；
+6. 具备较强的学习、沟通表达能力；
+7. 具有无人机、机器人电子类竞赛开发经验者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/0b7086a9-c3c4-490f-ad03-e1127b1c6cb0"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级区域销售岗（消费级产品-欧洲/北美/东南亚/澳洲/巴西/墨西哥/印度/日本/韩国）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-03</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">销售</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">销售</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责大疆消费级产品在海外当地销售工作，完成销售目标；
+2. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点； 
+3. 负责所在区域零售以及代理商/核心渠道管理，对内对外协调相关资源，传递和执行公司管理要求；
+4. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展； 
+5. 落地产品销售在本区域的销售策略， 配合线下营销活动和线上数字营销的策划与执行，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语、韩语、西语、葡语等），接受海外长期外派；
+2. 熟悉消费电子海外渠道业务模式及操作方法；
+3. 具备较强的市场分析和拓展能力、渠道管理能力；
+4. 工作认真负责、善沟通协调，具备良好的应变能力和承压能力，心态开放。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责大疆消费级产品在海外当地销售工作，完成销售目标；
+2. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点； 
+3. 负责所在区域零售以及代理商/核心渠道管理，对内对外协调相关资源，传递和执行公司管理要求；
+4. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展； 
+5. 落地产品销售在本区域的销售策略， 配合线下营销活动和线上数字营销的策划与执行，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语、韩语、西语、葡语等），接受海外长期外派；
+2. 熟悉消费电子海外渠道业务模式及操作方法；
+3. 具备较强的市场分析和拓展能力、渠道管理能力；
+4. 工作认真负责、善沟通协调，具备良好的应变能力和承压能力，心态开放。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/44270599-c446-454c-8c7d-31063172b6d8"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级磁器件工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-02</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">硬件</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">硬件</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：1. 根据电源拓扑进行功率器件计算设计；2. 项目系统方案设计&amp;硬件公版建设，新方案首产品设计落地；3. PCB layout 设计指导；4. 整机系统级别的疑难杂症问题分析。任职要求：1. 6年以上硬件设计经验，有完整电源产品硬件设计经验；2. 具备良好的电源理论知识，了解多种电源拓扑原理，如BUCK、BUCK_BOOST、反激、LLC、DAB、PFC等；3. 熟悉常见MCU/DSP电源控制系统；4. 熟练使用常见功率电源测试设备。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;"><p>工作职责：</p><p>1. 根据电源拓扑进行功率器件计算设计；</p><p>2. 项目系统方案设计&amp;硬件公版建设，新方案首产品设计落地；</p><p>3. PCB layout 设计指导；</p><p>4. 整机系统级别的疑难杂症问题分析。</p><p><br/></p><p>任职要求：</p><p>1. 6年以上硬件设计经验，有完整电源产品硬件设计经验；</p><p>2. 具备良好的电源理论知识，了解多种电源拓扑原理，如BUCK、BUCK_BOOST、反激、LLC、DAB、PFC等；</p><p>3. 熟悉常见MCU/DSP电源控制系统；</p><p>4. 熟练使用常见功率电源测试设备。</p></div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/56c2737e-dc3a-4346-83e5-0af87b29f202"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级电池算法工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">算法</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">算法</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责基于整机需求完成电池算法系统方案、架构的设计并基于工况场景完成算法准确度验证；
+2. 负责基于产品准确度要求，对影响算法准确度的电压采样、电芯一致性等BMS系统架构内耦合层提出设计要求；
+3. 负责将产品需求转化为电芯设计参数并制定相应的测试标准，对电芯的设计质量验收；
+4. 主导电池前沿技术（如：短路预警、析锂、寿命预测等）的预研与工程化落地验证，确保算法先进性；
+5. 负责对项目相关设计方案、验证报告、测试标准等核心方案做评审，保证功能交付质量。
+
+任职要求：
+1. 硕士及以上学历，具备4年以上电池管理系统（BMS）算法开发经验；
+2. 有强的用户和场景思维，能深入理解各功能设计对用户使用体验的影响并支撑做好算法方案优化；
+3. 有产品交付经验，能够熟练完成需求评审，计划排布等端到端开发流程。有带领小团队交付经验最佳；
+4. 深入的了解电池（如：三元、铁锂）模型的基本原理并可应用于进行电池状态估算（SOX）、均衡方案设计，有过至少一种算法模型的量产经验；
+5. 熟悉电池算法对于BMS硬件、嵌入式系统（如：电压、电流采样）等的要求；能精准的评估耦合变更对算法准确度的影响；
+6. 能够熟练的应用至少一种编程语言（C，Python）等进行算法模型的仿真或者测试数据的批量化、自动化的分析处理。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责基于整机需求完成电池算法系统方案、架构的设计并基于工况场景完成算法准确度验证；
+2. 负责基于产品准确度要求，对影响算法准确度的电压采样、电芯一致性等BMS系统架构内耦合层提出设计要求；
+3. 负责将产品需求转化为电芯设计参数并制定相应的测试标准，对电芯的设计质量验收；
+4. 主导电池前沿技术（如：短路预警、析锂、寿命预测等）的预研与工程化落地验证，确保算法先进性；
+5. 负责对项目相关设计方案、验证报告、测试标准等核心方案做评审，保证功能交付质量。
+
+任职要求：
+1. 硕士及以上学历，具备4年以上电池管理系统（BMS）算法开发经验；
+2. 有强的用户和场景思维，能深入理解各功能设计对用户使用体验的影响并支撑做好算法方案优化；
+3. 有产品交付经验，能够熟练完成需求评审，计划排布等端到端开发流程。有带领小团队交付经验最佳；
+4. 深入的了解电池（如：三元、铁锂）模型的基本原理并可应用于进行电池状态估算（SOX）、均衡方案设计，有过至少一种算法模型的量产经验；
+5. 熟悉电池算法对于BMS硬件、嵌入式系统（如：电压、电流采样）等的要求；能精准的评估耦合变更对算法准确度的影响；
+6. 能够熟练的应用至少一种编程语言（C，Python）等进行算法模型的仿真或者测试数据的批量化、自动化的分析处理。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/b3f88e8d-ddff-4199-a090-bcce6e2996e8"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级功率硬件工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">硬件</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">硬件</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责充放电、功率电源等产品的应用场景和需求分析、方案设计，器件选型、原理图设计，电路仿真分析；
+2. 负责PCB layout 指导；
+3. 负责板级测试、整机测试，参与产品可靠性测试、转产以及生产的支持工作；
+4. 完成整机EMC测试与电路优化，协助产品认证相关工作；
+5. 负责产品硬件技术风险管理，解决硬件板级、模块或整机系统级别的疑难问题。
+
+任职要求：
+1. 本科及以上学历，电子/通信/电气/自动化类专业；
+2. 4年以上硬件设计经验，有完整功率硬件产品开发经历；
+3. 具备良好的电源理论知识，了解多种电源拓扑原理，如BUCK、BOOST、LLC、PFC等；
+4. 熟悉常见MCU/DSP电源控制系统，包括外部存储器、时钟、数字接口（例如I2C、SPI、CAN等）、防护电路等基本电路设计；
+5. 熟练使用常见功率电源测试设备；
+6. 对可靠性、环境适应性有一定认识，有EMC、电气可靠性设计经验者优先；
+7. 较强的团队沟通能力和抗压能力，喜欢钻研、好奇心强、学习创新能力强；
+8. 有Robomaster/Robocon参赛经历者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责充放电、功率电源等产品的应用场景和需求分析、方案设计，器件选型、原理图设计，电路仿真分析；
+2. 负责PCB layout 指导；
+3. 负责板级测试、整机测试，参与产品可靠性测试、转产以及生产的支持工作；
+4. 完成整机EMC测试与电路优化，协助产品认证相关工作；
+5. 负责产品硬件技术风险管理，解决硬件板级、模块或整机系统级别的疑难问题。
+
+任职要求：
+1. 本科及以上学历，电子/通信/电气/自动化类专业；
+2. 4年以上硬件设计经验，有完整功率硬件产品开发经历；
+3. 具备良好的电源理论知识，了解多种电源拓扑原理，如BUCK、BOOST、LLC、PFC等；
+4. 熟悉常见MCU/DSP电源控制系统，包括外部存储器、时钟、数字接口（例如I2C、SPI、CAN等）、防护电路等基本电路设计；
+5. 熟练使用常见功率电源测试设备；
+6. 对可靠性、环境适应性有一定认识，有EMC、电气可靠性设计经验者优先；
+7. 较强的团队沟通能力和抗压能力，喜欢钻研、好奇心强、学习创新能力强；
+8. 有Robomaster/Robocon参赛经历者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/84e99e83-5cca-48b6-9537-b8ab00ccd760"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">资深硬件专家</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">硬件</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">硬件</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 分解产品原始需求，制定硬件产品系统方案及详细设计，根据硬件、业务框图和电源、时钟、各模块划分等方案，进行器件选型、原理图和PCB设计； 
+2. 负责BOM拟制，跟进SMT进度，制定并参与板级、模块和整机的测试方案、转产以及生产售后的支持工作； 
+3. 参与硬件降成本、兼容替代和备料等工作，解决产品硬件相关供应链问题；
+4. 协助完成产品认证相关工作； 
+5. 参与相关硬件模块的技术平台建设工作，负责相关领域的评审、设计指导工作； 
+6. 输出技术领域培训资料，针对性辅导初中级工程师，关注硬件团队技术能力提升。
+
+任职要求：
+1. 电子类相关专业，本科及以上学历，10年以上硬件设计开发经验； 
+2. 有过独立主导完整硬件项目开发的经历 ，有很好的逻辑分析思维和判断能力； 
+3. 熟悉常见的硬件知识，对嵌入式硬件系统有较深的理解和掌握，包括电源、时钟、存储，常见低速接口协议及特性(IIC,CAN,SPI,UART,RS-485)、接口防护处理(防反接，缓启动，热插拔，防静电)、板级电源电路、时序管理等电路知识； 
+4. 了解射频电路(前端，收发器)，模拟电路(信号采样及调理，运放，PWM驱动)的基本原理并熟练应用； 
+5. 熟悉常用开关电源技术原理，对控制原理、工作模式和异常保护有系统性掌握； 
+6. 较强的团队沟通能力、责任心、上进心和良好的学习能力，能够在较大压力下很好地完成工作，具备较为开放的思维； 
+7. 有以下任一工作经验者优先： 
+a. 大型复杂SOC/FPGA硬件系统方案及单板设计经验； 
+b. 锂电池BMS及其充放电管理，高压大功率(SiC/GaN)系统开发经验； 
+c. 影像产品硬件系统开发经验。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 分解产品原始需求，制定硬件产品系统方案及详细设计，根据硬件、业务框图和电源、时钟、各模块划分等方案，进行器件选型、原理图和PCB设计； 
+2. 负责BOM拟制，跟进SMT进度，制定并参与板级、模块和整机的测试方案、转产以及生产售后的支持工作； 
+3. 参与硬件降成本、兼容替代和备料等工作，解决产品硬件相关供应链问题；
+4. 协助完成产品认证相关工作； 
+5. 参与相关硬件模块的技术平台建设工作，负责相关领域的评审、设计指导工作； 
+6. 输出技术领域培训资料，针对性辅导初中级工程师，关注硬件团队技术能力提升。
+
+任职要求：
+1. 电子类相关专业，本科及以上学历，10年以上硬件设计开发经验； 
+2. 有过独立主导完整硬件项目开发的经历 ，有很好的逻辑分析思维和判断能力； 
+3. 熟悉常见的硬件知识，对嵌入式硬件系统有较深的理解和掌握，包括电源、时钟、存储，常见低速接口协议及特性(IIC,CAN,SPI,UART,RS-485)、接口防护处理(防反接，缓启动，热插拔，防静电)、板级电源电路、时序管理等电路知识； 
+4. 了解射频电路(前端，收发器)，模拟电路(信号采样及调理，运放，PWM驱动)的基本原理并熟练应用； 
+5. 熟悉常用开关电源技术原理，对控制原理、工作模式和异常保护有系统性掌握； 
+6. 较强的团队沟通能力、责任心、上进心和良好的学习能力，能够在较大压力下很好地完成工作，具备较为开放的思维； 
+7. 有以下任一工作经验者优先： 
+a. 大型复杂SOC/FPGA硬件系统方案及单板设计经验； 
+b. 锂电池BMS及其充放电管理，高压大功率(SiC/GaN)系统开发经验； 
+c. 影像产品硬件系统开发经验。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/b4911ba3-3ad9-4f53-94d5-a73cf4eeb36a"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级产品项目管理岗</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">项目管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">项目管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+负责产品项目从立项到维护全生命周期的项目管理工作，作为项目统筹方，确保项目按照开发流程运作，同时通过对于进度、风险等管理动作，保障项目目标的达成：
+1. 负责项目研发各阶段的计划制定，收集反馈相关需求和建议，跟踪研发项目进展，识别项目风险并预警；
+2. 负责项目管理过程、方法和工具的研究，并向项目组宣贯推广和落实；
+3. 负责项目组内部及跨部门的沟通协调工作。
+
+任职要求：
+1. 本科及以上学历，计算机、电信、通讯等相关专业；
+2. 熟悉通用的项目管理知识，有完整的硬件产品项目管理经验，熟悉硬件产品开发流程，熟悉硬件类、结构类、软件类、测试类、生产类模块的基本工作内容和关键控制点，能够识别和推动解决具有一定专业性的项目相关问题，并善于总结沉淀；
+3. 具有较强沟通协调能力，项目推动能力强，能够拉通整合开发、采购、生产等相关资源配置，并组织协调好项目开发工作，保证项目交付；
+4. 具有较强的风险意识和应变能力，工作细心缜密，有较强的承压能力，有主动担当精神，能及时有效推动问题的闭环解决，并能主动迎接挑战；
+5. 有硬件/结构开发背景者优先，项目管理相关资格认证者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+负责产品项目从立项到维护全生命周期的项目管理工作，作为项目统筹方，确保项目按照开发流程运作，同时通过对于进度、风险等管理动作，保障项目目标的达成：
+1. 负责项目研发各阶段的计划制定，收集反馈相关需求和建议，跟踪研发项目进展，识别项目风险并预警；
+2. 负责项目管理过程、方法和工具的研究，并向项目组宣贯推广和落实；
+3. 负责项目组内部及跨部门的沟通协调工作。
+
+任职要求：
+1. 本科及以上学历，计算机、电信、通讯等相关专业；
+2. 熟悉通用的项目管理知识，有完整的硬件产品项目管理经验，熟悉硬件产品开发流程，熟悉硬件类、结构类、软件类、测试类、生产类模块的基本工作内容和关键控制点，能够识别和推动解决具有一定专业性的项目相关问题，并善于总结沉淀；
+3. 具有较强沟通协调能力，项目推动能力强，能够拉通整合开发、采购、生产等相关资源配置，并组织协调好项目开发工作，保证项目交付；
+4. 具有较强的风险意识和应变能力，工作细心缜密，有较强的承压能力，有主动担当精神，能及时有效推动问题的闭环解决，并能主动迎接挑战；
+5. 有硬件/结构开发背景者优先，项目管理相关资格认证者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/d910a94f-d96b-4647-a4d1-3fc8d8ebbc48"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级区域销售岗（大疆行业-欧洲/东南亚/中东非/拉美）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">销售</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">销售</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点；
+2. 负责所在区域代理商管理，对内对外协调相关资源，传递和执行公司管理要求；
+3. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展；
+4. 落地产品/方案销售在本区域的销售策略，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语/韩语/德语/葡语/西语/阿拉伯语），接受海外长期外派；
+2. 具备销售、渠道管理等相关经验，熟悉平台商运作模式，有海外工作经验、无人机相关工作经验优先；
+3. 具备较强的市场分析和拓展能力、渠道管理能力、执行力、沟通协调能力；
+4. 工作认真负责、善沟通协调、心态开放，具备良好的应变能力和承压能力。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点；
+2. 负责所在区域代理商管理，对内对外协调相关资源，传递和执行公司管理要求；
+3. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展；
+4. 落地产品/方案销售在本区域的销售策略，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语/韩语/德语/葡语/西语/阿拉伯语），接受海外长期外派；
+2. 具备销售、渠道管理等相关经验，熟悉平台商运作模式，有海外工作经验、无人机相关工作经验优先；
+3. 具备较强的市场分析和拓展能力、渠道管理能力、执行力、沟通协调能力；
+4. 工作认真负责、善沟通协调、心态开放，具备良好的应变能力和承压能力。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/cd567760-7856-402e-b0d9-8344ef86c526"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级会计核算岗（应付）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">财务</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">财务</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：1. 审核、稽查集团日常生产运营的异常支出，优化付款相关业财流程及规则，识别、闭环付款风险；2. 应对采购及业务部门付款相关咨询，针对新业务场景提供付款解决方案、建设相关付款流程及规则；3. 负责应付、费用、资产相关科目的入账、分析、结账及报表出具等工作，保证账务核算的准确性、合规性；4. 准确高效应对外部税务、审计等遵从性需求。任职要求：1. 本科及以上学历，财会类相关专业；2. 3年以上大型企业付款、资产核算相关财务会计工作或会计师事务所工作经验；3. 熟悉 office 办公软件及相关财务软件，具备敏感的数据分析能力及项目管理能力，能够梳理、设计、输出本领域流程规则并推动运作落地；4. 具有较强的企业内控意识与能力，具备主动识别、分析、闭环业财内控风险的能力；5. 具有良好的英语口语及中英文读写能力，能够使用英语作为工作语言流畅沟通，具备小语种（如日韩德）能力者优先。 </div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;"><p>工作职责：</p><p>1. 审核、稽查集团日常生产运营的异常支出，优化付款相关业财流程及规则，识别、闭环付款风险；</p><p>2. 应对采购及业务部门付款相关咨询，针对新业务场景提供付款解决方案、建设相关付款流程及规则；</p><p>3. 负责应付、费用、资产相关科目的入账、分析、结账及报表出具等工作，保证账务核算的准确性、合规性；</p><p>4. 准确高效应对外部税务、审计等遵从性需求。</p><p><br/></p><p>任职要求：</p><p>1. 本科及以上学历，财会类相关专业；</p><p>2. 3年以上大型企业付款、资产核算相关财务会计工作或会计师事务所工作经验；</p><p>3. 熟悉 office 办公软件及相关财务软件，具备敏感的数据分析能力及项目管理能力，能够梳理、设计、输出本领域流程规则并推动运作落地；</p><p>4. 具有较强的企业内控意识与能力，具备主动识别、分析、闭环业财内控风险的能力；</p><p>5. 具有良好的英语口语及中英文读写能力，能够使用英语作为工作语言流畅沟通，具备小语种（如日韩德）能力者优先。 </p></div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/91f551a2-9b5b-481f-a9a7-e99d29320a07"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级社媒营销岗（全球运营）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-06-01</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">市场</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">市场</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 主导公司全球各区域各产品线社媒官方账号的运营，把控内容调性，规划营销日历，通过高质量内容，与粉丝良性互动，传播公司品牌价值观和产品独特魅力，提升大范围的品牌认知、偏好和信任；
+2. 熟悉全球主流社媒平台的打法，持续精细化运营，并通过与平台官方的建联、对行业趋势的判断、对网络热点的把控，提升社媒营销效果；
+3. 熟练掌握各社媒平台的加热机制，通过投放工具，加热助推高品质内容，集聚粉丝；
+4. 能够根据社媒运营经验或使用工具，对账号运营数据进行分析复盘，总结打法，分析用户画像和需求，优化运营思路，并对内容营销策略提供有效输入；
+5. 参与产品线社媒内容营销策略、新品推广计划制定，并负责目标执行落地、效果验收与复盘总结。
+
+任职要求：
+1. 本科及以上学历，广告学、传播学、市场营销相关专业者优先；
+2. 熟悉各社媒平台规则、特点，对网络热点敏感度高，有较强审美能力者优先；
+3. 具备3年及以上中英文或其他小语种社交媒体运营经验者优先；
+4. 了解各平台的加热广告工具和操作流程，有优秀应用实践者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 主导公司全球各区域各产品线社媒官方账号的运营，把控内容调性，规划营销日历，通过高质量内容，与粉丝良性互动，传播公司品牌价值观和产品独特魅力，提升大范围的品牌认知、偏好和信任；
+2. 熟悉全球主流社媒平台的打法，持续精细化运营，并通过与平台官方的建联、对行业趋势的判断、对网络热点的把控，提升社媒营销效果；
+3. 熟练掌握各社媒平台的加热机制，通过投放工具，加热助推高品质内容，集聚粉丝；
+4. 能够根据社媒运营经验或使用工具，对账号运营数据进行分析复盘，总结打法，分析用户画像和需求，优化运营思路，并对内容营销策略提供有效输入；
+5. 参与产品线社媒内容营销策略、新品推广计划制定，并负责目标执行落地、效果验收与复盘总结。
+
+任职要求：
+1. 本科及以上学历，广告学、传播学、市场营销相关专业者优先；
+2. 熟悉各社媒平台规则、特点，对网络热点敏感度高，有较强审美能力者优先；
+3. 具备3年及以上中英文或其他小语种社交媒体运营经验者优先；
+4. 了解各平台的加热广告工具和操作流程，有优秀应用实践者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/c5b8545c-7250-4bc9-8295-b0bd96a9fdc2"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级区域销售岗（大疆农业-欧洲/北美/日韩/拉美/巴西/东南亚/中东非）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">销售</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">销售</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点；
+2. 负责所在区域代理商管理，对内对外协调相关资源，传递和执行公司管理要求；
+3. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展；
+4. 落地产品/方案销售在本区域的销售策略，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语/韩语/德语/葡语/西语/阿拉伯语），接受海外长期外派；
+2. 具备销售、渠道管理等相关经验，熟悉平台商运作模式，有海外工作经验、无人机相关工作经验优先；
+3. 具备较强的市场分析和拓展能力、渠道管理能力、执行力、沟通协调能力，心态开放；
+4. 工作认真负责、善沟通协调，具备良好的应变能力和承压能力。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 对所负责的国家行业运作模式进行分析规划，输出市场分析报告，识别市场机会点；
+2. 负责所在区域代理商管理，对内对外协调相关资源，传递和执行公司管理要求；
+3. 执行所辖区域渠道管理策略，构建完善渠道沙盘，促进销售目标达成，并保障所负责区域的市场健康发展；
+4. 落地产品/方案销售在本区域的销售策略，提升公司产品市场占有率及竞争力。
+
+任职要求：
+1. 本科及以上学历，英语能作为工作语言，口语流利，有海外经历或小语种能力优先（日语/韩语/德语/葡语/西语/阿拉伯语），接受海外长期外派；
+2. 具备销售、渠道管理等相关经验，熟悉平台商运作模式，有海外工作经验、无人机相关工作经验优先；
+3. 具备较强的市场分析和拓展能力、渠道管理能力、执行力、沟通协调能力，心态开放；
+4. 工作认真负责、善沟通协调，具备良好的应变能力和承压能力。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/93eb940f-cbab-4e59-81d0-4ccf690de33e"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">资深信息安全管理岗</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">信息安全</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">信息安全</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责制定和完善公司的信息安全体系，包括安全框架、管理规定、组织建设等，并能与其他业务部门高效协作，推动全公司安全体系的落地与运作；
+2. 负责制定领先扎实的安全防御框架并及时迭代防御技术，夯实公司安全防御基础，有效抵御外部攻击；
+3. 规划和执行安全攻防和安全审计，全面发现公司安全风险，包括管理和技术风险并推动有效闭环；
+4. 建立机制保障公司的终端、系统、网络与信息的安全性、完整性和可用性，消除安全隐患，及时进行各种安全应急处理、安全事故处理。
+
+任职要求：
+1. 12年以上信息安全领域工作经验，至少8年管理信息安全团队的经验；熟悉高科技制造企业运作和管理模式，能将安全融入业务，具有公司安全体系规划和成功落地经验，为公司健康发展做过有效贡献；
+2. 精通NIST/att&amp;ck/CIS/DevSecOps等主流安全模型， 了解当下信息安全威胁和行业领先技术，有主导0-1安全防御框架的成功搭建和落地经验，包括安全产品落地、安全运营系统建设和威胁事件成功处置的丰富知识；
+3. 熟悉前沿安全攻防技术，精通主流的攻防对抗方法、工具和实践细节，有主导或统筹过综合性安全对抗的成熟案例；
+4. 精通商业秘密保护，有数据安全审计与调查的丰硕成果。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责制定和完善公司的信息安全体系，包括安全框架、管理规定、组织建设等，并能与其他业务部门高效协作，推动全公司安全体系的落地与运作；
+2. 负责制定领先扎实的安全防御框架并及时迭代防御技术，夯实公司安全防御基础，有效抵御外部攻击；
+3. 规划和执行安全攻防和安全审计，全面发现公司安全风险，包括管理和技术风险并推动有效闭环；
+4. 建立机制保障公司的终端、系统、网络与信息的安全性、完整性和可用性，消除安全隐患，及时进行各种安全应急处理、安全事故处理。
+
+任职要求：
+1. 12年以上信息安全领域工作经验，至少8年管理信息安全团队的经验；熟悉高科技制造企业运作和管理模式，能将安全融入业务，具有公司安全体系规划和成功落地经验，为公司健康发展做过有效贡献；
+2. 精通NIST/att&amp;ck/CIS/DevSecOps等主流安全模型， 了解当下信息安全威胁和行业领先技术，有主导0-1安全防御框架的成功搭建和落地经验，包括安全产品落地、安全运营系统建设和威胁事件成功处置的丰富知识；
+3. 熟悉前沿安全攻防技术，精通主流的攻防对抗方法、工具和实践细节，有主导或统筹过综合性安全对抗的成熟案例；
+4. 精通商业秘密保护，有数据安全审计与调查的丰硕成果。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/5f3acd80-dd05-4699-92dd-e51b9845b011"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级法律事务岗（法务BP）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">法务</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">法务</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 深度融入研发及全球供应链业务集群，与业务建立伙伴关系，提供全方位、前瞻性的法律策略支持，确保法务目标与公司商业战略高度协同；
+2. 深度参与产品从预研、设计、测试、量产到最终上市的全生命周期各环节，针对复杂技术场景解决业务疑难并识别合规要求，输出平衡经营目标与法律风险的可落地解决方案；
+3. 深度参与上下游业务链路，系统性盘点法律风险，主导建设/优化风险防御机制与流程标准，从源头做好风险防范的同时，促进业务流转顺畅；
+4. 主导核心供应商、关键技术合作等重大项目的商务谈判，通过法律专业能力赋能交易闭环；
+5. 主导应对国内外监管机构的调查与问询，制定策略性响应方案并推动调查与问询的最终关闭；建立与核心监管机构的沟通机制，及全球资源库，整体提升公司在复杂监管环境下的应对能力。
+
+任职要求：
+1. 国内外知名院校本科及以上学历，5年以上律所或大型跨国企业法务经验，具备处理复杂法律事务的实战经验；
+2. 具备流利的英文口语与写作能力，可将其作为工作语言进行商务谈判、合同起草及复杂跨国课题研究；
+3. 熟悉主要法域数据合规及隐私保护相关法律规定和业界实操；
+4. 具有产品思维，有产品合规相关问题处理经验的优先；具有司法或行政执法部门工作经验的优先；
+5. 具有良好的项目管理能力与横向领导力，擅长跨部门协同，能够在高压环境下驱动复杂项目的最终交付；具备突出的学习能力和对新领域的学习意愿。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 深度融入研发及全球供应链业务集群，与业务建立伙伴关系，提供全方位、前瞻性的法律策略支持，确保法务目标与公司商业战略高度协同；
+2. 深度参与产品从预研、设计、测试、量产到最终上市的全生命周期各环节，针对复杂技术场景解决业务疑难并识别合规要求，输出平衡经营目标与法律风险的可落地解决方案；
+3. 深度参与上下游业务链路，系统性盘点法律风险，主导建设/优化风险防御机制与流程标准，从源头做好风险防范的同时，促进业务流转顺畅；
+4. 主导核心供应商、关键技术合作等重大项目的商务谈判，通过法律专业能力赋能交易闭环；
+5. 主导应对国内外监管机构的调查与问询，制定策略性响应方案并推动调查与问询的最终关闭；建立与核心监管机构的沟通机制，及全球资源库，整体提升公司在复杂监管环境下的应对能力。
+
+任职要求：
+1. 国内外知名院校本科及以上学历，5年以上律所或大型跨国企业法务经验，具备处理复杂法律事务的实战经验；
+2. 具备流利的英文口语与写作能力，可将其作为工作语言进行商务谈判、合同起草及复杂跨国课题研究；
+3. 熟悉主要法域数据合规及隐私保护相关法律规定和业界实操；
+4. 具有产品思维，有产品合规相关问题处理经验的优先；具有司法或行政执法部门工作经验的优先；
+5. 具有良好的项目管理能力与横向领导力，擅长跨部门协同，能够在高压环境下驱动复杂项目的最终交付；具备突出的学习能力和对新领域的学习意愿。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/3bc3cea0-d5e3-4a78-95d3-6f05f0f2cffc"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级室内设计师（项目管理）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">建筑工程</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">建筑工程</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：1. 负责图纸与工艺管控，包括审核施工图，协调专业交叉，深度评估复杂节点、收边收口工艺的可实现性与优劣，可以理解设计意图，确保设计效果落地准确；2. 负责材料与供应链管控，包括主导材料封样与确认，深度理解主要精装材料的生产加工、供应链及安装做法，从审美与工艺双重维度把控效果还原；3. 负责技术研究与落地，跟踪研究新材料、新工艺，支持创新设计效果的实现与落地；4. 负责现场管理与协调，现场巡查、验收及问题整改闭环，处理施工变更与界面协调。任职要求：1. 10年以上室内施工图及现场管理经验，具备自用超高层办公项目全程经验者优先；2. 熟练掌握施工图，精通各类收边收口等工艺做法及其优缺点，能独立判断设计落地可行性；3. 具备出色的设计审美与深化能力，能读懂机电等相关专业图纸；4. 拥有丰富的供应商资源，并对材料供应链有深度了解；5. 具备甲方管理背景或定制材料开发经验者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;"><p>工作职责：</p><p>1. 负责图纸与工艺管控，包括审核施工图，协调专业交叉，深度评估复杂节点、收边收口工艺的可实现性与优劣，可以理解设计意图，确保设计效果落地准确；</p><p>2. 负责材料与供应链管控，包括主导材料封样与确认，深度理解主要精装材料的生产加工、供应链及安装做法，从审美与工艺双重维度把控效果还原；</p><p>3. 负责技术研究与落地，跟踪研究新材料、新工艺，支持创新设计效果的实现与落地；</p><p>4. 负责现场管理与协调，现场巡查、验收及问题整改闭环，处理施工变更与界面协调。</p><p><br/></p><p>任职要求：</p><p>1. 10年以上室内施工图及现场管理经验，具备自用超高层办公项目全程经验者优先；</p><p>2. 熟练掌握施工图，精通各类收边收口等工艺做法及其优缺点，能独立判断设计落地可行性；</p><p>3. 具备出色的设计审美与深化能力，能读懂机电等相关专业图纸；</p><p>4. 拥有丰富的供应商资源，并对材料供应链有深度了解；</p><p>5. 具备甲方管理背景或定制材料开发经验者优先。</p></div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/5fb365f1-a522-4fe5-a322-a514a335b6f7"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级服务口碑负责人</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">服务管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">服务管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 作为公司口碑在服务侧的接口人，为大疆服务在主流社媒的口碑评价结果负责；
+2. 规划口碑传播策略，基于服务业务规划、行业趋势洞察与用户需求，制定体系化的服务口碑传播策略，负责官方服务账号矩阵的顶层设计与运营；
+3. 策划并推动线上、线下官方服务活动落地，打造用户可感知的服务记忆点；
+4. 用户口碑监控与闭环体系搭建，建立从用户口碑监控、预警、分析到应对的策略体系，明确用户口碑分类标准、设计官方回复策略与话术，沉淀用户口碑处理与口碑修复的策略方法；
+5. 负责团队建设与组织赋能。
+
+任职要求：
+1. 本科及以上学历，8年以上市场营销、广告传媒行业经验，1年以上团队管理经验；
+2. 对社媒趋势和新知保持关注，熟悉电子科技产品、硬件行业、新能源汽车、服务领域者优先；
+3. 精通社交媒体平台规则，熟悉平台运营策略和运营工具，具备官方账号矩阵从策略规划到内容运营的全链路成功经验；
+4.  具备敏锐的洞察力、创意能力和审美能力，良好的跨部门协作能力，善于调动内外部资源；
+5. 了解海外社媒规则，具备英语语言能力优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 作为公司口碑在服务侧的接口人，为大疆服务在主流社媒的口碑评价结果负责；
+2. 规划口碑传播策略，基于服务业务规划、行业趋势洞察与用户需求，制定体系化的服务口碑传播策略，负责官方服务账号矩阵的顶层设计与运营；
+3. 策划并推动线上、线下官方服务活动落地，打造用户可感知的服务记忆点；
+4. 用户口碑监控与闭环体系搭建，建立从用户口碑监控、预警、分析到应对的策略体系，明确用户口碑分类标准、设计官方回复策略与话术，沉淀用户口碑处理与口碑修复的策略方法；
+5. 负责团队建设与组织赋能。
+
+任职要求：
+1. 本科及以上学历，8年以上市场营销、广告传媒行业经验，1年以上团队管理经验；
+2. 对社媒趋势和新知保持关注，熟悉电子科技产品、硬件行业、新能源汽车、服务领域者优先；
+3. 精通社交媒体平台规则，熟悉平台运营策略和运营工具，具备官方账号矩阵从策略规划到内容运营的全链路成功经验；
+4.  具备敏锐的洞察力、创意能力和审美能力，良好的跨部门协作能力，善于调动内外部资源；
+5. 了解海外社媒规则，具备英语语言能力优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/a775d211-ffdc-465c-ac4f-8a17b2b0e0ed"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级产品线售后负责人</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">服务管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">服务管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责协同产品线战略，主导相关产品的服务策略设计与落地，协同产品线提升服务竞争力，支撑产品线目标达成；作为服务代表向产品线传递用户声音，促进产品迭代；
+2. 负责通过外部视角、用户旅程分析、竞品服务方案调研等方式，识别业务机会点，确保服务领域的竞争力；
+3. 负责协同服务内部相关模块，做好用户侧的服务交付。
+
+任职要求：
+1. 本科及以上学历，8年以上相关经验，工科背景者优先；
+2. 具备消费电子相关工作经验者优先；
+3. 具备较强的沟通和协调能力，执行力强，可以推动政策的落地和完善；
+4. 英文可作为工作语言优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责协同产品线战略，主导相关产品的服务策略设计与落地，协同产品线提升服务竞争力，支撑产品线目标达成；作为服务代表向产品线传递用户声音，促进产品迭代；
+2. 负责通过外部视角、用户旅程分析、竞品服务方案调研等方式，识别业务机会点，确保服务领域的竞争力；
+3. 负责协同服务内部相关模块，做好用户侧的服务交付。
+
+任职要求：
+1. 本科及以上学历，8年以上相关经验，工科背景者优先；
+2. 具备消费电子相关工作经验者优先；
+3. 具备较强的沟通和协调能力，执行力强，可以推动政策的落地和完善；
+4. 英文可作为工作语言优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/107616b4-d42d-48b7-81a9-fbb64d0cf4fb"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级售后数字化专家</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">数字化建设</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">数字化建设</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 深入了解业务，识别业务流程中的改进点，推动业务的持续优化；
+2. 推动变革项目的有序进展，通过将优化后业务流程固化，完成组织和业务升级；
+3. 洞察行业标杆，结合业务现状给出数字化解决方案，完成对应模块的架构设计；
+4. 组织系统开发团队将解决方案落地，并持续运营闭环，保证业务价值的实现。
+
+任职要求：
+1. 10年及以上售后数字化工作经验，熟悉售后业务运作模式和流程设计，有丰富的数字化建设经历；
+2. 具备很强的产品规划、架构设计和需求分析能力，有变革项目经历者优先；
+3. 具备开放和创新的思维方式、优秀的逻辑分析能力，能推动业务改进和自我迭代。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 深入了解业务，识别业务流程中的改进点，推动业务的持续优化；
+2. 推动变革项目的有序进展，通过将优化后业务流程固化，完成组织和业务升级；
+3. 洞察行业标杆，结合业务现状给出数字化解决方案，完成对应模块的架构设计；
+4. 组织系统开发团队将解决方案落地，并持续运营闭环，保证业务价值的实现。
+
+任职要求：
+1. 10年及以上售后数字化工作经验，熟悉售后业务运作模式和流程设计，有丰富的数字化建设经历；
+2. 具备很强的产品规划、架构设计和需求分析能力，有变革项目经历者优先；
+3. 具备开放和创新的思维方式、优秀的逻辑分析能力，能推动业务改进和自我迭代。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/40da5859-59b5-41fd-bc16-d6596f0758c1"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级软件测试工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">测试及测试开发</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">测试及测试开发</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市 北京市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市 北京市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 主导视频剪辑工具APP端的质量保障工作，确保交付质量和效率；
+2. 制定项目各阶段的质量运作机制和准出标准，并持续迭代以推动产品质量不断提升；
+3. 沉淀总结业务测试经验及场景，推动业务测试向自动化测试的转型。
+
+任职要求：
+1. 计算机科学、软件工程或相关技术领域本科及以上学历；
+2. 4年以上软件测试经验，其中至少3年专注于移动端（iOS/Android）或桌面端（macOS/Windows）应用的质量保障工作；
+3. 对软件测试理论、流程和质量体系有深刻理解，熟悉敏捷开发模式 ；
+4. 具备出色的问题分析和解决能力，能够系统性地定位和调试复杂的软件问题；
+5. 具备优秀的沟通能力和团队合作精神，能够在快节奏的环境中自我驱动，积极主动地承担责任。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 主导视频剪辑工具APP端的质量保障工作，确保交付质量和效率；
+2. 制定项目各阶段的质量运作机制和准出标准，并持续迭代以推动产品质量不断提升；
+3. 沉淀总结业务测试经验及场景，推动业务测试向自动化测试的转型。
+
+任职要求：
+1. 计算机科学、软件工程或相关技术领域本科及以上学历；
+2. 4年以上软件测试经验，其中至少3年专注于移动端（iOS/Android）或桌面端（macOS/Windows）应用的质量保障工作；
+3. 对软件测试理论、流程和质量体系有深刻理解，熟悉敏捷开发模式 ；
+4. 具备出色的问题分析和解决能力，能够系统性地定位和调试复杂的软件问题；
+5. 具备优秀的沟通能力和团队合作精神，能够在快节奏的环境中自我驱动，积极主动地承担责任。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/346bc8dc-54ca-406c-8623-6c53c6f8a6c2"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级交付计划管理岗</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">供应链管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">供应链管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：1. 建立及完善交付计划端到端方法论、流程、模型设计与规划，熟悉供应链端到端计划，擅长渠道库存、需求计划、库存计划、调拨计划到物流发运的全链路逻辑及核心业务逻辑；2. 推动进销存系统建设，基于行业最佳实践，设计及优化渠道进销存系统，完成全渠道库存收集与管理；3. 推动交付计划业务系统化，基于行业最佳实践，设计及优化交付计划整体系统解决方案，并推动落地；4. 统筹交付计划变革项目里程碑，管理项目计划（WBS）、里程碑和时间表，推动项目进展并对项目上线结果负责；5. 协同交付计划上下游部门，持续优化跨部门流程及规则，提升线上化率及自动化率，减少灰度及异常。任职要求：1. 本科及以上学历，有计划端到端业务及管理视角，至少8年以上计划及库存管理经验；2. 具备完整的计划管理闭环经验（从制定、追踪、复盘到优化），熟练使用PPT、Excel进行数据分析、可视化呈现和报告撰写；3. 优秀的结构化思维与逻辑分析能力： 擅长将复杂问题分解，不满足于表面现象，能系统性挖掘根本原因，构建逻辑框架，提出基于数据的、可行的解决方案，并制定条理清晰的行动计划；4. 高度责任心与高效的沟通与协调能力： 能够与业务、技术、职能等多方团队有效协作，推动事务进展， 对结果负责，能在模糊和快节奏的环境中主动寻找方向并推进工作。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;"><p>工作职责：</p><p>1. 建立及完善交付计划端到端方法论、流程、模型设计与规划，熟悉供应链端到端计划，擅长渠道库存、需求计划、库存计划、调拨计划到物流发运的全链路逻辑及核心业务逻辑；</p><p>2. 推动进销存系统建设，基于行业最佳实践，设计及优化渠道进销存系统，完成全渠道库存收集与管理；</p><p>3. 推动交付计划业务系统化，基于行业最佳实践，设计及优化交付计划整体系统解决方案，并推动落地；</p><p>4. 统筹交付计划变革项目里程碑，管理项目计划（WBS）、里程碑和时间表，推动项目进展并对项目上线结果负责；</p><p>5. 协同交付计划上下游部门，持续优化跨部门流程及规则，提升线上化率及自动化率，减少灰度及异常。</p><p><br/></p><p>任职要求：</p><p>1. 本科及以上学历，有计划端到端业务及管理视角，至少8年以上计划及库存管理经验；</p><p>2. 具备完整的计划管理闭环经验（从制定、追踪、复盘到优化），熟练使用PPT、Excel进行数据分析、可视化呈现和报告撰写；</p><p>3. 优秀的结构化思维与逻辑分析能力： 擅长将复杂问题分解，不满足于表面现象，能系统性挖掘根本原因，构建逻辑框架，提出基于数据的、可行的解决方案，并制定条理清晰的行动计划；</p><p>4. 高度责任心与高效的沟通与协调能力： 能够与业务、技术、职能等多方团队有效协作，推动事务进展， 对结果负责，能在模糊和快节奏的环境中主动寻找方向并推进工作。</p></div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/8536d138-9b99-493a-9db2-0c38d185a09c"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">资深产销计划专家</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">供应链管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">供应链管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 对公司供需平衡、端到端存货负责；
+2. 组织年度集成计划规划与年度存货预算；
+3. 负责公司需求计划、集成计划及公司级瓶颈资源分配关键决策和风险闭环；
+4. 建设端到端弹性，提升公司抗风险能力；
+5. 负责公司计划流程、团队能力建设。
+
+任职要求：
+1. 有供应链工作背景，懂端到端业务（市场、 销售、研发、财务运作流程）；
+2. 有大型制造企业端到端计划管理成功实践，对业界计划管理理论、发展趋势有系统研究；
+3. 具备系统的计划流程、 组织、 IT能力规划、建设能力，具备驱动计划数字化与AI技术应用能力（加分项）；
+4. 有担当，闭环能力强，能对上下游提要求(研发/销售/供应链等)，敢于决策。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 对公司供需平衡、端到端存货负责；
+2. 组织年度集成计划规划与年度存货预算；
+3. 负责公司需求计划、集成计划及公司级瓶颈资源分配关键决策和风险闭环；
+4. 建设端到端弹性，提升公司抗风险能力；
+5. 负责公司计划流程、团队能力建设。
+
+任职要求：
+1. 有供应链工作背景，懂端到端业务（市场、 销售、研发、财务运作流程）；
+2. 有大型制造企业端到端计划管理成功实践，对业界计划管理理论、发展趋势有系统研究；
+3. 具备系统的计划流程、 组织、 IT能力规划、建设能力，具备驱动计划数字化与AI技术应用能力（加分项）；
+4. 有担当，闭环能力强，能对上下游提要求(研发/销售/供应链等)，敢于决策。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/83a8adba-c36a-4ffd-9df8-3c705ecec9ce"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级供应商管理岗（生产采购）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">供应链管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">供应链管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 根据品类需求特性及市场行情，组织品类相关角色制定品类策略；
+2. 负责品类的供应商管理，包含：
+1）制定供应商绩效考核规则并根据绩效考核结果对供应商进行分级分类管理；
+2）根据供应商分级分类类型，通过供应商大会、QBR、高层互访等方式对供应商关系进行管理和维护，确保和供应商之间有良好的稳定的合作关系；
+3. 对品类整体健康度负责，统筹解决品类技术、质量、交付、成本、服务等各维度的异常。
+
+任职要求：
+1. 本科及以上学历，有电子或者结构类别供应商管理经验；
+2. 了解物料功能原理、分类、在产品上的应用，了解行业现状、发展趋势；
+3. 具备大型消费产品公司供应商管理的工作经历优先；
+4. 具备较强的团队协作能力、积极主动性、商务谈判能力、责任意识。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 根据品类需求特性及市场行情，组织品类相关角色制定品类策略；
+2. 负责品类的供应商管理，包含：
+1）制定供应商绩效考核规则并根据绩效考核结果对供应商进行分级分类管理；
+2）根据供应商分级分类类型，通过供应商大会、QBR、高层互访等方式对供应商关系进行管理和维护，确保和供应商之间有良好的稳定的合作关系；
+3. 对品类整体健康度负责，统筹解决品类技术、质量、交付、成本、服务等各维度的异常。
+
+任职要求：
+1. 本科及以上学历，有电子或者结构类别供应商管理经验；
+2. 了解物料功能原理、分类、在产品上的应用，了解行业现状、发展趋势；
+3. 具备大型消费产品公司供应商管理的工作经历优先；
+4. 具备较强的团队协作能力、积极主动性、商务谈判能力、责任意识。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/c4855de5-4fce-4ad1-9279-d573977d5abd"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级交付计划岗（PSI方向）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">供应链管理</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">供应链管理</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 对接公司各部门PSI进销存需求及解析，管理需求合理性；
+2. 负责销售领域各渠道进销存数据的管理、分析及优化，确保数据的准确性；
+3. 统筹与执行渠道PSI进销存数据管理解决方案，主导渠道、零售等部门的横向协作及渠道PSI管理解决方案，包括但不限于数据收集、校验、归因闭环及应用；
+4. 负责主导变革项目管理与落地，统筹方案实施全流程，制定项目计划（WBS）、监控进度并确保交付质量；
+5. 负责流程机制建立与优化，包含识别优化数据流动和处理业务流程，确保销售渠道PSI数据在整个组织中高效传递和使用，搭建和管理PSI管理看板，管理关键绩效指标，推动标准化流程建设，提升业务协同效率。
+
+任职要求：
+1. 本科及以上学历，5年以上工作经验，消费电子/零售等行业背景优先，供应链管理/数据学/统计学/计算机等相关专业优先；
+2. 有丰富的系统化项目操盘经验，主导/深度参与过渠道进销存/供应链领域数据系统变革项目；
+3. 深刻理解业务渠道结构，理解进销存核心业务流程及其关键数据字段，了解进销存数据应用场景和业务指标；熟悉进销存数据治理流程、数据对接及可视化工具，有系统化思维；
+4. 熟悉数据质量管理的方法论和工具应用；熟练使用 SQL 进行数据查询、分析和问题排查，了解数据仓库/数据平台基本概念和架构；
+5. 具备管理跨领域变革项目的经验和能力，熟悉项目管理流程，注重闭环，有较强的跨职能协同沟通能力，成功推动跨职能项目或流程改进，能快速理解各方诉求，推动跨部门协作达成共识和结果。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 对接公司各部门PSI进销存需求及解析，管理需求合理性；
+2. 负责销售领域各渠道进销存数据的管理、分析及优化，确保数据的准确性；
+3. 统筹与执行渠道PSI进销存数据管理解决方案，主导渠道、零售等部门的横向协作及渠道PSI管理解决方案，包括但不限于数据收集、校验、归因闭环及应用；
+4. 负责主导变革项目管理与落地，统筹方案实施全流程，制定项目计划（WBS）、监控进度并确保交付质量；
+5. 负责流程机制建立与优化，包含识别优化数据流动和处理业务流程，确保销售渠道PSI数据在整个组织中高效传递和使用，搭建和管理PSI管理看板，管理关键绩效指标，推动标准化流程建设，提升业务协同效率。
+
+任职要求：
+1. 本科及以上学历，5年以上工作经验，消费电子/零售等行业背景优先，供应链管理/数据学/统计学/计算机等相关专业优先；
+2. 有丰富的系统化项目操盘经验，主导/深度参与过渠道进销存/供应链领域数据系统变革项目；
+3. 深刻理解业务渠道结构，理解进销存核心业务流程及其关键数据字段，了解进销存数据应用场景和业务指标；熟悉进销存数据治理流程、数据对接及可视化工具，有系统化思维；
+4. 熟悉数据质量管理的方法论和工具应用；熟练使用 SQL 进行数据查询、分析和问题排查，了解数据仓库/数据平台基本概念和架构；
+5. 具备管理跨领域变革项目的经验和能力，熟悉项目管理流程，注重闭环，有较强的跨职能协同沟通能力，成功推动跨职能项目或流程改进，能快速理解各方诉求，推动跨部门协作达成共识和结果。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/2a8dfa20-d924-4869-aec7-6fdd29fb50e2"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级电商运营岗（GTM/品类运营方向）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">电商</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">电商</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责区域策略与打法定义，基于对所负责区域市场的洞察，制定差异化的电商GTM路线图，明确核心增长渠道与资源投入节奏；
+2. 负责品类操盘与货品管理，监控产品全生命周期表现，动态调整价格与库存策略，实现销售利润最大化；
+3. 负责渠道玩法与营销闭环，中国区域需要掌握天猫/抖音/京东的渠道运营逻辑，海外区域需要掌握 Amazon及DTC独立站的运营逻辑，输出针对性的渠道玩法，赋能一线运营；
+4. 统筹区域级大促（如双11/黑五）及营销日历，拉通市场与供应链资源，确保营销执行的闭环；
+5. 负责经营分析与动态纠偏，敏锐识别生意偏差，快速诊断并输出策略，形成“策略-执行-复盘-优化”的经营闭环。
+
+任职要求：
+1. 本科及以上学历，至少5年电商GTM/品类运营/渠道运营经验；
+2. 熟悉国内外三方平台和独立站生态，熟悉各平台的流量与内容种草玩法；
+3. 具备品类策略能力、跨部门资源整合推动能力，能适应快节奏的业务。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责区域策略与打法定义，基于对所负责区域市场的洞察，制定差异化的电商GTM路线图，明确核心增长渠道与资源投入节奏；
+2. 负责品类操盘与货品管理，监控产品全生命周期表现，动态调整价格与库存策略，实现销售利润最大化；
+3. 负责渠道玩法与营销闭环，中国区域需要掌握天猫/抖音/京东的渠道运营逻辑，海外区域需要掌握 Amazon及DTC独立站的运营逻辑，输出针对性的渠道玩法，赋能一线运营；
+4. 统筹区域级大促（如双11/黑五）及营销日历，拉通市场与供应链资源，确保营销执行的闭环；
+5. 负责经营分析与动态纠偏，敏锐识别生意偏差，快速诊断并输出策略，形成“策略-执行-复盘-优化”的经营闭环。
+
+任职要求：
+1. 本科及以上学历，至少5年电商GTM/品类运营/渠道运营经验；
+2. 熟悉国内外三方平台和独立站生态，熟悉各平台的流量与内容种草玩法；
+3. 具备品类策略能力、跨部门资源整合推动能力，能适应快节奏的业务。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/982f9f90-dbe5-42a3-81db-b7e0fdfcfcc2"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中/高级决策规划算法工程师（NN方向）</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">算法</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">算法</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市 上海市 北京市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市 上海市 北京市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 承担无人机系统中的决策规划模块，研究和解决非结构化环境下无人机的避障/跟随规划问题；
+2. 负责无人机场景多目标的运动估计，轨迹预测的算法设计与落地，参与智能跟随等功能研发；
+3. 构建规划的评测体系和数据闭环体系，通过仿真和数据闭环等方式控制和量化算法迭代效果；
+4. 承接AI模型落地轨迹规划和目标预测的产品化，通过模型和数据驱动方式持续提升产品自主飞行、高效作业能力。
+
+任职要求：
+1. 硕士及以上学历，计算机、自动化、机械和电子等相关专业毕业；
+2. 具备NN相关项目经历，有完整的轨迹预测或轨迹规划相关项目量产经验，对当前的学术发展脉络清晰；
+3. 有扎实的数理基础、准确的文献调研和理解能力；
+4. 动手能力强，有扎实的C/C++、Python编程能力，能快速复现论文或者开源项目；
+5. 具备较强的行业洞察力，深刻理解不同领域用户痛点和机会点，能以终为始解决问题；
+加分项：
+1. 在高水平国际会议、期刊上发布过相关文章，包括但不限于ICRA、IROS、RSS、IJRR、T-RO、JFR、RAL等；
+2. 拥有相关模型训练部署落地经验，包括但不限于一段/二段式端到端模型，或者大模型的强化训练微调方式。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 承担无人机系统中的决策规划模块，研究和解决非结构化环境下无人机的避障/跟随规划问题；
+2. 负责无人机场景多目标的运动估计，轨迹预测的算法设计与落地，参与智能跟随等功能研发；
+3. 构建规划的评测体系和数据闭环体系，通过仿真和数据闭环等方式控制和量化算法迭代效果；
+4. 承接AI模型落地轨迹规划和目标预测的产品化，通过模型和数据驱动方式持续提升产品自主飞行、高效作业能力。
+
+任职要求：
+1. 硕士及以上学历，计算机、自动化、机械和电子等相关专业毕业；
+2. 具备NN相关项目经历，有完整的轨迹预测或轨迹规划相关项目量产经验，对当前的学术发展脉络清晰；
+3. 有扎实的数理基础、准确的文献调研和理解能力；
+4. 动手能力强，有扎实的C/C++、Python编程能力，能快速复现论文或者开源项目；
+5. 具备较强的行业洞察力，深刻理解不同领域用户痛点和机会点，能以终为始解决问题；
+加分项：
+1. 在高水平国际会议、期刊上发布过相关文章，包括但不限于ICRA、IROS、RSS、IJRR、T-RO、JFR、RAL等；
+2. 拥有相关模型训练部署落地经验，包括但不限于一段/二段式端到端模型，或者大模型的强化训练微调方式。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/ac670fc0-2af8-4cab-a433-caff93e1bbeb"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级硬件工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">硬件</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">硬件</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 系统设计和开发：负责产品硬件的系统公版设计，包括定义未来产品硬件的整体功能、性能指标（如响应时间、处理能力、存储容量、储能功率等），设计产品的架构（硬件架构和软件架构）；
+2. 技术规划及预研实现：协调关键器件与硬件技术领域的工作，如硬件系统设计、验证、新产品导入等，确保产品硬件的技术可行性和完整性；
+3. 产业分析：上下游供应商产业、技术信息交流，挖掘市场需求、竞争力趋势及技术壁垒，为硬件架构中的新器件、新方案提供战略输入；
+4. 系统集成验证：与硬件工程师及软件工程师协作，对硬件系统公版做系统集成验证，确保符合未来两年产品复用性要求。
+
+任职要求：
+1. 电子类相关专业，本科及以上学历，5年以上复杂高压大功率硬件系统或者嵌入式硬件系统设计经验，且有成功量产案例；
+2. 以下方向二选一：
+i) 功率方向要求对嵌入式硬件及高压大功率逆变器系统设计有深入理解，包括但不限于功率桥、驱动控制、辅助电源、磁环路、MPPT、安规等；
+ii) 通用方向要求对嵌入式硬件系统设计有深入理解，包括但不限于处理器、存储、无线通讯基带、调制解调、多媒体、系统电源管理、高速数字接口（PCIe/USB/HDMI/MIPI/SDC等）、低速通信接口（I2C/I3C/I2S/SPI/UART/PCM/TDM等）、数据采集等；
+3. 熟悉宽禁带及先进制程半导体产业链，能从性能、功耗、工艺、成本、供应五个维度规划出最优产品应用场景；
+4. 具备产品视角，能通过观察市场和审视自研产品，理解用户体验与产品特性来源；
+5. 思维开放，具有强烈的责任心与求知欲。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 系统设计和开发：负责产品硬件的系统公版设计，包括定义未来产品硬件的整体功能、性能指标（如响应时间、处理能力、存储容量、储能功率等），设计产品的架构（硬件架构和软件架构）；
+2. 技术规划及预研实现：协调关键器件与硬件技术领域的工作，如硬件系统设计、验证、新产品导入等，确保产品硬件的技术可行性和完整性；
+3. 产业分析：上下游供应商产业、技术信息交流，挖掘市场需求、竞争力趋势及技术壁垒，为硬件架构中的新器件、新方案提供战略输入；
+4. 系统集成验证：与硬件工程师及软件工程师协作，对硬件系统公版做系统集成验证，确保符合未来两年产品复用性要求。
+
+任职要求：
+1. 电子类相关专业，本科及以上学历，5年以上复杂高压大功率硬件系统或者嵌入式硬件系统设计经验，且有成功量产案例；
+2. 以下方向二选一：
+i) 功率方向要求对嵌入式硬件及高压大功率逆变器系统设计有深入理解，包括但不限于功率桥、驱动控制、辅助电源、磁环路、MPPT、安规等；
+ii) 通用方向要求对嵌入式硬件系统设计有深入理解，包括但不限于处理器、存储、无线通讯基带、调制解调、多媒体、系统电源管理、高速数字接口（PCIe/USB/HDMI/MIPI/SDC等）、低速通信接口（I2C/I3C/I2S/SPI/UART/PCM/TDM等）、数据采集等；
+3. 熟悉宽禁带及先进制程半导体产业链，能从性能、功耗、工艺、成本、供应五个维度规划出最优产品应用场景；
+4. 具备产品视角，能通过观察市场和审视自研产品，理解用户体验与产品特性来源；
+5. 思维开放，具有强烈的责任心与求知欲。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/bca27bd0-c066-43a5-94b3-f702f31221c3"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">高级机械结构工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">机械与力学</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">机械与力学</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 根据产品功能、产品需求进行系统需求分析，并转化成合理的创新结构方案；
+2. 完成产品的详细设计，并对设计成本、设计质量及项目计划负责；
+3. 参与基础性技术研究，包括技术专题研究、技术难题攻关。
+
+任职要求：
+1. 本科及以上学历，具备6年及以上机械结构相关领域工作经验，具备良好的结构力学基础；
+2. 具备专业机械结构设计能力，熟悉常用材料及成型工艺；
+3. 具备产品失效分析能力，熟悉热仿真和力学仿真模块，了解基本电子知识如EMC、EMI防护设计；
+4. 具备良好的团队协作能力；
+5. 有RoboMaster/Robocon参赛经历者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 根据产品功能、产品需求进行系统需求分析，并转化成合理的创新结构方案；
+2. 完成产品的详细设计，并对设计成本、设计质量及项目计划负责；
+3. 参与基础性技术研究，包括技术专题研究、技术难题攻关。
+
+任职要求：
+1. 本科及以上学历，具备6年及以上机械结构相关领域工作经验，具备良好的结构力学基础；
+2. 具备专业机械结构设计能力，熟悉常用材料及成型工艺；
+3. 具备产品失效分析能力，熟悉热仿真和力学仿真模块，了解基本电子知识如EMC、EMI防护设计；
+4. 具备良好的团队协作能力；
+5. 有RoboMaster/Robocon参赛经历者优先。</div></div></div></a></div><div class="container-aOp138AX_X normal-TBuWTpDMcE card-BtpcjTxIfE" style="border-radius: 16px;"><a class="link-txmgVOCVz9" href="#/job/7cbe61fa-829f-4b21-9574-559407f8bc21"><div class="card-content-eGHrYZMEX6"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-start-2yxnh sd-Spacing-justify-between-1nWDI"><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-align-start-2yxnh overflow-hidden-oVMizwlZZy" style="margin-right: 8px;"><span class="prior-KeAQK5Ur9a icon-center-x4lXQVZylA" style="top: 1px; margin-right: 4px; height: 20px; font-size: 12px; line-height: 20px; background: rgb(255, 249, 232); color: rgb(250, 140, 22);">热招</span><span class="title-u2qk9xX9Ie target-color-container">中级机械结构工程师</span></div><div class="operation-K6n6FDy7Dx"><span class="published-at-PQ5IBWmbJV">发布于 2026-05-31</span><div class="sd-Dropdown-container-282zZ dropdown-xhcsKbJvs7"><span class="sd-Icon-container-18tcO sd-Icon-iconshare-k8CUX share-button-S8JUSsKbre" style="font-size: 16px;"></span></div><div class="sd-Tooltip-container-2zU-8"><span class="sd-Icon-container-18tcO sd-Icon-icondown-1YG0w more-icon-dECuq3owjI no-adaptive-tooltip" style="font-size: 16px;"></span><span></span></div></div></div><div class="info-tPG_0QGbhl"><div class="w-full-mRUtzMQLHs" style="position: relative;"><iframe style="background: transparent; border-width: medium; border-style: none; border-color: currentcolor; border-image: initial; height: 100%; left: 0px; position: absolute; top: 0px; width: 100%; z-index: -1;"></iframe><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd ellipsis-s4h2VX0z8O"><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px; margin-right: 8px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">机械与力学</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">机械与力学</div></div><span class="separator-_pKVwkeo9b" style="margin-right: 8px;">|</span><div class="sd-foundation-body-secondary-1Z7H-" style="max-width: 287px;"><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">广东·深圳市</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">广东·深圳市</div></div></div></div></div><div class="short-description-hpQeFUeJUY" style="height: 20px;">工作职责：
+1. 负责根据产品功能、产品需求进行系统需求分析，提出合理的结构方案；
+2. 负责进行产品详细设计，对设计成本、质量和项目计划负责。
+
+任职要求：
+1. 本科或以上学历，具备2年及以上机械结构相关领域工作经验，具备良好的结构力学基础；
+2. 具备专业机械结构设计能力，熟悉常用材料及成型工艺；
+3. 具备产品失效分析能力，熟悉热仿真和力学仿真模块，了解基本电子知识如EMC、EMI防护设计；
+4. 具备良好的团队协作能力；
+5. 有RoboMaster/Robocon参赛经历者优先。</div><div class="expand-area-V3b7D0W0RP" style="height: 0px;"><div class="job-description-WwRmovZt9o" style="text-align: left;">工作职责：
+1. 负责根据产品功能、产品需求进行系统需求分析，提出合理的结构方案；
+2. 负责进行产品详细设计，对设计成本、质量和项目计划负责。
+
+任职要求：
+1. 本科或以上学历，具备2年及以上机械结构相关领域工作经验，具备良好的结构力学基础；
+2. 具备专业机械结构设计能力，熟悉常用材料及成型工艺；
+3. 具备产品失效分析能力，熟悉热仿真和力学仿真模块，了解基本电子知识如EMC、EMI防护设计；
+4. 具备良好的团队协作能力；
+5. 有RoboMaster/Robocon参赛经历者优先。</div></div></div></a></div></div><div class="sd-Pagination-pagination-2kuN2 sd-Pagination-simple-22HVu justify-end-OlPUvy5beL"><div class="sd-Dropdown-container-282zZ"><label class="sd-Input-container-3OoVt sd-Select-container-D6nZH sd-Pagination-page-size-changer-1XC6q page-size-changer-container-YWLanpCzZe sd-Input-md-1DRBt"><span class="sd-Input-display-value-1RTHN sd-Input-display-value-spacing-bhYPY"><span class="">30 行/页</span></span><input autocomplete="nope" class="sd-Input-input-QsLkW sd-Input-common-input-21SDH sd-Input-has-addon-SMZCZ" maxlength="-1" placeholder="" type="text" value=""/><span class="sd-Input-addon-29hJw sd-Select-addon-3AtZz"><div class="sd-Input-shadow-21f5l"></div><span class="sd-Icon-container-18tcO sd-Icon-iconcaretDown-C6PEX sd-Input-icon-NiizW sd-Select-icon-2NS0X" style="font-size: 12px;"></span></span></label><span></span></div><div class="sd-Pagination-items-35tRS item-container-j0gVZYQ2EJ"><button class="sd-Pagination-item-1cqBB sd-Pagination-backward-2YNXI" disabled=""><span class="sd-Icon-container-18tcO sd-Icon-iconleft-39J8V sd-Pagination-icon-1qENP" style="font-size: 12px;"></span></button><ul class="sd-Pagination-ul-3isVj"><li><button class="sd-Pagination-item-1cqBB sd-Pagination-is-active-k2u5n" data-page="1">1</button></li><li><button class="sd-Pagination-item-1cqBB" data-page="2">2</button></li><li><button class="sd-Pagination-item-1cqBB" data-page="3">3</button></li><li><button class="sd-Pagination-item-1cqBB" data-page="4">4</button></li><li><button class="sd-Pagination-item-1cqBB" data-page="5">5</button></li><li><button class="sd-Pagination-item-1cqBB" data-page="6">6</button></li><li><button class="sd-Pagination-item-1cqBB sd-Pagination-ellipsis-27_y6" data-page="forward"><span class="sd-Icon-container-18tcO sd-Icon-iconmore-3R_vp sd-Pagination-icon-1qENP sd-Pagination-more-yuewa" style="font-size: 16px;"></span><span class="sd-Icon-container-18tcO sd-Icon-icondoubleRight-1DlSO sd-Pagination-icon-1qENP sd-Pagination-direction-34ni1" style="font-size: 16px;"></span></button></li><li><button class="sd-Pagination-item-1cqBB" data-page="15">15</button></li></ul><button class="sd-Pagination-item-1cqBB sd-Pagination-forward-3z80f"><span class="sd-Icon-container-18tcO sd-Icon-iconright-3YFM5 sd-Pagination-icon-1qENP" style="font-size: 12px;"></span></button></div><div class="sd-Pagination-quick-jumper-3LUHT quick-jumper-container-fMj1ZuD2mP">前往 <label class="sd-Input-container-3OoVt sd-Pagination-quick-jumper-input-2i6hN sd-Input-md-1DRBt"><input class="sd-Input-input-QsLkW sd-Input-common-input-21SDH" maxlength="255" placeholder="" type="number" value=""/></label> 页</div></div></div></div><div class="right-panel-HhMuRUIcr6"></div></div></div><div class="footer-container-OdXtXkNqKa" style="background: rgb(0, 0, 0);"><div style="padding-top: 23px;"><div class="main-content-Xjvz9jbcWO"><div class="vertical-link-content-TbMDawHIJm"><div class="vertical-link-row-Yux9B5MGuQ"><div class="vertical-header-title-wxmoiNI5DH ellipsis-s4h2VX0z8O" style="color: rgb(151, 151, 151);"> </div><div class="vertical-link-area-C2JX5EuZ52" style="color: rgb(151, 151, 151);"><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://www.dji.com/cn" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">大疆创新官网</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">大疆创新官网</div></div></a><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://store.dji.com/cn" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">大疆创新商城</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">大疆创新商城</div></div></a><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://www.skypixel.com/" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">天空之城</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">天空之城</div></div></a></div></div><div class="vertical-link-row-Yux9B5MGuQ"><div class="vertical-header-title-wxmoiNI5DH ellipsis-s4h2VX0z8O" style="color: rgb(151, 151, 151);"> </div><div class="vertical-link-area-C2JX5EuZ52" style="color: rgb(151, 151, 151);"><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://www.robomaster.com/zh-CN" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">RoboMaster</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">RoboMaster</div></div></a><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://apply.careers.dji.com/social-recruitment/dji/170070?hash=%23%2Fpage%2F%E9%9A%90%E7%A7%81%E6%94%BF%E7%AD%96" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">DJI 招聘隐私政策</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">DJI 招聘隐私政策</div></div></a></div></div><div class="vertical-link-row-Yux9B5MGuQ"><div class="vertical-header-title-wxmoiNI5DH ellipsis-s4h2VX0z8O" style="color: rgb(151, 151, 151);"> </div><div class="vertical-link-area-C2JX5EuZ52" style="color: rgb(151, 151, 151);"><div class="mgb8-_7jJiRSsbZ"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">简体中文</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">简体中文</div></div></div><a class="block-pzEcF4Dzm5 mgb8-_7jJiRSsbZ" href="https://we.dji.com/index_en.html" target="_blank"><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh">English</div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip">English</div></div></a></div></div></div><div class="basic-info-dB86EjV5uU" style="order: -1; color: rgb(151, 151, 151); text-align: left; align-items: flex-start;"><img class="mgb24-Op7tNrWlm3" height="36" src="https://public-cdn.mokahr.com/dji/9e83c244-4ed2-48ed-aac7-f371cd777839.png"/><span class="mgb8-_7jJiRSsbZ">Copyright © 2026 DJI 大疆创新 版权所有</span><div><img class="public-security-icon-NRyimlPyhd" height="16" src="https://static-ats.mokahr.com/recruitment-web-client/images/publicSecurityIcon.png" width="16"/><div class="license-text-nlwT5vIICg"><a href="http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=44030002001978" target="_blank">粤公网安备 44030002001978号</a><a href="https://beian.miit.gov.cn" target="_blank">粤ICP备 2022092332号</a></div></div></div><div class="vertical-qrcode-mzD124gCNP"><div class="sd-foundation-heading-60-3Bk0g text-center-e0PU79DagV flex-auto-ZFmvrAXWfs mgb16-sMad5kqeGS" style="color: rgb(151, 151, 151);">DJI 大疆招聘公众号</div><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-flex-vertical-dtdZe sd-Spacing-align-center-mXUhd"><div class="qrcode-row-YQstzR0IS2 justify-center-UzPiuGNHnG" style="color: rgb(0, 0, 0);"><div class="qrcode-box-uEHH1bipf0"><div class="qrcode-img-box-_reHBEdWPd"><img height="60" src="https://public-cdn.mokahr.com/dji/b1852193-46d7-485b-a90d-404287c1cc64.png" width="60"/></div><div><div class="sd-Ellipsis-hidden-2QoJl"><div class="sd-Ellipsis-hiddenContainer-3yguc"><div class="sd-Ellipsis-hiddenContent-1Skwh"></div></div></div><div class="no-adaptive-tooltip no-adaptive-tooltip"></div></div></div></div></div></div></div></div></div></div><button class="button-WAkb5zsITq hidden-button-h20AieGNsD"><span class="sd-Icon-container-18tcO sd-Icon-iconbackToTop-2Et4S back-top-icon-wILEaCyTvy" style="font-size: 16px;"></span></button></div></div><script>window.TurboApply = window.TurboApply || {};
+var $initData = document.getElementById('init-data');
+window.TurboApply.data = JSON.parse($initData.value);
+$initData.remove && $initData.remove();
+try {
+  localStorage.setItem('TY_DISTINCT_ID', window.TurboApply.data.org.id);
+} catch(e) {}
+
+window.MAGE_PUBLIC_PATH = 'https://static-ats.mokahr.com';
+</script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/runtime-9838894ff295e1f78208dccf8fbb6818.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/vendor-a8568013107dad301e6b8a719a12a6cb.js"></script><script crossorigin="anonymous" src="https://static-ats.mokahr.com/recruitment-web-client/javascripts/recruitmentWeb-20260529-1601-c1e7b-gray-release.js"></script><div style="visibility: hidden; position: fixed; top: 0px; left: 0px; pointer-events: none; font-size: 14px;"><div>关于大疆</div></div><script src="//cstaticdun-v6.126.net/load.min.js"></script><style type="text/css">
+        .sd_global_focus_controller_class {
+          outline: none;
+        }
+      </style><div class="sugar-portal"><span><div class="sd-Modal-portal-for-modal-3Zl2D sd-Modal-with-drawer-142-F"><div class="sd-Modal-container-tdA32 sd-Modal-with-drawer-142-F sd-Modal-with-drawer-bottom-3bCdx"><div class="sd-Modal-drawer-IWRAv secret-drawer-uXUfKtDzbu sd-Modal-sm-2slgb" style="height: 360px; width: 100%;"><header class="sd-Modal-header-4IEAd sd-Modal-drawer-header-2hrGj secret-drawer-header-M3RQ0BYINs">隐私政策与cookies政策</header><div class="sd-Modal-content-3aYZe sd-Modal-drawer-content-2rokH secret-drawer-content-YGJr9i_kGs"><span>我们使用cookies以便您在我们网站上获得更好的体验，继续使用此网站，表明您同意我们的</span><button class="sd_global_focus_controller_class sd-Button-container-3NnDx sd-foundation-bold-body-secondary-1O9LQ sd-Button-text-1YLKb sd-Button-lg-8Tnvq" type="button"><span class="sd-Button-content-bz_6k"><span>《DJI 招聘隐私政策》</span></span></button><div class="sd-Spacing-spacing-inline-3icHv sd-Spacing-stretched-2tlk- sd-Spacing-align-center-mXUhd sd-Spacing-justify-end-3b5e-"><button class="sd_global_focus_controller_class sd-Button-container-3NnDx sd-foundation-bold-body-secondary-1O9LQ sd-Button-primary-2V3Hh sd-Button-lg-8Tnvq" type="button"><span class="sd-Button-content-bz_6k"><span>好的</span></span></button></div></div></div></div></div></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div><div class="sugar-portal"><span></span></div></body></html>

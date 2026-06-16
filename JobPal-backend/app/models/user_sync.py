@@ -166,7 +166,7 @@ class UserResume(Base):
     """
     __tablename__ = "user_resumes"
 
-    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    id = Column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True)
     user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
     
     # Client ID for sync
@@ -176,6 +176,14 @@ class UserResume(Base):
     name = Column(String(255), nullable=False, comment="简历名称")
     file_type = Column(String(20), nullable=True, comment="文件类型: PDF, DOCX等")
     file_size = Column(String(50), nullable=True, comment="文件大小")
+    file_size_bytes = Column(BigInteger, nullable=True, comment="文件大小（字节）")
+    original_file_name = Column(String(255), nullable=True, comment="原始文件名")
+    content_type = Column(String(120), nullable=True, comment="MIME类型")
+    storage_provider = Column(String(30), nullable=True, comment="存储提供方: oss")
+    storage_bucket = Column(String(255), nullable=True, comment="对象存储Bucket")
+    storage_region = Column(String(80), nullable=True, comment="对象存储地域")
+    storage_endpoint = Column(String(255), nullable=True, comment="对象存储Endpoint")
+    object_key = Column(String(1024), nullable=True, comment="对象存储Key")
     
     # Flags
     is_default = Column(Boolean, default=False, comment="是否默认简历")

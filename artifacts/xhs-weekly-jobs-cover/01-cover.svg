@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+  
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff7ea"/>
+      <stop offset="48%" stop-color="#f8fbff"/>
+      <stop offset="100%" stop-color="#eef8f5"/>
+    </linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff4d3d"/>
+      <stop offset="100%" stop-color="#ff8a2a"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1264ff"/>
+      <stop offset="100%" stop-color="#11a894"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#14213d" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+  <rect width="1080" height="1440" fill="url(#bg)"/>
+  <circle cx="940" cy="140" r="170" fill="#ffddd1" opacity="0.58"/>
+  <circle cx="128" cy="1258" r="230" fill="#d8f2ea" opacity="0.74"/>
+  <circle cx="958" cy="1230" r="150" fill="#d8e8ff" opacity="0.68"/>
+  <path d="M0 225 C170 155 320 258 500 194 C700 124 856 133 1080 46 L1080 0 L0 0 Z" fill="#ffffff" opacity="0.52"/>
+  <text x="56" y="72" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" fill="#667085" font-weight="600">2026校招 / 实习 / AI岗位</text>
+  <rect x="56" y="114" width="292" height="58" rx="29" fill="#17212f" stroke="none" stroke-width="0" opacity="1"/><text x="202" y="153" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="202" dy="0">5月下旬还来得及</tspan></text>
+  <rect x="372" y="114" width="188" height="58" rx="29" fill="#ff5a3c" stroke="none" stroke-width="0" opacity="1"/><text x="466" y="153" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="466" dy="0">关窗倒计时</tspan></text>
+  <text x="58" y="272" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="96" font-weight="950" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="58" dy="0">本周最值得投的</tspan><tspan x="58" dy="100.80000000000001">6 家公司</tspan></text>
+  <text x="60" y="504" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="34" font-weight="700" fill="#344054" text-anchor="start" opacity="1" class=""><tspan x="60" dy="0">字节 / 小米 5月31日关窗</tspan><tspan x="60" dy="45.900000000000006">具身智能、AI实习机会集中释放</tspan></text>
+  <g transform="translate(62 650)">
+    <rect x="0" y="0" width="956" height="498" rx="34" fill="#ffffff" filter="url(#shadow)"/>
+    <path d="M0 78 H956" stroke="#eef1f6" stroke-width="2"/>
+    <text x="38" y="52" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="29" font-weight="900" fill="#17212f" text-anchor="start" opacity="1" class=""><tspan x="38" dy="0">这周重点关注</tspan></text>
+    
+      <g>
+        <circle cx="64" cy="122" r="26" fill="#ff5630" opacity="0.14"/>
+        <text x="64" y="132" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#ff5630" text-anchor="middle">1</text>
+        <text x="106" y="116" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">字节跳动</tspan></text>
+        <text x="106" y="156" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">5000+ offer</tspan></text>
+      </g>
+      <g>
+        <circle cx="512" cy="122" r="26" fill="#f59e0b" opacity="0.14"/>
+        <text x="512" y="132" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#f59e0b" text-anchor="middle">2</text>
+        <text x="554" y="116" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">小米</tspan></text>
+        <text x="554" y="156" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">AI人才专项</tspan></text>
+      </g>
+      <g>
+        <circle cx="64" cy="238" r="26" fill="#12b76a" opacity="0.14"/>
+        <text x="64" y="248" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#12b76a" text-anchor="middle">3</text>
+        <text x="106" y="232" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">宇树科技</tspan></text>
+        <text x="106" y="272" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">机器人高薪岗</tspan></text>
+      </g>
+      <g>
+        <circle cx="512" cy="238" r="26" fill="#1264ff" opacity="0.14"/>
+        <text x="512" y="248" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#1264ff" text-anchor="middle">4</text>
+        <text x="554" y="232" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">华为具身智能</tspan></text>
+        <text x="554" y="272" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">持续放岗</tspan></text>
+      </g>
+      <g>
+        <circle cx="64" cy="354" r="26" fill="#7c3aed" opacity="0.14"/>
+        <text x="64" y="364" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#7c3aed" text-anchor="middle">5</text>
+        <text x="106" y="348" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">银河通用机器人</tspan></text>
+        <text x="106" y="388" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="106" dy="0">具身大模型</tspan></text>
+      </g>
+      <g>
+        <circle cx="512" cy="354" r="26" fill="#e31b54" opacity="0.14"/>
+        <text x="512" y="364" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="900" fill="#e31b54" text-anchor="middle">6</text>
+        <text x="554" y="348" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="31" font-weight="900" fill="#111827" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">万兴科技</tspan></text>
+        <text x="554" y="388" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="23" font-weight="700" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="554" dy="0">暑期实习700岗</tspan></text>
+      </g>
+  </g>
+  <g transform="translate(62 1190)">
+    <rect x="0" y="0" width="212" height="58" rx="29" fill="#1264ff" stroke="none" stroke-width="0" opacity="1"/><text x="106" y="39" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="106" dy="0">周末花 1 小时</tspan></text>
+    <rect x="232" y="0" width="194" height="58" rx="29" fill="#12a184" stroke="none" stroke-width="0" opacity="1"/><text x="329" y="39" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="329" dy="0">能投立刻投</tspan></text>
+    <rect x="446" y="0" width="246" height="58" rx="29" fill="#ff5a3c" stroke="none" stroke-width="0" opacity="1"/><text x="569" y="39" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="25" font-weight="700" fill="#fff" text-anchor="middle" opacity="1" class=""><tspan x="569" dy="0">别等招满关窗</tspan></text>
+  </g>
+  
+  <line x1="56" y1="1340" x2="1024" y2="1340" stroke="#d8dee9" stroke-width="2"/>
+  <text x="56" y="1384" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="600" fill="#667085" text-anchor="start" opacity="1" class=""><tspan x="56" dy="0">投递前以官网/招聘平台最新发布为准</tspan></text>
+  <text x="1024" y="1384" font-family="PingFang SC, Arial Unicode MS, Heiti SC, sans-serif" font-size="24" font-weight="800" fill="#17212f" text-anchor="end" opacity="1" class=""><tspan x="1024" dy="0">1 / 4</tspan></text>
+  </svg>
