@@ -173,6 +173,9 @@ async def upload_sync_data(
                 new_resume = _create_resume(user.id, resume_data)
                 db.add(new_resume)
                 stats["resumes"]["created"] += 1
+
+        db.flush()
+        _ensure_default_resume_for_sync(db, user.id)
         
         # Process MBTI Results
         for mbti_data in data.mbtiResults:
@@ -393,6 +396,52 @@ def _update_sync_metadata(db: Session, user_id: int, sync_time: datetime, is_upl
     metadata.total_mbti_results = db.query(UserMBTIResult).filter(UserMBTIResult.user_id == user_id, UserMBTIResult.is_deleted == False).count()
 
 
+def _parse_resume_tags(raw_value: Optional[str]) -> list[str]:
+    if not raw_value:
+        return []
+    try:
+        value = json.loads(raw_value)
+        if isinstance(value, list):
+            return [str(item) for item in value if item]
+    except (json.JSONDecodeError, TypeError):
+        pass
+    return []
+
+
+def _resume_tags_for_sync(resume: UserResume) -> list[str]:
+    tags = _parse_resume_tags(resume.tags_json)
+    if tags:
+        return tags
+    tags = []
+    if resume.is_default:
+        tags.append("默认")
+    if resume.detected_language == "en":
+        tags.append("英文简历")
+    elif resume.detected_language == "bilingual":
+        tags.append("中英文简历")
+    elif resume.detected_language == "zh":
+        tags.append("中文简历")
+    return tags
+
+
+def _ensure_default_resume_for_sync(db: Session, user_id: int) -> None:
+    resumes = (
+        db.query(UserResume)
+        .filter(UserResume.user_id == user_id, UserResume.is_deleted == False)  # noqa: E712
+        .order_by(UserResume.is_default.desc(), UserResume.updated_at.desc())
+        .all()
+    )
+    if not resumes or any(resume.is_default for resume in resumes):
+        return
+    default_resume = resumes[0]
+    default_resume.is_default = True
+    tags = _parse_resume_tags(default_resume.tags_json)
+    if "默认" not in tags:
+        tags.insert(0, "默认")
+    default_resume.tags_json = json.dumps(tags, ensure_ascii=False)
+    default_resume.client_updated_at = datetime.utcnow()
+
+
 # Job helpers
 def _create_job(user_id: int, data: JobSyncSchema) -> UserJob:
     return UserJob(
@@ -585,6 +634,7 @@ def _chat_session_to_schema(session: UserChatSession) -> ChatSessionSyncSchema:
 
 # Resume helpers
 def _create_resume(user_id: int, data: ResumeSyncSchema) -> UserResume:
+    tags = _normalize_resume_tags_for_write(data.tags, data.isDefault)
     return UserResume(
         user_id=user_id,
         client_id=data.id,
@@ -592,6 +642,8 @@ def _create_resume(user_id: int, data: ResumeSyncSchema) -> UserResume:
         file_type=data.fileType,
         file_size=data.fileSize,
         is_default=data.isDefault,
+        tags_json=json.dumps(tags, ensure_ascii=False) if tags else None,
+        detected_language=data.detectedLanguage,
         is_deleted=data.isDeleted,
         last_updated=parse_datetime(data.lastUpdated),
         client_created_at=parse_datetime(data.createdAt) or datetime.utcnow(),
@@ -600,10 +652,13 @@ def _create_resume(user_id: int, data: ResumeSyncSchema) -> UserResume:
 
 
 def _update_resume(resume: UserResume, data: ResumeSyncSchema):
+    tags = _normalize_resume_tags_for_write(data.tags or _parse_resume_tags(resume.tags_json), data.isDefault)
     resume.name = data.name
     resume.file_type = data.fileType
     resume.file_size = data.fileSize
     resume.is_default = data.isDefault
+    resume.tags_json = json.dumps(tags, ensure_ascii=False) if tags else None
+    resume.detected_language = data.detectedLanguage or resume.detected_language
     resume.is_deleted = data.isDeleted
     resume.last_updated = parse_datetime(data.lastUpdated)
     resume.client_updated_at = parse_datetime(data.updatedAt) or datetime.utcnow()
@@ -616,11 +671,21 @@ def _resume_to_schema(resume: UserResume) -> ResumeSyncSchema:
         fileType=resume.file_type,
         fileSize=resume.file_size,
         isDefault=resume.is_default,
+        tags=_resume_tags_for_sync(resume),
+        detectedLanguage=resume.detected_language,
         isDeleted=resume.is_deleted,
         lastUpdated=format_datetime(resume.last_updated),
         createdAt=format_datetime(resume.client_created_at),
         updatedAt=format_datetime(resume.client_updated_at)
     )
+
+
+def _normalize_resume_tags_for_write(tags: list[str], is_default: bool) -> list[str]:
+    next_tags = [str(tag) for tag in tags if tag]
+    next_tags = [tag for tag in next_tags if tag != "默认"]
+    if is_default:
+        next_tags.insert(0, "默认")
+    return list(dict.fromkeys(next_tags))
 
 
 # MBTI Result helpers

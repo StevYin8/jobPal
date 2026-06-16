@@ -101,6 +101,8 @@ class ResumeSyncSchema(BaseModel):
     fileType: Optional[str] = None
     fileSize: Optional[str] = None
     isDefault: bool = False
+    tags: List[str] = []
+    detectedLanguage: Optional[str] = None
     isDeleted: bool = False
     lastUpdated: Optional[str] = None
     createdAt: Optional[str] = None

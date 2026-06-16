@@ -13,9 +13,13 @@ class ResumeLibraryItemResponse(BaseModel):
     file_size: Optional[str] = None
     file_size_bytes: Optional[int] = None
     content_type: Optional[str] = None
+    content_sha256: Optional[str] = None
     is_default: bool = False
+    tags: List[str] = Field(default_factory=list)
+    detected_language: Optional[str] = None
     has_file: bool = False
     storage_provider: Optional[str] = None
+    profile_synced_at: Optional[datetime] = None
     last_updated: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
@@ -28,6 +32,8 @@ class ResumeLibraryListResponse(BaseModel):
 
 class ResumeUploadResponse(BaseModel):
     resume: ResumeLibraryItemResponse
+    is_duplicate: bool = False
+    message: Optional[str] = None
 
 
 class ResumeUpdateRequest(BaseModel):
