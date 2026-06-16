@@ -127,7 +127,7 @@ def upgrade() -> None:
             "job_embeddings",
             sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
             sa.Column("job_id", sa.BigInteger(), nullable=False),
-            sa.Column("vector", sa.JSON(), nullable=True),
+            sa.Column("vector", sa.JSON(), nullable=True, quote=True),
             sa.Column("backend", sa.String(length=60), nullable=False, server_default="hash_fallback"),
             sa.Column("text_hash", sa.String(length=64), nullable=False),
             sa.Column("created_at", sa.DateTime(), nullable=False),
