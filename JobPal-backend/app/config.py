@@ -3,8 +3,10 @@ Application configuration using pydantic-settings.
 All configuration is loaded from environment variables.
 """
 import os
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings
 
 # 从 company_configs 导入公司池配置，保持单一数据源
 from app.services.scraper.sources.company_configs import (
@@ -18,6 +20,7 @@ DEFAULT_COMPANY_BATCH_A_IDS = ",".join(COMPANY_BATCHES["companies_batch_a"])
 DEFAULT_COMPANY_BATCH_B_IDS = ",".join(COMPANY_BATCHES["companies_batch_b"])
 DEFAULT_COMPANY_BATCH_C_IDS = ",".join(COMPANY_BATCHES["companies_batch_c"])
 DEFAULT_ACTIVE_COMPANY_IDS = ",".join(COMPANY_P0_IDS + COMPANY_P1_IDS)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
@@ -127,6 +130,8 @@ class Settings(BaseSettings):
     oss_public_bucket_domain: str = "jobpal-resumes-prod.oss-cn-beijing.aliyuncs.com"
     oss_signed_url_expires_seconds: int = 900
     resume_upload_max_mb: int = 12
+    resume_storage_provider: str = "local"
+    resume_local_storage_dir: str = "/tmp/jobpal-resumes"
 
     # 华为账号配置 (需要和客户端module.json5中的client_id一致) 
     
@@ -225,7 +230,7 @@ class Settings(BaseSettings):
     scraper_schedule_preset_guopin: str = "daily"
     
     class Config:
-        env_file = ".env"
+        env_file = (str(PROJECT_ROOT / ".env"), ".env")
         env_file_encoding = "utf-8"
         case_sensitive = False
         extra = "ignore"  # 忽略额外的环境变量
