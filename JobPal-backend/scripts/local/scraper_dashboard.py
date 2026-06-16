@@ -1049,6 +1049,7 @@ def _all_company_list() -> list[Dict[str, Any]]:
         entry["has_validation_cache"] = validation is not None
         entry["validation_status"] = validation.get("status") if validation else None
         entry["condition_count"] = _validation_condition_count(validation)
+        entry["whitelist_incomplete"] = _is_whitelist_incomplete(entry)
         companies.append(entry)
         seen.add(company_id)
     for candidate in get_company_career_candidates():
@@ -1071,10 +1072,20 @@ def _all_company_list() -> list[Dict[str, Any]]:
                 "has_validation_cache": validation is not None,
                 "validation_status": validation.get("status") if validation else None,
                 "condition_count": _validation_condition_count(validation),
+                "whitelist_incomplete": False,
             }
         )
         seen.add(company_id)
-    return sorted(companies, key=lambda item: (not item["in_whitelist"], item.get("candidate_only", False), item.get("group") or "", item["id"]))
+    return sorted(
+        companies,
+        key=lambda item: (
+            not item.get("whitelist_incomplete", False),
+            not item["in_whitelist"],
+            item.get("candidate_only", False),
+            item.get("group") or "",
+            item["id"],
+        ),
+    )
 
 
 def _company_validation_path(company_id: str) -> Path:
@@ -1110,6 +1121,13 @@ def _validation_condition_count(validation: Optional[Dict[str, Any]]) -> Optiona
     total = len(criteria)
     passed = sum(1 for item in criteria if item.get("passed"))
     return {"passed": passed, "total": total}
+
+
+def _is_whitelist_incomplete(entry: Dict[str, Any]) -> bool:
+    if not entry.get("in_whitelist"):
+        return False
+    count = entry.get("condition_count") or {}
+    return count.get("passed") != count.get("total")
 
 
 def _remove_company_ids_from_tuple_source(source: str, tuple_name: str, remove_ids: set[str]) -> tuple[str, list[str]]:
@@ -3543,6 +3561,8 @@ DASHBOARD_HTML = r"""<!doctype html>
     .company.clickable:hover { border-color: var(--blue); background: #f8fbff; }
     .company.clickable.selected { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
     .company.in-whitelist { border-color: #b7dfc9; background: #f7fcf9; }
+    .company.whitelist-incomplete { border-color: #f5a3a3; background: #fff5f5; }
+    .company.whitelist-incomplete .company-condition { color: var(--red); }
     .company-condition {
       flex: 0 0 auto;
       font-size: 12px;
@@ -4518,9 +4538,19 @@ DASHBOARD_HTML = r"""<!doctype html>
       }
     }
 
+    function companyClassName(company, extra = "") {
+      return [
+        "company",
+        extra,
+        company.in_whitelist ? "in-whitelist" : "",
+        company.whitelist_incomplete ? "whitelist-incomplete" : "",
+        selectedCompanyId === company.id ? "selected" : "",
+      ].filter(Boolean).join(" ");
+    }
+
     function companyCard(company) {
       const url = company.url ? `<a class="small truncate" href="${esc(company.url)}" target="_blank" rel="noreferrer">${esc(company.url)}</a>` : "";
-      return `<div class="company ${company.in_whitelist ? "in-whitelist" : ""}"><strong title="${esc(company.id)}">${esc(company.name)}</strong><div class="muted small">${esc(company.id)}</div>${company.in_whitelist === false ? '<span class="pill">未在白名单</span>' : ''}${url}</div>`;
+      return `<div class="${companyClassName(company)}"><strong title="${esc(company.id)}">${esc(company.name)}</strong><div class="muted small">${esc(company.id)}</div>${company.in_whitelist === false ? '<span class="pill">未在白名单</span>' : ''}${url}</div>`;
     }
 
     function highlight(text, query) {
@@ -4602,7 +4632,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         ? `${filtered.length} / ${companies.length} 家候选 · ${inCount} 家白名单`
         : `${companies.length} 家候选 · ${integratedCount} 家已接入 · ${inCount} 家在当前白名单`;
       document.getElementById("allCompanies").innerHTML = filtered.length ? filtered.map(company => `
-        <button class="company clickable ${company.in_whitelist ? "in-whitelist" : ""} ${selectedCompanyId === company.id ? "selected" : ""}" onclick='openCompanyDetail(${JSON.stringify(company.id)})'>
+        <button class="${companyClassName(company, "clickable")}" onclick='openCompanyDetail(${JSON.stringify(company.id)})'>
           <div class="company-title-row">
             <strong title="${esc(company.id)}">${esc(company.name)}</strong>
             <span class="company-condition">${conditionCountText(company)}</span>

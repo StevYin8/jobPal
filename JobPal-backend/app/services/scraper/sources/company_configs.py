@@ -457,6 +457,40 @@ YINGDAO_CONFIG = CompanyConfig(
 
 
 BEISEN_API_COMPANIES: Dict[str, CompanyConfig] = {
+    "mthreads": CompanyConfig(
+        company_id="mthreads",
+        company_name="摩尔线程",
+        company_name_en="Moore Threads",
+        career_url="https://mthreads.zhiye.com/social",
+        page_type=PageType.API_JSON,
+        api=beisen_jobad_api("mthreads.zhiye.com", "https://mthreads.zhiye.com/social"),
+        pagination={"param_name": "PageIndex", "start_page": 0, "start_value": 0, "step": 1},
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="半导体/GPU",
+        company_size="1000-5000人",
+    ),
+    "wingtech": CompanyConfig(
+        company_id="wingtech",
+        company_name="闻泰科技",
+        company_name_en="Wingtech",
+        career_url="https://jobs.wingtech.com/social",
+        page_type=PageType.API_JSON,
+        api=beisen_jobad_api("jobs.wingtech.com", "https://jobs.wingtech.com/social"),
+        pagination={"param_name": "PageIndex", "start_page": 0, "start_value": 0, "step": 1},
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="半导体/制造",
+        company_size="10000人以上",
+    ),
     "qihoo360": CompanyConfig(
         company_id="qihoo360",
         company_name="360",
@@ -786,6 +820,51 @@ BEISEN_API_COMPANIES: Dict[str, CompanyConfig] = {
 
 
 MOKA_API_COMPANIES: Dict[str, CompanyConfig] = {
+    "manbang": CompanyConfig(
+        company_id="manbang",
+        company_name="满帮集团",
+        company_name_en="Manbang Group",
+        career_url="https://app.mokahr.com/social-recruitment/manbang/",
+        page_type=PageType.API_JSON,
+        api=moka_jobs_api("manbang", "social", ""),
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=4,
+        trust_list_jd_for_url_validation=True,
+        company_industry="物流/互联网",
+        company_size="10000人以上",
+    ),
+
+    "zuoyebang": CompanyConfig(
+        company_id="zuoyebang",
+        company_name="作业帮",
+        company_name_en="Zuoyebang",
+        career_url="https://app.mokahr.com/social-recruitment/zuoyebang/",
+        page_type=PageType.API_JSON,
+        api=moka_jobs_api("zuoyebang", "social", ""),
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=4,
+        trust_list_jd_for_url_validation=True,
+        company_industry="教育/互联网",
+        company_size="5000-10000人",
+    ),
+
+    "rockchip": CompanyConfig(
+        company_id="rockchip",
+        company_name="瑞芯微",
+        company_name_en="Rockchip",
+        career_url="https://hr.rock-chips.com/social-recruitment/rock-chips/44101#/jobs",
+        page_type=PageType.API_JSON,
+        api=moka_jobs_api("rock-chips", "social", "44101"),
+        observed_job_limit=10,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="半导体/芯片",
+        company_size="1000-5000人",
+    ),
     "kingsoft": CompanyConfig(
         company_id="kingsoft",
         company_name="金山软件",
@@ -1398,6 +1477,65 @@ WORKABLE_API_COMPANIES: Dict[str, CompanyConfig] = {
 }
 
 
+TENCENT_MUSIC_API_COMPANIES: Dict[str, CompanyConfig] = {
+    "tencent_music": CompanyConfig(
+        company_id="tencent_music",
+        company_name="腾讯音乐",
+        company_name_en="Tencent Music",
+        career_url="https://join.tencentmusic.com/jobs/list/",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://join.tencentmusic.com/api/job/list",
+            "method": "GET",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://join.tencentmusic.com/jobs/list/",
+            },
+            "params": {
+                "page": 1,
+                "page_size": 10,
+            },
+            "data_path": "data.items",
+            "required_source_fields": ["id", "name", "work_city"],
+            "url_template": "https://join.tencentmusic.com/jobs/details?id={id}",
+            "field_mapping": {
+                "title": "name",
+                "city": "work_city",
+                "category": "jobf_descr",
+            },
+            "detail_api": {
+                "url": "https://join.tencentmusic.com/api/job/info?id={id}",
+                "method": "GET",
+                "headers": {
+                    "Accept": "application/json",
+                    "Referer": "https://join.tencentmusic.com/jobs/list/",
+                },
+                "data_path": "data",
+                "limit": 10,
+                "field_mapping": {
+                    "title": "name",
+                    "city": "work_city",
+                    "description": [
+                        {"path": "duty", "prefix": "岗位职责："},
+                        {"path": "requirement", "prefix": "任职要求："},
+                    ],
+                    "requirements": {"path": "requirement", "prefix": "任职要求："},
+                    "responsibilities": {"path": "duty", "prefix": "岗位职责："},
+                },
+            },
+        },
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="音乐/互联网",
+        company_size="1000-5000人",
+    ),
+}
+
+
 SOPHGO_API_COMPANIES: Dict[str, CompanyConfig] = {
     "sophgo": CompanyConfig(
         company_id="sophgo",
@@ -1513,6 +1651,38 @@ MIDEA_API_COMPANIES: Dict[str, CompanyConfig] = {
 
 
 HOTJOB_API_COMPANIES: Dict[str, CompanyConfig] = {
+    "longi": CompanyConfig(
+        company_id="longi",
+        company_name="隆基绿能",
+        company_name_en="LONGi",
+        career_url="https://longi.hotjob.cn/SU649d2f9c0dcad4644b43df7e/pb/index.html",
+        page_type=PageType.API_JSON,
+        api=hotjob_position_api("649d2f9c0dcad4644b43df7e"),
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="新能源/光伏",
+        company_size="10000人以上",
+    ),
+    "gausium": CompanyConfig(
+        company_id="gausium",
+        company_name="高仙机器人",
+        company_name_en="Gausium",
+        career_url="https://wecruit.hotjob.cn/SU6629d2ce1eb8053acd8065ac/pb/index.html",
+        page_type=PageType.API_JSON,
+        api=hotjob_position_api("6629d2ce1eb8053acd8065ac"),
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
+        company_industry="机器人/清洁科技",
+        company_size="1000-5000人",
+    ),
     "eve_energy": CompanyConfig(
         company_id="eve_energy",
         company_name="亿纬锂能",
@@ -3431,6 +3601,79 @@ GAME_COMPANIES: Dict[str, CompanyConfig] = {
 
 AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
 
+    "zhipuai": CompanyConfig(
+        company_id="zhipuai",
+        company_name="智谱AI",
+        company_name_en="Zhipu AI",
+        career_url="https://zhipu-ai.jobs.feishu.cn/index/position/list",
+        page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        observed_job_limit=10,
+        exclude_title_patterns=[r"^AI院--多模态团队--音频算法工程师$"],
+        job_item_selector="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
+        list_fields={
+            "title": FieldSelector(selector=".positionItem-title-text"),
+            "url": FieldSelector(selector="self::a, a", attribute="href"),
+            "city": FieldSelector(selector=".positionItem-subTitle > span:first-child, [class*='city'], [class*='location']"),
+            "description": FieldSelector(selector=".positionItem-jobDesc, [class*='desc'], [class*='summary']"),
+        },
+        detail_fields={
+            "description": FieldSelector(selector="[class*='description'], [class*='jobDesc'], [class*='content'], main, article"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], [class*='address']"),
+        },
+        wait_for="a[data-id][href*='/index/position/'], a[href*='/index/position/'][data-id]",
+        wait_time=10000,
+        timeout=30000,
+        scroll_to_bottom=True,
+        drop_incomplete_jobs_on_list=True,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=4,
+        trust_list_jd_for_url_validation=True,
+        company_industry="AI",
+        company_size="1000-5000人",
+    ),
+
+    "baichuan_ai": CompanyConfig(
+        company_id="baichuan_ai",
+        company_name="百川智能",
+        company_name_en="Baichuan AI",
+        career_url="https://cq6qe6bvfr6.jobs.feishu.cn/baichuanzhaopin/position/list",
+        page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        observed_job_limit=10,
+        exclude_title_patterns=[
+            r"^百川模型训练团队-Harness实习生$",
+            r"^百川模型训练团队-RL Infra实习生$",
+            r"^百川模型训练团队-后训练算法实习生$",
+            r"^大模型Agent开发工程师$",
+        ],
+        job_item_selector="a[data-id][href*='/position/'], a[href*='/position/'][data-id]",
+        list_fields={
+            "title": FieldSelector(selector=".positionItem-title-text, [class*='title'], [class*='name'], h3, h4"),
+            "url": FieldSelector(selector="self::a, a", attribute="href"),
+            "city": FieldSelector(selector=".positionItem-subTitle > span:first-child, [class*='city'], [class*='location']"),
+            "description": FieldSelector(selector=".positionItem-jobDesc, [class*='desc'], [class*='summary']"),
+        },
+        detail_fields={
+            "description": FieldSelector(selector="[class*='description'], [class*='jobDesc'], [class*='content'], main, article"),
+            "city": FieldSelector(selector="[class*='city'], [class*='location'], [class*='address']"),
+        },
+        wait_for="a[data-id][href*='/position/'], a[href*='/position/'][data-id]",
+        wait_time=10000,
+        timeout=30000,
+        scroll_to_bottom=True,
+        drop_incomplete_jobs_on_list=True,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=4,
+        trust_list_jd_for_url_validation=True,
+        company_industry="AI",
+        company_size="100-500人",
+    ),
+
     # 依图科技
     "yitu": CompanyConfig(
         company_id="yitu",
@@ -3927,6 +4170,68 @@ AI_CHIP_COMPANIES: Dict[str, CompanyConfig] = {
 # ============================================================================
 
 HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
+    "goodix": CompanyConfig(
+        company_id="goodix",
+        company_name="汇顶科技",
+        company_name_en="Goodix",
+        career_url="https://www.goodix.com/zh/about_goodix/careers/social",
+        page_type=PageType.STATIC_LIST,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        observed_job_limit=10,
+        job_item_selector="a.block[href*='/zh/about_goodix/careers/social/detail/']",
+        list_fields={
+            "title": ".title1",
+            "url": FieldSelector(selector="self::a", attribute="href"),
+            "city": ".title3",
+            "category": ".title2",
+        },
+        detail_fields={
+            "title": "title, h1",
+            "description": ".content",
+            "city": ".title3",
+        },
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        timeout=20000,
+        company_industry="半导体/芯片",
+        company_size="1000-5000人",
+    ),
+
+    # 京东方
+    # 旧 boe.zhiye.com/jobs 已失效；新官方站 career.boe.com/professionals 为 SSR 列表 + SSR 详情。
+    "boe": CompanyConfig(
+        company_id="boe",
+        company_name="京东方",
+        company_name_en="BOE",
+        career_url="https://career.boe.com/professionals",
+        page_type=PageType.STATIC_LIST,
+        job_item_selector=".tr",
+        list_fields={
+            "title": FieldSelector(selector=".td.name a"),
+            "url": FieldSelector(selector=".td.name a", attribute="href"),
+            "city": FieldSelector(selector=".td.place label"),
+            "address": FieldSelector(selector=".td.place label"),
+            "category": FieldSelector(selector=".td.category label"),
+            "department": FieldSelector(selector=".td.group label"),
+        },
+        detail_fields={
+            "title": "h3",
+            "description": ".debody",
+            "city": FieldSelector(selector=r"工作地：\s*([^\s<]+)", type=SelectorType.REGEX),
+            "address": FieldSelector(selector=r"工作地：\s*([^\s<]+)", type=SelectorType.REGEX),
+        },
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        timeout=20000,
+        company_industry="显示/半导体",
+        company_size="10000人以上",
+    ),
 
     # TP-Link
     "tp_link": CompanyConfig(
@@ -4027,6 +4332,47 @@ HARDWARE_COMPANIES: Dict[str, CompanyConfig] = {
         company_id="lenovo",
         company_name="联想",
         company_name_en="Lenovo",
+        career_url="https://jobs.lenovo.com/zh_CN/careers/SearchJobs/?jobRecordsPerPage=10&jobOffset=0",
+        page_type=PageType.STATIC_LIST,
+        job_item_selector="article.article--result",
+        list_fields={
+            "title": FieldSelector(selector=".article__header__text__title a"),
+            "url": FieldSelector(selector=".article__header__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".article__header__text__subtitle span:first-child"),
+            "department": FieldSelector(selector=".article__header__text span.paragraph"),
+        },
+        detail_fields={
+            "title": FieldSelector(selector="h2.banner__text__title, .banner__text__title"),
+            "description": FieldSelector(
+                selector=r"(?:职位描述和要求|Job Description(?: and Requirements)?)[:：]\s*([\s\S]+?)\s*申请",
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(
+                selector=r"市:\s*([^\n]+)",
+                type=SelectorType.REGEX,
+            ),
+        },
+        pagination={
+            "type": "query_param",
+            "param_name": "jobOffset",
+            "start_page": 1,
+            "start_value": 0,
+            "step": 10,
+            "max_pages": 20,
+        },
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        wait_time=2000,
+        company_industry="硬件设备",
+        company_size="10000人以上",
+    ),
+
+    # 联想中国（候选别名）
+    # 与 lenovo 使用同一官方 SearchJobs 入口；保留独立 company_id 以便候选清单完整进入白名单。
+    "lenovo_cn": CompanyConfig(
+        company_id="lenovo_cn",
+        company_name="联想中国",
+        company_name_en="Lenovo China",
         career_url="https://jobs.lenovo.com/zh_CN/careers/SearchJobs/?jobRecordsPerPage=10&jobOffset=0",
         page_type=PageType.STATIC_LIST,
         job_item_selector="article.article--result",
@@ -5168,6 +5514,53 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         company_size="10000人以上",
     ),
 
+    # 浦发银行
+    # 2026-06-09 验证: socialJobJsonList 公开返回社招岗位列表，jobDetail 页面服务端渲染岗位职责/应聘条件。
+    "spdb": CompanyConfig(
+        company_id="spdb",
+        company_name="浦发银行",
+        company_name_en="SPDB",
+        career_url="https://job.spdb.com.cn/socialJob",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://job.spdb.com.cn/socialJobJsonList",
+            "method": "POST",
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "Referer": "https://job.spdb.com.cn/socialJob",
+                "X-Requested-With": "XMLHttpRequest",
+            },
+            "params": {
+                "pageNo": 1,
+                "rows": 10,
+            },
+            "data_path": "rows",
+            "field_mapping": {
+                "title": "positionName",
+                "city": "prmLocArea",
+                "category": "deptDescr",
+            },
+            "url_template": "https://job.spdb.com.cn/jobDetail?jobId={openningJobId}&type=1",
+        },
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        observed_job_limit=10,
+        detail_fields={
+            "title": ".contenttitle",
+            "description": ".postcontentooooo",
+            "city": ".workplace",
+        },
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        detail_prefer_http=True,
+        trust_list_jd_for_url_validation=True,
+        wait_time=1000,
+        company_industry="金融",
+        company_size="10000人以上",
+    ),
+
     # 中国人保
     # 旧域名 job.picc.com 已失效；真实社招入口为 zhiye React SPA
     # 浏览器验证：430 个社招职位，列表直出岗位名/城市/公司名，详情内联展开含 JD 正文
@@ -5239,6 +5632,75 @@ STATE_BANKS: Dict[str, CompanyConfig] = {
         detail_url_template="https://chinalife.zhiye.com/custom/zwxq?hideMenu=1&jobAdId={Id}&jc={CategoryId}&ClassificationTwo={ClassificationTwo}&ClassificationOne={ClassificationOne}",
         trust_list_jd_for_url_validation=True,
         wait_time=1000,
+        company_industry="金融",
+        company_size="10000人以上",
+    ),
+
+    # 民生银行
+    # Angular 前端脚本 qiuxian_portal.js 暴露公开 search/view API；列表 POST form，详情 GET JSON。
+    "minsheng_bank": CompanyConfig(
+        company_id="minsheng_bank",
+        company_name="民生银行",
+        company_name_en="CMBC",
+        career_url="https://career.cmbc.com.cn/index.jsp#/app/recruitment/social",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://career.cmbc.com.cn/portal/rest/careerrecruitment/search.view",
+            "method": "POST",
+            "body_format": "form",
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "Referer": "https://career.cmbc.com.cn/index.jsp#/app/recruitment/social",
+            },
+            "params": {
+                "searchRecruitmentIds": "social",
+                "view": "careerRecruitmentList",
+                "pageNo": 1,
+                "pageSize": 10,
+            },
+            "data_path": "data.items",
+            "required_source_fields": ["id", "careerRecruitment_career_name", "careerRecruitment_regions_name"],
+            "url_template": "https://career.cmbc.com.cn/index.jsp#/app/recruitmentview/{id}",
+            "field_mapping": {
+                "title": "careerRecruitment_career_name",
+                "city": "careerRecruitment_regions_name",
+                "address": "careerRecruitment_regions_name",
+                "department": "careerRecruitment_career_enterprise_name",
+                "category": "careerRecruitment_career_jobFamily_name",
+            },
+            "detail_api": {
+                "url": "https://career.cmbc.com.cn/portal/rest/careerrecruitment/view/{id}.view",
+                "method": "GET",
+                "headers": {
+                    "Accept": "application/json",
+                    "Referer": "https://career.cmbc.com.cn/index.jsp#/app/recruitment/social",
+                },
+                "params": {
+                    "view": "careerRecruitmentView",
+                    "recruitmentId": "{id}",
+                },
+                "data_path": "data",
+                "limit": 10,
+                "field_mapping": {
+                    "title": "careerRecruitment_career_name",
+                    "city": "careerRecruitment_regions_name",
+                    "address": "careerRecruitment_regions_name",
+                    "description": [
+                        {"path": "careerRecruitment_career_careerDetail_content", "prefix": "工作职责："},
+                        {"path": "careerRecruitment_career_careerDetail_qualifications", "prefix": "任职资格："},
+                    ],
+                    "requirements": {"path": "careerRecruitment_career_careerDetail_qualifications", "prefix": "任职资格："},
+                    "responsibilities": {"path": "careerRecruitment_career_careerDetail_content", "prefix": "工作职责："},
+                },
+            },
+        },
+        observed_job_limit=10,
+        validate_detail_url_on_list=True,
+        detail_url_validation_limit=10,
+        detail_url_validation_concurrency=3,
+        trust_list_jd_for_url_validation=True,
+        timeout=20000,
         company_industry="金融",
         company_size="10000人以上",
     ),
@@ -5402,6 +5864,28 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
         company_size="10000人以上",
     ),
 
+    # 微软中国（候选别名）
+    "microsoft_cn_2": CompanyConfig(
+        company_id="microsoft_cn_2",
+        company_name="微软中国",
+        company_name_en="Microsoft China",
+        career_url="https://apply.careers.microsoft.com/careers?location=China",
+        page_type=PageType.SPA,
+        detail_enrich_on_list=True,
+        detail_enrich_limit=10,
+        trust_list_jd_for_url_validation=True,
+        job_item_selector=".ms-List-cell[data-list-index], [data-automation-id='searchResultItem'], a[href*='/job-details/']",
+        list_fields={
+            "title": ".ms-DocumentCard-title, [data-automation-id='jobTitle'], [class*='title']",
+            "url": FieldSelector(selector="a[href*='/job-details/']", attribute="href"),
+            "city": ".ms-DocumentCardLocation, [data-automation-id='jobLocation'], [class*='location']",
+        },
+        wait_for=".ms-List-cell[data-list-index], [data-automation-id='searchResultItem'], a[href*='/job-details/']",
+        wait_time=4000,
+        company_industry="外企",
+        company_size="10000人以上",
+    ),
+
     # 谷歌中国
     "google_cn": CompanyConfig(
         company_id="google_cn",
@@ -5432,6 +5916,34 @@ FOREIGN_COMPANIES: Dict[str, CompanyConfig] = {
     # 亚马逊中国
     "amazon_cn": CompanyConfig(
         company_id="amazon_cn",
+        company_name="亚马逊中国",
+        company_name_en="Amazon China",
+        career_url="https://www.amazon.jobs/zh/search?country=CHN",
+        page_type=PageType.API_JSON,
+        api={
+            "url": "https://www.amazon.jobs/zh/search.json",
+            "method": "GET",
+            "params": {
+                "country": "CHN",
+            },
+            "data_path": "jobs",
+            "field_mapping": {
+                "title": "title",
+                "url": "job_path",
+                "city": "location",
+                "description": ["description", "basic_qualifications", "preferred_qualifications"],
+                "requirements": "basic_qualifications",
+                "department": "business_category",
+            },
+        },
+        observed_job_limit=10,
+        company_industry="外企",
+        company_size="10000人以上",
+    ),
+
+    # 亚马逊中国（候选别名）
+    "amazon_cn_2": CompanyConfig(
+        company_id="amazon_cn_2",
         company_name="亚马逊中国",
         company_name_en="Amazon China",
         career_url="https://www.amazon.jobs/zh/search?country=CHN",
@@ -6016,6 +6528,7 @@ EXPLICIT_COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
     **MOKA_API_COMPANIES,
     **LEVER_API_COMPANIES,
     **WORKABLE_API_COMPANIES,
+    **TENCENT_MUSIC_API_COMPANIES,
     **SOPHGO_API_COMPANIES,
     **MIDEA_API_COMPANIES,
     **HOTJOB_API_COMPANIES,
@@ -6317,6 +6830,23 @@ COMPANY_P1_IDS = (
     "weride",      # ✅ 本轮新增（Lever 中国岗位 API，URL 审计 1/1 通过）
     "futu",      # ✅ 本轮新增（Workable 中国岗位 API，详情 API 补 JD）
     "nike_cn",      # ✅ 本轮新增（Nike Workday 中国岗位 API，详情 API 补 JD）
+    "tencent_music",      # ✅ 本轮新增（官方 API 列表+详情补 JD，公开 SPA 详情 URL）
+    "gausium",      # ✅ 本轮新增（官网新入口指向 Hotjob，列表+详情 API 达标）
+    "wingtech",      # ✅ 本轮新增（北森 API 列表+JD，公开 SPA 详情 URL）
+    "longi",      # ✅ 本轮新增（Hotjob SLD 跳转新 suite，列表+详情 API 达标）
+    "mthreads",      # ✅ 本轮新增（同官方北森门户，列表+JD，公开 SPA 详情 URL）
+    "goodix",      # ✅ 本轮新增（官网静态社招列表+详情页 JD）
+    "rockchip",      # ✅ 本轮新增（官方 Moka 门户 rock-chips/44101，列表 API 返回岗位+JD）
+    "spdb",      # ✅ 本轮新增（浦发官方 JSON 列表 + 服务端详情页 JD）
+    "microsoft_cn_2",      # ✅ 本轮新增（微软官方 careers?location=China，字段复验 10/10，URL 审计 0 失败）
+    "amazon_cn_2",      # ✅ 本轮新增（复用亚马逊官方中国岗位 API，字段复验 10/10，URL 审计 0 失败）
+    "lenovo_cn",      # ✅ 本轮新增（复用联想官方 SearchJobs，字段复验 8/8，URL 审计 0 失败）
+    "boe",      # ✅ 本轮新增（京东方新官方 SSR 社招页，字段复验 10/10，URL 审计 0 失败）
+    "minsheng_bank",      # ✅ 本轮新增（民生银行官方 qiuxian API 列表+详情，字段复验 10/10，URL 审计 0 失败）
+    "zhipuai",      # ✅ 本轮新增（官方飞书招聘站，字段复验 10/10，URL 审计 0 失败）
+    "baichuan_ai",      # ✅ 本轮新增（官方飞书招聘站，字段复验 10/10，URL 审计 0 失败）
+    "manbang",      # ✅ 本轮新增（官方 Moka API，字段复验 10/10，URL 审计 0 失败）
+    "zuoyebang",      # ✅ 本轮新增（官方 Moka API，字段复验 7/7，URL 审计 0 失败）
 )
 
 # 分组调度：保留 source id 兼容现有 scheduler，但按业务类型展示和运行
@@ -6337,7 +6867,6 @@ COMPANY_BATCHES = {
         "papergames", "gbits", "huya", "kuaishou",
         "giant", "seasun",
         "apple_cn", "intel_cn",
-        "qihoo360",
         "horizon",
         "didi",
         "zhihu",
@@ -6345,6 +6874,7 @@ COMPANY_BATCHES = {
         "megvii",
         "cambricon",
         "microsoft_cn",
+        "microsoft_cn_2",
         "nvidia_cn",
         "sensetime",
         "weibo",
@@ -6353,7 +6883,7 @@ COMPANY_BATCHES = {
         "hypergryph",
         "birentech",
         "amazon_cn",
-        "google_cn",
+        "amazon_cn_2",
         "minimax",
         "infinigence_ai",
         "tencent_cloud",
@@ -6374,6 +6904,8 @@ COMPANY_BATCHES = {
         "deeproute",
         "haomo",
         "modelbest",
+        "zhipuai",
+        "baichuan_ai",
         "cloudwalk",
         "longfor",
         "vanke",
@@ -6422,14 +6954,15 @@ COMPANY_BATCHES = {
         "oracle_cn",
         "bcg_cn",
         "phytium",
+        "futu",
         "taotian",
         "eleme",
         "lenovo",
+        "lenovo_cn",
         "sugon_zhiye",
         "picc",
         "douyin",
         "volcengine",
-        "bytedance",
         "pwc_cn",
         "ey_cn",
         "kpmg_cn",
@@ -6440,6 +6973,11 @@ COMPANY_BATCHES = {
     "starbucks_cn",
     "qihoo360",
     "weride",
+    "mthreads",
+    "tencent_music",
+    "goodix",
+    "rockchip",
+    "gausium",
 ),
     # 央国企/产业集团：央国企、银行保险、制造硬件、汽车与产业集团
     "companies_batch_c": (
@@ -6449,7 +6987,6 @@ COMPANY_BATCHES = {
         "honor", "tcl", "haier", "unitree",
         "cmb",
         "ccb",
-        "psbc",
         "zeekr",
         "sinopec",
         "dji",
@@ -6482,7 +7019,15 @@ COMPANY_BATCHES = {
         "changan",
         "leapmotor",
         "sunwoda",
-        "dell_cn",
+    "dell_cn",
+        "wingtech",
+        "longi",
+        "spdb",
+        "nike_cn",
+        "boe",
+        "minsheng_bank",
+        "manbang",
+        "zuoyebang",
 ),
 }
 
@@ -6517,22 +7062,15 @@ COMPANY_SKIPPED_IDS = (
     "youzan",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "weimob",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "lalamove",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
-    "manbang",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "hellobike",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "momenta",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "roborock",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "dreame",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "ecarx",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "igetget",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
-    "zuoyebang",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
     "yuanfudao",          # 旧 Moka 品牌招聘页返回 0/404/页面不存在；未找到可验证的公司自有在招职位替代入口
-    "microsoft_cn_2",          # 重复候选：微软中国已由 microsoft_cn 白名单配置覆盖并通过验证
-    "amazon_cn_2",          # 重复候选：亚马逊中国已由 amazon_cn 白名单配置覆盖并通过验证
-    "lenovo_cn",          # 重复候选：联想招聘已由 lenovo 白名单配置覆盖并通过验证；lenovo_cn 为同集团校园/社会招聘入口别名，避免重复抓取
     "agibot_finch",          # 重复候选：同公司已由已验证白名单配置覆盖，避免重复抓取同一招聘入口
     "modelbest_feishu",          # 重复候选：同公司已由已验证白名单配置覆盖，避免重复抓取同一招聘入口
-    "mthreads",          # 重复候选：同公司已由已验证白名单配置覆盖，避免重复抓取同一招聘入口
-    "tencent_music",          # official page unavailable, contains no concrete company job postings, or availab
     "stepfun",          # official page unavailable, contains no concrete company job postings, or availab
     "autox",          # official page unavailable, contains no concrete company job postings, or availab
     "yotta_games",          # official page unavailable, contains no concrete company job postings, or availab
@@ -6546,13 +7084,10 @@ COMPANY_SKIPPED_IDS = (
     "metax",          # official page unavailable, contains no concrete company job postings, or availab
     "novosense",          # official page unavailable, contains no concrete company job postings, or availab
     "funplus",          # official page unavailable, contains no concrete company job postings, or availab
-    "zhipuai",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "baichuan_ai",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "gac",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "seres",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "goertek",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "gree",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "boe",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "avic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "casic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "cetc",          # remaining candidate did not expose reliable company-owned postings satisfying ti
@@ -6572,8 +7107,6 @@ COMPANY_SKIPPED_IDS = (
     "pingan",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "citic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "cebbank",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "minsheng_bank",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "spdb",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "cib",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "hxbank",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "gf_sec",          # remaining candidate did not expose reliable company-owned postings satisfying ti
@@ -6595,15 +7128,10 @@ COMPANY_SKIPPED_IDS = (
     "cloudminds",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "x_humanoid",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "simplexity_robotics",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "longi",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "laplace",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "jinko_power",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "gausium",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "navinfo",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "rockchip",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "goodix",          # remaining candidate did not expose reliable company-owned postings satisfying ti
     "citics_sec",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "wingtech",          # remaining candidate did not expose reliable company-owned postings satisfying ti
 )
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
