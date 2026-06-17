@@ -9,6 +9,7 @@ import PDFKit
 /// 简历管理主视图，包含简历列表、添加、预览和AI优化功能
 struct ResumeManagementView: View {
     @EnvironmentObject var dataManager: DataManager
+    @StateObject private var careerProfileService = CareerProfileService.shared
     
     @State private var isAddingResume = false
     @State private var selectedResumeForOptimization: Resume? = nil
@@ -18,6 +19,10 @@ struct ResumeManagementView: View {
     @State private var showNoFileAlert = false
     @State private var showingUpgradePrompt = false
     @State private var showingSubscriptionUpgrade = false
+    @State private var pendingProfileParseResume: Resume? = nil
+    @State private var isParsingProfile = false
+    @State private var profileParseAlertMessage = ""
+    @State private var showProfileParseAlert = false
 
     // 升级提示弹窗
     @ViewBuilder
@@ -70,11 +75,7 @@ struct ResumeManagementView: View {
                                         }
                                     },
                                     onOptimize: {
-                                        if !dataManager.getSubscriptionStatus() {
-                                            showingUpgradePrompt = true
-                                            return
-                                        }
-                                        selectedResumeForOptimization = resume
+                                        pendingProfileParseResume = resume
                                     },
                                     onEdit: {
                                         selectedResume = resume
@@ -210,6 +211,34 @@ struct ResumeManagementView: View {
                 dismissButton: .default(Text(LocalizedStrings.commonOK.localized))
             )
         }
+        .confirmationDialog(
+            "用这份简历重新解析并覆盖职业档案？",
+            isPresented: Binding(
+                get: { pendingProfileParseResume != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        pendingProfileParseResume = nil
+                    }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("重新解析并覆盖", role: .destructive) {
+                guard let resume = pendingProfileParseResume else { return }
+                pendingProfileParseResume = nil
+                parseResumeIntoCareerProfile(resume)
+            }
+            Button("取消", role: .cancel) {
+                pendingProfileParseResume = nil
+            }
+        } message: {
+            Text("当前职业档案里的职业定位、技能、工作经历、教育经历和项目经历会被这份简历的解析结果替换。")
+        }
+        .alert("职业档案解析", isPresented: $showProfileParseAlert) {
+            Button(LocalizedStrings.commonOK.localized, role: .cancel) {}
+        } message: {
+            Text(profileParseAlertMessage)
+        }
         .sheet(isPresented: $showingSubscriptionUpgrade) {
             NavigationView {
                 SubscriptionUpgradeView()
@@ -258,6 +287,48 @@ struct ResumeManagementView: View {
                 }
             }
         )
+    }
+
+    private func parseResumeIntoCareerProfile(_ resume: Resume) {
+        guard !isParsingProfile else { return }
+        isParsingProfile = true
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let text = ResumeTextExtractor.shared.extractText(from: resume), !text.isEmpty else {
+                DispatchQueue.main.async {
+                    self.isParsingProfile = false
+                    self.profileParseAlertMessage = "未能从这份简历提取文本，请使用可复制文本的 PDF 或 TXT 简历。"
+                    self.showProfileParseAlert = true
+                }
+                return
+            }
+
+            let draft = ResumeProfileParser.parse(text: text, sourceResumeName: resume.name)
+            guard !draft.isEmpty else {
+                DispatchQueue.main.async {
+                    self.isParsingProfile = false
+                    self.profileParseAlertMessage = "没有从这份简历解析到可写入职业档案的信息。"
+                    self.showProfileParseAlert = true
+                }
+                return
+            }
+
+            DispatchQueue.main.async {
+                let overwrittenProfile = ResumeProfileParser.overwrite(with: draft)
+                self.careerProfileService.profile = overwrittenProfile
+                self.careerProfileService.saveToLocal()
+                Task {
+                    let saved = await self.careerProfileService.saveProfile()
+                    await MainActor.run {
+                        self.isParsingProfile = false
+                        self.profileParseAlertMessage = saved
+                            ? "已根据《\(resume.name)》重新解析并覆盖职业档案。"
+                            : "已在本机覆盖职业档案，但同步到服务器失败，请稍后重试。"
+                        self.showProfileParseAlert = true
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -515,6 +586,25 @@ struct ResumeRow: View {
             }
             
             Spacer()
+
+            Button(action: onOptimize) {
+                VStack(spacing: 3) {
+                    if thumbnailImage == nil {
+                        Image(systemName: "doc.text.magnifyingglass")
+                            .font(.system(size: 15, weight: .semibold))
+                    } else {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .font(.system(size: 15, weight: .semibold))
+                    }
+                    Text("解析")
+                        .font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(width: 48, height: 44)
+                .background(Color.primaryAccent)
+                .cornerRadius(10)
+            }
+            .buttonStyle(PlainButtonStyle())
             
             Menu {
                 Button(action: onPreview) {

@@ -3,6 +3,10 @@ import SwiftUI
 struct CareerProfileView: View {
     @StateObject private var service = CareerProfileService.shared
     @State private var isLoading = true
+    @State private var exportURL: URL?
+    @State private var showExportPreview = false
+    @State private var showExportAlert = false
+    @State private var exportAlertMessage = ""
     
     var body: some View {
         ZStack {
@@ -21,9 +25,6 @@ struct CareerProfileView: View {
                         // 基本信息
                         basicInfoSection
                         
-                        // 技能
-                        skillsSection
-                        
                         // 教育经历
                         educationSection
                         
@@ -32,6 +33,9 @@ struct CareerProfileView: View {
                         
                         // 项目经历
                         projectSection
+
+                        // 技能
+                        skillsSection
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
@@ -41,6 +45,27 @@ struct CareerProfileView: View {
         }
         .navigationTitle("career.profile.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: exportCareerProfileResume) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+                .accessibilityLabel("导出简历")
+            }
+        }
+        .sheet(isPresented: $showExportPreview, onDismiss: {
+            exportURL = nil
+        }) {
+            if let url = exportURL {
+                CareerProfileResumePreviewView(fileURL: url)
+            }
+        }
+        .alert("导出简历", isPresented: $showExportAlert) {
+            Button(LocalizedStrings.commonOK.localized, role: .cancel) {}
+        } message: {
+            Text(exportAlertMessage)
+        }
         .onAppear {
             loadProfile()
         }
@@ -56,15 +81,38 @@ struct CareerProfileView: View {
             }
         }
     }
+
+    private func exportCareerProfileResume() {
+        guard service.profile.completeness > 0 else {
+            exportAlertMessage = "职业档案还没有可导出的内容，请先补充基本信息、经历或技能。"
+            showExportAlert = true
+            return
+        }
+
+        guard let url = CareerProfilePDFService.shared.generatePDF(from: service.profile) else {
+            exportAlertMessage = "PDF 生成失败，请稍后重试。"
+            showExportAlert = true
+            return
+        }
+
+        exportURL = url
+        showExportPreview = true
+    }
     
     // MARK: - 完整度卡片
     private var completenessCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("career.completeness.title".localized)
-                        .font(.system(size: 14))
+                    Text(service.profile.headline.isEmpty ? "完善你的职业档案" : service.profile.headline)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+                        .lineLimit(2)
+
+                    Text(summaryLine)
+                        .font(.system(size: 13))
                         .foregroundColor(Color.secondaryText)
+                        .lineLimit(2)
                     
                     HStack(alignment: .bottom, spacing: 2) {
                         Text("\(service.profile.completeness)")
@@ -92,26 +140,53 @@ struct CareerProfileView: View {
                         .frame(width: 70, height: 70)
                         .rotationEffect(.degrees(-90))
                     
-                    Text(completenessEmoji)
-                        .font(.system(size: 24))
+                    Text("\(service.profile.completeness)%")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(Color.primaryAccent)
                 }
             }
-            
+
+            HStack(spacing: 10) {
+                compactStat(title: "教育", value: "\(service.profile.educations.count)")
+                compactStat(title: "工作", value: "\(service.profile.experiences.count)")
+                compactStat(title: "项目", value: "\(service.profile.projects.count)")
+                compactStat(title: "技能", value: "\(service.profile.skills.count)")
+            }
+
+            Button(action: exportCareerProfileResume) {
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.richtext")
+                    Text("预览并导出 PDF 简历")
+                        .font(.system(size: 15, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 14)
+                .frame(height: 46)
+                .background(Color.primaryAccent)
+                .cornerRadius(12)
+            }
+            .buttonStyle(PlainButtonStyle())
+
             Text(completeTip)
-                .font(.system(size: 13))
-                .foregroundColor(Color.tertiaryText)
+                .font(.system(size: 12))
+                .foregroundColor(Color.secondaryText)
         }
-        .padding(16)
-        .background(Color.secondaryBackground)
-        .cornerRadius(12)
-    }
-    
-    private var completenessEmoji: String {
-        let score = service.profile.completeness
-        if score >= 80 { return "🎉" }
-        if score >= 60 { return "👍" }
-        if score >= 40 { return "💪" }
-        return "✨"
+        .padding(18)
+        .background(
+            LinearGradient(
+                colors: [Color.secondaryBackground, Color.primaryAccent.opacity(0.08)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.primaryAccent.opacity(0.12), lineWidth: 1)
+        )
+        .cornerRadius(18)
     }
     
     private var completeTip: String {
@@ -132,6 +207,29 @@ struct CareerProfileView: View {
             return "career.tip.add_headline".localized
         }
         return "career.tip.continue".localized
+    }
+
+    private var summaryLine: String {
+        var parts: [String] = []
+        if !service.profile.location.isEmpty { parts.append(service.profile.location) }
+        if service.profile.yearsOfExperience > 0 { parts.append("\(service.profile.yearsOfExperience) 年经验") }
+        if !service.profile.bio.isEmpty { parts.append(service.profile.bio) }
+        return parts.isEmpty ? "补充经历后，JobPal 会帮你生成更完整的简历和求职画像。" : parts.joined(separator: " · ")
+    }
+
+    private func compactStat(title: String, value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(Color.primaryText)
+            Text(title)
+                .font(.system(size: 11))
+                .foregroundColor(Color.secondaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Color.background.opacity(0.72))
+        .cornerRadius(12)
     }
     
     // MARK: - 基本信息
@@ -460,5 +558,54 @@ struct CareerProfileView: View {
             .cornerRadius(12)
         }
         .buttonStyle(PlainButtonStyle())
+    }
+}
+
+struct CareerProfileResumePreviewView: View {
+    let fileURL: URL
+
+    @Environment(\.presentationMode) private var presentationMode
+    @State private var showShareSheet = false
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                QuickLookPreview(url: fileURL)
+                    .ignoresSafeArea(edges: .bottom)
+
+                VStack(spacing: 12) {
+                    Button(action: {
+                        showShareSheet = true
+                    }) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text("分享或保存 PDF")
+                                .font(.system(size: 16, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Color.primaryAccent)
+                        .cornerRadius(14)
+                    }
+
+                    Text("请先确认排版和内容，再保存到文件或发送给招聘方。")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color.secondaryText)
+                }
+                .padding(16)
+                .background(Color.background)
+            }
+            .navigationTitle("简历预览")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarItems(
+                leading: Button(LocalizedStrings.commonCancel.localized) {
+                    presentationMode.wrappedValue.dismiss()
+                }
+            )
+        }
+        .sheet(isPresented: $showShareSheet) {
+            ShareSheet(items: [fileURL])
+        }
     }
 }

@@ -21,6 +21,7 @@ from app.database import engine, Base
 from app.api.routes import health_router, resume_router, resume_library_router, jd_router, interview_router, usage_router, stream_router, chat_router, auth_router, ocr_router, sync_router, payment_router, redeem_code_router, career_profile_router, job_router, public_job_router, admin_router, saved_jobs_router, agent_memory_router, agent_router
 from app.middleware import RequestIDMiddleware
 from app.utils.request_context import request_id_filter
+from app.services.public_api_guard import PublicApiLimitExceeded, public_jobs_guard
 
 settings = get_settings()
 APP_DIR = Path(__file__).resolve().parent
@@ -144,6 +145,18 @@ async def http_exception_handler(request: Request, exc: HTTPException):
         )
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
+
+@app.exception_handler(PublicApiLimitExceeded)
+async def public_api_limit_handler(request: Request, exc: PublicApiLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        headers={"Retry-After": str(exc.retry_after)},
+        content={
+            "detail": exc.message,
+            "retry_after": exc.retry_after,
+        },
+    )
+
 # Configure CORS
 origins = settings.allow_origins.split(",") if settings.allow_origins != "*" else ["*"]
 app.add_middleware(
@@ -153,6 +166,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def public_jobs_rate_limit_middleware(request: Request, call_next):
+    try:
+        public_jobs_guard.check_request_rate(request)
+    except PublicApiLimitExceeded as exc:
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": str(exc.retry_after)},
+            content={
+                "detail": exc.message,
+                "retry_after": exc.retry_after,
+            },
+        )
+    return await call_next(request)
 
 # Add Request ID middleware (must be after CORS)
 app.add_middleware(RequestIDMiddleware)

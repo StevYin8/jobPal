@@ -25,7 +25,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
-    
+
     # Database - 通过 pydantic-settings 从 .env 文件或环境变量加载
     # 修正后的 RDS 地址（注意末尾有 9o）
     db_url: str = "mysql+pymysql://stevyin8:REDACTED@localhost:3306/jobpal-backend"
@@ -95,6 +95,21 @@ class Settings(BaseSettings):
     log_level: str = "info"
     allow_origins: str = "*"
     
+    # Redis-backed risk controls. Leave redis_url empty for local/test fallback.
+    redis_url: str = ""
+    redis_key_prefix: str = "jobpal"
+    redis_socket_timeout_seconds: float = 1.0
+
+    # Public jobs anti-crawler controls
+    public_jobs_rate_limit_enabled: bool = True
+    public_jobs_ip_minute_limit: int = 60
+    public_jobs_ip_hour_limit: int = 600
+    public_jobs_device_minute_limit: int = 80
+    public_jobs_ua_minute_limit: int = 120
+    public_jobs_unauth_max_page: int = 10
+    public_jobs_unauth_detail_daily_limit: int = 80
+    public_jobs_unauth_apply_daily_limit: int = 20
+
     # Server
     host: str = "0.0.0.0"
     port: int = 8000

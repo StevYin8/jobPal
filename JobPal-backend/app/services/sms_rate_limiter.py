@@ -8,6 +8,8 @@ from collections import defaultdict
 from threading import Lock
 from loguru import logger
 
+from app.services.redis_store import redis_store
+
 
 class SmsRateLimiter:
     """
@@ -93,6 +95,78 @@ class SmsRateLimiter:
         Returns:
             (is_allowed, reject_reason)
         """
+        if redis_store.available:
+            return self._check_rate_limit_redis(phone, ip, device_id)
+        return self._check_rate_limit_memory(phone, ip, device_id)
+
+    def _check_rate_limit_redis(
+        self,
+        phone: str,
+        ip: str,
+        device_id: Optional[str] = None,
+    ) -> Tuple[bool, str]:
+        """Atomically reserve SMS send quota in Redis."""
+        now = time.time()
+        day_key = time.strftime("%Y%m%d", time.gmtime(now))
+        seconds_until_day_end = 86400 - int(now % 86400)
+
+        keys = [
+            redis_store.key("sms", "phone", phone, "cooldown"),
+            redis_store.key("sms", "phone", phone, "daily", day_key),
+            redis_store.key("sms", "ip", ip, "minute"),
+            redis_store.key("sms", "ip", ip, "hour"),
+        ]
+        limits = [
+            1,
+            self.PHONE_DAILY_LIMIT,
+            self.IP_MINUTE_LIMIT,
+            self.IP_HOUR_LIMIT,
+        ]
+        ttls = [
+            self.PHONE_COOLDOWN,
+            seconds_until_day_end,
+            60,
+            3600,
+        ]
+
+        if device_id:
+            keys.append(redis_store.key("sms", "device", device_id, "daily", day_key))
+            limits.append(self.DEVICE_DAILY_LIMIT)
+            ttls.append(seconds_until_day_end)
+
+        allowed, rejected_key, retry_after = redis_store.eval_rate_limit_script(keys, limits, ttls)
+        if allowed:
+            return True, ""
+
+        if ":cooldown" in rejected_key:
+            logger.info(
+                "[RATE_LIMITER] 手机号冷却中 | phone={}****{} | wait={}s",
+                phone[:3],
+                phone[-4:],
+                retry_after,
+            )
+            return False, f"请{retry_after}秒后再试"
+        if ":phone:" in rejected_key and ":daily:" in rejected_key:
+            logger.warning("[RATE_LIMITER] 手机号日限额 | phone={}****{}", phone[:3], phone[-4:])
+            return False, "该手机号今日发送次数已达上限"
+        if ":ip:" in rejected_key and ":minute" in rejected_key:
+            logger.warning("[RATE_LIMITER] IP分钟限额 | ip={}", ip)
+            return False, "请求过于频繁，请稍后再试"
+        if ":ip:" in rejected_key and ":hour" in rejected_key:
+            logger.warning("[RATE_LIMITER] IP小时限额 | ip={}", ip)
+            return False, "请求过于频繁，请1小时后再试"
+        if ":device:" in rejected_key:
+            logger.warning("[RATE_LIMITER] 设备日限额 | device={}...", device_id[:8] if device_id else "N/A")
+            return False, "设备请求次数已达上限"
+
+        return False, "请求过于频繁，请稍后再试"
+
+    def _check_rate_limit_memory(
+        self,
+        phone: str,
+        ip: str,
+        device_id: Optional[str] = None,
+    ) -> Tuple[bool, str]:
         with self._lock:
             self._cleanup_old_records()
             now = time.time()
@@ -145,6 +219,12 @@ class SmsRateLimiter:
                     logger.warning(f"[RATE_LIMITER] 设备日限额 | device={device_id[:8]}... | count={device_daily_count}")
                     return False, "设备请求次数已达上限"
             
+            self._phone_records[phone].append(now)
+            self._ip_records[ip].append(now)
+            if device_id:
+                self._device_records[device_id].append(now)
+            self._check_auto_block(ip, device_id)
+
             return True, ""
     
     def record_send(
@@ -156,15 +236,13 @@ class SmsRateLimiter:
         """
         记录一次发送
         """
+        # Quota is reserved atomically in check_rate_limit to prevent concurrent
+        # requests from slipping through the 60s cooldown.
+        if redis_store.available:
+            return
         with self._lock:
-            now = time.time()
-            self._phone_records[phone].append(now)
-            self._ip_records[ip].append(now)
-            if device_id:
-                self._device_records[device_id].append(now)
-            
-            # 检查是否需要自动拉黑
-            self._check_auto_block(ip, device_id)
+            # Memory fallback also reserves quota during check_rate_limit.
+            return
     
     def _check_auto_block(self, ip: str, device_id: Optional[str]) -> None:
         """检查是否需要自动拉黑"""

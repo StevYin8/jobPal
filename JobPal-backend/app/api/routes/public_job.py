@@ -39,6 +39,7 @@ from app.schemas.job import (
 from app.services.job_ranking_service import job_ranking_service
 from app.services.job_service import HOT_CITIES, JobService
 from app.services.job_link_health_service import JobLinkHealthService
+from app.services.public_api_guard import public_jobs_guard
 
 router = APIRouter(prefix="/public/jobs", tags=["Public Jobs"])
 
@@ -79,6 +80,7 @@ def _call_search_and_rank_compat(**params):
 @router.get("", response_model=JobListResponse)
 @public_api_guard("list")
 async def list_public_jobs(
+    req: Request,
     keyword: Optional[str] = Query(None, description="搜索关键词"),
     city: Optional[str] = Query(None, description="城市筛选"),
     source: Optional[str] = Query(None, description="来源筛选"),
@@ -94,6 +96,7 @@ async def list_public_jobs(
     db: Session = Depends(get_db),
 ):
     """Public read-only job search."""
+    public_jobs_guard.enforce_unauth_list_page(req, page)
     started_at = time.time()
     result = _call_search_and_rank_compat(
         db=db,
@@ -228,9 +231,11 @@ async def login_public_jobs_with_phone_password(
 @public_api_guard("detail")
 async def get_public_job_detail(
     job_id: int,
+    req: Request,
     db: Session = Depends(get_db),
 ):
     """Public job detail."""
+    public_jobs_guard.enforce_unauth_detail_limit(req, job_id)
     job = JobService.get_job_by_id(db, job_id)
     if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
@@ -242,9 +247,11 @@ async def get_public_job_detail(
 @public_api_guard("apply_click")
 async def track_public_apply_click(
     job_id: int,
+    req: Request,
     db: Session = Depends(get_db),
 ):
     """Track a public apply click and return the original apply URL."""
+    public_jobs_guard.enforce_unauth_apply_limit(req, job_id)
     job = JobService.get_job_by_id(db, job_id)
     if not job or not job.is_active:
         raise HTTPException(status_code=404, detail="职位不存在")
