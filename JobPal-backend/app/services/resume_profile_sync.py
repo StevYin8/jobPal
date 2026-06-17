@@ -150,6 +150,24 @@ def sync_career_profile_from_resume(user: User, resume: UserResume, resume_text:
     return changed, merged
 
 
+def overwrite_career_profile_from_resume(user: User, resume: UserResume, resume_text: str) -> tuple[bool, CareerProfile]:
+    """Replace the user's career profile with data parsed from a resume."""
+    existing = _load_profile(user.career_profile_data)
+    parsed = parse_resume_profile(resume_text)
+
+    now = datetime.utcnow()
+    parsed.updated_at = now
+    parsed.completeness = calculate_profile_completeness(parsed)
+    changed = parsed.model_dump(mode="json") != existing.model_dump(mode="json")
+
+    user.career_profile_data = parsed.model_dump_json(exclude_none=False)
+    user.updated_at = now
+    resume.profile_synced_at = now
+    resume.last_updated = now
+    resume.updated_at = now
+    return changed, parsed
+
+
 def parse_resume_profile(text: str) -> CareerProfile:
     cleaned = _normalize_text(text)
     lines = [line.strip(" -•\t") for line in cleaned.splitlines() if line.strip(" -•\t")]
@@ -290,10 +308,12 @@ def _split_sections(lines: list[str]) -> dict[str, list[str]]:
     sections: dict[str, list[str]] = {}
     current: Optional[str] = None
     for line in lines:
-        matched = _section_key(line)
+        matched, inline_content = _section_match(line)
         if matched:
             current = matched
             sections.setdefault(current, [])
+            if inline_content:
+                sections[current].append(inline_content)
             continue
         if current:
             sections[current].append(line)
@@ -301,13 +321,26 @@ def _split_sections(lines: list[str]) -> dict[str, list[str]]:
 
 
 def _section_key(line: str) -> Optional[str]:
-    compact = line.strip().strip(":：").lower()
+    matched, _ = _section_match(line)
+    return matched
+
+
+def _section_match(line: str) -> tuple[Optional[str], Optional[str]]:
+    raw = line.strip()
+    compact = raw.strip(":：").lower()
     if len(compact) > 48:
-        return None
+        return None, None
     for key, aliases in SECTION_ALIASES.items():
-        if any(compact == alias.lower() for alias in aliases):
-            return key
-    return None
+        for alias in aliases:
+            alias_lower = alias.lower()
+            if compact == alias_lower:
+                return key, None
+            for separator in (":", "："):
+                prefix = f"{alias_lower}{separator}"
+                if raw.lower().startswith(prefix):
+                    inline = raw[len(alias) + 1 :].strip()
+                    return key, inline or None
+    return None, None
 
 
 def _infer_headline(lines: list[str]) -> Optional[str]:
@@ -386,72 +419,178 @@ def _extract_educations(lines: list[str]) -> list[Education]:
     results: list[Education] = []
     degree_pattern = r"(博士|硕士|本科|学士|大专|PhD|Doctor|Master|Bachelor|B\.S\.|M\.S\.)"
     school_pattern = r"([\u4e00-\u9fffA-Za-z .&-]{2,60}(?:大学|学院|University|College|Institute|School))"
-    for index, line in enumerate(lines[:80]):
-        school = re.search(school_pattern, line, re.I)
-        degree = re.search(degree_pattern, line, re.I)
+    for index, chunk in enumerate(_chunk_profile_entries(lines, kind="education")):
+        text = " ".join(chunk)
+        school = re.search(school_pattern, text, re.I)
+        degree = re.search(degree_pattern, text, re.I)
         if not school and not degree:
             continue
-        major = _extract_major(line)
+
+        first_line = _first_nonempty(chunk)
+        major = _extract_major(text) or _infer_major_from_education_chunk(chunk, school.group(1) if school else "", degree.group(1) if degree else "")
         results.append(
             Education(
                 id=f"edu-{index + 1}",
-                school=(school.group(1).strip() if school else line[:60].strip()),
+                school=(school.group(1).strip() if school else first_line[:60].strip()),
                 major=major,
                 degree=_normalize_degree(degree.group(1)) if degree else None,
-                start_date=_extract_first_date(line),
-                end_date=_extract_last_date(line),
-                is_current=bool(re.search(r"至今|Present|Current", line, re.I)),
-                description=line,
+                start_date=_extract_first_date(text),
+                end_date=_extract_last_date(text),
+                is_current=bool(re.search(r"至今|Present|Current", text, re.I)),
+                description="\n".join(chunk),
             )
         )
-        if len(results) >= 3:
-            break
-    return results
+    return _dedupe_profile_items(results, key=lambda item: f"{item.school}|{item.major or ''}|{item.start_date or ''}")
 
 
 def _extract_experiences(lines: list[str]) -> list[Experience]:
     results: list[Experience] = []
-    role_pattern = r"(工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|Engineer|Developer|Manager|Designer|Analyst|Intern)"
+    role_pattern = r"(高级)?(工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|顾问|算法|测试|前端|后端|全栈|客户端|服务端|架构师|负责人|主管|Engineer|Developer|Manager|Designer|Analyst|Intern|Consultant|Architect|Lead|Specialist)"
     company_pattern = r"([\u4e00-\u9fffA-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|Inc\.?|Ltd\.?|LLC|Technology|Group))"
-    for index, line in enumerate(lines[:100]):
-        role = re.search(role_pattern, line, re.I)
-        company = re.search(company_pattern, line, re.I)
-        if not role and not company:
+    for index, chunk in enumerate(_chunk_profile_entries(lines, kind="experience")):
+        text = " ".join(chunk)
+        role = re.search(role_pattern, text, re.I)
+        company = re.search(company_pattern, _strip_date_ranges(text), re.I)
+        first_line = _first_nonempty(chunk)
+        second_line = _first_nonempty(chunk[1:])
+
+        company_name = company.group(1).strip() if company else _infer_company_from_experience_chunk(chunk, role.group(0) if role else "")
+        position = _infer_position_from_experience_chunk(chunk, company_name) or (_clean_position(role.group(0)) if role else "")
+
+        if not company_name and not position:
             continue
         results.append(
             Experience(
                 id=f"exp-{index + 1}",
-                company=(company.group(1).strip() if company else "未识别公司"),
-                position=(role.group(1).strip() if role else "未识别职位"),
-                start_date=_extract_first_date(line),
-                end_date=_extract_last_date(line),
-                is_current=bool(re.search(r"至今|Present|Current", line, re.I)),
-                description=line,
+                company=(company_name or first_line[:50].strip()),
+                position=(position or second_line[:50].strip() or "未识别职位"),
+                start_date=_extract_first_date(text),
+                end_date=_extract_last_date(text),
+                is_current=bool(re.search(r"至今|Present|Current", text, re.I)),
+                description="\n".join(chunk),
             )
         )
-        if len(results) >= 4:
-            break
-    return results
+    return _dedupe_profile_items(results, key=lambda item: f"{item.company}|{item.position}|{item.start_date or ''}")
 
 
 def _extract_projects(lines: list[str]) -> list[Project]:
     results: list[Project] = []
-    for index, line in enumerate(lines[:80]):
-        if len(line) < 8:
+    for index, chunk in enumerate(_chunk_profile_entries(lines, kind="project")):
+        text = " ".join(chunk)
+        if len(text) < 8:
             continue
-        if not re.search(r"(项目|平台|系统|App|Application|System|Platform)", line, re.I):
+        if not re.search(r"(项目|平台|系统|App|Application|System|Platform)", text, re.I):
             continue
         results.append(
             Project(
                 id=f"project-{index + 1}",
-                name=line[:60],
-                description=line,
-                tech_stack=[skill for skill in _extract_skills(line, None)[:8]],
+                name=_first_nonempty(chunk)[:60],
+                description="\n".join(chunk),
+                tech_stack=[skill for skill in _extract_skills(text, None)[:8]],
             )
         )
-        if len(results) >= 4:
-            break
     return results
+
+
+def _chunk_profile_entries(lines: list[str], kind: str) -> list[list[str]]:
+    chunks: list[list[str]] = []
+    current: list[str] = []
+
+    for raw in lines:
+        line = raw.strip(" -•\t")
+        if not line:
+            continue
+        starts_new = _looks_like_profile_entry_start(line, kind)
+        if starts_new and current:
+            chunks.append(current)
+            current = [line]
+        else:
+            current.append(line)
+
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def _looks_like_profile_entry_start(line: str, kind: str) -> bool:
+    has_date = bool(re.search(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", line))
+    if kind == "education":
+        has_entity = bool(re.search(r"(大学|学院|University|College|Institute|School|博士|硕士|本科|Bachelor|Master|PhD)", line, re.I))
+    elif kind == "experience":
+        has_entity = bool(re.search(r"(公司|集团|科技|网络|有限公司|Inc\.?|Ltd\.?|LLC|Technology|Group)", line, re.I))
+    else:
+        has_entity = bool(re.search(r"(项目|平台|系统|App|Application|System|Platform)", line, re.I))
+    return has_date or has_entity
+
+
+def _first_nonempty(lines: Iterable[str]) -> str:
+    for line in lines:
+        value = line.strip(" -•\t")
+        if value:
+            return value
+    return ""
+
+
+def _infer_major_from_education_chunk(chunk: list[str], school: str, degree: str) -> Optional[str]:
+    ignored = [school, degree, "教育经历", "教育背景", "Education"]
+    for line in chunk:
+        candidate = line
+        for value in ignored:
+            if value:
+                candidate = candidate.replace(value, "")
+        candidate = re.sub(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", "", candidate)
+        candidate = candidate.strip(" ,，;；|-/·")
+        if 2 <= len(candidate) <= 40 and not re.search(r"(大学|学院|University|College|Institute|School)", candidate, re.I):
+            return candidate
+    return None
+
+
+def _infer_company_from_experience_chunk(chunk: list[str], role: str) -> str:
+    for line in chunk[:3]:
+        candidate = line.replace(role, "") if role else line
+        candidate = _strip_date_ranges(candidate)
+        candidate = candidate.strip(" ,，;；|-/·")
+        if 2 <= len(candidate) <= 50 and not re.search(r"(负责|参与|主导|搭建|优化|implemented|built|responsible)", candidate, re.I):
+            return candidate
+    return ""
+
+
+def _infer_position_from_experience_chunk(chunk: list[str], company: str) -> str:
+    for line in chunk[:4]:
+        candidate = line.replace(company, "") if company else line
+        candidate = _strip_date_ranges(candidate)
+        candidate = candidate.strip(" ,，;；|-/·")
+        if 2 <= len(candidate) <= 50 and not re.search(r"(负责|参与|主导|搭建|优化|implemented|built|responsible)", candidate, re.I):
+            return candidate
+    return ""
+
+
+def _clean_position(value: str) -> str:
+    return re.sub(r"^(高级)?", lambda m: m.group(0), value).strip()
+
+
+def _strip_date_ranges(value: str) -> str:
+    year_month = r"(?:20\d{2}|19\d{2})(?:[./年-]\s*(?:1[0-2]|0?[1-9]))?"
+    value = re.sub(
+        rf"{year_month}\s*(?:-|–|—|至|到|~|～)\s*(?:至今|Present|Current|{year_month})",
+        " ",
+        value,
+        flags=re.I,
+    )
+    value = re.sub(year_month, " ", value)
+    return value
+
+
+def _dedupe_profile_items(items: list, key) -> list:
+    seen = set()
+    result = []
+    for item in items:
+        item_key = key(item).strip().lower()
+        if item_key in seen:
+            continue
+        seen.add(item_key)
+        result.append(item)
+    return result
 
 
 def _extract_languages(text: str) -> list[str]:
@@ -493,7 +632,7 @@ def _extract_last_date(line: str) -> Optional[str]:
 
 def _extract_dates(line: str) -> list[str]:
     dates = []
-    for year, month in re.findall(r"(20\d{2}|19\d{2})[./年-]?\s*(0?[1-9]|1[0-2])?", line):
+    for year, month in re.findall(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", line):
         dates.append(f"{year}-{month.zfill(2) if month else '01'}")
     return dates[:2]
 

@@ -36,6 +36,13 @@ class ResumeUploadResponse(BaseModel):
     message: Optional[str] = None
 
 
+class ResumeProfileSyncResponse(BaseModel):
+    resume: ResumeLibraryItemResponse
+    profile: dict
+    changed: bool = False
+    message: Optional[str] = None
+
+
 class ResumeUpdateRequest(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     is_default: Optional[bool] = None

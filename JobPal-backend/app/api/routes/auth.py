@@ -18,6 +18,7 @@ from app.models.user import User
 from app.services.sms_service import SmsService
 from app.services.email_service import EmailService
 from app.services.sms_rate_limiter import sms_rate_limiter
+from app.services.public_api_guard import get_client_ip
 from app.schemas.auth import (
     SendSmsCodeRequest, SendSmsCodeResponse,
     SendEmailCodeRequest, SendEmailCodeResponse,
@@ -119,7 +120,7 @@ async def send_sms_code(
     Send SMS verification code to phone number.
     Rate limited by phone, IP, and device_id.
     """
-    client_ip = req.client.host if req.client else "unknown"
+    client_ip = get_client_ip(req)
     user_agent = req.headers.get("user-agent", "unknown")
     device_id = req.headers.get("x-device-id")  # 设备指纹
     
@@ -148,12 +149,7 @@ async def send_sms_code(
         logger.error(f"[SMS] 发送失败 | phone={request.phone[:3]}****{request.phone[-4:]} | error={message}")
         raise HTTPException(status_code=500, detail="发送验证码失败，请稍后重试")
     
-    # 发送成功后记录
-    sms_rate_limiter.record_send(
-        phone=request.phone,
-        ip=client_ip,
-        device_id=device_id
-    )
+    # sms_rate_limiter.check_rate_limit atomically reserves quota before send.
     
     logger.info(f"[SMS] 发送成功 | phone={request.phone[:3]}****{request.phone[-4:]} | code={code}")
     
