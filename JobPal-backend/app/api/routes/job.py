@@ -19,6 +19,7 @@ from app.services.job_service import JobService, ScrapeLogService
 from app.services.job_link_health_service import JobLinkHealthService
 from app.services.job_ranking_service import job_ranking_service
 from app.services.scheduler import get_scheduler
+from app.services.job_quality import complete_job_filter
 from app.schemas.job import (
     JobResponse, 
     JobListResponse, 
@@ -292,6 +293,7 @@ async def check_city_jobs(
         remote_count = db.query(func.count(Job.id)).filter(
             Job.is_active == True,
             Job.is_remote == True,
+            complete_job_filter(),
             Job.pub_date >= cutoff
         ).scalar() or 0
         result["remote_count"] = remote_count

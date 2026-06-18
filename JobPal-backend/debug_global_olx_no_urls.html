@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en-US"><head><meta charset="utf-8"/><script>if(navigator.userAgent.match(/MSIE|Internet Explorer/i)||navigator.userAgent.match(/Trident\/7\..*?rv:11/i)){var href=document.location.href;if(!href.match(/[?&]nowprocket/)){if(href.indexOf("?")==-1){if(href.indexOf("#")==-1){document.location.href=href+"?nowprocket=1"}else{document.location.href=href.replace("#","?nowprocket=1#")}}else{if(href.indexOf("#")==-1){document.location.href=href+"&nowprocket=1"}else{document.location.href=href.replace("#","&nowprocket=1#")}}}}</script><script>(()=>{class RocketLazyLoadScripts{constructor(){this.v="2.0.5",this.userEvents=["keydown","keyup","mousedown","mouseup","mousemove","mouseover","mouseout","touchmove","touchstart","touchend","touchcancel","wheel","click","dblclick","input"],this.attributeEvents=["onblur","onclick","oncontextmenu","ondblclick","onfocus","onmousedown","onmouseenter","onmouseleave","onmousemove","onmouseout","onmouseover","onmouseup","onmousewheel","onscroll","onsubmit"]}async t(){this.i(),this.o(),/iP(ad|hone)/.test(navigator.userAgent)&&this.h(),this.u(),this.l(this),this.m(),this.k(this),this.p(this),this._(),await Promise.all([this.R(),this.L()]),this.lastBreath=Date.now(),this.S(this),this.P(),this.D(),this.O(),this.M(),await this.C(this.delayedScripts.normal),await this.C(this.delayedScripts.defer),await this.C(this.delayedScripts.async),await this.T(),await this.F(),await this.j(),await this.A(),window.dispatchEvent(new Event("rocket-allScriptsLoaded")),this.everythingLoaded=!0,this.lastTouchEnd&&await new Promise(t=>setTimeout(t,500-Date.now()+this.lastTouchEnd)),this.I(),this.H(),this.U(),this.W()}i(){this.CSPIssue=sessionStorage.getItem("rocketCSPIssue"),document.addEventListener("securitypolicyviolation",t=>{this.CSPIssue||"script-src-elem"!==t.violatedDirective||"data"!==t.blockedURI||(this.CSPIssue=!0,sessionStorage.setItem("rocketCSPIssue",!0))},{isRocket:!0})}o(){window.addEventListener("pageshow",t=>{this.persisted=t.persisted,this.realWindowLoadedFired=!0},{isRocket:!0}),window.addEventListener("pagehide",()=>{this.onFirstUserAction=null},{isRocket:!0})}h(){let t;function e(e){t=e}window.addEventListener("touchstart",e,{isRocket:!0}),window.addEventListener("touchend",function i(o){o.changedTouches[0]&&t.changedTouches[0]&&Math.abs(o.changedTouches[0].pageX-t.changedTouches[0].pageX)<10&&Math.abs(o.changedTouches[0].pageY-t.changedTouches[0].pageY)<10&&o.timeStamp-t.timeStamp<200&&(window.removeEventListener("touchstart",e,{isRocket:!0}),window.removeEventListener("touchend",i,{isRocket:!0}),"INPUT"===o.target.tagName&&"text"===o.target.type||(o.target.dispatchEvent(new TouchEvent("touchend",{target:o.target,bubbles:!0})),o.target.dispatchEvent(new MouseEvent("mouseover",{target:o.target,bubbles:!0})),o.target.dispatchEvent(new PointerEvent("click",{target:o.target,bubbles:!0,cancelable:!0,detail:1,clientX:o.changedTouches[0].clientX,clientY:o.changedTouches[0].clientY})),event.preventDefault()))},{isRocket:!0})}q(t){this.userActionTriggered||("mousemove"!==t.type||this.firstMousemoveIgnored?"keyup"===t.type||"mouseover"===t.type||"mouseout"===t.type||(this.userActionTriggered=!0,this.onFirstUserAction&&this.onFirstUserAction()):this.firstMousemoveIgnored=!0),"click"===t.type&&t.preventDefault(),t.stopPropagation(),t.stopImmediatePropagation(),"touchstart"===this.lastEvent&&"touchend"===t.type&&(this.lastTouchEnd=Date.now()),"click"===t.type&&(this.lastTouchEnd=0),this.lastEvent=t.type,t.composedPath&&t.composedPath()[0].getRootNode()instanceof ShadowRoot&&(t.rocketTarget=t.composedPath()[0]),this.savedUserEvents.push(t)}u(){this.savedUserEvents=[],this.userEventHandler=this.q.bind(this),this.userEvents.forEach(t=>window.addEventListener(t,this.userEventHandler,{passive:!1,isRocket:!0})),document.addEventListener("visibilitychange",this.userEventHandler,{isRocket:!0})}U(){this.userEvents.forEach(t=>window.removeEventListener(t,this.userEventHandler,{passive:!1,isRocket:!0})),document.removeEventListener("visibilitychange",this.userEventHandler,{isRocket:!0}),this.savedUserEvents.forEach(t=>{(t.rocketTarget||t.target).dispatchEvent(new window[t.constructor.name](t.type,t))})}m(){const t="return false",e=Array.from(this.attributeEvents,t=>"data-rocket-"+t),i="["+this.attributeEvents.join("],[")+"]",o="[data-rocket-"+this.attributeEvents.join("],[data-rocket-")+"]",s=(e,i,o)=>{o&&o!==t&&(e.setAttribute("data-rocket-"+i,o),e["rocket"+i]=new Function("event",o),e.setAttribute(i,t))};new MutationObserver(t=>{for(const n of t)"attributes"===n.type&&(n.attributeName.startsWith("data-rocket-")||this.everythingLoaded?n.attributeName.startsWith("data-rocket-")&&this.everythingLoaded&&this.N(n.target,n.attributeName.substring(12)):s(n.target,n.attributeName,n.target.getAttribute(n.attributeName))),"childList"===n.type&&n.addedNodes.forEach(t=>{if(t.nodeType===Node.ELEMENT_NODE)if(this.everythingLoaded)for(const i of[t,...t.querySelectorAll(o)])for(const t of i.getAttributeNames())e.includes(t)&&this.N(i,t.substring(12));else for(const e of[t,...t.querySelectorAll(i)])for(const t of e.getAttributeNames())this.attributeEvents.includes(t)&&s(e,t,e.getAttribute(t))})}).observe(document,{subtree:!0,childList:!0,attributeFilter:[...this.attributeEvents,...e]})}I(){this.attributeEvents.forEach(t=>{document.querySelectorAll("[data-rocket-"+t+"]").forEach(e=>{this.N(e,t)})})}N(t,e){const i=t.getAttribute("data-rocket-"+e);i&&(t.setAttribute(e,i),t.removeAttribute("data-rocket-"+e))}k(t){Object.defineProperty(HTMLElement.prototype,"onclick",{get(){return this.rocketonclick||null},set(e){this.rocketonclick=e,this.setAttribute(t.everythingLoaded?"onclick":"data-rocket-onclick","this.rocketonclick(event)")}})}S(t){function e(e,i){let o=e[i];e[i]=null,Object.defineProperty(e,i,{get:()=>o,set(s){t.everythingLoaded?o=s:e["rocket"+i]=o=s}})}e(document,"onreadystatechange"),e(window,"onload"),e(window,"onpageshow");try{Object.defineProperty(document,"readyState",{get:()=>t.rocketReadyState,set(e){t.rocketReadyState=e},configurable:!0}),document.readyState="loading"}catch(t){console.log("WPRocket DJE readyState conflict, bypassing")}}l(t){this.originalAddEventListener=EventTarget.prototype.addEventListener,this.originalRemoveEventListener=EventTarget.prototype.removeEventListener,this.savedEventListeners=[],EventTarget.prototype.addEventListener=function(e,i,o){o&&o.isRocket||!t.B(e,this)&&!t.userEvents.includes(e)||t.B(e,this)&&!t.userActionTriggered||e.startsWith("rocket-")||t.everythingLoaded?t.originalAddEventListener.call(this,e,i,o):(t.savedEventListeners.push({target:this,remove:!1,type:e,func:i,options:o}),"mouseenter"!==e&&"mouseleave"!==e||t.originalAddEventListener.call(this,e,t.savedUserEvents.push,o))},EventTarget.prototype.removeEventListener=function(e,i,o){o&&o.isRocket||!t.B(e,this)&&!t.userEvents.includes(e)||t.B(e,this)&&!t.userActionTriggered||e.startsWith("rocket-")||t.everythingLoaded?t.originalRemoveEventListener.call(this,e,i,o):t.savedEventListeners.push({target:this,remove:!0,type:e,func:i,options:o})}}J(t,e){this.savedEventListeners=this.savedEventListeners.filter(i=>{let o=i.type,s=i.target||window;return e!==o||t!==s||(this.B(o,s)&&(i.type="rocket-"+o),this.$(i),!1)})}H(){EventTarget.prototype.addEventListener=this.originalAddEventListener,EventTarget.prototype.removeEventListener=this.originalRemoveEventListener,this.savedEventListeners.forEach(t=>this.$(t))}$(t){t.remove?this.originalRemoveEventListener.call(t.target,t.type,t.func,t.options):this.originalAddEventListener.call(t.target,t.type,t.func,t.options)}p(t){let e;function i(e){return t.everythingLoaded?e:e.split(" ").map(t=>"load"===t||t.startsWith("load.")?"rocket-jquery-load":t).join(" ")}function o(o){function s(e){const s=o.fn[e];o.fn[e]=o.fn.init.prototype[e]=function(){return this[0]===window&&t.userActionTriggered&&("string"==typeof arguments[0]||arguments[0]instanceof String?arguments[0]=i(arguments[0]):"object"==typeof arguments[0]&&Object.keys(arguments[0]).forEach(t=>{const e=arguments[0][t];delete arguments[0][t],arguments[0][i(t)]=e})),s.apply(this,arguments),this}}if(o&&o.fn&&!t.allJQueries.includes(o)){const e={DOMContentLoaded:[],"rocket-DOMContentLoaded":[]};for(const t in e)document.addEventListener(t,()=>{e[t].forEach(t=>t())},{isRocket:!0});o.fn.ready=o.fn.init.prototype.ready=function(i){function s(){parseInt(o.fn.jquery)>2?setTimeout(()=>i.bind(document)(o)):i.bind(document)(o)}return"function"==typeof i&&(t.realDomReadyFired?!t.userActionTriggered||t.fauxDomReadyFired?s():e["rocket-DOMContentLoaded"].push(s):e.DOMContentLoaded.push(s)),this},s("on"),s("one"),s("off"),t.allJQueries.push(o)}e=o}t.allJQueries=[],o(window.jQuery),Object.defineProperty(window,"jQuery",{get:()=>e,set(t){o(t)}})}P(){const t=new Map;document.write=document.writeln=function(e){const i=document.currentScript,o=document.createRange(),s=i.parentElement;let n=t.get(i);void 0===n&&(n=i.nextSibling,t.set(i,n));const c=document.createDocumentFragment();o.setStart(c,0),c.appendChild(o.createContextualFragment(e)),s.insertBefore(c,n)}}async R(){return new Promise(t=>{this.userActionTriggered?t():this.onFirstUserAction=t})}async L(){return new Promise(t=>{document.addEventListener("DOMContentLoaded",()=>{this.realDomReadyFired=!0,t()},{isRocket:!0})})}async j(){return this.realWindowLoadedFired?Promise.resolve():new Promise(t=>{window.addEventListener("load",t,{isRocket:!0})})}M(){this.pendingScripts=[];this.scriptsMutationObserver=new MutationObserver(t=>{for(const e of t)e.addedNodes.forEach(t=>{"SCRIPT"!==t.tagName||!t.src||t.noModule||t.isWPRocket||this.pendingScripts.push({script:t,promise:new Promise(e=>{const i=()=>{const i=this.pendingScripts.findIndex(e=>e.script===t);i>=0&&this.pendingScripts.splice(i,1),e()};t.addEventListener("load",i,{isRocket:!0}),t.addEventListener("error",i,{isRocket:!0}),setTimeout(i,1e3)})})})}),this.scriptsMutationObserver.observe(document,{childList:!0,subtree:!0})}async F(){await this.X(),this.pendingScripts.length?(await this.pendingScripts[0].promise,await this.F()):this.scriptsMutationObserver.disconnect()}D(){this.delayedScripts={normal:[],async:[],defer:[]},document.querySelectorAll("script[type$=rocketlazyloadscript]").forEach(t=>{t.hasAttribute("data-rocket-src")?t.hasAttribute("async")&&!1!==t.async?this.delayedScripts.async.push(t):t.hasAttribute("defer")&&!1!==t.defer||"module"===t.getAttribute("data-rocket-type")?this.delayedScripts.defer.push(t):this.delayedScripts.normal.push(t):this.delayedScripts.normal.push(t)})}async _(){await this.L();let t=[];document.querySelectorAll("script[type$=rocketlazyloadscript][data-rocket-src]").forEach(e=>{let i=e.getAttribute("data-rocket-src");if(i&&!i.startsWith("data:")){i.startsWith("//")&&(i=location.protocol+i);try{const o=new URL(i).origin;o!==location.origin&&t.push({src:o,crossOrigin:e.crossOrigin||"module"===e.getAttribute("data-rocket-type")})}catch(t){}}}),t=[...new Map(t.map(t=>[JSON.stringify(t),t])).values()],this.Y(t,"preconnect")}async G(t){if(await this.K(),!0!==t.noModule||!("noModule"in HTMLScriptElement.prototype))return new Promise(e=>{let i;function o(){(i||t).setAttribute("data-rocket-status","executed"),e()}try{if(navigator.userAgent.includes("Firefox/")||""===navigator.vendor||this.CSPIssue)i=document.createElement("script"),[...t.attributes].forEach(t=>{let e=t.nodeName;"type"!==e&&("data-rocket-type"===e&&(e="type"),"data-rocket-src"===e&&(e="src"),i.setAttribute(e,t.nodeValue))}),t.text&&(i.text=t.text),t.nonce&&(i.nonce=t.nonce),i.hasAttribute("src")?(i.addEventListener("load",o,{isRocket:!0}),i.addEventListener("error",()=>{i.setAttribute("data-rocket-status","failed-network"),e()},{isRocket:!0}),setTimeout(()=>{i.isConnected||e()},1)):(i.text=t.text,o()),i.isWPRocket=!0,t.parentNode.replaceChild(i,t);else{const i=t.getAttribute("data-rocket-type"),s=t.getAttribute("data-rocket-src");i?(t.type=i,t.removeAttribute("data-rocket-type")):t.removeAttribute("type"),t.addEventListener("load",o,{isRocket:!0}),t.addEventListener("error",i=>{this.CSPIssue&&i.target.src.startsWith("data:")?(console.log("WPRocket: CSP fallback activated"),t.removeAttribute("src"),this.G(t).then(e)):(t.setAttribute("data-rocket-status","failed-network"),e())},{isRocket:!0}),s?(t.fetchPriority="high",t.removeAttribute("data-rocket-src"),t.src=s):t.src="data:text/javascript;base64,"+window.btoa(unescape(encodeURIComponent(t.text)))}}catch(i){t.setAttribute("data-rocket-status","failed-transform"),e()}});t.setAttribute("data-rocket-status","skipped")}async C(t){const e=t.shift();return e?(e.isConnected&&await this.G(e),this.C(t)):Promise.resolve()}O(){this.Y([...this.delayedScripts.normal,...this.delayedScripts.defer,...this.delayedScripts.async],"preload")}Y(t,e){this.trash=this.trash||[];let i=!0;var o=document.createDocumentFragment();t.forEach(t=>{const s=t.getAttribute&&t.getAttribute("data-rocket-src")||t.src;if(s&&!s.startsWith("data:")){const n=document.createElement("link");n.href=s,n.rel=e,"preconnect"!==e&&(n.as="script",n.fetchPriority=i?"high":"low"),t.getAttribute&&"module"===t.getAttribute("data-rocket-type")&&(n.crossOrigin=!0),t.crossOrigin&&(n.crossOrigin=t.crossOrigin),t.integrity&&(n.integrity=t.integrity),t.nonce&&(n.nonce=t.nonce),o.appendChild(n),this.trash.push(n),i=!1}}),document.head.appendChild(o)}W(){this.trash.forEach(t=>t.remove())}async T(){try{document.readyState="interactive"}catch(t){}this.fauxDomReadyFired=!0;try{await this.K(),this.J(document,"readystatechange"),document.dispatchEvent(new Event("rocket-readystatechange")),await this.K(),document.rocketonreadystatechange&&document.rocketonreadystatechange(),await this.K(),this.J(document,"DOMContentLoaded"),document.dispatchEvent(new Event("rocket-DOMContentLoaded")),await this.K(),this.J(window,"DOMContentLoaded"),window.dispatchEvent(new Event("rocket-DOMContentLoaded"))}catch(t){console.error(t)}}async A(){try{document.readyState="complete"}catch(t){}try{await this.K(),this.J(document,"readystatechange"),document.dispatchEvent(new Event("rocket-readystatechange")),await this.K(),document.rocketonreadystatechange&&document.rocketonreadystatechange(),await this.K(),this.J(window,"load"),window.dispatchEvent(new Event("rocket-load")),await this.K(),window.rocketonload&&window.rocketonload(),await this.K(),this.allJQueries.forEach(t=>t(window).trigger("rocket-jquery-load")),await this.K(),this.J(window,"pageshow");const t=new Event("rocket-pageshow");t.persisted=this.persisted,window.dispatchEvent(t),await this.K(),window.rocketonpageshow&&window.rocketonpageshow({persisted:this.persisted})}catch(t){console.error(t)}}async K(){Date.now()-this.lastBreath>45&&(await this.X(),this.lastBreath=Date.now())}async X(){return document.hidden?new Promise(t=>setTimeout(t)):new Promise(t=>requestAnimationFrame(t))}B(t,e=window){return e===document&&"readystatechange"===t||(e===document&&"DOMContentLoaded"===t||(e===window&&"DOMContentLoaded"===t||(e===window&&"load"===t||e===window&&"pageshow"===t)))}static run(){(new RocketLazyLoadScripts).t()}}RocketLazyLoadScripts.run()})();
+</script>
+<meta content="ie=edge" http-equiv="x-ua-compatible"/>
+<meta content="Careers OLX Group" name="author"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<!-- Favicons -->
+<link href="https://careers.olxgroup.com/content/themes/io/favicons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="https://careers.olxgroup.com/content/themes/io/favicons/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="https://careers.olxgroup.com/content/themes/io/favicons/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="https://careers.olxgroup.com/content/themes/io/favicons/site.webmanifest" rel="manifest"/>
+<link color="#5bbad5" href="https://careers.olxgroup.com/content/themes/io/favicons/safari-pinned-tab.svg" rel="mask-icon"/>
+<meta content="#ffffff" name="msapplication-TileColor"/>
+<meta content="#ffffff" name="theme-color"/>
+<meta content="CJSGrJECj4_Fx_lgyorwDgVDlPiQ2Hvxa9iuU2f3ZXI" name="google-site-verification"/>
+<script type="text/rocketlazyloadscript">
+        document.documentElement.classList.remove("no-js");
+    </script>
+<!-- Google Tag Manager -->
+<script type="text/rocketlazyloadscript">(function (w, d, s, l, i) {
+                w[l] = w[l] || [];
+                w[l].push({
+                    'gtm.start':
+                        new Date().getTime(), event: 'gtm.js'
+                });
+                var f = d.getElementsByTagName(s)[0],
+                    j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : '';
+                j.async = true;
+                j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+                f.parentNode.insertBefore(j, f);
+            })(window, document, 'script', 'dataLayer', 'GTM-M3LPRL5');</script>
+<!-- End Google Tag Manager -->
+<script type="text/rocketlazyloadscript">
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                'external_ip': '52.29.113.191'
+            });
+        </script>
+<meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name="robots"/>
+<!-- This site is optimized with the Yoast SEO plugin v27.8 - https://yoast.com/product/yoast-seo-wordpress/ -->
+<title>Homepage - Careers OLX Group</title>
+<link data-rocket-prefetch="" href="https://www.googletagmanager.com" rel="dns-prefetch"/>
+<link data-rocket-prefetch="" href="https://cdn.cookielaw.org" rel="dns-prefetch"/>
+<link data-rocket-prefetch="" href="https://chatbot-olx.prd.eu-data.olx.org" rel="dns-prefetch"/><link as="image" data-rocket-preload="" fetchpriority="high" href="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-1080x1080.jpg" imagesizes="(max-width: 1080px) 100vw, 1080px" imagesrcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-600x600.jpg 600w" rel="preload"/>
+<meta content="From the things we do together to the things we differently, OLX is a place for everyone. Join us and help make a real difference." name="description"/>
+<link href="https://careers.olxgroup.com/" rel="canonical"/>
+<meta content="en_US" property="og:locale"/>
+<meta content="website" property="og:type"/>
+<meta content="Homepage - Careers OLX Group" property="og:title"/>
+<meta content="From the things we do together to the things we differently, OLX is a place for everyone. Join us and help make a real difference." property="og:description"/>
+<meta content="https://careers.olxgroup.com/" property="og:url"/>
+<meta content="Careers OLX Group" property="og:site_name"/>
+<meta content="2026-02-23T10:53:49+00:00" property="article:modified_time"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<script class="yoast-schema-graph" type="application/ld+json">{"@context":"https:\/\/schema.org","@graph":[{"@type":"WebPage","@id":"https:\/\/careers.olxgroup.com\/","url":"https:\/\/careers.olxgroup.com\/","name":"Homepage - Careers OLX Group","isPartOf":{"@id":"https:\/\/careers.olxgroup.com\/#website"},"datePublished":"2023-04-18T09:34:11+00:00","dateModified":"2026-02-23T10:53:49+00:00","description":"From the things we do together to the things we differently, OLX is a place for everyone. Join us and help make a real difference.","breadcrumb":{"@id":"https:\/\/careers.olxgroup.com\/#breadcrumb"},"inLanguage":"en-US","potentialAction":[{"@type":"ReadAction","target":["https:\/\/careers.olxgroup.com\/"]}]},{"@type":"BreadcrumbList","@id":"https:\/\/careers.olxgroup.com\/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home"}]},{"@type":"WebSite","@id":"https:\/\/careers.olxgroup.com\/#website","url":"https:\/\/careers.olxgroup.com\/","name":"Careers OLX Group","description":"","potentialAction":[{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https:\/\/careers.olxgroup.com\/?s={search_term_string}"},"query-input":{"@type":"PropertyValueSpecification","valueRequired":true,"valueName":"search_term_string"}}],"inLanguage":"en-US"}]}</script>
+<!-- / Yoast SEO plugin. -->
+<link href="https://careers.olxgroup.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fcareers.olxgroup.com%2F&amp;lang=en" rel="alternate" title="oEmbed (JSON)" type="application/json+oembed"/>
+<link href="https://careers.olxgroup.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fcareers.olxgroup.com%2F&amp;format=xml&amp;lang=en" rel="alternate" title="oEmbed (XML)" type="text/xml+oembed"/>
+<style id="classic-theme-styles-inline-css" type="text/css">
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+<link href="https://careers.olxgroup.com/content/plugins/io_leverco_sync/includes/blocks/block-io-leverco-archive/styles.css?ver=1.0" id="block-io-leverco-archive-css" media="all" rel="stylesheet" type="text/css"/>
+<link href="https://careers.olxgroup.com/content/themes/io/build/css/main.css?ver=1781515625" id="main.css-css" media="all" rel="stylesheet" type="text/css"/>
+<style id="rocket-lazyload-inline-css" type="text/css">
+.rll-youtube-player{position:relative;padding-bottom:56.23%;height:0;overflow:hidden;max-width:100%;}.rll-youtube-player:focus-within{outline: 2px solid currentColor;outline-offset: 5px;}.rll-youtube-player iframe{position:absolute;top:0;left:0;width:100%;height:100%;z-index:100;background:0 0}.rll-youtube-player img{bottom:0;display:block;left:0;margin:auto;max-width:100%;width:100%;position:absolute;right:0;top:0;border:none;height:auto;-webkit-transition:.4s all;-moz-transition:.4s all;transition:.4s all}.rll-youtube-player img:hover{-webkit-filter:brightness(75%)}.rll-youtube-player .play{height:100%;width:100%;left:0;top:0;position:absolute;background:url(https://careers.olxgroup.com/content/plugins/wp-rocket/assets/img/youtube.png) no-repeat center;background-color: transparent !important;cursor:pointer;border:none;}
+/*# sourceURL=rocket-lazyload-inline-css */
+</style>
+<link href="https://careers.olxgroup.com/wp-json/" rel="https://api.w.org/"/><link href="https://careers.olxgroup.com/wp-json/wp/v2/pages/474" rel="alternate" title="JSON" type="application/json"/><link href="https://careers.olxgroup.com/wp/xmlrpc.php?rsd" rel="EditURI" title="RSD" type="application/rsd+xml"/>
+<link href="https://careers.olxgroup.com/" rel="shortlink"/>
+<noscript><style id="rocket-lazyload-nojs-css">.rll-youtube-player, [data-lazy-src]{display:none !important;}</style></noscript><meta content="WP Rocket 3.21.0" data-wpr-features="wpr_delay_js wpr_defer_js wpr_lazyload_images wpr_lazyload_iframes wpr_preconnect_external_domains wpr_oci wpr_preload_links wpr_desktop" name="generator"/></head>
+<body class="home wp-singular page-template-default page page-id-474 wp-theme-io io-theme">
+<header class="c-header">
+<div class="container-fluid">
+<div class="row justify-content-between align-items-center">
+<div class="col-auto px-0">
+<a class="c-logo bg-white text-dark px-4" href="https://careers.olxgroup.com" title="Careers OLX Group">
+<svg>
+<use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#logo"></use>
+</svg>
+</a>
+</div>
+<div class="col-auto">
+<div class="row align-items-center">
+<div class="col-auto">
+<nav class="c-nav-primary" role="navigation">
+<ul class="" id="menu-primary-navigation"><li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children menu-item-1043" id="menu-item-1043"><a href="https://careers.olxgroup.com/why-join-olx-2/">Working At OLX</a>
+<ul class="sub-menu">
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1041" id="menu-item-1041"><a href="https://careers.olxgroup.com/why-join-olx-2/">Why OLX?</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1977" id="menu-item-1977"><a href="https://careers.olxgroup.com/desire-to-win-olx-culture-values/">Life &amp; Culture at OLX</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1124" id="menu-item-1124"><a href="https://careers.olxgroup.com/olx-masterclass/">OLX Masterclass</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1071" id="menu-item-1071"><a href="https://careers.olxgroup.com/academy-landing-page/">OLX Academy</a></li>
+</ul>
+</li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-497" id="menu-item-497"><a href="https://careers.olxgroup.com/how-we-hire/">How We Hire</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-500" id="menu-item-500"><a href="https://careers.olxgroup.com/our-blog/">Our Blog</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-513" id="menu-item-513"><a href="https://careers.olxgroup.com/jobs/">Open Roles</a></li>
+</ul>
+</nav>
+<div class="c-hamburger__wrapper d-lg-none">
+<div class="c-hamburger">
+<span></span>
+<span></span>
+<span></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</header>
+<main role="main" style="z-index: auto;">
+<section class="b-block b-page-header b-page-header-home">
+<div class="">
+<div class="b-page-header__wrapper">
+<div class="b-page-header__image position-relative" style="--zoom-level: ">
+<img alt="" class="" decoding="async" fetchpriority="high" height="1080" sizes="(max-width: 1080px) 100vw, 1080px" src="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-1080x1080.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9392_1-600x600.jpg 600w" width="1080"/> </div>
+<div class="b-page-header__content text-neutral-light bg-neutral-dark">
+<div class="mb-6 mb-md-0">
+<h1 class="py-4 pb-md-5 text-neutral-light size-sm">Careers At OLX</h1>
+<div class=""><p>At OLX, we create marketplaces that offer safe and easy-to-use trading platforms and services that are available for everyone. And we work together to build a more sustainable world through trade.</p>
+<p><strong>Join us and help make a real difference.</strong></p>
+</div>
+<div class="d-flex flex-wrap gap-3 gap-lg-4">
+</div>
+</div>
+<div class="mt-4 mt-xl-5">
+<a class="btn btn-discover-more js-discover-more" href="#">Discover more</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-image-text overflow-hidden pt-md-3 pt-disabled pb-md-3 pb-disabled bg-primary">
+<div class="container">
+<div class="row align-items-center">
+<div class="col-md-6 col-lg-5 order-md-last position-relative mt-6 mt-lg-0 mt-lg-5">
+<a href="https://careers.olxgroup.com/why-join-olx-2/" target="">
+<svg class="c-pattern-landscape c-pattern-position-bottom-left text-neutral-dark c-pattern-to-left"><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#shape-lines-portrait-gradient"></use></svg>
+<figure class="c-shape-shape-d c-shape-rotation-180 position-relative">
+<img alt="3F3A3674" class="img-fluid" decoding="async" height="600" sizes="(max-width: 600px) 100vw, 600px" src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A3674-e1685027911230-600x600.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A3674-e1685027911230-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A3674-e1685027911230-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A3674-e1685027911230-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A3674-e1685027911230-200x200.jpg 200w" width="600"/> </figure>
+</a>
+</div>
+<div class="col-md-6 col-lg-7 order-md-first">
+<div class="b-image-text__content me-auto">
+<h2 class="c-title-small mb-4">
+<span class="c-title-part title-style-full mb-4" style="--olx-color: var(--bs-dark)">Why Should I Join OLX?</span>
+</h2>
+<div class="text-neutral-dark">
+<p>From the things we do together to the things we differently, OLX is a place for everyone. We’ve gathered the top ten reasons why people choose to join – and stay – with the team here.</p>
+</div>
+<div class="d-flex flex-wrap gap-4">
+<a class="btn btn-secondary mt-4" href="https://careers.olxgroup.com/why-join-olx-2/" target="">
+                                    Find out what makes OLX                                                                    </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-video bg-white pt-4 pt-md-5 pt-lg-6 pb-md-3 pb-disabled">
+<div class="container">
+<h2 class="mb-5 text-center">
+<span class="c-title-part title-style-full" style="--olx-color: var(--bs-dark)">OLX. Always…</span>
+</h2>
+<a class="b-video__play col-md-10 col-xl-9 venobox" data-autoplay="true" data-maxwidth="1400px" data-vbtype="video" href="https://www.youtube.com/watch?v=PDz8rjkBUZ8&amp;ab_channel=OLXGroup">
+<img alt="" class="img-fluid entered exited" data-lazy-sizes="(max-width: 1920px) 100vw, 1920px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-1920x1080.png" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-1920x1080.png 1920w, https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-960x540.png 960w" decoding="async" height="1080" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%201080'%3E%3C/svg%3E" title="Screenshot 2024-05-17 105814" width="1920"/><noscript><img alt="" class="img-fluid" decoding="async" height="1080" sizes="(max-width: 1920px) 100vw, 1920px" src="https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-1920x1080.png" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-1920x1080.png 1920w, https://careers.olxgroup.com/content/uploads/sites/2/2024/05/Screenshot-2024-05-17-105814-960x540.png 960w" title="Screenshot 2024-05-17 105814" width="1920"/></noscript> <svg class="text-white">
+<use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-play"></use>
+</svg>
+</a>
+</div>
+</section>
+<section class="b-block b-image-text overflow-hidden pt-md-3 pt-disabled pb-md-3 pb-disabled bg-neutral-light">
+<div class="container">
+<div class="row align-items-center">
+<div class="col-md-6 col-lg-5 position-relative mt-6 mt-lg-0 mt-lg-5">
+<a href="https://www.olxgroup.com/brands/" target="_blank">
+<svg class="c-pattern-landscape c-pattern-position-bottom-left text-neutral-dark c-pattern-to-left"><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#shape-crosses-portrait-gradient"></use></svg>
+<figure class="c-shape-double-half-circle c-shape-rotation-0 position-relative">
+<img alt="3F3A9573" class="img-fluid entered exited" data-lazy-sizes="(max-width: 600px) 100vw, 600px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-600x600.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-200x200.jpg 200w" decoding="async" height="600" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20600%20600'%3E%3C/svg%3E" width="600"/><noscript><img alt="3F3A9573" class="img-fluid" decoding="async" height="600" sizes="(max-width: 600px) 100vw, 600px" src="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-600x600.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2024/11/3F3A9573-200x200.jpg 200w" width="600"/></noscript> </figure>
+</a>
+</div>
+<div class="col-md-6 col-lg-7">
+<div class="b-image-text__content ms-auto">
+<h2 class="c-title-small mb-4">
+<span class="c-title-part title-style-full mb-4" style="--olx-color: var(--bs-neutral-dark)">Our Brands</span>
+</h2>
+<div class="text-dark">
+<p><span style="font-weight: 400">Our well-loved consumer brands offer safe, smart, and convenient trading platforms and services for our customers.</span></p>
+</div>
+<div class="d-flex flex-wrap gap-4">
+<a class="btn btn-secondary mt-4" href="https://www.olxgroup.com/brands/" target="_blank">
+                                    View all our brands                                                                            <svg><use xlink:href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-link-external"></use></svg>
+</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-testimonial-slider pt-md-3 pt-disabled pb-md-3 pb-disabled">
+<div class="container">
+<div class="row justify-content-center text-center">
+<div class="col-lg-10">
+<h2 class="mb-5 mb-xl-6">Our people</h2>
+</div>
+</div>
+<div class="b-testimonial-slider__slider-wrapper">
+<button class="b-testimonial-slider__button b-testimonial-slider__button--prev">
+<svg><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-slider-arrow"></use></svg>
+</button>
+<div class="b-testimonial-slider__slider js-testimonial-slider">
+<div class="c-testimonial card mb-4 p-3 py-4 rounded-3">
+<div class="author mb-3">
+<img alt="" class="c-testimonial-author-img entered exited" data-lazy-sizes="(max-width: 150px) 100vw, 150px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-150x150.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-600x600.jpg 600w" decoding="async" height="150" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20150%20150'%3E%3C/svg%3E" width="150"/><noscript><img alt="" class="c-testimonial-author-img" decoding="async" height="150" sizes="(max-width: 150px) 100vw, 150px" src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-150x150.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4760_1_pp-e1683209502504-600x600.jpg 600w" width="150"/></noscript> <div class="author-info">
+<span class="name">
+                                        Tim Davis                                    </span>
+<span class="job-description">
+                                        Chief PDMT Officer                                    </span>
+</div>
+</div>
+<div class="testimonial">
+                                                            “OLX is all about possibilities. By deeply understanding and empathizing with our customers’ needs, we find endless opportunities to solve problems, challenge ourselves and grow, and build a business which encourages sustainability. We also have a lot of fun along the journey!”                                                    </div>
+</div>
+<div class="c-testimonial card mb-4 p-3 py-4 rounded-3">
+<div class="author mb-3">
+<img alt="" class="c-testimonial-author-img entered exited" data-lazy-sizes="(max-width: 150px) 100vw, 150px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-150x150.png" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-150x150.png 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-1080x1080.png 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-200x200.png 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-600x600.png 600w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1.png 458w" decoding="async" height="150" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20150%20150'%3E%3C/svg%3E" width="150"/><noscript><img alt="" class="c-testimonial-author-img" decoding="async" height="150" sizes="(max-width: 150px) 100vw, 150px" src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-150x150.png" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-150x150.png 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-1080x1080.png 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-200x200.png 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1-600x600.png 600w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/image1.png 458w" width="150"/></noscript> <div class="author-info">
+<span class="name">
+                                        Raquel Oliveira                                    </span>
+<span class="job-description">
+                                        Senior HR Business Partner                                    </span>
+</div>
+</div>
+<div class="testimonial">
+                                                            “Here I feel a strong sense of community and teamwork where everyone is empowered to do great things – together! It’s never boring and always challenging.”                                                    </div>
+</div>
+<div class="c-testimonial card mb-4 p-3 py-4 rounded-3">
+<div class="author mb-3">
+<img alt="" class="c-testimonial-author-img entered exited" data-lazy-sizes="(max-width: 150px) 100vw, 150px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-150x150.png" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-150x150.png 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-1080x1080.png 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-200x200.png 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-600x600.png 600w" decoding="async" height="150" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20150%20150'%3E%3C/svg%3E" width="150"/><noscript><img alt="" class="c-testimonial-author-img" decoding="async" height="150" sizes="(max-width: 150px) 100vw, 150px" src="https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-150x150.png" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-150x150.png 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-1080x1080.png 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-200x200.png 200w, https://careers.olxgroup.com/content/uploads/sites/2/2023/06/Magdalena-600x600.png 600w" width="150"/></noscript> <div class="author-info">
+<span class="name">
+                                        Magdalena Górnicka                                    </span>
+<span class="job-description">
+                                        Product Analytics Manager                                    </span>
+</div>
+</div>
+<div class="testimonial">
+                                                            “I love learning new things and answering challenging data questions. For the last few years OLX gave me an opportunity to work in a place exactly suited to my needs – I never get bored and each day brings something new and exciting!”                                                    </div>
+</div>
+</div>
+<button class="b-testimonial-slider__button b-testimonial-slider__button--next">
+<svg><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-slider-arrow"></use></svg>
+</button>
+</div>
+<div class="dots-container"><!-- Attach js dots here --></div>
+</div>
+</section>
+<section class="b-block b-image-text overflow-hidden pt-md-3 pt-disabled pb-md-3 pb-disabled bg-neutral-dark">
+<div class="container">
+<div class="row align-items-center">
+<div class="col-md-6 col-lg-5 order-md-last position-relative mt-6 mt-lg-0 mt-lg-5">
+<a href="https://www.olxgroup.com/locations/" target="_blank">
+<svg class="c-pattern-portrait c-pattern-position-top-right text-neutral-light c-pattern-to-top"><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#shape-dots-portrait-gradient"></use></svg>
+<figure class="c-shape-circle c-shape-rotation- position-relative">
+<img alt="3F3A4490 small" class="img-fluid entered exited" data-lazy-sizes="(max-width: 600px) 100vw, 600px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-600x600.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-200x200.jpg 200w" decoding="async" height="600" src="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20600%20600'%3E%3C/svg%3E" width="600"/><noscript><img alt="3F3A4490 small" class="img-fluid" decoding="async" height="600" sizes="(max-width: 600px) 100vw, 600px" src="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-600x600.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2023/05/3F3A4490-small-200x200.jpg 200w" width="600"/></noscript> </figure>
+</a>
+</div>
+<div class="col-md-6 col-lg-7 order-md-first">
+<div class="b-image-text__content me-auto">
+<h2 class="c-title-small mb-4">
+<span class="c-title-part title-style-full mb-4" style="--olx-color: var(--bs-neutral-light)">Our Locations</span>
+</h2>
+<div class="text-neutral-light">
+<p>Most of our roles benefit from our hybrid working approach and we have a number of beautiful offices across the countries we operate from.</p>
+</div>
+<div class="d-flex flex-wrap gap-4">
+<a class="btn btn-secondary-light btn-secondary mt-4" href="https://www.olxgroup.com/locations/" target="_blank">
+                                    Learn more about our office locations                                                                            <svg><use xlink:href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-link-external"></use></svg>
+</a>
+<a class="btn btn-secondary-light btn-secondary mt-4" href="https://careers.olxgroup.com/life-at-olx/" target="">
+                                    Learn more about our culture and hybrid working                                                                    </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-latestposts pt-md-3 pt-disabled pb-4 pb-md-5 pb-lg-6">
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-lg-10 mb-5 text-center">
+<h2 class="h1 mb-3">Latest Blogs</h2>
+</div>
+</div>
+<div class="row justify-content-center">
+<div class="col-md-4 pb-3">
+<article class="c-blog-teaser border h-100 rounded-3 overflow-hidden">
+<a class="text-decoration-none" href="https://careers.olxgroup.com/blog/shaping-ambiguity-how-jakub-jastrzebski-navigated-ai-transformation-from-fear-to-leadership/">
+<figure class="mb-0">
+<img alt="Jakub Jastrzebski, tranformation" class="img-fluid w-100 entered lazyloaded" data-lazy-sizes="(max-width: 960px) 100vw, 960px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-1920x1080.jpg 1920w" data-ll-status="loaded" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-1920x1080.jpg 1920w" width="960"/><noscript><img alt="Jakub Jastrzebski, tranformation" class="img-fluid w-100" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-e1781597406411-1920x1080.jpg 1920w" width="960"/></noscript> </figure>
+<div class="p-3">
+<div class="d-flex align-items-center mb-4">
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            Built for Change                        </div>
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            People of OLX                        </div>
+<div class="c-reading-time small">
+<p class="mb-0">3 min. read</p>
+</div>
+</div>
+<h5 class="mb-4">Shaping ambiguity: How Jakub Jastrzębski navigated AI transformation from anxiety to action</h5>
+<p class="description">An interview with Jakub about AI transformation, the craft of leadership, and why the scariest change became the most generative.</p>
+<div class="c-author d-flex align-items-center">
+<div class="c-author__image">
+<img alt="" class="img-fluid entered lazyloaded" data-lazy-sizes="(max-width: 200px) 100vw, 200px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-600x600.jpg 600w" data-ll-status="loaded" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-600x600.jpg 600w" width="200"/><noscript><img alt="" class="img-fluid" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/06/IMG_3331-1-600x600.jpg 600w" width="200"/></noscript> </div>
+<div class="ms-3">
+<div class="c-author__name fw-bold">Jakub Jastrzębski</div>
+<div class="c-author__function">Director of Engineering</div>
+</div>
+</div>
+</div>
+</a>
+</article>
+</div>
+<div class="col-md-4 pb-3">
+<article class="c-blog-teaser border h-100 rounded-3 overflow-hidden">
+<a class="text-decoration-none" href="https://careers.olxgroup.com/blog/five-roles-in-five-years-how-monika-tecza-turned-rapid-change-into-career-fuel/">
+<figure class="mb-0">
+<img alt="Monika Tęcza transformation" class="img-fluid w-100 entered lazyloaded" data-lazy-sizes="(max-width: 960px) 100vw, 960px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1920x1080.jpg 1920w" data-ll-status="loaded" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1920x1080.jpg 1920w" width="960"/><noscript><img alt="Monika Tęcza transformation" class="img-fluid w-100" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1920x1080.jpg 1920w" width="960"/></noscript> </figure>
+<div class="p-3">
+<div class="d-flex align-items-center mb-4">
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            Built for Change                        </div>
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            People of OLX                        </div>
+<div class="c-reading-time small">
+<p class="mb-0">4 min. read</p>
+</div>
+</div>
+<h5 class="mb-4">Five roles in five years: How Monika Tęcza turned rapid change into career fuel</h5>
+<p class="description">An interview with Monika about embracing chaos, AI transformation, and why “you have ‘no’ for granted” became her career mantra.</p>
+<div class="c-author d-flex align-items-center">
+<div class="c-author__image">
+<img alt="Monika Tęcza transformation" class="img-fluid entered lazyloaded" data-lazy-sizes="(max-width: 200px) 100vw, 200px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-400x400.jpg 400w" data-ll-status="loaded" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-400x400.jpg 400w" width="200"/><noscript><img alt="Monika Tęcza transformation" class="img-fluid" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Monika_21-e1779778113189-400x400.jpg 400w" width="200"/></noscript> </div>
+<div class="ms-3">
+<div class="c-author__name fw-bold">Monika Tęcza</div>
+<div class="c-author__function">Transformation Program Lead</div>
+</div>
+</div>
+</div>
+</a>
+</article>
+</div>
+<div class="col-md-4 pb-3">
+<article class="c-blog-teaser border h-100 rounded-3 overflow-hidden">
+<a class="text-decoration-none" href="https://careers.olxgroup.com/blog/from-buying-to-building-how-our-general-counsel-navigated-10-years-of-transformation-at-olx/">
+<figure class="mb-0">
+<img alt="Craig Allwright" class="img-fluid w-100 entered lazyloaded" data-lazy-sizes="(max-width: 960px) 100vw, 960px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1920x1080.jpg 1920w" data-ll-status="loaded" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1920x1080.jpg 1920w" width="960"/><noscript><img alt="Craig Allwright" class="img-fluid w-100" decoding="async" height="540" sizes="(max-width: 960px) 100vw, 960px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-960x540.jpg 960w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1920x1080.jpg 1920w" width="960"/></noscript> </figure>
+<div class="p-3">
+<div class="d-flex align-items-center mb-4">
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            Built for Change                        </div>
+<div class="c-category-pill rounded-pill p-1 px-2 text-bg-gray small">
+                            People of OLX                        </div>
+<div class="c-reading-time small">
+<p class="mb-0">5 min. read</p>
+</div>
+</div>
+<h5 class="mb-4">From buying to building: How our General Counsel navigated 10 years of transformation at OLX</h5>
+<p class="description">An interview with Craig Allwright about navigating war, transformation, and helping build OLX from a fragmented group into one company.</p>
+<div class="c-author d-flex align-items-center">
+<div class="c-author__image">
+<img alt="Craig Allwright" class="img-fluid entered lazyloaded" data-lazy-sizes="(max-width: 200px) 100vw, 200px" data-lazy-src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg" data-lazy-srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-400x400.jpg 400w" data-ll-status="loaded" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-400x400.jpg 400w" width="200"/><noscript><img alt="Craig Allwright" class="img-fluid" decoding="async" height="200" sizes="(max-width: 200px) 100vw, 200px" src="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg" srcset="https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-200x200.jpg 200w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-150x150.jpg 150w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-1080x1080.jpg 1080w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-600x600.jpg 600w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-300x300.jpg 300w, https://careers.olxgroup.com/content/uploads/sites/2/2026/05/Craig_5-e1778835251334-400x400.jpg 400w" width="200"/></noscript> </div>
+<div class="ms-3">
+<div class="c-author__name fw-bold">Craig Allwright</div>
+<div class="c-author__function">General Counsel</div>
+</div>
+</div>
+</div>
+</a>
+</article>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-page-header b-page-header-basic">
+<div class="container">
+<div class="row justify-content-center">
+<div class="col-xl-10"> <div class="b-page-header__wrapper">
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="b-block b-html pt-4 pt-md-5 pt-lg-6 pb-4 pb-md-5 pb-lg-6"><div class="container">
+</div></section>
+<iframe class="c-olly-chatbot" loading="lazy" src="https://chatbot-olx.prd.eu-data.olx.org/" style="width: 320px; max-width: 320px; height: 236px; border: 0px; border-radius: 28px; bottom: 0px; right: 0px; position: fixed; z-index: 910;" title="Olly chat"></iframe>
+<style>
+        body.is-open-sidebar { .c-olly-chatbot { display: none; } }
+    </style>
+<script defer="" src="https://chatbot-olx.prd.eu-data.olx.org/embed-host.js"></script>
+</main>
+<footer class="c-footer bg-dark text-white py-5">
+<div class="container">
+<div class="row">
+<div class="col-12 col-xl-3 pb-4 pb-xl-0">
+<a class="c-logo__footer" href="https://careers.olxgroup.com" title="Careers OLX Group">
+<svg class="text-white">
+<use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#logo"></use>
+</svg>
+</a>
+<address class="mt-4">
+<br/>
+<br/>
+                    ,  <br/>
+</address>
+</div>
+<div class="col-6 col-xl-2">
+<nav class="c-nav--footer">
+<ul class="list-unstyled" id="menu-footer-navigation-1"><li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-home current-menu-item page_item page-item-474 current_page_item menu-item-700" id="menu-item-700"><a aria-current="page" href="https://careers.olxgroup.com/">Homepage</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-696" id="menu-item-696"><a href="https://careers.olxgroup.com/our-blog/">Blog</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-697" id="menu-item-697"><a href="https://careers.olxgroup.com/jobs/">Jobs</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-698" id="menu-item-698"><a href="https://careers.olxgroup.com/how-we-hire/">How we hire</a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1976" id="menu-item-1976"><a href="https://careers.olxgroup.com/desire-to-win-olx-culture-values/">Life &amp; Culture at OLX</a></li>
+</ul> </nav>
+</div>
+<div class="col-6 col-xl-2">
+<nav class="c-nav--footer">
+<ul class="list-unstyled" id="menu-footer-navigation-2"><li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-508" id="menu-item-508"><a href="https://developer.olxgroup.com/" target="_blank">Developer hub</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1314" id="menu-item-1314"><a href="https://www.olxgroup.com/privacy-statement/" target="_blank">Privacy Statement</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1319" id="menu-item-1319"><a href="https://www.olxgroup.com/olx-responsible-ai-principles/">OLX Responsible AI Principles</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1320" id="menu-item-1320"><a href="https://www.olxgroup.com/terms-of-use-2/">Terms of Use</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1321" id="menu-item-1321"><a href="https://www.olxgroup.com/policies/">Policies</a></li>
+<li class="ot-sdk-show-settings menu-item menu-item-type-post_type menu-item-object-page menu-item-507" id="menu-item-507"><a href="https://careers.olxgroup.com/cookies/">Cookie settings</a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-509" id="menu-item-509"><a href="https://www.prosus.com/" target="_blank">Prosus</a></li>
+</ul> </nav>
+</div>
+<div class="col-12 d-md-none">
+</div>
+<div class="col-12 col-sm-auto ms-md-auto pt-5 pt-md-0">
+<div class="row">
+<div class="col-auto mx-auto mx-md-0 pb-4">
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-12 mt-lg-3">
+<div class="text-center text-md-start">
+<span>© 2026 Careers OLX Group</span>
+</div>
+</div>
+</div>
+</div>
+</footer>
+<aside class="c-sidebar d-block overflow-hidden d-lg-none">
+<div class="c-sidebar-inner">
+<div>
+<nav class="c-nav-sidebar mb-5" role="navigation">
+<ul class="" id="menu-primary-navigation-1"><li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-has-children"><div class="c-nav-sidebar__trigger js-submenu-open"><span>Working At OLX</span><svg><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-arrow-right"></use></svg></div><div class="sub-menu"><div class="c-sidebar__close js-submenu-close d-inline-block align-items-center text-white py-2"><svg><use href="https://careers.olxgroup.com/content/themes/io/build/sprite/sprite.svg#icon-arrow-right"></use></svg></div><div class="d-inline-block"><a href="https://careers.olxgroup.com/why-join-olx-2/">Working At OLX</a></div><ul class="sub-menu__content"><li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/why-join-olx-2/"><span>Why OLX?</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/desire-to-win-olx-culture-values/"><span>Life &amp; Culture at OLX</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/olx-masterclass/"><span>OLX Masterclass</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/academy-landing-page/"><span>OLX Academy</span></a></li>
+</ul></div></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/how-we-hire/"><span>How We Hire</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/our-blog/"><span>Our Blog</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page"><a href="https://careers.olxgroup.com/jobs/"><span>Open Roles</span></a></li>
+</ul> </nav>
+</div>
+</div>
+</aside>
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp/wp-*.php","/wp/wp-admin/*","/content/uploads/sites/2/*","/content/*","/content/plugins/*","/content/themes/io/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<script data-rocket-type="text/javascript" id="pll_cookie_script-js-after" type="text/rocketlazyloadscript">
+/* <![CDATA[ */
+(function() {
+				var expirationDate = new Date();
+				expirationDate.setTime( expirationDate.getTime() + 31536000 * 1000 );
+				document.cookie = "pll_language=en; expires=" + expirationDate.toUTCString() + "; path=/; domain=.olxgroup.com; secure; SameSite=Lax";
+			}());
+
+//# sourceURL=pll_cookie_script-js-after
+/* ]]> */
+</script>
+<script data-rocket-type="text/javascript" id="rocket-browser-checker-js-after" type="text/rocketlazyloadscript">
+/* <![CDATA[ */
+"use strict";var _createClass=function(){function defineProperties(target,props){for(var i=0;i<props.length;i++){var descriptor=props[i];descriptor.enumerable=descriptor.enumerable||!1,descriptor.configurable=!0,"value"in descriptor&&(descriptor.writable=!0),Object.defineProperty(target,descriptor.key,descriptor)}}return function(Constructor,protoProps,staticProps){return protoProps&&defineProperties(Constructor.prototype,protoProps),staticProps&&defineProperties(Constructor,staticProps),Constructor}}();function _classCallCheck(instance,Constructor){if(!(instance instanceof Constructor))throw new TypeError("Cannot call a class as a function")}var RocketBrowserCompatibilityChecker=function(){function RocketBrowserCompatibilityChecker(options){_classCallCheck(this,RocketBrowserCompatibilityChecker),this.passiveSupported=!1,this._checkPassiveOption(this),this.options=!!this.passiveSupported&&options}return _createClass(RocketBrowserCompatibilityChecker,[{key:"_checkPassiveOption",value:function(self){try{var options={get passive(){return!(self.passiveSupported=!0)}};window.addEventListener("test",null,options),window.removeEventListener("test",null,options)}catch(err){self.passiveSupported=!1}}},{key:"initRequestIdleCallback",value:function(){!1 in window&&(window.requestIdleCallback=function(cb){var start=Date.now();return setTimeout(function(){cb({didTimeout:!1,timeRemaining:function(){return Math.max(0,50-(Date.now()-start))}})},1)}),!1 in window&&(window.cancelIdleCallback=function(id){return clearTimeout(id)})}},{key:"isDataSaverModeOn",value:function(){return"connection"in navigator&&!0===navigator.connection.saveData}},{key:"supportsLinkPrefetch",value:function(){var elem=document.createElement("link");return elem.relList&&elem.relList.supports&&elem.relList.supports("prefetch")&&window.IntersectionObserver&&"isIntersecting"in IntersectionObserverEntry.prototype}},{key:"isSlowConnection",value:function(){return"connection"in navigator&&"effectiveType"in navigator.connection&&("2g"===navigator.connection.effectiveType||"slow-2g"===navigator.connection.effectiveType)}}]),RocketBrowserCompatibilityChecker}();
+//# sourceURL=rocket-browser-checker-js-after
+/* ]]> */
+</script>
+<script id="rocket-preload-links-js-extra" type="text/javascript">
+/* <![CDATA[ */
+var RocketPreloadLinksConfig = {"excludeUris":"/(?:.+/)?feed(?:/(?:.+/?)?)?$|/(?:.+/)?embed/|/(index.php/)?(.*)wp-json(/.*|$)|/refer/|/go/|/recommend/|/recommends/","usesTrailingSlash":"1","imageExt":"jpg|jpeg|gif|png|tiff|bmp|webp|avif|pdf|doc|docx|xls|xlsx|php","fileExt":"jpg|jpeg|gif|png|tiff|bmp|webp|avif|pdf|doc|docx|xls|xlsx|php|html|htm","siteUrl":"https://careers.olxgroup.com","onHoverDelay":"100","rateThrottle":"3"};
+//# sourceURL=rocket-preload-links-js-extra
+/* ]]> */
+</script>
+<script data-rocket-type="text/javascript" id="rocket-preload-links-js-after" type="text/rocketlazyloadscript">
+/* <![CDATA[ */
+(function() {
+"use strict";var r="function"==typeof Symbol&&"symbol"==typeof Symbol.iterator?function(e){return typeof e}:function(e){return e&&"function"==typeof Symbol&&e.constructor===Symbol&&e!==Symbol.prototype?"symbol":typeof e},e=function(){function i(e,t){for(var n=0;n<t.length;n++){var i=t[n];i.enumerable=i.enumerable||!1,i.configurable=!0,"value"in i&&(i.writable=!0),Object.defineProperty(e,i.key,i)}}return function(e,t,n){return t&&i(e.prototype,t),n&&i(e,n),e}}();function i(e,t){if(!(e instanceof t))throw new TypeError("Cannot call a class as a function")}var t=function(){function n(e,t){i(this,n),this.browser=e,this.config=t,this.options=this.browser.options,this.prefetched=new Set,this.eventTime=null,this.threshold=1111,this.numOnHover=0}return e(n,[{key:"init",value:function(){!this.browser.supportsLinkPrefetch()||this.browser.isDataSaverModeOn()||this.browser.isSlowConnection()||(this.regex={excludeUris:RegExp(this.config.excludeUris,"i"),images:RegExp(".("+this.config.imageExt+")$","i"),fileExt:RegExp(".("+this.config.fileExt+")$","i")},this._initListeners(this))}},{key:"_initListeners",value:function(e){-1<this.config.onHoverDelay&&document.addEventListener("mouseover",e.listener.bind(e),e.listenerOptions),document.addEventListener("mousedown",e.listener.bind(e),e.listenerOptions),document.addEventListener("touchstart",e.listener.bind(e),e.listenerOptions)}},{key:"listener",value:function(e){var t=e.target.closest("a"),n=this._prepareUrl(t);if(null!==n)switch(e.type){case"mousedown":case"touchstart":this._addPrefetchLink(n);break;case"mouseover":this._earlyPrefetch(t,n,"mouseout")}}},{key:"_earlyPrefetch",value:function(t,e,n){var i=this,r=setTimeout(function(){if(r=null,0===i.numOnHover)setTimeout(function(){return i.numOnHover=0},1e3);else if(i.numOnHover>i.config.rateThrottle)return;i.numOnHover++,i._addPrefetchLink(e)},this.config.onHoverDelay);t.addEventListener(n,function e(){t.removeEventListener(n,e,{passive:!0}),null!==r&&(clearTimeout(r),r=null)},{passive:!0})}},{key:"_addPrefetchLink",value:function(i){return this.prefetched.add(i.href),new Promise(function(e,t){var n=document.createElement("link");n.rel="prefetch",n.href=i.href,n.onload=e,n.onerror=t,document.head.appendChild(n)}).catch(function(){})}},{key:"_prepareUrl",value:function(e){if(null===e||"object"!==(void 0===e?"undefined":r(e))||!1 in e||-1===["http:","https:"].indexOf(e.protocol))return null;var t=e.href.substring(0,this.config.siteUrl.length),n=this._getPathname(e.href,t),i={original:e.href,protocol:e.protocol,origin:t,pathname:n,href:t+n};return this._isLinkOk(i)?i:null}},{key:"_getPathname",value:function(e,t){var n=t?e.substring(this.config.siteUrl.length):e;return n.startsWith("/")||(n="/"+n),this._shouldAddTrailingSlash(n)?n+"/":n}},{key:"_shouldAddTrailingSlash",value:function(e){return this.config.usesTrailingSlash&&!e.endsWith("/")&&!this.regex.fileExt.test(e)}},{key:"_isLinkOk",value:function(e){return null!==e&&"object"===(void 0===e?"undefined":r(e))&&(!this.prefetched.has(e.href)&&e.origin===this.config.siteUrl&&-1===e.href.indexOf("?")&&-1===e.href.indexOf("#")&&!this.regex.excludeUris.test(e.href)&&!this.regex.images.test(e.href))}}],[{key:"run",value:function(){"undefined"!=typeof RocketPreloadLinksConfig&&new n(new RocketBrowserCompatibilityChecker({capture:!0,passive:!0}),RocketPreloadLinksConfig).init()}}]),n}();t.run();
+}());
+
+//# sourceURL=rocket-preload-links-js-after
+/* ]]> */
+</script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/wp/wp-includes/js/jquery/jquery.min.js?ver=6.9.4" data-rocket-type="text/javascript" defer="" id="jquery-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-type="text/javascript" id="jquery-js-after" type="text/rocketlazyloadscript">window.addEventListener('DOMContentLoaded', function() {
+/* <![CDATA[ */
+jQuery.event.special.touchstart = {
+        setup: function( _, ns, handle ) {
+            this.addEventListener("touchstart", handle, { passive: !ns.includes("noPreventDefault") });
+        }
+    };
+    jQuery.event.special.touchmove = {
+        setup: function( _, ns, handle ) {
+            this.addEventListener("touchmove", handle, { passive: !ns.includes("noPreventDefault") });
+        }
+    };
+    jQuery.event.special.wheel = {
+        setup: function( _, ns, handle ){
+            this.addEventListener("wheel", handle, { passive: true });
+        }
+    };
+    jQuery.event.special.mousewheel = {
+        setup: function( _, ns, handle ){
+            this.addEventListener("mousewheel", handle, { passive: true });
+        }
+    };
+//# sourceURL=jquery-js-after
+/* ]]> */
+});</script>
+<script id="scripts.js-js-extra" type="text/javascript">
+/* <![CDATA[ */
+var vars = {"ajaxurl":"https://careers.olxgroup.com/wp/wp-admin/admin-ajax.php","templateurl":"https://careers.olxgroup.com/content/themes/io","siteurl":"https://careers.olxgroup.com/wp"};
+//# sourceURL=scripts.js-js-extra
+/* ]]> */
+</script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/main.js?ver=1781515625" data-rocket-type="text/javascript" defer="" id="scripts.js-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/vendor/js.cookie.min.js" data-rocket-type="text/javascript" defer="" id="js-cookie-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/gsap.js" data-rocket-type="text/javascript" defer="" id="gsap-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/ScrollTrigger.js" data-rocket-type="text/javascript" defer="" id="scrolltrigger-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/animations.js?ver=1781515625" data-rocket-type="text/javascript" defer="" id="animations.js-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/vendor/slick.min.js?ver=6.9.4" data-rocket-type="text/javascript" defer="" id="slick-slider-js" type="text/rocketlazyloadscript"></script>
+<script data-rocket-defer="" data-rocket-src="https://careers.olxgroup.com/content/themes/io/build/js/vendor/venobox.min.js?ver=6.9.4" data-rocket-type="text/javascript" defer="" id="venobox-js" type="text/rocketlazyloadscript"></script>
+<script>window.lazyLoadOptions=[{elements_selector:"img[data-lazy-src],.rocket-lazyload,iframe[data-lazy-src]",data_src:"lazy-src",data_srcset:"lazy-srcset",data_sizes:"lazy-sizes",class_loading:"lazyloading",class_loaded:"lazyloaded",threshold:300,callback_loaded:function(element){if(element.tagName==="IFRAME"&&element.dataset.rocketLazyload=="fitvidscompatible"){if(element.classList.contains("lazyloaded")){if(typeof window.jQuery!="undefined"){if(jQuery.fn.fitVids){jQuery(element).parent().fitVids()}}}}}},{elements_selector:".rocket-lazyload",data_src:"lazy-src",data_srcset:"lazy-srcset",data_sizes:"lazy-sizes",class_loading:"lazyloading",class_loaded:"lazyloaded",threshold:300,}];window.addEventListener('LazyLoad::Initialized',function(e){var lazyLoadInstance=e.detail.instance;if(window.MutationObserver){var observer=new MutationObserver(function(mutations){var image_count=0;var iframe_count=0;var rocketlazy_count=0;mutations.forEach(function(mutation){for(var i=0;i<mutation.addedNodes.length;i++){if(typeof mutation.addedNodes[i].getElementsByTagName!=='function'){continue}
+if(typeof mutation.addedNodes[i].getElementsByClassName!=='function'){continue}
+images=mutation.addedNodes[i].getElementsByTagName('img');is_image=mutation.addedNodes[i].tagName=="IMG";iframes=mutation.addedNodes[i].getElementsByTagName('iframe');is_iframe=mutation.addedNodes[i].tagName=="IFRAME";rocket_lazy=mutation.addedNodes[i].getElementsByClassName('rocket-lazyload');image_count+=images.length;iframe_count+=iframes.length;rocketlazy_count+=rocket_lazy.length;if(is_image){image_count+=1}
+if(is_iframe){iframe_count+=1}}});if(image_count>0||iframe_count>0||rocketlazy_count>0){lazyLoadInstance.update()}});var b=document.getElementsByTagName("body")[0];var config={childList:!0,subtree:!0};observer.observe(b,config)}},!1)</script><script async="" data-no-minify="1" src="https://careers.olxgroup.com/content/plugins/wp-rocket/assets/js/lazyload/17.8.3/lazyload.min.js"></script><script>function lazyLoadThumb(e,alt,l){var t='<img data-lazy-src="https://i.ytimg.com/vi/ID/hqdefault.jpg" alt="" width="480" height="360"><noscript><img src="https://i.ytimg.com/vi/ID/hqdefault.jpg" alt="" width="480" height="360"></noscript>',a='<button class="play" aria-label="Play Youtube video"></button>';if(l){t=t.replace('data-lazy-','');t=t.replace('loading="lazy"','');t=t.replace(/<noscript>.*?<\/noscript>/g,'');}t=t.replace('alt=""','alt="'+alt+'"');return t.replace("ID",e)+a}function lazyLoadYoutubeIframe(){var e=document.createElement("iframe"),t="ID?autoplay=1";t+=0===this.parentNode.dataset.query.length?"":"&"+this.parentNode.dataset.query;e.setAttribute("src",t.replace("ID",this.parentNode.dataset.src)),e.setAttribute("frameborder","0"),e.setAttribute("allowfullscreen","1"),e.setAttribute("allow","accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"),this.parentNode.parentNode.replaceChild(e,this.parentNode)}document.addEventListener("DOMContentLoaded",function(){var exclusions=["chatbot-olx.prd.eu-data.olx.org"];var e,t,p,u,l,a=document.getElementsByClassName("rll-youtube-player");for(t=0;t<a.length;t++)(e=document.createElement("div")),(u='https://i.ytimg.com/vi/ID/hqdefault.jpg'),(u=u.replace('ID',a[t].dataset.id)),(l=exclusions.some(exclusion=>u.includes(exclusion))),e.setAttribute("data-id",a[t].dataset.id),e.setAttribute("data-query",a[t].dataset.query),e.setAttribute("data-src",a[t].dataset.src),(e.innerHTML=lazyLoadThumb(a[t].dataset.id,a[t].dataset.alt,l)),a[t].appendChild(e),(p=e.querySelector(".play")),(p.onclick=lazyLoadYoutubeIframe)});</script>
+</body></html>

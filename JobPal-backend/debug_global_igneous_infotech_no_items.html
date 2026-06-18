@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html class="js no-touch csstransforms3d csstransitions webkit chrome mac js sticky-header-enabled sticky-header-active" style=""><head>
+<!-- Basic -->
+<meta charset="utf-8"/>
+<meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+<title>Ingenious Infotech</title>
+<meta content="Web Development, Mobile Application Development" name="keywords"/>
+<meta content="Ingenious Infotech provides web development, mobile application development and custom software development services." name="description"/>
+<meta content="ingenious-infotech" name="author"/>
+<!-- Favicon -->
+<link href="img/favicon.ico" rel="shortcut icon" type="image/x-icon"/>
+<link href="img/apple-icon-57x57.png" rel="apple-touch-icon" sizes="57x57"/>
+<link href="img/apple-icon-60x60.png" rel="apple-touch-icon" sizes="60x60"/>
+<link href="img/apple-icon-72x72.png" rel="apple-touch-icon" sizes="72x72"/>
+<link href="img/apple-icon-76x76.png" rel="apple-touch-icon" sizes="76x76"/>
+<link href="img/apple-icon-114x114.png" rel="apple-touch-icon" sizes="114x114"/>
+<link href="img/apple-icon-120x120.png" rel="apple-touch-icon" sizes="120x120"/>
+<link href="img/apple-icon-144x144.png" rel="apple-touch-icon" sizes="144x144"/>
+<link href="img/apple-icon-152x152.png" rel="apple-touch-icon" sizes="152x152"/>
+<link href="img/apple-icon-180x180.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="img/android-icon-192x192.png" rel="icon" sizes="192x192" type="image/png"/>
+<link href="img/favicon-32x32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="img/favicon-96x96.png" rel="icon" sizes="96x96" type="image/png"/>
+<link href="img/favicon-16x16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="img/manifest.json" rel="manifest"/>
+<meta content="#ffffff" name="msapplication-TileColor"/>
+<meta content="img/ms-icon-144x144.png" name="msapplication-TileImage"/>
+<meta content="#ffffff" name="theme-color"/>
+<!-- Mobile Metas -->
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<!-- Web Fonts  -->
+<link href="http://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700,800%7CShadows+Into+Light" rel="stylesheet" type="text/css"/>
+<!-- Vendor CSS -->
+<link href="/vendor/bootstrap/bootstrap.css" rel="stylesheet"/>
+<link href="/vendor/fontawesome/css/font-awesome.css" rel="stylesheet"/>
+<link href="/vendor/simple-line-icons/css/simple-line-icons.css" rel="stylesheet"/>
+<link href="/vendor/owlcarousel/owl.carousel.min.css" rel="stylesheet"/>
+<link href="/vendor/owlcarousel/owl.theme.default.min.css" rel="stylesheet"/>
+<link href="/vendor/magnific-popup/magnific-popup.css" rel="stylesheet"/>
+<link href="/content/toastr.min.css" rel="stylesheet"/>
+<!-- Theme CSS -->
+<link href="/css/theme.css" rel="stylesheet"/>
+<link href="/css/theme-elements.css" rel="stylesheet"/>
+<link href="/css/theme-blog.css" rel="stylesheet"/>
+<link href="/css/theme-shop.css" rel="stylesheet"/>
+<link href="/css/theme-animate.css" rel="stylesheet"/>
+<!-- Current Page CSS -->
+<link href="/vendor/rs-plugin/css/settings.css" media="screen" rel="stylesheet"/>
+<link href="/vendor/circle-flip-slideshow/css/component.css" media="screen" rel="stylesheet"/>
+<!-- Skin CSS -->
+<link href="/css/skins/default.css" rel="stylesheet"/>
+<!-- Theme Custom CSS -->
+<link href="/css/custom.css" rel="stylesheet"/>
+<style>
+        .ajax-loader {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            display: block;
+            z-index: 2000;
+        }
+
+        .disablescreen {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background-color: transparent;
+            opacity: 0.5;
+            filter: alpha(opacity=50);
+            z-index: 2000;
+        }
+
+        .list-icons-style-2 li {
+            text-align: left !important;
+        }
+
+        .in-bl {
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .has-error {
+            color: none !important;
+        }
+    </style>
+<!-- Head Libs -->
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-6EGB549D5S&amp;cx=c&amp;_slc=1" type="text/javascript"></script><script async="" src="//www.google-analytics.com/analytics.js"></script><script src="/vendor/modernizr/modernizr.js"></script>
+</head>
+<body class="one-page" data-offset="100" data-spy="scroll" data-target="#header">
+<img class="ajax-loader" height="60" id="al" src="/img/ajax-loader.gif" style="display:none;" width="60"/>
+<div id="disabledpage"></div>
+<div class="body" id="home">
+<!--Start Header -->
+<header data-plugin-options='{"stickyEnabled": true, "stickyEnableOnBoxed": true, "stickyEnableOnMobile": true, "stickyStartAt": 47, "stickySetTop": "-47px", "stickyChangeLogo": true}' id="header" style="min-height: 128px;">
+<div class="header-body" style="top: -47px;">
+<div class="header-container container">
+<div class="header-row">
+<div class="header-column">
+<div class="header-logo" style="width: 301px; height: 101px;">
+<a href="/">
+<img alt="Ingenious Infotech" data-sticky-height="58" data-sticky-top="33" data-sticky-width="200" height="83" src="/img/logo.png" style="top: 33px; width: 200px; height: 58px;" width="292"/>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div class="header-container container header-nav header-nav-top-line">
+<button class="btn header-btn-collapse-nav" data-target=".header-nav-main" data-toggle="collapse">
+<i class="fa fa-bars"></i>
+</button>
+<ul class="header-social-icons social-icons hidden-xs">
+<li class="social-icons-facebook"><a href="https://www.facebook.com/weringenious" target="_blank" title="Facebook"><i class="fa fa-facebook"></i></a></li>
+<li class="social-icons-twitter"><a href="http://www.twitter.com/weringenious" target="_blank" title="Twitter"><i class="fa fa-twitter"></i></a></li>
+<li class="social-icons-linkedin"><a href="https://www.linkedin.com/company/ingenious-infotech" target="_blank" title="Linkedin"><i class="fa fa-linkedin"></i></a></li>
+</ul>
+<div class="header-nav-main header-nav-main-square header-nav-main-effect-1 header-nav-main-sub-effect-1 collapse">
+<nav>
+<ul class="nav nav-pills" id="mainNav">
+<li class="" data-target=".header-nav-main" data-toggle="collapse">
+<a data-hash="" href="#home"> Home </a>
+</li>
+<li data-target=".header-nav-main" data-toggle="collapse">
+<a data-hash="" data-hash-offset="85" href="#services">Services</a>
+</li>
+<li data-target=".header-nav-main" data-toggle="collapse">
+<a data-hash="" data-hash-offset="85" href="#about">About</a>
+</li>
+<li class="" data-target=".header-nav-main" data-toggle="collapse">
+<a data-hash="" data-hash-offset="85" href="#career">Career</a>
+</li>
+<li class="active" data-target=".header-nav-main" data-toggle="collapse">
+<a data-hash="" data-hash-offset="85" href="#contact">Contact Us</a>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+</header>
+<!--End Header -->
+<!--Start Body -->
+<!--Start Body -->
+<div class="main" role="main">
+<div class="slider-container" style="overflow: visible;">
+<div class="slider revslider-initialised tp-simpleresponsive" data-plugin-options='{"startheight": 415}' data-plugin-revolution-slider="" id="revolutionSliderFullScreen" style="max-height: 415px; height: 415px;">
+<ul class="tp-revslider-mainul" style="display: block; overflow: hidden; width: 100%; height: 100%; max-height: none;">
+<li class="tp-revslider-slidesli active-revslide" data-masterspeed="300" data-slotamount="13" data-transition="fade" style="width: 100%; height: 100%; overflow: hidden; z-index: 18; visibility: hidden; opacity: 0;">
+<div class="slotholder" data-bgfit="cover" data-bgfitend="undefined" data-bgposition="left top" data-bgpositionend="undefined" data-duration="undefined" data-ease="undefined" data-easeme="undefined" data-kenburns="undefined" data-oheight="undefined" data-owidth="undefined" data-rotationend="undefined" data-rotationstart="undefined" data-zoomend="undefined" data-zoomstart="undefined" style="width:100%;height:100%;"><div class="tp-bgimg defaultimg" data-bgfit="cover" data-bgposition="left top" data-bgrepeat="no-repeat" data-lazydone="undefined" data-lazyload="undefined" data-src="/img/slides/slide-bg.jpg" src="/img/slides/slide-bg.jpg" style='background-color: rgba(0, 0, 0, 0); background-repeat: no-repeat; background-image: url("/img/slides/slide-bg.jpg"); background-size: cover; background-position: left top; width: 100%; height: 100%; opacity: 1; visibility: inherit;'></div></div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="145" data-y="130" style="left: 520px; top: 130px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);"><img alt="" src="/img/slides/slide-title-border.png" style="width: 37px; height: 10px;"/></div>
+<div class="tp-caption top-label lfl stl start" data-easing="easeOutExpo" data-speed="300" data-start="500" data-x="195" data-y="130" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 24px; left: 570px; top: 130px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, -50, 0, 0, 1);">Want to setup</div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="355" data-y="130" style="left: 730px; top: 130px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);"><img alt="" src="/img/slides/slide-title-border.png" style="width: 37px; height: 10px;"/></div>
+<div class="tp-caption main-label sft stb start" data-easing="easeOutExpo" data-speed="300" data-start="1500" data-x="0" data-y="155" style="transition: all; min-height: 0px; min-width: 0px; line-height: 62px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 62px; left: 375px; top: 155px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);">Online Presence</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="190" data-y="230" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 565px; top: 230px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);">for your business?</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="0" data-y="300" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 375px; top: 300px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);">We can help create new website or convert your existing</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="50" data-y="320" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 425px; top: 320px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);">website to a modern website that can help</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="100" data-y="340" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 475px; top: 340px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 50, 0, 1);">you stand ahead of competitors</div>
+<div class="tp-caption randomrotate start" data-easing="easeOutBack" data-speed="500" data-start="2500" data-x="540" data-y="105" style="left: 915px; top: 105px; visibility: visible; opacity: 0; transform: matrix3d(0.40673, -0.91354, 0, 0, 0.91354, 0.40673, 0, 0, 0, 0, 1, -0.00166, -82, -40, 0, 1);"><img alt="" src="/img/slides/www.png" style="width: 410px; height: 250px;"/></div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="100" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 100px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* Attractive</div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="140" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 140px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* More Features</div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="180" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 180px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* Mobile Ready</div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="220" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 220px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* Easy to use</div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="260" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 260px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* Latest Tech.</div>
+<div class="tp-caption blackboard-text lfb start" data-easing="easeOutExpo" data-speed="500" data-start="3450" data-x="960" data-y="300" style="font-size: 25px; transition: all; min-height: 0px; min-width: 0px; line-height: 46px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; left: 1335px; top: 300px; visibility: visible; opacity: 0; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.00166, 0, 440, 0, 1);">* High Performance</div>
+</li>
+<li class="tp-revslider-slidesli active-revslide current-sr-slide-visible" data-masterspeed="300" data-slotamount="13" data-transition="fade" style="width: 100%; height: 100%; overflow: hidden; z-index: 20; visibility: inherit; opacity: 1;">
+<div class="slotholder" data-bgfit="cover" data-bgfitend="undefined" data-bgposition="left top" data-bgpositionend="undefined" data-duration="undefined" data-ease="undefined" data-easeme="undefined" data-kenburns="undefined" data-oheight="undefined" data-owidth="undefined" data-rotationend="undefined" data-rotationstart="undefined" data-zoomend="undefined" data-zoomstart="undefined" style="width:100%;height:100%;"><div class="tp-bgimg defaultimg" data-bgfit="cover" data-bgposition="left top" data-bgrepeat="no-repeat" data-lazydone="undefined" data-lazyload="undefined" data-src="/img/slides/slide-bg.jpg" src="/img/slides/slide-bg.jpg" style='background-color: rgba(0, 0, 0, 0); background-repeat: no-repeat; background-image: url("/img/slides/slide-bg.jpg"); background-size: cover; background-position: left top; width: 100%; height: 100%; opacity: 1; visibility: inherit;'></div></div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="150" data-y="130" style="left: 525px; top: 130px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);"><img alt="" src="/img/slides/slide-title-border.png" style="width: 37px; height: 10px;"/></div>
+<div class="tp-caption top-label lfl stl start" data-easing="easeOutExpo" data-speed="300" data-start="500" data-x="203" data-y="130" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 24px; left: 578px; top: 130px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);">Empower your business with</div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="525" data-y="130" style="left: 900px; top: 130px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);"><img alt="" src="/img/slides/slide-title-border.png" style="width: 37px; height: 10px;"/></div>
+<div class="tp-caption main-label sft stb start" data-easing="easeOutExpo" data-speed="300" data-start="1500" data-x="20" data-y="160" style="transition: all; min-height: 0px; min-width: 0px; line-height: 62px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 62px; left: 395px; top: 160px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);">eCommerce Solution</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="60" data-y="230" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 435px; top: 230px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);">Our skilled team would build a perfect eCommerce solution</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="80" data-y="257" style="transition: all; min-height: 0px; min-width: 0px; line-height: 24px; border-width: 0px; margin: 0px; padding: 0px; letter-spacing: 0px; font-size: 20px; left: 455px; top: 257px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);">as per your need to reduce your human resource cost.</div>
+<div class="tp-caption randomrotate start" data-easing="easeOutBack" data-speed="500" data-start="2500" data-x="760" data-y="60" style="left: 1135px; top: 60px; visibility: visible; opacity: 1; transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -0.0025, 0, 0, 0, 1);"><img alt="" src="/img/slides/ecommerce-solution.png" style="width: 380px; height: 316px;"/></div>
+</li>
+<li class="tp-revslider-slidesli" data-masterspeed="300" data-slotamount="13" data-transition="fade" style="width: 100%; height: 100%; overflow: hidden; visibility: hidden; opacity: 0; z-index: 18;">
+<div class="slotholder" data-bgfit="cover" data-bgfitend="undefined" data-bgposition="left top" data-bgpositionend="undefined" data-duration="undefined" data-ease="undefined" data-easeme="undefined" data-kenburns="undefined" data-oheight="undefined" data-owidth="undefined" data-rotationend="undefined" data-rotationstart="undefined" data-zoomend="undefined" data-zoomstart="undefined" style="width:100%;height:100%;"><div class="tp-bgimg defaultimg" data-bgfit="cover" data-bgposition="left top" data-bgrepeat="no-repeat" data-lazydone="undefined" data-lazyload="undefined" data-src="/img/slides/slide-bg.jpg" src="/img/slides/slide-bg.jpg" style="background-color:rgba(0, 0, 0, 0);background-repeat:no-repeat;background-image:url(/img/slides/slide-bg.jpg);background-size:cover;background-position:left top;width:100%;height:100%;"></div></div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="110" data-y="130"><img alt="" src="/img/slides/slide-title-border.png"/></div>
+<div class="tp-caption top-label lfl stl start" data-easing="easeOutExpo" data-speed="300" data-start="500" data-x="163" data-y="130">Wanted to reach your customers through</div>
+<div class="tp-caption sft stb visible-lg start" data-easing="easeOutExpo" data-speed="300" data-start="1000" data-x="620" data-y="130"><img alt="" src="/img/slides/slide-title-border.png"/></div>
+<div class="tp-caption main-label sft stb start" data-easing="easeOutExpo" data-speed="300" data-start="1500" data-x="60" data-y="160">Mobile Applications</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="100" data-y="230">We can build you a custom mobile application as per your need</div>
+<div class="tp-caption bottom-label sft stb start" data-easing="easeOutExpo" data-speed="500" data-start="2000" data-x="90" data-y="257">that makes it easy to connect with your customers &amp; do business.</div>
+<div class="tp-caption randomrotate start" data-easing="easeOutBack" data-speed="500" data-start="2500" data-x="800" data-y="90"><img alt="" src="/img/slides/mobile-apps.png"/></div>
+</li>
+</ul>
+<div class="tp-loader spinner0" style="display: none;"><div class="dot1"></div><div class="dot2"></div><div class="bounce1"></div><div class="bounce2"></div><div class="bounce3"></div></div><div class="tp-bannertimer" style="visibility: visible; width: 81.3%; transform: translate3d(0px, 0px, 0px);"></div></div>
+<div class="tp-leftarrow hidearrows tparrows default round" style="position: absolute; top: 207px; margin-top: -20px; left: 20px;"><div class="tp-arr-allwrapper"><div class="tp-arr-iwrapper"><div class="tp-arr-imgholder" style='visibility: inherit; opacity: 1; background-image: url("/img/slides/slide-bg.jpg");'></div><div class="tp-arr-imgholder2"></div><div class="tp-arr-titleholder"></div><div class="tp-arr-subtitleholder"></div></div></div></div><div class="tp-rightarrow hidearrows tparrows default round" style="position: absolute; top: 207px; margin-top: -20px; right: 20px;"><div class="tp-arr-allwrapper"><div class="tp-arr-iwrapper"><div class="tp-arr-imgholder" style='visibility: inherit; opacity: 1; background-image: url("/img/slides/slide-bg.jpg");'></div><div class="tp-arr-imgholder2"></div><div class="tp-arr-titleholder"></div><div class="tp-arr-subtitleholder"></div></div></div></div></div>
+<div class="home-intro" id="home-intro">
+<div class="container">
+<div class="row">
+<div class="col-md-8">
+<p>
+                        The fastest way to grow your business with the leader in <em>Technology</em>
+</p>
+</div>
+<div class="col-md-4">
+<div class="get-started">
+<a class="btn btn-lg btn-primary" data-target="#requestAQuote" data-toggle="modal" href="javascript:void(0)">Request A Quote</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section class="mb-none" id="services">
+<div class="container">
+<div class="row">
+<div class="col-md-12 center">
+<h2 class="heading-dark">Our <strong>Services</strong></h2>
+</div>
+</div>
+<div class="row">
+<div class="col-md-4">
+<div class="feature-box feature-box-style-4 appear-animation fadeInUp appear-animation-visible" data-appear-animation="fadeInUp" data-appear-animation-delay="0">
+<div class="feature-box-icon">
+<i class="icon-globe icons"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="mb-sm">Web Development</h4>
+<p class="mb-lg">
+                                We provide best in class websites and custom web applications development services that help your business to exhibit a stunning online presence.
+                                </p><ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i>Custom Web Application Development</li>
+<li><i class="fa fa-check"></i>Custom Website Development</li>
+<li><i class="fa fa-check"></i>Business Process Automation</li>
+<li><i class="fa fa-check"></i>B2B Web Development</li>
+<li><i class="fa fa-check"></i>B2C Web Development</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+<div class="col-md-4">
+<div class="feature-box feature-box-style-4 appear-animation fadeInUp appear-animation-visible" data-appear-animation="fadeInUp" data-appear-animation-delay="300" style="animation-delay: 300ms;">
+<div class="feature-box-icon">
+<i class="icon-picture icons"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="mb-sm">Web &amp; Graphics Design</h4>
+<p class="mb-lg">
+                                Have some thought and want it to converted into real design? look no further, we offer outstanding design services at a very affordable price.
+                                </p><ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i> Website Design</li>
+<li><i class="fa fa-check"></i> Logo Design</li>
+<li><i class="fa fa-check"></i> Infographics</li>
+<li><i class="fa fa-check"></i> Business Cards</li>
+<li><i class="fa fa-check"></i> Flyers &amp; Brouchers</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+<div class="col-md-4">
+<div class="feature-box feature-box-style-4 appear-animation fadeInUp appear-animation-visible" data-appear-animation="fadeInUp" data-appear-animation-delay="600" style="animation-delay: 600ms;">
+<div class="feature-box-icon">
+<i class="icon-screen-smartphone icons"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="mb-sm">Mobile Application Development</h4>
+<p class="mb-lg">
+                                Who doesn't want a mobile application that can help day to day activities in many way? We can help you to have one that can run on multiple mobile operating systems.
+                                </p><ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i> iPhone Application Development</li>
+<li><i class="fa fa-check"></i> Android Application Development</li>
+<li><i class="fa fa-check"></i> Hybrid Mobile App Development</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+</div>
+<hr/>
+<div class="row mt-md">
+<div class="col-md-4 col-md-offset-2">
+<div class="feature-box feature-box-style-4 appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="0">
+<div class="feature-box-icon">
+<i class="icon-basket icons"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="mb-sm">eCommerce Solutions</h4>
+<p class="mb-lg">
+                                Wanted to sell your products &amp; services online. eCommerce solutions we build for you will make it happen. Order processing &amp; client management will never be easier.
+                                </p><ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i> Custom eCommerce Solutions</li>
+<li><i class="fa fa-check"></i> POS Systems</li>
+<li><i class="fa fa-check"></i> Magento Development</li>
+<li><i class="fa fa-check"></i> X-Cart Development</li>
+<li><i class="fa fa-check"></i> Zencart Development</li>
+<li><i class="fa fa-check"></i> osCommerce Development</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+<div class="col-md-4">
+<div class="feature-box feature-box-style-4 appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="600">
+<div class="feature-box-icon">
+<i class="icon-magic-wand icons"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="mb-sm">HTML Conversion</h4>
+<p class="mb-lg">
+                                We provide psd to html conversion services for wordpress, joomla, drupal &amp; magento. We also provide custom html &amp; responsive theme generation services from the psds
+                                </p><ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i> Design to HTML Conversion</li>
+<li><i class="fa fa-check"></i> Wordpress Theme</li>
+<li><i class="fa fa-check"></i> Joomla Theme</li>
+<li><i class="fa fa-check"></i> Responsive HTML</li>
+</ul>
+<p></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div class="container">
+<div class="row">
+<div class="col-md-12">
+<hr class="tall mb-sm"/>
+</div>
+</div>
+</div>
+<section id="about">
+<div class="container">
+<div class="row">
+<div class="col-md-12 center">
+<h2 class="mt-xl mb-none">About <strong>Ingenious Infotech</strong></h2>
+<hr class="invisible"/>
+<p class="mb-xl">Ingenious Infotech is group of ingenious, intelligent, innovative &amp; fun loving software professionals. We provide web development and IT outsourcing services on diverse technology platforms. We have proven expertise in application development, product development &amp; maintenance, enterprise solutions, mobile apps development. Low cost, high quality and reliability is always guaranteed.</p>
+<p class="mb-xl">Our understanding of business is intuitive and our expertise in technology is unmatched, giving Ingenious Infotech clients a distinct advantage over the competition. Ingenious technologists architect the best solution for your business, develop the recommended system and see it through to success.</p>
+</div>
+</div>
+<div class="row">
+<div class="col-md-12">
+<hr class="tall mb-sm"/>
+</div>
+</div>
+<div class="container">
+<div class="row">
+<div class="col-md-12 center">
+<h2 class="word-rotator-title mb-sm">
+                            Ingenious Infotech provides<strong>
+<span class="word-rotate active" data-plugin-options='{"delay": 2000, "animDelay": 300}'>
+<span class="word-rotate-items" style="width: 164px; top: -42px;">
+<span>top quality</span>
+<span>innovative</span>
+<span>reliable</span>
+<span>cost effective</span>
+<span>top quality</span></span>
+</span>
+</strong> services &amp; solutions.
+                        </h2>
+</div>
+</div>
+<div class="row mt-xl">
+<div class="counters counters-text-dark">
+<div class="col-md-3 col-sm-6">
+<div class="counter appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="300">
+<i class="fa fa-group"></i>
+<strong data-append="+" data-to="70">0</strong>
+<label>Happy Clients</label>
+<p class="text-color-primary mb-xl">They can’t be wrong</p>
+</div>
+</div>
+<div class="col-md-3 col-sm-6">
+<div class="counter appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="600">
+<i class="fa fa-desktop"></i>
+<strong data-append="+" data-to="150">0</strong>
+<label>Projects Completed</label>
+<p class="text-color-primary mb-xl">Many more to come</p>
+</div>
+</div>
+<div class="col-md-3 col-sm-6">
+<div class="counter appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="900">
+<i class="fa fa-rocket"></i>
+<strong data-append="+" data-to="30">0</strong>
+<label>Technologies Supported</label>
+<p class="text-color-primary mb-xl">Satisfaction guaranteed</p>
+</div>
+</div>
+<div class="col-md-3 col-sm-6">
+<div class="counter appear-animation" data-appear-animation="fadeInUp" data-appear-animation-delay="1200">
+<i class="fa fa-clock-o"></i>
+<strong data-append="+" data-to="10000">0</strong>
+<label>Development Hours</label>
+<p class="text-color-primary mb-xl">Available to you anytime</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="row">
+<div class="col-md-12">
+<hr class="tall mb-sm"/>
+</div>
+</div>
+<div class="container benefits">
+<div class="row">
+<div class="col-md-12">
+<h2 class="text-center" style="padding-bottom:20px;"><strong>Benefits</strong> engaging with us</h2>
+<div class="row">
+<div class="col-sm-4">
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Highly qualified team</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Certified developers</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Customer centric approach</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Domain knowledge expertise</h4>
+<p class="tall"></p>
+</div>
+</div>
+</div>
+<div class="col-sm-4">
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">On-time delivery</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Privacy and reliability</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Cost effective pricing</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Immediate response</h4>
+<p class="tall"></p>
+</div>
+</div>
+</div>
+<div class="col-sm-4">
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Clear communication</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Innovative solutions</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Technology awareness</h4>
+<p class="tall"></p>
+</div>
+</div>
+<div class="feature-box">
+<div class="feature-box-icon smaller">
+<i class="fa fa-check"></i>
+</div>
+<div class="feature-box-info">
+<h4 class="heading-primary mb-none">Flexible working hours</h4>
+<p class="tall"></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div class="container">
+<div class="row">
+<div class="col-md-12">
+<hr class="tall mb-sm"/>
+</div>
+</div>
+</div>
+<div class="container" id="career">
+<div class="row">
+<div class="col-md-12 center">
+<h2 class="mt-xl mb-none">We are hiring <strong>IT Rockstar</strong></h2>
+<hr class="invisible"/>
+<p class="mb-xl">At Ingenious Infotech, we design, develop and deliver success. <br/>If you feel that's exactly what you should be doing utilizing your skills, please apply and let the magic begin ....</p>
+</div>
+</div>
+</div>
+<div class="container">
+<div class="row">
+<div class="col-md-3 col-md-offset-2 center">
+<ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i>MEAN Stack Developer</li>
+<li><i class="fa fa-check"></i>ASP.NET MVC Developer</li>
+</ul>
+</div>
+<div class="col-md-3 center">
+<ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i>AngularJS Developer</li>
+<li><i class="fa fa-check"></i>Nodejs Developer</li>
+</ul>
+</div>
+<div class="col-md-3 center">
+<ul class="list list-icons list-icons-style-2 list-icons-sm">
+<li><i class="fa fa-check"></i>Business Development Executive</li>
+<li><i class="fa fa-check"></i>Fresh talent &amp; Trainees are also welcome !</li>
+</ul>
+</div>
+<div class="col-md-12 center">
+                Send your CV with notes about your current role &amp; job description to <br/>
+<a href="mailto:career@ingenious-infotech.com">career@ingenious-infotech.com</a>
+</div>
+<div class="col-md-12 center">
+<p class="mb-xl" style="margin-top:20px !important">We’re always looking for good talent so even if you don’t see a role for you in our current list of vacancies, send us your resume and a short note outlining the reasons you’d like to work for us.</p>
+</div>
+</div>
+</div>
+<div class="container">
+<div class="row">
+<div class="col-md-12">
+<hr class="tall mb-sm"/>
+</div>
+</div>
+</div>
+<section id="contact">
+<div class="container">
+<div class="row mt-xlg" style="margin-top:0px;">
+<div class="col-md-6">
+<h2 class="mb-sm mt-sm"><strong>Contact</strong> Us</h2>
+<p>
+                        If you have something to share with us, please don't hesitate to contact us.
+                        please submit the form and we'll reach you at the earliest.
+                    </p>
+<form action="/home/contactus#contact" id="contactForm" method="post" name="contact-form" novalidate="novalidate">
+<div class="form-group">
+<input aria-required="true" class="form-control" data-msg-required="Please enter name" data-rule-required="true" maxlength="100" name="name" placeholder="Name" type="text"/>
+</div>
+<div class="form-group">
+<div class="row">
+<div class="col-sm-4">
+<input class="form-control send" data-msg-email="Please enter valid email" data-rule-email="true" maxlength="255" name="email" placeholder="Email" type="email"/>
+</div>
+<div class="col-sm-4">
+<input class="form-control send" maxlength="50" name="skypeid" placeholder="Skype id" type="text"/>
+</div>
+<div class="col-sm-4">
+<input class="form-control send" maxlength="20" name="phone" placeholder="Phone" type="text"/>
+</div>
+</div>
+</div>
+<div class="form-group">
+<input class="form-control" maxlength="50" name="city" placeholder="City, state or Country" type="text"/>
+</div>
+<div class="form-group">
+<input class="form-control" maxlength="50" name="subject" placeholder="Subject" type="text"/>
+</div>
+<div class="form-group">
+<textarea class="form-control" name="message" placeholder="Message" rows="8"></textarea>
+</div>
+<div class="form-group">
+<button class="btn btn-primary" data-loading-text="Loading..." type="submit">Submit</button>
+</div>
+<p>  We guarantee 100% Security of your information. We will not share the details you provide above with anyone. Your email won't be used for spamming.</p>
+</form>
+</div>
+<div class="col-md-6">
+<h4 class="heading-primary"> </h4>
+<ul class="list list-icons list-icons-style-3 mt-xlg">
+<li><i class="fa fa-map-marker"></i> <strong>Address:</strong> A-405, Siddhivinayak Towers, Nr. Kataria Showroom, Makarba,  Ahmedabad, GJ 380051, India <a href="https://goo.gl/maps/4XUEdnbG7dx" target="_blank">map</a>
+</li><li><i class="fa fa-phone"></i> <strong>Phone:</strong>+91-79-4892 1939</li>
+<li><i class="fa fa-envelope"></i> <strong>Business:</strong> <a href="mailto:info@ingenious-infotech.com">info@ingenious-infotech.com</a></li>
+<li><i class="fa fa-envelope"></i> <strong>Career:</strong> <a href="mailto:career@ingenious-infotech.com">career@ingenious-infotech.com</a></li>
+</ul>
+<hr/>
+<h4 class="heading-primary">Business <strong>Hours</strong></h4>
+<ul class="list list-icons list-dark mt-xlg">
+<li><i class="fa fa-clock-o"></i> Monday - Friday 10:00 am to 7:30 pm</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!--End Body -->
+<!--Start Modal Popup -->
+<div aria-labelledby="myModalLabel" class="modal fade" id="requestAQuote" role="dialog" tabindex="-1">
+<div class="modal-dialog" role="document">
+<div class="modal-content">
+<div class="modal-header">
+<button aria-label="Close" class="close" data-dismiss="modal" type="button"><span aria-hidden="true">×</span></button>
+<h4 class="modal-title" id="myModalLabel">Discuss your needs with us</h4>
+</div>
+<div class="modal-body">
+<form id="frmRequestAQuote" name="frmRequestAQuote" novalidate="novalidate">
+<p> Please submit the information below, and we'll connect with you within 24 hours to schedule a meeting.</p>
+<div class="form-group">
+<input aria-required="true" class="form-control" data-msg-required="Please enter name" data-rule-required="true" maxlength="100" name="name" placeholder="Name" required="" type="text"/>
+</div>
+<div class="form-group">
+<input aria-required="true" class="form-control send" data-msg-email="Please enter valid email" data-msg-required="Please enter email" data-rule-email="true" data-rule-required="true" maxlength="255" name="email" placeholder="Email" required="" type="email"/>
+</div>
+<div class="form-group">
+<input class="form-control" maxlength="100" name="company" placeholder="Company" type="text"/>
+</div>
+<div class="form-group">
+<input class="form-control" maxlength="20" name="phone" placeholder="Phone" type="text"/>
+</div>
+<div class="form-group">
+<textarea aria-required="true" class="form-control" data-msg-required="Please enter message" data-rule-required="true" name="message" placeholder="Message" required="" rows="8"></textarea>
+</div>
+<p>
+                        We guarantee 100% Security of your information. We will not share the details you provide above with anyone. Your email won't be used for spamming.
+                    </p>
+</form>
+</div>
+<div class="modal-footer">
+<button class="btn btn-default" data-dismiss="modal" type="button">Close</button>
+<button class="btn btn-primary" onclick="RequestAQuote()" type="button">Submit</button>
+</div>
+</div>
+</div>
+</div>
+<!-- End Modal Popup -->
+<!--End Body -->
+<!--Start Footer -->
+<footer id="footer">
+<div class="footer-copyright" style="margin-top:-73px">
+<div class="container">
+<div class="row">
+<div class="col-md-1">
+<a class="logo" href="/home/%20index">
+<img alt="Porto Website Template" class="img-responsive" data-original="/img/logo-footer.png" data-plugin-lazyload="" src="/img/logo-footer.png" style="display: block;"/>
+</a>
+</div>
+<div class="col-md-7">
+<p>© Copyright 2026 Ingenious Infotech. All Rights Reserved.</p>
+</div>
+<div class="col-md-4">
+<nav id="sub-menu">
+<ul>
+<li><a href="page-faq.html"></a></li>
+<li><a href="sitemap.html"></a></li>
+<li><a href="contact-us.html"></a></li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+</div>
+</footer>
+<!--End Footer -->
+</div>
+<!--Scripts -->
+<script src="/vendor/jquery/jquery.js"></script>
+<script src="/vendor/jquery.appear/jquery.appear.js"></script>
+<script src="/vendor/jquery.easing/jquery.easing.js"></script>
+<script src="/vendor/jquery-cookie/jquery-cookie.js"></script>
+<script src="/vendor/bootstrap/bootstrap.js"></script>
+<script src="/vendor/common/common.js"></script>
+<script src="/vendor/jquery.validation/jquery.validation.js"></script>
+<script src="/vendor/jquery.stellar/jquery.stellar.js"></script>
+<script src="/vendor/jquery.lazyload/jquery.lazyload.js"></script>
+<script src="/vendor/isotope/jquery.isotope.js"></script>
+<script src="/vendor/owlcarousel/owl.carousel.js"></script>
+<script src="/vendor/jflickrfeed/jflickrfeed.js"></script>
+<script src="/vendor/magnific-popup/jquery.magnific-popup.js"></script>
+<script src="/vendor/vide/vide.js"></script>
+<!-- Theme Base, Components and Settings -->
+<script src="/js/theme.js"></script>
+<!-- Specific Page Vendor and Views -->
+<script src="/vendor/rs-plugin/js/jquery.themepunch.tools.min.js"></script>
+<script src="/vendor/rs-plugin/js/jquery.themepunch.revolution.min.js"></script>
+<script src="/vendor/circle-flip-slideshow/js/jquery.flipshow.js"></script>
+<script src="/js/views/view.home.js"></script>
+<script src="/js/views/view.contact.js"></script>
+<!-- Theme Custom -->
+<script src="/js/custom.js"></script>
+<!-- Theme Initialization Files -->
+<script src="/js/theme.init.js"></script><a class="scroll-to-top hidden-mobile visible" href="#"><i class="fa fa-chevron-up"></i></a>
+<script src="/Scripts/toastr.js"></script>
+<script src="/Scripts/jquery.validate.extension.js"></script>
+<script>
+        function ShowSpinner() {
+            var freezeDiv = $('#disabledpage');
+            freezeDiv.addClass("disablescreen");
+            $("#al").show();
+        }
+        function HideSpinner() {
+            $("#al").hide();
+            var freezeDiv = $('#disabledpage');
+            freezeDiv.removeClass("disablescreen");
+        }
+        $(document).ajaxStart(function () {
+            ShowSpinner();
+        });
+        $(document).ajaxStop(function () {
+            HideSpinner();
+        });
+        $(document).ajaxError(function () {
+            HideSpinner();
+        });        
+
+        $("#requestAQuote").on('show.bs.modal', function () {
+            document.getElementById("frmRequestAQuote").reset();
+            $("#frmRequestAQuote").validate().resetForm();
+            $(".modal-body .has-success").removeClass("has-success");
+            $(".modal-body .has-error").removeClass("has-error");
+        });
+        var RequestAQuote = function () {
+            var $form = $("#frmRequestAQuote");
+            // check if the input is valid
+            if (!$form.valid()) return false;
+            $.ajax({
+                type: 'POST',
+                url: '/home/requestaquote',
+                data: $('#frmRequestAQuote').serialize(),
+                success: function (response) {
+                    if (response.Success) {
+                        toastr.info(response.Message);
+                        $("#requestAQuote").modal("hide")
+                    }
+                    else {
+                        toastr.error(response.Message);
+                    }
+                }
+            });
+        }
+        var ScheduleLiveDemo = function () {
+            var $form = $("#frmLiveDemo");
+
+            // check if the input is valid
+            if (!$form.valid()) return false;
+
+            $.cookie("ScheduleLiveDemo", (new Date()).toDateString(), { expires: 365 });
+
+            $.ajax({
+                type: 'POST',
+                url: '/home/livedemo',
+                data: $('#frmLiveDemo').serialize(),
+                success: function (response) {
+                    if (response.Success) {
+                        toastr.info(response.Message);
+                        $("#liveDemo").modal("hide")
+                    }
+                    else {
+                        toastr.error(response.Message);
+                    }
+                }
+
+            });
+        }
+
+        $(document).ready(function () {
+
+            if ('' != '') {
+                toastr.info('');
+            }
+
+            if ('' != '') {
+                toastr.info('');
+            }
+
+            toastr.options = {
+                "closeButton": true,
+                "debug": false,
+                "positionClass": "toast-top-center",
+                "onclick": null,
+                "showDuration": "300",
+                "hideDuration": "1000",
+                "timeOut": "5000",
+                "extendedTimeOut": "1000",
+                "showEasing": "swing",
+                "hideEasing": "linear",
+                "showMethod": "fadeIn",
+                "hideMethod": "fadeOut"
+            }
+
+            $('#frmLiveDemo').validate();
+            $('#frmRequestAQuote').validate();
+        })        
+
+        jQuery.validator.setDefaults({
+            success: "valid"
+        });
+    </script>
+<script>
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r; i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            }, i[r].l = 1 * new Date(); a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0]; a.async = 1; a.src = g; m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', '//www.google-analytics.com/analytics.js', 'ga');
+
+        ga('create', 'UA-34558113-1', 'auto');
+        ga('send', 'pageview');
+
+    </script>
+</body></html>
