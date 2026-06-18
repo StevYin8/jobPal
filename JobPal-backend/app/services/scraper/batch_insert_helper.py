@@ -10,6 +10,8 @@ import asyncio
 from typing import List, Callable, Any
 from loguru import logger
 
+from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
+
 
 async def smart_batch_insert(
     jobs: List[Any],
@@ -31,6 +33,32 @@ async def smart_batch_insert(
     Returns:
         成功保存的数量
     """
+    if not jobs:
+        return 0
+
+    valid_jobs = []
+    skipped_incomplete = 0
+    for job in jobs:
+        try:
+            job_data = job.to_dict()
+        except Exception as exc:
+            logger.warning(f"⚠️ Failed to read job payload before insert: {exc}")
+            skipped_incomplete += 1
+            continue
+        if not is_complete_job_payload(job_data):
+            skipped_incomplete += 1
+            logger.debug(
+                "Skipping incomplete scraped job: {} @ {} ({})",
+                job_data.get("title"),
+                job_data.get("company"),
+                job_payload_quality_reason(job_data),
+            )
+            continue
+        valid_jobs.append(job)
+
+    if skipped_incomplete:
+        logger.info(f"🚫 Skipped {skipped_incomplete}/{len(jobs)} incomplete jobs before DB insert")
+    jobs = valid_jobs
     if not jobs:
         return 0
     

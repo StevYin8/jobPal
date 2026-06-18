@@ -6,8 +6,12 @@ from sqlalchemy import (
     Column, BigInteger, Integer, String, DateTime, Text,
     Boolean, Index, JSON, Float
 )
+from sqlalchemy.dialects import mysql
 from sqlalchemy.sql import func
 from app.database import Base
+
+
+LongText = Text().with_variant(mysql.LONGTEXT(), "mysql")
 
 
 class Job(Base):
@@ -26,7 +30,7 @@ class Job(Base):
     # === 搜索结构化字段 ===
     title_normalized = Column(String(255), nullable=True, comment="标准化职位名称")
     company_normalized = Column(String(255), nullable=True, comment="标准化公司名称")
-    search_text = Column(Text, nullable=True, comment="搜索聚合文本")
+    search_text = Column(LongText, nullable=True, comment="搜索聚合文本")
     search_quality_score = Column(Float, nullable=False, default=0.0, comment="搜索质量分")
 
     # === 薪资信息 ===
@@ -35,13 +39,13 @@ class Job(Base):
     salary_raw = Column(String(100), nullable=True, comment="原始薪资文本(如15-25k·14薪)")
 
     # === 职位详情 ===
-    description = Column(Text, nullable=True, comment="职位描述(原始JD全文)")
+    description = Column(LongText, nullable=True, comment="职位描述(原始JD全文)")
     benefits = Column(Text, nullable=True, comment="福利待遇")
 
     # === JD 结构化字段（从 description 提炼）===
-    company_intro = Column(Text, nullable=True, comment="公司简介")
-    job_requirements = Column(Text, nullable=True, comment="求职/申请要求")
-    job_responsibilities = Column(Text, nullable=True, comment="岗位工作内容/职责")
+    company_intro = Column(LongText, nullable=True, comment="公司简介")
+    job_requirements = Column(LongText, nullable=True, comment="求职/申请要求")
+    job_responsibilities = Column(LongText, nullable=True, comment="岗位工作内容/职责")
 
     # === 公司信息 ===
     company_size = Column(String(50), nullable=True, comment="公司规模(如100-499人)")
@@ -200,3 +204,40 @@ class SearchQueryLog(Base):
 
     def __repr__(self):
         return f"<SearchQueryLog(id={self.id}, query='{self.query}', result_count={self.result_count})>"
+
+
+class CompanyProfile(Base):
+    """Cached company profile shown in scraper candidate detail modals."""
+    __tablename__ = "company_profiles"
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    company_id = Column(String(100), unique=True, nullable=False, comment="JobPal公司ID")
+    company_name = Column(String(255), nullable=False, comment="公司中文/展示名称")
+    company_name_en = Column(String(255), nullable=True, comment="公司英文名")
+    category = Column(String(50), nullable=True, comment="公司分类: state_owned/internet/ai/auto/real_estate/foreign等")
+    title = Column(String(255), nullable=True, comment="画像标题")
+    description = Column(LongText, nullable=True, comment="公司简介")
+    image_url = Column(String(2048), nullable=True, comment="公司Logo URL")
+    image_source = Column(String(100), nullable=True, comment="Logo来源类型")
+    source_url = Column(String(2048), nullable=True, comment="简介来源页面")
+    source_label = Column(String(100), nullable=True, comment="来源展示名")
+    confidence = Column(String(30), nullable=False, default="low", comment="可信度: high/medium/low")
+    status = Column(String(30), nullable=False, default="pending", comment="状态: pending/ok/unavailable/failed")
+    review_status = Column(String(30), nullable=False, default="auto", comment="审核状态: auto/approved/rejected")
+    error_message = Column(Text, nullable=True, comment="最近抓取错误")
+    raw_payload = Column(JSON, nullable=True, comment="抓取原始结构化数据")
+    fetched_at = Column(DateTime(timezone=True), nullable=True, comment="最近抓取时间")
+    expires_at = Column(DateTime(timezone=True), nullable=True, comment="缓存过期时间")
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), comment="创建时间")
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), comment="更新时间")
+
+    __table_args__ = (
+        Index("idx_company_profiles_company_id", "company_id"),
+        Index("idx_company_profiles_status", "status"),
+        Index("idx_company_profiles_expires_at", "expires_at"),
+        Index("idx_company_profiles_review_status", "review_status"),
+        Index("idx_company_profiles_category", "category"),
+    )
+
+    def __repr__(self):
+        return f"<CompanyProfile(company_id='{self.company_id}', status='{self.status}')>"

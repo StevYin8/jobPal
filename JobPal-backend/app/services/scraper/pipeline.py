@@ -17,6 +17,7 @@ from app.services.scraper.base import BaseScraper, JobItem
 from app.services.scraper.factory import ScraperFactory
 from app.services.job_service import JobService, ScrapeLogService
 from app.services.jd_parser import get_jd_parser
+from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
 from app.models.job import Job
 from app.schemas.job import JobCreate
 
@@ -115,6 +116,7 @@ class ScraperPipeline:
             "failed": 0,
             "skipped_old": 0,
             "skipped_duplicate": 0,
+            "skipped_incomplete": 0,
         }
         
         try:
@@ -262,6 +264,16 @@ class ScraperPipeline:
                                       f"phone={bool(parse_result.get('contact_phone'))}, "
                                       f"wechat={bool(parse_result.get('contact_wechat'))}")
                     
+                    if not is_complete_job_payload(job_dict):
+                        stats["skipped_incomplete"] += 1
+                        logger.debug(
+                            "Skipping incomplete scraped job: {} @ {} ({})",
+                            job_dict.get("title"),
+                            job_dict.get("company"),
+                            job_payload_quality_reason(job_dict),
+                        )
+                        continue
+
                     job_create = JobCreate(**job_dict)
                     job_creates.append(job_create)
                 except Exception as e:
@@ -274,6 +286,7 @@ class ScraperPipeline:
                 stats["new_added"] = insert_stats["new_added"]
                 stats["updated"] = insert_stats["updated"]
                 stats["failed"] += insert_stats["failed"]
+                stats["skipped_incomplete"] += insert_stats.get("skipped_incomplete", 0)
             
             # Close scraper
             await scraper.close()
@@ -365,4 +378,3 @@ async def run_scheduled_scrape(db: Session, proxy_url: Optional[str] = None, par
     
     logger.info(f"Scheduled scrape completed: {results}")
     return results
-

@@ -84,6 +84,8 @@ INVALID_TITLE_EXACT = {
     "Search Results",
     "Job Alerts",
     "职位搜索",
+    "Saved Jobs",
+    "View All of Our Available Opportunities",
     "Design Engineering",
     "招贤纳士",
 }
@@ -106,10 +108,15 @@ TITLE_JOB_KEYWORDS = (
     "投资", "管理岗", "综合岗", "服务岗", "维护岗", "企划岗", "建模岗", "业务",
     "条线", "招聘", "分公司", "支公司",
     "Engineer", "Manager", "Developer", "Intern", "Analyst", "Architect", "Scientist",
-    "Designer", "Consultant", "Specialist", "Lead", "Director", "Researcher", "Product",
+    "Designer", "Consultant", "Specialist", "Expert", "Lead", "Director", "Researcher", "Product",
     "Software", "Hardware", "Sales", "Marketing", "Operations", "Customer", "Executive", "Program",
     "Project", "Associate", "Assurance", "Consulting", "Consultant", "Tax", "Audit",
-    "Cybersecurity", "Risk", "Transformation", "Finance", "Advisory", "Machine Learning", "AI",
+    "Cybersecurity", "Risk", "Transformation", "Finance", "Advisory", "Markets", "President", "Machine Learning", "AI",
+    "Counsel", "Officer", "Compliance", "Legal", "Relations", "Cloud", "Payroll", "Reliability",
+    "Representative", "Development", "Success", "Talent", "Recruiter",
+    "Apprentice", "Apprentices", "Support", "Collector", "Evaluator", "Advisor", "Coordinator", "Accountant", "Loan",
+    "Mortgage", "Rating", "Task", "Banker", "Apprenticeship", "Ops", "Testing", "Operator", "Technician",
+    "Handler", "Fachkraft", "Mechatroniker", "Práctica", "Practica",
 )
 NAV_JD_KEYWORDS = (
     "搜索职位",
@@ -121,18 +128,23 @@ NAV_JD_KEYWORDS = (
     "所有职位",
 )
 JOB_JD_KEYWORDS = (
-    "岗位职责", "任职要求", "职位描述", "工作职责", "工作内容", "岗位要求",
+    "岗位职责", "任职要求", "职位描述", "岗位描述", "工作职责", "工作内容", "岗位要求",
+    "负责",
     "Responsibilities", "Requirements", "Qualifications", "What You Will Do",
     "About the role", "Job Description",
 )
-CHINA_LOCATION_HINTS = (
-    "中国", "China", "CN", "Beijing", "Shanghai", "Shenzhen", "Guangzhou", "Hangzhou",
-    "Chengdu", "Suzhou", "Nanjing", "Wuhan", "Xi'an", "Xian", "北京", "上海", "深圳",
-    "广州", "杭州", "成都", "苏州", "南京", "武汉", "西安",
-)
-NON_CHINA_LOCATION_HINTS = (
-    "United States", " US", ", WA", ", CA", ", NY", ", TX", "India", "Ireland", "Germany",
-    "France", "Canada", "Japan", "Korea", "Singapore", "Australia",
+INVALID_LOCATION_EXACT = {
+    "请选择",
+    "选择城市",
+    "全部城市",
+    "所有地点",
+    "Location",
+    "Locations",
+    "Region/Location",
+}
+INVALID_LOCATION_PATTERNS = (
+    r"^(菜单|电话|邮箱|职位|部门|类别|分类|搜索|筛选)\s*[:：]?$",
+    r"^No (?:previously viewed|saved) jobs$",
 )
 
 
@@ -163,17 +175,24 @@ def _job_title_text(job: Any) -> str:
 
 def _is_real_title(job: Any) -> bool:
     title = _job_title_text(job)
+    has_job_keyword = any(keyword.lower() in title.lower() for keyword in TITLE_JOB_KEYWORDS)
     if not title or title in INVALID_TITLE_EXACT:
         return False
     if re.search(r"(公司名称|姓名|电话|邮箱|验证码|留言内容)\s*[:：]\s*\*?$", title):
         return False
+    if re.match(r"^Learn more about\s+", title, flags=re.IGNORECASE):
+        return False
+    if re.match(r"^Job Requisition:\s*\d+\s+", title, flags=re.IGNORECASE) and has_job_keyword:
+        return True
     if re.search(r"(汽车|金融|零售|政务|能源|制造|互联网).{0,30}查看详情", title):
         return False
-    if any(re.search(pattern, title) for pattern in INVALID_TITLE_PATTERNS):
+    if any(re.search(pattern, title) for pattern in INVALID_TITLE_PATTERNS) and not has_job_keyword:
         return False
-    if len(title) > 40 and not any(keyword.lower() in title.lower() for keyword in TITLE_JOB_KEYWORDS):
+    if len(title) > 40 and not has_job_keyword:
         return False
-    if len(title) > 80:
+    if len(title) > 120:
+        return False
+    if len(title) > 80 and not has_job_keyword:
         return False
     if title.isdigit() or title.endswith(" 职位"):
         return False
@@ -186,25 +205,44 @@ def _is_real_jd_text(text: str) -> bool:
     cleaned = str(text or "").strip()
     if len(cleaned) <= JD_MIN_LENGTH:
         return False
+    normalized = re.sub(r"\s+", " ", cleaned).lower()
+    invalid_markers = (
+        "404.that’s an error",
+        "404.that's an error",
+        "404 not found",
+        "http error 404",
+        "requested url was not found",
+        "页面不存在",
+        "网页不存在",
+        "职位已失效",
+        "该职位已失效",
+        "职位不存在",
+        "职位已关闭",
+        "no saved jobs",
+        "search results searchkeyword search",
+    )
+    if any(marker in normalized for marker in invalid_markers):
+        return False
     nav_hits = sum(1 for kw in NAV_JD_KEYWORDS if kw in cleaned)
     # Short strings dominated by site chrome should not pass as JD.
     if nav_hits >= 3 and len(cleaned) < 500:
         return False
-    if len(cleaned) < 120 and not any(keyword.lower() in cleaned.lower() for keyword in JOB_JD_KEYWORDS):
-        return False
     return True
 
 
-def _is_china_location(job: Any) -> bool:
+def _is_real_location(job: Any) -> bool:
     value = _job_city_value(job)
     text = ", ".join(str(v) for v in value) if isinstance(value, list) else str(value or "")
-    if not text.strip():
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text:
+        return False
+    if text in INVALID_LOCATION_EXACT:
         return False
     if "请选择" in text and len(text) > 20:
         return False
-    has_china = any(hint in text for hint in CHINA_LOCATION_HINTS)
-    has_non_china = any(hint in text for hint in NON_CHINA_LOCATION_HINTS)
-    return has_china or not has_non_china
+    if any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in INVALID_LOCATION_PATTERNS):
+        return False
+    return True
 
 
 def _job_condition_flags(job: Any) -> dict[str, bool]:
@@ -213,7 +251,7 @@ def _job_condition_flags(job: Any) -> dict[str, bool]:
         "title": _is_real_title(job),
         "company": _has_text(getattr(job, "company", None)),
         "url": _is_real_job_url(getattr(job, "url", None)),
-        "city": _has_text(_job_city_value(job)) and _is_china_location(job),
+        "city": _has_text(_job_city_value(job)) and _is_real_location(job),
         "jd": _is_real_jd_text(jd_text),
     }
 
@@ -347,7 +385,10 @@ async def validate_company(company_id: str, max_pages: int, timeout: int, includ
             original_count = len(jobs)
             scraper.config.validate_detail_url_on_list = True
             scraper.config.detail_url_validation_limit = original_count
-            scraper.config.detail_url_validation_concurrency = 4
+            scraper.config.detail_url_validation_concurrency = min(
+                4,
+                max(1, int(getattr(config, "detail_url_validation_concurrency", 4) or 4)),
+            )
             jobs = await asyncio.wait_for(
                 scraper._filter_jobs_by_valid_detail_urls(jobs),
                 timeout=timeout,
@@ -521,9 +562,12 @@ def _insert_before_tuple_end(text: str, marker: str, insertion: str) -> str:
 
 def _batch_name_for_company(company_id: str) -> str:
     group = (COMPANY_CANDIDATE_META.get(company_id) or {}).get("group") or ""
-    if group in {"互联网大厂"} or "互联网大厂" in group:
+    if group in {"互联网大厂", "游戏文娱"} or any(
+        keyword in group
+        for keyword in ("互联网", "电商", "本地生活", "全球科技")
+    ):
         return "companies_batch_a"
-    if any(keyword in group for keyword in ("央国企", "银行", "金融", "硬件", "制造", "汽车", "新能源", "通信")):
+    if any(keyword in group for keyword in ("央国企", "银行", "金融", "硬件", "制造", "汽车", "新能源", "通信", "消费零售", "产业集团")):
         return "companies_batch_c"
     return "companies_batch_b"
 

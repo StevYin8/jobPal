@@ -1022,7 +1022,27 @@ class GuoPinScraper(BaseScraper):
         """
         from app.database import SessionLocal
         from app.models.job import Job
+        from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
 
+        if not jobs:
+            return 0
+
+        valid_jobs = []
+        for job in jobs:
+            payload = job.to_dict()
+            if not is_complete_job_payload(payload):
+                logger.debug(
+                    "Skipping incomplete GuoPin job: {} @ {} ({})",
+                    payload.get("title"),
+                    payload.get("company"),
+                    job_payload_quality_reason(payload),
+                )
+                continue
+            valid_jobs.append(job)
+
+        if len(valid_jobs) != len(jobs):
+            logger.info(f"GuoPin skipped {len(jobs) - len(valid_jobs)}/{len(jobs)} incomplete jobs before DB insert")
+        jobs = valid_jobs
         if not jobs:
             return 0
 
@@ -1069,8 +1089,9 @@ class GuoPinScraper(BaseScraper):
 
     def _job_item_to_model(self, job: JobItem, url_hash: str):
         from app.models.job import Job
+        from app.services.job_service import JobService
 
-        job_data = job.to_dict()
+        job_data = JobService.enrich_search_fields(job.to_dict())
         return Job(
             title=job_data.get("title") or "",
             company=job_data.get("company") or "",

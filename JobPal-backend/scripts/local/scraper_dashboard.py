@@ -22,16 +22,19 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 APP_DIR = Path(__file__).resolve().parents[2]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+import httpx
+from bs4 import BeautifulSoup
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import String, cast, desc, func, or_, text
+from sqlalchemy import String, cast, desc, func, inspect, or_, text
 from loguru import logger
 
 from app.config import get_settings
@@ -44,6 +47,7 @@ from app.services.scraper.sources.company_configs import (
 from app.services.scraper.sources.company_candidate_urls import get_company_career_candidates
 
 
+load_dotenv(APP_DIR / ".env", override=False)
 settings = get_settings()
 _ssh_tunnel = None
 _original_db_url = settings.db_url
@@ -51,19 +55,56 @@ CONTROL_FILE = APP_DIR / ".local" / "scraper_controls.env"
 COMPANY_VALIDATION_DIR = APP_DIR / ".local" / "company_validation"
 COMPANY_CONFIGS_FILE = APP_DIR / "app" / "services" / "scraper" / "sources" / "company_configs.py"
 JD_MIN_LENGTH = 20
+COMPANY_PROFILE_CACHE_TTL_SECONDS = 7 * 24 * 3600
+COMPANY_PROFILE_FETCH_TIMEOUT_SECONDS = 12
+LOGO_DEV_TOKEN = (os.environ.get("LOGO_DEV_TOKEN") or "").strip()
+BRANDFETCH_CLIENT_ID = (os.environ.get("BRANDFETCH_CLIENT_ID") or "").strip()
+LOGO_SOURCE_BLOCKED_DOMAINS = (
+    "feishu.cn",
+    "mokahr.com",
+    "zhaopin.com",
+    "51job.com",
+    "liepin.com",
+    "bosszhipin.com",
+    "lagou.com",
+    "kanzhun.com",
+    "hotjob.cn",
+    "italent.cn",
+    "beisen.com",
+    "hirede.com",
+)
 _manual_run_processes: Dict[str, subprocess.Popen] = {}
 _dashboard_logging_configured = False
 _database_status_lock = threading.Lock()
 _company_validation_lock = asyncio.Lock()
+_company_profile_prefetch_lock = threading.Lock()
+_company_profile_prefetch_thread: Optional[threading.Thread] = None
+_company_profile_prefetch_state: Dict[str, Any] = {
+    "running": False,
+    "processed": 0,
+    "total": 0,
+    "succeeded": 0,
+    "failed": 0,
+    "skipped": 0,
+    "current_company_id": None,
+    "current_company_name": None,
+    "started_at": None,
+    "updated_at": None,
+    "finished_at": None,
+    "mode": None,
+    "refresh": False,
+    "error": None,
+    "recent_results": [],
+}
 COMPANY_CANDIDATE_META = {
     candidate["id"]: candidate
     for candidate in get_company_career_candidates()
 }
 
 CRAWLER_DISPLAY = {
-    "companies_batch_a": {"label": "互联网大厂", "description": "阿里、腾讯、字节、美团等核心互联网公司"},
-    "companies_batch_b": {"label": "成长型独角兽", "description": "高成长科技公司、AI/芯片、硬件与外企科技"},
-    "companies_batch_c": {"label": "央国企/产业集团", "description": "央国企、国资平台、制造业、车企与产业集团"},
+    "companies_batch_a": {"label": "互联网/全球科技大厂", "description": "成熟互联网平台、游戏文娱、电商、本地生活与全球科技大厂"},
+    "companies_batch_b": {"label": "成长型硬科技", "description": "AI/芯片、机器人、云计算、SaaS 与高成长科技公司"},
+    "companies_batch_c": {"label": "央国企/产业集团", "description": "央国企、金融、制造业、车企、消费零售与产业集团"},
     "guopin": {"label": "国聘", "description": "平台型爬虫，不使用公司白名单"},
     "eleduck": {"label": "Eleduck", "description": "平台型爬虫，不使用公司白名单"},
 }
@@ -238,7 +279,7 @@ def _start_dashboard_ssh_tunnel(local_bind_port: Optional[int] = None) -> Dict[s
 TUNNEL_INFO = _start_dashboard_ssh_tunnel()
 
 from app.database import SessionLocal, engine  # noqa: E402
-from app.models.job import Job, JobScrapeLog  # noqa: E402
+from app.models.job import CompanyProfile, Job, JobScrapeLog  # noqa: E402
 from app.models.saved_job import SavedJob  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.services.sms_service import SmsService  # noqa: E402
@@ -260,11 +301,11 @@ app.mount(
 app.include_router(public_job_router, prefix="/api")
 
 SCHEDULE_PRESETS = {
-    "hourly": {"label": "每小时一次"},
-    "every_2_hours": {"label": "每 2 小时一次"},
-    "every_6_hours": {"label": "每 6 小时一次"},
-    "daily": {"label": "每天一次"},
-    "weekly": {"label": "每周一次"},
+    "hourly": {"label": "每小时一次", "cron": "0 * * * *"},
+    "every_2_hours": {"label": "每 2 小时一次", "cron": "0 */2 * * *"},
+    "every_6_hours": {"label": "每 6 小时一次", "cron": "0 */6 * * *"},
+    "daily": {"label": "每天一次", "cron": "0 1 * * *"},
+    "weekly": {"label": "每周一次", "cron": "0 1 * * 1"},
 }
 
 
@@ -1036,6 +1077,7 @@ def _whitelist_ids() -> set[str]:
 
 def _all_company_list() -> list[Dict[str, Any]]:
     whitelist = _whitelist_ids()
+    profile_status = _company_profile_status_map()
     seen = set()
     companies = []
     for company_id in get_all_company_ids():
@@ -1050,6 +1092,7 @@ def _all_company_list() -> list[Dict[str, Any]]:
         entry["validation_status"] = validation.get("status") if validation else None
         entry["condition_count"] = _validation_condition_count(validation)
         entry["whitelist_incomplete"] = _is_whitelist_incomplete(entry)
+        entry["profile"] = profile_status.get(company_id) or {"status": "pending", "confidence": "low", "stale": True}
         companies.append(entry)
         seen.add(company_id)
     for candidate in get_company_career_candidates():
@@ -1073,6 +1116,7 @@ def _all_company_list() -> list[Dict[str, Any]]:
                 "validation_status": validation.get("status") if validation else None,
                 "condition_count": _validation_condition_count(validation),
                 "whitelist_incomplete": False,
+                "profile": profile_status.get(company_id) or {"status": "pending", "confidence": "low", "stale": True},
             }
         )
         seen.add(company_id)
@@ -1091,6 +1135,757 @@ def _all_company_list() -> list[Dict[str, Any]]:
 def _company_validation_path(company_id: str) -> Path:
     safe_id = re.sub(r"[^a-zA-Z0-9_.-]+", "_", company_id)
     return COMPANY_VALIDATION_DIR / f"{safe_id}.json"
+
+
+def _ensure_company_profiles_table() -> None:
+    """Create the local dashboard cache table when migrations have not run yet."""
+    try:
+        inspector = inspect(engine)
+        if inspector.has_table(CompanyProfile.__tablename__):
+            return
+        CompanyProfile.__table__.create(bind=engine, checkfirst=True)
+    except Exception as exc:
+        logger.warning(f"[dashboard] company_profiles table check/create failed: {exc}")
+
+
+def _company_profile_model_to_dict(profile: Optional[CompanyProfile], company: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if not profile:
+        company = company or {}
+        return {
+            "status": "pending",
+            "company_id": company.get("id"),
+            "company_name": company.get("name"),
+            "company_name_en": company.get("name_en"),
+            "title": company.get("name"),
+            "description": None,
+            "image_url": None,
+            "image_source": None,
+            "source_url": company.get("url") or company.get("career_url"),
+            "source_label": "尚未预抓取",
+            "confidence": "low",
+            "review_status": "auto",
+            "fetched_at": None,
+            "expires_at": None,
+            "from_database": False,
+            "stale": True,
+            "error": None,
+        }
+    expires_at = profile.expires_at
+    stale = bool(expires_at and expires_at < _now())
+    return {
+        "status": profile.status,
+        "company_id": profile.company_id,
+        "company_name": profile.company_name,
+        "company_name_en": profile.company_name_en,
+        "title": profile.title,
+        "description": profile.description,
+        "image_url": profile.image_url,
+        "image_source": profile.image_source,
+        "source_url": profile.source_url,
+        "source_label": profile.source_label,
+        "confidence": profile.confidence,
+        "review_status": profile.review_status,
+        "fetched_at": _iso(profile.fetched_at),
+        "expires_at": _iso(profile.expires_at),
+        "created_at": _iso(profile.created_at),
+        "updated_at": _iso(profile.updated_at),
+        "from_database": True,
+        "stale": stale,
+        "error": profile.error_message,
+    }
+
+
+def _load_company_profile_from_db(db, company: Dict[str, Any]) -> Dict[str, Any]:
+    _ensure_company_profiles_table()
+    profile = db.query(CompanyProfile).filter(CompanyProfile.company_id == company.get("id")).first()
+    return _company_profile_model_to_dict(profile, company)
+
+
+def _upsert_company_profile_in_db(db, company: Dict[str, Any], payload: Dict[str, Any]) -> Dict[str, Any]:
+    _ensure_company_profiles_table()
+    company_id = str(company.get("id") or payload.get("company_id") or "")
+    now = _now()
+    profile = db.query(CompanyProfile).filter(CompanyProfile.company_id == company_id).first()
+    if not profile:
+        profile = CompanyProfile(company_id=company_id, company_name=str(company.get("name") or payload.get("company_name") or company_id))
+        db.add(profile)
+    errors = payload.get("errors")
+    error_message = payload.get("error") or ("\n".join(errors) if isinstance(errors, list) and errors else None)
+    profile.company_name = str(company.get("name") or payload.get("company_name") or profile.company_name or company_id)
+    profile.company_name_en = company.get("name_en") or payload.get("company_name_en")
+    profile.title = payload.get("title") or profile.company_name
+    profile.description = payload.get("description")
+    profile.image_url = payload.get("image_url")
+    profile.image_source = payload.get("image_source")
+    profile.source_url = payload.get("source_url") or company.get("url") or company.get("career_url")
+    profile.source_label = payload.get("source_label")
+    profile.confidence = str(payload.get("confidence") or "low")
+    profile.status = str(payload.get("status") or ("ok" if (payload.get("description") or payload.get("image_url")) else "unavailable"))
+    profile.review_status = str(payload.get("review_status") or profile.review_status or "auto")
+    profile.error_message = error_message
+    profile.raw_payload = payload
+    profile.fetched_at = now
+    profile.expires_at = now + timedelta(seconds=COMPANY_PROFILE_CACHE_TTL_SECONDS)
+    db.commit()
+    db.refresh(profile)
+    return _company_profile_model_to_dict(profile, company)
+
+
+def _company_profile_seed_urls(company: Dict[str, Any]) -> list[str]:
+    seeds: list[str] = []
+    for value in (company.get("url"), company.get("career_url")):
+        if value and str(value).startswith(("http://", "https://")):
+            seeds.append(str(value))
+    for value in list(seeds):
+        parsed = urlparse(value)
+        if parsed.scheme and parsed.netloc:
+            root_url = f"{parsed.scheme}://{parsed.netloc}/"
+            seeds.append(root_url)
+    seen: set[str] = set()
+    result: list[str] = []
+    for url in seeds:
+        if url not in seen:
+            seen.add(url)
+            result.append(url)
+    return result[:3]
+
+
+def _registrable_domain(hostname: str) -> Optional[str]:
+    host = hostname.lower().strip(".")
+    if not host or host == "localhost":
+        return None
+    labels = [label for label in host.split(".") if label]
+    if len(labels) < 2:
+        return host
+    if len(labels) >= 3 and ".".join(labels[-2:]) in {"com.cn", "net.cn", "org.cn", "co.jp", "com.hk"}:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def _profile_logo_domains(company: Dict[str, Any], extra_urls: Optional[list[str]] = None) -> list[str]:
+    urls = [*(extra_urls or []), *_company_profile_seed_urls(company)]
+    domains: list[str] = []
+    for url in urls:
+        parsed = urlparse(str(url or ""))
+        host = parsed.hostname or ""
+        domain = _registrable_domain(host)
+        if not domain:
+            continue
+        if any(host == blocked or host.endswith(f".{blocked}") or domain == blocked for blocked in LOGO_SOURCE_BLOCKED_DOMAINS):
+            continue
+        if domain not in domains:
+            domains.append(domain)
+    return domains[:3]
+
+
+async def _external_logo_candidates(
+    _client: httpx.AsyncClient,
+    company: Dict[str, Any],
+    extra_urls: Optional[list[str]] = None,
+) -> list[Dict[str, Any]]:
+    logos: list[Dict[str, Any]] = []
+    for domain in _profile_logo_domains(company, extra_urls):
+        if LOGO_DEV_TOKEN:
+            logo_url = f"https://img.logo.dev/{domain}?token={quote(LOGO_DEV_TOKEN, safe='')}&size=512&format=png&retina=true&fallback=404"
+            logos.append({"url": logo_url, "source": "logo_dev_domain", "score": 170})
+        if BRANDFETCH_CLIENT_ID:
+            brandfetch_url = f"https://cdn.brandfetch.io/domain/{domain}/w/512/h/512/fallback/404/type/icon?c={quote(BRANDFETCH_CLIENT_ID, safe='')}"
+            logos.append({"url": brandfetch_url, "source": "brandfetch_domain", "score": 160})
+    return logos
+
+
+def _meta_content(soup: BeautifulSoup, *selectors: str) -> Optional[str]:
+    for selector in selectors:
+        tag = soup.select_one(selector)
+        if tag and tag.get("content"):
+            text_value = str(tag.get("content") or "").strip()
+            if text_value:
+                return text_value
+    return None
+
+
+def _clean_profile_text(value: Optional[str], company_name: str = "") -> Optional[str]:
+    text_value = re.sub(r"\s+", " ", str(value or "")).strip(" \t\r\n-_|")
+    if not text_value:
+        return None
+    if len(text_value) < 20 and not re.search(r"[\u4e00-\u9fff]", text_value):
+        return None
+    blocked = {"职位搜索", "招聘", "社会招聘", "校园招聘", "加入我们", "careers", "jobs"}
+    if text_value.lower() in blocked:
+        return None
+    if len(text_value) > 260:
+        text_value = text_value[:260].rsplit(" ", 1)[0].rstrip("，。；,.;") + "..."
+    return text_value
+
+
+def _json_ld_organization_fields(soup: BeautifulSoup) -> Dict[str, Optional[str]]:
+    result: Dict[str, Optional[str]] = {"description": None, "image_url": None}
+    for tag in soup.select('script[type="application/ld+json"]'):
+        raw = tag.string or tag.get_text("", strip=True)
+        if not raw:
+            continue
+        try:
+            payload = json.loads(raw)
+        except Exception:
+            continue
+        items = payload if isinstance(payload, list) else [payload]
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            nested = item.get("@graph") if isinstance(item.get("@graph"), list) else [item]
+            for obj in nested:
+                if not isinstance(obj, dict):
+                    continue
+                item_type = obj.get("@type")
+                types = item_type if isinstance(item_type, list) else [item_type]
+                if not any(str(value).lower() in {"organization", "corporation", "localbusiness"} for value in types if value):
+                    continue
+                if not result["description"] and obj.get("description"):
+                    result["description"] = str(obj.get("description"))
+                image_value = obj.get("image") or obj.get("logo")
+                if not result["image_url"] and image_value:
+                    if isinstance(image_value, dict):
+                        image_value = image_value.get("url")
+                    elif isinstance(image_value, list):
+                        image_value = image_value[0] if image_value else None
+                    result["image_url"] = str(image_value) if image_value else None
+    return result
+
+
+def _image_score(url: str, attrs: Dict[str, Any]) -> int:
+    lower = url.lower()
+    score = 0
+    if any(key in lower for key in ("hero", "banner", "cover", "campus", "about", "brand")):
+        score += 40
+    if any(key in lower for key in ("logo", "icon", "favicon", "qrcode", "qr-code", "wechat")):
+        score -= 80
+    width = _to_int(attrs.get("width"))
+    height = _to_int(attrs.get("height"))
+    if width and height:
+        if width >= 1000 or height >= 500:
+            score += 50
+        elif width >= 600 or height >= 320:
+            score += 25
+        if width <= 240 and height <= 240:
+            score -= 50
+    if lower.endswith((".jpg", ".jpeg", ".png", ".webp")):
+        score += 8
+    return score
+
+
+def _logo_score(url: str, attrs: Dict[str, Any], company_name: str = "") -> int:
+    lower = url.lower()
+    score = 0
+    if any(key in lower for key in ("logo", "brand", "favicon", "apple-touch-icon", "icon")):
+        score += 70
+    if company_name and company_name.lower() in lower:
+        score += 20
+    if any(key in lower for key in ("qrcode", "qr-code", "wechat", "banner", "hero", "cover", "people", "avatar")):
+        score -= 80
+    width = _to_int(attrs.get("width"))
+    height = _to_int(attrs.get("height"))
+    if width and height:
+        if 24 <= width <= 600 and 24 <= height <= 600:
+            score += 30
+        if width >= 800 or height >= 500:
+            score -= 30
+    if lower.endswith((".svg", ".png", ".webp", ".ico")):
+        score += 12
+    elif lower.endswith((".jpg", ".jpeg")):
+        score -= 8
+    return score
+
+
+def _candidate_profile_logos(soup: BeautifulSoup, base_url: str, company_name: str = "") -> list[Dict[str, Any]]:
+    logos: list[Dict[str, Any]] = []
+    json_ld = _json_ld_organization_fields(soup)
+    if json_ld.get("image_url"):
+        logo_url = urljoin(base_url, str(json_ld["image_url"]))
+        logos.append({"url": logo_url, "source": "organization_schema_logo", "score": 86})
+
+    for link in soup.select('link[rel][href]'):
+        rel_values = " ".join(link.get("rel") or []).lower()
+        href = str(link.get("href") or "").strip()
+        if not href:
+            continue
+        if any(key in rel_values for key in ("apple-touch-icon", "icon", "shortcut icon", "mask-icon")):
+            logo_url = urljoin(base_url, href)
+            source = "official_apple_touch_icon" if "apple-touch-icon" in rel_values else "official_favicon"
+            base_score = 92 if "apple-touch-icon" in rel_values else 78
+            logos.append({"url": logo_url, "source": source, "score": base_score})
+
+    meta_image = _meta_content(
+        soup,
+        'meta[property="og:image"]',
+        'meta[property="og:image:url"]',
+        'meta[name="twitter:image"]',
+        'meta[name="twitter:image:src"]',
+    )
+    if meta_image:
+        image_url = urljoin(base_url, meta_image)
+        score = _logo_score(image_url, {}, company_name)
+        if score >= 30:
+            logos.append({"url": image_url, "source": "official_meta_logo", "score": score})
+
+    company_hint = company_name.lower()
+    for img in soup.select("img[src], img[data-src], img[data-original], img[data-lazy-src]")[:100]:
+        src = img.get("src") or img.get("data-src") or img.get("data-original") or img.get("data-lazy-src")
+        if not src or str(src).startswith("data:"):
+            continue
+        attrs = {
+            "width": img.get("width"),
+            "height": img.get("height"),
+        }
+        text_hint = " ".join(
+            str(value or "")
+            for value in (
+                img.get("alt"),
+                img.get("title"),
+                img.get("class"),
+                img.get("id"),
+                src,
+            )
+        ).lower()
+        if not any(key in text_hint for key in ("logo", "brand", "icon", company_hint) if key):
+            continue
+        logo_url = urljoin(base_url, str(src))
+        score = _logo_score(logo_url, attrs, company_name)
+        if score >= 20:
+            logos.append({"url": logo_url, "source": "official_page_logo", "score": score})
+
+    deduped: Dict[str, Dict[str, Any]] = {}
+    for logo in logos:
+        url = str(logo.get("url") or "")
+        if not url.startswith(("http://", "https://")):
+            continue
+        current = deduped.get(url)
+        if not current or int(logo.get("score") or 0) > int(current.get("score") or 0):
+            deduped[url] = logo
+    return sorted(deduped.values(), key=lambda item: int(item.get("score") or 0), reverse=True)
+
+
+def _candidate_profile_images(soup: BeautifulSoup, base_url: str) -> list[Dict[str, Any]]:
+    images: list[Dict[str, Any]] = []
+    meta_image = _meta_content(
+        soup,
+        'meta[property="og:image"]',
+        'meta[property="og:image:url"]',
+        'meta[name="twitter:image"]',
+        'meta[name="twitter:image:src"]',
+    )
+    if meta_image:
+        images.append({"url": urljoin(base_url, meta_image), "source": "official_meta", "score": 90})
+    json_ld = _json_ld_organization_fields(soup)
+    if json_ld.get("image_url"):
+        images.append({"url": urljoin(base_url, str(json_ld["image_url"])), "source": "organization_schema", "score": 70})
+    for img in soup.select("img[src], img[data-src], img[data-original], img[data-lazy-src]")[:80]:
+        src = img.get("src") or img.get("data-src") or img.get("data-original") or img.get("data-lazy-src")
+        if not src or str(src).startswith("data:"):
+            continue
+        image_url = urljoin(base_url, str(src))
+        attrs = {"width": img.get("width"), "height": img.get("height")}
+        score = _image_score(image_url, attrs)
+        if score >= 0:
+            images.append({"url": image_url, "source": "official_page_image", "score": score})
+    deduped: Dict[str, Dict[str, Any]] = {}
+    for image in images:
+        url = str(image.get("url") or "")
+        if not url.startswith(("http://", "https://")):
+            continue
+        current = deduped.get(url)
+        if not current or int(image.get("score") or 0) > int(current.get("score") or 0):
+            deduped[url] = image
+    return sorted(deduped.values(), key=lambda item: int(item.get("score") or 0), reverse=True)
+
+
+def _extract_about_text(soup: BeautifulSoup, company_name: str) -> Optional[str]:
+    for noisy in soup.select("script, style, noscript, svg, nav, footer, header"):
+        noisy.decompose()
+    candidates: list[str] = []
+    for selector in (
+        '[class*="about"]',
+        '[id*="about"]',
+        '[class*="intro"]',
+        '[id*="intro"]',
+        '[class*="company"]',
+        '[id*="company"]',
+        "p",
+    ):
+        for node in soup.select(selector)[:80]:
+            text_value = _clean_profile_text(node.get_text(" ", strip=True), company_name)
+            if not text_value:
+                continue
+            if any(keyword in text_value for keyword in ("关于", "公司", "集团", "业务", "全球", "成立", "专注", company_name)):
+                candidates.append(text_value)
+    return max(candidates, key=len, default=None)
+
+
+async def _fetch_company_profile_from_url(client: httpx.AsyncClient, company: Dict[str, Any], url: str) -> Dict[str, Any]:
+    response = await client.get(url)
+    response.raise_for_status()
+    content_type = response.headers.get("content-type", "")
+    if "text/html" not in content_type and "application/xhtml" not in content_type and response.text.lstrip()[:1] != "<":
+        raise ValueError(f"unsupported content-type: {content_type}")
+    soup = BeautifulSoup(response.text, "lxml")
+    company_name = str(company.get("name") or company.get("id") or "")
+    json_ld = _json_ld_organization_fields(soup)
+    description = (
+        _clean_profile_text(json_ld.get("description"), company_name)
+        or _clean_profile_text(
+            _meta_content(
+                soup,
+                'meta[property="og:description"]',
+                'meta[name="description"]',
+                'meta[name="twitter:description"]',
+            ),
+            company_name,
+        )
+        or _extract_about_text(soup, company_name)
+    )
+    title = _clean_profile_text(
+        _meta_content(soup, 'meta[property="og:title"]', 'meta[name="twitter:title"]')
+        or (soup.title.get_text(" ", strip=True) if soup.title else None),
+        company_name,
+    )
+    external_logos = await _external_logo_candidates(client, company, [str(response.url), url])
+    logos = [*external_logos, *_candidate_profile_logos(soup, str(response.url), company_name)]
+    logo = logos[0] if logos else None
+    return {
+        "status": "ok" if (description or logo) else "partial",
+        "company_id": company.get("id"),
+        "company_name": company.get("name"),
+        "title": title,
+        "description": description,
+        "image_url": logo.get("url") if logo else None,
+        "image_source": logo.get("source") if logo else None,
+        "source_url": str(response.url),
+        "source_label": "公司官网/招聘官网公开页面",
+    }
+
+
+def _wikipedia_query_terms(company: Dict[str, Any]) -> list[str]:
+    terms = []
+    for value in (company.get("name"), company.get("name_en")):
+        text_value = re.sub(r"[（(].*?[）)]", "", str(value or "")).strip()
+        if text_value:
+            terms.append(text_value)
+    return list(dict.fromkeys(terms))
+
+
+async def _fetch_wikipedia_company_profile(client: httpx.AsyncClient, company: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    for term in _wikipedia_query_terms(company):
+        search_response = await client.get(
+            "https://zh.wikipedia.org/w/api.php",
+            params={
+                "action": "opensearch",
+                "search": term,
+                "limit": 5,
+                "namespace": 0,
+                "format": "json",
+            },
+        )
+        search_response.raise_for_status()
+        search_payload = search_response.json()
+        titles = search_payload[1] if isinstance(search_payload, list) and len(search_payload) > 1 else []
+        for title in titles:
+            title_text = str(title or "").strip()
+            if not title_text:
+                continue
+            normalized_title = title_text.replace(" ", "").lower()
+            normalized_term = term.replace(" ", "").lower()
+            if normalized_term not in normalized_title and normalized_title not in normalized_term:
+                continue
+            summary_response = await client.get(
+                f"https://zh.wikipedia.org/api/rest_v1/page/summary/{quote(title_text, safe='')}"
+            )
+            if summary_response.status_code == 404:
+                continue
+            summary_response.raise_for_status()
+            summary = summary_response.json()
+            description = _clean_profile_text(summary.get("extract"), str(company.get("name") or ""))
+            image = summary.get("originalimage") or summary.get("thumbnail") or {}
+            image_url = image.get("source") if isinstance(image, dict) else None
+            page_url = ((summary.get("content_urls") or {}).get("desktop") or {}).get("page")
+            if description or image_url:
+                return {
+                    "status": "ok",
+                    "company_id": company.get("id"),
+                    "company_name": company.get("name"),
+                    "title": summary.get("title") or title_text,
+                    "description": description,
+                    "image_url": image_url,
+                    "image_source": "wikipedia_originalimage" if image_url else None,
+                    "source_url": page_url or f"https://zh.wikipedia.org/wiki/{quote(title_text)}",
+                    "source_label": "维基百科公开摘要",
+                }
+    return None
+
+
+async def _fetch_baidu_baike_company_profile(client: httpx.AsyncClient, company: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    for term in _wikipedia_query_terms(company):
+        baike_url = f"https://baike.baidu.com/item/{quote(term, safe='')}"
+        response = await client.get(baike_url)
+        if response.status_code >= 400:
+            continue
+        soup = BeautifulSoup(response.text, "lxml")
+        description = _clean_profile_text(
+            _meta_content(soup, 'meta[name="description"]', 'meta[property="og:description"]'),
+            str(company.get("name") or ""),
+        )
+        logos = _candidate_profile_logos(soup, str(response.url), str(company.get("name") or ""))
+        logo = logos[0] if logos else None
+        image_url = logo.get("url") if logo else None
+        title = _clean_profile_text(
+            _meta_content(soup, 'meta[property="og:title"]') or (soup.title.get_text(" ", strip=True) if soup.title else term),
+            str(company.get("name") or ""),
+        )
+        if description or image_url:
+            return {
+                "status": "ok",
+                "company_id": company.get("id"),
+                "company_name": company.get("name"),
+                "title": title or term,
+                "description": description,
+                "image_url": image_url,
+                "image_source": logo.get("source") if logo else None,
+                "source_url": str(response.url),
+                "source_label": "百度百科公开摘要",
+            }
+    return None
+
+
+async def _company_profile_payload(company: Dict[str, Any]) -> Dict[str, Any]:
+    company_id = str(company.get("id") or "")
+    headers = {
+        "User-Agent": "JobPal local scraper dashboard (+https://jobpal.ai)",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.7",
+    }
+    errors: list[str] = []
+    timeout = httpx.Timeout(COMPANY_PROFILE_FETCH_TIMEOUT_SECONDS, connect=5.0)
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True, verify=False, headers=headers) as client:
+        external_logos = await _external_logo_candidates(client, company)
+        external_logo = external_logos[0] if external_logos else None
+        for url in _company_profile_seed_urls(company):
+            try:
+                profile = await _fetch_company_profile_from_url(client, company, url)
+                if profile.get("description") or profile.get("image_url"):
+                    if external_logo:
+                        profile["image_url"] = external_logo.get("url")
+                        profile["image_source"] = external_logo.get("source")
+                    profile.update(
+                        {
+                            "generated_at": _now().isoformat(),
+                            "from_database": False,
+                            "confidence": "high" if profile.get("description") and profile.get("image_url") else "medium",
+                        }
+                    )
+                    return profile
+            except Exception as exc:
+                errors.append(f"{url}: {str(exc)[:160] or exc.__class__.__name__}")
+        try:
+            profile = await _fetch_wikipedia_company_profile(client, company)
+            if profile:
+                if external_logo:
+                    profile["image_url"] = external_logo.get("url")
+                    profile["image_source"] = external_logo.get("source")
+                profile.update(
+                    {
+                        "generated_at": _now().isoformat(),
+                        "from_database": False,
+                        "confidence": "high" if profile.get("description") else "medium",
+                    }
+                )
+                return profile
+        except Exception as exc:
+            errors.append(f"wikipedia: {str(exc)[:160] or exc.__class__.__name__}")
+        try:
+            profile = await _fetch_baidu_baike_company_profile(client, company)
+            if profile:
+                if external_logo:
+                    profile["image_url"] = external_logo.get("url")
+                    profile["image_source"] = external_logo.get("source")
+                profile.update(
+                    {
+                        "generated_at": _now().isoformat(),
+                        "from_database": False,
+                        "confidence": "medium",
+                    }
+                )
+                return profile
+        except Exception as exc:
+            errors.append(f"baidu_baike: {str(exc)[:160] or exc.__class__.__name__}")
+    raw_source_note = str(company.get("source_note") or "")
+    fallback_description = None if raw_source_note.lower().startswith("jobpal existing") else _clean_profile_text(raw_source_note, str(company.get("name") or ""))
+    profile = {
+        "status": "unavailable",
+        "company_id": company_id,
+        "company_name": company.get("name"),
+        "title": company.get("name"),
+        "description": fallback_description,
+        "image_url": external_logo.get("url") if external_logo else None,
+        "image_source": external_logo.get("source") if external_logo else None,
+        "source_url": company.get("url") or company.get("career_url"),
+        "source_label": "候选名单来源",
+        "generated_at": _now().isoformat(),
+        "from_database": False,
+        "confidence": "medium" if external_logo else "low",
+        "errors": errors[-3:],
+    }
+    return profile
+
+
+async def _fetch_and_store_company_profile(company_id: str) -> Dict[str, Any]:
+    companies = {company["id"]: company for company in _all_company_list()}
+    company = companies.get(company_id) or _company_entry(company_id)
+    payload = await _company_profile_payload(company)
+
+    def _store(db):
+        return _upsert_company_profile_in_db(db, company, payload)
+
+    return _with_db_retry(_store)
+
+
+def _company_profile_existing_ids() -> set[str]:
+    def _existing(db):
+        _ensure_company_profiles_table()
+        rows = db.query(CompanyProfile.company_id).all()
+        return {row[0] for row in rows}
+
+    return _with_db_retry(_existing)
+
+
+def _company_profile_prefetch_status() -> Dict[str, Any]:
+    with _company_profile_prefetch_lock:
+        state = dict(_company_profile_prefetch_state)
+        state["recent_results"] = list(_company_profile_prefetch_state.get("recent_results") or [])
+    total = int(state.get("total") or 0)
+    processed = int(state.get("processed") or 0)
+    state["progress_text"] = f"{processed}/{total}" if total else "0/0"
+    state["percent"] = round(processed / total, 4) if total else None
+    return state
+
+
+def _set_company_profile_prefetch_state(**patch: Any) -> None:
+    with _company_profile_prefetch_lock:
+        _company_profile_prefetch_state.update(patch)
+        _company_profile_prefetch_state["updated_at"] = _now().isoformat()
+
+
+def _append_company_profile_prefetch_result(result: Dict[str, Any]) -> None:
+    with _company_profile_prefetch_lock:
+        recent = list(_company_profile_prefetch_state.get("recent_results") or [])
+        recent.append(result)
+        _company_profile_prefetch_state["recent_results"] = recent[-20:]
+        _company_profile_prefetch_state["updated_at"] = _now().isoformat()
+
+
+async def _run_company_profile_prefetch_targets(targets: list[Dict[str, Any]], mode: str, refresh: bool) -> None:
+    try:
+        _set_company_profile_prefetch_state(
+            running=True,
+        )
+        if not targets:
+            _set_company_profile_prefetch_state(running=False, finished_at=_now().isoformat())
+            return
+
+        for index, company in enumerate(targets, start=1):
+            company_id = str(company.get("id") or "")
+            _set_company_profile_prefetch_state(
+                current_company_id=company_id,
+                current_company_name=company.get("name"),
+            )
+            result: Dict[str, Any] = {
+                "company_id": company_id,
+                "company_name": company.get("name"),
+                "index": index,
+                "status": "pending",
+            }
+            try:
+                profile = await _fetch_and_store_company_profile(company_id)
+                result.update(
+                    {
+                        "status": profile.get("status"),
+                        "confidence": profile.get("confidence"),
+                    }
+                )
+                with _company_profile_prefetch_lock:
+                    _company_profile_prefetch_state["succeeded"] = int(_company_profile_prefetch_state.get("succeeded") or 0) + 1
+            except Exception as exc:
+                result.update({"status": "failed", "error": str(exc)[:300]})
+                with _company_profile_prefetch_lock:
+                    _company_profile_prefetch_state["failed"] = int(_company_profile_prefetch_state.get("failed") or 0) + 1
+            finally:
+                with _company_profile_prefetch_lock:
+                    _company_profile_prefetch_state["processed"] = index
+                _append_company_profile_prefetch_result(result)
+        _set_company_profile_prefetch_state(
+            running=False,
+            current_company_id=None,
+            current_company_name=None,
+            finished_at=_now().isoformat(),
+        )
+    except Exception as exc:
+        _set_company_profile_prefetch_state(
+            running=False,
+            error=str(exc),
+            finished_at=_now().isoformat(),
+        )
+
+
+def _start_company_profile_prefetch(limit: Optional[int] = None, refresh: bool = False, mode: str = "missing") -> Dict[str, Any]:
+    global _company_profile_prefetch_thread
+    with _company_profile_prefetch_lock:
+        if _company_profile_prefetch_state.get("running"):
+            state = dict(_company_profile_prefetch_state)
+            state["recent_results"] = list(_company_profile_prefetch_state.get("recent_results") or [])
+            total = int(state.get("total") or 0)
+            processed = int(state.get("processed") or 0)
+            state["progress_text"] = f"{processed}/{total}" if total else "0/0"
+            state["percent"] = round(processed / total, 4) if total else None
+            return {"started": False, "status": state}
+
+    companies = _all_company_list()
+    if mode == "whitelist":
+        targets = [company for company in companies if company.get("in_whitelist")]
+    else:
+        existing_ids = set() if refresh else _company_profile_existing_ids()
+        targets = [
+            company
+            for company in companies
+            if refresh or company["id"] not in existing_ids or company.get("profile", {}).get("stale")
+        ]
+        if limit is not None:
+            targets = targets[: max(1, int(limit))]
+
+    with _company_profile_prefetch_lock:
+        _company_profile_prefetch_state.update(
+            {
+                "running": True,
+                "processed": 0,
+                "total": len(targets),
+                "succeeded": 0,
+                "failed": 0,
+                "skipped": 0,
+                "current_company_id": None,
+                "current_company_name": None,
+                "started_at": _now().isoformat(),
+                "updated_at": _now().isoformat(),
+                "finished_at": None,
+                "mode": mode,
+                "refresh": bool(refresh),
+                "error": None,
+                "recent_results": [],
+            }
+        )
+
+    _company_profile_prefetch_thread = threading.Thread(
+        target=lambda: asyncio.run(_run_company_profile_prefetch_targets(targets, mode=mode, refresh=refresh)),
+        name="company-profile-prefetch",
+        daemon=True,
+    )
+    _company_profile_prefetch_thread.start()
+    return {"started": True, "status": _company_profile_prefetch_status()}
 
 
 def _load_company_validation(company_id: str) -> Optional[Dict[str, Any]]:
@@ -1128,6 +1923,31 @@ def _is_whitelist_incomplete(entry: Dict[str, Any]) -> bool:
         return False
     count = entry.get("condition_count") or {}
     return count.get("passed") != count.get("total")
+
+
+def _company_profile_status_map() -> Dict[str, Dict[str, Any]]:
+    try:
+        def _load(db):
+            _ensure_company_profiles_table()
+            rows = db.query(
+                CompanyProfile.company_id,
+                CompanyProfile.status,
+                CompanyProfile.confidence,
+                CompanyProfile.expires_at,
+            ).all()
+            now = _now()
+            return {
+                row.company_id: {
+                    "status": row.status,
+                    "confidence": row.confidence,
+                    "stale": bool(row.expires_at and row.expires_at < now),
+                }
+                for row in rows
+            }
+
+        return _with_db_retry(_load)
+    except Exception:
+        return {}
 
 
 def _remove_company_ids_from_tuple_source(source: str, tuple_name: str, remove_ids: set[str]) -> tuple[str, list[str]]:
@@ -1223,9 +2043,15 @@ def _append_company_ids_to_batch_source(source: str, batch_name: str, company_id
 
 def _batch_name_for_company(company_id: str) -> str:
     group = _company_group_label(company_id)
-    if group in {"互联网大厂"}:
+    if group in {"互联网大厂", "游戏文娱"} or any(
+        keyword in group
+        for keyword in ("互联网", "电商", "本地生活", "全球科技")
+    ):
         return "companies_batch_a"
-    if group in {"央国企", "国有银行", "硬件设备", "新能源汽车"}:
+    if group in {"央国企", "国有银行", "硬件设备", "新能源汽车"} or any(
+        keyword in group
+        for keyword in ("金融", "制造", "汽车", "消费零售", "产业集团")
+    ):
         return "companies_batch_c"
     return "companies_batch_b"
 
@@ -1469,23 +2295,25 @@ async def _company_detail_payload(
     was_in_whitelist = bool(company["in_whitelist"])
     cached = None if force_refresh else _load_company_validation(company_id)
     company["has_validation_cache"] = bool(cached)
+    profile = _with_db_retry(lambda db: _load_company_profile_from_db(db, company))
 
     should_validate_candidate = force_refresh and company["integrated"]
     if not company["in_whitelist"] and not cached and not should_validate_candidate:
         return {
             "company": company,
+            "profile": profile,
             "validation": None,
             "empty": True,
             "message": "此公司暂无准入验证缓存；可点击重新验证，若满足 6 项条件会自动加入白名单。",
         }
 
     if cached:
-        return {"company": company, "validation": cached, "empty": False}
+        return {"company": company, "profile": profile, "validation": cached, "empty": False}
 
     async with _company_validation_lock:
         cached = None if force_refresh else _load_company_validation(company_id)
         if cached:
-            return {"company": company, "validation": cached, "empty": False}
+            return {"company": company, "profile": profile, "validation": cached, "empty": False}
         validation = await _validate_company_for_dashboard(
             company_id,
             max_pages=1,
@@ -1506,7 +2334,7 @@ async def _company_detail_payload(
             validation["added_to_whitelist"] = bool(added["added"])
             validation["whitelist_config_path"] = added["path"]
             company["in_whitelist"] = True
-        return {"company": company, "validation": validation, "empty": False}
+        return {"company": company, "profile": profile, "validation": validation, "empty": False}
 
 
 async def _check_companies_payload(company_ids: list[str], add_if_eligible: bool = False) -> Dict[str, Any]:
@@ -1726,8 +2554,10 @@ def _read_runtime_status() -> Dict[str, Any]:
             }
         }
     normalized_tasks = {}
+    removed_stale_task = False
     for source, task in tasks.items():
         if not isinstance(task, dict):
+            removed_stale_task = True
             continue
         started_at_raw = task.get("started_at")
         updated_at_raw = task.get("updated_at") or payload.get("updated_at")
@@ -1742,6 +2572,7 @@ def _read_runtime_status() -> Dict[str, Any]:
         pid = task.get("pid")
         pid_running = _pid_running(pid)
         if pid and not pid_running:
+            removed_stale_task = True
             continue
         stale_after_seconds = _dashboard_running_stale_after_seconds()
         updated_age_seconds = None
@@ -1755,8 +2586,10 @@ def _read_runtime_status() -> Dict[str, Any]:
             and updated_age_seconds > stale_after_seconds
             and (not pid_running or payload.get("tasks") is None)
         ):
+            removed_stale_task = True
             continue
         if started_at_raw and runtime_seconds is not None and runtime_seconds > stale_after_seconds and not pid_running:
+            removed_stale_task = True
             continue
         normalized_tasks[source] = {
             **task,
@@ -1777,6 +2610,15 @@ def _read_runtime_status() -> Dict[str, Any]:
         payload["source"] = None
         payload["runtime_seconds"] = max((task.get("runtime_seconds") or 0 for task in normalized_tasks.values()), default=None)
         payload["runtime_human"] = _human_duration(payload["runtime_seconds"]) if payload["runtime_seconds"] is not None else "-"
+    if removed_stale_task:
+        try:
+            persisted = dict(payload)
+            persisted.pop("path", None)
+            persisted.pop("exists", None)
+            persisted["updated_at"] = _now().isoformat()
+            path.write_text(json.dumps(persisted, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
     return payload
 
 
@@ -1875,6 +2717,7 @@ def _default_crawler_types() -> list[Dict[str, Any]]:
             "running_task": running_tasks.get(definition["id"]),
             "last_status": runtime.get("phase") if definition["id"] in running_tasks else None,
             "last_started_at": running_tasks.get(definition["id"], {}).get("started_at"),
+            "last_run_at": None,
             "last_finished_at": None,
             "last_duration_human": running_tasks.get(definition["id"], {}).get("runtime_human") or "-",
             "runs": 0,
@@ -1918,6 +2761,7 @@ def _job_link_health_task_summary() -> Dict[str, Any]:
         "runtime_human": runtime_task.get("runtime_human") or "-",
         "started_at": runtime_task.get("started_at"),
         "updated_at": runtime_task.get("updated_at"),
+        "last_run_at": runtime_task.get("started_at") or last_run.get("finished_at") or last_run.get("updated_at"),
         "last_finished_at": last_run.get("finished_at") or last_run.get("updated_at"),
         "last_status": last_run.get("status") or ("running" if runtime_task else "idle"),
         "checked": int(checked or 0),
@@ -1940,6 +2784,10 @@ def _merge_crawler_stats(crawler_types: list[Dict[str, Any]], source_stats: list
         target["total_found"] = int(target.get("total_found") or 0) + int(row.get("total_found") or 0)
         target["new_added"] = int(target.get("new_added") or 0) + int(row.get("new_added") or 0)
         target["updated"] = int(target.get("updated") or 0) + int(row.get("updated") or 0)
+        if row.get("last_started_at") and (
+            not target.get("last_run_at") or row["last_started_at"] > target["last_run_at"]
+        ):
+            target["last_run_at"] = row["last_started_at"]
     return merged
 
 
@@ -2289,8 +3137,10 @@ def build_dashboard_status() -> Dict[str, Any]:
         "running_logs": [],
         "stale_running_logs": [],
         "recent_logs": [],
+        "recent_crawler_runs": [],
         "stats": _empty_stats(),
         "whitelist": _runtime_whitelist(),
+        "company_profile_prefetch": _company_profile_prefetch_status(),
         "all_companies": _all_company_list(),
     }
 
@@ -2325,7 +3175,8 @@ def build_dashboard_status() -> Dict[str, Any]:
                     row["created_last_window"] = int(recent_count.get("created_last_window") or 0)
                     if row.get("running") and not row.get("running_new_added"):
                         row["running_new_added"] = row["created_last_window"]
-                status["recent_logs"] = _aggregate_recent_logs_by_crawler(recent_logs)
+                status["recent_logs"] = recent_logs
+                status["recent_crawler_runs"] = _aggregate_recent_logs_by_crawler(recent_logs)
                 status["database"] = {
                     "ok": True,
                     "error": "; ".join(
@@ -2389,6 +3240,31 @@ async def dashboard_company_detail(company_id: str, refresh: bool = False):
         )
     except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.post("/api/admin/scraper/dashboard/companies/{company_id}/profile/refresh", include_in_schema=False)
+async def dashboard_refresh_company_profile(company_id: str):
+    try:
+        profile = await _fetch_and_store_company_profile(company_id)
+        return JSONResponse({"ok": True, "company_id": company_id, "profile": profile})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+@app.post("/api/admin/scraper/dashboard/company-profiles/prefetch", include_in_schema=False)
+async def dashboard_prefetch_company_profiles(limit: Optional[int] = None, refresh: bool = False, full: bool = False):
+    try:
+        mode = "whitelist" if full else "missing"
+        prefetch_limit = None if limit is None else max(1, min(int(limit), 200))
+        result = _start_company_profile_prefetch(limit=prefetch_limit, refresh=bool(refresh or full), mode=mode)
+        return JSONResponse({"ok": True, **result, "generated_at": _now().isoformat()})
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+@app.get("/api/admin/scraper/dashboard/company-profiles/prefetch/status", include_in_schema=False)
+def dashboard_company_profiles_prefetch_status():
+    return JSONResponse({"ok": True, "status": _company_profile_prefetch_status(), "generated_at": _now().isoformat()})
 
 
 @app.post("/api/admin/scraper/dashboard/companies/check-whitelist", include_in_schema=False)
@@ -2996,12 +3872,14 @@ async def update_scraper_control(request: Request):
         return JSONResponse({"error": "enabled must be a boolean"}, status_code=400)
     if source == "job_link_health_check":
         result = _set_job_link_health_schedule(enabled)
+        restart_payload, restart_status = _restart_scraper_worker_payload()
         return JSONResponse(
             {
                 "ok": True,
                 **result,
                 "control_file": str(CONTROL_FILE),
-                "restart_required": False,
+                "restart_required": restart_status != 200,
+                "worker_refresh": restart_payload,
             }
         )
     enabled_sources = _set_source_enabled(source, enabled)
@@ -3037,13 +3915,15 @@ async def update_scraper_schedule(request: Request):
                 _read_job_link_health_auto_enabled() if enabled is None else enabled,
                 frequency=frequency,
             )
+            restart_payload, restart_status = _restart_scraper_worker_payload()
             return JSONResponse(
                 {
                     "ok": True,
                     **result,
                     "presets": SCHEDULE_PRESETS,
                     "control_file": str(CONTROL_FILE),
-                    "restart_required": False,
+                    "restart_required": restart_status != 200,
+                    "worker_refresh": restart_payload,
                 }
             )
         result = _set_source_auto_schedule(
@@ -3284,18 +4164,67 @@ DASHBOARD_HTML = r"""<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>JobPal 本地爬虫看板</title>
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("jobpal-dashboard-theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
-      --bg: #f6f7f9;
+      --bg: #eef2f7;
       --panel: #ffffff;
+      --panel-strong: #ffffff;
+      --panel-soft: #f8fafc;
       --text: #1d2430;
       --muted: #687386;
       --border: #dfe4ec;
+      --border-strong: #cfd8e6;
       --green: #16794c;
       --red: #b42318;
       --amber: #9a6700;
-      --blue: #1f5fbf;
+      --blue: #2563eb;
+      --blue-strong: #1d4ed8;
+      --blue-soft: #eef5ff;
+      --shadow: 0 18px 55px rgba(30, 41, 59, .11);
+      --shadow-soft: 0 10px 28px rgba(30, 41, 59, .08);
+      --hero-bg:
+        linear-gradient(135deg, rgba(219, 234, 254, .92) 0%, rgba(255, 255, 255, .96) 48%, rgba(240, 253, 244, .9) 100%);
+      --hero-border: rgba(148, 163, 184, .35);
+      --input-bg: #ffffff;
+      --log-bg: #111827;
+      --log-text: #d7dde8;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b111c;
+      --panel: #111827;
+      --panel-strong: #172033;
+      --panel-soft: #0f172a;
+      --text: #e5edf7;
+      --muted: #93a4bb;
+      --border: #253247;
+      --border-strong: #34435a;
+      --green: #4ade80;
+      --red: #fb7185;
+      --amber: #fbbf24;
+      --blue: #7aa7ff;
+      --blue-strong: #9bbcff;
+      --blue-soft: rgba(59, 130, 246, .17);
+      --shadow: 0 24px 80px rgba(0, 0, 0, .42);
+      --shadow-soft: 0 14px 40px rgba(0, 0, 0, .32);
+      --hero-bg:
+        linear-gradient(135deg, rgba(30, 41, 59, .96) 0%, rgba(17, 24, 39, .98) 48%, rgba(12, 38, 36, .92) 100%);
+      --hero-border: rgba(148, 163, 184, .18);
+      --input-bg: #0f172a;
+      --log-bg: #070b12;
+      --log-text: #dbeafe;
     }
     * { box-sizing: border-box; }
     body {
@@ -3305,30 +4234,113 @@ DASHBOARD_HTML = r"""<!doctype html>
       font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     header {
-      padding: 20px 24px 12px;
+      padding: 20px 24px 18px;
       border-bottom: 1px solid var(--border);
-      background: var(--panel);
+      background: var(--hero-bg);
       position: sticky;
       top: 0;
       z-index: 10;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
     }
-    .header-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-    h1 { margin: 0; font-size: 22px; letter-spacing: 0; }
-    .sub { color: var(--muted); margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap; }
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, .14), transparent 32%),
+        radial-gradient(circle at 85% 20%, rgba(22, 121, 76, .10), transparent 28%);
+    }
+    .header-inner {
+      position: relative;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    .header-row { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; }
+    .brand-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+      padding: 4px 10px;
+      border: 1px solid var(--hero-border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .52);
+      color: var(--muted);
+      font-size: 12px;
+      backdrop-filter: blur(16px);
+    }
+    :root[data-theme="dark"] .brand-kicker { background: rgba(15, 23, 42, .58); }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, .15);
+      flex: 0 0 auto;
+    }
+    h1 { margin: 10px 0 0; font-size: 30px; line-height: 1.14; letter-spacing: 0; }
+    .sub { color: var(--muted); margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .sub a {
+      color: var(--blue-strong);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .sub a:hover { text-decoration: underline; }
+    .header-actions {
+      display: grid;
+      gap: 10px;
+      justify-items: end;
+      min-width: min(460px, 48vw);
+    }
     .host-status { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
     .host-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       min-height: 30px;
-      padding: 4px 9px;
-      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border: 1px solid var(--hero-border);
       border-radius: 999px;
-      background: #fbfcfe;
+      background: rgba(255, 255, 255, .6);
       font-size: 12px;
       white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(30, 41, 59, .06);
+      backdrop-filter: blur(16px);
     }
-    main { padding: 20px 24px 40px; max-width: 1440px; margin: 0 auto; }
+    :root[data-theme="dark"] .host-chip { background: rgba(15, 23, 42, .58); }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--hero-border);
+      border-radius: 999px;
+      padding: 5px 6px 5px 11px;
+      background: rgba(255, 255, 255, .66);
+      color: var(--text);
+      box-shadow: 0 12px 28px rgba(30, 41, 59, .09);
+      backdrop-filter: blur(16px);
+      cursor: pointer;
+      user-select: none;
+    }
+    :root[data-theme="dark"] .theme-toggle { background: rgba(15, 23, 42, .66); }
+    .theme-toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .theme-toggle .switch-track { width: 42px; height: 24px; }
+    .theme-toggle .switch-track::after { width: 20px; height: 20px; }
+    .theme-toggle input:checked + .switch-track { background: var(--blue-strong); border-color: var(--blue-strong); }
+    .theme-toggle input:checked + .switch-track::after { transform: translateX(18px); }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    main { padding: 22px 24px 40px; max-width: 1440px; margin: 0 auto; }
     .grid { display: grid; gap: 14px; }
     .cards { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
     .two { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); margin-top: 14px; }
@@ -3337,7 +4349,15 @@ DASHBOARD_HTML = r"""<!doctype html>
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 14px;
+      box-shadow: var(--shadow-soft);
     }
+    .hero-metrics .card {
+      background: rgba(255, 255, 255, .72);
+      border-color: var(--hero-border);
+      box-shadow: 0 14px 34px rgba(30, 41, 59, .08);
+      backdrop-filter: blur(18px);
+    }
+    :root[data-theme="dark"] .hero-metrics .card { background: rgba(15, 23, 42, .64); }
     .metric-label { color: var(--muted); font-size: 12px; }
     .metric-value { font-size: 28px; font-weight: 700; margin-top: 6px; }
     .ok { color: var(--green); }
@@ -3361,14 +4381,14 @@ DASHBOARD_HTML = r"""<!doctype html>
       overflow: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #fff;
+      background: var(--panel);
     }
-    .table-scroll table { background: #fff; }
+    .table-scroll table { background: var(--panel); }
     .table-scroll th {
       position: sticky;
       top: 0;
       z-index: 1;
-      background: #fbfcfe;
+      background: var(--panel-soft);
     }
     .pill {
       display: inline-flex;
@@ -3377,13 +4397,13 @@ DASHBOARD_HTML = r"""<!doctype html>
       padding: 2px 8px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: #f8fafc;
+      background: var(--panel-soft);
       font-size: 12px;
       white-space: nowrap;
     }
-    .pill.running { color: var(--green); border-color: #b7dfc9; background: #effaf3; }
-    .pill.failed { color: var(--red); border-color: #f2b8b5; background: #fff3f2; }
-    .pill.completed { color: var(--blue); border-color: #b8cdf5; background: #f3f7ff; }
+    .pill.running { color: var(--green); border-color: rgba(22, 121, 76, .35); background: rgba(22, 121, 76, .10); }
+    .pill.failed { color: var(--red); border-color: rgba(180, 35, 24, .35); background: rgba(180, 35, 24, .10); }
+    .pill.completed { color: var(--blue); border-color: rgba(37, 99, 235, .35); background: var(--blue-soft); }
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 10px; }
     .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .notice {
@@ -3395,16 +4415,16 @@ DASHBOARD_HTML = r"""<!doctype html>
       padding: 9px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: #fbfcfe;
+      background: var(--panel-soft);
       color: var(--muted);
       font-size: 12px;
       line-height: 1.4;
       box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
     }
-    .notice.ok { border-color: #b7dfc9; background: #effaf3; color: var(--green); }
-    .notice.bad { border-color: #f2b8b5; background: #fff3f2; color: var(--red); }
+    .notice.ok { border-color: rgba(22, 121, 76, .35); background: rgba(22, 121, 76, .10); color: var(--green); }
+    .notice.bad { border-color: rgba(180, 35, 24, .35); background: rgba(180, 35, 24, .10); color: var(--red); }
     .segmented { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
-    .segmented button.active { border-color: var(--blue); color: var(--blue); background: #f3f7ff; }
+    .segmented button.active { border-color: var(--blue); color: var(--blue-strong); background: var(--blue-soft); }
     button {
       appearance: none;
       border: 1px solid var(--border);
@@ -3420,13 +4440,13 @@ DASHBOARD_HTML = r"""<!doctype html>
     }
     button.primary {
       border-color: var(--blue);
-      background: var(--blue);
+      background: var(--blue-strong);
       color: #fff;
     }
     button.danger {
-      border-color: #f2b8b5;
+      border-color: rgba(180, 35, 24, .35);
       color: var(--red);
-      background: #fff7f6;
+      background: rgba(180, 35, 24, .08);
     }
     .actions { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; min-width: 78px; }
     .action-cell { width: 92px; min-width: 92px; }
@@ -3502,8 +4522,8 @@ DASHBOARD_HTML = r"""<!doctype html>
       width: 40px;
       height: 22px;
       border-radius: 999px;
-      background: #cfd7e6;
-      border: 1px solid #c4ccda;
+      background: var(--border-strong);
+      border: 1px solid var(--border-strong);
       transition: background .16s ease, border-color .16s ease;
       flex: 0 0 auto;
     }
@@ -3515,7 +4535,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       top: 1px;
       left: 1px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--panel-strong);
       box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
       transition: transform .16s ease;
     }
@@ -3555,13 +4575,13 @@ DASHBOARD_HTML = r"""<!doctype html>
       border-radius: 6px;
       padding: 8px;
       min-width: 0;
-      background: #fbfcfe;
+      background: var(--panel-soft);
     }
     .company.clickable { cursor: pointer; text-align: left; width: 100%; }
-    .company.clickable:hover { border-color: var(--blue); background: #f8fbff; }
+    .company.clickable:hover { border-color: var(--blue); background: var(--blue-soft); }
     .company.clickable.selected { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
-    .company.in-whitelist { border-color: #b7dfc9; background: #f7fcf9; }
-    .company.whitelist-incomplete { border-color: #f5a3a3; background: #fff5f5; }
+    .company.in-whitelist { border-color: rgba(22, 121, 76, .35); background: rgba(22, 121, 76, .08); }
+    .company.whitelist-incomplete { border-color: rgba(180, 35, 24, .35); background: rgba(180, 35, 24, .08); }
     .company.whitelist-incomplete .company-condition { color: var(--red); }
     .company-condition {
       flex: 0 0 auto;
@@ -3590,6 +4610,22 @@ DASHBOARD_HTML = r"""<!doctype html>
       flex-wrap: wrap;
       margin: 8px 0 12px;
     }
+    .prefetch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prefetch-progress {
+      min-width: 128px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .prefetch-progress.running {
+      color: var(--blue);
+      font-weight: 700;
+    }
     .search-group {
       display: flex;
       align-items: center;
@@ -3611,7 +4647,7 @@ DASHBOARD_HTML = r"""<!doctype html>
     .company-detail-modal {
       border: 1px solid var(--border);
       border-radius: 10px;
-      background: #fff;
+      background: var(--panel);
       width: min(860px, 100%);
       min-height: 220px;
       max-height: min(780px, calc(100vh - 56px));
@@ -3620,8 +4656,70 @@ DASHBOARD_HTML = r"""<!doctype html>
       box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
     }
     .detail-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .company-profile {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+      margin: 8px 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--panel-soft);
+    }
+    .company-profile-image {
+      min-height: 168px;
+      background: var(--panel);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .company-profile-image img {
+      width: 100%;
+      height: 100%;
+      min-height: 168px;
+      object-fit: contain;
+      display: block;
+      padding: 28px;
+      box-sizing: border-box;
+    }
+    .company-profile-fallback {
+      min-height: 168px;
+      display: grid;
+      place-items: center;
+      color: var(--blue);
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+    .company-profile-body {
+      min-width: 0;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      justify-content: center;
+    }
+    .company-profile-body h3 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+    .company-profile-description {
+      margin: 0;
+      color: var(--text);
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+    .company-profile-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .condition-list { display: grid; gap: 6px; margin: 10px 0; }
-    .condition-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; background: #fff; }
+    .condition-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; background: var(--panel); }
     .job-sample { border-top: 1px solid var(--border); padding: 10px 0; }
     .job-sample:first-child { border-top: 0; }
     .job-preview { margin-top: 6px; color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -3646,7 +4744,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 2px 8px;
-      background: #fbfcfe;
+      background: var(--panel-soft);
       min-width: 0;
     }
     .company-mini strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--blue); min-width: 0; }
@@ -3657,8 +4755,8 @@ DASHBOARD_HTML = r"""<!doctype html>
       min-height: 18px;
       padding: 1px 6px;
       border-radius: 999px;
-      border: 1px solid #c8d7f0;
-      background: #f4f8ff;
+      border: 1px solid rgba(37, 99, 235, .32);
+      background: var(--blue-soft);
       color: var(--blue);
       font-size: 10px;
       white-space: nowrap;
@@ -3678,7 +4776,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
-      background: #fbfcfe;
+      background: var(--panel-soft);
     }
     .run-list-header {
       display: flex;
@@ -3689,12 +4787,12 @@ DASHBOARD_HTML = r"""<!doctype html>
       border-bottom: 1px solid var(--border);
       font-weight: 700;
     }
-    .run-list table { background: #fff; }
+    .run-list table { background: var(--panel); }
     .config-panel {
       margin: 10px 0 0;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: #fbfcfe;
+      background: var(--panel-soft);
       overflow: hidden;
     }
     .config-panel-header {
@@ -3716,13 +4814,13 @@ DASHBOARD_HTML = r"""<!doctype html>
       gap: 10px;
       align-items: stretch;
     }
-    .diag-item { border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: #fbfcfe; }
+    .diag-item { border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: var(--panel-soft); }
     .diag-item.compact { min-height: 62px; }
     .diag-details {
       margin-top: 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: #fbfcfe;
+      background: var(--panel-soft);
       overflow: hidden;
     }
     .diag-details > summary {
@@ -3770,7 +4868,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 7px 9px;
-      background: #fff;
+      background: var(--input-bg);
       color: var(--text);
       min-height: 34px;
     }
@@ -3780,8 +4878,8 @@ DASHBOARD_HTML = r"""<!doctype html>
       padding: 14px;
       height: 360px;
       overflow: auto;
-      background: #10151f;
-      color: #d7dde8;
+      background: var(--log-bg);
+      color: var(--log-text);
       font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       white-space: pre-wrap;
       word-break: break-word;
@@ -3798,19 +4896,26 @@ DASHBOARD_HTML = r"""<!doctype html>
       padding: 0 2px;
     }
     @media (max-width: 1000px) {
-      .cards, .two, .companies, .diag-summary { grid-template-columns: 1fr; }
+      .cards, .two, .companies, .diag-summary, .hero-metrics { grid-template-columns: 1fr; }
+      header { position: static; }
+      .header-row { flex-direction: column; }
+      .header-actions { justify-items: start; min-width: 0; width: 100%; }
+      .host-status { justify-content: flex-start; }
       .modal-backdrop { padding: 12px; align-items: stretch; }
       .company-detail-modal { max-height: calc(100vh - 24px); }
+      .company-profile { grid-template-columns: 1fr; }
+      .company-profile-image, .company-profile-image img, .company-profile-fallback { min-height: 180px; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="header-row">
-      <div>
+    <div class="header-inner">
+      <div class="header-row">
+        <div>
+          <div class="brand-kicker"><span class="live-dot"></span><span>本地只读控制台 · 127.0.0.1</span></div>
         <h1>JobPal 本地爬虫看板</h1>
         <div class="sub">
-          <span>本地只读看板：127.0.0.1</span>
           <a href="/api/admin/scraper/dashboard/home">JobPal 首页</a>
           <a href="/jobs">活跃职位</a>
           <span id="generated">加载中</span>
@@ -3818,20 +4923,27 @@ DASHBOARD_HTML = r"""<!doctype html>
         </div>
         <div id="operationNotice" class="notice" style="display:none;"></div>
       </div>
-      <div id="hostStatus" class="host-status"></div>
+        <div class="header-actions">
+          <label class="theme-toggle" title="切换黑白模式">
+            <span id="themeLabel">白色模式</span>
+            <input id="themeSwitch" type="checkbox" onchange="toggleTheme(this.checked)" />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+          <div id="hostStatus" class="host-status"></div>
+        </div>
+      </div>
+      <div class="hero-metrics">
+        <div class="card"><div class="metric-label">爬虫状态</div><div id="workerState" class="metric-value">-</div></div>
+        <div class="card"><div class="metric-label">当前运行时长</div><div id="runtime" class="metric-value">-</div></div>
+        <div class="card"><div class="metric-label">累计抓到</div><div id="found" class="metric-value">-</div></div>
+        <div class="card"><div class="metric-label">累计写入</div><div id="added" class="metric-value">-</div></div>
+        <a class="card" href="/jobs" style="text-decoration:none; color:inherit;"><div class="metric-label">活跃职位</div><div id="activeJobs" class="metric-value">-</div></a>
+      </div>
     </div>
   </header>
   <main>
     <div id="error" class="error"></div>
-    <div class="grid cards">
-      <div class="card"><div class="metric-label">爬虫状态</div><div id="workerState" class="metric-value">-</div></div>
-      <div class="card"><div class="metric-label">当前运行时长</div><div id="runtime" class="metric-value">-</div></div>
-      <div class="card"><div class="metric-label">累计抓到</div><div id="found" class="metric-value">-</div></div>
-      <div class="card"><div class="metric-label">累计写入</div><div id="added" class="metric-value">-</div></div>
-      <a class="card" href="/jobs" style="text-decoration:none; color:inherit;"><div class="metric-label">活跃职位</div><div id="activeJobs" class="metric-value">-</div></a>
-    </div>
-
-    <section style="margin-top:14px;">
+    <section>
       <h2>数据库连接诊断</h2>
       <div id="dbDiag" class="diag"></div>
     </section>
@@ -3846,7 +4958,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         </div>
       </div>
       <div id="crawlerTabs" class="segmented"></div>
-      <p class="muted small">公司官网按业务分类运行：互联网大厂、成长型独角兽、央国企/产业集团。不同类型可以同时跑，同一类型不会重复并发。</p>
+      <p class="muted small">公司官网按业务分类运行：互联网/全球科技大厂、成长型硬科技、央国企/产业集团。不同类型可以同时跑，同一类型不会重复并发。</p>
       <div id="crawlerTypes"></div>
       <div id="settingsPanel" class="config-panel" style="display:none;">
         <div class="config-panel-header">
@@ -3885,7 +4997,11 @@ DASHBOARD_HTML = r"""<!doctype html>
         </div>
       </div>
       <div class="candidate-tools">
-        <button onclick="checkAllWhitelistCompanies()" title="白名单扩充/重算任务当前默认 mock 关闭；恢复时将重新执行逐家检查">白名单扩充已关闭（Mock）</button>
+        <div class="prefetch-group">
+          <button id="prefetchProfilesButton" onclick="prefetchCompanyProfiles(false)" title="后台抓取缺失或过期的公司画像并写入数据库">预抓取公司画像</button>
+          <button id="prefetchAllProfilesButton" onclick="prefetchCompanyProfiles(true)" title="全量重新抓取当前白名单公司的公司画像，并逐家显示进度">全量预抓取公司画像</button>
+          <span id="prefetchProfilesProgress" class="prefetch-progress"></span>
+        </div>
         <div class="search-group">
           <input id="companySearch" class="candidate-search" type="search" placeholder="搜索公司名称" autocomplete="off" onkeydown="submitCompanySearch(event)" />
           <button class="search-button" onclick="renderAllCompanies(latestData || {})">搜索</button>
@@ -3928,6 +5044,7 @@ DASHBOARD_HTML = r"""<!doctype html>
     let selectedCompanyId = null;
     let companyDetailCache = {};
     let whitelistCheckRunning = false;
+    let prefetchPollTimer = null;
     const compactTableLimit = 10;
     const schedulePresets = {
       hourly: "每小时一次",
@@ -3936,6 +5053,23 @@ DASHBOARD_HTML = r"""<!doctype html>
       daily: "每天一次",
       weekly: "每周一次",
     };
+
+    function applyTheme(theme) {
+      const nextTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = nextTheme;
+      const switchEl = document.getElementById("themeSwitch");
+      const labelEl = document.getElementById("themeLabel");
+      if (switchEl) switchEl.checked = nextTheme === "dark";
+      if (labelEl) labelEl.textContent = nextTheme === "dark" ? "黑色模式" : "白色模式";
+    }
+
+    function toggleTheme(checked) {
+      const theme = checked ? "dark" : "light";
+      applyTheme(theme);
+      try {
+        localStorage.setItem("jobpal-dashboard-theme", theme);
+      } catch {}
+    }
 
     function esc(value) {
       return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -4181,11 +5315,12 @@ DASHBOARD_HTML = r"""<!doctype html>
           </div>
         </div>
         <table><thead><tr>
-        <th class="select-cell">选择</th><th>爬虫</th><th>当前状态</th><th>自动运行</th><th class="action-cell">操作</th><th>累计抓到</th><th>累计写入</th><th>包含公司/备注</th>
+        <th class="select-cell">选择</th><th>爬虫</th><th>当前状态</th><th>上次运行时间</th><th>自动运行</th><th class="action-cell">操作</th><th>累计抓到</th><th>累计写入</th><th>包含公司/备注</th>
       </tr></thead><tbody>${visible.map(row => `<tr>
         <td><input class="crawler-select" type="checkbox" ${selectedCrawlerIds.has(row.id) ? "checked" : ""} ${canSelectCrawler(row) ? "" : "disabled"} onchange='setCrawlerSelected(${JSON.stringify(row.id)}, this.checked)' title="选择 ${esc(row.label)}"></td>
         <td><strong>${esc(row.label)}</strong><div class="muted small">${esc(row.id)} · ${row.kind === "company_batch" ? "公司官网" : "平台爬虫"}</div></td>
         <td>${crawlerState(row, data)}</td>
+        <td>${time(row.last_run_at || row.last_started_at)}</td>
         <td>${crawlerScheduleControls(row)}</td>
         <td class="action-cell">${crawlerActions(row, data)}</td>
         <td>${fmt.format(row.total_found || 0)}</td>
@@ -4206,7 +5341,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           : `<span class="pill">${esc(task.last_status || "空闲")}</span>`;
       document.getElementById("jobLinkHealthTask").innerHTML = `
         <table><thead><tr>
-          <th>任务</th><th>当前状态</th><th>自动运行</th><th class="action-cell">操作</th><th>累计检查</th><th>最近结果/备注</th>
+          <th>任务</th><th>当前状态</th><th>上次运行时间</th><th>自动运行</th><th class="action-cell">操作</th><th>累计检查</th><th>最近结果/备注</th>
         </tr></thead><tbody><tr>
           <td>
             <strong>${esc(task.label || "职位健康检查")}</strong>
@@ -4217,6 +5352,7 @@ DASHBOARD_HTML = r"""<!doctype html>
             <div class="small" style="margin-top:6px;">上次完成：${time(task.last_finished_at)}</div>
             <div class="muted small">${task.running ? `已运行 ${esc(task.runtime_human || "-")}` : `开始时间：${time(task.started_at)}`}</div>
           </td>
+          <td>${time(task.last_run_at || task.last_finished_at || task.started_at)}</td>
           <td>
             <div class="schedule-controls">
               <label class="switch small" title="${task.auto_enabled ? "关闭自动运行" : "开启自动运行"}">
@@ -4397,7 +5533,12 @@ DASHBOARD_HTML = r"""<!doctype html>
         });
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        showNotice("职位链接检查任务配置已更新", "ok");
+        if (data.restart_required) {
+          const reason = data.worker_refresh?.error ? `：${data.worker_refresh.error}` : "";
+          showNotice(`职位链接检查任务配置已保存，但自动刷新本地 worker 失败${reason}。请点击“刷新本地 worker”让配置生效。`, "bad", 0);
+        } else {
+          showNotice("职位链接检查任务配置已更新，并已刷新本地 worker。", "ok", 5000);
+        }
         await load();
       } catch (err) {
         showNotice(`职位链接检查任务配置失败：${err.message}`, "bad", 0);
@@ -4638,9 +5779,16 @@ DASHBOARD_HTML = r"""<!doctype html>
             <span class="company-condition">${conditionCountText(company)}</span>
           </div>
           <div class="muted small">${esc(company.id)}</div>
-          <div class="muted small">${esc(company.group || company.category || "-")}</div>
+          <div class="muted small">${esc(company.group || company.category || "-")} · 画像 ${esc(profileStatusText(company.profile))}</div>
         </button>
       `).join("") : '<div class="empty muted">没有匹配的公司。</div>';
+    }
+
+    function profileStatusText(profile) {
+      if (!profile || profile.status === "pending") return "待抓取";
+      const stale = profile.stale ? "过期" : "";
+      const confidence = profile.confidence ? `/${profile.confidence}` : "";
+      return `${profile.status}${confidence}${stale ? `/${stale}` : ""}`;
     }
 
     function conditionCountText(company) {
@@ -4705,13 +5853,154 @@ DASHBOARD_HTML = r"""<!doctype html>
       }
     }
 
+    async function refreshCompanyProfile(companyId) {
+      const targetId = companyId || selectedCompanyId;
+      if (!targetId) return;
+      setActionButtonsDisabled(true);
+      try {
+        showNotice(`正在抓取 ${targetId} 的公司画像并写入数据库...`, "", 0);
+        const res = await fetch(`/api/admin/scraper/dashboard/companies/${encodeURIComponent(targetId)}/profile/refresh`, { method: "POST", cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        companyDetailCache = {};
+        await openCompanyDetail(targetId, false);
+        await load();
+        showNotice(`公司画像已写入数据库：${targetId}`, data.profile?.status === "ok" ? "ok" : "", 3500);
+      } catch (err) {
+        showNotice(`公司画像抓取失败：${err.message}`, "bad", 0);
+      } finally {
+        setActionButtonsDisabled(false);
+      }
+    }
+
+    function updatePrefetchProgress(status) {
+      const progressEl = document.getElementById("prefetchProfilesProgress");
+      const buttonEl = document.getElementById("prefetchProfilesButton");
+      const allButtonEl = document.getElementById("prefetchAllProfilesButton");
+      const running = !!status?.running;
+      if (buttonEl) buttonEl.disabled = running;
+      if (allButtonEl) allButtonEl.disabled = running;
+      if (progressEl) {
+        progressEl.className = `prefetch-progress ${running ? "running" : ""}`;
+        if (running) {
+          const current = status.current_company_name || status.current_company_id || "";
+          progressEl.textContent = `${status.progress_text || "0/0"}${current ? ` · ${current}` : ""}`;
+        } else if (status?.total) {
+          progressEl.textContent = status.progress_text || `${status.processed || 0}/${status.total || 0}`;
+        } else {
+          progressEl.textContent = "";
+        }
+      }
+      if (!running && prefetchPollTimer) {
+        clearInterval(prefetchPollTimer);
+        prefetchPollTimer = null;
+      }
+    }
+
+    async function pollPrefetchStatus(forceReloadOnDone = false) {
+      try {
+        const res = await fetch("/api/admin/scraper/dashboard/company-profiles/prefetch/status", { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        const wasRunning = !!latestData?.company_profile_prefetch?.running;
+        latestData = latestData ? { ...latestData, company_profile_prefetch: data.status } : latestData;
+        updatePrefetchProgress(data.status);
+        if (!data.status?.running && wasRunning) {
+          companyDetailCache = {};
+          if (forceReloadOnDone) await load();
+          const failed = Number(data.status?.failed || 0);
+          showNotice(
+            `公司画像预抓取完成：${data.status?.progress_text || ""}，成功 ${data.status?.succeeded || 0} 家，失败 ${failed} 家`,
+            failed ? "bad" : "ok",
+            failed ? 0 : 5000
+          );
+        }
+      } catch (err) {
+        showNotice(`公司画像预抓取状态刷新失败：${err.message}`, "bad", 5000);
+      }
+    }
+
+    function startPrefetchPolling() {
+      if (prefetchPollTimer) return;
+      prefetchPollTimer = setInterval(() => pollPrefetchStatus(true), 1200);
+    }
+
+    async function prefetchCompanyProfiles(full = false) {
+      const progressEl = document.getElementById("prefetchProfilesProgress");
+      try {
+        if (progressEl) progressEl.textContent = "0/0";
+        const url = full
+          ? "/api/admin/scraper/dashboard/company-profiles/prefetch?full=true"
+          : "/api/admin/scraper/dashboard/company-profiles/prefetch";
+        const res = await fetch(url, { method: "POST", cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        updatePrefetchProgress(data.status);
+        if (data.status?.running) startPrefetchPolling();
+        if (!data.started) {
+          showNotice(`公司画像预抓取已在运行：${data.status?.progress_text || ""}`, "", 3000);
+        } else if ((data.status?.total || 0) === 0) {
+          showNotice("所有当前候选画像都已入库。", "ok", 3000);
+        } else {
+          showNotice(`${full ? "全量" : "本轮"}公司画像预抓取已启动：${data.status?.progress_text || "0/0"}`, "", 0);
+        }
+      } catch (err) {
+        if (progressEl) progressEl.textContent = "失败";
+        showNotice(`公司画像预抓取失败：${err.message}`, "bad", 0);
+      }
+    }
+
     function conditionPill(passed) {
       return passed ? '<span class="pill running">满足</span>' : '<span class="pill failed">不满足</span>';
+    }
+
+    function companyInitial(company) {
+      const text = String(company.name || company.id || "?").trim();
+      return esc(text.slice(0, 1) || "?");
+    }
+
+    function confidenceLabel(value) {
+      if (value === "high") return "高可信";
+      if (value === "medium") return "中可信";
+      if (value === "low") return "低可信";
+      return "待确认";
+    }
+
+    function renderCompanyProfile(profile, company) {
+      const imageUrl = profile?.image_url || "";
+      const description = profile?.description || "暂未从公司官网公开页面提取到可靠简介。";
+      const sourceUrl = profile?.source_url || company.url || company.career_url || "";
+      const title = profile?.title || `${company.name || company.id || "公司"}简介`;
+      const metaParts = [
+        profile?.source_label || "公开网页",
+        confidenceLabel(profile?.confidence),
+        profile?.from_database ? "数据库" : "尚未入库",
+        profile?.stale ? "已过期" : "",
+      ].filter(Boolean);
+      return `
+        <div class="company-profile">
+          <div class="company-profile-image">
+            ${imageUrl
+              ? `<img src="${esc(imageUrl)}" alt="${esc(company.name || company.id || "公司Logo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML='<div class=&quot;company-profile-fallback&quot;>${companyInitial(company)}</div>'" />`
+              : `<div class="company-profile-fallback">${companyInitial(company)}</div>`}
+          </div>
+          <div class="company-profile-body">
+            <h3>${esc(title)}</h3>
+            <p class="company-profile-description">${esc(description)}</p>
+            <div class="company-profile-meta">
+              <span class="muted small">${esc(metaParts.join(" · "))}</span>
+              ${sourceUrl ? `<a class="small truncate" href="${esc(sourceUrl)}" target="_blank" rel="noreferrer">来源页面</a>` : ""}
+              <button onclick='refreshCompanyProfile(${JSON.stringify(company.id)})'>抓取/刷新画像</button>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderCompanyDetail(data) {
       const panel = document.getElementById("companyDetail");
       const company = data.company || {};
+      const profile = data.profile || null;
       const validation = data.validation || null;
       if (data.empty || !validation) {
         const candidateUrl = company.url || company.career_url || "";
@@ -4725,6 +6014,7 @@ DASHBOARD_HTML = r"""<!doctype html>
               <button class="icon-button" onclick="closeCompanyDetail()">x</button>
             </div>
           </div>
+          ${renderCompanyProfile(profile, company)}
           <table style="margin-top:10px;"><tbody>
             <tr><th>候选链接</th><td>${candidateUrl ? `<a class="small truncate" href="${esc(candidateUrl)}" target="_blank" rel="noreferrer">${esc(candidateUrl)}</a>` : "-"}</td></tr>
             <tr><th>来源</th><td class="small">${esc(company.source_note || "-")}</td></tr>
@@ -4753,6 +6043,7 @@ DASHBOARD_HTML = r"""<!doctype html>
             <button class="icon-button" onclick="closeCompanyDetail()">x</button>
           </div>
         </div>
+        ${renderCompanyProfile(profile, company)}
         ${validation.career_url ? `<a class="small truncate" href="${esc(validation.career_url)}" target="_blank" rel="noreferrer">${esc(validation.career_url)}</a>` : ""}
         <div class="muted small" style="margin-top:8px;">${esc(validationSource)} · ${time(validation.generated_at)} · 耗时 ${esc(validation.elapsed_seconds ?? "-")}s</div>
         <div class="condition-list">
@@ -4810,6 +6101,8 @@ DASHBOARD_HTML = r"""<!doctype html>
       renderJobLinkHealthTask(data);
       document.getElementById("recent").innerHTML = logsTable(data.recent_logs || [], showAllRecentRuns);
       document.getElementById("sources").innerHTML = sourceTable(data.stats?.by_source || [], showAllSourceStats);
+      updatePrefetchProgress(data.company_profile_prefetch || {});
+      if (data.company_profile_prefetch?.running) startPrefetchPolling();
       const settings = data.settings || {};
       const lock = data.worker_lock || {};
       document.getElementById("settings").innerHTML = [
@@ -4865,6 +6158,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       }
     }
 
+    applyTheme(document.documentElement.dataset.theme);
     load();
     loadLogs();
     setInterval(load, 10000);
