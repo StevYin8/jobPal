@@ -21,6 +21,11 @@ from app.services.job_filter_normalizer import (
     normalize_experience,
 )
 from app.services.city_extractor import CityExtractor
+from app.services.job_quality import (
+    complete_job_filter,
+    is_complete_job_payload,
+    job_payload_quality_reason,
+)
 
 
 # ============================================================
@@ -409,6 +414,10 @@ class JobService:
         url_hash = JobService.generate_url_hash(job_data.url)
         
         payload = JobService.enrich_search_fields(job_data.model_dump())
+        if not is_complete_job_payload(payload):
+            reason = job_payload_quality_reason(payload)
+            logger.info(f"Skipping incomplete job: {job_data.title} @ {job_data.company} ({reason})")
+            raise ValueError(f"incomplete_job:{reason}")
 
         # Check if job already exists
         existing_job = db.query(Job).filter(Job.url_hash == url_hash).first()
@@ -448,12 +457,21 @@ class JobService:
         Returns:
             dict: Statistics {new_added, updated, failed}
         """
-        stats = {"new_added": 0, "updated": 0, "failed": 0}
+        stats = {"new_added": 0, "updated": 0, "failed": 0, "skipped_incomplete": 0}
         
         for job_data in jobs_data:
             try:
                 url_hash = JobService.generate_url_hash(job_data.url)
                 payload = JobService.enrich_search_fields(job_data.model_dump())
+                if not is_complete_job_payload(payload):
+                    stats["skipped_incomplete"] += 1
+                    logger.debug(
+                        "Skipping incomplete job: {} @ {} ({})",
+                        job_data.title,
+                        job_data.company,
+                        job_payload_quality_reason(payload),
+                    )
+                    continue
                 existing_job = db.query(Job).filter(Job.url_hash == url_hash).first()
                 
                 if existing_job:
@@ -487,7 +505,7 @@ class JobService:
     @staticmethod
     def get_job_by_id(db: Session, job_id: int) -> Optional[Job]:
         """Get a single job by ID."""
-        return db.query(Job).filter(Job.id == job_id).first()
+        return db.query(Job).filter(Job.id == job_id, complete_job_filter()).first()
     
     @staticmethod
     def get_job_by_url(db: Session, url: str) -> Optional[Job]:
@@ -514,7 +532,7 @@ class JobService:
         Returns:
             dict: {total, page, page_size, items}
         """
-        query = db.query(Job).filter(Job.is_active == True)
+        query = db.query(Job).filter(Job.is_active == True, complete_job_filter())
         
         # Exclude specific job IDs (用于刷新时排除已查看的职位)
         if exclude_ids:
@@ -600,7 +618,8 @@ class JobService:
         """Get jobs from a specific source."""
         return db.query(Job).filter(
             Job.source == source,
-            Job.is_active == True
+            Job.is_active == True,
+            complete_job_filter()
         ).order_by(desc(Job.pub_date)).limit(limit).all()
     
     @staticmethod
@@ -680,16 +699,16 @@ class JobService:
     @staticmethod
     def get_job_stats(db: Session) -> Dict[str, Any]:
         """Get overall job statistics."""
-        total_jobs = db.query(func.count(Job.id)).scalar()
-        active_jobs = db.query(func.count(Job.id)).filter(Job.is_active == True).scalar()
+        total_jobs = db.query(func.count(Job.id)).filter(complete_job_filter()).scalar()
+        active_jobs = db.query(func.count(Job.id)).filter(Job.is_active == True, complete_job_filter()).scalar()
         remote_jobs = db.query(func.count(Job.id)).filter(
-            Job.is_remote == True, Job.is_active == True
+            Job.is_remote == True, Job.is_active == True, complete_job_filter()
         ).scalar()
         
         # Jobs by source
         jobs_by_source = dict(
             db.query(Job.source, func.count(Job.id))
-            .filter(Job.is_active == True)
+            .filter(Job.is_active == True, complete_job_filter())
             .group_by(Job.source)
             .all()
         )
@@ -697,7 +716,8 @@ class JobService:
         # Jobs by city (top 10) - city 是 JSON 数组，需要展开统计
         jobs_with_cities = db.query(Job.city).filter(
             Job.is_active == True, 
-            Job.city.isnot(None)
+            Job.city.isnot(None),
+            complete_job_filter()
         ).all()
         
         city_counts = {}
@@ -716,12 +736,13 @@ class JobService:
             func.avg(Job.salary_max)
         ).filter(
             Job.is_active == True,
+            complete_job_filter(),
             Job.salary_min.isnot(None),
             Job.salary_max.isnot(None)
         ).first()
         
         # Last updated
-        last_job = db.query(Job).order_by(desc(Job.created_at)).first()
+        last_job = db.query(Job).filter(Job.is_active == True, complete_job_filter()).order_by(desc(Job.created_at)).first()
         
         return {
             "total_jobs": total_jobs or 0,
@@ -749,7 +770,8 @@ class JobService:
         # city 是 JSON 数组，需要展开后统计
         jobs = db.query(Job.city).filter(
             Job.is_active == True,
-            Job.city.isnot(None)
+            Job.city.isnot(None),
+            complete_job_filter()
         ).all()
         
         city_counts = {}
@@ -787,6 +809,7 @@ class JobService:
         
         count = db.query(func.count(Job.id)).filter(
             Job.is_active == True,
+            complete_job_filter(),
             or_(*city_conditions),
             or_(
                 Job.pub_date >= cutoff_date,
@@ -822,6 +845,7 @@ class JobService:
             Job.experience_required,
             Job.company,
         ).filter(Job.is_active == True)
+        query = query.filter(complete_job_filter())
 
         if days:
             cutoff_date = datetime.utcnow() - timedelta(days=days)
@@ -870,8 +894,16 @@ class JobService:
             return []
 
         candidates = set()
-        companies = db.query(Job.company_normalized).filter(Job.company_normalized.isnot(None)).limit(500).all()
-        titles = db.query(Job.title_normalized).filter(Job.title_normalized.isnot(None)).limit(500).all()
+        companies = db.query(Job.company_normalized).filter(
+            Job.company_normalized.isnot(None),
+            Job.is_active == True,
+            complete_job_filter(),
+        ).limit(500).all()
+        titles = db.query(Job.title_normalized).filter(
+            Job.title_normalized.isnot(None),
+            Job.is_active == True,
+            complete_job_filter(),
+        ).limit(500).all()
         for (value,) in companies + titles:
             if value:
                 candidates.add(value)
@@ -905,6 +937,7 @@ class JobService:
         if normalized_query:
             company_rows = db.query(Job.company, func.count(Job.id).label('cnt')).filter(
                 Job.is_active == True,
+                complete_job_filter(),
                 or_(Job.company_normalized.ilike(f'%{normalized_query}%'), Job.company.ilike(f'%{query}%'))
             ).group_by(Job.company).order_by(desc('cnt')).limit(limit).all()
             for company, cnt in company_rows:
@@ -912,12 +945,13 @@ class JobService:
 
             title_rows = db.query(Job.title, func.count(Job.id).label('cnt')).filter(
                 Job.is_active == True,
+                complete_job_filter(),
                 or_(Job.title_normalized.ilike(f'%{normalized_query}%'), Job.title.ilike(f'%{query}%'))
             ).group_by(Job.title).order_by(desc('cnt')).limit(limit).all()
             for title, cnt in title_rows:
                 _push(title, 'title', 90 + cnt)
 
-            skill_rows = db.query(Job.skills).filter(Job.is_active == True, Job.skills.isnot(None)).limit(200).all()
+            skill_rows = db.query(Job.skills).filter(Job.is_active == True, complete_job_filter(), Job.skills.isnot(None)).limit(200).all()
             skill_counter = {}
             for (skills,) in skill_rows:
                 if not isinstance(skills, list):
@@ -1017,7 +1051,7 @@ class JobService:
     @staticmethod
     def get_unique_sources(db: Session) -> List[str]:
         """Get list of unique sources in the database."""
-        sources = db.query(Job.source).distinct().all()
+        sources = db.query(Job.source).filter(Job.is_active == True, complete_job_filter()).distinct().all()
         return [source[0] for source in sources]
     
     @staticmethod

@@ -182,6 +182,21 @@ class JobScrapeScheduler:
         preset = self._schedule_preset_for_source(source)
         return SCHEDULE_PRESETS.get(preset, {}).get("cron") or default_cron
 
+    def _job_link_health_auto_enabled(self) -> bool:
+        raw = _read_control_value_from_file(
+            self.settings.scraper_control_file,
+            "JOB_LINK_HEALTH_AUTO_ENABLED",
+            "true" if self.settings.job_link_health_auto_enabled else "false",
+        )
+        return str(raw).strip().lower() in {"1", "true", "yes", "on"}
+
+    def _job_link_health_schedule(self) -> str:
+        return _read_control_value_from_file(
+            self.settings.scraper_control_file,
+            "JOB_LINK_HEALTH_SCHEDULE",
+            self.settings.job_link_health_schedule,
+        )
+
     def _is_source_enabled(self, source: str) -> bool:
         return source in self._read_enabled_sources()
 
@@ -349,11 +364,11 @@ class JobScrapeScheduler:
         else:
             logger.info("Daily scraper sequence auto schedule is disabled by SCRAPER_AUTO_ENABLED_SOURCES")
 
-        if self.settings.job_link_health_auto_enabled:
+        if self._job_link_health_auto_enabled():
             self.scheduler.add_job(
                 self._run_job_link_health_check,
                 trigger=CronTrigger.from_crontab(
-                    self.settings.job_link_health_schedule,
+                    self._job_link_health_schedule(),
                     timezone=self.settings.scraper_timezone,
                 ),
                 id="job_link_health_check",
@@ -1323,6 +1338,7 @@ class JobScrapeScheduler:
             "scrape_eleduck",
             "scrape_guopin",
             "scrape_daily_sequence",
+            "job_link_health_check",
         ):
             job = self.scheduler.get_job(job_id)
             next_runs[job_id] = job.next_run_time.isoformat() if job and job.next_run_time else None
@@ -1351,6 +1367,7 @@ class JobScrapeScheduler:
                 "eleduck": self.settings.scraper_schedule_eleduck,
                 "guopin": self.settings.scraper_schedule_guopin,
                 "daily_sequence": self.settings.scraper_schedule_daily_sequence,
+                "job_link_health_check": self._job_link_health_schedule(),
             },
             "daily_sequence_sources": self._get_daily_sequence_sources(),
             "company_batches": {
