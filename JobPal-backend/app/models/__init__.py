@@ -3,7 +3,7 @@ from app.models.user import User
 from app.models.ai_usage import AILog, AIUsageMonthly
 from app.models.sms_code import SmsCode
 from app.models.email_code import EmailCode
-from app.models.job import Job, JobScrapeLog, SearchQueryLog
+from app.models.job import Job, JobScrapeLog, SearchQueryLog, CompanyProfile
 from app.models.saved_job import SavedJob
 from app.models.redeem_code import RedeemCode, RedeemCodeRedemption
 from app.models.payment_order import PaymentOrder
@@ -33,6 +33,7 @@ __all__ = [
     "Job",
     "JobScrapeLog",
     "SearchQueryLog",
+    "CompanyProfile",
     "SavedJob",
     "RedeemCode",
     "RedeemCodeRedemption",
