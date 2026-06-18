@@ -2594,6 +2594,10 @@
       padding: 14px;
     }
 
+    .company-search-panel[hidden] {
+      display: none;
+    }
+
     .company-search-head {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -3686,7 +3690,7 @@
           </form>
         </section>
 
-        <section class="company-search-panel" aria-label="搜索公司">
+        <section class="company-search-panel" id="companySearchPanel" aria-label="搜索公司" hidden>
           <div class="company-search-head">
             <div>
               <h2>公司组件</h2>
@@ -4224,6 +4228,7 @@
       searchHeroTotal: document.querySelector("#searchHeroTotal"),
       searchHeroCompanyTotal: document.querySelector("#searchHeroCompanyTotal"),
       searchModeButtons: document.querySelectorAll("[data-search-mode]"),
+      companySearchPanel: document.querySelector("#companySearchPanel"),
       companySearchHint: document.querySelector("#companySearchHint"),
       companySearchGrid: document.querySelector("#companySearchGrid"),
       companyHeroName: document.querySelector("#companyHeroName"),
@@ -4711,6 +4716,9 @@
       el.keywordInput.placeholder = state.searchMode === "companies"
         ? "搜索公司，例如：字节跳动 / 腾讯 / 华为"
         : "搜索岗位、技能或公司，例如：产品经理 小红书 上海";
+      if (el.companySearchPanel) {
+        el.companySearchPanel.hidden = state.searchMode !== "companies";
+      }
       if (el.companySearchHint) {
         el.companySearchHint.textContent = state.searchMode === "companies"
           ? "正在按公司搜索：输入公司名过滤下方组件，点击公司后查看该公司岗位。"
