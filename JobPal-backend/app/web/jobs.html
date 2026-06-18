@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPal 职位搜索</title>
   <meta name="description" content="JobPal 聚合校招、社招、远程和技术岗位，支持按关键词、城市、公司、经验和学历筛选。">
-  <link rel="icon" type="image/png" href="/favicon.ico?v=jobpal-jobs-20260604">
+  <link rel="icon" type="image/png" href="/favicon.ico?v=jobpal-rounded-20260617">
   <link rel="apple-touch-icon" href="/web-assets/jobpal-logo.png">
   <style>
     :root {
@@ -184,6 +184,13 @@
       margin: 0;
       font-size: 20px;
       letter-spacing: 0;
+    }
+
+    .login-intro {
+      margin: 0 20px 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
     }
 
     .icon-button {
@@ -1371,6 +1378,11 @@
       color: #073fa6;
     }
 
+    .save-action:hover {
+      border-color: rgba(11, 92, 255, 0.36);
+      background: rgba(11, 92, 255, 0.06);
+    }
+
     .saved-card {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
@@ -1469,9 +1481,9 @@
 
     .workspace-summary {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .summary-tile,
@@ -1510,8 +1522,8 @@
 
     .workspace-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-      gap: 14px;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+      gap: 16px;
       align-items: start;
     }
 
@@ -1524,8 +1536,16 @@
       grid-column: 1 / -1;
     }
 
+    .profile-panel {
+      min-height: 400px;
+    }
+
+    .workspace-side .workspace-panel {
+      min-height: 400px;
+    }
+
     .workspace-panel {
-      min-height: 220px;
+      min-height: 0;
       padding: 16px;
     }
 
@@ -1599,6 +1619,7 @@
     .agent-panel {
       grid-column: 1 / -1;
       min-height: 0;
+      padding-top: 18px;
     }
 
     .agent-grid {
@@ -1702,6 +1723,31 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 12px;
+    }
+
+    .recommendation-actions .primary,
+    .recommendation-actions .secondary {
+      height: 40px;
+      min-width: 104px;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .recommendation-actions .primary {
+      border: 1px solid transparent;
+    }
+
+    .recommendation-actions .secondary {
+      border-color: rgba(11, 92, 255, 0.32);
+      background: #fff;
+      color: #0a56d6;
+    }
+
+    .recommendation-actions .secondary:hover {
+      background: rgba(11, 92, 255, 0.06);
     }
 
     .feedback-chip {
@@ -2401,8 +2447,10 @@
 
     .detail-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
-      margin: 16px 0;
+      align-items: center;
+      margin: 18px 0 16px;
     }
 
     .apply {
@@ -2412,11 +2460,26 @@
       height: 40px;
       min-width: 116px;
       border-radius: 7px;
+      border: 1px solid transparent;
       background: var(--primary);
       color: #fff;
       font-weight: 800;
       text-decoration: none;
       padding: 0 16px;
+    }
+
+    .apply:hover {
+      background: var(--primary-pressed);
+    }
+
+    .detail-actions .apply,
+    .detail-actions .save-action {
+      min-width: 116px;
+      height: 42px;
+      border-radius: 8px;
+      padding: 0 18px;
+      font-size: 14px;
+      line-height: 1;
     }
 
     .section-title {
@@ -2432,6 +2495,236 @@
       color: #303746;
       font-size: 14px;
       line-height: 1.72;
+    }
+
+    .job-detail-modal {
+      width: min(760px, 100%);
+      max-height: min(84vh, 780px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      border: 1px solid #dfe7f2;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 28px 90px rgba(15, 23, 42, 0.24);
+      overflow: hidden;
+    }
+
+    .job-detail-modal .detail-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 22px 24px 26px;
+    }
+
+    .job-detail-modal .modal-head {
+      background: #fbfdff;
+      border-bottom: 1px solid #edf1f7;
+      padding: 14px 18px;
+    }
+
+    .job-detail-modal .modal-head h2 {
+      color: #172033;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .job-detail-modal .icon-button {
+      border-color: rgba(11, 92, 255, 0.38);
+      color: #073fa6;
+      font-weight: 700;
+    }
+
+    .job-detail-modal .detail-title {
+      font-size: 23px;
+    }
+
+    .job-detail-modal .detail-company {
+      margin-bottom: 16px;
+      color: #526073;
+      font-size: 14px;
+    }
+
+    .job-detail-modal .description {
+      color: #263244;
+      font-size: 14px;
+      line-height: 1.82;
+    }
+
+    .career-profile-modal {
+      width: min(920px, 100%);
+      max-height: min(88vh, 820px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      border: 1px solid #dfe7f2;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 28px 90px rgba(15, 23, 42, 0.24);
+      overflow: hidden;
+    }
+
+    .career-profile-modal .modal-head {
+      background: #fbfdff;
+      border-bottom: 1px solid #edf1f7;
+      padding: 14px 18px;
+    }
+
+    .career-profile-modal .modal-head h2 {
+      color: #172033;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .career-profile-form {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    .profile-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      border-bottom: 1px solid #edf1f7;
+      padding: 12px 18px;
+      background: #fff;
+    }
+
+    .profile-tab {
+      height: 34px;
+      border: 1px solid #d8e3f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #526073;
+      font-weight: 800;
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+
+    .profile-tab[aria-selected="true"] {
+      border-color: rgba(11, 92, 255, 0.36);
+      background: #edf4ff;
+      color: #0a56d6;
+    }
+
+    .profile-editor-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      background: #f8fbff;
+    }
+
+    .profile-editor-section {
+      display: grid;
+      gap: 14px;
+    }
+
+    .profile-editor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .profile-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .profile-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .profile-field label {
+      color: #536176;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .profile-field input,
+    .profile-field select,
+    .profile-field textarea {
+      width: 100%;
+      border: 1px solid #dbe4f0;
+      border-radius: 8px;
+      background: #fff;
+      color: #172033;
+      font: inherit;
+      padding: 10px 11px;
+    }
+
+    .profile-field textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .profile-editor-card {
+      display: grid;
+      gap: 12px;
+      border: 1px solid #dde6f2;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .profile-editor-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .profile-editor-card-head strong {
+      color: #172033;
+      font-size: 15px;
+    }
+
+    .profile-editor-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid #edf1f7;
+      padding: 14px 18px;
+      background: #fff;
+    }
+
+    .profile-editor-actions div {
+      display: flex;
+      gap: 10px;
+    }
+
+    .profile-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .profile-preset {
+      height: 30px;
+      border: 1px solid #cfe0f5;
+      border-radius: 999px;
+      background: #f7fbff;
+      color: #31506f;
+      padding: 0 10px;
+    }
+
+    .profile-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #536176;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .profile-check input {
+      width: auto;
+    }
+
+    .profile-editor-status {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
     }
 
     .empty {
@@ -2466,6 +2759,7 @@
       .saved-grid,
       .saved-overview,
       .workspace-layout,
+      .agent-grid,
       .calendar-layout {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -2496,8 +2790,13 @@
       .saved-overview,
       .workspace-summary,
       .workspace-layout,
+      .agent-grid,
       .calendar-layout {
         grid-template-columns: 1fr;
+      }
+
+      .agent-model {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
       .workspace-hero {
@@ -2592,6 +2891,24 @@
 
       .app-download {
         padding: 18px;
+      }
+
+      .job-detail-modal {
+        max-height: calc(100vh - 32px);
+      }
+
+      .career-profile-modal {
+        max-height: 92vh;
+      }
+
+      .profile-editor-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-editor-actions,
+      .profile-editor-actions div {
+        align-items: stretch;
+        flex-direction: column;
       }
 
       .saved-hero h1 {
@@ -2870,6 +3187,48 @@
         <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
         <div class="workspace-summary" id="workspaceSummary"></div>
         <div class="workspace-layout">
+          <section class="workspace-panel profile-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>职业档案</h2>
+                <p>用于描述你的背景、技能和最近经历。</p>
+              </div>
+              <div class="panel-tools">
+                <span class="panel-badge" id="profileBadge">待完善</span>
+                <button class="panel-edit" type="button" data-edit-section="职业档案">编辑</button>
+              </div>
+            </div>
+            <div id="careerProfilePanel"></div>
+          </section>
+          <aside class="workspace-side">
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>求职意愿</h2>
+                  <p>决定搜索和推荐的方向。</p>
+                </div>
+                <div class="panel-tools">
+                  <span class="panel-badge" id="intentionBadge">待完善</span>
+                  <button class="panel-edit" type="button" data-edit-section="求职意愿">编辑</button>
+                </div>
+              </div>
+              <div id="jobIntentionPanel"></div>
+            </section>
+          </aside>
+          <section class="workspace-panel resume-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>简历库</h2>
+                <p>管理不同岗位方向的简历版本。</p>
+              </div>
+              <div class="panel-tools">
+                <span class="panel-badge" id="resumeBadge">0 份</span>
+                <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
+                <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
+              </div>
+            </div>
+            <div id="resumePanel"></div>
+          </section>
           <section class="workspace-panel agent-panel">
             <div class="workspace-panel-head">
               <div>
@@ -2907,61 +3266,6 @@
                 <div class="agent-task-list" id="agentTasks"></div>
               </aside>
             </div>
-          </section>
-          <section class="workspace-panel profile-panel">
-            <div class="workspace-panel-head">
-              <div>
-                <h2>职业档案</h2>
-                <p>用于描述你的背景、技能和最近经历。</p>
-              </div>
-              <div class="panel-tools">
-                <span class="panel-badge" id="profileBadge">待完善</span>
-                <button class="panel-edit" type="button" data-edit-section="职业档案">编辑</button>
-              </div>
-            </div>
-            <div id="careerProfilePanel"></div>
-          </section>
-          <aside class="workspace-side">
-            <section class="workspace-panel">
-              <div class="workspace-panel-head">
-                <div>
-                  <h2>求职意愿</h2>
-                  <p>决定搜索和推荐的方向。</p>
-                </div>
-                <div class="panel-tools">
-                  <span class="panel-badge" id="intentionBadge">待完善</span>
-                  <button class="panel-edit" type="button" data-edit-section="求职意愿">编辑</button>
-                </div>
-              </div>
-              <div id="jobIntentionPanel"></div>
-            </section>
-            <section class="workspace-panel">
-              <div class="workspace-panel-head">
-                <div>
-                  <h2>下一场面试</h2>
-                  <p>完整排期在日历页查看。</p>
-                </div>
-                <div class="panel-tools">
-                  <span class="panel-badge" id="interviewBadge">0 场</span>
-                  <a class="panel-edit" href="/jobs#calendar">日历</a>
-                </div>
-              </div>
-              <div id="interviewPanel"></div>
-            </section>
-          </aside>
-          <section class="workspace-panel resume-panel">
-            <div class="workspace-panel-head">
-              <div>
-                <h2>简历库</h2>
-                <p>管理不同岗位方向的简历版本。</p>
-              </div>
-              <div class="panel-tools">
-                <span class="panel-badge" id="resumeBadge">0 份</span>
-                <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
-                <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
-              </div>
-            </div>
-            <div id="resumePanel"></div>
           </section>
         </div>
       </section>
@@ -3008,6 +3312,7 @@
           <h2 id="loginTitle">登录 JobPal</h2>
           <button class="icon-button" id="closeLoginButton" type="button" aria-label="关闭登录弹窗">×</button>
         </div>
+        <p class="login-intro" id="loginIntro">用手机号验证码登录；未注册手机号会自动创建账号。</p>
         <form class="login-form" id="loginForm" novalidate>
           <div class="login-tabs" role="tablist" aria-label="登录方式">
             <button class="login-tab" id="codeTab" type="button" role="tab" aria-selected="true" aria-controls="codePanel">验证码登录</button>
@@ -3032,6 +3337,36 @@
 
           <button class="primary login-submit" id="submitLoginButton" type="submit">登录</button>
           <div class="login-status" id="loginStatus" aria-live="polite"></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="recommendationDetailModal" hidden>
+      <section class="job-detail-modal" role="dialog" aria-modal="true" aria-labelledby="recommendationDetailTitle">
+        <div class="modal-head">
+          <h2 id="recommendationDetailTitle">职位详情</h2>
+          <button class="icon-button" id="closeRecommendationDetailButton" type="button" aria-label="关闭职位详情">×</button>
+        </div>
+        <div class="detail-body" id="recommendationDetailBody"></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="careerProfileModal" hidden>
+      <section class="career-profile-modal" role="dialog" aria-modal="true" aria-labelledby="careerProfileEditTitle">
+        <div class="modal-head">
+          <h2 id="careerProfileEditTitle">编辑职业档案</h2>
+          <button class="icon-button" id="closeCareerProfileButton" type="button" aria-label="关闭职业档案编辑">×</button>
+        </div>
+        <form class="career-profile-form" id="careerProfileForm">
+          <div class="profile-tabs" id="careerProfileTabs" role="tablist" aria-label="职业档案分类"></div>
+          <div class="profile-editor-body" id="careerProfileEditorBody"></div>
+          <div class="profile-editor-actions">
+            <div class="profile-editor-status" id="careerProfileEditorStatus" aria-live="polite">分类与 JobPal iOS 保持一致。</div>
+            <div>
+              <button class="secondary" id="cancelCareerProfileButton" type="button">取消</button>
+              <button class="primary" id="saveCareerProfileButton" type="submit">保存档案</button>
+            </div>
+          </div>
         </form>
       </section>
     </div>
@@ -3198,6 +3533,8 @@
       resumeUploadPercent: 0,
       resumeUploadId: "",
       resumeUploadAttempts: [],
+      careerProfileDraft: null,
+      careerProfileActiveSection: "basic",
       agent: null,
       agentMemories: [],
       agentTasks: [],
@@ -3278,11 +3615,24 @@
       detailBody: document.querySelector("#detailBody"),
       openLoginButton: document.querySelector("#openLoginButton"),
       loginModal: document.querySelector("#loginModal"),
+      loginTitle: document.querySelector("#loginTitle"),
+      loginIntro: document.querySelector("#loginIntro"),
       closeLoginButton: document.querySelector("#closeLoginButton"),
       loginForm: document.querySelector("#loginForm"),
       loginPhone: document.querySelector("#loginPhone"),
       loginCode: document.querySelector("#loginCode"),
       loginPassword: document.querySelector("#loginPassword"),
+      recommendationDetailModal: document.querySelector("#recommendationDetailModal"),
+      recommendationDetailBody: document.querySelector("#recommendationDetailBody"),
+      closeRecommendationDetailButton: document.querySelector("#closeRecommendationDetailButton"),
+      careerProfileModal: document.querySelector("#careerProfileModal"),
+      closeCareerProfileButton: document.querySelector("#closeCareerProfileButton"),
+      careerProfileForm: document.querySelector("#careerProfileForm"),
+      careerProfileTabs: document.querySelector("#careerProfileTabs"),
+      careerProfileEditorBody: document.querySelector("#careerProfileEditorBody"),
+      careerProfileEditorStatus: document.querySelector("#careerProfileEditorStatus"),
+      cancelCareerProfileButton: document.querySelector("#cancelCareerProfileButton"),
+      saveCareerProfileButton: document.querySelector("#saveCareerProfileButton"),
       codeTab: document.querySelector("#codeTab"),
       passwordTab: document.querySelector("#passwordTab"),
       codePanel: document.querySelector("#codePanel"),
@@ -4197,7 +4547,9 @@
       setLoginStatus("");
     }
 
-    function openLoginModal() {
+    function openLoginModal(options = {}) {
+      el.loginTitle.textContent = options.title || "登录 JobPal";
+      el.loginIntro.textContent = options.intro || "用手机号验证码登录；未注册手机号会自动创建账号。";
       el.loginModal.hidden = false;
       setLoginStatus("");
       setTimeout(() => el.loginPhone.focus(), 0);
@@ -4217,6 +4569,7 @@
         email: result.email,
         is_pro: result.is_pro
       }));
+      localStorage.removeItem("jobpal_unauth_detail_open_count");
       updateAccountState(result);
       loadWorkspaceData();
       fetchSavedJobs();
@@ -4394,11 +4747,13 @@
         persistSavedJobs();
       }
 
-      const saveButton = document.querySelector("#saveDetailButton");
-      if (saveButton) updateSaveButton(saveButton, job.id);
+      document.querySelectorAll("[data-save-job]").forEach((button) => {
+        if (String(button.dataset.saveJob) === String(job.id)) updateSaveButton(button, job.id);
+      });
     }
 
     function updateSaveButton(button, jobId) {
+      if (!button) return;
       const saved = isSavedJob(jobId);
       button.classList.toggle("saved", saved);
       button.textContent = saved ? "已收藏" : "收藏";
@@ -4487,8 +4842,9 @@
           if (!token) persistSavedJobs();
           renderSavedJobs(token ? "server" : "local");
           if (state.selectedId) {
-            const saveButton = document.querySelector("#saveDetailButton");
-            if (saveButton) updateSaveButton(saveButton, state.selectedId);
+            document.querySelectorAll("[data-save-job]").forEach((button) => {
+              if (String(button.dataset.saveJob) === String(state.selectedId)) updateSaveButton(button, state.selectedId);
+            });
           }
         });
       });
@@ -4604,13 +4960,6 @@
             <div class="recommendation-actions">
               <button class="primary" type="button" data-open-recommendation="${escapeAttr(job.id)}">查看职位</button>
               <button class="secondary" type="button" data-jojo-recommendation="${escapeAttr(job.id)}">问 jojo</button>
-            </div>
-            <div class="feedback-row" aria-label="推荐反馈">
-              <button class="feedback-chip" type="button" data-feedback-reason="irrelevant">不相关</button>
-              <button class="feedback-chip" type="button" data-feedback-reason="salary_low">薪资低</button>
-              <button class="feedback-chip" type="button" data-feedback-reason="location_bad">地点不合适</button>
-              <button class="feedback-chip" type="button" data-feedback-reason="too_junior">太初级</button>
-              <button class="feedback-chip" type="button" data-feedback-reason="outsourcing">外包/驻场</button>
             </div>
           </article>
         `;
@@ -4752,6 +5101,7 @@
     }
 
     function renderWorkspaceEmpty(container, message) {
+      if (!container) return;
       container.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
     }
 
@@ -4779,8 +5129,6 @@
       const profile = career?.profile || {};
       const detail = account?.job_intention_detail || {};
       const resumes = getActiveResumes(account, syncData, state.resumeLibrary);
-      const interviews = getActiveInterviews(syncData);
-      const nextInterview = interviews.find((interview) => !interview.date || new Date(interview.date) >= new Date()) || interviews[0];
       el.workspaceSummary.innerHTML = `
         <div class="summary-tile">
           <span>目标职位</span>
@@ -4796,11 +5144,6 @@
           <span>简历版本</span>
           <strong>${resumes.length} 份</strong>
           <small>${escapeHtml(resumes.find((resume) => resume.isDefault || resume.is_default)?.name || "可按岗位方向维护不同版本")}</small>
-        </div>
-        <div class="summary-tile">
-          <span>下一场面试</span>
-          <strong>${escapeHtml(nextInterview ? (nextInterview.date || "").slice(5, 16) : "暂无")}</strong>
-          <small>${escapeHtml(nextInterview ? `${nextInterview.companyName || "公司待确认"} · ${nextInterview.jobTitle || "职位待确认"}` : "有面试后会显示最近安排")}</small>
         </div>
       `;
     }
@@ -4825,6 +5168,382 @@
         ["期望行业", formatTextList(detail.industries || (detail.industry ? [detail.industry] : []))],
         ["期望薪资", salary]
       ]);
+    }
+
+    const careerProfileSections = [
+      { key: "basic", label: "基本信息" },
+      { key: "skills", label: "技能" },
+      { key: "education", label: "教育经历" },
+      { key: "experience", label: "工作经历" },
+      { key: "project", label: "项目经历" }
+    ];
+
+    const degreeOptions = [
+      ["", "未选择"],
+      ["high_school", "高中"],
+      ["associate", "大专"],
+      ["bachelor", "本科"],
+      ["master", "硕士"],
+      ["phd", "博士"]
+    ];
+
+    const skillCategoryOptions = [
+      ["", "未分类"],
+      ["language", "编程语言"],
+      ["framework", "框架"],
+      ["tool", "工具"],
+      ["soft", "软技能"]
+    ];
+
+    const presetSkills = [
+      "Java", "Python", "JavaScript", "TypeScript", "Go", "C++", "Swift", "Kotlin",
+      "React", "Vue", "Angular", "Node.js", "Spring", "Django", "Flask",
+      "MySQL", "PostgreSQL", "MongoDB", "Redis", "Docker", "Kubernetes", "AWS", "Linux",
+      "Project Management", "Team Collaboration", "Communication", "Problem Solving"
+    ];
+
+    function cloneJson(value) {
+      return JSON.parse(JSON.stringify(value || {}));
+    }
+
+    function generateClientId(prefix) {
+      const randomId = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      return `${prefix}-${randomId}`;
+    }
+
+    function normalizeCareerProfile(profile = {}) {
+      return {
+        ...profile,
+        headline: profile.headline || "",
+        bio: profile.bio || "",
+        location: profile.location || "",
+        years_of_experience: profile.years_of_experience ?? 0,
+        skills: Array.isArray(profile.skills) ? profile.skills : [],
+        educations: Array.isArray(profile.educations) ? profile.educations : [],
+        experiences: Array.isArray(profile.experiences) ? profile.experiences : [],
+        projects: Array.isArray(profile.projects) ? profile.projects : [],
+        languages: Array.isArray(profile.languages) ? profile.languages : null,
+        certifications: Array.isArray(profile.certifications) ? profile.certifications : null,
+        social_links: profile.social_links || profile.socialLinks || undefined
+      };
+    }
+
+    function optionHtml(options, selected) {
+      return options.map(([value, label]) => `<option value="${escapeAttr(value)}" ${String(selected || "") === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
+    }
+
+    function linesToArray(value) {
+      return String(value || "")
+        .split(/\n|,/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function currentProfileEditorSection() {
+      return el.careerProfileEditorBody?.querySelector("[data-profile-section]")?.dataset.profileSection || state.careerProfileActiveSection;
+    }
+
+    function serializeActiveCareerProfileSection() {
+      const draft = state.careerProfileDraft;
+      if (!draft || !el.careerProfileEditorBody) return;
+      const section = currentProfileEditorSection();
+      if (section === "basic") {
+        draft.headline = el.careerProfileEditorBody.querySelector("[name='headline']")?.value.trim() || "";
+        draft.bio = el.careerProfileEditorBody.querySelector("[name='bio']")?.value.trim() || "";
+        draft.location = el.careerProfileEditorBody.querySelector("[name='location']")?.value.trim() || "";
+        const years = Number(el.careerProfileEditorBody.querySelector("[name='years_of_experience']")?.value || 0);
+        draft.years_of_experience = Number.isFinite(years) ? Math.max(0, Math.floor(years)) : 0;
+      }
+      if (section === "skills") {
+        draft.skills = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-skill-row]"))
+          .map((row) => ({
+            name: row.querySelector("[name='skill_name']")?.value.trim() || "",
+            level: Number(row.querySelector("[name='skill_level']")?.value || 3),
+            category: row.querySelector("[name='skill_category']")?.value || null
+          }))
+          .filter((skill) => skill.name);
+      }
+      if (section === "education") {
+        draft.educations = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-education-row]"))
+          .map((row) => ({
+            id: row.dataset.itemId || generateClientId("edu"),
+            school: row.querySelector("[name='school']")?.value.trim() || "",
+            major: row.querySelector("[name='major']")?.value.trim() || null,
+            degree: row.querySelector("[name='degree']")?.value || null,
+            start_date: row.querySelector("[name='start_date']")?.value || null,
+            end_date: row.querySelector("[name='end_date']")?.value || null,
+            is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
+            description: row.querySelector("[name='description']")?.value.trim() || null
+          }))
+          .filter((item) => item.school);
+      }
+      if (section === "experience") {
+        draft.experiences = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-experience-row]"))
+          .map((row) => ({
+            id: row.dataset.itemId || generateClientId("exp"),
+            company: row.querySelector("[name='company']")?.value.trim() || "",
+            position: row.querySelector("[name='position']")?.value.trim() || "",
+            start_date: row.querySelector("[name='start_date']")?.value || null,
+            end_date: row.querySelector("[name='end_date']")?.value || null,
+            is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
+            description: row.querySelector("[name='description']")?.value.trim() || null,
+            achievements: linesToArray(row.querySelector("[name='achievements']")?.value)
+          }))
+          .filter((item) => item.company || item.position);
+      }
+      if (section === "project") {
+        draft.projects = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-project-row]"))
+          .map((row) => ({
+            id: row.dataset.itemId || generateClientId("project"),
+            name: row.querySelector("[name='name']")?.value.trim() || "",
+            role: row.querySelector("[name='role']")?.value.trim() || null,
+            start_date: row.querySelector("[name='start_date']")?.value || null,
+            end_date: row.querySelector("[name='end_date']")?.value || null,
+            description: row.querySelector("[name='description']")?.value.trim() || null,
+            highlights: linesToArray(row.querySelector("[name='highlights']")?.value),
+            tech_stack: linesToArray(row.querySelector("[name='tech_stack']")?.value),
+            link: row.querySelector("[name='link']")?.value.trim() || null
+          }))
+          .filter((item) => item.name);
+      }
+    }
+
+    function renderCareerProfileEditorTabs() {
+      el.careerProfileTabs.innerHTML = careerProfileSections.map((section) => `
+        <button class="profile-tab" type="button" role="tab" data-profile-tab="${escapeAttr(section.key)}" aria-selected="${section.key === state.careerProfileActiveSection ? "true" : "false"}">
+          ${escapeHtml(section.label)}
+        </button>
+      `).join("");
+    }
+
+    function renderCareerProfileEditorBody() {
+      const profile = state.careerProfileDraft || normalizeCareerProfile();
+      const section = state.careerProfileActiveSection;
+      if (section === "basic") renderCareerProfileBasicEditor(profile);
+      if (section === "skills") renderCareerProfileSkillsEditor(profile);
+      if (section === "education") renderCareerProfileEducationEditor(profile);
+      if (section === "experience") renderCareerProfileExperienceEditor(profile);
+      if (section === "project") renderCareerProfileProjectEditor(profile);
+      renderCareerProfileEditorTabs();
+    }
+
+    function renderCareerProfileBasicEditor(profile) {
+      el.careerProfileEditorBody.innerHTML = `
+        <section class="profile-editor-section" data-profile-section="basic">
+          <div class="profile-editor-grid">
+            <div class="profile-field full">
+              <label for="profileHeadline">职业定位</label>
+              <input id="profileHeadline" name="headline" maxlength="128" value="${escapeAttr(profile.headline || "")}" placeholder="例如：前端工程师 / AI 产品经理">
+            </div>
+            <div class="profile-field full">
+              <label for="profileBio">个人简介</label>
+              <textarea id="profileBio" name="bio" maxlength="1000" placeholder="用几句话概括背景、优势和目标方向">${escapeHtml(profile.bio || "")}</textarea>
+            </div>
+            <div class="profile-field">
+              <label for="profileLocation">所在地</label>
+              <input id="profileLocation" name="location" value="${escapeAttr(profile.location || "")}" placeholder="例如：北京">
+            </div>
+            <div class="profile-field">
+              <label for="profileYears">工作年限</label>
+              <input id="profileYears" name="years_of_experience" type="number" min="0" step="1" value="${escapeAttr(profile.years_of_experience ?? 0)}">
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCareerProfileSkillsEditor(profile) {
+      const rows = (profile.skills || []).map((skill, index) => renderSkillEditorRow(skill, index)).join("");
+      el.careerProfileEditorBody.innerHTML = `
+        <section class="profile-editor-section" data-profile-section="skills">
+          <div class="profile-presets">
+            ${presetSkills.map((skill) => `<button class="profile-preset" type="button" data-add-preset-skill="${escapeAttr(skill)}">${escapeHtml(skill)}</button>`).join("")}
+          </div>
+          <div class="profile-editor-section" id="skillEditorRows">${rows || renderSkillEditorRow({}, 0)}</div>
+          <button class="secondary" type="button" data-add-profile-item="skills">添加技能</button>
+        </section>
+      `;
+    }
+
+    function renderSkillEditorRow(skill = {}, index = 0) {
+      return `
+        <div class="profile-editor-card" data-skill-row>
+          <div class="profile-editor-card-head">
+            <strong>技能 ${index + 1}</strong>
+            <button class="secondary" type="button" data-remove-profile-item>移除</button>
+          </div>
+          <div class="profile-editor-grid">
+            <div class="profile-field">
+              <label>技能名称</label>
+              <input name="skill_name" value="${escapeAttr(skill.name || "")}" placeholder="例如：Python">
+            </div>
+            <div class="profile-field">
+              <label>熟练度</label>
+              <select name="skill_level">${optionHtml([["1", "入门"], ["2", "熟悉"], ["3", "熟练"], ["4", "专家"], ["5", "大师"]], String(skill.level || 3))}</select>
+            </div>
+            <div class="profile-field full">
+              <label>分类</label>
+              <select name="skill_category">${optionHtml(skillCategoryOptions, skill.category || "")}</select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCareerProfileEducationEditor(profile) {
+      const rows = (profile.educations || []).map((item, index) => renderEducationEditorRow(item, index)).join("");
+      el.careerProfileEditorBody.innerHTML = `
+        <section class="profile-editor-section" data-profile-section="education">
+          <div class="profile-editor-section" id="educationEditorRows">${rows || renderEducationEditorRow({}, 0)}</div>
+          <button class="secondary" type="button" data-add-profile-item="education">添加教育经历</button>
+        </section>
+      `;
+    }
+
+    function renderEducationEditorRow(item = {}, index = 0) {
+      return `
+        <div class="profile-editor-card" data-education-row data-item-id="${escapeAttr(item.id || generateClientId("edu"))}">
+          <div class="profile-editor-card-head">
+            <strong>教育经历 ${index + 1}</strong>
+            <button class="secondary" type="button" data-remove-profile-item>移除</button>
+          </div>
+          <div class="profile-editor-grid">
+            <div class="profile-field"><label>学校</label><input name="school" value="${escapeAttr(item.school || "")}" placeholder="学校名称"></div>
+            <div class="profile-field"><label>专业</label><input name="major" value="${escapeAttr(item.major || "")}" placeholder="专业"></div>
+            <div class="profile-field"><label>学历</label><select name="degree">${optionHtml(degreeOptions, item.degree || "")}</select></div>
+            <div class="profile-field"><label>开始时间</label><input name="start_date" type="month" value="${escapeAttr(item.start_date || "")}"></div>
+            <div class="profile-field"><label>结束时间</label><input name="end_date" type="month" value="${escapeAttr(item.end_date || "")}"></div>
+            <label class="profile-check"><input name="is_current" type="checkbox" ${item.is_current ? "checked" : ""}>在读</label>
+            <div class="profile-field full"><label>描述</label><textarea name="description" placeholder="课程、荣誉、社团或研究方向">${escapeHtml(item.description || "")}</textarea></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCareerProfileExperienceEditor(profile) {
+      const rows = (profile.experiences || []).map((item, index) => renderExperienceEditorRow(item, index)).join("");
+      el.careerProfileEditorBody.innerHTML = `
+        <section class="profile-editor-section" data-profile-section="experience">
+          <div class="profile-editor-section" id="experienceEditorRows">${rows || renderExperienceEditorRow({}, 0)}</div>
+          <button class="secondary" type="button" data-add-profile-item="experience">添加工作经历</button>
+        </section>
+      `;
+    }
+
+    function renderExperienceEditorRow(item = {}, index = 0) {
+      return `
+        <div class="profile-editor-card" data-experience-row data-item-id="${escapeAttr(item.id || generateClientId("exp"))}">
+          <div class="profile-editor-card-head">
+            <strong>工作经历 ${index + 1}</strong>
+            <button class="secondary" type="button" data-remove-profile-item>移除</button>
+          </div>
+          <div class="profile-editor-grid">
+            <div class="profile-field"><label>公司</label><input name="company" value="${escapeAttr(item.company || "")}" placeholder="公司名称"></div>
+            <div class="profile-field"><label>职位</label><input name="position" value="${escapeAttr(item.position || "")}" placeholder="职位"></div>
+            <div class="profile-field"><label>开始时间</label><input name="start_date" type="month" value="${escapeAttr(item.start_date || "")}"></div>
+            <div class="profile-field"><label>结束时间</label><input name="end_date" type="month" value="${escapeAttr(item.end_date || "")}"></div>
+            <label class="profile-check"><input name="is_current" type="checkbox" ${item.is_current ? "checked" : ""}>在职</label>
+            <div class="profile-field full"><label>工作描述</label><textarea name="description" placeholder="负责范围、业务背景和产出">${escapeHtml(item.description || "")}</textarea></div>
+            <div class="profile-field full"><label>主要成就</label><textarea name="achievements" placeholder="每行一条成就">${escapeHtml((item.achievements || []).join("\n"))}</textarea></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCareerProfileProjectEditor(profile) {
+      const rows = (profile.projects || []).map((item, index) => renderProjectEditorRow(item, index)).join("");
+      el.careerProfileEditorBody.innerHTML = `
+        <section class="profile-editor-section" data-profile-section="project">
+          <div class="profile-editor-section" id="projectEditorRows">${rows || renderProjectEditorRow({}, 0)}</div>
+          <button class="secondary" type="button" data-add-profile-item="project">添加项目经历</button>
+        </section>
+      `;
+    }
+
+    function renderProjectEditorRow(item = {}, index = 0) {
+      return `
+        <div class="profile-editor-card" data-project-row data-item-id="${escapeAttr(item.id || generateClientId("project"))}">
+          <div class="profile-editor-card-head">
+            <strong>项目经历 ${index + 1}</strong>
+            <button class="secondary" type="button" data-remove-profile-item>移除</button>
+          </div>
+          <div class="profile-editor-grid">
+            <div class="profile-field"><label>项目名称</label><input name="name" value="${escapeAttr(item.name || "")}" placeholder="项目名称"></div>
+            <div class="profile-field"><label>担任角色</label><input name="role" value="${escapeAttr(item.role || "")}" placeholder="例如：负责人 / 前端开发"></div>
+            <div class="profile-field"><label>开始时间</label><input name="start_date" type="month" value="${escapeAttr(item.start_date || "")}"></div>
+            <div class="profile-field"><label>结束时间</label><input name="end_date" type="month" value="${escapeAttr(item.end_date || "")}"></div>
+            <div class="profile-field full"><label>项目描述</label><textarea name="description" placeholder="项目背景、目标和你的职责">${escapeHtml(item.description || "")}</textarea></div>
+            <div class="profile-field full"><label>项目亮点</label><textarea name="highlights" placeholder="每行一条亮点">${escapeHtml((item.highlights || []).join("\n"))}</textarea></div>
+            <div class="profile-field"><label>技术栈</label><input name="tech_stack" value="${escapeAttr((item.tech_stack || []).join(", "))}" placeholder="Python, Vue, Docker"></div>
+            <div class="profile-field"><label>项目链接</label><input name="link" value="${escapeAttr(item.link || "")}" placeholder="https://"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function openCareerProfileEditor() {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      try {
+        if (!state.career?.profile) {
+          await loadCareerProfile();
+        }
+      } catch (error) {
+        el.workspaceStatus.textContent = error.message;
+      }
+      state.careerProfileDraft = normalizeCareerProfile(cloneJson(state.career?.profile || {}));
+      state.careerProfileActiveSection = "basic";
+      el.careerProfileEditorStatus.textContent = "分类与 JobPal iOS 保持一致。";
+      el.careerProfileModal.hidden = false;
+      renderCareerProfileEditorBody();
+    }
+
+    function closeCareerProfileEditor() {
+      el.careerProfileModal.hidden = true;
+      state.careerProfileDraft = null;
+    }
+
+    function switchCareerProfileSection(section) {
+      if (!careerProfileSections.some((item) => item.key === section)) return;
+      serializeActiveCareerProfileSection();
+      state.careerProfileActiveSection = section;
+      renderCareerProfileEditorBody();
+    }
+
+    function addCareerProfileItem(type, value = null) {
+      serializeActiveCareerProfileSection();
+      const draft = state.careerProfileDraft;
+      if (!draft) return;
+      if (type === "skills") draft.skills.push(value || { name: "", level: 3, category: "" });
+      if (type === "education") draft.educations.push({ id: generateClientId("edu"), school: "", major: "", degree: "", start_date: "", end_date: "", is_current: false, description: "" });
+      if (type === "experience") draft.experiences.push({ id: generateClientId("exp"), company: "", position: "", start_date: "", end_date: "", is_current: false, description: "", achievements: [] });
+      if (type === "project") draft.projects.push({ id: generateClientId("project"), name: "", role: "", start_date: "", end_date: "", description: "", highlights: [], tech_stack: [], link: "" });
+      renderCareerProfileEditorBody();
+    }
+
+    async function submitCareerProfileEditor(event) {
+      event.preventDefault();
+      serializeActiveCareerProfileSection();
+      const profile = normalizeCareerProfile(state.careerProfileDraft || {});
+      el.saveCareerProfileButton.disabled = true;
+      el.careerProfileEditorStatus.textContent = "正在保存职业档案...";
+      try {
+        const data = await requestProtectedJson("/career-profile", {
+          method: "PUT",
+          body: { profile }
+        });
+        state.career = data;
+        renderWorkspaceSummary(state.account, state.career, state.syncData);
+        renderCareerProfile(state.career);
+        closeCareerProfileEditor();
+        el.workspaceStatus.textContent = "职业档案已保存。";
+      } catch (error) {
+        el.careerProfileEditorStatus.textContent = error.message;
+      } finally {
+        el.saveCareerProfileButton.disabled = false;
+      }
     }
 
     function renderCareerProfile(profileData) {
@@ -4922,6 +5641,7 @@
           <span>${escapeHtml(resume.fileType || resume.file_type || "简历")}</span>
           ${renderResumeTagCell(resume, isDefault)}
           <div class="resume-actions">
+            ${hasFile ? `<button class="resume-action primary" type="button" data-sync-resume-profile="${escapeAttr(resumeId)}">解析档案</button>` : ""}
             ${hasFile ? `<button class="resume-action" type="button" data-download-resume="${escapeAttr(resumeId)}">下载</button>` : ""}
             ${!isDefault && resumeId ? `<button class="resume-action" type="button" data-default-resume="${escapeAttr(resumeId)}">设默认</button>` : ""}
             ${resumeId ? `<button class="resume-action" type="button" data-rename-resume="${escapeAttr(resumeId)}">重命名</button>` : ""}
@@ -5180,6 +5900,24 @@
       }
     }
 
+    async function syncResumeProfile(resumeId) {
+      if (!resumeId) return;
+      const resume = findResumeById(resumeId);
+      const name = resume?.name || resume?.file_name || "这份简历";
+      if (!window.confirm(`确定用「${name}」重新解析并覆盖当前职业档案吗？`)) return;
+      try {
+        setResumeStatus("正在重新解析职业档案...");
+        await requestProtectedJson(`/resume-library/${encodeURIComponent(resumeId)}/sync-profile`, {
+          method: "POST"
+        });
+        await refreshResumeLibrary();
+        await refreshCareerProfile();
+        setResumeStatus("职业档案已根据这份简历重新解析并覆盖。");
+      } catch (error) {
+        setResumeStatus(error.message);
+      }
+    }
+
     async function renameResume(resumeId) {
       const resume = findResumeById(resumeId);
       const currentName = resume?.name || "未命名简历";
@@ -5211,6 +5949,7 @@
     }
 
     function renderInterviews(syncData) {
+      if (!el.interviewBadge || !el.interviewPanel) return;
       const interviews = getActiveInterviews(syncData);
       el.interviewBadge.textContent = `${interviews.length} 场`;
       if (!interviews.length) {
@@ -5487,15 +6226,30 @@
       try {
         const job = await getJson(`${apiBase}/${jobId}`);
         renderDetail(job);
+        recordUnauthedDetailOpen();
       } catch (error) {
         el.detailBody.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
       }
     }
 
-    function renderDetail(job) {
-      state.selectedJob = job;
+    function recordUnauthedDetailOpen() {
+      if (localStorage.getItem("jobpal_auth_token")) return;
+
+      const key = "jobpal_unauth_detail_open_count";
+      const count = Math.max(0, Number.parseInt(localStorage.getItem(key) || "0", 10) || 0) + 1;
+      localStorage.setItem(key, String(count));
+
+      if (count % 5 !== 0 || !el.loginModal.hidden) return;
+
+      openLoginModal({
+        title: "登录或注册 JobPal",
+        intro: `你已经查看了 ${count} 个职位详情。登录后可以收藏职位、同步求职资料，并继续查看更多岗位；未注册手机号会自动创建账号。`
+      });
+    }
+
+    function renderJobDetailContent(job) {
       const tags = [...(job.tags || []), ...(job.skills || [])].slice(0, 10);
-      el.detailBody.innerHTML = `
+      return `
         <h2 class="detail-title">${escapeHtml(job.title)}</h2>
         <div class="detail-company">${escapeHtml(job.company || "公司待确认")} · ${escapeHtml(formatCity(job.city))} · ${escapeHtml(formatSalary(job))}</div>
         <div class="tags">
@@ -5506,15 +6260,18 @@
           ${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
         </div>
         <div class="detail-actions">
-          <a class="apply" href="#" id="applyLink">去投递</a>
-          <button class="save-action" id="saveDetailButton" type="button" aria-pressed="false">收藏</button>
-          <a class="secondary" href="${escapeAttr(job.url)}" target="_blank" rel="noopener noreferrer">原始页面</a>
+          <a class="apply" href="#" data-apply-job="${escapeAttr(job.id)}">去投递</a>
+          <button class="save-action" type="button" data-save-job="${escapeAttr(job.id)}" aria-pressed="false">收藏</button>
         </div>
         ${job.company_intro ? `<h3 class="section-title">公司信息</h3><div class="description">${escapeHtml(job.company_intro)}</div>` : ""}
         <h3 class="section-title">职位描述</h3>
-        <div class="description">${escapeHtml(job.description || job.job_responsibilities || "暂无完整职位描述，请查看原始页面。")}</div>
+        <div class="description">${escapeHtml(job.description || job.job_responsibilities || "暂无完整职位描述，请点击去投递查看官方投递页。")}</div>
       `;
-      document.querySelector("#applyLink").addEventListener("click", async (event) => {
+    }
+
+    function bindJobDetailActions(container, job) {
+      const applyLink = container.querySelector("[data-apply-job]");
+      applyLink?.addEventListener("click", async (event) => {
         event.preventDefault();
         try {
           const result = await getJson(`${apiBase}/${job.id}/apply-click`, { method: "POST" });
@@ -5523,9 +6280,36 @@
           window.open(job.url, "_blank", "noopener,noreferrer");
         }
       });
-      const saveButton = document.querySelector("#saveDetailButton");
+      const saveButton = container.querySelector("[data-save-job]");
       updateSaveButton(saveButton, job.id);
-      saveButton.addEventListener("click", () => toggleSavedJob(job));
+      saveButton?.addEventListener("click", () => toggleSavedJob(job));
+    }
+
+    function renderDetail(job) {
+      state.selectedJob = job;
+      el.detailBody.innerHTML = renderJobDetailContent(job);
+      bindJobDetailActions(el.detailBody, job);
+    }
+
+    function closeRecommendationDetailModal() {
+      if (!el.recommendationDetailModal) return;
+      el.recommendationDetailModal.hidden = true;
+      el.recommendationDetailBody.innerHTML = "";
+    }
+
+    async function openRecommendationDetailModal(jobId) {
+      if (!el.recommendationDetailModal || !el.recommendationDetailBody) return;
+      el.recommendationDetailModal.hidden = false;
+      el.recommendationDetailBody.innerHTML = '<div class="status">正在加载职位详情...</div>';
+      el.closeRecommendationDetailButton?.focus();
+      try {
+        const job = await getJson(`${apiBase}/${jobId}`);
+        el.recommendationDetailBody.innerHTML = renderJobDetailContent(job);
+        bindJobDetailActions(el.recommendationDetailBody, job);
+        recordUnauthedDetailOpen();
+      } catch (error) {
+        el.recommendationDetailBody.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
+      }
     }
 
     async function loadOptions() {
@@ -5622,7 +6406,7 @@
     }
 
     function escapeAttr(value) {
-      return escapeHtml(value || "#");
+      return escapeHtml(value ?? "");
     }
 
     el.searchForm.addEventListener("submit", (event) => {
@@ -5737,6 +6521,11 @@
         downloadResume(downloadButton.dataset.downloadResume);
         return;
       }
+      const syncProfileButton = event.target.closest("[data-sync-resume-profile]");
+      if (syncProfileButton) {
+        syncResumeProfile(syncProfileButton.dataset.syncResumeProfile);
+        return;
+      }
       const defaultButton = event.target.closest("[data-default-resume]");
       if (defaultButton) {
         setDefaultResume(defaultButton.dataset.defaultResume);
@@ -5772,9 +6561,7 @@
         return;
       }
       if (event.target.closest("[data-open-recommendation]")) {
-        window.location.hash = "#jobs";
-        showPage("jobs");
-        selectJob(Number(jobId));
+        openRecommendationDetailModal(jobId);
         return;
       }
       if (event.target.closest("[data-jojo-recommendation]")) {
@@ -5782,6 +6569,45 @@
         const job = recommendation?.job || {};
         openJojoChat(`帮我基于你的推荐理由，进一步判断「${job.company || ""} ${job.title || ""}」是否值得投，并给我下一步动作。`);
       }
+    });
+    el.closeRecommendationDetailButton?.addEventListener("click", closeRecommendationDetailModal);
+    el.recommendationDetailModal?.addEventListener("click", (event) => {
+      if (event.target === el.recommendationDetailModal) closeRecommendationDetailModal();
+    });
+    el.closeCareerProfileButton?.addEventListener("click", closeCareerProfileEditor);
+    el.cancelCareerProfileButton?.addEventListener("click", closeCareerProfileEditor);
+    el.careerProfileModal?.addEventListener("click", (event) => {
+      if (event.target === el.careerProfileModal) closeCareerProfileEditor();
+    });
+    el.careerProfileForm?.addEventListener("submit", submitCareerProfileEditor);
+    el.careerProfileTabs?.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-profile-tab]");
+      if (!tab) return;
+      switchCareerProfileSection(tab.dataset.profileTab);
+    });
+    el.careerProfileEditorBody?.addEventListener("click", (event) => {
+      const presetSkillButton = event.target.closest("[data-add-preset-skill]");
+      if (presetSkillButton) {
+        const name = presetSkillButton.dataset.addPresetSkill;
+        const existing = (state.careerProfileDraft?.skills || []).some((skill) => String(skill.name || "").toLowerCase() === String(name).toLowerCase());
+        if (!existing) addCareerProfileItem("skills", { name, level: 3, category: "" });
+        return;
+      }
+      const addButton = event.target.closest("[data-add-profile-item]");
+      if (addButton) {
+        addCareerProfileItem(addButton.dataset.addProfileItem);
+        return;
+      }
+      const removeButton = event.target.closest("[data-remove-profile-item]");
+      if (removeButton) {
+        removeButton.closest(".profile-editor-card")?.remove();
+        serializeActiveCareerProfileSection();
+        renderCareerProfileEditorBody();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !el.recommendationDetailModal?.hidden) closeRecommendationDetailModal();
+      if (event.key === "Escape" && !el.careerProfileModal?.hidden) closeCareerProfileEditor();
     });
     el.jojoInput.addEventListener("input", () => {
       el.jojoInput.style.height = "auto";
@@ -5813,8 +6639,9 @@
       state.savedJobs = [];
       persistSavedJobs();
       if (state.selectedId) {
-        const saveButton = document.querySelector("#saveDetailButton");
-        if (saveButton) updateSaveButton(saveButton, state.selectedId);
+        document.querySelectorAll("[data-save-job]").forEach((button) => {
+          if (String(button.dataset.saveJob) === String(state.selectedId)) updateSaveButton(button, state.selectedId);
+        });
       }
     });
     el.refreshSavedButton.addEventListener("click", fetchSavedJobs);
@@ -5825,6 +6652,10 @@
           return;
         }
         const section = button.dataset.editSection;
+        if (section === "职业档案") {
+          openCareerProfileEditor();
+          return;
+        }
         el.workspaceStatus.textContent = `${section}编辑入口已预留，后续会在当前模块打开编辑面板。`;
         el.workspaceStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });

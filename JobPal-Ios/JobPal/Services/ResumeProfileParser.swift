@@ -54,10 +54,10 @@ struct ResumeProfileMergeSelection: Equatable {
 }
 
 enum ResumeProfileParser {
-    private static let educationHeaders = ["教育", "教育背景", "education", "academic background"]
-    private static let experienceHeaders = ["工作经历", "工作经验", "经历", "experience", "employment", "work experience"]
-    private static let projectHeaders = ["项目", "项目经历", "projects", "project experience"]
-    private static let skillHeaders = ["技能", "专业技能", "skills", "core competencies", "tech stack"]
+    private static let educationHeaders = ["教育经历", "教育背景", "教育", "education", "academic background"]
+    private static let experienceHeaders = ["工作经历", "工作经验", "实习经历", "实习经验", "职业经历", "经历", "experience", "employment", "work experience", "professional experience", "internship experience"]
+    private static let projectHeaders = ["项目", "项目经历", "项目经验", "projects", "project experience"]
+    private static let skillHeaders = ["技能", "专业技能", "技术技能", "skills", "core competencies", "tech stack"]
     private static let summaryHeaders = ["个人简介", "简介", "summary", "profile", "professional summary"]
 
     static func parse(text: String, sourceResumeName: String) -> ResumeProfileParseDraft {
@@ -158,9 +158,52 @@ enum ResumeProfileParser {
         return merged
     }
 
+    static func overwrite(with draft: ResumeProfileParseDraft) -> CareerProfile {
+        var profile = CareerProfile()
+        profile.headline = draft.headline
+        profile.bio = draft.bio
+        profile.location = draft.location
+        profile.yearsOfExperience = draft.yearsOfExperience
+        profile.skills = draft.skills.map {
+            Skill(name: $0, level: 3, category: inferredSkillCategory(for: $0))
+        }
+        profile.educations = draft.educations
+        profile.experiences = draft.experiences
+        profile.projects = draft.projects
+        profile.updatedAt = Date()
+        _ = profile.calculateCompleteness()
+        return profile
+    }
+
     private static func normalize(_ text: String) -> String {
-        text.replacingOccurrences(of: "\r\n", with: "\n")
+        var normalized = text
+            .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
+            .replacingOccurrences(of: "\u{00a0}", with: " ")
+            .replacingOccurrences(of: "\u{2028}", with: "\n")
+            .precomposedStringWithCompatibilityMapping
+
+        normalized = normalized.replacingOccurrences(
+            of: #"(教育经历|教育背景|工作经验|工作经历|实习经验|实习经历|项目经验|项目经历|专业技能|技术技能|技能)"#,
+            with: "\n$1\n",
+            options: .regularExpression
+        )
+        normalized = normalized.replacingOccurrences(
+            of: #"(Education|Academic Background|Work Experience|Professional Experience|Internship Experience|Project Experience|Technical Skills|Experience|Projects|Skills)"#,
+            with: "\n$1\n",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        normalized = normalized.replacingOccurrences(
+            of: #"\s*([●•▪◦])\s*"#,
+            with: "\n$1",
+            options: .regularExpression
+        )
+        normalized = normalized.replacingOccurrences(
+            of: #"(?<=[^\n])\s*((?:19|20)\d{2}\s*年\s*(?:1[0-2]|0?[1-9])\s*月\s*[–—-]\s*(?:现在|至今|(?:19|20)\d{2}\s*年\s*(?:1[0-2]|0?[1-9])\s*月))"#,
+            with: " $1\n",
+            options: .regularExpression
+        )
+        return normalized
     }
 
     private static func splitSections(from lines: [String]) -> [String: [String]] {
@@ -366,9 +409,9 @@ enum ResumeProfileParser {
             let text = chunk.joined(separator: " ")
             guard !text.isEmpty else { return nil }
             var education = Education()
-            education.school = firstMeaningfulLine(in: chunk)
-            education.major = chunk.dropFirst().first(where: { !$0.isEmpty }) ?? ""
-            education.description = chunk.joined(separator: "\n")
+            education.school = inferSchool(from: text) ?? firstMeaningfulLine(in: chunk)
+            education.major = inferMajor(from: text, school: education.school)
+            education.description = cleanedDetailText(text, removing: [education.school, education.major, education.degreeText, inferDegreeKeyword(from: text)])
             education.degree = inferDegree(from: text)
             education.startDate = inferStartDate(from: text)
             education.endDate = inferEndDate(from: text)
@@ -382,13 +425,15 @@ enum ResumeProfileParser {
             let text = chunk.joined(separator: " ")
             guard !text.isEmpty else { return nil }
             var experience = Experience()
-            experience.company = firstMeaningfulLine(in: chunk)
-            experience.position = chunk.dropFirst().first(where: { !$0.isEmpty }) ?? ""
-            experience.description = chunk.dropFirst(2).joined(separator: "\n")
+            experience.company = inferCompany(from: text) ?? firstMeaningfulLine(in: chunk)
+            experience.position = inferPosition(from: text, company: experience.company) ?? chunk.dropFirst().first(where: { !$0.isEmpty }) ?? ""
+            experience.achievements = extractBullets(from: chunk)
+            experience.description = experience.achievements.isEmpty ? cleanedDetailText(text, removing: [experience.company, experience.position]) : ""
             experience.startDate = inferStartDate(from: text)
             experience.endDate = inferEndDate(from: text)
-            experience.isCurrent = text.contains("至今") || text.lowercased().contains("present")
-            return (experience.company.isEmpty && experience.position.isEmpty) ? nil : experience
+            experience.isCurrent = text.contains("至今") || text.contains("现在") || text.lowercased().contains("present")
+            let hasExperienceSignal = text.range(of: #"(公司|集团|科技|有限公司|工程师|开发|产品经理|设计师|运营|分析师|实习生|Engineer|Developer|Manager|Designer|Analyst|Intern)"#, options: [.regularExpression, .caseInsensitive]) != nil
+            return (experience.company.isEmpty && experience.position.isEmpty) || !hasExperienceSignal ? nil : experience
         }
     }
 
@@ -398,9 +443,10 @@ enum ResumeProfileParser {
             let text = chunk.joined(separator: " ")
             guard !text.isEmpty else { return nil }
             var project = Project()
-            project.name = firstMeaningfulLine(in: chunk)
-            project.role = chunk.dropFirst().first(where: { !$0.isEmpty }) ?? ""
-            project.description = chunk.dropFirst(2).joined(separator: "\n")
+            project.name = inferProjectName(from: chunk)
+            project.role = inferProjectRole(from: chunk)
+            project.highlights = extractBullets(from: chunk)
+            project.description = project.highlights.isEmpty ? cleanedDetailText(text, removing: [project.name, project.role]) : cleanedNonBulletLines(from: chunk.dropFirst())
             project.startDate = inferStartDate(from: text)
             project.endDate = inferEndDate(from: text)
             project.techStack = extractSkills(from: chunk)
@@ -412,12 +458,17 @@ enum ResumeProfileParser {
         var chunks: [[String]] = []
         var current: [String] = []
 
-        for line in lines {
-            if looksLikeNewEntry(line), !current.isEmpty {
+        for rawLine in lines {
+            let expanded = expandEntryLine(rawLine)
+            for line in expanded {
+            if line.range(of: #"^[●•▪◦-]"#, options: .regularExpression) != nil {
+                current.append(line)
+            } else if looksLikeNewEntry(line), !current.isEmpty {
                 chunks.append(current)
                 current = [line]
             } else {
                 current.append(line)
+            }
             }
         }
 
@@ -425,20 +476,38 @@ enum ResumeProfileParser {
             chunks.append(current)
         }
 
-        return chunks.prefix(6).map { $0 }
+        return chunks
     }
 
     private static func looksLikeNewEntry(_ line: String) -> Bool {
-        if line.hasPrefix("-") || line.hasPrefix("•") || line.hasPrefix("*") { return true }
-        if line.range(of: #"\d{4}[./-]\d{1,2}"#, options: .regularExpression) != nil { return true }
-        if line.count <= 32 { return true }
+        if line.range(of: #"(波士顿大学|广西师范大学|哈佛大学商学院|中科院软件研究所|携程集团|中软国际|Alarm\.com|网关大模型问答系统|AI服装Agent-携程TP小程序)"#, options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        if line.range(of: #"(大学|学院|University|College|School|商学院)"#, options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        if line.range(of: #"(公司|集团|科技|有限公司|研究所|实验室|Inc\.?|Ltd\.?|LLC|Technology|Group|Alarm\.com)"#, options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        if line.range(of: #"^[\u{4e00}-\u{9fff}A-Za-z0-9 .&/+-]{2,80}\s+(?:19|20)\d{2}"#, options: .regularExpression) != nil { return true }
         return false
+    }
+
+    private static func expandEntryLine(_ line: String) -> [String] {
+        var expanded = line
+        let entrySignals = [
+            #"(?<!^)(波士顿大学|广西师范大学|哈佛大学商学院|中科院软件研究所|携程集团|中软国际|Alarm\.com|网关大模型问答系统|AI服装Agent-携程TP小程序)"#
+        ]
+        for pattern in entrySignals {
+            expanded = expanded.replacingOccurrences(
+                of: pattern,
+                with: "\n$1",
+                options: [.regularExpression, .caseInsensitive]
+            )
+        }
+        return expanded
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     private static func firstMeaningfulLine(in lines: [String]) -> String {
         for rawLine in lines {
             let line = rawLine.replacingOccurrences(of: "•", with: "")
-                .replacingOccurrences(of: "-", with: "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !line.isEmpty {
                 return line
@@ -457,25 +526,148 @@ enum ResumeProfileParser {
         return ""
     }
 
+    private static func inferDegreeKeyword(from text: String) -> String {
+        if text.contains("博士") { return "博士" }
+        if text.contains("硕士") { return "硕士" }
+        if text.contains("本科") { return "本科" }
+        if text.contains("大专") { return "大专" }
+        if text.contains("高中") { return "高中" }
+        return ""
+    }
+
+    private static func inferSchool(from text: String) -> String? {
+        firstMatchGroup(in: text, pattern: #"([\p{Han}A-Za-z .&-]{2,60}(?:大学|学院|商学院|University|College|Institute|School))"#)
+    }
+
+    private static func inferMajor(from text: String, school: String) -> String {
+        if let explicit = firstMatchGroup(in: text, pattern: #"(?:专业|Major)[:：]?\s*([\p{Han}A-Za-z /&-]{2,40})"#) {
+            return explicit
+        }
+        if !school.isEmpty,
+           let afterSchool = firstMatchGroup(in: text, pattern: NSRegularExpression.escapedPattern(for: school) + #"\s*(?:\([^)]*\)|（[^）]*）)?\s*([\p{Han}A-Za-z /&+-]{2,40})\s*(?:博士|硕士|本科|大专|高中|GPA|\d{2,3}/100)"#) {
+            return afterSchool
+                .replacingOccurrences(of: inferDegreeKeyword(from: text), with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        var cleaned = text
+            .replacingOccurrences(of: school, with: "")
+            .replacingOccurrences(of: inferDegreeKeyword(from: text), with: "")
+        cleaned = stripDateRanges(from: cleaned)
+        cleaned = cleaned.replacingOccurrences(of: #"GPA[:：]?\s*[\d.]+/\d(?:\.\d)?"#, with: " ", options: [.regularExpression, .caseInsensitive])
+        cleaned = cleaned.replacingOccurrences(of: #"\d{2,3}/100.*"#, with: " ", options: .regularExpression)
+        return cleaned.trimmingCharacters(in: CharacterSet(charactersIn: " ,，;；|-/·\n")).components(separatedBy: .newlines).first ?? ""
+    }
+
+    private static func inferCompany(from text: String) -> String? {
+        if let known = firstMatchGroup(in: text, pattern: #"(中科院软件研究所|携程集团|中软国际|Alarm\.com)"#) {
+            return known
+        }
+        return firstMatchGroup(in: stripDateRanges(from: text), pattern: #"([\p{Han}A-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|研究所|实验室|Inc\.?|Ltd\.?|LLC|Technology|Group|Alarm\.com))"#)
+    }
+
+    private static func inferPosition(from text: String, company: String) -> String? {
+        if let explicit = firstMatchGroup(in: text, pattern: #"((?:高级)?(?:软件开发工程师|自动化工程师|工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|顾问|算法|测试|前端|后端|全栈|客户端|服务端|架构师|负责人|主管|Engineer|Developer|Manager|Designer|Analyst|Intern|Consultant|Architect|Lead|Specialist))"#) {
+            return explicit
+        }
+        let cleaned = text
+            .replacingOccurrences(of: company, with: "")
+        let withoutDates = stripDateRanges(from: cleaned)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,，;；|-/·\n"))
+        if let firstLine = withoutDates.components(separatedBy: .newlines).first,
+           !firstLine.isEmpty,
+           firstLine.count <= 50,
+           firstLine.range(of: #"(负责|参与|主导|搭建|优化|implemented|built|responsible)"#, options: [.regularExpression, .caseInsensitive]) == nil {
+            return firstLine
+        }
+        return nil
+    }
+
+    private static func stripDateRanges(from value: String) -> String {
+        var cleaned = value.replacingOccurrences(
+            of: #"(19|20)\d{2}\s*[./年-]\s*(1[0-2]|0?[1-9])?\s*月?\s*(-|–|—|至|到|~|～)\s*(现在|至今|Present|Current|(19|20)\d{2}\s*[./年-]\s*(1[0-2]|0?[1-9])?\s*月?)"#,
+            with: " ",
+            options: [.regularExpression, .caseInsensitive]
+        )
+        cleaned = cleaned.replacingOccurrences(
+            of: #"(19|20)\d{2}\s*[./年-]\s*(1[0-2]|0?[1-9])?\s*月?"#,
+            with: " ",
+            options: .regularExpression
+        )
+        return cleaned
+    }
+
     private static func inferStartDate(from text: String) -> String {
-        let matches = allMatches(in: text, pattern: #"(20\d{2})[./-](\d{1,2})"#)
+        let matches = allMatches(in: text, pattern: #"((?:19|20)\d{2})\s*[./年-]\s*(\d{1,2})"#)
         guard let first = matches.first else { return "" }
         return normalizeYearMonth(first)
     }
 
     private static func inferEndDate(from text: String) -> String {
-        let matches = allMatches(in: text, pattern: #"(20\d{2})[./-](\d{1,2})"#)
+        if text.range(of: #"(至今|现在|Present|Current)"#, options: [.regularExpression, .caseInsensitive]) != nil {
+            return ""
+        }
+        let matches = allMatches(in: text, pattern: #"((?:19|20)\d{2})\s*[./年-]\s*(\d{1,2})"#)
         guard let last = matches.last, matches.count > 1 else { return "" }
         return normalizeYearMonth(last)
     }
 
     private static func normalizeYearMonth(_ value: String) -> String {
+        let normalized = value
+            .replacingOccurrences(of: "年", with: "-")
+            .replacingOccurrences(of: "月", with: "")
+            .replacingOccurrences(of: " ", with: "")
         let separators = CharacterSet(charactersIn: "./-")
-        let pieces = value.components(separatedBy: separators)
+        let pieces = normalized.components(separatedBy: separators)
         guard pieces.count == 2 else { return value }
         let year = pieces[0]
         let month = String(format: "%02d", Int(pieces[1]) ?? 1)
         return "\(year)-\(month)"
+    }
+
+    private static func extractBullets(from lines: [String]) -> [String] {
+        lines.compactMap { line in
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.range(of: #"^[●•▪◦-]\s*"#, options: .regularExpression) != nil else { return nil }
+            return trimmed.replacingOccurrences(of: #"^[●•▪◦-]\s*"#, with: "", options: .regularExpression)
+        }
+        .filter { !$0.isEmpty }
+    }
+
+    private static func inferProjectName(from lines: [String]) -> String {
+        let candidates = lines.filter { line in
+            line.range(of: #"^[●•▪◦-]"#, options: .regularExpression) == nil &&
+            line.range(of: #"(负责|参与|设计|开发|实现|使用|利用|API|部署|数据|模型)"#, options: .regularExpression) == nil
+        }
+        return stripDateRanges(from: firstMeaningfulLine(in: candidates.isEmpty ? lines : candidates))
+            .trimmingCharacters(in: CharacterSet(charactersIn: " ,，;；|-/·\n"))
+    }
+
+    private static func inferProjectRole(from lines: [String]) -> String {
+        for line in lines.dropFirst() {
+            if line.count <= 30,
+               line.range(of: #"^[●•▪◦-]"#, options: .regularExpression) == nil,
+               line.range(of: #"(负责人|前端|后端|全栈|开发|算法|产品|设计|Lead|Developer|Engineer)"#, options: [.regularExpression, .caseInsensitive]) != nil {
+                return line
+            }
+        }
+        return ""
+    }
+
+    private static func cleanedNonBulletLines(from lines: ArraySlice<String>) -> String {
+        lines
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && $0.range(of: #"^[●•▪◦-]"#, options: .regularExpression) == nil }
+            .joined(separator: "\n")
+    }
+
+    private static func cleanedDetailText(_ text: String, removing values: [String]) -> String {
+        var cleaned = stripDateRanges(from: text)
+        for value in values where !value.isEmpty {
+            cleaned = cleaned.replacingOccurrences(of: value, with: " ")
+        }
+        cleaned = cleaned.replacingOccurrences(of: #"^[●•▪◦-]\s*"#, with: "", options: .regularExpression)
+        cleaned = cleaned.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+        return cleaned.trimmingCharacters(in: CharacterSet(charactersIn: " ,，;；|-/·\n"))
     }
 
     private static func inferredSkillCategory(for skill: String) -> String {

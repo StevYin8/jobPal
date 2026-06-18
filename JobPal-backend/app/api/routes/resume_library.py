@@ -25,6 +25,7 @@ from app.schemas.resume_library import (
     ResumeDownloadUrlResponse,
     ResumeLibraryItemResponse,
     ResumeLibraryListResponse,
+    ResumeProfileSyncResponse,
     ResumeUpdateRequest,
     ResumeUploadResponse,
 )
@@ -33,6 +34,7 @@ from app.services.resume_profile_sync import (
     build_resume_tags,
     detect_resume_language,
     extract_resume_text,
+    overwrite_career_profile_from_resume,
     sync_career_profile_from_resume,
 )
 
@@ -198,6 +200,32 @@ def _sync_profile_from_resume_object_if_needed(user: User, resume: UserResume) -
             exc,
         )
     return False
+
+
+def _extract_text_from_resume_object(user: User, resume: UserResume) -> str:
+    if not resume.object_key:
+        raise HTTPException(status_code=404, detail="这份简历没有可解析的原文件")
+
+    try:
+        storage = _get_storage()
+        data = storage.download_bytes(resume.object_key)
+        resume_text = extract_resume_text(data, resume.original_file_name or resume.name, resume.content_type or "")
+    except (OSSConfigError, OSSStorageError) as exc:
+        logger.warning(
+            "[RESUME_LIBRARY] profile_resync_object_read_failed | user_id={} | resume_id={} | err={}",
+            user.id,
+            resume.client_id,
+            exc,
+        )
+        raise HTTPException(status_code=502, detail="读取简历文件失败，请稍后重试") from exc
+
+    language = detect_resume_language(resume_text, resume.original_file_name or resume.name) if resume_text else detect_resume_language("", resume.original_file_name or resume.name)
+    resume.detected_language = language if language != "unknown" else resume.detected_language
+    _set_resume_tags(resume)
+
+    if not resume_text:
+        raise HTTPException(status_code=422, detail="这份简历暂时无法提取文本，请上传可复制文本的 PDF、DOCX 或 TXT")
+    return resume_text
 
 
 def _get_storage() -> OSSObjectStorage | LocalObjectStorage:
@@ -446,6 +474,40 @@ async def update_resume(
     db.commit()
     db.refresh(resume)
     return _resume_to_response(resume)
+
+
+@router.post("/{resume_id}/sync-profile", response_model=ResumeProfileSyncResponse)
+async def resync_resume_profile(
+    resume_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    resume = _get_resume_or_404(db, user.id, resume_id)
+    resume_text = _extract_text_from_resume_object(user, resume)
+
+    try:
+        changed, profile = overwrite_career_profile_from_resume(user, resume, resume_text)
+        _set_resume_tags(resume)
+        db.commit()
+        db.refresh(resume)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.warning(
+            "[RESUME_LIBRARY] profile_resync_failed | user_id={} | resume_id={} | err={}",
+            user.id,
+            resume.client_id,
+            exc,
+        )
+        raise HTTPException(status_code=500, detail="重新解析职业档案失败，请稍后重试") from exc
+
+    return ResumeProfileSyncResponse(
+        resume=_resume_to_response(resume),
+        profile=profile.model_dump(mode="json"),
+        changed=changed,
+        message="职业档案已根据这份简历重新解析并覆盖",
+    )
 
 
 @router.get("/{resume_id}/download-url", response_model=ResumeDownloadUrlResponse)
