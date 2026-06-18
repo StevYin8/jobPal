@@ -2550,6 +2550,14 @@
       box-shadow: 0 16px 42px rgba(31, 36, 48, 0.1);
     }
 
+    .search-workbench .search-box.company-mode {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .search-workbench .search-box.company-mode .city-picker {
+      display: none;
+    }
+
     .search-workbench .search-box input,
     .search-workbench .city-picker-button {
       height: 52px;
@@ -2743,6 +2751,12 @@
       border-radius: 8px;
       background: #fff;
       padding: 12px;
+    }
+
+    .filters[hidden],
+    .filter-line[hidden],
+    .content[hidden] {
+      display: none;
     }
 
     .filters select {
@@ -3704,7 +3718,7 @@
           <div class="company-search-grid" id="companySearchGrid"></div>
         </section>
 
-        <section class="filters" aria-label="筛选条件">
+        <section class="filters" id="filtersPanel" aria-label="筛选条件">
           <select id="companySelect" aria-label="公司">
             <option value="">全部公司</option>
           </select>
@@ -3736,7 +3750,7 @@
         <div class="filter-line" id="cityChips"></div>
       </section>
 
-      <section class="content">
+      <section class="content" id="jobsContent">
         <div class="list-panel">
           <div class="list-head">
             <div class="result-count" id="resultCount">正在加载职位</div>
@@ -4286,6 +4300,7 @@
       cityPickerPanel: document.querySelector("#cityPickerPanel"),
       citySearchInput: document.querySelector("#citySearchInput"),
       cityPickerGroups: document.querySelector("#cityPickerGroups"),
+      filtersPanel: document.querySelector("#filtersPanel"),
       companySelect: document.querySelector("#companySelect"),
       experienceSelect: document.querySelector("#experienceSelect"),
       educationSelect: document.querySelector("#educationSelect"),
@@ -4295,6 +4310,7 @@
       resetButton: document.querySelector("#resetButton"),
       cityChips: document.querySelector("#cityChips"),
       suggestions: document.querySelector("#suggestions"),
+      jobsContent: document.querySelector("#jobsContent"),
       jobsList: document.querySelector("#jobsList"),
       resultCount: document.querySelector("#resultCount"),
       status: document.querySelector("#status"),
@@ -4719,9 +4735,13 @@
       if (el.companySearchPanel) {
         el.companySearchPanel.hidden = state.searchMode !== "companies";
       }
+      el.searchForm.classList.toggle("company-mode", state.searchMode === "companies");
+      if (el.filtersPanel) el.filtersPanel.hidden = state.searchMode === "companies";
+      if (el.cityChips) el.cityChips.hidden = state.searchMode === "companies";
+      if (el.jobsContent) el.jobsContent.hidden = state.searchMode === "companies";
       if (el.companySearchHint) {
         el.companySearchHint.textContent = state.searchMode === "companies"
-          ? "正在按公司搜索：输入公司名过滤下方组件，点击公司后查看该公司岗位。"
+          ? "正在按公司搜索：这里只展示公司。点击公司后，再进入该公司可申请职位。"
           : "下方展示常用公司入口；切到“搜公司”后，可用同一个搜索框过滤公司组件。";
       }
       if (state.searchMode === "companies") {
@@ -7367,6 +7387,8 @@
           return;
         }
         el.companySelect.value = "";
+        renderSearchCompanyCards();
+        return;
       } else if (query) {
         el.companySelect.value = "";
       }
