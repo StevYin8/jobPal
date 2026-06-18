@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPal 职位搜索</title>
-  <meta name="description" content="JobPal 聚合校招、社招、远程和技术岗位，支持按关键词、城市、公司、经验和学历筛选。">
+  <title>JobPal 搜索</title>
+  <meta name="description" content="JobPal 聚合校招、社招、远程和技术岗位，支持按岗位、公司、城市、经验和学历搜索。">
   <link rel="icon" type="image/png" href="/favicon.ico?v=jobpal-rounded-20260617">
   <link rel="apple-touch-icon" href="/web-assets/jobpal-logo.png">
   <style>
@@ -838,6 +838,34 @@
       display: none;
     }
 
+    .home-search-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(520px, 1.1fr);
+      gap: 24px;
+      align-items: center;
+      margin: 8px 0 24px;
+      border: 1px solid #dfe7f2;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ffffff, #f4f8ff);
+      padding: 26px;
+      box-shadow: 0 18px 42px rgba(31, 36, 48, 0.07);
+    }
+
+    .home-search-copy h1 {
+      margin: 10px 0 8px;
+      color: #111827;
+      font-size: clamp(30px, 4vw, 54px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .home-search-copy p {
+      max-width: 560px;
+      margin: 0;
+      color: #526073;
+      line-height: 1.75;
+    }
+
     .home-hero {
       display: grid;
       grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
@@ -894,6 +922,25 @@
       border-radius: 16px;
       background: #fff;
       box-shadow: 0 18px 42px rgba(31, 36, 48, 0.1);
+    }
+
+    .home-search-large {
+      width: 100%;
+      max-width: none;
+      grid-template-columns: minmax(0, 1fr) minmax(180px, 0.36fr) auto;
+      padding: 10px;
+      border-radius: 18px;
+    }
+
+    .home-search-large input {
+      height: 54px;
+      font-size: 16px;
+    }
+
+    .home-search-large .primary {
+      height: 54px;
+      min-width: 120px;
+      font-size: 16px;
     }
 
     .home-trust {
@@ -1173,6 +1220,216 @@
       font-size: 13px;
       font-weight: 800;
       text-align: center;
+    }
+
+    .company-page {
+      display: grid;
+      gap: 18px;
+    }
+
+    .company-hero {
+      position: relative;
+      min-height: 360px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 28px;
+      align-items: center;
+      overflow: hidden;
+      border: 1px solid #dfe7f2;
+      border-radius: 8px;
+      background: #fff;
+      padding: 34px;
+      box-shadow: 0 18px 50px rgba(31, 36, 48, 0.06);
+    }
+
+    .company-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(11, 92, 255, 0.08), rgba(15, 122, 58, 0.05) 44%, rgba(255, 255, 255, 0) 72%),
+        radial-gradient(circle at 82% 18%, rgba(11, 92, 255, 0.14), rgba(11, 92, 255, 0) 28%);
+      pointer-events: none;
+    }
+
+    .company-hero-copy,
+    .company-hero-media {
+      position: relative;
+      z-index: 1;
+    }
+
+    .company-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .company-hero h1 {
+      margin: 0;
+      font-size: clamp(34px, 5vw, 64px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .company-hero p {
+      max-width: 650px;
+      margin: 16px 0 0;
+      color: #4b5b73;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .company-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .company-meta span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      border: 1px solid #dce6f3;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #334155;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .company-hero-media {
+      display: grid;
+      gap: 14px;
+    }
+
+    .company-image {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e1e8f2;
+      border-radius: 8px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(239, 245, 255, 0.92)), #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .company-image img {
+      width: min(220px, 70%);
+      max-height: 118px;
+      object-fit: contain;
+    }
+
+    .company-fact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .company-fact {
+      border: 1px solid #e3eaf4;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.84);
+      padding: 12px;
+    }
+
+    .company-fact strong {
+      display: block;
+      color: #111827;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .company-fact span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .company-info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .company-info-card {
+      min-height: 138px;
+      border: 1px solid #e3eaf4;
+      border-radius: 8px;
+      background: #fff;
+      padding: 18px;
+    }
+
+    .company-info-card h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .company-info-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .company-jobs-panel {
+      border: 1px solid #e3eaf4;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .company-jobs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px;
+      border-bottom: 1px solid #edf1f7;
+    }
+
+    .company-jobs-head h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .company-jobs-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .company-jobs-list {
+      display: grid;
+    }
+
+    .company-jobs-list .job-card {
+      width: 100%;
+    }
+
+    .company-job-detail {
+      border-top: 1px solid #edf1f7;
+      background: #fbfdff;
+      padding: 18px;
+    }
+
+    .company-load-row {
+      padding: 16px;
+      text-align: center;
+      border-top: 1px solid #edf1f7;
+    }
+
+    .company-empty {
+      padding: 26px 18px;
+      color: var(--muted);
+      line-height: 1.7;
     }
 
 
@@ -2272,12 +2529,216 @@
       color: var(--muted);
     }
 
+    .search-workbench {
+      display: grid;
+      gap: 12px;
+      width: min(1120px, 100%);
+      margin: 18px auto 18px;
+    }
+
+    .search-workbench .search-band {
+      margin: 0;
+    }
+
+    .search-workbench .search-box {
+      width: 100%;
+      max-width: none;
+      grid-template-columns: auto minmax(0, 1fr) minmax(220px, 0.32fr) auto;
+      border-color: #d6e0ec;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 16px 42px rgba(31, 36, 48, 0.1);
+    }
+
+    .search-workbench .search-box input,
+    .search-workbench .city-picker-button {
+      height: 52px;
+      font-size: 15px;
+    }
+
+    .search-workbench .search-box .primary {
+      height: 52px;
+      min-width: 112px;
+    }
+
+    .search-mode-toggle {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(72px, 1fr));
+      gap: 4px;
+      align-self: center;
+      border-radius: 13px;
+      background: #eef3fb;
+      padding: 4px;
+    }
+
+    .search-mode-toggle button {
+      height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #526073;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .search-mode-toggle button[aria-selected="true"] {
+      background: #fff;
+      color: #0a56d6;
+      box-shadow: 0 4px 14px rgba(31, 36, 48, 0.08);
+    }
+
+    .company-search-panel {
+      border: 1px solid #e2e9f3;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .company-search-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .company-search-head h2 {
+      margin: 0 0 4px;
+      color: #111827;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .company-search-head p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .search-overview {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .search-overview span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 34px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fbfcff;
+      color: var(--muted);
+      padding: 0 11px;
+      font-size: 13px;
+    }
+
+    .search-overview strong {
+      color: #182235;
+      font-size: 15px;
+    }
+
+    .company-search-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .company-search-card {
+      min-width: 0;
+      min-height: 74px;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      border: 1px solid #e4ebf5;
+      border-radius: 8px;
+      background: #fbfcff;
+      color: #1f2937;
+      padding: 10px;
+      text-align: left;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .company-search-card:hover,
+    .company-search-card.active {
+      border-color: rgba(11, 92, 255, 0.34);
+      background: #f4f8ff;
+      box-shadow: 0 10px 24px rgba(31, 36, 48, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .company-search-card img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+      border: 1px solid #edf1f7;
+      border-radius: 8px;
+      background: #fff;
+      padding: 5px;
+    }
+
+    .company-initial {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #dbe5f2;
+      border-radius: 8px;
+      background: #edf4ff;
+      color: #0a56d6;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .company-search-card strong {
+      display: block;
+      overflow: hidden;
+      color: #182235;
+      font-size: 13px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .company-search-card > span:not(.company-initial) {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .company-search-card > span:not(.company-initial) span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .company-search-empty {
+      grid-column: 1 / -1;
+      border: 1px dashed #dbe5f2;
+      border-radius: 8px;
+      color: var(--muted);
+      padding: 18px;
+      text-align: center;
+    }
+
     .filters {
       display: grid;
       grid-template-columns: 110px minmax(170px, 1fr) 110px 135px 135px 110px auto;
       gap: 10px;
-      width: min(980px, 100%);
-      margin: 0 auto 18px;
+      width: 100%;
+      margin: 0;
+      border: 1px solid #e2e9f3;
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
     }
 
     .filters select {
@@ -2294,7 +2755,11 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-      margin: 0 0 18px;
+      margin: 0;
+      border: 1px solid #e2e9f3;
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
     }
 
     .chip {
@@ -2316,10 +2781,10 @@
 
     .content {
       display: grid;
-      grid-template-columns: 470px minmax(0, 1fr);
+      grid-template-columns: minmax(380px, 0.9fr) minmax(0, 1.1fr);
       gap: 18px;
       align-items: start;
-      width: min(1160px, 100%);
+      width: min(1120px, 100%);
       margin: 0 auto;
     }
 
@@ -2328,6 +2793,7 @@
       border: 1px solid #e5ebf4;
       border-radius: 8px;
       background: var(--panel);
+      box-shadow: 0 12px 30px rgba(31, 36, 48, 0.05);
     }
 
     .list-head {
@@ -2335,9 +2801,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      min-height: 52px;
-      padding: 0 16px;
+      min-height: 58px;
+      padding: 0 18px;
       border-bottom: 1px solid #edf1f7;
+      background: #fbfdff;
     }
 
     .result-count {
@@ -2358,19 +2825,35 @@
     }
 
     .job-card {
+      position: relative;
       display: grid;
       gap: 8px;
       border: 0;
       border-bottom: 1px solid #edf1f7;
       background: #fff;
       color: var(--text);
-      padding: 15px 16px;
+      padding: 18px 18px 18px 20px;
       text-align: left;
+    }
+
+    .job-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 3px;
+      border-radius: 999px;
+      background: transparent;
     }
 
     .job-card:hover,
     .job-card.active {
       background: #f8fbff;
+    }
+
+    .job-card.active::before {
+      background: var(--primary);
     }
 
     .job-card:last-child {
@@ -2386,7 +2869,7 @@
 
     .job-title {
       margin: 0;
-      font-size: 17px;
+      font-size: 18px;
       line-height: 1.35;
       letter-spacing: 0;
     }
@@ -2435,7 +2918,7 @@
 
     .detail-title {
       margin: 0 0 8px;
-      font-size: 24px;
+      font-size: 28px;
       line-height: 1.35;
       letter-spacing: 0;
     }
@@ -2494,7 +2977,7 @@
       white-space: pre-wrap;
       color: #303746;
       font-size: 14px;
-      line-height: 1.72;
+      line-height: 1.82;
     }
 
     .job-detail-modal {
@@ -2735,7 +3218,9 @@
     }
 
     @media (max-width: 980px) {
+      .home-search-stage,
       .home-hero,
+      .company-hero,
       .search-band,
       .content,
       .app-download {
@@ -2754,10 +3239,19 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
 
+      .company-search-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .company-search-head {
+        grid-template-columns: 1fr;
+      }
+
       .feature-grid,
       .featured-jobs,
       .saved-grid,
       .saved-overview,
+      .company-info-grid,
       .workspace-layout,
       .agent-grid,
       .calendar-layout {
@@ -2782,17 +3276,50 @@
       .search-box,
       .filters,
       .home-search,
+      .home-search-stage,
+      .search-workbench .search-box,
       .home-stats,
       .app-download-copy,
       .feature-grid,
       .featured-jobs,
       .saved-grid,
       .saved-overview,
+      .company-info-grid,
+      .company-fact-grid,
       .workspace-summary,
       .workspace-layout,
       .agent-grid,
       .calendar-layout {
         grid-template-columns: 1fr;
+      }
+
+      .home-search-stage,
+      .search-workbench {
+        padding: 18px;
+      }
+
+      .search-workbench {
+        width: 100%;
+        margin-top: 12px;
+        padding: 0;
+      }
+
+      .search-mode-toggle {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .company-search-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .company-hero {
+        min-height: auto;
+        padding: 22px;
+      }
+
+      .company-jobs-head {
+        align-items: stretch;
+        flex-direction: column;
       }
 
       .agent-model {
@@ -2927,7 +3454,7 @@
         </a>
         <nav class="nav" aria-label="主导航">
           <a data-nav="home" href="/jobs#home">首页</a>
-          <a data-nav="jobs" class="active" href="/jobs">职位搜索</a>
+          <a data-nav="jobs" class="active" href="/jobs">搜索</a>
           <a data-nav="saved" href="/jobs#saved">收藏</a>
           <a data-nav="workspace" href="/jobs#workspace">工作台</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
@@ -2940,6 +3467,19 @@
 
     <main class="main">
       <section class="page" id="homePage" hidden>
+        <section class="home-search-stage" aria-label="JobPal 首页搜索">
+          <div class="home-search-copy">
+            <div class="eyebrow">先搜索，再决定下一步</div>
+            <h1>搜索岗位、公司和机会</h1>
+            <p>把官网、校招、社招与远程职位集中到一个入口，先用关键词和城市收敛，再进入搜索页精细筛选。</p>
+          </div>
+          <form class="home-search home-search-large" id="homeSearchForm">
+            <input id="homeKeywordInput" autocomplete="off" placeholder="搜索岗位、公司或技能，例如：产品经理 字节跳动 AI">
+            <input id="homeCityInput" autocomplete="off" placeholder="城市，例如 上海 / 远程">
+            <button class="primary" type="submit">搜索</button>
+          </form>
+        </section>
+
         <section class="home-hero" aria-label="JobPal 首页">
           <div class="home-copy">
             <div class="eyebrow">实时聚合官方职位 · AI 求职工作台</div>
@@ -2950,11 +3490,6 @@
               <span>近 7 天优先</span>
               <span>收藏后继续跟进</span>
             </div>
-            <form class="home-search" id="homeSearchForm">
-              <input id="homeKeywordInput" autocomplete="off" placeholder="搜索岗位、公司或技能">
-              <input id="homeCityInput" autocomplete="off" placeholder="城市">
-              <button class="primary" type="submit">开始搜索</button>
-            </form>
             <div class="home-stats">
               <div class="stat">
                 <strong id="homeTotalStat">--</strong>
@@ -3058,64 +3593,144 @@
         </section>
       </section>
 
-      <section class="page" id="jobsPage">
-      <section class="search-band" aria-label="职位搜索">
-        <form class="search-box" id="searchForm">
-          <div class="field">
-            <input id="keywordInput" name="keyword" autocomplete="off" placeholder="搜索岗位、公司、技能，例如：产品经理 小红书 上海">
-            <div class="suggestions" id="suggestions"></div>
+      <section class="page company-page" id="companyPage" hidden>
+        <section class="company-hero" aria-label="企业详情">
+          <div class="company-hero-copy">
+            <a class="company-back" href="/jobs#home">← 返回首页</a>
+            <h1 id="companyHeroName">企业职位</h1>
+            <p id="companyHeroIntro">正在加载企业信息。</p>
+            <div class="company-meta" id="companyHeroMeta"></div>
           </div>
-          <select class="area-select-hidden" id="areaSelect" name="city" aria-label="城市">
-            <option value="">城市，例如 上海 / 远程</option>
-          </select>
-          <div class="city-picker" id="cityPicker">
-            <button class="city-picker-button" id="cityPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false">
-              <span class="city-picker-label" id="cityPickerLabel">城市，例如 上海 / 远程</span>
-              <span class="city-picker-caret">⌄</span>
-            </button>
-            <div class="city-picker-panel" id="cityPickerPanel" role="listbox" hidden>
-              <div class="city-picker-actions">
-                <button class="city-option" type="button" data-city-value="">全部城市</button>
-                <button class="city-option" type="button" data-city-value="远程">远程</button>
-                <input class="city-search-input" id="citySearchInput" type="search" autocomplete="off" placeholder="搜索城市">
+          <div class="company-hero-media" aria-hidden="true">
+            <div class="company-image">
+              <img id="companyHeroLogo" alt="">
+            </div>
+            <div class="company-fact-grid">
+              <div class="company-fact">
+                <strong id="companyJobTotal">--</strong>
+                <span>可申请职位</span>
               </div>
-              <div id="cityPickerGroups"></div>
+              <div class="company-fact">
+                <strong id="companyCityTotal">--</strong>
+                <span>覆盖城市</span>
+              </div>
+              <div class="company-fact">
+                <strong id="companySourceText">官网</strong>
+                <span>职位来源</span>
+              </div>
             </div>
           </div>
-          <button class="primary" type="submit">搜索职位</button>
-        </form>
+        </section>
+
+        <section class="company-info-grid" aria-label="企业信息">
+          <article class="company-info-card">
+            <h2>公司信息</h2>
+            <p id="companyInfoText">优先聚合官方招聘入口、校招与社招页面，职位信息会随来源站点更新。</p>
+          </article>
+          <article class="company-info-card">
+            <h2>职位特点</h2>
+            <p id="companyRoleText">进入页面后先了解公司，再向下查看当前可申请职位。</p>
+          </article>
+          <article class="company-info-card">
+            <h2>投递建议</h2>
+            <p>先收藏 2-3 个匹配岗位，对比城市、薪资、经验要求和投递入口，再决定投递顺序。</p>
+          </article>
+        </section>
+
+        <section class="company-jobs-panel" aria-label="企业可申请职位">
+          <div class="company-jobs-head">
+            <div>
+              <h2 id="companyJobsTitle">全部可申请职位</h2>
+              <p id="companyJobsStatus">正在加载职位。</p>
+            </div>
+            <a class="secondary" id="companyOpenSearchLink" href="/jobs">在职位搜索中筛选</a>
+          </div>
+          <div class="company-jobs-list" id="companyJobsList"></div>
+          <div class="company-job-detail" id="companyJobDetail" hidden></div>
+          <div class="company-load-row">
+            <button class="secondary" id="companyLoadMoreButton" type="button">加载更多</button>
+          </div>
+        </section>
       </section>
 
-      <section class="filters" aria-label="筛选条件">
-        <select id="companySelect" aria-label="公司">
-          <option value="">全部公司</option>
-        </select>
-        <select id="experienceSelect" aria-label="经验">
-          <option value="">经验不限</option>
-        </select>
-        <select id="educationSelect" aria-label="学历">
-          <option value="">学历不限</option>
-        </select>
-        <select id="remoteSelect" aria-label="远程">
-          <option value="">不限办公方式</option>
-          <option value="true">远程</option>
-          <option value="false">非远程</option>
-        </select>
-        <select id="daysSelect" aria-label="发布时间">
-          <option value="30">最近 30 天</option>
-          <option value="7">最近 7 天</option>
-          <option value="90">最近 90 天</option>
-        </select>
-        <select id="salarySelect" aria-label="薪资">
-          <option value="">薪资不限</option>
-          <option value="10000">10k 以上</option>
-          <option value="20000">20k 以上</option>
-          <option value="30000">30k 以上</option>
-        </select>
-        <button class="secondary" id="resetButton" type="button">重置</button>
-      </section>
+      <section class="page" id="jobsPage">
+      <section class="search-workbench" aria-label="搜索工作台">
+        <section class="search-band" aria-label="搜索职位">
+          <form class="search-box" id="searchForm">
+            <div class="search-mode-toggle" role="tablist" aria-label="搜索类型">
+              <button type="button" data-search-mode="jobs" aria-selected="true">搜职位</button>
+              <button type="button" data-search-mode="companies" aria-selected="false">搜公司</button>
+            </div>
+            <div class="field search-keyword-field">
+              <input id="keywordInput" name="keyword" autocomplete="off" placeholder="搜索岗位、公司、技能，例如：产品经理 小红书 上海">
+              <div class="suggestions" id="suggestions"></div>
+            </div>
+            <select class="area-select-hidden" id="areaSelect" name="city" aria-label="城市">
+              <option value="">城市，例如 上海 / 远程</option>
+            </select>
+            <div class="city-picker" id="cityPicker">
+              <button class="city-picker-button" id="cityPickerButton" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="city-picker-label" id="cityPickerLabel">城市，例如 上海 / 远程</span>
+                <span class="city-picker-caret">⌄</span>
+              </button>
+              <div class="city-picker-panel" id="cityPickerPanel" role="listbox" hidden>
+                <div class="city-picker-actions">
+                  <button class="city-option" type="button" data-city-value="">全部城市</button>
+                  <button class="city-option" type="button" data-city-value="远程">远程</button>
+                  <input class="city-search-input" id="citySearchInput" type="search" autocomplete="off" placeholder="搜索城市">
+                </div>
+                <div id="cityPickerGroups"></div>
+              </div>
+            </div>
+            <button class="primary" type="submit">搜索</button>
+          </form>
+        </section>
 
-      <div class="filter-line" id="cityChips"></div>
+        <section class="company-search-panel" aria-label="搜索公司">
+          <div class="company-search-head">
+            <div>
+              <h2>公司组件</h2>
+              <p id="companySearchHint">切到“搜公司”后，在同一个搜索框输入公司名即可过滤组件；点击公司直接搜索岗位。</p>
+            </div>
+            <div class="search-overview">
+              <span><strong id="searchHeroTotal">--</strong>有效职位</span>
+              <span><strong id="searchHeroCompanyTotal">120+</strong>收录公司</span>
+            </div>
+          </div>
+          <div class="company-search-grid" id="companySearchGrid"></div>
+        </section>
+
+        <section class="filters" aria-label="筛选条件">
+          <select id="companySelect" aria-label="公司">
+            <option value="">全部公司</option>
+          </select>
+          <select id="experienceSelect" aria-label="经验">
+            <option value="">经验不限</option>
+          </select>
+          <select id="educationSelect" aria-label="学历">
+            <option value="">学历不限</option>
+          </select>
+          <select id="remoteSelect" aria-label="远程">
+            <option value="">不限办公方式</option>
+            <option value="true">远程</option>
+            <option value="false">非远程</option>
+          </select>
+          <select id="daysSelect" aria-label="发布时间">
+            <option value="30">最近 30 天</option>
+            <option value="7">最近 7 天</option>
+            <option value="90">最近 90 天</option>
+          </select>
+          <select id="salarySelect" aria-label="薪资">
+            <option value="">薪资不限</option>
+            <option value="10000">10k 以上</option>
+            <option value="20000">20k 以上</option>
+            <option value="30000">30k 以上</option>
+          </select>
+          <button class="secondary" id="resetButton" type="button">重置</button>
+        </section>
+
+        <div class="filter-line" id="cityChips"></div>
+      </section>
 
       <section class="content">
         <div class="list-panel">
@@ -3417,7 +4032,7 @@
     const companyLogos = [
       { slug: 'alibaba', name: '阿里巴巴' },
       { slug: 'tencent', name: '腾讯' },
-      { slug: 'bytedance', name: '字节跳动', file: 'bytedance.svg' },
+      { slug: 'bytedance', name: '字节跳动' },
       { slug: 'meituan', name: '美团' },
       { slug: 'jd', name: '京东' },
       { slug: 'pdd', name: '拼多多' },
@@ -3483,6 +4098,38 @@
       { slug: 'citic', name: '中信集团' },
       { slug: 'china_mobile', name: '中国移动' }
     ];
+    const companyProfiles = {
+      "阿里巴巴": {
+        industry: "互联网 / 云计算 / 电商",
+        scale: "大型集团",
+        intro: "阿里巴巴覆盖电商、云计算、本地生活、物流与数字科技等业务，职位分布在技术、产品、运营、商业化和职能方向。",
+        roles: "适合关注平台型业务、云基础设施、商业产品、供应链和数据智能方向的候选人。"
+      },
+      "腾讯": {
+        industry: "互联网 / 游戏 / 云服务",
+        scale: "大型集团",
+        intro: "腾讯业务覆盖社交、内容、游戏、金融科技、云与产业互联网，岗位类型横跨研发、产品、设计、运营和商业化。",
+        roles: "重点关注技术深度、产品体验、内容生态和产业服务相关岗位。"
+      },
+      "字节跳动": {
+        industry: "内容平台 / AI / 企业服务",
+        scale: "全球化科技公司",
+        intro: "字节跳动旗下业务覆盖内容、短视频、生活服务、企业协作、AI 与基础技术平台，岗位更新频率高，城市分布广。",
+        roles: "适合关注推荐算法、增长、内容生态、商业化、基础架构、AI 应用和产品运营的候选人。"
+      },
+      "华为": {
+        industry: "通信 / 云 / 终端",
+        scale: "大型科技企业",
+        intro: "华为围绕 ICT 基础设施、终端、云计算和智能汽车解决方案布局，岗位以研发、解决方案、销售服务和供应链为主。",
+        roles: "更适合关注硬核研发、工程交付、云服务、芯片、终端和企业业务方向的候选人。"
+      },
+      "比亚迪": {
+        industry: "新能源汽车 / 电池 / 制造",
+        scale: "大型制造集团",
+        intro: "比亚迪业务覆盖新能源汽车、电池、电子和轨道交通，岗位分布在研发、制造、供应链、销售和职能体系。",
+        roles: "适合关注车辆工程、三电系统、智能座舱、制造管理和供应链岗位的候选人。"
+      }
+    };
     const authApiBases = Array.from(new Set([
       window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
       window.JOBPAL_AUTH_API_BASE || "/api",
@@ -3497,11 +4144,15 @@
       "http://120.55.96.42:8000/api"
     ]));
 
+    function staticCompanyLogoSrc(company) {
+      return `/web-assets/company-logos/${company.file || `${company.slug}.png`}`;
+    }
+
     function renderCompanyLogos() {
       if (!companyLogoTrack) return;
       const cards = companyLogos.map((company) => `
-        <a class="company-card" href="/jobs?keyword=${encodeURIComponent(company.name)}&company=${encodeURIComponent(company.name)}#jobs" aria-label="查看${escapeAttr(company.name)}的职位">
-          <img class="company-logo" src="/web-assets/company-logos/${company.file || `${company.slug}.png`}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async">
+        <a class="company-card" href="/jobs#company?name=${encodeURIComponent(company.name)}" data-company-name="${escapeAttr(company.name)}" aria-label="查看${escapeAttr(company.name)}的企业详情和职位">
+          <img class="company-logo" src="${escapeAttr(staticCompanyLogoSrc(company))}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async">
           <span>${escapeHtml(company.name)}</span>
         </a>
       `).join("");
@@ -3539,13 +4190,25 @@
       agentMemories: [],
       agentTasks: [],
       jojoScene: "general",
-      jojoMessages: []
+      jojoMessages: [],
+      searchMode: "jobs",
+      searchCompanies: [],
+      company: {
+        name: "",
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        loading: false,
+        items: [],
+        selectedId: null
+      }
     };
     let loginMode = "code";
     let loginCountdownTimer = null;
 
     const el = {
       homePage: document.querySelector("#homePage"),
+      companyPage: document.querySelector("#companyPage"),
       jobsPage: document.querySelector("#jobsPage"),
       savedPage: document.querySelector("#savedPage"),
       workspacePage: document.querySelector("#workspacePage"),
@@ -3558,6 +4221,26 @@
       homeCompanyStat: document.querySelector("#homeCompanyStat"),
       homeSavedStat: document.querySelector("#homeSavedStat"),
       featuredJobs: document.querySelector("#featuredJobs"),
+      searchHeroTotal: document.querySelector("#searchHeroTotal"),
+      searchHeroCompanyTotal: document.querySelector("#searchHeroCompanyTotal"),
+      searchModeButtons: document.querySelectorAll("[data-search-mode]"),
+      companySearchHint: document.querySelector("#companySearchHint"),
+      companySearchGrid: document.querySelector("#companySearchGrid"),
+      companyHeroName: document.querySelector("#companyHeroName"),
+      companyHeroIntro: document.querySelector("#companyHeroIntro"),
+      companyHeroMeta: document.querySelector("#companyHeroMeta"),
+      companyHeroLogo: document.querySelector("#companyHeroLogo"),
+      companyJobTotal: document.querySelector("#companyJobTotal"),
+      companyCityTotal: document.querySelector("#companyCityTotal"),
+      companySourceText: document.querySelector("#companySourceText"),
+      companyInfoText: document.querySelector("#companyInfoText"),
+      companyRoleText: document.querySelector("#companyRoleText"),
+      companyJobsTitle: document.querySelector("#companyJobsTitle"),
+      companyJobsStatus: document.querySelector("#companyJobsStatus"),
+      companyOpenSearchLink: document.querySelector("#companyOpenSearchLink"),
+      companyJobsList: document.querySelector("#companyJobsList"),
+      companyJobDetail: document.querySelector("#companyJobDetail"),
+      companyLoadMoreButton: document.querySelector("#companyLoadMoreButton"),
       savedCount: document.querySelector("#savedCount"),
       savedTotal: document.querySelector("#savedTotal"),
       savedSource: document.querySelector("#savedSource"),
@@ -3978,6 +4661,243 @@
       params.set("page", String(nextPage));
       params.set("page_size", String(state.pageSize));
       return params;
+    }
+
+    function getSearchCompanyLogo(companyName) {
+      return companyLogos.find((company) => company.name === companyName);
+    }
+
+    function renderSearchCompanyCards() {
+      if (!el.companySearchGrid) return;
+      const query = state.searchMode === "companies" ? (el.keywordInput?.value || "").trim().toLowerCase() : "";
+      const selectedCompany = el.companySelect?.value || "";
+      const source = state.searchCompanies.length ? state.searchCompanies : companyLogos.map((company) => ({ name: company.name, value: company.name }));
+      const companies = source
+        .filter((company) => {
+          if (!query) return true;
+          return company.name.toLowerCase().includes(query) || String(company.value || "").toLowerCase().includes(query);
+        })
+        .slice(0, query ? 36 : 18);
+
+      if (!companies.length) {
+        el.companySearchGrid.innerHTML = '<div class="company-search-empty">没有匹配公司，可以换一个公司简称或直接回到“搜职位”。</div>';
+        return;
+      }
+
+      el.companySearchGrid.innerHTML = companies.map((company) => {
+        const logo = getSearchCompanyLogo(company.name);
+        const logoMarkup = logo
+          ? `<img src="${escapeAttr(staticCompanyLogoSrc(logo))}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async">`
+          : `<span class="company-initial">${escapeHtml(company.name.slice(0, 1))}</span>`;
+        const isActive = selectedCompany === company.value || selectedCompany === company.name;
+        return `
+          <button class="company-search-card${isActive ? " active" : ""}" type="button" data-search-company="${escapeAttr(company.name)}" data-search-company-value="${escapeAttr(company.value || company.name)}">
+            ${logoMarkup}
+            <span>
+              <strong>${escapeHtml(company.name)}</strong>
+              <span>${escapeHtml(company.note || "搜索该公司职位")}</span>
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function setSearchMode(mode) {
+      state.searchMode = mode === "companies" ? "companies" : "jobs";
+      el.searchModeButtons.forEach((button) => {
+        const isActive = button.dataset.searchMode === state.searchMode;
+        button.setAttribute("aria-selected", String(isActive));
+      });
+      el.keywordInput.placeholder = state.searchMode === "companies"
+        ? "搜索公司，例如：字节跳动 / 腾讯 / 华为"
+        : "搜索岗位、技能或公司，例如：产品经理 小红书 上海";
+      if (el.companySearchHint) {
+        el.companySearchHint.textContent = state.searchMode === "companies"
+          ? "正在按公司搜索：输入公司名过滤下方组件，点击公司后查看该公司岗位。"
+          : "下方展示常用公司入口；切到“搜公司”后，可用同一个搜索框过滤公司组件。";
+      }
+      if (state.searchMode === "companies") {
+        el.companySelect.value = "";
+        el.suggestions.classList.remove("show");
+      }
+      renderSearchCompanyCards();
+    }
+
+    function selectSearchCompany(companyName, companyValue = companyName) {
+      const matchingOption = Array.from(el.companySelect.options).find((option) => option.value === companyValue || option.value === companyName || option.textContent === companyName);
+      if (matchingOption) {
+        el.companySelect.value = matchingOption.value;
+        el.keywordInput.value = "";
+      } else {
+        el.companySelect.value = "";
+        el.keywordInput.value = companyName;
+      }
+      setSearchMode("jobs");
+      el.suggestions.classList.remove("show");
+      renderSearchCompanyCards();
+      search(1);
+    }
+
+    function getCompanyByName(name) {
+      const normalized = String(name || "").trim();
+      return companyLogos.find((company) => company.name === normalized) || { slug: normalized, name: normalized };
+    }
+
+    function getCompanyRouteName() {
+      const hash = window.location.hash || "";
+      if (!hash.startsWith("#company")) return "";
+      const queryIndex = hash.indexOf("?");
+      if (queryIndex < 0) return "";
+      return new URLSearchParams(hash.slice(queryIndex + 1)).get("name")?.trim() || "";
+    }
+
+    function buildCompanyParams(companyName, nextPage = 1) {
+      const params = new URLSearchParams();
+      params.set("company", companyName);
+      params.set("days", "90");
+      params.set("page", String(nextPage));
+      params.set("page_size", String(state.company.pageSize));
+      return params;
+    }
+
+    function renderCompanyHero(companyName) {
+      const company = getCompanyByName(companyName);
+      const profile = companyProfiles[companyName] || {
+        industry: "重点收录企业",
+        scale: "官方职位聚合",
+        intro: `${companyName} 的招聘机会已纳入 JobPal 职位库。这里先展示公司信息，继续向下可以查看当前全部可申请职位。`,
+        roles: "建议结合城市、经验、学历和薪资要求，优先处理最近更新且投递入口明确的岗位。"
+      };
+      el.companyHeroName.textContent = companyName;
+      el.companyHeroIntro.textContent = profile.intro;
+      el.companyHeroMeta.innerHTML = [profile.industry, profile.scale, "官方入口优先"].map((item) => `<span>${escapeHtml(item)}</span>`).join("");
+      el.companyHeroLogo.src = staticCompanyLogoSrc(company);
+      el.companyHeroLogo.alt = `${companyName} logo`;
+      el.companyInfoText.textContent = profile.intro;
+      el.companyRoleText.textContent = profile.roles;
+      el.companyJobsTitle.textContent = `${companyName} 全部可申请职位`;
+      el.companyOpenSearchLink.href = `/jobs?keyword=${encodeURIComponent(companyName)}&company=${encodeURIComponent(companyName)}#jobs`;
+      el.companySourceText.textContent = "官方聚合";
+    }
+
+    function collectCompanyCityCount(items) {
+      const cities = new Set();
+      (items || []).forEach((job) => {
+        if (Array.isArray(job.city)) {
+          job.city.map(normalizeCityToken).filter(Boolean).forEach((city) => cities.add(city));
+        } else {
+          const city = normalizeCityToken(job.city);
+          if (city) cities.add(city);
+        }
+      });
+      return cities.size;
+    }
+
+    function renderCompanyJobs(append = false) {
+      if (!append) el.companyJobsList.innerHTML = "";
+      if (!state.company.items.length) {
+        el.companyJobsList.innerHTML = '<div class="company-empty">暂时没有找到这个公司的可申请职位。可以稍后再看，或进入职位搜索扩大关键词。</div>';
+        el.companyJobDetail.hidden = true;
+        return;
+      }
+
+      const start = append ? (state.company.page - 1) * state.company.pageSize : 0;
+      const fragment = document.createDocumentFragment();
+      state.company.items.slice(start).forEach((job) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `job-card${state.company.selectedId === job.id ? " active" : ""}`;
+        card.dataset.companyJobId = job.id;
+        const tags = [...(job.tags || []), ...(job.skills || [])].slice(0, 5);
+        card.innerHTML = `
+          <div class="job-title-row">
+            <h2 class="job-title">${escapeHtml(job.title)}</h2>
+          </div>
+          <div class="meta">
+            <span>${escapeHtml(job.company || state.company.name || "公司待确认")}</span>
+            <span>${escapeHtml(formatCity(job.city))}</span>
+            <span>${escapeHtml(formatSalary(job))}</span>
+            ${job.experience_required ? `<span>${escapeHtml(job.experience_required)}</span>` : ""}
+            ${job.education_required ? `<span>${escapeHtml(job.education_required)}</span>` : ""}
+          </div>
+          <div class="tags">
+            ${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
+            ${job.is_remote ? '<span class="tag">远程</span>' : ""}
+            ${job.pub_date ? `<span class="tag">${escapeHtml(formatDate(job.pub_date))}</span>` : ""}
+          </div>
+        `;
+        card.addEventListener("click", () => selectCompanyJob(job.id));
+        fragment.appendChild(card);
+      });
+      el.companyJobsList.appendChild(fragment);
+    }
+
+    async function loadCompanyJobs(nextPage = 1) {
+      const companyName = state.company.name;
+      if (!companyName || state.company.loading) return;
+
+      state.company.loading = true;
+      state.company.page = nextPage;
+      el.companyLoadMoreButton.disabled = true;
+      el.companyJobsStatus.textContent = "正在加载职位...";
+
+      try {
+        const data = await getJson(`${apiBase}?${buildCompanyParams(companyName, nextPage)}`);
+        const items = data.items || [];
+        state.company.total = data.total || 0;
+        state.company.items = nextPage === 1 ? items : state.company.items.concat(items);
+        el.companyJobTotal.textContent = state.company.total.toLocaleString("zh-CN");
+        el.companyCityTotal.textContent = collectCompanyCityCount(state.company.items) || "--";
+        el.companyJobsStatus.textContent = state.company.total
+          ? `已找到 ${state.company.total.toLocaleString("zh-CN")} 个职位，向下浏览并选择岗位查看投递入口。`
+          : "暂时没有找到可申请职位。";
+        renderCompanyJobs(nextPage > 1);
+        el.companyLoadMoreButton.hidden = state.company.items.length >= state.company.total;
+      } catch (error) {
+        el.companyJobsStatus.textContent = error.message;
+        el.companyJobsList.innerHTML = `<div class="company-empty">${escapeHtml(error.message)}</div>`;
+      } finally {
+        state.company.loading = false;
+        el.companyLoadMoreButton.disabled = false;
+      }
+    }
+
+    async function selectCompanyJob(jobId) {
+      state.company.selectedId = jobId;
+      document.querySelectorAll("[data-company-job-id]").forEach((card) => {
+        card.classList.toggle("active", Number(card.dataset.companyJobId) === jobId);
+      });
+      el.companyJobDetail.hidden = false;
+      el.companyJobDetail.innerHTML = '<div class="status">正在加载职位详情...</div>';
+      el.companyJobDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        const job = await getJson(`${apiBase}/${jobId}`);
+        el.companyJobDetail.innerHTML = renderJobDetailContent(job);
+        bindJobDetailActions(el.companyJobDetail, job);
+        recordUnauthedDetailOpen();
+      } catch (error) {
+        el.companyJobDetail.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function openCompanyPage(companyName) {
+      if (!companyName) return;
+      const isSameCompany = state.company.name === companyName && state.company.items.length;
+      state.company.name = companyName;
+      if (!isSameCompany) {
+        state.company.page = 1;
+        state.company.total = 0;
+        state.company.items = [];
+        state.company.selectedId = null;
+        el.companyJobTotal.textContent = "--";
+        el.companyCityTotal.textContent = "--";
+        el.companyJobsList.innerHTML = "";
+        el.companyJobDetail.hidden = true;
+        el.companyJobDetail.innerHTML = "";
+      }
+      renderCompanyHero(companyName);
+      if (!isSameCompany) loadCompanyJobs(1);
     }
 
     async function getJson(url, options) {
@@ -4597,6 +5517,7 @@
 
     function getRoute() {
       if (window.location.hash === "#home") return "home";
+      if ((window.location.hash || "").startsWith("#company")) return "company";
       if (window.location.hash === "#saved") return "saved";
       if (window.location.hash === "#workspace") return "workspace";
       if (window.location.hash === "#calendar") return "calendar";
@@ -4606,13 +5527,15 @@
 
     function showPage(route = getRoute()) {
       el.homePage.hidden = route !== "home";
+      el.companyPage.hidden = route !== "company";
       el.jobsPage.hidden = route !== "jobs";
       el.savedPage.hidden = route !== "saved";
       el.workspacePage.hidden = route !== "workspace";
       el.calendarPage.hidden = route !== "calendar";
       el.navLinks.forEach((link) => {
-        link.classList.toggle("active", link.dataset.nav === route);
+        link.classList.toggle("active", link.dataset.nav === (route === "company" ? "home" : route));
       });
+      if (route === "company") openCompanyPage(getCompanyRouteName());
       if (route === "saved") fetchSavedJobs();
       if (route === "home") renderHomeFeatured();
       if (route === "workspace") loadWorkspaceData();
@@ -4635,6 +5558,7 @@
         el.companySelect.value = "";
         el.keywordInput.value = keyword || company;
       }
+      renderSearchCompanyCards();
       showPage("jobs");
     }
 
@@ -6199,6 +7123,7 @@
         el.resultCount.textContent = `找到 ${state.total.toLocaleString("zh-CN")} 个职位`;
         setStatus(data.corrected_query ? `已按「${data.corrected_query}」优化结果` : "");
         renderJobs(nextPage > 1);
+        renderSearchCompanyCards();
         renderHomeFeatured();
         el.loadMoreButton.hidden = state.items.length >= state.total;
         if (!state.selectedId && state.items[0]) selectJob(state.items[0].id, false);
@@ -6336,11 +7261,22 @@
       fillSelect(el.companySelect, companyOptions, "全部公司");
       fillSelect(el.experienceSelect, experienceOptions, "经验不限");
       fillSelect(el.educationSelect, educationOptions, "学历不限");
+      const logoCompanyNames = new Set(companyLogos.map((company) => company.name));
+      const optionCompanies = companyOptions
+        .filter((company) => company.value)
+        .map((company) => ({ name: company.label || company.value, value: company.value, note: "来自职位库" }));
+      state.searchCompanies = [
+        ...companyLogos.map((company) => ({ name: company.name, value: company.name, note: "重点企业" })),
+        ...optionCompanies.filter((company) => !logoCompanyNames.has(company.name))
+      ];
+      renderSearchCompanyCards();
       renderCityChips(hotCityOptions);
       applyJobSearchParams();
 
       el.homeTotalStat.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
       el.homeCompanyStat.textContent = `${Math.max(companyOptions.length, 120).toLocaleString("zh-CN")}+`;
+      el.searchHeroTotal.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
+      el.searchHeroCompanyTotal.textContent = `${Math.max(companyOptions.length, 120).toLocaleString("zh-CN")}+`;
       updateSavedStats();
     }
 
@@ -6412,10 +7348,26 @@
     el.searchForm.addEventListener("submit", (event) => {
       event.preventDefault();
       el.suggestions.classList.remove("show");
+      const query = el.keywordInput.value.trim();
+      if (state.searchMode === "companies") {
+        const source = state.searchCompanies.length ? state.searchCompanies : companyLogos.map((company) => ({ name: company.name, value: company.name }));
+        const normalizedQuery = query.toLowerCase();
+        const match = source.find((company) => company.name === query || company.value === query)
+          || source.find((company) => normalizedQuery && (company.name.toLowerCase().includes(normalizedQuery) || String(company.value || "").toLowerCase().includes(normalizedQuery)));
+        if (match) {
+          selectSearchCompany(match.name, match.value || match.name);
+          return;
+        }
+        el.companySelect.value = "";
+      } else if (query) {
+        el.companySelect.value = "";
+      }
+      renderSearchCompanyCards();
       search(1);
     });
     el.homeSearchForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      setSearchMode("jobs");
       el.keywordInput.value = el.homeKeywordInput.value.trim();
       const requestedCity = el.homeCityInput.value.trim();
       if (requestedCity) {
@@ -6429,6 +7381,7 @@
       search(1);
     });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
+    el.companyLoadMoreButton.addEventListener("click", () => loadCompanyJobs(state.company.page + 1));
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
       setSelectedCity("", false);
@@ -6438,6 +7391,8 @@
       el.remoteSelect.value = "";
       el.daysSelect.value = "30";
       el.salarySelect.value = "";
+      setSearchMode("jobs");
+      renderSearchCompanyCards();
       search(1);
     });
     el.areaSelect.addEventListener("change", () => {
@@ -6461,10 +7416,26 @@
     [el.companySelect, el.experienceSelect, el.educationSelect, el.remoteSelect, el.daysSelect, el.salarySelect].forEach((select) => {
       select.addEventListener("change", () => {
         updateCityChips();
+        renderSearchCompanyCards();
         search(1);
       });
     });
-    el.keywordInput.addEventListener("input", loadSuggestions);
+    el.searchModeButtons.forEach((button) => {
+      button.addEventListener("click", () => setSearchMode(button.dataset.searchMode));
+    });
+    el.companySearchGrid?.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-search-company]");
+      if (!card) return;
+      selectSearchCompany(card.dataset.searchCompany || "", card.dataset.searchCompanyValue || "");
+    });
+    el.keywordInput.addEventListener("input", () => {
+      if (state.searchMode === "companies") {
+        el.suggestions.classList.remove("show");
+        renderSearchCompanyCards();
+        return;
+      }
+      loadSuggestions();
+    });
     document.addEventListener("click", (event) => {
       if (!event.target.closest(".field")) el.suggestions.classList.remove("show");
       if (!event.target.closest("#cityPicker")) closeCityPicker();
