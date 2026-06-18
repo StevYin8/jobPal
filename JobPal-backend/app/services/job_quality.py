@@ -1,0 +1,97 @@
+"""Shared quality gates for scraped public jobs."""
+from __future__ import annotations
+
+import json
+from typing import Any, Dict
+from urllib.parse import urlparse
+
+from sqlalchemy import String, and_, cast, func, or_
+
+from app.models.job import Job
+
+
+JD_MIN_LENGTH = 20
+
+
+def _clean_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _has_text(value: Any) -> bool:
+    return bool(_clean_text(value))
+
+
+def _city_has_value(value: Any) -> bool:
+    if value is None:
+        return False
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return False
+        if text.startswith("[") or text.startswith("{"):
+            try:
+                return _city_has_value(json.loads(text))
+            except (TypeError, json.JSONDecodeError):
+                return True
+        return True
+    if isinstance(value, (list, tuple, set)):
+        return any(_city_has_value(item) for item in value)
+    return _has_text(value)
+
+
+def _is_real_url(value: Any) -> bool:
+    url = _clean_text(value)
+    if not url:
+        return False
+    parsed = urlparse(url)
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def job_payload_quality_flags(payload: Dict[str, Any]) -> Dict[str, bool]:
+    """Return the five required public-job completeness flags."""
+    description = _clean_text(payload.get("description"))
+    return {
+        "title": _has_text(payload.get("title")),
+        "company": _has_text(payload.get("company")),
+        "url": _is_real_url(payload.get("url")),
+        "location": _city_has_value(payload.get("city")) or _has_text(payload.get("company_address")),
+        "description": len(description) > JD_MIN_LENGTH,
+    }
+
+
+def is_complete_job_payload(payload: Dict[str, Any]) -> bool:
+    return all(job_payload_quality_flags(payload).values())
+
+
+def job_payload_quality_reason(payload: Dict[str, Any]) -> str:
+    labels = {
+        "title": "missing_title",
+        "company": "missing_company",
+        "url": "missing_real_url",
+        "location": "missing_city_or_address",
+        "description": f"description_length_lte_{JD_MIN_LENGTH}",
+    }
+    flags = job_payload_quality_flags(payload)
+    return ",".join(labels[key] for key, passed in flags.items() if not passed)
+
+
+def complete_job_filter():
+    """SQLAlchemy filter matching the same five public-job requirements."""
+    city_text = func.trim(cast(Job.city, String))
+    address_text = func.trim(func.coalesce(Job.company_address, ""))
+    return and_(
+        func.trim(func.coalesce(Job.title, "")) != "",
+        func.trim(func.coalesce(Job.company, "")) != "",
+        or_(Job.url.ilike("http://%"), Job.url.ilike("https://%")),
+        or_(
+            and_(
+                Job.city.isnot(None),
+                city_text != "",
+                city_text != "[]",
+                city_text != "null",
+                city_text != '""',
+            ),
+            address_text != "",
+        ),
+        func.length(func.trim(func.coalesce(Job.description, ""))) > JD_MIN_LENGTH,
+    )

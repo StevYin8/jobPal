@@ -3430,7 +3430,27 @@ class EleduckPlaywrightScraper(BaseScraper):
         """
         import hashlib
         import json
+        from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
         
+        if not jobs:
+            return 0
+
+        valid_jobs = []
+        for job in jobs:
+            payload = job.to_dict()
+            if not is_complete_job_payload(payload):
+                logger.debug(
+                    "Skipping incomplete Eleduck job: {} @ {} ({})",
+                    payload.get("title"),
+                    payload.get("company"),
+                    job_payload_quality_reason(payload),
+                )
+                continue
+            valid_jobs.append(job)
+
+        if len(valid_jobs) != len(jobs):
+            logger.info(f"Eleduck skipped {len(jobs) - len(valid_jobs)}/{len(jobs)} incomplete jobs before DB insert")
+        jobs = valid_jobs
         if not jobs:
             return 0
         

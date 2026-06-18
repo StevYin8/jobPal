@@ -1486,10 +1486,20 @@ Scrape completed:
         import pymysql
         import hashlib
         import json
+        from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
         
         max_retries = 3
         
         for job in jobs:
+            job_payload = job.to_dict()
+            if not is_complete_job_payload(job_payload):
+                logger.debug(
+                    "Skipping incomplete V2EX job: {} @ {} ({})",
+                    job_payload.get("title"),
+                    job_payload.get("company"),
+                    job_payload_quality_reason(job_payload),
+                )
+                continue
             for attempt in range(max_retries):
                 conn = None
                 try:
@@ -1519,7 +1529,7 @@ Scrape completed:
                             break  # Success, job already exists
                         
                         # 准备数据
-                        job_data = job.to_dict()
+                        job_data = job_payload
                         # Generate url_hash (required field)
                         url_hash = hashlib.md5(job.url.encode('utf-8')).hexdigest()
                         job_data['url_hash'] = url_hash

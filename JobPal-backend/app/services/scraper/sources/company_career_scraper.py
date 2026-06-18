@@ -11,7 +11,7 @@
 使用方式:
     from app.services.scraper.sources.company_career_scraper import CompanyCareerScraper
     from app.services.scraper.sources.company_configs import COMPANY_CONFIGS
-    
+
     scraper = CompanyCareerScraper(config=COMPANY_CONFIGS["alibaba"])
     jobs = await scraper.fetch_job_list(keyword="Python")
 """
@@ -20,6 +20,8 @@ import re
 import json
 import asyncio
 import html
+import hashlib
+import ast
 from datetime import datetime
 from typing import List, Optional, Dict, Any, Union
 from urllib.parse import urljoin, urlencode, urlparse, parse_qs
@@ -284,6 +286,24 @@ class CompanyCareerScraper(BaseScraper):
     _MAX_CAPTURED_API_RESPONSES = 30
     _UNKNOWN_API_CAPTURE_BUDGET = 6
     _MAX_CAPTURED_API_BYTES = 2_000_000
+    _MAX_JOB_TEXT_CHARS = {
+        "description": 12_000,
+        "job_requirements": 8_000,
+        "job_responsibilities": 8_000,
+        "benefits": 4_000,
+        "company_intro": 4_000,
+    }
+    _FIFTYONEJOB_COAPI_KEY = "tuD&#mheJQBlgy&Sm300l8xK^X4NzFYBcrN8@YLCret$fv1AZbtujg*KN^$YnUkh"
+
+    def _build_51job_coapi_params(self, params: Dict[str, Any], key_index: int = 7) -> Dict[str, Any]:
+        payload = json.dumps(params or {}, ensure_ascii=False, separators=(",", ":"))
+        sign_source = f"coapi{payload}{self._FIFTYONEJOB_COAPI_KEY[key_index:key_index + 15]}"
+        return {
+            "key": key_index,
+            "sign": hashlib.md5(sign_source.encode("utf-8")).hexdigest(),
+            "params": payload,
+            "jsoncallback": "callback",
+        }
 
     def _resolve_list_entry_urls(self, current_url: str) -> list:
         """智能把"入口页"解析成更可能的"职位列表页"。
@@ -658,6 +678,19 @@ class CompanyCareerScraper(BaseScraper):
         A mapping can be a JSON path string or a list of JSON path strings. Lists are
         joined with newlines, which is useful for JD fields split into duty/requirement.
         """
+        def _apply_string_transforms(value: str, config: dict) -> str:
+            replacements = config.get("regex_sub") or []
+            if isinstance(replacements, dict):
+                replacements = [replacements]
+            for replacement in replacements:
+                if not isinstance(replacement, dict):
+                    continue
+                pattern = replacement.get("pattern")
+                repl = replacement.get("repl", "")
+                if pattern:
+                    value = re.sub(pattern, str(repl), value)
+            return value.strip()
+
         if isinstance(mapping, list):
             values = []
             for path in mapping:
@@ -676,7 +709,8 @@ class CompanyCareerScraper(BaseScraper):
             if isinstance(value, list):
                 value = "，".join(str(item).strip() for item in value if str(item).strip())
             if value is not None and str(value).strip():
-                return self._strip_html_tags(f"{mapping.get('prefix') or ''}{str(value).strip()}")
+                value = _apply_string_transforms(str(value).strip(), mapping)
+                return self._strip_html_tags(f"{mapping.get('prefix') or ''}{value}")
             return None
         value = self._get_json_path(data, mapping or default_path)
         return self._strip_html_tags(value) if isinstance(value, str) else value
@@ -795,6 +829,14 @@ class CompanyCareerScraper(BaseScraper):
         if response is None:
             logger.debug(f"[{self.config.company_name}] detail URL validation request failed: {url[:100]} | {last_exc}")
             return False
+
+        if response.status_code >= 400 and "mokahr.com/" in url and "#/job/" in url:
+            try:
+                head_response = await client.head(url, headers=request_headers)
+                if head_response.status_code < 400 and trust_list_jd:
+                    return True
+            except Exception as exc:
+                logger.debug(f"[{self.config.company_name}] Moka detail HEAD validation failed: {url[:100]} | {exc}")
 
         if response.status_code >= 400:
             logger.debug(f"[{self.config.company_name}] detail URL status invalid: {response.status_code} {url[:100]}")
@@ -1054,7 +1096,7 @@ class CompanyCareerScraper(BaseScraper):
             return await self._fetch_api_via_httpx(url, params, api_config)
         except Exception as e:
             logger.warning(
-                f"[{self.config.company_name}] httpx API request failed: {e}, "
+                f"[{self.config.company_name}] httpx API request failed: {type(e).__name__}: {e!r}, "
                 f"falling back to Playwright"
             )
         
@@ -1062,39 +1104,56 @@ class CompanyCareerScraper(BaseScraper):
         browser_page = await self._get_page()
         
         try:
+            request_headers = dict(api_config.get("headers", {}))
+            request_headers.setdefault("Accept", "application/json")
+
+            referer = request_headers.get("Referer") or self.config.career_url
+            if referer:
+                try:
+                    await browser_page.goto(
+                        referer,
+                        wait_until="domcontentloaded",
+                        timeout=self.config.timeout,
+                    )
+                except Exception as nav_error:
+                    logger.debug(
+                        f"[{self.config.company_name}] API fallback referer navigation failed: "
+                        f"{type(nav_error).__name__}: {nav_error!r}"
+                    )
+
             if method == "GET":
-                full_url = f"{url}?{urlencode(params)}" if params else url
-                await browser_page.goto(full_url, timeout=self.config.timeout)
+                api_response = await browser_page.request.get(
+                    url,
+                    params=params or None,
+                    headers=request_headers,
+                    timeout=self.config.timeout,
+                    ignore_https_errors=True,
+                )
             else:
-                # POST 请求通过 evaluate 实现
-                response = await browser_page.evaluate(f"""
-                    async () => {{
-                        const response = await fetch("{url}", {{
-                            method: "POST",
-                            headers: {json.dumps(api_config.get("headers", {}))},
-                            body: JSON.stringify({json.dumps(params)})
-                        }});
-                        return await response.json();
-                    }}
-                """)
-                return self._parse_api_response(response)
-            
-            # 等待页面加载
-            await asyncio.sleep(1)
-            
-            # 获取 JSON 响应
-            content = await browser_page.content()
-            
-            # 尝试解析 JSON
+                request_kwargs = {
+                    "headers": request_headers,
+                    "timeout": self.config.timeout,
+                    "ignore_https_errors": True,
+                }
+                if api_config.get("body_format") == "form":
+                    request_kwargs["form"] = params
+                else:
+                    request_kwargs["data"] = params
+                api_response = await browser_page.request.post(url, **request_kwargs)
+
+            if not api_response.ok:
+                raise RuntimeError(
+                    f"Playwright API fallback returned HTTP {api_response.status}"
+                )
+
             try:
-                # 页面可能包含 <pre> 标签
-                soup = BeautifulSoup(content, 'html.parser')
-                pre = soup.find('pre')
-                json_text = pre.get_text() if pre else content
-                data = json.loads(json_text)
-                jobs = self._parse_api_response(data)
+                data = await api_response.json()
             except json.JSONDecodeError:
-                logger.warning(f"[{self.config.company_name}] Failed to parse API response as JSON")
+                text = await api_response.text()
+                cleaned = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', text)
+                data = json.loads(cleaned, strict=False)
+
+            jobs = self._parse_api_response(data)
             
         finally:
             await browser_page.close()
@@ -1113,21 +1172,56 @@ class CompanyCareerScraper(BaseScraper):
         headers.setdefault("Accept", "application/json")
         
         timeout_s = self.config.timeout / 1000  # ms -> s
+        request_params = params or {}
+        if api_config.get("source_type") == "51job_coapi":
+            request_params = self._build_51job_coapi_params(
+                request_params,
+                int(api_config.get("key_index", 7) or 7),
+            )
         async with httpx.AsyncClient(
             verify=False, timeout=timeout_s, follow_redirects=True
         ) as client:
             method = api_config.get("method", "GET").upper()
             if method == "POST":
                 if api_config.get("body_format") == "form":
-                    resp = await client.post(url, data=params, headers=headers)
+                    resp = await client.post(url, data=request_params, headers=headers)
                 else:
-                    resp = await client.post(url, json=params, headers=headers)
+                    resp = await client.post(url, json=request_params, headers=headers)
             else:
-                resp = await client.get(url, params=params or None, headers=headers)
+                resp = await client.get(url, params=request_params or None, headers=headers)
             resp.raise_for_status()
             if api_config.get("encoding"):
                 resp.encoding = str(api_config.get("encoding"))
-            data = resp.json()
+
+            if api_config.get("source_type") == "html_js_var":
+                data = self._extract_js_var_json(resp.text, str(api_config.get("var_name", "")))
+                if api_config.get("flatten_grouped_items"):
+                    data_path = api_config.get("data_path", "")
+                    groups = self._get_json_path(data, data_path) if data_path else data
+                    flattened = []
+                    if isinstance(groups, list):
+                        for group in groups:
+                            if isinstance(group, list) and len(group) >= 2 and isinstance(group[1], list):
+                                for item in group[1]:
+                                    if isinstance(item, dict):
+                                        item.setdefault("_group", group[0])
+                                        flattened.append(item)
+                    data = {"department": flattened}
+            elif api_config.get("source_type") == "html_input_value":
+                input_id = str(api_config.get("input_id", ""))
+                soup = BeautifulSoup(resp.text, "html.parser")
+                input_tag = soup.find("input", {"id": input_id}) if input_id else None
+                raw_value = input_tag.get("value") if input_tag else ""
+                data = json.loads(html.unescape(raw_value or "[]"))
+            elif api_config.get("source_type") in {"jsonp", "51job_coapi"}:
+                text = resp.text.strip()
+                start = text.find("(")
+                end = text.rfind(")")
+                if start < 0 or end <= start:
+                    raise json.JSONDecodeError("Invalid JSONP response", text, 0)
+                data = json.loads(text[start + 1:end])
+            else:
+                data = resp.json()
         
             jobs = self._parse_api_response(data)
             if jobs and api_config.get("detail_api"):
@@ -1136,6 +1230,62 @@ class CompanyCareerScraper(BaseScraper):
             f"[{self.config.company_name}] httpx API: {len(jobs)} jobs from {url}"
         )
         return jobs
+
+    def _extract_js_var_json(self, html_text: str, var_name: str) -> Any:
+        if not html_text or not var_name:
+            return {}
+
+        markers = []
+        if "window." in var_name:
+            markers.append(var_name)
+            markers.append(var_name.replace("window.", ""))
+        else:
+            markers.append(f"window.{var_name}")
+            markers.append(var_name)
+
+        idx = -1
+        for marker in markers:
+            idx = html_text.find(marker)
+            if idx >= 0:
+                break
+        if idx < 0:
+            return {}
+
+        object_start = html_text.find("{", idx)
+        array_start = html_text.find("[", idx)
+        starts = [pos for pos in (object_start, array_start) if pos >= 0]
+        if not starts:
+            return {}
+        json_start = min(starts)
+        stack = []
+        i = json_start
+        while i < len(html_text):
+            char = html_text[i]
+            if char in ('"', "'"):
+                quote = char
+                i += 1
+                while i < len(html_text) and html_text[i] != quote:
+                    if html_text[i] == "\\":
+                        i += 1
+                    i += 1
+            elif char in "{[":
+                stack.append("}" if char == "{" else "]")
+            elif char in "}]":
+                if not stack or stack[-1] != char:
+                    return {}
+                stack.pop()
+                if not stack:
+                    break
+            i += 1
+
+        raw_json = html_text[json_start:i + 1]
+        fixed = re.sub(r":undefined([,}\]])", r":null\1", raw_json)
+        try:
+            return json.loads(fixed)
+        except json.JSONDecodeError:
+            pythonish = re.sub(r"([{,]\s*)([A-Za-z_]\w*)\s*:", r"\1'\2':", fixed)
+            pythonish = re.sub(r":\s*null([,}\]])", r": None\1", pythonish)
+            return ast.literal_eval(pythonish)
 
     async def _enrich_api_jobs_with_detail_api(
         self,
@@ -1182,6 +1332,12 @@ class CompanyCareerScraper(BaseScraper):
                         params[key] = self._get_mapped_json_value(item, mapping[1:-1], "") or ""
                     else:
                         params[key] = mapping
+                request_params = params
+                if detail_api.get("source_type") == "51job_coapi":
+                    request_params = self._build_51job_coapi_params(
+                        request_params,
+                        int(detail_api.get("key_index", 7) or 7),
+                    )
 
                 try:
                     detail_url = detail_api.get("url", "")
@@ -1192,14 +1348,22 @@ class CompanyCareerScraper(BaseScraper):
                             detail_url = detail_api.get("url", "")
                     if method == "POST":
                         if detail_api.get("body_format") == "form":
-                            resp = await client.post(detail_url, data=params or None, headers=headers)
+                            resp = await client.post(detail_url, data=request_params or None, headers=headers)
                         else:
-                            resp = await client.post(detail_url, json=params or None, headers=headers)
+                            resp = await client.post(detail_url, json=request_params or None, headers=headers)
                     else:
-                        resp = await client.get(detail_url, params=params or None, headers=headers)
+                        resp = await client.get(detail_url, params=request_params or None, headers=headers)
                     resp.raise_for_status()
                     try:
-                        detail_data = resp.json()
+                        if detail_api.get("source_type") == "51job_coapi":
+                            text = resp.text.strip()
+                            start = text.find("(")
+                            end = text.rfind(")")
+                            if start < 0 or end <= start:
+                                raise json.JSONDecodeError("Invalid JSONP response", text, 0)
+                            detail_data = json.loads(text[start + 1:end])
+                        else:
+                            detail_data = resp.json()
                     except json.JSONDecodeError:
                         # Some legacy endpoints return JSON-like text with raw control
                         # characters inside string values.
@@ -2507,7 +2671,18 @@ class CompanyCareerScraper(BaseScraper):
                 response = await client.get(job_url)
                 response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
-            fields = self._extract_detail_from_json_ld(soup)
+            fields = {}
+            for field_name, selector_config in self.config.detail_fields.items():
+                if isinstance(selector_config, str):
+                    selector_config = FieldSelector(selector=selector_config)
+                value = self._extract_field(soup, selector_config)
+                if value:
+                    fields[field_name] = value
+
+            json_ld_fields = self._extract_detail_from_json_ld(soup)
+            for key, value in json_ld_fields.items():
+                if key not in fields or not fields[key]:
+                    fields[key] = value
             if not fields.get("description"):
                 meta_desc = soup.find("meta", attrs={"name": "description"})
                 if meta_desc and meta_desc.get("content"):
@@ -2575,7 +2750,10 @@ class CompanyCareerScraper(BaseScraper):
             try:
                 data = json.loads(raw)
             except Exception:
-                continue
+                try:
+                    data = json.loads(raw, strict=False)
+                except Exception:
+                    continue
             for item in _iter_items(data):
                 item_type = item.get("@type")
                 types = item_type if isinstance(item_type, list) else [item_type]
@@ -3064,6 +3242,17 @@ class CompanyCareerScraper(BaseScraper):
                                 )
 
                         self._clean_job_text_fields(job)
+                        from app.services.job_quality import is_complete_job_payload, job_payload_quality_reason
+                        job_payload = job.to_dict()
+                        if not is_complete_job_payload(job_payload):
+                            logger.debug(
+                                "[{}] 跳过不完整职位: {} @ {} ({})",
+                                self.config.company_name,
+                                job_payload.get("title"),
+                                job_payload.get("company"),
+                                job_payload_quality_reason(job_payload),
+                            )
+                            continue
                         
                         # 插入新职位
                         sql = """
@@ -3126,7 +3315,24 @@ class CompanyCareerScraper(BaseScraper):
                         new_jobs.append(job)
                         
                     except Exception as e:
-                        logger.error(f"Failed to save job {job.source_id}: {e}")
+                        long_text_lengths = {
+                            field: {
+                                "chars": len(value or ""),
+                                "bytes": len((value or "").encode("utf-8")),
+                            }
+                            for field, value in {
+                                "description": job.description,
+                                "company_intro": job.company_intro,
+                                "job_requirements": job.job_requirements,
+                                "job_responsibilities": job.job_responsibilities,
+                                "search_text": getattr(job, "search_text", None),
+                            }.items()
+                        }
+                        logger.error(
+                            f"Failed to save job source_id={job.source_id} "
+                            f"title={job.title!r} company={job.company!r}: {e}; "
+                            f"long_text_lengths={long_text_lengths}"
+                        )
                         continue
                 
                 conn.commit()
@@ -4894,8 +5100,8 @@ class CompanyCareerScraper(BaseScraper):
             return None
 
         title_key = _find_key(
-            'jobname', 'jobtitle', 'postname', 'positionname',
-            'recruitpostname', 'post_name', 'title', 'name',
+            'positionname', 'positionshowname', 'jobname', 'jobtitle',
+            'recruitpostname', 'postname', 'post_name', 'title', 'name',
         )
         if not title_key:
             logger.debug(
@@ -4929,6 +5135,7 @@ class CompanyCareerScraper(BaseScraper):
         city_key = _find_key(
             'city', 'location', 'locationname', 'area',
             'workplace', 'workplacename', 'workcity',
+            'addressname', 'address',
         )
         # 优先使用含真实城市名的字段，而非 ID/编码字段
         # 例如小红书 API 同时返回 workplaceIds (编码 "3100") 和 workplace (城市名)
@@ -5074,7 +5281,7 @@ class CompanyCareerScraper(BaseScraper):
 
         # 日志：输出 API keys 帮助调试字段映射
         logger.debug(
-            f"[{self.config.company_name}] API keys: {keys[:20]}, "
+            f"[{self.config.company_name}] API keys: {keys[:80]}, "
             f"id_key={id_key}, all_id_keys={all_id_keys}"
         )
 
@@ -5086,10 +5293,11 @@ class CompanyCareerScraper(BaseScraper):
                 f"[{self.config.company_name}] API第一条数据 URL相关字段: {_url_related}, "
                 f"link_key={link_key}, id={repr(sample.get(id_key, ''))[:50]}"
             )
-
         jobs: List[JobItem] = []
         for item in job_list:
             title = item.get(title_key)
+            if not title:
+                title = item.get("positionShowName") or item.get("positionName") or item.get("psPositionName")
             if not title or not isinstance(title, str):
                 continue
             title = title.strip()
@@ -5230,7 +5438,7 @@ class CompanyCareerScraper(BaseScraper):
             if not city_val:
                 for alt_key in (
                     'LocNames', 'locNames', 'locationNames', 'workPlaceNames', 'workPlaceNameList',
-                    'addressDetailList', 'addressList', 'cityList'
+                    'addressName', 'addressDetail', 'addressDetailList', 'addressList', 'cityList'
                 ):
                     if alt_key in item and item.get(alt_key):
                         city_val = item.get(alt_key)
@@ -5671,6 +5879,31 @@ class CompanyCareerScraper(BaseScraper):
     def _clean_job_text_fields(self, job: JobItem) -> JobItem:
         """Normalize HTML-rich text fields before validation or persistence."""
         for field_name in (
+            "title",
+            "company",
+            "url",
+            "city",
+            "salary_raw",
+            "company_size",
+            "company_industry",
+            "experience_required",
+            "education_required",
+            "job_type",
+            "remote_type",
+            "source_id",
+            "publisher_name",
+            "contact_email",
+            "contact_phone",
+            "contact_wechat",
+            "contact_info",
+            "company_address",
+            "application_url",
+        ):
+            value = getattr(job, field_name, None)
+            if value is not None and not isinstance(value, str):
+                setattr(job, field_name, str(value))
+
+        for field_name in (
             "description",
             "job_requirements",
             "job_responsibilities",
@@ -5679,7 +5912,17 @@ class CompanyCareerScraper(BaseScraper):
         ):
             value = getattr(job, field_name, None)
             if isinstance(value, str) and value:
-                setattr(job, field_name, self._strip_html_tags(value))
+                cleaned = self._strip_html_tags(value)
+                max_chars = self._MAX_JOB_TEXT_CHARS.get(field_name)
+                if max_chars and len(cleaned) > max_chars:
+                    logger.warning(
+                        f"[{self.config.company_name}] {field_name} too long; "
+                        f"truncating from chars={len(cleaned)} "
+                        f"bytes={len(cleaned.encode('utf-8'))} to chars={max_chars}; "
+                        f"title={getattr(job, 'title', None)!r} source_id={getattr(job, 'source_id', None)!r}"
+                    )
+                    cleaned = cleaned[:max_chars].rstrip()
+                setattr(job, field_name, cleaned)
         return job
 
     # 导航菜单关键词：当描述文本中包含多个这些词时，判定为误抓的导航文本

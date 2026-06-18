@@ -41,6 +41,7 @@ from app.services.job_filter_normalizer import (
     normalize_education,
     normalize_experience,
 )
+from app.services.job_quality import complete_job_filter
 
 
 class JobRankingService:
@@ -401,7 +402,7 @@ class JobRankingService:
         days: int,
         limit: int = 80,
     ) -> List[Job]:
-        query = db.query(Job).filter(Job.is_active == True)
+        query = db.query(Job).filter(Job.is_active == True, complete_job_filter())
         cutoff = datetime.utcnow() - timedelta(days=days)
         query = query.filter(or_(Job.pub_date >= cutoff, and_(Job.pub_date.is_(None), Job.created_at >= cutoff)))
         if source:
@@ -678,7 +679,7 @@ class JobRankingService:
         2. 岗位词优先命中标题
         3. 组合搜索优先走交集召回
         """
-        query = db.query(Job).filter(Job.is_active == True)
+        query = db.query(Job).filter(Job.is_active == True, complete_job_filter())
         
         # 排除指定ID
         if exclude_ids:

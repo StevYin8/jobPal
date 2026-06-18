@@ -10,9 +10,11 @@ from functools import wraps
 import inspect
 from typing import Optional
 import time
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from loguru import logger
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.routes.auth import (
@@ -21,6 +23,7 @@ from app.api.routes.auth import (
     send_sms_code,
 )
 from app.database import get_db
+from app.models.job import CompanyProfile
 from app.schemas.auth import (
     LoginResponse,
     PhonePasswordLoginRequest,
@@ -38,8 +41,21 @@ from app.schemas.job import (
 )
 from app.services.job_ranking_service import job_ranking_service
 from app.services.job_service import HOT_CITIES, JobService
+from app.services.company_category_service import (
+    company_category_label,
+    company_category_options,
+    infer_company_category,
+    normalize_company_category,
+)
 from app.services.job_link_health_service import JobLinkHealthService
 from app.services.public_api_guard import public_jobs_guard
+from app.services.scraper.sources.company_configs import (
+    COMPANY_CONFIGS,
+    COMPANY_CATEGORIES,
+    COMPANY_P0_IDS,
+    COMPANY_P1_IDS,
+    DEFAULT_ACTIVE_COMPANY_IDS,
+)
 
 router = APIRouter(prefix="/public/jobs", tags=["Public Jobs"])
 
@@ -75,6 +91,148 @@ def _call_search_and_rank_compat(**params):
     if ignored_params:
         logger.info("[PUBLIC_JOBS] search_and_rank ignores unsupported params: {}", ignored_params)
     return job_ranking_service.search_and_rank(**supported_params)
+
+
+def _company_config_groups() -> dict[str, str]:
+    groups = {}
+    for group, configs in COMPANY_CATEGORIES.items():
+        for company_id in configs:
+            groups.setdefault(company_id, group)
+    return groups
+
+
+def _company_profiles_by_id(db: Session) -> dict[str, CompanyProfile]:
+    try:
+        return {
+            profile.company_id: profile
+            for profile in db.query(CompanyProfile).all()
+            if profile.company_id
+        }
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.warning("[PUBLIC_JOBS] company profile category lookup skipped: {}", exc)
+        return {}
+
+
+def _sync_company_profile_categories(db: Session, items: list[dict], profiles: dict[str, CompanyProfile]) -> None:
+    try:
+        changed = False
+        for item in items:
+            company_id = item.get("company_id")
+            if not company_id:
+                continue
+            profile = profiles.get(company_id)
+            if not profile:
+                profile = CompanyProfile(
+                    company_id=company_id,
+                    company_name=item.get("name") or company_id,
+                    company_name_en=item.get("name_en") or None,
+                    category=item.get("category"),
+                    title=item.get("name") or company_id,
+                    description=item.get("summary"),
+                    source_url=item.get("career_url"),
+                    source_label=item.get("source_domain"),
+                    confidence="medium",
+                    status="ok",
+                    review_status="auto",
+                )
+                db.add(profile)
+                profiles[company_id] = profile
+                changed = True
+                continue
+            if not profile.category and item.get("category"):
+                profile.category = item["category"]
+                changed = True
+        if changed:
+            db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.warning("[PUBLIC_JOBS] company profile category sync skipped: {}", exc)
+
+
+def _company_directory_item(company_id: str, stage: str, config_group: str = "", profile: Optional[CompanyProfile] = None) -> Optional[dict]:
+    config = COMPANY_CONFIGS.get(company_id)
+    if not config:
+        return None
+
+    parsed = urlparse(config.career_url or "")
+    host = parsed.netloc.replace("www.", "")
+    source_label = host or "官方招聘入口"
+    inferred_category = infer_company_category(
+        company_id=config.company_id,
+        company_name=config.company_name,
+        industry=config.company_industry or "",
+        config_group=config_group,
+    )
+    category = normalize_company_category(getattr(profile, "category", None) or inferred_category)
+    category_label = company_category_label(category)
+    tags = [
+        item.strip()
+        for item in [
+            category_label,
+            *(config.company_industry or "").replace("／", "/").split("/"),
+            config.company_size,
+            f"{stage}白名单" if stage else "白名单",
+        ]
+        if item and item.strip()
+    ]
+    summary_parts = []
+    if config.company_industry:
+        summary_parts.append(f"聚焦{config.company_industry}")
+    if config.company_size:
+        summary_parts.append(f"规模{config.company_size}")
+    summary_parts.append("已接入 JobPal 白名单公司库，优先展示官方招聘入口与可申请职位")
+    return {
+        "company_id": config.company_id,
+        "name": config.company_name,
+        "value": config.company_name,
+        "name_en": config.company_name_en,
+        "industry": config.company_industry,
+        "size": config.company_size,
+        "location": config.default_location,
+        "career_url": config.career_url,
+        "source_domain": source_label,
+        "whitelist_stage": stage,
+        "category": category,
+        "category_label": category_label,
+        "note": "白名单公司",
+        "summary": "，".join(summary_parts) + "。",
+        "tags": tags[:6],
+    }
+
+
+@router.get("/companies")
+async def get_public_companies(db: Session = Depends(get_db)):
+    """Public company directory built from the verified company whitelist."""
+    stages = {
+        **{company_id: "P0" for company_id in COMPANY_P0_IDS},
+        **{company_id: "P1" for company_id in COMPANY_P1_IDS},
+    }
+    config_groups = _company_config_groups()
+    profiles = _company_profiles_by_id(db)
+    items = []
+    seen = set()
+    for company_id in DEFAULT_ACTIVE_COMPANY_IDS:
+        if company_id in seen:
+            continue
+        seen.add(company_id)
+        item = _company_directory_item(
+            company_id,
+            stages.get(company_id, "白名单"),
+            config_groups.get(company_id, ""),
+            profiles.get(company_id),
+        )
+        if item:
+            items.append(item)
+
+    items.sort(key=lambda item: item["name"])
+    _sync_company_profile_categories(db, items, profiles)
+    categories = company_category_options(item.get("category") for item in items)
+    return {
+        "total": len(items),
+        "categories": categories,
+        "items": items,
+    }
 
 
 @router.get("", response_model=JobListResponse)
