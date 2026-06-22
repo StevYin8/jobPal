@@ -57,7 +57,6 @@ def upgrade() -> None:
         ("idx_company_profiles_status", ["status"]),
         ("idx_company_profiles_expires_at", ["expires_at"]),
         ("idx_company_profiles_review_status", ["review_status"]),
-        ("idx_company_profiles_category", ["category"]),
     ):
         if not _has_index(inspector, "company_profiles", index_name):
             op.create_index(index_name, "company_profiles", columns, unique=False)
