@@ -159,7 +159,7 @@ JSON 状态接口：
 http://127.0.0.1:8765/api/admin/scraper/dashboard/status
 ```
 
-公开职位搜索页不会链接到这个本地看板。线上子域名只应放行 `/jobs`、`/web-assets/`、`/favicon.ico` 和 `/api/public/jobs`，不要把 `/api/jobs` 或 `/api/admin` 暴露给公网。
+公开职位搜索页不会链接到这个本地看板。线上子域名只应放行 `/`、`/jobs`、`/web-assets/`、`/favicon.ico` 和 `/api/public/jobs`，不要把 `/api/jobs` 或 `/api/admin` 暴露给公网。
 
 ### 5.1.1 公开职位搜索页
 

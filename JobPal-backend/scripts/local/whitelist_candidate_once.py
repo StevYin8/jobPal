@@ -263,7 +263,9 @@ def _is_real_job_url(value: Any) -> bool:
     lowered = url.lower()
     if lowered.startswith(("javascript:", "mailto:", "tel:")):
         return False
-    if any(token in lowered for token in ("facebook.com", "linkedin.com", "twitter.com", "weibo.com/share")):
+    if "linkedin.com" in lowered and "/jobs/view/" not in lowered:
+        return False
+    if any(token in lowered for token in ("facebook.com", "twitter.com", "weibo.com/share")):
         return False
     return lowered.startswith(("http://", "https://"))
 

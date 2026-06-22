@@ -127,6 +127,7 @@
     }
 
     .account {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -147,6 +148,71 @@
       font-weight: 800;
       text-decoration: none;
       padding: 0 16px;
+    }
+
+    .login-link[aria-expanded="true"] {
+      background: var(--primary-pressed);
+    }
+
+    .account-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      z-index: 40;
+      width: 176px;
+      padding: 6px;
+      border: 1px solid #dfe6f0;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
+    }
+
+    .account-menu[hidden] {
+      display: none;
+    }
+
+    .account-menu::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      right: 24px;
+      width: 10px;
+      height: 10px;
+      border-left: 1px solid #dfe6f0;
+      border-top: 1px solid #dfe6f0;
+      background: #fff;
+      transform: rotate(45deg);
+    }
+
+    .account-menu-item {
+      width: 100%;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #253044;
+      padding: 0 10px;
+      text-align: left;
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .account-menu-item:hover,
+    .account-menu-item:focus-visible {
+      background: #f2f6fc;
+      outline: none;
+    }
+
+    .account-menu-item.danger {
+      color: var(--danger);
+    }
+
+    .account-menu-divider {
+      height: 1px;
+      margin: 5px 4px;
+      background: #edf1f7;
     }
 
     .modal-backdrop {
@@ -1552,11 +1618,15 @@
       width: 56px;
       height: 56px;
       border-radius: 14px;
-      background: linear-gradient(145deg, #0b5cff, #0a46c8);
-      color: #fff;
-      font-size: 19px;
-      font-weight: 900;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 24px rgba(11, 92, 255, 0.24);
+      overflow: hidden;
+      box-shadow: 0 12px 24px rgba(11, 92, 255, 0.18);
+    }
+
+    .app-icon img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .app-download h2 {
@@ -1748,6 +1818,100 @@
       line-height: 1.6;
     }
 
+    .workspace-onboarding {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+      gap: 16px;
+      margin: 0 0 16px;
+      border: 1px solid #d9e5f4;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ffffff 0%, #f7fbff 100%);
+      padding: 18px;
+    }
+
+    .workspace-onboarding[hidden] {
+      display: none;
+    }
+
+    .onboarding-copy {
+      display: grid;
+      align-content: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .onboarding-copy h2 {
+      margin: 0;
+      color: #172033;
+      font-size: 24px;
+      letter-spacing: 0;
+      line-height: 1.3;
+    }
+
+    .onboarding-copy p {
+      max-width: 640px;
+      margin: 0;
+      color: #526073;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .onboarding-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .onboarding-actions button {
+      min-height: 40px;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .onboarding-steps {
+      display: grid;
+      gap: 10px;
+    }
+
+    .onboarding-step {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 11px;
+      align-items: start;
+      border: 1px solid #e0e9f5;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.76);
+      padding: 12px;
+    }
+
+    .onboarding-step b {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #eaf2ff;
+      color: #0a56d6;
+      font-size: 13px;
+    }
+
+    .onboarding-step strong {
+      display: block;
+      color: #172033;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .onboarding-step span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     .workspace-summary {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1811,6 +1975,15 @@
 
     .workspace-side .workspace-panel {
       min-height: 400px;
+    }
+
+    .workspace-page-empty .profile-panel,
+    .workspace-page-empty .workspace-side .workspace-panel {
+      min-height: 0;
+    }
+
+    .workspace-page-empty .workspace-layout {
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 0.72fr);
     }
 
     .workspace-panel {
@@ -2084,6 +2257,40 @@
       color: var(--muted);
       padding: 14px;
       line-height: 1.6;
+    }
+
+    .workspace-empty.actionable {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 86px;
+      border-style: solid;
+      background: #fbfdff;
+    }
+
+    .workspace-empty strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #172033;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .workspace-empty p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .workspace-empty button {
+      min-height: 34px;
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
     .workspace-kv {
@@ -2452,53 +2659,277 @@
     .calendar-layout {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 420px;
-      gap: 14px;
+      gap: 18px;
       align-items: start;
+    }
+
+    .calendar-panel {
+      overflow: hidden;
+    }
+
+    .calendar-panel-head {
+      align-items: stretch;
+      gap: 18px;
+    }
+
+    .calendar-title-block {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .calendar-month-mark {
+      display: grid;
+      place-items: center;
+      width: 76px;
+      height: 76px;
+      flex: 0 0 76px;
+      border: 1px solid #cfe0ff;
+      border-radius: 8px;
+      background: #eef5ff;
+      color: #0b5cff;
+    }
+
+    .calendar-month-mark strong {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .calendar-month-mark span {
+      margin-top: 4px;
+      color: #345176;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .calendar-month-title h2 {
+      margin-bottom: 4px;
+      font-size: 22px;
+    }
+
+    .calendar-month-title p {
+      max-width: 520px;
+    }
+
+    .calendar-month-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(76px, 1fr));
+      gap: 8px;
+      min-width: 280px;
+    }
+
+    .calendar-stat {
+      display: grid;
+      gap: 3px;
+      align-content: center;
+      min-height: 66px;
+      border: 1px solid #e5edf8;
+      border-radius: 8px;
+      background: #f8fbff;
+      padding: 10px 12px;
+    }
+
+    .calendar-stat span {
+      color: #71819a;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .calendar-stat strong {
+      color: #172033;
+      font-size: 18px;
+      line-height: 1.1;
     }
 
     .calendar-board {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 8px;
+      gap: 1px;
+      overflow: hidden;
+      border: 1px solid #e2eaf5;
+      border-radius: 8px;
+      background: #e2eaf5;
     }
 
     .calendar-day {
-      min-height: 76px;
-      border: 1px solid #edf1f7;
-      border-radius: 8px;
-      background: #fbfcff;
-      padding: 8px;
-      color: #526073;
+      display: flex;
+      min-height: 104px;
+      flex-direction: column;
+      gap: 7px;
+      background: #fff;
+      padding: 10px;
+      color: #51627a;
       font-size: 12px;
     }
 
     .calendar-weekday {
-      color: var(--muted);
+      background: #f3f7fc;
+      color: #51627a;
       font-size: 12px;
       font-weight: 800;
       text-align: center;
+      padding: 10px 0;
     }
 
     .calendar-day.has-event {
-      border-color: rgba(11, 92, 255, 0.36);
-      background: #f3f7ff;
+      background: #f6f9ff;
       color: #172033;
     }
 
-    .calendar-day strong {
+    .calendar-day.is-today {
+      box-shadow: inset 0 0 0 2px #0b5cff;
+    }
+
+    .calendar-day.is-muted {
+      background: #f8fafc;
+      color: #94a3b8;
+    }
+
+    .calendar-day-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .calendar-day-number {
+      color: #172033;
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .calendar-day.is-muted .calendar-day-number {
+      color: #94a3b8;
+    }
+
+    .calendar-full-date {
+      display: none;
+      overflow: hidden;
+      color: #71819a;
+      font-size: 11px;
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calendar-day.has-event .calendar-full-date {
       display: block;
-      margin-bottom: 6px;
-      font-size: 14px;
+    }
+
+    .calendar-today-pill {
+      border-radius: 999px;
+      background: #0b5cff;
+      color: #fff;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .calendar-events {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .calendar-event-chip {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 5px;
+      border-radius: 6px;
+      background: #e8f1ff;
+      color: #0a56d6;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .calendar-event-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .calendar-overflow {
+      color: #526073;
+      font-size: 11px;
+      font-weight: 800;
     }
 
     .calendar-dot {
-      display: inline-block;
       width: 6px;
       height: 6px;
-      margin-right: 4px;
+      flex: 0 0 6px;
       border-radius: 50%;
       background: var(--primary);
-      vertical-align: middle;
+    }
+
+    .agenda-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agenda-item {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      border: 1px solid #e4ecf7;
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    .agenda-date-card {
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #eef5ff;
+      color: #0b5cff;
+      padding: 8px 6px;
+    }
+
+    .agenda-date-card strong {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .agenda-date-card span {
+      margin-top: 4px;
+      color: #345176;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .agenda-content {
+      min-width: 0;
+    }
+
+    .agenda-content strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #172033;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .agenda-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      color: #526073;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .agenda-meta span {
+      border-radius: 999px;
+      background: #f2f6fb;
+      padding: 5px 8px;
     }
 
     .suggestions {
@@ -3419,9 +3850,12 @@
       .saved-overview,
       .company-info-grid,
       .workspace-layout,
-      .agent-grid,
-      .calendar-layout {
+      .agent-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .calendar-layout {
+        grid-template-columns: 1fr;
       }
 
       .detail-panel {
@@ -3453,6 +3887,7 @@
       .company-info-grid,
       .company-fact-grid,
       .workspace-summary,
+      .workspace-onboarding,
       .workspace-layout,
       .agent-grid,
       .calendar-layout {
@@ -3507,9 +3942,55 @@
         white-space: normal;
       }
 
+      .workspace-empty.actionable {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace-empty button,
+      .onboarding-actions button {
+        width: 100%;
+      }
+
       .workspace-panel-head {
         align-items: stretch;
         flex-direction: column;
+      }
+
+      .calendar-title-block {
+        align-items: flex-start;
+      }
+
+      .calendar-month-mark {
+        width: 62px;
+        height: 62px;
+        flex-basis: 62px;
+      }
+
+      .calendar-month-mark strong {
+        font-size: 24px;
+      }
+
+      .calendar-month-stats {
+        grid-template-columns: 1fr;
+        min-width: 0;
+      }
+
+      .calendar-day {
+        min-height: 86px;
+        padding: 7px;
+      }
+
+      .calendar-full-date,
+      .calendar-event-chip {
+        font-size: 10px;
+      }
+
+      .calendar-day-number {
+        font-size: 15px;
+      }
+
+      .agenda-item {
+        grid-template-columns: 54px minmax(0, 1fr);
       }
 
       .panel-tools {
@@ -3620,19 +4101,26 @@
   <div class="shell">
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="/jobs#home">
+        <a class="brand" href="/">
           <img src="/web-assets/jobpal-logo.png" alt="JobPal">
           <span>JobPal</span>
         </a>
         <nav class="nav" aria-label="主导航">
-          <a data-nav="home" href="/jobs#home">首页</a>
+          <a data-nav="home" href="/">首页</a>
           <a data-nav="jobs" class="active" href="/jobs">搜索</a>
           <a data-nav="saved" href="/jobs#saved">收藏</a>
           <a data-nav="workspace" href="/jobs#workspace">工作台</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
         </nav>
         <div class="account">
-          <button class="login-link" id="openLoginButton" type="button">登录</button>
+          <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
+          <div class="account-menu" id="accountMenu" role="menu" hidden>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="profile">查看资料</button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="workspace">工作台</button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="calendar">日历</button>
+            <div class="account-menu-divider" role="separator"></div>
+            <button class="account-menu-item danger" type="button" role="menuitem" data-account-action="logout">退出登录</button>
+          </div>
         </div>
       </div>
     </header>
@@ -3755,7 +4243,9 @@
 
         <section class="app-download" aria-label="下载 JobPal iOS App">
           <div class="app-download-copy">
-            <div class="app-icon" aria-hidden="true">JP</div>
+            <div class="app-icon" aria-hidden="true">
+              <img src="/web-assets/jobpal-logo.png" alt="">
+            </div>
             <div>
               <h2>在 iPhone 上继续管理求职进展</h2>
               <p>把收藏职位、面试安排和简历准备放到移动端，通勤路上也能继续推进下一步。</p>
@@ -3973,6 +4463,7 @@
           </div>
         </div>
         <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
+        <div class="workspace-onboarding" id="workspaceOnboarding" hidden></div>
         <div class="workspace-summary" id="workspaceSummary"></div>
         <div class="workspace-layout">
           <section class="workspace-panel profile-panel">
@@ -4072,12 +4563,19 @@
         </div>
         <div class="workspace-status" id="calendarStatus">登录后自动加载面试安排。</div>
         <div class="calendar-layout">
-          <section class="workspace-panel">
-            <div class="workspace-panel-head">
-              <div>
-                <h2>本月视图</h2>
-                <p>有面试的日期会高亮。</p>
+          <section class="workspace-panel calendar-panel">
+            <div class="workspace-panel-head calendar-panel-head">
+              <div class="calendar-title-block">
+                <div class="calendar-month-mark" aria-hidden="true">
+                  <strong id="calendarMonthNumber">--</strong>
+                  <span>MONTH</span>
+                </div>
+                <div class="calendar-month-title">
+                  <h2 id="calendarMonthTitle">本月视图</h2>
+                  <p id="calendarMonthSubtitle">按完整日期查看面试排期。</p>
+                </div>
               </div>
+              <div class="calendar-month-stats" id="calendarMonthStats" aria-label="本月面试概览"></div>
             </div>
             <div class="calendar-board" id="calendarBoard"></div>
           </section>
@@ -4431,6 +4929,7 @@
       clearSavedButton: document.querySelector("#clearSavedButton"),
       refreshSavedButton: document.querySelector("#refreshSavedButton"),
       workspaceStatus: document.querySelector("#workspaceStatus"),
+      workspaceOnboarding: document.querySelector("#workspaceOnboarding"),
       workspaceSummary: document.querySelector("#workspaceSummary"),
       intentionBadge: document.querySelector("#intentionBadge"),
       profileBadge: document.querySelector("#profileBadge"),
@@ -4452,6 +4951,10 @@
       memoryInput: document.querySelector("#memoryInput"),
       calendarStatus: document.querySelector("#calendarStatus"),
       calendarBoard: document.querySelector("#calendarBoard"),
+      calendarMonthNumber: document.querySelector("#calendarMonthNumber"),
+      calendarMonthTitle: document.querySelector("#calendarMonthTitle"),
+      calendarMonthSubtitle: document.querySelector("#calendarMonthSubtitle"),
+      calendarMonthStats: document.querySelector("#calendarMonthStats"),
       agendaList: document.querySelector("#agendaList"),
       searchForm: document.querySelector("#searchForm"),
       keywordInput: document.querySelector("#keywordInput"),
@@ -4480,6 +4983,7 @@
       detailEmpty: document.querySelector("#detailEmpty"),
       detailBody: document.querySelector("#detailBody"),
       openLoginButton: document.querySelector("#openLoginButton"),
+      accountMenu: document.querySelector("#accountMenu"),
       loginModal: document.querySelector("#loginModal"),
       loginTitle: document.querySelector("#loginTitle"),
       loginIntro: document.querySelector("#loginIntro"),
@@ -5950,6 +6454,64 @@
       el.loginModal.hidden = true;
     }
 
+    function isLoggedIn() {
+      return Boolean(localStorage.getItem("jobpal_auth_token"));
+    }
+
+    function closeAccountMenu() {
+      if (!el.accountMenu) return;
+      el.accountMenu.hidden = true;
+      el.openLoginButton?.setAttribute("aria-expanded", "false");
+    }
+
+    function openAccountMenu() {
+      if (!el.accountMenu) return;
+      el.accountMenu.hidden = false;
+      el.openLoginButton?.setAttribute("aria-expanded", "true");
+    }
+
+    function toggleAccountMenu() {
+      if (!el.accountMenu) return;
+      if (el.accountMenu.hidden) openAccountMenu();
+      else closeAccountMenu();
+    }
+
+    function logoutAccount() {
+      localStorage.removeItem("jobpal_auth_token");
+      localStorage.removeItem("jobpal_user");
+      localStorage.removeItem("jobpal_unauth_detail_open_count");
+      state.account = null;
+      state.career = null;
+      state.syncData = null;
+      state.resumeLibrary = null;
+      closeAccountMenu();
+      updateAccountState(null);
+      fetchSavedJobs();
+      if (getRoute() === "workspace" || getRoute() === "calendar") {
+        history.pushState(null, "", "/jobs");
+        showPage("jobs");
+      }
+    }
+
+    function goToAccountSection(section) {
+      closeAccountMenu();
+      if (section === "profile") {
+        history.pushState(null, "", "/jobs#workspace");
+        showPage("workspace");
+        setTimeout(() => {
+          document.querySelector("#careerProfilePanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 0);
+        return;
+      }
+      if (section === "calendar") {
+        history.pushState(null, "", "/jobs#calendar");
+        showPage("calendar");
+        return;
+      }
+      history.pushState(null, "", "/jobs#workspace");
+      showPage("workspace");
+    }
+
     function persistLogin(result) {
       localStorage.setItem("jobpal_auth_token", result.token);
       localStorage.setItem("jobpal_user", JSON.stringify({
@@ -5967,9 +6529,18 @@
     }
 
     function updateAccountState(user) {
+      if (!user) {
+        el.openLoginButton.textContent = "登录";
+        el.openLoginButton.title = "登录 JobPal";
+        el.openLoginButton.setAttribute("aria-expanded", "false");
+        el.openLoginButton.disabled = false;
+        closeAccountMenu();
+        return;
+      }
       const display = user.nickname || user.phone || "JobPal 用户";
       el.openLoginButton.textContent = display;
-      el.openLoginButton.title = "进入工作台";
+      el.openLoginButton.title = "打开账号菜单";
+      el.openLoginButton.setAttribute("aria-expanded", "false");
       el.openLoginButton.disabled = false;
     }
 
@@ -6505,6 +7076,19 @@
       container.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
     }
 
+    function renderWorkspaceActionEmpty(container, title, message, actionLabel, action) {
+      if (!container) return;
+      container.innerHTML = `
+        <div class="workspace-empty actionable">
+          <div>
+            <strong>${escapeHtml(title)}</strong>
+            <p>${escapeHtml(message)}</p>
+          </div>
+          <button class="secondary" type="button" data-empty-action="${escapeAttr(action)}">${escapeHtml(actionLabel)}</button>
+        </div>
+      `;
+    }
+
     function getActiveResumes(account = state.account, syncData = state.syncData, resumeLibrary = state.resumeLibrary) {
       if (Array.isArray(resumeLibrary?.resumes)) {
         return resumeLibrary.resumes;
@@ -6523,6 +7107,72 @@
       return (syncData?.interviews || [])
         .filter((interview) => !interview.isDeleted && !interview.is_deleted)
         .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    }
+
+    function hasCareerProfileData(career) {
+      const profile = career?.profile || {};
+      const skills = (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean);
+      return Boolean(
+        profile.headline ||
+        profile.bio ||
+        profile.location ||
+        skills.length ||
+        (profile.experiences || []).length ||
+        (profile.educations || []).length ||
+        (profile.projects || []).length
+      );
+    }
+
+    function hasJobIntentionData(account) {
+      const detail = account?.job_intention_detail || {};
+      return Boolean(
+        account?.job_intention ||
+        detail.position ||
+        (detail.work_cities || []).length ||
+        (detail.industries || []).length ||
+        detail.salary_min ||
+        detail.salary_max
+      );
+    }
+
+    function isWorkspaceEmpty(account, career, syncData, resumeLibrary = state.resumeLibrary) {
+      return !hasJobIntentionData(account) &&
+        !hasCareerProfileData(career) &&
+        getActiveResumes(account, syncData, resumeLibrary).length === 0;
+    }
+
+    function setWorkspaceEmptyMode(isEmpty) {
+      el.workspacePage?.classList.toggle("workspace-page-empty", Boolean(isEmpty));
+    }
+
+    function renderWorkspaceOnboarding(isEmpty, isLoggedIn) {
+      if (!el.workspaceOnboarding) return;
+      el.workspaceOnboarding.hidden = !isEmpty;
+      if (!isEmpty) {
+        el.workspaceOnboarding.innerHTML = "";
+        return;
+      }
+      const primaryAction = isLoggedIn ? "edit-profile" : "login";
+      const primaryLabel = isLoggedIn ? "完善职业档案" : "登录后开始";
+      el.workspaceOnboarding.innerHTML = `
+        <div class="onboarding-copy">
+          <h2>${isLoggedIn ? "先把求职底稿搭起来" : "登录后生成你的求职工作台"}</h2>
+          <p>${isLoggedIn
+            ? "现在还没有可复用的个人资料。先补齐职业档案、求职意愿或上传一份简历，JobPal 后续就能围绕你的目标筛职位、拆匹配原因，并沉淀面试准备。"
+            : "工作台会保存你的求职意愿、职业档案和简历版本。登录后这些资料会在 Web、App 和 jojo 推荐之间同步。"}
+          </p>
+          <div class="onboarding-actions">
+            <button class="primary" type="button" data-empty-action="${primaryAction}">${primaryLabel}</button>
+            <button class="secondary" type="button" data-empty-action="upload-resume">上传简历</button>
+            <button class="secondary" type="button" data-empty-action="search-jobs">先看职位</button>
+          </div>
+        </div>
+        <div class="onboarding-steps" aria-label="工作台初始化步骤">
+          <div class="onboarding-step"><b>1</b><div><strong>写清目标</strong><span>目标岗位、城市、行业和薪资，让搜索更有方向。</span></div></div>
+          <div class="onboarding-step"><b>2</b><div><strong>补齐背景</strong><span>职业定位、技能、经历和教育会形成可复用档案。</span></div></div>
+          <div class="onboarding-step"><b>3</b><div><strong>上传简历</strong><span>解析后可同步档案，并为不同岗位维护版本。</span></div></div>
+        </div>
+      `;
     }
 
     function renderWorkspaceSummary(account, career, syncData) {
@@ -6553,7 +7203,13 @@
       const hasData = Boolean(account?.job_intention || detail.position || (detail.work_cities || []).length || (detail.industries || []).length);
       el.intentionBadge.textContent = hasData ? "已设置" : "待完善";
       if (!hasData) {
-        renderWorkspaceEmpty(el.jobIntentionPanel, "还没有求职意愿。建议先填写目标职位、城市、行业和薪资范围。");
+        renderWorkspaceActionEmpty(
+          el.jobIntentionPanel,
+          "先定一个搜索方向",
+          "填写目标职位、城市、行业和薪资范围后，推荐和筛选会更贴近你的真实目标。",
+          "填写意愿",
+          "edit-intention"
+        );
         return;
       }
       const salary = detail.custom_salary || (
@@ -6952,7 +7608,13 @@
       const hasData = Boolean(profile.headline || profile.bio || profile.location || skills.length || (profile.experiences || []).length || (profile.educations || []).length);
       el.profileBadge.textContent = hasData ? `${profile.completeness || 0}%` : "待完善";
       if (!hasData) {
-        renderWorkspaceEmpty(el.careerProfilePanel, "还没有职业档案。补充职业定位、技能、经历和教育背景后，这里会形成一份可复用的求职资料。");
+        renderWorkspaceActionEmpty(
+          el.careerProfilePanel,
+          "把你的求职底稿写在这里",
+          "补充职业定位、技能、经历和教育背景后，这里会形成一份可复用的个人资料。",
+          "完善档案",
+          "edit-profile"
+        );
         return;
       }
       const latestExperience = (profile.experiences || [])[0];
@@ -7052,7 +7714,14 @@
       });
       const rows = [...failedRows, ...uploadedRows];
       if (!rows.length) {
-        el.resumePanel.innerHTML = `${uploadNote}${uploadProgress}<div class="workspace-empty">还没有简历。上传简历后，可在这里按岗位方向管理版本。</div>`;
+        el.resumePanel.innerHTML = `${uploadNote}${uploadProgress}
+          <div class="workspace-empty actionable">
+            <div>
+              <strong>简历库还没有版本</strong>
+              <p>上传简历后，可解析职业档案，也可以按岗位方向管理多个版本。</p>
+            </div>
+            <button class="secondary" type="button" data-empty-action="upload-resume">上传简历</button>
+          </div>`;
         return;
       }
       el.resumePanel.innerHTML = `${uploadNote}${uploadProgress}<div class="resume-list">${rows.join("")}</div>`;
@@ -7365,8 +8034,34 @@
     }
 
     function renderCalendar(syncData = state.syncData) {
-      const interviews = getActiveInterviews(syncData);
-      el.calendarStatus.textContent = interviews.length ? `已同步 ${interviews.length} 场面试。` : "暂无面试安排。";
+      const interviews = getActiveInterviews(syncData)
+        .slice()
+        .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const monthLabel = `${year}年${month + 1}月`;
+      const todayKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const currentMonthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+      const monthInterviews = interviews.filter((interview) => String(interview.date || "").startsWith(currentMonthPrefix));
+      const monthEventDays = new Set(monthInterviews.map((interview) => String(interview.date || "").slice(0, 10)).filter(Boolean));
+      const nextInterview = interviews.find((interview) => String(interview.date || "").slice(0, 10) >= todayKey) || interviews[0];
+
+      el.calendarStatus.textContent = interviews.length ? `已同步 ${interviews.length} 场面试，本月 ${monthInterviews.length} 场。` : "暂无面试安排。";
+      el.calendarMonthNumber.textContent = String(month + 1).padStart(2, "0");
+      el.calendarMonthTitle.textContent = `${monthLabel} 面试日历`;
+      el.calendarMonthSubtitle.textContent = `${year}年${month + 1}月${now.getDate()}日 · 按完整日期查看面试安排、地点和提醒。`;
+      el.calendarMonthStats.innerHTML = [
+        ["本月面试", `${monthInterviews.length} 场`],
+        ["排期日期", `${monthEventDays.size} 天`],
+        ["下一场", nextInterview ? `${String(nextInterview.date || "").slice(5, 10).replace("-", "月")}日` : "暂无"]
+      ].map(([label, value]) => `
+        <div class="calendar-stat">
+          <span>${label}</span>
+          <strong>${value}</strong>
+        </div>
+      `).join("");
+
       const eventsByDay = new Map();
       interviews.forEach((interview) => {
         const key = (interview.date || "").slice(0, 10);
@@ -7375,27 +8070,49 @@
         eventsByDay.get(key).push(interview);
       });
 
-      const today = new Date();
-      const year = today.getFullYear();
-      const month = today.getMonth();
       const first = new Date(year, month, 1);
       const startOffset = first.getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
       const cells = [];
-      for (let i = 0; i < startOffset; i += 1) cells.push("");
-      for (let day = 1; day <= daysInMonth; day += 1) cells.push(String(day));
+      for (let i = 0; i < startOffset; i += 1) {
+        const day = prevMonthDays - startOffset + i + 1;
+        cells.push({ day, date: new Date(year, month - 1, day), currentMonth: false });
+      }
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        cells.push({ day, date: new Date(year, month, day), currentMonth: true });
+      }
+      while (cells.length % 7 !== 0 || cells.length < 42) {
+        const day = cells.length - startOffset - daysInMonth + 1;
+        cells.push({ day, date: new Date(year, month + 1, day), currentMonth: false });
+      }
 
       const weekdayHeaders = ["日", "一", "二", "三", "四", "五", "六"]
         .map((day) => `<div class="calendar-weekday">${day}</div>`)
         .join("");
-      el.calendarBoard.innerHTML = weekdayHeaders + cells.map((day) => {
-        if (!day) return '<div class="calendar-day"></div>';
-        const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      el.calendarBoard.innerHTML = weekdayHeaders + cells.map((cell) => {
+        const cellYear = cell.date.getFullYear();
+        const cellMonth = cell.date.getMonth() + 1;
+        const key = `${cellYear}-${String(cellMonth).padStart(2, "0")}-${String(cell.day).padStart(2, "0")}`;
         const dayEvents = eventsByDay.get(key) || [];
+        const fullDate = `${cellYear}年${cellMonth}月${cell.day}日`;
+        const isToday = key === todayKey;
         return `
-          <div class="calendar-day ${dayEvents.length ? "has-event" : ""}">
-            <strong>${day}</strong>
-            ${dayEvents.slice(0, 2).map((event) => `<div><span class="calendar-dot"></span>${escapeHtml(event.companyName || "面试")}</div>`).join("")}
+          <div class="calendar-day ${cell.currentMonth ? "" : "is-muted"} ${dayEvents.length ? "has-event" : ""} ${isToday ? "is-today" : ""}" aria-label="${fullDate}${dayEvents.length ? `，${dayEvents.length}场面试` : ""}">
+            <div class="calendar-day-header">
+              <span class="calendar-day-number">${cell.day}</span>
+              ${isToday ? '<span class="calendar-today-pill">今天</span>' : ""}
+            </div>
+            ${dayEvents.length ? `<div class="calendar-full-date">${fullDate}</div>` : ""}
+            <div class="calendar-events">
+              ${dayEvents.slice(0, 2).map((event) => `
+                <div class="calendar-event-chip">
+                  <i class="calendar-dot" aria-hidden="true"></i>
+                  <span>${escapeHtml(event.companyName || event.type || "面试")}</span>
+                </div>
+              `).join("")}
+              ${dayEvents.length > 2 ? `<div class="calendar-overflow">+${dayEvents.length - 2} 场更多</div>` : ""}
+            </div>
           </div>
         `;
       }).join("");
@@ -7404,18 +8121,38 @@
         renderWorkspaceEmpty(el.agendaList, "暂无面试记录。");
         return;
       }
-      el.agendaList.innerHTML = `<div class="workspace-list">${interviews.map((interview) => `
-        <div class="workspace-item">
-          <strong>${escapeHtml(interview.companyName || "公司待确认")} · ${escapeHtml(interview.jobTitle || "职位待确认")}</strong>
-          <span>${escapeHtml((interview.date || "").slice(0, 16))} · ${escapeHtml(interview.type || "面试")} · ${escapeHtml(interview.location || "地点待确认")}</span>
+      el.agendaList.innerHTML = `<div class="agenda-list">${interviews.map((interview) => {
+        const rawDate = String(interview.date || "");
+        const day = rawDate.slice(8, 10) || "--";
+        const monthPart = rawDate.slice(5, 7) || "--";
+        const dateText = rawDate ? `${rawDate.slice(0, 4)}年${Number(monthPart) || "--"}月${Number(day) || "--"}日` : "日期待确认";
+        const timeText = rawDate.slice(11, 16) || "时间待确认";
+        return `
+        <div class="agenda-item">
+          <div class="agenda-date-card">
+            <strong>${day}</strong>
+            <span>${monthPart}月</span>
+          </div>
+          <div class="agenda-content">
+            <strong>${escapeHtml(interview.companyName || "公司待确认")} · ${escapeHtml(interview.jobTitle || "职位待确认")}</strong>
+            <div class="agenda-meta">
+              <span>${escapeHtml(dateText)}</span>
+              <span>${escapeHtml(timeText)}</span>
+              <span>${escapeHtml(interview.type || "面试")}</span>
+              <span>${escapeHtml(interview.location || "地点待确认")}</span>
+            </div>
+          </div>
         </div>
-      `).join("")}</div>`;
+      `;
+      }).join("")}</div>`;
     }
 
     async function loadWorkspaceData() {
       const token = localStorage.getItem("jobpal_auth_token");
       const savedUser = getSavedUser();
       if (!token || !savedUser) {
+        setWorkspaceEmptyMode(true);
+        renderWorkspaceOnboarding(true, false);
         renderWorkspaceSummary(null, null, null);
         renderCalendar(null);
         state.resumeLibrary = null;
@@ -7448,6 +8185,9 @@
       state.syncData = syncData;
       state.resumeLibrary = resumeLibrary;
 
+      const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
+      setWorkspaceEmptyMode(emptyWorkspace);
+      renderWorkspaceOnboarding(emptyWorkspace, true);
       renderWorkspaceSummary(account, career, syncData);
       renderJobIntention(account);
       renderCareerProfile(career);
@@ -7978,14 +8718,30 @@
     document.addEventListener("click", (event) => {
       if (!event.target.closest(".field")) el.suggestions.classList.remove("show");
       if (!event.target.closest("#cityPicker")) closeCityPicker();
+      if (!event.target.closest(".account")) closeAccountMenu();
     });
     el.openLoginButton.addEventListener("click", () => {
-      if (localStorage.getItem("jobpal_auth_token")) {
-        history.pushState(null, "", "/jobs#workspace");
-        showPage("workspace");
+      if (isLoggedIn()) {
+        toggleAccountMenu();
         return;
       }
       openLoginModal();
+    });
+    el.accountMenu?.addEventListener("click", (event) => {
+      const item = event.target.closest("[data-account-action]");
+      if (!item) return;
+      const action = item.dataset.accountAction;
+      if (action === "logout") {
+        logoutAccount();
+        return;
+      }
+      goToAccountSection(action);
+    });
+    el.accountMenu?.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeAccountMenu();
+        el.openLoginButton.focus();
+      }
     });
     el.closeLoginButton.addEventListener("click", closeLoginModal);
     el.jojoLauncher.addEventListener("click", () => openJojoChat());
@@ -8004,6 +8760,36 @@
     });
     el.refreshAgentButton?.addEventListener("click", () => loadAgentWorkspace());
     el.memoryForm?.addEventListener("submit", submitAgentMemory);
+    el.workspacePage?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-empty-action]");
+      if (!button) return;
+      const action = button.dataset.emptyAction;
+      if (action === "login") {
+        openLoginModal();
+        return;
+      }
+      if (action === "search-jobs") {
+        history.pushState(null, "", "/jobs");
+        showPage("home");
+        return;
+      }
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      if (action === "edit-profile") {
+        openCareerProfileEditor();
+        return;
+      }
+      if (action === "upload-resume") {
+        el.resumeFileInput.click();
+        return;
+      }
+      if (action === "edit-intention") {
+        el.workspaceStatus.textContent = "求职意愿编辑入口已预留；也可以先在 jojo 里写下目标岗位、城市和薪资偏好。";
+        el.workspaceStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
     el.uploadResumeButton?.addEventListener("click", () => {
       if (!localStorage.getItem("jobpal_auth_token")) {
         openLoginModal();
@@ -8173,6 +8959,8 @@
     window.addEventListener("hashchange", () => showPage());
     window.addEventListener("popstate", () => showPage());
 
+    setWorkspaceEmptyMode(true);
+    renderWorkspaceOnboarding(true, Boolean(localStorage.getItem("jobpal_auth_token")));
     renderWorkspaceSummary(null, null, null);
     renderCalendar(null);
     hydrateLoginState();

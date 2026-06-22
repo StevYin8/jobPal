@@ -22,6 +22,7 @@ import asyncio
 import html
 import hashlib
 import ast
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import List, Optional, Dict, Any, Union
 from urllib.parse import urljoin, urlencode, urlparse, parse_qs
@@ -29,6 +30,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 import httpx
+import requests
 from loguru import logger
 from playwright.async_api import async_playwright, Page, Browser, BrowserContext
 from bs4 import BeautifulSoup
@@ -56,6 +58,7 @@ class SelectorType(str, Enum):
     XPATH = "xpath"
     REGEX = "regex"
     JSON_PATH = "json_path"
+    LITERAL = "literal"
 
 
 @dataclass
@@ -160,6 +163,7 @@ class CompanyConfig:
     validate_detail_url_on_list: bool = False  # 列表阶段校验 URL 可打开且对应当前职位
     detail_url_validation_limit: int = 10      # URL 校验上限
     detail_url_validation_concurrency: int = 4 # URL 校验并发数
+    detail_url_validation_headers: Dict[str, str] = field(default_factory=dict) # URL 校验请求头覆盖
     trust_list_jd_for_url_validation: bool = False  # 官方列表/API 已含完整 JD 时，URL 非 4xx 即可通过
     
     # 反爬配置
@@ -634,6 +638,9 @@ class CompanyCareerScraper(BaseScraper):
             elif selector_config.type == SelectorType.JSON_PATH:
                 # 简单的 JSON path 实现
                 value = self._get_json_path(element, selector_config.selector)
+
+            elif selector_config.type == SelectorType.LITERAL:
+                value = selector_config.selector
             
             # 后处理正则
             if value and selector_config.regex:
@@ -649,6 +656,8 @@ class CompanyCareerScraper(BaseScraper):
                     value = value.lower()
                 elif selector_config.transform == "upper":
                     value = value.upper()
+                elif selector_config.transform == "career_url_fragment":
+                    value = f"{self.config.career_url.rstrip('/')}#{value.lstrip('#')}"
             
             return value if value else selector_config.default
             
@@ -807,6 +816,19 @@ class CompanyCareerScraper(BaseScraper):
         trust_list_jd = len(list_jd_text) > 20 and getattr(self.config, "trust_list_jd_for_url_validation", False)
         rendered_confirms = False
 
+        if trust_list_jd and (self.config.api or {}).get("static_items") and self._has_required_job_fields(job):
+            try:
+                detail_host = urlparse(url).netloc.lower()
+                career_host = urlparse(self.config.career_url).netloc.lower()
+                if detail_host and career_host and detail_host == career_host:
+                    logger.debug(
+                        f"[{self.config.company_name}] trusting same-host static detail URL "
+                        f"after list-backed JD validation: {url[:100]}"
+                    )
+                    return True
+            except Exception:
+                pass
+
         response = None
         last_exc: Optional[Exception] = None
         request_headers = {
@@ -816,6 +838,19 @@ class CompanyCareerScraper(BaseScraper):
             ),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         }
+        request_headers.update(getattr(self.config, "detail_url_validation_headers", {}) or {})
+        if trust_list_jd and (self.config.api or {}).get("source_type") == "requests_json":
+            try:
+                fallback_response = requests.get(
+                    url,
+                    headers=request_headers,
+                    timeout=min(max(self.config.timeout / 1000, 10), 25),
+                    allow_redirects=True,
+                )
+                return fallback_response.status_code < 400
+            except Exception as exc:
+                logger.debug(f"[{self.config.company_name}] requests-first detail URL validation failed: {url[:100]} | {exc}")
+
         attempts = 3 if "jobs.feishu.cn/index/position/" in url else 1
         for attempt in range(attempts):
             try:
@@ -828,6 +863,43 @@ class CompanyCareerScraper(BaseScraper):
                     continue
         if response is None:
             logger.debug(f"[{self.config.company_name}] detail URL validation request failed: {url[:100]} | {last_exc}")
+            if trust_list_jd and self._has_required_job_fields(job):
+                try:
+                    fallback_response = requests.get(
+                        url,
+                        headers=request_headers,
+                        timeout=min(max(self.config.timeout / 1000, 10), 25),
+                        allow_redirects=True,
+                        verify=False,
+                    )
+                    if fallback_response.status_code < 400:
+                        return True
+                except Exception as exc:
+                    logger.debug(
+                        f"[{self.config.company_name}] requests fallback detail URL validation failed: "
+                        f"{url[:100]} | {exc}"
+                    )
+                try:
+                    detail_host = urlparse(url).netloc.lower()
+                    career_host = urlparse(self.config.career_url).netloc.lower()
+                    if detail_host and career_host and detail_host == career_host:
+                        logger.debug(
+                            f"[{self.config.company_name}] trusting same-host detail URL "
+                            f"after list-backed JD validation: {url[:100]}"
+                        )
+                        return True
+                except Exception:
+                    pass
+            if (
+                trust_list_jd
+                and (self.config.api or {}).get("source_type") == "successfactors_jobs"
+                and self._has_required_job_fields(job)
+            ):
+                logger.debug(
+                    f"[{self.config.company_name}] trusting SuccessFactors detail URL "
+                    f"after API-backed list/detail enrichment: {url[:100]}"
+                )
+                return True
             return False
 
         if response.status_code >= 400 and "mokahr.com/" in url and "#/job/" in url:
@@ -837,6 +909,19 @@ class CompanyCareerScraper(BaseScraper):
                     return True
             except Exception as exc:
                 logger.debug(f"[{self.config.company_name}] Moka detail HEAD validation failed: {url[:100]} | {exc}")
+
+        if response.status_code >= 400 and trust_list_jd and getattr(self.config, "detail_url_validation_headers", None):
+            try:
+                fallback_response = requests.get(
+                    url,
+                    headers=request_headers,
+                    timeout=min(max(self.config.timeout / 1000, 10), 25),
+                    allow_redirects=True,
+                )
+                if fallback_response.status_code < 400:
+                    return True
+            except Exception as exc:
+                logger.debug(f"[{self.config.company_name}] requests detail URL validation failed: {url[:100]} | {exc}")
 
         if response.status_code >= 400:
             logger.debug(f"[{self.config.company_name}] detail URL status invalid: {response.status_code} {url[:100]}")
@@ -1178,6 +1263,120 @@ class CompanyCareerScraper(BaseScraper):
                 request_params,
                 int(api_config.get("key_index", 7) or 7),
             )
+        if api_config.get("source_type") == "requests_json_multi":
+            collected_items = []
+            item_data_path = api_config.get("item_data_path") or api_config.get("data_path", "")
+            request_urls = api_config.get("urls") or []
+            if not request_urls and url:
+                request_urls = [url]
+            for request_entry in request_urls:
+                current_params = params or {}
+                if isinstance(request_entry, dict):
+                    request_url = request_entry.get("url") or url
+                    current_params = request_entry.get("params", current_params)
+                else:
+                    request_url = str(request_entry)
+                try:
+                    method = api_config.get("method", "GET").upper()
+                    if method == "POST":
+                        if api_config.get("body_format") == "form":
+                            resp = requests.post(
+                                request_url,
+                                data=current_params or None,
+                                headers=headers,
+                                timeout=timeout_s,
+                            )
+                        elif api_config.get("body_format") == "multipart_form":
+                            resp = requests.post(
+                                request_url,
+                                files={
+                                    key: (None, value)
+                                    for key, value in (current_params or {}).items()
+                                },
+                                headers=headers,
+                                timeout=timeout_s,
+                            )
+                        else:
+                            resp = requests.post(
+                                request_url,
+                                json=current_params or None,
+                                headers=headers,
+                                timeout=timeout_s,
+                            )
+                    else:
+                        resp = requests.get(
+                            request_url,
+                            params=current_params or None,
+                            headers=headers,
+                            timeout=timeout_s,
+                        )
+                    resp.raise_for_status()
+                    response_data = resp.json()
+                except Exception as exc:
+                    logger.debug(
+                        f"[{self.config.company_name}] requests multi API item failed: "
+                        f"{request_url[:100]} | {exc!r}"
+                    )
+                    continue
+                items = self._get_json_path(response_data, item_data_path) if item_data_path else response_data
+                if isinstance(items, list):
+                    collected_items.extend(items)
+                elif items:
+                    collected_items.append(items)
+            jobs = self._parse_api_response({"items": collected_items})
+            logger.debug(
+                f"[{self.config.company_name}] requests multi API: {len(jobs)} jobs from {len(request_urls)} urls"
+            )
+            return jobs
+        if api_config.get("source_type") == "requests_json":
+            method = api_config.get("method", "GET").upper()
+            if method == "POST":
+                if api_config.get("body_format") == "form":
+                    resp = requests.post(
+                        url,
+                        data=request_params or None,
+                        headers=headers,
+                        timeout=timeout_s,
+                    )
+                elif api_config.get("body_format") == "multipart_form":
+                    resp = requests.post(
+                        url,
+                        files={
+                            key: (None, value)
+                            for key, value in (request_params or {}).items()
+                        },
+                        headers=headers,
+                        timeout=timeout_s,
+                    )
+                else:
+                    resp = requests.post(
+                        url,
+                        json=request_params or None,
+                        headers=headers,
+                        timeout=timeout_s,
+                    )
+            else:
+                resp = requests.get(
+                    url,
+                    params=request_params or None,
+                    headers=headers,
+                    timeout=timeout_s,
+                )
+            resp.raise_for_status()
+            data = resp.json()
+            jobs = self._parse_api_response(data)
+            if jobs and api_config.get("detail_api"):
+                jobs = await self._enrich_api_jobs_with_detail_api(jobs, data, api_config)
+            logger.debug(
+                f"[{self.config.company_name}] requests API: {len(jobs)} jobs from {url}"
+            )
+            return jobs
+        if api_config.get("source_type") == "successfactors_jobs":
+            jobs = await self._fetch_successfactors_jobs(url, request_params, api_config)
+            logger.debug(
+                f"[{self.config.company_name}] SuccessFactors API: {len(jobs)} jobs from {url}"
+            )
+            return jobs
         async with httpx.AsyncClient(
             verify=False, timeout=timeout_s, follow_redirects=True
         ) as client:
@@ -1213,6 +1412,14 @@ class CompanyCareerScraper(BaseScraper):
                 input_tag = soup.find("input", {"id": input_id}) if input_id else None
                 raw_value = input_tag.get("value") if input_tag else ""
                 data = json.loads(html.unescape(raw_value or "[]"))
+            elif api_config.get("source_type") == "html_entity_json":
+                data = self._extract_html_entity_json(resp.text, str(api_config.get("json_key", "")))
+            elif api_config.get("source_type") == "html_js_object":
+                data = self._extract_html_js_object(resp.text, api_config)
+            elif api_config.get("source_type") == "html_astro_props":
+                data = self._extract_astro_props(resp.text, api_config)
+            elif api_config.get("source_type") == "html_json_ld":
+                data = {"items": self._extract_json_ld_job_postings(resp.text)}
             elif api_config.get("source_type") in {"jsonp", "51job_coapi"}:
                 text = resp.text.strip()
                 start = text.find("(")
@@ -1220,6 +1427,8 @@ class CompanyCareerScraper(BaseScraper):
                 if start < 0 or end <= start:
                     raise json.JSONDecodeError("Invalid JSONP response", text, 0)
                 data = json.loads(text[start + 1:end])
+            elif api_config.get("source_type") == "rss_xml":
+                data = self._parse_rss_xml(resp.content)
             else:
                 data = resp.json()
         
@@ -1230,6 +1439,244 @@ class CompanyCareerScraper(BaseScraper):
             f"[{self.config.company_name}] httpx API: {len(jobs)} jobs from {url}"
         )
         return jobs
+
+    async def _fetch_successfactors_jobs(
+        self,
+        url: str,
+        params: Dict[str, Any],
+        api_config: Dict[str, Any],
+    ) -> List[JobItem]:
+        """Fetch jobs from the SuccessFactors RMK React widget API."""
+        timeout_s = self.config.timeout / 1000
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+            ),
+            "Accept": "application/json,text/plain,*/*",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        headers.update(api_config.get("headers", {}) or {})
+        page_headers = dict(headers)
+        page_headers["Accept"] = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        career_url = str(api_config.get("career_url") or self.config.career_url)
+
+        async with httpx.AsyncClient(
+            verify=False,
+            timeout=timeout_s,
+            follow_redirects=True,
+            headers=headers,
+        ) as client:
+            page_response = await client.get(career_url, headers=page_headers)
+            page_response.raise_for_status()
+            token_match = re.search(r'CSRFToken\s*=\s*"([^"]+)"', page_response.text)
+            token = token_match.group(1) if token_match else str(api_config.get("csrf_token") or "")
+            post_headers = dict(headers)
+            post_headers["Content-Type"] = "application/json"
+            if token:
+                post_headers["X-CSRF-Token"] = token
+
+            body = {
+                "locale": str(api_config.get("locale") or "en_US"),
+                "pageNumber": int(api_config.get("page_number", 0) or 0),
+                "sortBy": "",
+                "keywords": "",
+                "location": api_config.get("location", ""),
+                "facetFilters": {},
+                "brand": "",
+                "skills": [],
+                "categoryId": 0,
+                "alertId": "",
+                "rcmCandidateId": "",
+            }
+            body.update(params or {})
+            response = await client.post(url, json=body, headers=post_headers)
+            response.raise_for_status()
+            data = response.json()
+
+        raw_items = data.get("jobSearchResult") if isinstance(data, dict) else []
+        normalized_items = []
+        if isinstance(raw_items, list):
+            for item in raw_items:
+                if not isinstance(item, dict):
+                    continue
+                response_item = item.get("response")
+                if isinstance(response_item, dict):
+                    normalized = dict(response_item)
+                    if "brandUrl" not in normalized and item.get("brandUrl"):
+                        normalized["brandUrl"] = item.get("brandUrl")
+                    normalized_items.append(normalized)
+                else:
+                    normalized_items.append(item)
+        return self._parse_api_response({"jobs": normalized_items})
+
+    def _extract_html_entity_json(self, text: str, json_key: str) -> Dict[str, Any]:
+        """Extract a JSON object/array embedded in HTML with entities like &#34;."""
+        decoded = html.unescape(text or "")
+        key = f'"{json_key}"'
+        key_index = decoded.find(key)
+        if not json_key or key_index < 0:
+            return {}
+        colon_index = decoded.find(":", key_index + len(key))
+        if colon_index < 0:
+            return {}
+        value_start = colon_index + 1
+        while value_start < len(decoded) and decoded[value_start].isspace():
+            value_start += 1
+        if value_start >= len(decoded) or decoded[value_start] not in "[{":
+            return {}
+        decoder = json.JSONDecoder()
+        value, _ = decoder.raw_decode(decoded[value_start:])
+        return {json_key: value}
+
+    def _extract_json_ld_job_postings(self, text: str) -> List[Dict[str, Any]]:
+        soup = BeautifulSoup(text or "", "html.parser")
+        jobs: List[Dict[str, Any]] = []
+
+        def _iter_items(value: Any):
+            if isinstance(value, list):
+                for item in value:
+                    yield from _iter_items(item)
+            elif isinstance(value, dict):
+                graph = value.get("@graph")
+                if isinstance(graph, list):
+                    yield from _iter_items(graph)
+                yield value
+
+        for script in soup.find_all("script", {"type": "application/ld+json"}):
+            raw = script.string or script.get_text() or ""
+            if not raw.strip():
+                continue
+            try:
+                parsed = json.loads(raw, strict=False)
+            except json.JSONDecodeError:
+                continue
+            for item in _iter_items(parsed):
+                if not isinstance(item, dict):
+                    continue
+                item_type = item.get("@type")
+                if item_type == "JobPosting" or (
+                    isinstance(item_type, list) and "JobPosting" in item_type
+                ):
+                    jobs.append(item)
+        return jobs
+
+    def _extract_json_ld_job_posting(self, text: str) -> Dict[str, Any]:
+        jobs = self._extract_json_ld_job_postings(text)
+        return jobs[0] if jobs else {}
+
+    def _extract_html_js_object(self, text: str, api_config: Dict[str, Any]) -> Dict[str, Any]:
+        """Extract a simple JS object/array from SSR HTML by a marker like currentPage:."""
+        marker = str(api_config.get("marker") or "")
+        json_key = str(api_config.get("json_key") or "data")
+        if not marker:
+            return {}
+        raw_value = self._extract_balanced_js_value(text or "", marker)
+        if not raw_value:
+            return {}
+        return {json_key: self._parse_simple_js_value(raw_value)}
+
+    def _extract_balanced_js_value(self, text: str, marker: str) -> str:
+        marker_index = text.find(marker)
+        if marker_index < 0:
+            return ""
+        value_start = marker_index + len(marker)
+        while value_start < len(text) and text[value_start].isspace():
+            value_start += 1
+        if value_start >= len(text) or text[value_start] not in "[{":
+            return ""
+
+        opener = text[value_start]
+        closer = "]" if opener == "[" else "}"
+        depth = 0
+        in_string = False
+        quote_char = ""
+        escaped = False
+
+        for index in range(value_start, len(text)):
+            char = text[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == quote_char:
+                    in_string = False
+                continue
+
+            if char in ("'", '"'):
+                in_string = True
+                quote_char = char
+            elif char == opener:
+                depth += 1
+            elif char == closer:
+                depth -= 1
+                if depth == 0:
+                    return text[value_start:index + 1]
+        return ""
+
+    def _parse_simple_js_value(self, raw_value: str) -> Any:
+        json_like = re.sub(
+            r"([{\[,]\s*)([A-Za-z_$][\w$]*)\s*:",
+            lambda match: f'{match.group(1)}"{match.group(2)}":',
+            raw_value,
+        )
+        json_like = re.sub(r"\bundefined\b", "null", json_like)
+        json_like = re.sub(r",\s*([}\]])", r"\1", json_like)
+        return json.loads(json_like)
+
+    def _parse_rss_xml(self, content: bytes) -> Dict[str, Any]:
+        """Convert RSS items into the same dict/list shape as JSON APIs."""
+        root = ET.fromstring(content)
+        items = []
+        for item in root.findall(".//item"):
+            parsed: Dict[str, Any] = {}
+            for child in item:
+                tag = child.tag.split("}", 1)[-1] if "}" in child.tag else child.tag
+                key = "content_encoded" if tag == "encoded" else tag
+                parsed[key] = child.text or ""
+            if parsed:
+                items.append(parsed)
+        return {"items": items}
+
+    def _extract_astro_props(self, html_text: str, api_config: Dict[str, Any]) -> Any:
+        soup = BeautifulSoup(html_text or "", "html.parser")
+        selector = str(api_config.get("astro_selector") or "astro-island")
+        component = str(api_config.get("component_url_contains") or "")
+        island = None
+        if component:
+            for candidate in soup.find_all("astro-island"):
+                if component in str(candidate.get("component-url", "")):
+                    island = candidate
+                    break
+        if not island:
+            island = soup.select_one(selector)
+        if not island:
+            for candidate in soup.find_all("astro-island"):
+                if component and component not in str(candidate.get("component-url", "")):
+                    continue
+                island = candidate
+                break
+        if not island:
+            return {}
+        raw_props = island.get("props") or "{}"
+        props = json.loads(html.unescape(raw_props))
+
+        def normalize(value: Any) -> Any:
+            if isinstance(value, list) and len(value) == 2 and isinstance(value[0], int):
+                tag, payload = value
+                if tag == 0:
+                    return normalize(payload)
+                if tag == 1 and isinstance(payload, list):
+                    return [normalize(item) for item in payload]
+                return normalize(payload)
+            if isinstance(value, dict):
+                return {key: normalize(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [normalize(item) for item in value]
+            return value
+
+        return normalize(props)
 
     def _extract_js_var_json(self, html_text: str, var_name: str) -> Any:
         if not html_text or not var_name:
@@ -1349,6 +1796,11 @@ class CompanyCareerScraper(BaseScraper):
                     if method == "POST":
                         if detail_api.get("body_format") == "form":
                             resp = await client.post(detail_url, data=request_params or None, headers=headers)
+                        elif detail_api.get("body_format") == "multipart_form":
+                            resp = await client.post(detail_url, files={
+                                key: (None, value)
+                                for key, value in (request_params or {}).items()
+                            }, headers=headers)
                         else:
                             resp = await client.post(detail_url, json=request_params or None, headers=headers)
                     else:
@@ -1362,6 +1814,10 @@ class CompanyCareerScraper(BaseScraper):
                             if start < 0 or end <= start:
                                 raise json.JSONDecodeError("Invalid JSONP response", text, 0)
                             detail_data = json.loads(text[start + 1:end])
+                        elif detail_api.get("source_type") == "html_json_ld":
+                            detail_data = self._extract_json_ld_job_posting(resp.text)
+                        elif detail_api.get("source_type") == "html_js_object":
+                            detail_data = self._extract_html_js_object(resp.text, detail_api)
                         else:
                             detail_data = resp.json()
                     except json.JSONDecodeError:
@@ -1404,6 +1860,24 @@ class CompanyCareerScraper(BaseScraper):
         # 获取数据列表
         data_path = self.config.api.get("data_path", "")
         items = self._get_json_path(data, data_path) if data_path else data
+
+        if self.config.api.get("flatten_grouped_items") and isinstance(items, dict):
+            flattened_items = []
+            nested_path = str(self.config.api.get("group_items_path") or "jobs")
+            group_field = str(self.config.api.get("group_field") or "_group")
+            for group_name, group_value in items.items():
+                group_items = (
+                    self._get_json_path(group_value, nested_path)
+                    if nested_path and isinstance(group_value, dict)
+                    else group_value
+                )
+                if not isinstance(group_items, list):
+                    continue
+                for group_item in group_items:
+                    if isinstance(group_item, dict):
+                        group_item.setdefault(group_field, group_name)
+                        flattened_items.append(group_item)
+            items = flattened_items
         
         if not isinstance(items, list):
             items = [items] if items else []
@@ -1460,7 +1934,8 @@ class CompanyCareerScraper(BaseScraper):
                     except (KeyError, ValueError):
                         job_url = ""
                 if isinstance(job_url, str) and job_url and not job_url.startswith("http"):
-                    job_url = urljoin(self.config.career_url, job_url)
+                    url_prefix = str(self.config.api.get("url_prefix") or self.config.career_url)
+                    job_url = urljoin(url_prefix, job_url)
                 
                 job = JobItem(
                     title=self._get_mapped_json_value(item, field_mapping.get("title"), "title") or "Unknown",
@@ -1551,19 +2026,33 @@ class CompanyCareerScraper(BaseScraper):
             logger.debug(f"[{self.config.company_name}] Fetching: {url}")
 
             if self.config.prefer_http_list:
-                async with httpx.AsyncClient(verify=False, timeout=self.config.timeout / 1000, follow_redirects=True) as client:
-                    response = await client.get(
-                        url,
-                        headers={
-                            "User-Agent": (
-                                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-                            ),
-                            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                        },
+                request_headers = {
+                    "User-Agent": (
+                        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+                    ),
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                }
+                try:
+                    async with httpx.AsyncClient(verify=False, timeout=self.config.timeout / 1000, follow_redirects=True) as client:
+                        response = await client.get(url, headers=request_headers)
+                        response.raise_for_status()
+                    html_text = response.text
+                except Exception as exc:
+                    logger.debug(
+                        f"[{self.config.company_name}] HTTP list fetch via httpx failed, trying requests: "
+                        f"{url[:100]} | {exc}"
                     )
-                    response.raise_for_status()
-                soup = BeautifulSoup(response.text, "html.parser")
+                    fallback_response = requests.get(
+                        url,
+                        headers=request_headers,
+                        timeout=min(max(self.config.timeout / 1000, 10), 25),
+                        allow_redirects=True,
+                        verify=False,
+                    )
+                    fallback_response.raise_for_status()
+                    html_text = fallback_response.text
+                soup = BeautifulSoup(html_text, "html.parser")
                 return self._parse_job_list(soup)
 
             browser_page = await self._get_page()
@@ -2128,6 +2617,32 @@ class CompanyCareerScraper(BaseScraper):
         
         for idx, item in enumerate(items, 1):
             try:
+                required_company_patterns = getattr(self.config, "list_item_required_company_patterns", None) or []
+                if required_company_patterns:
+                    company_el = item.select_one(
+                        ".base-search-card__subtitle, .base-main-card__subtitle, "
+                        ".main-job-card__company-name, [class*='company']"
+                    )
+                    company_text = re.sub(
+                        r"\s+",
+                        " ",
+                        company_el.get_text(" ", strip=True) if company_el else "",
+                    ).strip()
+                    if not any(re.search(pattern, company_text, re.I) for pattern in required_company_patterns):
+                        logger.debug(
+                            f"[{self.config.company_name}] 按配置过滤职位公司: {company_text[:80]}"
+                        )
+                        continue
+
+                required_text_patterns = getattr(self.config, "list_item_required_text_patterns", None) or []
+                if required_text_patterns:
+                    item_text = re.sub(r"\s+", " ", item.get_text(" ", strip=True) or "").strip()
+                    if not any(re.search(pattern, item_text, re.I) for pattern in required_text_patterns):
+                        logger.debug(
+                            f"[{self.config.company_name}] 按配置过滤职位卡片文本: {item_text[:80]}"
+                        )
+                        continue
+
                 job = self._parse_job_item(item)
                 if not job or not job.title:
                     continue

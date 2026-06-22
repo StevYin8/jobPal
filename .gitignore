@@ -27,3 +27,4 @@ build/
 .openclaw/
 .build/
 .gstack/
+.local/
