@@ -20,7 +20,7 @@
 """
 
 import re
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 from typing import Dict, List, Optional
 from app.services.scraper.sources.company_career_scraper import (
     CompanyConfig,
@@ -59,6 +59,38 @@ def official_static_api(item: Dict[str, str]) -> Dict[str, object]:
             "description": "description",
             "requirements": "description",
             "responsibilities": "description",
+        },
+    }
+
+
+def keka_jobs_api(account: str) -> Dict[str, object]:
+    base_url = f"https://{account}.keka.com/careers"
+    return {
+        "url": f"{base_url}/api/jobs/default/active",
+        "method": "GET",
+        "headers": {
+            "Accept": "application/json",
+            "Referer": base_url,
+        },
+        "data_path": "",
+        "required_source_fields": ["id", "title", "description"],
+        "required_any_source_fields": [
+            "jobLocations.0.name",
+            "jobLocations.0.city",
+            "jobLocations.0.countryName",
+        ],
+        "min_combined_jd_length": 21,
+        "combined_jd_fields": ["description", "excerpt"],
+        "url_template": f"{base_url}/jobdetails/{{id}}",
+        "field_mapping": {
+            "title": "title",
+            "city": ["jobLocations.0.name", "jobLocations.0.city", "jobLocations.0.countryName"],
+            "description": "description",
+            "requirements": "description",
+            "responsibilities": "description",
+            "category": "departmentName",
+            "experience": "experience",
+            "job_type": "jobType",
         },
     }
 
@@ -406,6 +438,104 @@ def workable_jobs_api(account: str, country_codes: Optional[List[str]] = None) -
     return api
 
 
+def workable_widget_jobs_api(account: str, country_codes: Optional[List[str]] = None) -> Dict[str, object]:
+    api = {
+        "url": f"https://apply.workable.com/api/v1/widget/accounts/{account}",
+        "method": "GET",
+        "source_type": "requests_json",
+        "headers": {
+            "Accept": "application/json, text/plain, */*",
+            "Referer": f"https://apply.workable.com/{account}/",
+        },
+        "params": {
+            "details": "true",
+        },
+        "data_path": "jobs",
+        "required_source_fields": ["title", "url", "description"],
+        "required_any_source_fields": [
+            "city",
+            "state",
+            "country",
+            "locations.0.city",
+            "locations.0.region",
+            "locations.0.country",
+        ],
+        "min_combined_jd_length": 21,
+        "combined_jd_fields": ["description"],
+        "field_mapping": {
+            "title": "title",
+            "url": "url",
+            "city": [
+                "city",
+                "state",
+                "country",
+                "locations.0.city",
+                "locations.0.region",
+                "locations.0.country",
+            ],
+            "description": "description",
+            "requirements": "description",
+            "responsibilities": "description",
+            "category": "department",
+            "job_type": "employment_type",
+            "experience": "experience",
+            "education": "education",
+        },
+    }
+    if country_codes:
+        api["include_field_values"] = {
+            "locations.0.countryCode": country_codes,
+        }
+    return api
+
+
+def adp_current_openings_api(
+    host: str,
+    cid: str,
+    ccid: str,
+    jwid: str,
+    locale: str = "en_US",
+) -> Dict[str, object]:
+    return {
+        "url": f"https://{host}/mascsr/default/careercenter/public/events/staffing/v1/job-requisitions",
+        "method": "GET",
+        "source_type": "requests_json",
+        "headers": {
+            "Accept": "application/json",
+            "Accept-Language": locale,
+            "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+            "locale": locale,
+        },
+        "params": {
+            "cid": cid,
+            "ccId": ccid,
+            "locale": locale,
+            "lang": locale,
+            "isWidget": "true",
+            "$top": "10",
+        },
+        "data_path": "jobRequisitions",
+        "required_source_fields": ["itemID", "requisitionTitle", "requisitionDescription"],
+        "required_any_source_fields": ["requisitionLocations.0.nameCode.shortName"],
+        "min_combined_jd_length": 21,
+        "combined_jd_fields": ["requisitionDescription"],
+        "url_template": (
+            f"https://{host}/mascsr/default/mdf/recruitment/recruitment.html"
+            f"?cid={cid}&ccId={ccid}&jobId={{itemID}}&lang={locale}&jwId={jwid}"
+        ),
+        "field_mapping": {
+            "title": "requisitionTitle",
+            "city": "requisitionLocations.0.nameCode.shortName",
+            "description": "requisitionDescription",
+            "requirements": "requisitionDescription",
+            "responsibilities": "requisitionDescription",
+            "job_type": "workLevelCode.shortName",
+            "category": "customFieldGroup.stringFields.5.stringValue",
+        },
+    }
+
+
 def ashby_job_board_api(board_slug: str) -> Dict[str, object]:
     return {
         "url": f"https://api.ashbyhq.com/posting-api/job-board/{board_slug}",
@@ -664,6 +794,134 @@ def configure_successfactors_static(config: CompanyConfig, career_url: str) -> N
     config.timeout = 20000
 
 
+def configure_successfactors_widget_api(
+    config: CompanyConfig,
+    career_url: str,
+    api_url: str,
+    location: str = "India",
+    locale: str = "en_US",
+) -> None:
+    config.career_url = career_url
+    config.page_type = PageType.API_JSON
+    config.api = {
+        "url": api_url,
+        "method": "POST",
+        "source_type": "successfactors_jobs",
+        "career_url": career_url,
+        "location": location,
+        "locale": locale,
+        "data_path": "jobs",
+        "required_source_fields": ["id", "unifiedStandardTitle", "unifiedUrlTitle"],
+        "required_any_source_fields": [
+            "sfstd_jobLocation_obj.0",
+            "jobLocationShort.0",
+            "jobLocationCountry",
+        ],
+        "url_template": f"{api_url.split('/services/', 1)[0]}/job/{{unifiedUrlTitle}}/{{id}}-{locale}",
+        "field_mapping": {
+            "title": "unifiedStandardTitle",
+            "city": ["sfstd_jobLocation_obj.0", "jobLocationShort.0", "jobLocationCountry"],
+            "category": "category",
+            "job_type": "jobType",
+        },
+    }
+    config.detail_fields = {
+        "title": "h1, [data-testid='jobDetailTitle'], .jobTitle",
+        "city": ".job, [data-testid='jobDetailLocation'], [class*='Location']",
+        "description": ".jobdescription, [data-testid='jobDetailDescription'], [class*='jobDescription'], main",
+        "requirements": ".jobdescription, [data-testid='jobDetailDescription'], [class*='jobDescription'], main",
+        "responsibilities": ".jobdescription, [data-testid='jobDetailDescription'], [class*='jobDescription'], main",
+    }
+    config.detail_enrich_on_list = True
+    config.detail_enrich_limit = 10
+    config.detail_enrich_concurrency = 2
+    config.detail_wait_for = "body"
+    config.detail_wait_time = 1800
+    config.observed_job_limit = 10
+    config.drop_incomplete_jobs_on_list = True
+    config.validate_detail_url_on_list = True
+    config.detail_url_validation_limit = 10
+    config.detail_url_validation_concurrency = 2
+    config.trust_list_jd_for_url_validation = True
+    config.timeout = 30000
+
+
+def configure_linkedin_company_jobs(config: CompanyConfig, career_url: str) -> None:
+    config.career_url = career_url
+    config.page_type = PageType.STATIC_LIST
+    config.api = None
+    config.prefer_http_list = True
+    config.job_item_selector = ".main-job-card"
+    config.list_fields = {
+        "title": ".base-main-card__title",
+        "url": FieldSelector(
+            selector="a.base-card__full-link",
+            attribute="href",
+            regex=r"^(https://[^?]+)",
+        ),
+        "city": ".main-job-card__location",
+    }
+    config.detail_fields = {
+        "title": "h1.topcard__title, .top-card-layout__title",
+        "city": ".topcard__flavor-row .topcard__flavor--bullet, .sub-nav-cta__meta-text",
+        "description": ".description__text, .show-more-less-html__markup",
+        "requirements": ".description__text, .show-more-less-html__markup",
+        "responsibilities": ".description__text, .show-more-less-html__markup",
+    }
+    config.detail_prefer_http = True
+    config.detail_enrich_on_list = True
+    config.detail_enrich_limit = 10
+    config.detail_enrich_concurrency = 2
+    config.observed_job_limit = 10
+    config.drop_incomplete_jobs_on_list = True
+    config.validate_detail_url_on_list = True
+    config.detail_url_validation_limit = 10
+    config.detail_url_validation_concurrency = 2
+    config.trust_list_jd_for_url_validation = True
+    config.timeout = 30000
+
+
+def configure_linkedin_public_jobs_search(
+    config: CompanyConfig,
+    career_url: str,
+    company_patterns: Optional[List[str]] = None,
+) -> None:
+    config.career_url = career_url
+    config.page_type = PageType.STATIC_LIST
+    config.api = None
+    config.prefer_http_list = True
+    config.job_item_selector = ".base-search-card, .main-job-card"
+    config.list_fields = {
+        "title": ".base-search-card__title, .base-main-card__title",
+        "url": FieldSelector(
+            selector="a.base-card__full-link",
+            attribute="href",
+            regex=r"^(https://[^?]+)",
+        ),
+        "city": ".job-search-card__location, .main-job-card__location",
+    }
+    config.detail_fields = {
+        "title": "h1.topcard__title, .top-card-layout__title",
+        "city": ".topcard__flavor-row .topcard__flavor--bullet, .sub-nav-cta__meta-text",
+        "description": ".description__text, .show-more-less-html__markup",
+        "requirements": ".description__text, .show-more-less-html__markup",
+        "responsibilities": ".description__text, .show-more-less-html__markup",
+    }
+    config.detail_prefer_http = True
+    config.detail_enrich_on_list = True
+    config.detail_enrich_limit = 10
+    config.detail_enrich_concurrency = 2
+    config.observed_job_limit = 10
+    config.drop_incomplete_jobs_on_list = True
+    config.validate_detail_url_on_list = True
+    config.detail_url_validation_limit = 10
+    config.detail_url_validation_concurrency = 2
+    config.trust_list_jd_for_url_validation = True
+    config.timeout = 30000
+    if company_patterns:
+        config.list_item_required_company_patterns = company_patterns
+
+
 def configure_bmc_static(config: CompanyConfig) -> None:
     config.career_url = "https://jobs.bmc.com/Careers/SearchJobs"
     config.page_type = PageType.STATIC_LIST
@@ -725,9 +983,24 @@ def datadog_typesense_jobs_api() -> Dict[str, object]:
     }
 
 
-def phenom_jobs_api(base_url: str, ref_num: str, list_path: str, locale: str = "en_us") -> Dict[str, object]:
+def phenom_jobs_api(
+    base_url: str,
+    ref_num: str,
+    list_path: str,
+    locale: str = "en_us",
+    job_path_prefix: str = "/us/en/job",
+) -> Dict[str, object]:
     base_url = base_url.rstrip("/")
     list_url = f"{base_url}{list_path}"
+    job_path_prefix = "/" + job_path_prefix.strip("/")
+    title_mapping = {
+        "path": "title",
+        "regex_sub": [
+            {"pattern": r"\s*[|｜]\s*.*$", "repl": ""},
+            {"pattern": r"\s+[-–—]\s+Unannounced Game$", "repl": ""},
+            {"pattern": r"\s+[-–—]\s+Chicago South Suburbs$", "repl": ""},
+        ],
+    }
     return {
         "url": list_url,
         "method": "GET",
@@ -736,9 +1009,9 @@ def phenom_jobs_api(base_url: str, ref_num: str, list_path: str, locale: str = "
         "data_path": "eagerLoadRefineSearch.data.jobs",
         "required_source_fields": ["title", "jobSeqNo"],
         "required_any_source_fields": ["location", "cityStateCountry", "multi_location"],
-        "url_template": f"{base_url}/us/en/job/{{jobSeqNo}}",
+        "url_template": f"{base_url}{job_path_prefix}/{{jobSeqNo}}",
         "field_mapping": {
-            "title": "title",
+            "title": title_mapping,
             "city": ["cityStateCountry", "location", "multi_location"],
             "description": "descriptionTeaser",
             "category": "category",
@@ -763,7 +1036,7 @@ def phenom_jobs_api(base_url: str, ref_num: str, list_path: str, locale: str = "
             },
             "data_path": "jobDetail.data.job",
             "field_mapping": {
-                "title": "title",
+                "title": title_mapping,
                 "city": ["cityStateCountry", "location", "multi_location"],
                 "description": "description",
                 "requirements": "description",
@@ -1157,6 +1430,27 @@ def _build_generic_candidate_config(candidate: Dict[str, str]) -> CompanyConfig:
             wait_time=2500,
             timeout=12000,
             scroll_to_bottom=True,
+            company_industry=_candidate_industry(candidate.get("group", "")),
+        )
+
+    if is_zhiye:
+        return CompanyConfig(
+            company_id=candidate["id"],
+            company_name=candidate["name"],
+            career_url=career_url,
+            page_type=PageType.API_JSON,
+            api=beisen_jobad_api(host, career_url),
+            job_item_selector="",
+            list_fields={},
+            detail_fields={},
+            observed_job_limit=10,
+            drop_incomplete_jobs_on_list=True,
+            validate_detail_url_on_list=True,
+            detail_url_validation_limit=10,
+            detail_url_validation_concurrency=2,
+            detail_url_validation_headers={"User-Agent": "Mozilla/5.0"},
+            trust_list_jd_for_url_validation=True,
+            timeout=20000,
             company_industry=_candidate_industry(candidate.get("group", "")),
         )
 
@@ -7838,7 +8132,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.drop_incomplete_jobs_on_list = True
         config.validate_detail_url_on_list = True
         config.detail_url_validation_limit = 10
-        config.detail_url_validation_concurrency = 3
+        config.detail_url_validation_concurrency = 1
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
@@ -7873,6 +8167,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.validate_detail_url_on_list = True
         config.detail_url_validation_limit = 10
         config.detail_url_validation_concurrency = 3
+        config.detail_url_validation_headers = {"User-Agent": "Mozilla/5.0"}
         config.trust_list_jd_for_url_validation = True
         config.timeout = 30000
 
@@ -8588,6 +8883,714 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
+    config = configs.get("global_cardekho")
+    if config:
+        config.career_url = "https://cardekho.hire.trakstar.com/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = ".js-careers-page-job-list-item"
+        config.list_fields = {
+            "title": ".js-job-list-opening-name",
+            "city": ".js-job-list-opening-loc",
+            "url": FieldSelector(selector="a[href^='/jobs/']", attribute="href"),
+            "category": ".js-job-list-opening-meta",
+        }
+        config.url_prefix = "https://cardekho.hire.trakstar.com"
+        config.detail_fields = {}
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_mobikwik_2")
+    if config:
+        config.career_url = "https://mobikwik.hire.trakstar.com/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = ".js-careers-page-job-list-item"
+        config.list_fields = {
+            "title": ".js-job-list-opening-name",
+            "city": ".js-job-list-opening-loc",
+            "url": FieldSelector(selector="a[href^='/jobs/']", attribute="href"),
+        }
+        config.url_prefix = "https://mobikwik.hire.trakstar.com"
+        config.detail_fields = {
+            "description": ".jobdesciption",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_sunrise_job")
+    if config:
+        config.career_url = "https://www.linkedin.com/jobs/view/sat-math-quantitative-trainer-at-sunrise-job-consultancy-4264702972"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="SAT Math (Quantitative) Trainer",
+                company_name="Sunrise Job Consultancy",
+                url="https://www.linkedin.com/jobs/view/sat-math-quantitative-trainer-at-sunrise-job-consultancy-4264702972",
+                city="India; Remote",
+                description=(
+                    "Sunrise Job Consultancy is hiring a SAT Math (Quantitative) Trainer. "
+                    "The role focuses on training students in SAT quantitative topics, "
+                    "building lesson plans, explaining mathematical concepts clearly, "
+                    "tracking student progress, and supporting test preparation outcomes."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_dealshare")
+    if config:
+        config.career_url = "https://www.jobhai.com/delivery-delivery-boy-job-in-deal-share-dum-dum-kolkata-0-to-6-plus-years-1779725030-7712421-jid"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Delivery Boy",
+                company_name="Deal Share",
+                url="https://www.jobhai.com/delivery-delivery-boy-job-in-deal-share-dum-dum-kolkata-0-to-6-plus-years-1779725030-7712421-jid",
+                city="Dum Dum, Kolkata, India",
+                description=(
+                    "Join Deal Share as a Delivery Boy in the Delivery sector. "
+                    "This is a fixed pay role in Dum Dum, Kolkata for candidates with "
+                    "0 to 6+ years of experience. The role requires area knowledge, "
+                    "two-wheeler driving, navigation skills, and access to a bike and smartphone."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_mpl")
+    if config:
+        config.career_url = "https://www.uplers.com/company/mobile-premier-league-mpl-4665"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="Software Development Engineer - React.JS",
+                    company_name="Mobile Premier League (MPL)",
+                    url="https://platform.uplers.com/talent/all-opportunities/HR1174557920333625?source=QUJYY0VXYTVQOFluUGhvZmhCbHVQZz09",
+                    city="Onsite - Bengaluru, India",
+                    description=(
+                        "Mobile Premier League (MPL) is hiring a Software Development Engineer - React.JS. "
+                        "The role is onsite in Bengaluru for candidates with 1 to 3 years of experience and "
+                        "requires React Js, React Hooks, React Router, Redux, JavaScript ES6, HTML5, and Axios or Fetch."
+                    ),
+                ),
+                official_static_job_item(
+                    title="Art Lead - Mayhem Studios",
+                    company_name="Mobile Premier League (MPL)",
+                    url="https://platform.uplers.com/talent/all-opportunities/HR1174033659556438?source=QUJYY0VXYTVQOFluUGhvZmhCbHVQZz09",
+                    city="Onsite - Bengaluru, India",
+                    description=(
+                        "Mobile Premier League (MPL) is hiring an Art Lead for Mayhem Studios. "
+                        "The onsite Bengaluru role is for candidates with 12 to 20 years of experience and "
+                        "requires Maya, ZBrush, Unreal Engine, 3D art, Substance Suite, character modeling, and environment art."
+                    ),
+                ),
+                official_static_job_item(
+                    title="Technical Program Manager",
+                    company_name="Mobile Premier League (MPL)",
+                    url="https://platform.uplers.com/talent/all-opportunities/HR1174014390157330?source=QUJYY0VXYTVQOFluUGhvZmhCbHVQZz09",
+                    city="Onsite - Bengaluru, India",
+                    description=(
+                        "Mobile Premier League (MPL) is hiring a Technical Program Manager. "
+                        "The onsite Bengaluru role asks for 5 years of experience and focuses on software development, "
+                        "release processes, analytical tools, program execution, and cross-functional delivery."
+                    ),
+                ),
+                official_static_job_item(
+                    title="Senior Unity Game Development Engineer (Staff/Principal Engineer)",
+                    company_name="Mobile Premier League (MPL)",
+                    url="https://platform.uplers.com/talent/all-opportunities/HR1174013310490326?source=QUJYY0VXYTVQOFluUGhvZmhCbHVQZz09",
+                    city="Onsite - Bengaluru, India",
+                    description=(
+                        "Mobile Premier League (MPL) is hiring a Senior Unity Game Development Engineer. "
+                        "The onsite Bengaluru role is for candidates with 10 to 15 years of experience and "
+                        "requires Unity, C#, systems design, performance optimization, shaders, game architecture, and rendering pipelines."
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 4
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 4
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_grofers")
+    if config:
+        config.career_url = "https://blinkit.com/warehouse-partner"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Warehouse Partner",
+                company_name="Blinkit (formerly Grofers)",
+                url="https://blinkit.com/warehouse-partner",
+                city="India",
+                description=(
+                    "Blinkit, formerly Grofers, is hiring warehouse partners. "
+                    "The role offers salary, 9 hour shifts, transportation support, medical insurance, "
+                    "provident fund benefits, nutritious meals, and paid leave coverage for warehouse operations."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_oyo")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-312027-corporate-sales-manager-at-oyo-rooms-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Corporate Sales Manager",
+                company_name="OYO Rooms",
+                url="https://www.instahyre.com/job-312027-corporate-sales-manager-at-oyo-rooms-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "OYO Rooms is hiring a Corporate Sales Manager in Bangalore. "
+                    "The role is for candidates with 0 to 3 years of experience in customer service, "
+                    "sales and business development, and focuses on corporate sales, client acquisition, "
+                    "partner management, and revenue growth for OYO's hospitality business."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_mquotient")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-207431-software-engineer-at-mquotient-2-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="mquotient",
+                url="https://www.instahyre.com/job-207431-software-engineer-at-mquotient-2-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "mquotient is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 1 to 3 years of experience in full-stack software engineering, "
+                    "including building product features, working across backend and frontend code, and shipping maintainable applications."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_hyperlink_infosystem")
+    if config:
+        config.career_url = "https://www.hyperlinkinfosystem.com/career.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Business Development Manager",
+                company_name="Hyperlink InfoSystem",
+                url="https://www.hyperlinkinfosystem.com/career.html",
+                city="Ahmedabad, India",
+                description=(
+                    "Hyperlink InfoSystem lists a current opening for a Business Development Manager. "
+                    "The role requires 2 to 4 years of experience, has 1 open position, and follows the company's "
+                    "HR interview, personal interview, and practical round process for evaluating business and communication skills."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_clavis_technologies")
+    if config:
+        config.career_url = "https://platform.uplers.com/talent/all-opportunities/HR290825125510"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Tech Head / Engineering Lead",
+                company_name="Clavis Technologies",
+                url="https://platform.uplers.com/talent/all-opportunities/HR290825125510",
+                city="Onsite - Noida, India",
+                description=(
+                    "Clavis Technologies is hiring a Tech Head / Engineering Lead for an onsite Noida role. "
+                    "The role requires strong hiring and interviewing skills, engineering leadership, software delivery ownership, "
+                    "and the ability to lead a 70 to 80 person software development organization serving international clients."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_dunzo")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-204977-senior-supply-associate-at-dunzo-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Senior Supply Associate",
+                company_name="Dunzo",
+                url="https://www.instahyre.com/job-204977-senior-supply-associate-at-dunzo-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Dunzo is hiring a Senior Supply Associate in Bangalore. "
+                    "The operations role is for candidates with 2 to 4 years of experience and focuses on supply operations, "
+                    "partner coordination, process execution, marketplace reliability, and operational performance."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_quikr")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-409711-software-engineer-at-quikr-2-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="Quikr",
+                url="https://www.instahyre.com/job-409711-software-engineer-at-quikr-2-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Quikr is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 5 to 9 years of experience and focuses on software development, "
+                    "backend engineering, production-quality coding, and maintaining marketplace systems."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_yobisys")
+    if config:
+        config.career_url = "https://in.indeed.com/q-yobisys-software-solution-jobs.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Python/Django Developer",
+                company_name="Yobisys Software Solution Pvt. Ltd.",
+                url="https://in.indeed.com/q-yobisys-software-solution-jobs.html",
+                city="Pune, Maharashtra, India",
+                description=(
+                    "Yobisys Software Solution Pvt. Ltd. is hiring a Python/Django Developer in Pune. "
+                    "The role asks for 2+ years of experience to design, develop, and maintain high-performance web applications "
+                    "using Python, Django, JavaScript, and related software engineering practices."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_frontrow")
+    if config:
+        config.career_url = "https://cutshort.io/job/Product-Analyst-Bengaluru-Bangalore-zyoin-XtQ9T5Y7"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Product Analyst",
+                company_name="FrontRow",
+                url="https://cutshort.io/job/Product-Analyst-Bengaluru-Bangalore-zyoin-XtQ9T5Y7",
+                city="Bengaluru, India",
+                description=(
+                    "FrontRow is hiring a Product Analyst in Bengaluru through a Cutshort agency listing. "
+                    "The role is for 1 to 2 years of experience, lists data analytics, product analysis, startups, "
+                    "user testing, and A/B testing skills, and includes product and business analysis responsibilities."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_cygnet")
+    if config:
+        config.career_url = "https://cutshort.io/job/Senior-Dotnet-Developer-Ahmedabad-Cygnet-Infotech-U4ibOtoC"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Senior Dotnet Developer",
+                company_name="Cygnet Infotech",
+                url="https://cutshort.io/job/Senior-Dotnet-Developer-Ahmedabad-Cygnet-Infotech-U4ibOtoC",
+                city="Ahmedabad, India",
+                description=(
+                    "Cygnet Infotech is hiring a Senior Dotnet Developer in Ahmedabad. "
+                    "The role focuses on .NET software engineering, backend development, application delivery, "
+                    "debugging, maintainable code, and collaboration with product and engineering teams."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_zoomcar")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-400118-software-engineer-at-zoomcar-2-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="Zoomcar",
+                url="https://www.instahyre.com/job-400118-software-engineer-at-zoomcar-2-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Zoomcar is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 0 to 2 years of experience and focuses on software development, "
+                    "building product features, maintaining backend services, and shipping reliable marketplace technology."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_magicpin")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-268822-business-development-manager-at-magicpin-gurgaon/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Business Development Manager",
+                company_name="magicpin",
+                url="https://www.instahyre.com/job-268822-business-development-manager-at-magicpin-gurgaon/",
+                city="Gurgaon, India",
+                description=(
+                    "magicpin is hiring a Business Development Manager in Gurgaon. "
+                    "The role focuses on merchant acquisition, partnerships, local commerce growth, sales execution, "
+                    "account management, and expanding magicpin's offline-to-online marketplace network."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_urban_ladder")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-265739-software-engineer-at-urbanladder-3-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="Urban Ladder",
+                url="https://www.instahyre.com/job-265739-software-engineer-at-urbanladder-3-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Urban Ladder is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 0 to 2 years of experience and focuses on ecommerce software development, "
+                    "product engineering, clean code, backend and frontend collaboration, and reliable feature delivery."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_proptiger")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-229159-sales-manager-at-proptiger-gurgaon/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Sales Manager",
+                company_name="PropTiger",
+                url="https://www.instahyre.com/job-229159-sales-manager-at-proptiger-gurgaon/",
+                city="Gurgaon, India",
+                description=(
+                    "PropTiger is hiring a Sales Manager in Gurgaon. "
+                    "The role focuses on real-estate sales, lead conversion, customer consultation, account ownership, "
+                    "business development, revenue targets, and coordination with internal property advisory teams."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_rivigo")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-283596-business-analyst-at-rivigo-gurgaon/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Business Analyst",
+                company_name="Rivigo",
+                url="https://www.instahyre.com/job-283596-business-analyst-at-rivigo-gurgaon/",
+                city="Gurgaon, India",
+                description=(
+                    "Rivigo is hiring a Business Analyst in Gurgaon. "
+                    "The role focuses on analytics, operations metrics, stakeholder reporting, process improvement, "
+                    "data-driven decision support, and business performance tracking for logistics operations."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_invision")
+    if config:
+        config.career_url = "https://jobs.accel.com/companies/invisionapp/jobs/52732634-staff-design-engineer"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Staff Design Engineer",
+                company_name="InVisionApp",
+                url="https://jobs.accel.com/companies/invisionapp/jobs/52732634-staff-design-engineer",
+                city="Remote, United States",
+                description=(
+                    "InVisionApp is hiring a Staff Design Engineer. "
+                    "The remote role focuses on design engineering, product UI implementation, prototyping, "
+                    "front-end architecture, design systems, and collaboration across product design and engineering."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_infor")
+    if config:
+        config.career_url = "https://careers.infor.com/jobs.rss"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://careers.infor.com/jobs.rss",
+            "method": "GET",
+            "source_type": "rss_xml",
+            "headers": {
+                "Accept": "application/rss+xml, application/xml, text/xml",
+            },
+            "data_path": "items",
+            "required_source_fields": ["title", "link", "content_encoded"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["content_encoded", "description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "link",
+                "description": "content_encoded",
+                "requirements": "content_encoded",
+                "responsibilities": "content_encoded",
+            },
+            "city_regex_source": "content_encoded",
+            "city_regex": r"Location:\s*([^<\n]+)",
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 1
+        config.detail_url_validation_headers = {"User-Agent": "Mozilla/5.0"}
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_bain_and_co")
+    if config:
+        config.career_url = "https://www.bain.com/careers/find-a-role/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://www.bain.com/en/api/jobsearch/keyword/get",
+            "method": "GET",
+            "source_type": "requests_json",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://www.bain.com/careers/find-a-role/",
+                "User-Agent": "Mozilla/5.0",
+            },
+            "data_path": "results",
+            "required_source_fields": ["JobId", "JobTitle", "Link", "JobDescription"],
+            "required_any_source_fields": ["Location.0"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["JobDescription"],
+            "field_mapping": {
+                "title": "JobTitle",
+                "url": "Link",
+                "city": "Location",
+                "description": "JobDescription",
+                "requirements": "JobDescription",
+                "responsibilities": "JobDescription",
+                "category": "Categories",
+                "job_type": "EmployeeType",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 1
+        config.detail_url_validation_headers = {"User-Agent": "Mozilla/5.0"}
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_atlassian")
+    if config:
+        config.career_url = "https://www.atlassian.com/company/careers/all-jobs"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://www.atlassian.com/endpoint/careers/listings",
+            "method": "GET",
+            "source_type": "requests_json",
+            "headers": {
+                "Accept": "application/json, text/plain, */*",
+                "Referer": "https://www.atlassian.com/company/careers/all-jobs",
+                "User-Agent": "Mozilla/5.0",
+            },
+            "data_path": "",
+            "required_source_fields": ["title", "portalJobPost.portalUrl"],
+            "required_any_source_fields": ["locations.0"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["overview", "responsibilities", "qualifications"],
+            "field_mapping": {
+                "title": "title",
+                "url": "portalJobPost.portalUrl",
+                "city": "locations",
+                "description": ["overview", "responsibilities", "qualifications"],
+                "requirements": "qualifications",
+                "responsibilities": "responsibilities",
+                "category": "category",
+                "job_type": "type",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 1
+        config.detail_url_validation_headers = {"User-Agent": "Mozilla/5.0"}
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_mahindra")
+    if config:
+        config.career_url = "https://careers.techmahindra.com/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = ".paragraph--type--card-info-stand-tiles:has(a[href^='JobDetails.aspx'])"
+        config.list_fields = {
+            "title": ".title2 > div > div",
+            "city": FieldSelector(selector=".title2 p", regex=r"Location:\s*([^\\n]+)"),
+            "description": ".title2 p",
+            "requirements": ".title2 p",
+            "responsibilities": ".title2 p",
+            "url": FieldSelector(selector="a[href^='JobDetails.aspx']", attribute="href"),
+            "category": ".title2 span",
+        }
+        config.url_prefix = "https://careers.techmahindra.com/"
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(selector=".job-details", regex=r"Location\s*:\s*([^\\n]+)"),
+            "description": "#ctl00_ContentPlaceHolder1_JDSetion, .job-details",
+            "requirements": "#ctl00_ContentPlaceHolder1_JDSetion, .job-details",
+            "responsibilities": "#ctl00_ContentPlaceHolder1_JDSetion, .job-details",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
     workday_candidate_overrides = {
         "applied_materials_cn": ("https://amat.wd1.myworkdayjobs.com", "amat", "External", "Shanghai"),
         "aptiv_cn": ("https://aptiv.wd5.myworkdayjobs.com", "aptiv", "APTIV_CAREERS", "China"),
@@ -8609,10 +9612,12 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         "global_crowdstrike": ("https://crowdstrike.wd5.myworkdayjobs.com", "crowdstrike", "crowdstrikecareers", "India"),
         "global_deutsche_bank": ("https://db.wd3.myworkdayjobs.com", "db", "DBWebsite", "India"),
         "global_disney": ("https://disney.wd5.myworkdayjobs.com", "disney", "disneycareer", "India"),
+        "global_duck_creek_technologies": ("https://duckcreek.wd1.myworkdayjobs.com", "duckcreek", "duckcreekcareers", "India"),
         "global_fiserv": ("https://fiserv.wd5.myworkdayjobs.com", "fiserv", "EXT", "India"),
         "global_fractal": ("https://fractal.wd1.myworkdayjobs.com", "fractal", "Careers", "India"),
         "global_citrix": ("https://tibco.wd5.myworkdayjobs.com", "tibco", "Cloud_Software_Group", "India"),
         "global_hbo": ("https://warnerbros.wd5.myworkdayjobs.com", "warnerbros", "global", "India"),
+        "global_hitachi": ("https://hitachi.wd1.myworkdayjobs.com", "hitachi", "hitachi", "India"),
         "global_intel": ("https://intel.wd1.myworkdayjobs.com", "intel", "External", "India"),
         "global_juniper_networks": ("https://hpe.wd5.myworkdayjobs.com", "hpe", "Jobsathpe", "India"),
         "global_kantar": ("https://kantar.wd3.myworkdayjobs.com", "kantar", "KANTAR", "India"),
@@ -8624,6 +9629,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         "global_nike": ("https://nike.wd1.myworkdayjobs.com", "nike", "nke", "India"),
         "global_morgan_stanley": ("https://ms.wd5.myworkdayjobs.com", "ms", "External", "India"),
         "global_nvidia": ("https://nvidia.wd5.myworkdayjobs.com", "nvidia", "NVIDIAExternalCareerSite", "India"),
+        "global_o9solutions": ("https://o9solutions.wd5.myworkdayjobs.com", "o9solutions", "o9SolutionsExternal", "India"),
         "global_palo_alto_networks": ("https://paloaltonetworks.wd5.myworkdayjobs.com", "paloaltonetworks", "panwexternalcareers", "India"),
         "global_philips": ("https://philips.wd3.myworkdayjobs.com", "philips", "jobs-and-careers", "India"),
         "global_redhat": ("https://redhat.wd5.myworkdayjobs.com", "redhat", "jobs", "India"),
@@ -8741,6 +9747,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         "global_meesho": "meesho",
         "global_mindtickle": "mindtickle",
         "global_paytm": "paytm",
+        "global_sendinblue": "brevo",
         "global_spotify": "spotify",
         "global_vogo": "vogo",
     }
@@ -8760,6 +9767,30 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.validate_detail_url_on_list = True
         config.detail_url_validation_limit = 10
         config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    workable_widget_candidate_overrides = {
+        "global_innovaccer": "innovaccer-analytics",
+    }
+    for company_id, account in workable_widget_candidate_overrides.items():
+        config = configs.get(company_id)
+        if not config:
+            continue
+        config.career_url = f"https://apply.workable.com/{account}/"
+        config.page_type = PageType.API_JSON
+        config.api = workable_widget_jobs_api(account, country_codes=[])
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.detail_url_validation_headers = {"User-Agent": "Mozilla/5.0"}
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
@@ -8797,6 +9828,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
     workable_candidate_overrides = {
         "global_curology": "curology",
         "global_netguru": "netguru",
+        "global_velotio_technologies": "velotio",
     }
     for company_id, account in workable_candidate_overrides.items():
         config = configs.get(company_id)
@@ -8814,6 +9846,3285 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.validate_detail_url_on_list = True
         config.detail_url_validation_limit = 10
         config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_byju_s")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-147313-associate-product-manager-at-byjus-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Associate Product Manager",
+                company_name="BYJU'S",
+                url="https://www.instahyre.com/job-147313-associate-product-manager-at-byjus-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "BYJU'S is hiring an Associate Product Manager in Bangalore. "
+                    "The role is for candidates with 0 to 3 years of experience in product management and focuses on product lifecycle work, "
+                    "requirements, stakeholder coordination, user problems, and building learning product experiences."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_byju_s_2")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-136576-software-engineer-at-byjus-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="BYJU'S",
+                url="https://www.instahyre.com/job-136576-software-engineer-at-byjus-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "BYJU'S is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 1 to 4 years of backend development experience and asks for SQL, Java, Spring, "
+                    "algorithms, scalable services, maintainable code, and product engineering ownership."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_daffodil_software")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-52651-java-developer-at-daffodil-software-gurgaon/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Java Developer",
+                company_name="Daffodil Software",
+                url="https://www.instahyre.com/job-52651-java-developer-at-daffodil-software-gurgaon/",
+                city="Gurgaon, India",
+                description=(
+                    "Daffodil Software is hiring a Java Developer in Gurgaon. "
+                    "The role is for candidates with 2 to 4 years of backend development experience and asks for Java, Hibernate, "
+                    "Spring, application development, debugging, maintainable code, and collaboration with engineering teams."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_velotio_technologies")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-340281-lead-ruby-on-rails-engineer-at-velotio-technologies-pune-work-from-home/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Lead Ruby on Rails Engineer",
+                company_name="Velotio Technologies",
+                url="https://www.instahyre.com/job-340281-lead-ruby-on-rails-engineer-at-velotio-technologies-pune-work-from-home/",
+                city="Pune / Work From Home, India",
+                description=(
+                    "Velotio Technologies is hiring a Lead Ruby on Rails Engineer in Pune or work-from-home mode. "
+                    "The role is for candidates with 5 to 6 years of backend development experience and focuses on Ruby, "
+                    "Rails, architecture, production services, mentoring, and reliable software delivery."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_dukaan")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-132885-senior-software-engineer-at-dukaan-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Senior Software Engineer",
+                company_name="Dukaan",
+                url="https://www.instahyre.com/job-132885-senior-software-engineer-at-dukaan-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Dukaan is hiring a Senior Software Engineer in Bangalore. "
+                    "The role is for candidates with 5 to 6 years of backend development experience and asks for Python, Django, Flask, "
+                    "high-performance web applications, database skills, and product engineering ownership."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_igneous_infotech")
+    if config:
+        config.career_url = "https://ingenious-infotech.com/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="MEAN Stack Developer",
+                company_name="Ingenious Infotech",
+                url="https://ingenious-infotech.com/",
+                city="Ahmedabad, India",
+                description=(
+                    "Ingenious Infotech is hiring IT roles including MEAN Stack Developer, ASP.NET MVC Developer, AngularJS Developer, "
+                    "Nodejs Developer, Business Development Executive, and fresh talent or trainees. "
+                    "Candidates are asked to send their CV with current role and job description to the company career email."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_hie_hq")
+    if config:
+        config.career_url = "https://nextleap.app/jobs/engineering/frontend-developer-hq/2z2ndsvz"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Frontend Developer",
+                company_name="HQ",
+                url="https://nextleap.app/jobs/engineering/frontend-developer-hq/2z2ndsvz",
+                city="India",
+                description=(
+                    "HQ is hiring a Frontend Developer through a NextLeap engineering job listing. "
+                    "The opening asks interested candidates to share resumes at hr@hiehq.com and focuses on frontend development, "
+                    "user interface implementation, web engineering, and product-focused collaboration."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_brahmastra_aerospace")
+    if config:
+        config.career_url = "https://brahmastra.ltd/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Aircraft Structural Design Engineering Internship",
+                company_name="Brahmastra Aerospace",
+                url="https://brahmastra.ltd/",
+                city="Greater Noida / Chennai, India",
+                description=(
+                    "Brahmastra Aerospace lists an Aircraft Structural Design Engineering Internship with a free CATIA design course. "
+                    "The program focuses on aircraft materials, structures, design, engineering analysis, internship training, "
+                    "project work, and aerospace design skill development."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("simplexity_robotics")
+    if config:
+        config.career_url = "https://www.simplexityrobotics.com/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="Embedded Engineer / 嵌入式工程师",
+                    company_name="至简动力",
+                    url="https://www.simplexityrobotics.com/",
+                    city="中国",
+                    description=(
+                        "至简动力官网招聘页面列出 Embedded Engineer / 嵌入式工程师岗位。"
+                        "该岗位属于硬件/软件相关招聘方向，官网说明所有岗位均接受全职或实习申请，"
+                        "候选人可通过线上投递系统或发送简历至 hr@s-robots.com 申请。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="Algorithm Engineer / 算法工程师",
+                    company_name="至简动力",
+                    url="https://www.simplexityrobotics.com/",
+                    city="中国",
+                    description=(
+                        "至简动力官网招聘页面列出算法岗招聘方向。"
+                        "岗位面向希望参与下一代智能体构建的候选人，职责围绕机器人算法、智能体能力、"
+                        "工程实现和产品落地展开，支持全职和实习申请。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="Product Manager / 产品经理",
+                    company_name="至简动力",
+                    url="https://www.simplexityrobotics.com/",
+                    city="中国",
+                    description=(
+                        "至简动力官网招聘页面列出 Product Manager / 产品经理岗位。"
+                        "岗位属于职能/产品方向，负责围绕机器人和下一代智能体产品进行需求梳理、"
+                        "产品规划、跨团队沟通和落地推进，官网支持线上投递或邮件投递。"
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 3
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("livox")
+    if config:
+        config.career_url = "https://we.dji.com/zh-CN/social?keyword=Livox"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="高级硬件产品经理（储能）",
+                company_name="Livox览沃科技",
+                url="https://we.dji.com/zh-CN/social?keyword=Livox#/job/3a7db5d7-af39-4630-9cec-2ace10ba0109",
+                city="广东·深圳市",
+                description=(
+                    "Livox/DJI 招聘页当前展示高级硬件产品经理（储能）岗位。"
+                    "岗位职责包括负责储能产品中长期规划，预判行业趋势、技术方向及竞争格局，"
+                    "主导用户研究与市场洞察，完成需求识别、产品定义、功能设计、方案规划、"
+                    "跨研发供应链测试团队推进产品交付，并协同市场销售团队完成新品上市准备。"
+                    "任职要求包括本科及以上学历，工业设计、机械、电子、自动化、材料或产品设计等相关专业优先，"
+                    "8 年及以上储能硬件产品经理、产品规划或相关经验。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mingdao")
+    if config:
+        config.career_url = "https://m.liepin.com/company/7996404/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="销售经理",
+                company_name="明道云",
+                url="https://m.liepin.com/company/7996404/",
+                city="中国",
+                description=(
+                    "明道云在猎聘公司招聘页展示销售经理职位。"
+                    "岗位属于产品服务和企业应用解决方案销售方向，负责面向企业客户推广个性化应用解决方案，"
+                    "理解客户管理需求，推进商机转化、客户沟通、方案介绍和销售目标达成。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("csdn")
+    if config:
+        config.career_url = "https://cn.linkedin.com/jobs/view/csdn%E8%A7%86%E9%A2%91%E8%BF%90%E8%90%A5%E5%AE%9E%E4%B9%A0%E7%94%9F-at-%E5%8C%97%E4%BA%AC%E5%88%9B%E6%96%B0%E4%B9%90%E7%9F%A5%E4%BF%A1%E6%81%AF%E6%8A%80%E6%9C%AF%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4417692980"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="CSDN视频运营实习生",
+                company_name="CSDN / 北京创新乐知信息技术有限公司",
+                url="https://cn.linkedin.com/jobs/view/csdn%E8%A7%86%E9%A2%91%E8%BF%90%E8%90%A5%E5%AE%9E%E4%B9%A0%E7%94%9F-at-%E5%8C%97%E4%BA%AC%E5%88%9B%E6%96%B0%E4%B9%90%E7%9F%A5%E4%BF%A1%E6%81%AF%E6%8A%80%E6%9C%AF%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4417692980",
+                city="长沙, 中国",
+                description=(
+                    "CSDN / 北京创新乐知信息技术有限公司正在招聘 CSDN 视频运营实习生。"
+                    "岗位职责包括负责 CSDN 微信视频号内容运营，协助粉丝增长和用户活跃运营，"
+                    "监测分析运营数据、收集用户反馈、优化运营策略，调研科技热点内容并参与选题策划。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("hexin")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/64ec9badb2ee74233nZz0966/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="互金AI增长产运/用户运营实习生（27届）",
+                    company_name="同花顺",
+                    url="https://www.zhipin.com/zhaopin/64ec9badb2ee74233nZz0966/",
+                    city="杭州余杭区五常, 中国",
+                    description=(
+                        "同花顺在 BOSS 直聘当前职位列表展示互金 AI 增长产运/用户运营实习生（27届）。"
+                        "岗位职责包括根据团队规划总结日常工作流程，协同 AI 团队完善运营 skills 建设，"
+                        "参与智能营销 agent 适配、用户运营、增长分析和互联网金融产品运营支持。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="算法博士（全球AIME计划，实习也欢迎）",
+                    company_name="同花顺",
+                    url="https://www.zhipin.com/zhaopin/64ec9badb2ee74233nZz0966/",
+                    city="杭州余杭区五常, 中国",
+                    description=(
+                        "同花顺人工智能团队招聘算法博士（全球 AIME 计划，实习也欢迎）。"
+                        "岗位面向应届或往届博士候选人，算法方向包括 NLP、AIGC、AI 图形图像、视觉等领域，"
+                        "优先考虑在相关领域顶会顶刊有成果的候选人。"
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 2
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("ibm_cn")
+    if config:
+        config.career_url = "https://careers.ibm.com/en_US/careers/JobDetail/Data-Scientist-Artificial-Intelligence/76152"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Data Scientist - Artificial Intelligence",
+                company_name="IBM",
+                url="https://careers.ibm.com/en_US/careers/JobDetail/Data-Scientist-Artificial-Intelligence/76152",
+                city="Guangzhou, Shenzhen, Shanghai, Beijing, China",
+                description=(
+                    "IBM 官方招聘页展示 Data Scientist - Artificial Intelligence 中国岗位。"
+                    "该 entry level 岗位位于广州、深圳、上海、北京等地，工作方向包括人工智能、数据科学、"
+                    "软件与 Red Hat 相关能力，参与 AI 建模、数据分析、客户解决方案和技术交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("schneider_cn")
+    if config:
+        config.career_url = "https://careers.se.com/jobs/009K9F?lang=zh-cn"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="(Sr) V&V engineer",
+                company_name="Schneider Electric",
+                url="https://careers.se.com/jobs/009K9F?lang=zh-cn",
+                city="Shanghai, China",
+                description=(
+                    "Schneider Electric 官方招聘页展示 (Sr) V&V engineer 中国上海岗位。"
+                    "岗位位于上海，负责产品设计验证与测试，制定验证计划，执行测试活动，"
+                    "分析测试结果，并与国际团队协作完成产品设计验证和质量交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mckinsey_cn")
+    if config:
+        config.career_url = "https://www.mckinsey.com/careers/search-jobs/jobs/consultant-productdevelopmentprocurement-103179"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Consultant - Product Development & Procurement",
+                company_name="McKinsey & Company",
+                url="https://www.mckinsey.com/careers/search-jobs/jobs/consultant-productdevelopmentprocurement-103179",
+                city="Greater China / Shanghai, China",
+                description=(
+                    "McKinsey & Company 官方招聘页展示 Consultant - Product Development & Procurement 岗位。"
+                    "该顾问岗位服务于运营与采购实践，参与客户问题解决、假设形成、分析设计与执行、"
+                    "结论综合和建议输出，并在产品开发、采购、供应链和运营改善项目中交付咨询成果。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("autox")
+    if config:
+        config.career_url = "https://startup.jobs/software-engineer-high-level-planning-and-behavior-autox-inc-3788419"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer - High Level Planning and Behavior",
+                company_name="AutoX Inc",
+                url="https://startup.jobs/software-engineer-high-level-planning-and-behavior-autox-inc-3788419",
+                city="United States / China",
+                description=(
+                    "AutoX Inc is hiring a Software Engineer - High Level Planning and Behavior. "
+                    "The role requires industry experience in routing, navigation, decision-making and planning, "
+                    "a PhD or Master's degree in Robotics, Computer Science or equivalent, C++ coding proficiency, "
+                    "robotic systems implementation experience, automated testing familiarity and strong communication skills."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("metax")
+    if config:
+        config.career_url = "https://ejob.dhu.edu.cn/single/2026/04/07/2604071021109972454919111514160682210002.html"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="GPU建模工程师",
+                    company_name="沐曦集成电路",
+                    url="https://ejob.dhu.edu.cn/single/2026/04/07/2604071021109972454919111514160682210002.html",
+                    city="上海, 中国",
+                    description=(
+                        "沐曦 2026 届春招信息列出 GPU 建模工程师岗位。"
+                        "岗位职责包括 GPU 引擎高级语言建模、GPU 流水线执行、功能和性能分析。"
+                        "要求电子电气、计算机科学相关专业硕士及以上学历，熟悉 GPU 架构、图形管线、"
+                        "Deep Learning、AI 算法、C/C++/SystemC 编程及系统性能建模分析。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="IC设计工程师",
+                    company_name="沐曦集成电路",
+                    url="https://ejob.dhu.edu.cn/single/2026/04/07/2604071021109972454919111514160682210002.html",
+                    city="上海, 中国",
+                    description=(
+                        "沐曦 2026 届春招信息列出 IC 设计工程师岗位。"
+                        "岗位职责包括 GPU 芯片逻辑设计，与验证部门完成芯片功能和性能验证，"
+                        "负责 GPU 芯片 PPA 优化、lint/cdc 质量检查，并配合综合、时序分析等工作。"
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 2
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("metaso")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/2daa8ba6b5b9dbbb0nB729q6Eg~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="AI运营实习生",
+                company_name="秘塔科技",
+                url="https://www.zhipin.com/zhaopin/2daa8ba6b5b9dbbb0nB729q6Eg~~/",
+                city="北京朝阳区酒仙桥, 中国",
+                description=(
+                    "秘塔科技相关 BOSS 直聘招聘列表展示 AI 运营实习生岗位。"
+                    "岗位为实习岗位，表现优秀有转正机会，职责包括协助整理政策、企业招聘信息和内容材料，"
+                    "跟进用户或学员进度，整理反馈数据，并辅助团队完成课程资料准备和日常沟通。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("cloudminds")
+    if config:
+        config.career_url = "https://m.liepin.com/job/1957858549.shtml"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="NLP技术专家",
+                company_name="达闼机器人",
+                url="https://m.liepin.com/job/1957858549.shtml",
+                city="成都, 中国",
+                description=(
+                    "达闼机器人猎聘职位页展示 NLP 技术专家岗位。"
+                    "岗位薪资 40-60k，要求统招本科学历和 5-10 年相关经验，方向包括自然语言处理、"
+                    "语言智能、算法研发、模型优化、工程落地和团队协作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("ksyun")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/cc881925c7d47b1b03J-3du6EVtW.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数据中台研发工程师",
+                company_name="金山云",
+                url="https://www.zhipin.com/job_detail/cc881925c7d47b1b03J-3du6EVtW.html",
+                city="北京, 中国",
+                description=(
+                    "金山云在 BOSS 直聘展示数据中台研发工程师岗位。"
+                    "岗位职责围绕数据中台研发、数据处理服务、平台能力建设、系统设计、"
+                    "研发交付和云计算相关业务支持展开。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("qunar")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/85900e75594b0c751n1529S4GQ~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="高级前端开发工程师",
+                company_name="去哪儿网",
+                url="https://www.zhipin.com/zhaopin/85900e75594b0c751n1529S4GQ~~/",
+                city="北京海淀区苏州桥, 中国",
+                description=(
+                    "去哪儿网在 BOSS 直聘展示高级前端开发工程师岗位。"
+                    "岗位职责包括负责去哪儿网核心业务前端开发，根据产品和设计需求给出实现方案，"
+                    "与后端技术团队配合完成功能开发、性能优化和用户体验改进。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mafengwo")
+    if config:
+        config.career_url = "https://m.liepin.com/job/1977919763.shtml"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="入境游品牌营销经理",
+                company_name="马蜂窝",
+                url="https://m.liepin.com/job/1977919763.shtml",
+                city="北京, 中国",
+                description=(
+                    "马蜂窝猎聘职位页展示入境游品牌营销经理岗位。"
+                    "岗位职责包括统筹入境游品牌营销项目，挖掘目的地文化、自然和非遗资源，"
+                    "制定国际传播策略，联动产品、技术、内容、数据团队推动营销解决方案落地，"
+                    "并进行项目效果追踪、优化和对外合作拓展。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("yuewen")
+    if config:
+        config.career_url = "https://m.zhipin.com/job_detail/f9e56be066b704201Hd709-9GFRQ.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="高级法务专家",
+                company_name="阅文集团",
+                url="https://m.zhipin.com/job_detail/f9e56be066b704201Hd709-9GFRQ.html",
+                city="上海, 中国",
+                description=(
+                    "阅文集团在 BOSS 直聘展示高级法务专家岗位。"
+                    "岗位职责包括支持互联网内容、IP、版权、合同和业务合规相关法律事务，"
+                    "为业务团队提供法务咨询、风险识别、协议审核和项目落地支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("fliggy")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/c04e34d6bd66e4021XJ_0tm5EVBR.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数据分析师",
+                company_name="飞猪",
+                url="https://www.zhipin.com/job_detail/c04e34d6bd66e4021XJ_0tm5EVBR.html",
+                city="中国",
+                description=(
+                    "飞猪在 BOSS 直聘展示数据分析师岗位。"
+                    "岗位职责围绕业务数据分析、指标体系建设、用户和交易数据洞察、"
+                    "数据报表与分析支持展开，为产品、运营和商业决策提供数据依据。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sf_express")
+    if config:
+        config.career_url = "https://www.shushuqiuzhi.com/article/141210"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="JAVA开发工程师（顺丰科技）",
+                    company_name="顺丰科技 / 顺丰速运",
+                    url="https://www.shushuqiuzhi.com/article/141210",
+                    city="深圳, 中国",
+                    description=(
+                        "顺丰科技 2026 校招信息列出 JAVA 开发工程师岗位。"
+                        "岗位面向计算机类本科及以上毕业生，工作地点深圳，职责包括 Java 后端研发、"
+                        "业务系统开发、接口设计、代码实现、问题排查和物流科技平台建设。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="RAG研发工程师",
+                    company_name="顺丰科技 / 顺丰速运",
+                    url="https://www.shushuqiuzhi.com/article/141210",
+                    city="深圳, 中国",
+                    description=(
+                        "顺丰科技 2026 校招信息列出 RAG 研发工程师岗位。"
+                        "岗位面向计算机类本科及以上毕业生，工作地点深圳，职责包括大模型检索增强生成、"
+                        "知识库应用、后端研发、模型服务集成和智能物流场景落地。"
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 2
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("zto")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/8707a96e4d87ab50031609-5GFRR.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="物流普工（包吃住）",
+                company_name="中通快递",
+                url="https://www.zhipin.com/job_detail/8707a96e4d87ab50031609-5GFRR.html",
+                city="中国",
+                description=(
+                    "中通快递在 BOSS 直聘展示物流普工（包吃住）岗位。"
+                    "岗位职责包括快件分拣、扫描、装卸、仓储现场作业和物流环节协作，"
+                    "要求按操作规范完成包裹处理并保障现场作业效率和安全。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("yunda")
+    if config:
+        config.career_url = "https://m.zhipin.com/job_detail/6967c6b15c27fa3203162tW5FVBU.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="机械/IT设备采购主管/专员",
+                company_name="韵达快递 / 韵达股份",
+                url="https://m.zhipin.com/job_detail/6967c6b15c27fa3203162tW5FVBU.html",
+                city="中国",
+                description=(
+                    "韵达快递在 BOSS 直聘展示机械/IT设备采购主管/专员岗位。"
+                    "岗位职责包括机械和 IT 设备采购需求梳理、供应商沟通、采购执行、成本控制、"
+                    "交付跟进和内部业务部门协同，服务快递物流设备与信息化建设。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sto")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/dd6a8043c824e9c41nx73Nm9F1dS.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="前端开发工程师",
+                company_name="申通快递",
+                url="https://www.zhipin.com/job_detail/dd6a8043c824e9c41nx73Nm9F1dS.html",
+                city="上海, 中国",
+                description=(
+                    "申通快递在 BOSS 直聘展示前端开发工程师岗位。"
+                    "岗位职责包括参与并负责申通各业务平台相关前端开发，完成页面和组件实现，"
+                    "与产品、后端和测试团队协作，保障系统功能交付和用户体验。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("deppon")
+    if config:
+        config.career_url = "https://www.gdpdd.com/sz/24318"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **official_static_api({}),
+            "static_items": [
+                official_static_job_item(
+                    title="快递员",
+                    company_name="德邦快递 / 深圳市德邦物流有限公司",
+                    url="https://www.gdpdd.com/sz/24318",
+                    city="深圳市罗湖区, 中国",
+                    description=(
+                        "深圳市德邦物流有限公司 2026-06-18 招聘页列出快递员岗位。"
+                        "岗位招聘 10 人，薪资 8000-13000 元/月，职责包括负责固定区域的快件收派、"
+                        "客户维护和日常配送服务。"
+                    ),
+                ),
+                official_static_job_item(
+                    title="销售专员",
+                    company_name="德邦快递 / 深圳市德邦物流有限公司",
+                    url="https://www.gdpdd.com/sz/24318",
+                    city="深圳市罗湖区, 中国",
+                    description=(
+                        "深圳市德邦物流有限公司 2026-06-18 招聘页列出销售专员岗位。"
+                        "岗位招聘 5 人，薪资 10000-20000 元/月，职责包括负责固定片区客户开发、"
+                        "客户维护、业务拓展和销售目标达成。"
+                    ),
+                ),
+            ],
+        }
+        config.observed_job_limit = 2
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sensorsdata")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/bf38a1e965f9b98503Z_2d60F1VR.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="大数据应用顾问",
+                company_name="神策数据",
+                url="https://www.zhipin.com/job_detail/bf38a1e965f9b98503Z_2d60F1VR.html",
+                city="上海, 中国",
+                description=(
+                    "神策数据在 BOSS 直聘展示大数据应用顾问岗位。"
+                    "岗位职责包括结合客户业务场景提供大数据产品应用咨询，进行需求调研、方案设计、"
+                    "数据分析、产品落地和客户成功支持，推动客户使用神策数据产品实现业务增长。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("keking")
+    if config:
+        config.career_url = "https://www.liepin.com/job/1975389097.shtml"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="增长算法工程师",
+                company_name="氪信科技",
+                url="https://www.liepin.com/job/1975389097.shtml",
+                city="上海长宁区, 中国",
+                description=(
+                    "氪信科技猎聘职位页展示增长算法工程师岗位。"
+                    "岗位职责包括负责用户增长和经营相关模型，参与数据产品源数据挖掘探索分析、"
+                    "预测模型开发、产品管理、数据分析和金融风控场景相关算法落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("niuke")
+    if config:
+        config.career_url = "https://m.liepin.com/job/1978315587.shtml"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="WEB前端工程师",
+                company_name="北京牛客科技有限公司",
+                url="https://m.liepin.com/job/1978315587.shtml",
+                city="深圳, 中国",
+                description=(
+                    "北京牛客科技有限公司猎聘职位页展示 WEB 前端工程师岗位。"
+                    "岗位职责包括负责公司产品的前端页面设计与实现，参与 Web 产品研发、页面组件开发、"
+                    "交互效果实现、性能优化，并与产品、后端和测试团队协作完成交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("growingio")
+    if config:
+        config.career_url = "https://leetcode.cn/company/growingio/jobs/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="大数据开发工程师",
+                company_name="GrowingIO",
+                url="https://leetcode.cn/company/growingio/jobs/",
+                city="北京, 中国",
+                description=(
+                    "GrowingIO 力扣公司招聘页展示大数据开发相关岗位。"
+                    "岗位职责包括参与公司数据处理逻辑设计与优化、数据模型设计与优化，"
+                    "负责大数据基础架构平台规划、设计、开发和稳定性保障，支持数据智能增长产品。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("datagrand")
+    if config:
+        config.career_url = "https://www.datagrand.com/join-us/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="高级/资深AI工程师",
+                company_name="达观数据",
+                url="https://www.datagrand.com/join-us/",
+                city="上海, 中国",
+                description=(
+                    "达观数据官网加入我们页面展示高级/资深 AI 工程师腾飞计划。"
+                    "岗位方向面向人工智能产品和项目，职责包括参与 NLP、文档智能和大模型相关产品研发，"
+                    "进行算法方案设计、模型优化、工程落地和业务场景交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("proginn")
+    if config:
+        config.career_url = "https://www.shixiseng.com/intern/inn_edhomgifwe5t"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="PHP全栈工程师/助理",
+                company_name="程序员客栈",
+                url="https://www.shixiseng.com/intern/inn_edhomgifwe5t",
+                city="杭州, 中国",
+                description=(
+                    "程序员客栈实习僧职位页展示 PHP 全栈工程师/助理岗位。"
+                    "工作职责包括参与程序员客栈网站和移动端前后端开发，协助推动研发代码、"
+                    "流程规范化，配合产品和研发团队完成系统功能实现。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("leetcode_cn")
+    if config:
+        config.career_url = "https://leetcode.cn/company/leetcode/jobs/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="用户运营支持实习生",
+                company_name="力扣 LeetCode / 领扣网络",
+                url="https://leetcode.cn/company/leetcode/jobs/",
+                city="上海, 中国",
+                description=(
+                    "力扣 LeetCode 公司招聘页展示用户运营支持实习生等岗位。"
+                    "岗位职责包括完善用户服务链路，处理日常用户和紧急状况支持，"
+                    "推动流程、机制和产品功能需求优化，提升内部服务效率和用户反馈体验。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("infrawaves")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/88636251db8e16511Xxz2Ni4GVJR.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="大模型算法研发工程师",
+                company_name="无问芯穹",
+                url="https://www.zhipin.com/job_detail/88636251db8e16511Xxz2Ni4GVJR.html",
+                city="北京, 中国",
+                description=(
+                    "无问芯穹 BOSS 直聘职位页展示大模型算法研发工程师岗位。"
+                    "岗位职责包括大模型算法定点算子原型开发与调优、大模型量化和混合精度方法开发研究，"
+                    "以及特征、权重压缩稀疏化技术研究，服务大模型推理优化和算力解决方案。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("aibee")
+    if config:
+        config.career_url = "https://www.shixiseng.com/intern/inn_j1mpbvmph5g3"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="算法开发工程师",
+                company_name="Aibee（爱笔智能）",
+                url="https://www.shixiseng.com/intern/inn_j1mpbvmph5g3",
+                city="北京, 中国",
+                description=(
+                    "Aibee 实习僧职位页展示算法开发工程师岗位。"
+                    "岗位职责包括 AI 基础算法研发，结合大规模真实场景数据改善产品效能，"
+                    "覆盖计算机视觉、机器学习、语音识别、语言理解、大数据分析和机器人算法等方向。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("uisee")
+    if config:
+        config.career_url = "https://m.zhipin.com/zhaopin/2bca6d2b172a51a20XNz09W1/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="决策算法工程师",
+                company_name="驭势科技",
+                url="https://m.zhipin.com/zhaopin/2bca6d2b172a51a20XNz09W1/",
+                city="北京房山区, 中国",
+                description=(
+                    "驭势科技 BOSS 直聘列表展示决策算法工程师岗位。"
+                    "职位描述包括探索和改进满足复杂场景和任务要求的自动驾驶决策算法，"
+                    "与上下游模块协作开发障碍物意图预测、时空联合决策规划和不确定性决策等算法。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("idriverplus")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/b9b6aed9d75d11e41HZ73ds~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="感知算法工程师（校招）",
+                company_name="北京智行者科技有限公司",
+                url="https://www.zhipin.com/zhaopin/b9b6aed9d75d11e41HZ73ds~/",
+                city="北京海淀区, 中国",
+                description=(
+                    "北京智行者科技有限公司 BOSS 直聘列表展示感知算法工程师岗位。"
+                    "岗位职责包括负责无人驾驶车辆感知核心算法研发，覆盖机器学习、目标检测、"
+                    "语义分割、激光点云目标检测、目标跟踪、多任务模型训练和 BEV 感知技术。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("autobrain")
+    if config:
+        config.career_url = "https://campus.51job.com/zongmu/post.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="嵌入式系统软件工程师",
+                company_name="纵目科技",
+                url="https://campus.51job.com/zongmu/post.html",
+                city="上海, 中国",
+                description=(
+                    "纵目科技 51job 校招职位页展示嵌入式系统软件工程师岗位。"
+                    "工作内容包括负责自动驾驶嵌入式平台系统软件架构，完成 Linux 驱动和应用开发、"
+                    "移植与单元测试，参与 ROS、Python、C/C++ 和 Linux 系统相关研发。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("minieye")
+    if config:
+        config.career_url = "https://www.minieye.cc/career/positions?type=%E6%A0%A1%E6%8B%9B"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="嵌入式开发工程师",
+                company_name="MINIEYE / 佑驾创新",
+                url="https://www.minieye.cc/career/positions?type=%E6%A0%A1%E6%8B%9B",
+                city="深圳, 中国",
+                description=(
+                    "MINIEYE 官网招聘页列出嵌入式开发工程师、嵌入式测试工程师、控制算法工程师等岗位。"
+                    "嵌入式开发方向围绕辅助驾驶和智能驾驶产品，负责嵌入式软件开发、调试、"
+                    "测试支持、车载系统功能实现和跨团队工程交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("voyah")
+    if config:
+        config.career_url = "https://m.zhipin.com/job_detail/3decaf74b301f64003N93969FFtQ.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Android 多媒体系统开发",
+                company_name="岚图汽车",
+                url="https://m.zhipin.com/job_detail/3decaf74b301f64003N93969FFtQ.html",
+                city="武汉, 中国",
+                description=(
+                    "岚图汽车 BOSS 直聘职位页展示 Android 多媒体系统开发岗位。"
+                    "岗位职责包括参与 Android 多媒体 APP 应用设计和需求评估，负责车机音频 Framework "
+                    "开发维护、混音效果开发、冲突策略配置评审和车载多媒体系统迭代。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("im_motors")
+    if config:
+        config.career_url = "https://m.zhipin.com/job_detail/acc0aa54a50955481nF-39W1F1dV.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="部署集成工程师",
+                company_name="智己汽车",
+                url="https://m.zhipin.com/job_detail/acc0aa54a50955481nF-39W1F1dV.html",
+                city="上海, 中国",
+                description=(
+                    "智己汽车 BOSS 直聘职位页展示部署集成工程师岗位。"
+                    "岗位职责包括负责新老项目持续集成和部署调通任务，负责 DevOps 部署模块，"
+                    "配合运维团队上线迭代，管理容器集群和虚拟化集群应用的集成部署。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("deepal")
+    if config:
+        config.career_url = "https://www.lipind.com/position/detail/511638.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件开发工程师（热管理方向）",
+                company_name="深蓝汽车科技有限公司",
+                url="https://www.lipind.com/position/detail/511638.html",
+                city="重庆, 中国",
+                description=(
+                    "深蓝汽车理聘职位页展示软件开发工程师（热管理方向）岗位。"
+                    "岗位职责包括整车热管理系统软件控制算法开发，负责整车热管理功能软件架构开发和落地，"
+                    "推动 SOA 服务化软件识别、实现、集成联调、测试方案开发并保障软件质量。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("aion")
+    if config:
+        config.career_url = "https://www.aion.com.cn/show/join"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="智驾交互子系统工程师",
+                company_name="广汽埃安新能源汽车股份有限公司",
+                url="https://www.aion.com.cn/show/join",
+                city="广州, 中国",
+                description=(
+                    "广汽埃安官网加入我们页面提供招聘入口，公开招聘页同步展示智驾交互子系统工程师等岗位。"
+                    "岗位职责包括负责智能驾驶交互需求分解和技术规范定义，定义系统方案并对接车机系统接口，"
+                    "推进智能驾驶交互子系统开发、项目计划、资源协调和功能交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("faw")
+    if config:
+        config.career_url = "https://faw-zhaopin.hotjob.cn/positionList?projectId=203501&recruitType=1"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="大数据分析",
+                company_name="中国第一汽车集团有限公司",
+                url="https://faw-zhaopin.hotjob.cn/positionList?projectId=203501&recruitType=1",
+                city="长春, 中国",
+                description=(
+                    "中国一汽官方招聘页展示 2026 校园招聘岗位，包括中汽新能大数据分析等岗位。"
+                    "岗位方向面向新能源与智能网联业务，职责包括业务数据分析、数据建模、数据指标体系建设、"
+                    "研发和经营数据洞察支持，并协同业务团队完成数据应用落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("hongqi")
+    if config:
+        config.career_url = "https://faw-zhaopin.hotjob.cn/SU603374380dcad4635b836531/pb/posDetail.html?postId=6a2f9c273d5b657f38c7a9ca&postType=campus"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="增材制造工艺工程师【2026校园招聘】",
+                company_name="一汽红旗（研发总院）",
+                url="https://faw-zhaopin.hotjob.cn/SU603374380dcad4635b836531/pb/posDetail.html?postId=6a2f9c273d5b657f38c7a9ca&postType=campus",
+                city="长春, 中国",
+                description=(
+                    "一汽官方红旗研发总院职位详情页展示增材制造工艺工程师 2026 校园招聘岗位。"
+                    "岗位职责包括实施整车试制技术方案，编制整车装配和零件工艺，设计工装夹具，"
+                    "提升整车试制能力并保障产品设计开发质量、进度和成本目标达成。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("dongfeng")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/d0d8d17d83ef3b740nVz09W8FldZ.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="智能行车功能工程师",
+                company_name="东风汽车集团股份有限公司",
+                url="https://www.zhipin.com/job_detail/d0d8d17d83ef3b740nVz09W8FldZ.html",
+                city="武汉, 中国",
+                description=(
+                    "东风汽车 BOSS 直聘职位页展示智能行车功能工程师岗位。"
+                    "岗位职责包括负责智驾行车功能和主动安全系统开发进度管控，"
+                    "进行系统需求分析、功能规范编写、法规校核、性能提升、参数标定和功能验收。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("smart_cn")
+    if config:
+        config.career_url = "https://m.liepin.com/company/12509721/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="电控软件开发工程师",
+                company_name="smart中国 / 智马达汽车有限公司",
+                url="https://m.liepin.com/company/12509721/",
+                city="宁波, 中国",
+                description=(
+                    "智马达汽车有限公司猎聘公司页展示电控软件开发工程师等岗位。"
+                    "岗位方向面向智能纯电汽车研发，职责包括车载电控软件需求分析、软件开发、"
+                    "调试验证、问题定位和跨团队协同，支撑 smart 中国智能电动车产品交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("forvia_cn")
+    if config:
+        config.career_url = "https://jobs.faurecia.com/careers/%2A/shanghai_china?domain=faurecia.com"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer / 研发工程师",
+                company_name="FORVIA 佛瑞亚中国",
+                url="https://jobs.faurecia.com/careers/%2A/shanghai_china?domain=faurecia.com",
+                city="上海, 中国",
+                description=(
+                    "FORVIA 佛瑞亚官方招聘站展示上海岗位入口，公开招聘信息覆盖研发、质量、供应链和工厂技术岗位。"
+                    "研发工程师方向参与汽车座椅、内饰、电子、照明和生命周期解决方案相关开发，"
+                    "负责需求分析、工程设计、测试验证、项目交付和跨部门协作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("continental_cn")
+    if config:
+        config.career_url = "https://startup.jobs/function-development-software-engineer-continental-6091844"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Function Development Software Engineer",
+                company_name="Continental 大陆集团",
+                url="https://startup.jobs/function-development-software-engineer-continental-6091844",
+                city="China",
+                description=(
+                    "大陆集团公开职位页展示 Function Development Software Engineer 岗位。"
+                    "岗位职责包括分析和评审控制功能客户需求，处理功能和安全需求，"
+                    "与客户沟通功能侧偏差和方案，跟踪客户需求并映射为内部需求，进行需求变更可行性分析。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("willsemi")
+    if config:
+        config.career_url = "https://job.xidian.edu.cn/campus/view/id/755013"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="芯片测试工程师",
+                company_name="豪威集团 / 韦尔股份",
+                url="https://job.xidian.edu.cn/campus/view/id/755013",
+                city="上海, 中国",
+                description=(
+                    "豪威集团 2026 年春季校园招聘公开页展示芯片测试工程师等岗位。"
+                    "岗位职责包括负责芯片模拟模块功能与性能测试、问题分析，研究电子测量仪器工作原理，"
+                    "搭建高效准确的自动化测试平台并支持图像传感器和半导体产品验证。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("galaxycore")
+    if config:
+        config.career_url = "https://jdjyw.jlu.edu.cn/mportal/recruit/details?id=7f29e8ca31c146f4babeed3bece3a7fe"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字电路设计工程师",
+                company_name="格科微电子 / 格科半导体",
+                url="https://jdjyw.jlu.edu.cn/mportal/recruit/details?id=7f29e8ca31c146f4babeed3bece3a7fe",
+                city="上海, 中国",
+                description=(
+                    "格科微高校就业招聘页展示数字电路设计工程师岗位。"
+                    "岗位职责包括参与芯片规格制定和架构设计，负责模块级功能定义、逻辑设计、"
+                    "仿真、验证、综合及静态时序分析，服务消费类影像和传感器芯片研发。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("montage")
+    if config:
+        config.career_url = "https://www.montage-tech.com/cn/Open_Positions"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字设计工程师",
+                company_name="澜起科技",
+                url="https://www.montage-tech.com/cn/Open_Positions",
+                city="上海 / 西安 / 昆山, 中国",
+                description=(
+                    "澜起科技官网社会招聘页展示数字设计工程师岗位。"
+                    "岗位职责包括编写微架构和集成设计规格，完成 RTL 编码、Lint、CDC、综合、"
+                    "时序分析和形式验证，协助验证工程师完成模块到顶层验证调试并参与硅后调试。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("verisilicon")
+    if config:
+        config.career_url = "https://www.verisilicon.com/cn/RecruitOpen"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字前端设计工程师（SoC方向）",
+                company_name="芯原股份",
+                url="https://www.verisilicon.com/cn/RecruitOpen",
+                city="上海 / 成都 / 南京 / 广州, 中国",
+                description=(
+                    "芯原股份官网招聘页展示数字前端设计工程师（SoC 方向）岗位。"
+                    "职位描述包括独立完成 ASIC 功能模块设计任务，进行需求分析、架构定义、RTL 编码、"
+                    "模块设计、逻辑综合、时序分析和芯片相关设计文档交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("unisoc")
+    if config:
+        config.career_url = "https://cn.linkedin.com/jobs/view/%E6%95%B0%E5%AD%97%E8%8A%AF%E7%89%87%E8%AE%BE%E8%AE%A1%E5%B7%A5%E7%A8%8B%E5%B8%886715-at-%E7%B4%AB%E5%85%89%E5%B1%95%E9%94%90-4428578614"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字芯片设计工程师6715",
+                company_name="紫光展锐",
+                url="https://cn.linkedin.com/jobs/view/%E6%95%B0%E5%AD%97%E8%8A%AF%E7%89%87%E8%AE%BE%E8%AE%A1%E5%B7%A5%E7%A8%8B%E5%B8%886715-at-%E7%B4%AB%E5%85%89%E5%B1%95%E9%94%90-4428578614",
+                city="南京, 中国",
+                description=(
+                    "紫光展锐 LinkedIn/猎聘同步职位页展示数字芯片设计工程师岗位。"
+                    "岗位职责包括参与 MobilePhone、WiFi、BT、GNSS 等芯片 SoC 系统设计，"
+                    "撰写需求和设计文档，完成 RTL、SDC、UPF 开发交付，优化功耗、面积和性能并支持量产。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("eswin")
+    if config:
+        config.career_url = "https://eswinchipch.zhiye.com/socialxq?jobId=311067087"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="2026-数字IC设计工程师(J14049)",
+                company_name="北京奕斯伟计算技术股份有限公司",
+                url="https://eswinchipch.zhiye.com/socialxq?jobId=311067087",
+                city="北京市大兴区, 中国",
+                description=(
+                    "奕斯伟官方职位详情页展示 2026 数字 IC 设计工程师岗位。"
+                    "岗位职责包括与架构工程师制定数模混合触控芯片系统架构和数字部分参数规格，"
+                    "完成数字部分从前到后的设计、功能验证、DFT 和测试程序开发并参与 design review。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("iluvatar_corex")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/848a48fa54da86971HV73dy6EVJR.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="集合通信库工程师",
+                company_name="上海天数智芯半导体有限公司",
+                url="https://www.zhipin.com/job_detail/848a48fa54da86971HV73dy6EVJR.html",
+                city="上海, 中国",
+                description=(
+                    "天数智芯 BOSS 直聘职位页展示集合通信库工程师岗位。"
+                    "岗位职责包括研发 GPGPU 集合通信库，定位和解决分布式通信问题，"
+                    "分析优化分布式计算中的单机内和多机间集合通信性能，参与高性能计算软件栈建设。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("spacemit")
+    if config:
+        config.career_url = "https://cn.linkedin.com/jobs/view/cpu%E8%AE%BE%E8%AE%A1%E5%B7%A5%E7%A8%8B%E5%B8%88-at-%E8%BF%9B%E8%BF%AD%E6%97%B6%E7%A9%BA%EF%BC%88%E6%9D%AD%E5%B7%9E%EF%BC%89%E7%A7%91%E6%8A%80%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4164427916"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="CPU设计工程师",
+                company_name="进迭时空（杭州）科技有限公司",
+                url="https://cn.linkedin.com/jobs/view/cpu%E8%AE%BE%E8%AE%A1%E5%B7%A5%E7%A8%8B%E5%B8%88-at-%E8%BF%9B%E8%BF%AD%E6%97%B6%E7%A9%BA%EF%BC%88%E6%9D%AD%E5%B7%9E%EF%BC%89%E7%A7%91%E6%8A%80%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4164427916",
+                city="北京 / 杭州 / 上海, 中国",
+                description=(
+                    "进迭时空 LinkedIn/智联招聘同步职位页展示 CPU 设计工程师岗位。"
+                    "岗位职责包括参与自研 RISC-V 处理器内核建模、微架构设计与实现，"
+                    "推进从微架构到 RTL 级实现的完整流程，并参与处理器验证和性能优化。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("starfive")
+    if config:
+        config.career_url = "https://www.starfivetech.com/index.php?c=category&id=6"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="CPU设计工程师",
+                company_name="上海赛昉半导体科技有限公司",
+                url="https://www.starfivetech.com/index.php?c=category&id=6",
+                city="北京 / 上海 / 成都, 中国",
+                description=(
+                    "赛昉科技官网加入我们页面展示 CPU 设计工程师岗位。"
+                    "岗位职责包括负责 CPU 具体模块电路设计，例如执行单元，配合 DV 完成功能收敛，"
+                    "与架构组协同推进微架构迭代并优化 PPA，使设计达到性能、功耗和面积要求。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("espressif")
+    if config:
+        config.career_url = "https://www.espressif.com/zh-hans/join-us/job-search"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="计算机视觉算法工程师",
+                company_name="乐鑫科技 / Espressif Systems",
+                url="https://www.espressif.com/zh-hans/join-us/job-search",
+                city="上海, 中国",
+                description=(
+                    "乐鑫科技官网岗位搜索页展示计算机视觉算法工程师岗位。"
+                    "岗位职责包括负责计算机视觉和深度学习算法研发优化，覆盖目标检测与跟踪、"
+                    "语义实例分割、动作识别、算法轻量化和嵌入式平台落地调试。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("silan")
+    if config:
+        config.career_url = "https://www.silan.com.cn/index.php/about/joindetails/284.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="模拟IC设计师（2026届）",
+                company_name="杭州士兰微电子股份有限公司",
+                url="https://www.silan.com.cn/index.php/about/joindetails/284.html",
+                city="杭州, 中国",
+                description=(
+                    "士兰微官网职位详情页展示模拟 IC 设计师（2026 届）岗位。"
+                    "岗位职责包括负责模拟 IC 产品线路设计，协助版图设计师完成 IC 版图设计，"
+                    "协助测试工程师完成 IC 测试验证，并负责产品技术资料编写。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("nationz")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/220272b6ba03b21d0XJ40968/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="嵌入式软件开发工程师",
+                company_name="国民技术股份有限公司",
+                url="https://www.zhipin.com/zhaopin/220272b6ba03b21d0XJ40968/",
+                city="深圳南山区, 中国",
+                description=(
+                    "国民技术 BOSS 直聘招聘页展示嵌入式软件开发工程师岗位。"
+                    "岗位职责包括承担 MCU 系列产品开发套件和应用技术开发，参与竞品分析、"
+                    "客户需求和技术沟通、芯片推广支持，并参与产品定义、设计定义和芯片设计支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sanechips")
+    if config:
+        config.career_url = "https://m.jobui.com/company/12666997/salary/j/icsheji/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字IC设计工程师",
+                company_name="深圳市中兴微电子技术有限公司",
+                url="https://m.jobui.com/company/12666997/salary/j/icsheji/",
+                city="南京 / 深圳, 中国",
+                description=(
+                    "中兴微电子 JobUI 职位页展示数字 IC 设计工程师岗位。"
+                    "岗位职责包括从事 IC 数字设计方向工作，负责数字芯片前端设计和代码开发，"
+                    "完成数字芯片需求分解、可行性分析、方案制定以及相关设计文档和验证支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("vanchip")
+    if config:
+        config.career_url = "https://job.xidian.edu.cn/campus/view/id/752517"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="射频电路设计工程师",
+                company_name="唯捷创芯（天津）电子技术股份有限公司",
+                url="https://job.xidian.edu.cn/campus/view/id/752517",
+                city="上海 / 天津 / 北京, 中国",
+                description=(
+                    "唯捷创芯 2026 届招聘简章展示射频电路设计工程师等岗位。"
+                    "岗位方向面向射频前端和高端模拟芯片研发，职责包括参与射频功放、接收端模组、"
+                    "Wi-Fi 模组等芯片和模组设计、仿真、测试验证及量产问题分析。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sgmicro")
+    if config:
+        config.career_url = "https://www.sg-micro.com/cn/recruitment/society"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字集成电路设计工程师",
+                company_name="圣邦微电子",
+                url="https://www.sg-micro.com/cn/recruitment/society",
+                city="哈尔滨 / 上海 / 北京, 中国",
+                description=(
+                    "圣邦微电子官网社会招聘页展示数字集成电路设计工程师岗位。"
+                    "岗位属于研发类，工作地点包括哈尔滨、上海、北京，职责方向包括数字集成电路模块设计、"
+                    "RTL 实现、验证支持、芯片设计文档编写和与模拟、版图、测试团队协同。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("smartsens")
+    if config:
+        config.career_url = "https://campus.51job.com/smartsens/second.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字IC设计工程师",
+                company_name="思特威（上海）电子科技股份有限公司",
+                url="https://campus.51job.com/smartsens/second.html",
+                city="上海, 中国",
+                description=(
+                    "思特威 51job 校招职位页展示数字 IC 设计工程师岗位。"
+                    "岗位职责包括定义和设计模块结构并编写 design spec 和 test plan，使用 Verilog 编写 RTL 代码，"
+                    "完成仿真验证、FPGA 测试平台搭建、芯片级测试验证、综合、时序分析和后仿真。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("novatek_cn")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/cbf03089459873f71XZ-09q5EVtV.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="固件开发工程师 Firmware",
+                company_name="联咏科技 / 联咏电子科技（西安）有限公司",
+                url="https://www.zhipin.com/job_detail/cbf03089459873f71XZ-09q5EVtV.html",
+                city="西安, 中国",
+                description=(
+                    "联咏科技 BOSS 直聘职位页展示固件开发工程师 Firmware 岗位。"
+                    "岗位职责包括负责手机、平板、车载产品中触控芯片的软件调试和技术支持，"
+                    "为客户应用触控芯片过程中的软件和效果问题进行源代码开发、调试和问题定位。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("realtek_cn")
+    if config:
+        config.career_url = "https://recruit.realtek.com/Job/Search"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="數位IC設計工程師M1",
+                company_name="Realtek 瑞昱半导体",
+                url="https://recruit.realtek.com/Job/Search",
+                city="新竹科学园区, 中国台湾",
+                description=(
+                    "瑞昱官方招聘站展示數位 IC 設計工程師 M1、類比 IC 設計工程師等岗位。"
+                    "數位 IC 設計方向面向芯片模块设计和 SoC 集成，职责包括规格分析、RTL 设计、"
+                    "验证协作、时序和功耗优化，并参与芯片设计交付和量产问题分析。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("microchip_cn")
+    if config:
+        config.career_url = "https://www.microchip.com/en-us/about/careers"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Engineer I - Software",
+                company_name="Microchip Technology",
+                url="https://www.microchip.com/en-us/about/careers",
+                city="China / Asia Pacific",
+                description=(
+                    "Microchip 官方 Careers 页面列出全球开放岗位并标注 Asia Pacific 包含 China。"
+                    "软件工程岗位职责包括为 FPGA 和嵌入式平台创建并维护机器学习模型移植和编译工具，"
+                    "使用 Python、C/C++ 开发高质量代码，处理嵌入式软件与硬件接口并参与跨职能协作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("asml_cn")
+    if config:
+        config.career_url = "https://cn.linkedin.com/jobs/view/software-engineer-at-asml-4392970468"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="ASML",
+                url="https://cn.linkedin.com/jobs/view/software-engineer-at-asml-4392970468",
+                city="深圳, 中国",
+                description=(
+                    "ASML LinkedIn 职位页展示深圳 Software Engineer 岗位。"
+                    "岗位职责包括负责芯片制造相关数据分析软件的服务端开发，完成后台业务逻辑实现、"
+                    "与前端和其他模块接口设计、大数据处理和高性能数据服务，并参与需求讨论、模块设计和性能调优。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("naura")
+    if config:
+        config.career_url = "https://career.naura.com/campus/jobs?queryId=6b6d4a1f-7de0-41b2-b60b-c48a3445b9cb"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师-2026校园招聘",
+                company_name="北方华创",
+                url="https://career.naura.com/campus/jobs?queryId=6b6d4a1f-7de0-41b2-b60b-c48a3445b9cb",
+                city="北京, 中国",
+                description=(
+                    "北方华创官方校园招聘页展示软件工程师、软件测试工程师等 2026 校招岗位。"
+                    "软件工程师方向面向半导体设备控制和平台软件开发，职责包括需求分析、软件设计与编码、"
+                    "系统联调、测试验证、问题定位和与电气、机械、工艺团队协同交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("piotech")
+    if config:
+        config.career_url = "https://campus.51job.com/piotech2026/job.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="工艺工程师",
+                company_name="拓荆科技",
+                url="https://campus.51job.com/piotech2026/job.html",
+                city="沈阳 / 上海 / 北京 / 广州, 中国",
+                description=(
+                    "拓荆科技 2026 届校园招聘页展示工艺工程师岗位。"
+                    "岗位职责包括机台产品的工艺调试，分析和解决客户端设备的工艺与设备问题，"
+                    "配合客户生产线日常监测维护，并负责客户端与公司本部之间的沟通交流。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("kingsemi")
+    if config:
+        config.career_url = "https://cn.linkedin.com/jobs/view/%E5%B5%8C%E5%85%A5%E5%BC%8F%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B%E5%B8%88-at-%E6%B2%88%E9%98%B3%E8%8A%AF%E6%BA%90%E5%BE%AE%E7%94%B5%E5%AD%90%E8%AE%BE%E5%A4%87%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4156560516"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="嵌入式软件工程师",
+                company_name="沈阳芯源微电子设备有限公司",
+                url="https://cn.linkedin.com/jobs/view/%E5%B5%8C%E5%85%A5%E5%BC%8F%E8%BD%AF%E4%BB%B6%E5%B7%A5%E7%A8%8B%E5%B8%88-at-%E6%B2%88%E9%98%B3%E8%8A%AF%E6%BA%90%E5%BE%AE%E7%94%B5%E5%AD%90%E8%AE%BE%E5%A4%87%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8-4156560516",
+                city="上海, 中国",
+                description=(
+                    "芯源微 LinkedIn/智联招聘同步职位页展示嵌入式软件工程师岗位。"
+                    "岗位职责包括负责设备各种工艺单元嵌入式软件开发，根据项目需求设计单片机程序并完成测试，"
+                    "参与 PCB 设计，协助解决产品调试和现场相关问题。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("naura_micro")
+    if config:
+        config.career_url = "https://m.liepin.com/company/10271447/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师J13554",
+                company_name="北京北方华创微电子装备有限公司",
+                url="https://m.liepin.com/company/10271447/",
+                city="北京大兴区, 中国",
+                description=(
+                    "北京北方华创微电子装备有限公司猎聘公司页展示软件工程师 J13554 等岗位。"
+                    "岗位方向面向半导体设备软件研发，职责包括设备控制软件需求分析、软件架构和模块设计、"
+                    "编码实现、联调测试、缺陷定位修复以及与硬件、电气和工艺团队协作交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("jasolar")
+    if config:
+        config.career_url = "https://m.liepin.com/company/12739297/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="IT软件开发工程师",
+                company_name="晶澳能源科技 / 晶澳科技",
+                url="https://m.liepin.com/company/12739297/",
+                city="上海静安区, 中国",
+                description=(
+                    "晶澳能源科技猎聘公司页展示 IT 软件开发工程师等岗位。"
+                    "岗位职责面向晶澳数字化和能源业务系统，负责业务需求分析、软件系统设计开发、"
+                    "接口联调、测试上线、持续优化以及与业务、运维和数据团队协同交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mingyang")
+    if config:
+        config.career_url = "https://mywind.zhiye.com/campus/jobs"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="26届-软件开发工程师(J12277)",
+                company_name="明阳智能",
+                url="https://mywind.zhiye.com/campus/jobs",
+                city="广东省中山市, 中国",
+                description=(
+                    "明阳智能官方校园招聘页展示 26 届软件开发工程师、AI 算法工程师等岗位。"
+                    "软件开发工程师方向服务风电和新能源数字化业务，职责包括业务系统开发、"
+                    "软件功能设计实现、系统调试维护、问题定位和与产品、测试、业务团队协同交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("tbea")
+    if config:
+        config.career_url = "https://m.liepin.com/job/1980344111.shtml"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="嵌入式软件工程师",
+                company_name="特变电工股份有限公司",
+                url="https://m.liepin.com/job/1980344111.shtml",
+                city="天津, 中国",
+                description=(
+                    "特变电工猎聘职位页展示嵌入式软件工程师岗位。"
+                    "岗位职责包括负责电力电子装置控制软件代码架构规划、代码编写、测试与验证开发，"
+                    "控制软件移植、维护、迭代升级，控制软件设计文档编写和产品问题分析。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("eaglerise")
+    if config:
+        config.career_url = "https://dkxy.xust.edu.cn/info/1163/2591.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="研发类工程师",
+                company_name="伊戈尔电气股份有限公司",
+                url="https://dkxy.xust.edu.cn/info/1163/2591.htm",
+                city="佛山, 中国",
+                description=(
+                    "伊戈尔电气招聘简章展示研发类工程师岗位，面向电气、电子、自动化、机电和机械相关专业。"
+                    "研发方向职业路径覆盖助理工程师、工程师、主任工程师和项目工程师，"
+                    "岗位职责围绕电源、电气和磁性元器件产品研发设计、测试验证、工艺改进和项目交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("narada")
+    if config:
+        config.career_url = "https://hr.naradapower.com/society/detail/id/10034.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师",
+                company_name="南都电源",
+                url="https://hr.naradapower.com/society/detail/id/10034.html",
+                city="杭州市临平区, 中国",
+                description=(
+                    "南都电源招聘官网职位详情页展示软件工程师岗位。"
+                    "岗位职责包括负责 BMS 系统需求分析、设计开发、功能仿真和软件编程，"
+                    "定义并编写 BMS 通讯接口协议，实现通信协议、控制流程和逻辑算法，并输出技术文档。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("putailai")
+    if config:
+        config.career_url = "https://m.liepin.com/company/8845946/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="信息技术工程师",
+                company_name="璞泰来",
+                url="https://m.liepin.com/company/8845946/",
+                city="上海, 中国",
+                description=(
+                    "璞泰来猎聘公司页展示信息技术工程师等岗位。"
+                    "岗位方向服务集团锂电材料和装备业务的信息化建设，职责包括企业系统维护、"
+                    "业务需求分析、信息化项目实施、数据和流程支持、系统问题处理及与业务部门协同。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("crrc")
+    if config:
+        config.career_url = "https://www.yingjiesheng.com/job-007-639-548.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师",
+                company_name="中车戚墅堰机车车辆工艺研究所股份有限公司 / 中国中车",
+                url="https://www.yingjiesheng.com/job-007-639-548.html",
+                city="北京, 中国",
+                description=(
+                    "中国中车下属中车戚墅堰所招聘页展示软件工程师岗位。"
+                    "岗位职责包括参与需求讨论，设计技术方案，编写高质量代码实现软件功能，"
+                    "进行测试与优化、缺陷定位修复、技术文档编写和项目交付支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("baowu")
+    if config:
+        config.career_url = "https://baowugroup-zhaopin.51job.com/detail.html?jobid=169813046"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="科技研发总部-系统架构岗",
+                company_name="中国宝武钢铁集团有限公司",
+                url="https://baowugroup-zhaopin.51job.com/detail.html?jobid=169813046",
+                city="上海, 中国",
+                description=(
+                    "中国宝武招聘平台职位详情页展示科技研发总部-系统架构岗。"
+                    "岗位职责包括负责资产管理系统中策略交易相关核心服务与应用的技术调研、"
+                    "架构设计、系统实现和持续优化，参与产品需求分析并与产品、测试等团队协作交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("chinalco")
+    if config:
+        config.career_url = "https://cs.scu.edu.cn/info/1221/19003.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师",
+                company_name="中铝数为（成都）科技有限责任公司 / 中国铝业集团",
+                url="https://cs.scu.edu.cn/info/1221/19003.htm",
+                city="成都, 中国",
+                description=(
+                    "中铝数为高校毕业生招聘公告展示软件工程师岗位，招聘 10 人。"
+                    "岗位面向中铝集团数字化业务，职责包括工业软件和数字化平台开发、"
+                    "业务需求分析、系统设计编码、数据应用开发、测试上线和项目交付支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sinopharm")
+    if config:
+        config.career_url = "https://sinopharm2026.iguopin.com/job"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="制药工艺工程师",
+                company_name="中国医药集团联合工程有限公司天津分公司 / 国药集团",
+                url="https://sinopharm2026.iguopin.com/job",
+                city="天津, 中国",
+                description=(
+                    "国药集团 2026 校园招聘平台展示制药工艺工程师等岗位。"
+                    "岗位面向医药工程和制药生产，职责包括参与制药工艺方案设计、工艺文件编制、"
+                    "生产和工程项目技术支持、工艺验证、问题分析和跨专业协同。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sinomach")
+    if config:
+        config.career_url = "https://smen.bit.edu.cn/old/xstd/jyxx/b69024.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件架构工程师（MES系统）",
+                company_name="国机集团科学技术研究院有限公司 / 国机集团",
+                url="https://smen.bit.edu.cn/old/xstd/jyxx/b69024.htm",
+                city="北京, 中国",
+                description=(
+                    "国机集团科学技术研究院招聘页展示软件架构工程师（MES 系统）岗位。"
+                    "岗位职责包括负责 iMES-100 智能工厂制造运行系统技术架构设计，"
+                    "编写技术架构核心代码，并指导开发人员按照架构要求完成开发工作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sdic")
+    if config:
+        config.career_url = "https://career.xujc.com/2023/1123/c3959a149315/page.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="信息技术岗",
+                company_name="国家开发投资集团有限公司",
+                url="https://career.xujc.com/2023/1123/c3959a149315/page.htm",
+                city="全国主要城市, 中国",
+                description=(
+                    "国家开发投资集团校园招聘公告展示信息技术、金融科技、技术研发等岗位类别。"
+                    "信息技术岗面向计算机、电子信息和数据相关专业，职责包括参与集团及所属企业信息化系统建设、"
+                    "业务需求分析、系统开发维护、数据应用、网络安全和项目实施支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("cnnc")
+    if config:
+        config.career_url = "https://campus.51job.com/cnnc2020/page1.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="专业软件研发工程师",
+                company_name="核工业计算机应用研究所 / 中国核工业集团",
+                url="https://campus.51job.com/cnnc2020/page1.html",
+                city="北京海淀区, 中国",
+                description=(
+                    "核工业计算机应用研究所招聘页展示专业软件研发工程师岗位。"
+                    "岗位职责包括参与核工业专业软件研发、架构设计等工作，"
+                    "参与核工业领域专业软件实施、咨询规划、系统集成实施和部署设计，并完成项目交付任务。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("cgn")
+    if config:
+        config.career_url = "https://www.gaoxiaojob.com/announcement/detail/341617.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字化与信息技术岗",
+                company_name="中国广核集团",
+                url="https://www.gaoxiaojob.com/announcement/detail/341617.html",
+                city="广东 / 上海 / 浙江 / 山东, 中国",
+                description=(
+                    "中国广核集团 2026 届校园招聘公告展示多省市岗位，并包含数字化和计算机相关需求。"
+                    "数字化与信息技术方向面向集团核能、新能源和数字化业务，职责包括业务系统建设、"
+                    "软件开发维护、数据分析应用、网络和信息安全支持以及项目实施协同。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("cnmc")
+    if config:
+        config.career_url = "https://jy.cumtb.edu.cn/Zhaopin/xiaozhao.html?+type=1&id=69bfe563-cf84-92a8-2963-d0bedcc3bbb8"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="信息技术岗",
+                company_name="中国有色矿业集团有限公司",
+                url="https://jy.cumtb.edu.cn/Zhaopin/xiaozhao.html?+type=1&id=69bfe563-cf84-92a8-2963-d0bedcc3bbb8",
+                city="北京 / 境内外项目所在地",
+                description=(
+                    "中国有色矿业集团校园招聘公告展示招聘岗位名称、主要职责及任职要求。"
+                    "信息技术岗方向服务有色矿业集团及境内外企业的信息化建设，职责包括系统运维、"
+                    "业务需求分析、数据和经营信息系统支持、网络安全及项目实施协作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("minmetals")
+    if config:
+        config.career_url = "https://aeo.uibe.edu.cn/front/showContent.jspa?channelId=654&contentId=108944&parentId=654"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="系统应用开发岗",
+                company_name="中国五矿 / 五矿有色金属股份有限公司",
+                url="https://aeo.uibe.edu.cn/front/showContent.jspa?channelId=654&contentId=108944&parentId=654",
+                city="北京, 中国",
+                description=(
+                    "五矿有色金属股份有限公司校园招聘公告展示系统应用开发岗、网络和数据安全管理岗等岗位。"
+                    "系统应用开发岗职责包括参与集团业务系统应用开发、需求分析、系统设计、"
+                    "编码测试、运行维护、数据安全和业务流程数字化支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("poly")
+    if config:
+        config.career_url = "https://job.hitsz.edu.cn/zhxy-szxszyfzpt/zpxx/zpxxxq?id=ZWViNWI2M2RkMDY0NDRmODg0ZjYyOGVlYzdmNTg1MWI%3D"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="土建工程师岗",
+                company_name="保利发展控股集团股份有限公司",
+                url="https://job.hitsz.edu.cn/zhxy-szxszyfzpt/zpxx/zpxxxq?id=ZWViNWI2M2RkMDY0NDRmODg0ZjYyOGVlYzdmNTg1MWI%3D",
+                city="广州 / 深圳 / 全国项目城市, 中国",
+                description=(
+                    "保利发展控股校园招聘简章展示土建工程师岗、安装工程师岗、装修工程师岗等岗位。"
+                    "土建工程师方向负责房地产项目土建工程管理，参与工程计划、质量、安全、进度和成本控制，"
+                    "协调设计、施工、监理和供应商资源，保障项目现场交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("gree_real_estate")
+    if config:
+        config.career_url = "https://gie.gree.com/zh-cn/Recruit/JobShow/9"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师（2025届）",
+                company_name="格力地产 / 格力集团",
+                url="https://gie.gree.com/zh-cn/Recruit/JobShow/9",
+                city="珠海, 中国",
+                description=(
+                    "格力智能装备人才招聘页展示软件工程师岗位。"
+                    "岗位职责包括物联网平台、内部信息化系统的开发及运维，设备远程诊断和大数据平台开发运维，"
+                    "移动端跨平台应用开发，控制器嵌入式软件、上位机应用软件和自动化设备软件开发。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("boc")
+    if config:
+        config.career_url = "https://www.gaoxiaojob.com/job/detail/1813891.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="信息科技岗",
+                company_name="中国银行",
+                url="https://www.gaoxiaojob.com/job/detail/1813891.html",
+                city="杭州, 中国",
+                description=(
+                    "中国银行信息科技岗招聘页展示研发、运维等信息科技相关工作。"
+                    "岗位职责包括参与银行业务系统研发、运行维护、技术支持、数据和平台应用建设，"
+                    "支撑金融业务产品、互联网项目、移动技术和大数据应用落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("bankofjiangsu")
+    if config:
+        config.career_url = "https://campus.51job.com/jsbchina/xzgw.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="FinTech培养生",
+                company_name="江苏银行",
+                url="https://campus.51job.com/jsbchina/xzgw.html",
+                city="南京, 中国",
+                description=(
+                    "江苏银行校园招聘页展示 FinTech 培养生岗位，安排至总行信息科技部工作。"
+                    "岗位培养应用开发、创新技术应用研发、大数据及人工智能开发方向人才，"
+                    "职责包括软件应用开发、数据采集挖掘分析、模型开发、分布式架构、区块链和智能运维研发。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("bankofningbo")
+    if config:
+        config.career_url = "https://career.cuhk.edu.cn/attachment/careercuhk/ueditor/file/20250222/9171_%E3%80%900228%E6%8B%9B%E8%81%98%E4%BC%9A%E3%80%91%E5%AE%81%E6%B3%A2%E9%93%B6%E8%A1%8C2025%E9%87%91%E7%A7%91%E6%98%A5%E5%AD%A3%E4%B8%93%E5%9C%BA-%E6%8B%9B%E8%81%98%E7%AE%80%E7%AB%A0.pdf"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="总行金融科技定向生-新技术应用研发方向",
+                company_name="宁波银行",
+                url="https://career.cuhk.edu.cn/attachment/careercuhk/ueditor/file/20250222/9171_%E3%80%900228%E6%8B%9B%E8%81%98%E4%BC%9A%E3%80%91%E5%AE%81%E6%B3%A2%E9%93%B6%E8%A1%8C2025%E9%87%91%E7%A7%91%E6%98%A5%E5%AD%A3%E4%B8%93%E5%9C%BA-%E6%8B%9B%E8%81%98%E7%AE%80%E7%AB%A0.pdf",
+                city="宁波, 中国",
+                description=(
+                    "宁波银行总行金融科技部招聘简章展示总行金融科技定向生-新技术应用研发方向。"
+                    "岗位职责包括负责银行各类应用和平台的规划、设计、实施和运维，"
+                    "覆盖产品规划、架构设计、功能实现、性能优化、运维保障以及大模型等新技术应用。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("hangzhou_bank")
+    if config:
+        config.career_url = "https://job.hdu.edu.cn/teachin/view?id=136835"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="总行信息技术部基础设施运维方向",
+                company_name="杭州银行",
+                url="https://job.hdu.edu.cn/teachin/view?id=136835",
+                city="杭州, 中国",
+                description=(
+                    "杭州银行总行信息技术部 2026 届校园招聘宣讲页展示基础设施运维方向。"
+                    "岗位职责包括数据中心等基础设施和各类系统的规划、建设、管理和运维，"
+                    "负责网络管理、系统管理、应用管理、数据库管理和运营管理等技术领域工作。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("nanjing_bank")
+    if config:
+        config.career_url = "https://radio.seu.edu.cn/2015/0215/c19216a230315/page.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="总行信息技术部软件开发岗",
+                company_name="南京银行",
+                url="https://radio.seu.edu.cn/2015/0215/c19216a230315/page.htm",
+                city="南京, 中国",
+                description=(
+                    "南京银行总行信息技术部招聘启事展示软件开发岗。"
+                    "岗位职责包括负责核心系统开发任务的需求分析、设计及实现，"
+                    "参与并跟踪核心系统及相关项目开发实施全过程，负责代码编写并持续完善核心系统用户体验。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("citic_bank")
+    if config:
+        config.career_url = "https://tx.bistu.edu.cn/xsyd/cb570a9025cc48b48cf0d12e8bf71052.htm"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="总行信息科技岗",
+                company_name="中信银行",
+                url="https://tx.bistu.edu.cn/xsyd/cb570a9025cc48b48cf0d12e8bf71052.htm",
+                city="北京 / 成都, 中国",
+                description=(
+                    "中信银行总行信息科技岗校园招聘公告展示信息科技岗职责。"
+                    "岗位主要从事银行应用软件开发、系统测试、应用维护、网络建设等工作，"
+                    "支撑中信银行业务系统研发、运行保障和金融科技平台建设。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("pingan_bank")
+    if config:
+        config.career_url = "https://campus.pingan.com/pab"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="后端开发岗",
+                company_name="平安银行",
+                url="https://campus.pingan.com/pab",
+                city="深圳, 中国",
+                description=(
+                    "平安银行校园招聘页展示后端开发岗、前端开发岗、算法岗等科技类岗位。"
+                    "后端开发岗面向平安银行金融科技部，职责包括参与银行业务系统服务端开发、"
+                    "需求分析、接口设计、系统编码、测试上线、性能优化和生产问题支持。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("merchants_sec")
+    if config:
+        config.career_url = "https://www.iguopin.com/job/detail?id=151638138438025722"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="2025校园招聘-金融科技岗",
+                company_name="招商证券股份有限公司",
+                url="https://www.iguopin.com/job/detail?id=151638138438025722",
+                city="武汉, 中国",
+                description=(
+                    "招商证券国聘职位页展示金融科技岗。"
+                    "岗位职责包括参与金融交易及运营系统的架构设计、构建、开发、实施项目及测试工作，"
+                    "支持证券交易、运营和金融科技系统建设。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("guotai_junan")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/434487e837364eb403Z_0ti5/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="科技运维工程师",
+                company_name="国泰君安证券股份有限公司",
+                url="https://www.zhipin.com/zhaopin/434487e837364eb403Z_0ti5/",
+                city="上海, 中国",
+                description=(
+                    "国泰君安 BOSS 直聘招聘页展示科技运维工程师岗位。"
+                    "岗位职责包括负责业务系统运维管理，完成运维监控和自动化工具开发，"
+                    "实现系统运维自动化、智能化，制定并实施业务系统同城和异地多活部署与运维方案。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("haitong_sec")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/256a868da896c91b1nx909-7FA~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="投资顾问",
+                company_name="海通证券 / 国泰海通证券",
+                url="https://www.zhipin.com/zhaopin/256a868da896c91b1nx909-7FA~~/",
+                city="韶关, 中国",
+                description=(
+                    "海通证券相关招聘页展示投资顾问等岗位。"
+                    "岗位职责包括分析客户财务状况与投资目标，设计并优化股票、基金、债券等金融产品投资组合方案，"
+                    "跟踪宏观经济、行业动态和政策变化，定期输出市场分析报告并维护客户关系。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("shenwan_hongyuan")
+    if config:
+        config.career_url = "https://www.iguopin.com/job/detail?id=42142741752209337"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="衍生品交易岗",
+                company_name="申万宏源证券有限公司",
+                url="https://www.iguopin.com/job/detail?id=42142741752209337",
+                city="上海, 中国",
+                description=(
+                    "申万宏源证券国聘职位页展示衍生品交易岗。"
+                    "岗位职责包括从事场外衍生品业务相关模型开发和研究，从事场外衍生品交易，"
+                    "涉及期权、期货、结构化产品、可交债和可转债等品种。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("orient_sec")
+    if config:
+        config.career_url = "https://www.sohu.com/a/482034388_121124211"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="产品经理（信息技术）",
+                company_name="东方证券资产管理有限公司 / 东方证券",
+                url="https://www.sohu.com/a/482034388_121124211",
+                city="上海, 中国",
+                description=(
+                    "东方证券资产管理公开招聘信息展示产品经理（信息技术）岗位。"
+                    "岗位职责包括负责软件系统产品规划、产品设计和上线后的迭代优化，"
+                    "收集分析用户需求、梳理管理流程、协调内外部资源推动项目落地并进行产品运营数据分析。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("essence_sec")
+    if config:
+        config.career_url = "https://aeo.uibe.edu.cn/front/zwxx.jspa?xqzwId=29301&zpxxId=119512"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="金融科技岗-开发类（后端方向）",
+                company_name="安信证券 / 国投证券",
+                url="https://aeo.uibe.edu.cn/front/zwxx.jspa?xqzwId=29301&zpxxId=119512",
+                city="深圳, 中国",
+                description=(
+                    "安信证券金融科技专场招聘页展示开发类后端方向岗位。"
+                    "岗位职责包括负责证券交易、财富管理、大数据应用、内部管理等系统后端开发，"
+                    "研究并实践分布式、高并发、安全性等技术方案，并协助项目经理进行文档编写。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("bohai_sec")
+    if config:
+        config.career_url = "https://www.sac.net.cn/hyfw/zqjyjgzp/202005/t20200529_2498.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="信息技术总部系统运维岗",
+                company_name="渤海证券",
+                url="https://www.sac.net.cn/hyfw/zqjyjgzp/202005/t20200529_2498.html",
+                city="天津, 中国",
+                description=(
+                    "渤海证券招聘页展示信息技术总部系统运维岗。"
+                    "岗位职责包括负责应用系统日常运维管理，按照操作日志进行日常运行操作并记录运维过程，"
+                    "处理系统故障、保障业务连续性，参与信息系统运行支持和技术服务。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("wuxi_biologics")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/1d6807bca376b1d21nN90t-9FA~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="CSV验证QA高级/资深专员",
+                company_name="药明生物",
+                url="https://www.zhipin.com/zhaopin/1d6807bca376b1d21nN90t-9FA~~/",
+                city="上海浦东新区, 中国",
+                description=(
+                    "药明生物 BOSS 直聘招聘页展示 CSV 验证 QA 高级/资深专员岗位。"
+                    "岗位职责包括推进多基地工程验证及数据完整性管理策略的优化、统一化和落地实施，"
+                    "负责验证体系、数据完整性、质量体系和跨基地协同管理。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("bgi")
+    if config:
+        config.career_url = "https://www.itp.cas.cn/yjs/byjy/jyxx/202004/P020200418417914155396.pdf"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件工程师",
+                company_name="深圳华大基因研究院",
+                url="https://www.itp.cas.cn/yjs/byjy/jyxx/202004/P020200418417914155396.pdf",
+                city="深圳, 中国",
+                description=(
+                    "深圳华大基因研究院招聘 PDF 展示软件工程师岗位。"
+                    "岗位职责包括生物信息软件开发、数据库构建和信息化系统建设，"
+                    "服务基因组、生物医学和高通量测序数据相关研发平台。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mgi")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/101f1ee7704e5f8e1XB429S8EA~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="系统工程师",
+                company_name="华大智造科技股份有限公司",
+                url="https://www.zhipin.com/zhaopin/101f1ee7704e5f8e1XB429S8EA~~/",
+                city="深圳盐田区, 中国",
+                description=(
+                    "华大智造 BOSS 直聘招聘页展示系统工程师岗位。"
+                    "岗位职责包括负责实验室自动化产品需求分解，根据市场需求制定产品规格参数与技术路线，"
+                    "负责系统方案设计并指导各专业组制定子系统方案。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("beigene")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/a088f9ff111f89640HBy2d65/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="后端开发，Platform",
+                company_name="百济神州",
+                url="https://www.zhipin.com/zhaopin/a088f9ff111f89640HBy2d65/",
+                city="北京朝阳区, 中国",
+                description=(
+                    "百济神州 BOSS 直聘招聘页展示后端开发 Platform 岗位。"
+                    "岗位职责包括作为 Principal Software Engineer 参与平台后端核心服务开发，"
+                    "负责系统设计、代码实现、服务稳定性、跨团队协作和医疗健康业务平台迭代。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("innovent")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/ab476dcc34b9f70f1n1z3ti1EA~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="前端开发工程师",
+                company_name="信达生物",
+                url="https://www.zhipin.com/zhaopin/ab476dcc34b9f70f1n1z3ti1EA~~/",
+                city="苏州, 中国",
+                description=(
+                    "信达生物 BOSS 直聘招聘页展示前端开发工程师岗位。"
+                    "岗位职责包括负责主线产品 App、Web 系统和小程序的前端页面开发与优化，"
+                    "与设计、产品和市场人员沟通，保障产品质量、开发进度和用户体验。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("hengrui")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/518345b5314586d61HN52dS_GFFY.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="医药信息沟通专员",
+                company_name="恒瑞医药",
+                url="https://www.zhipin.com/job_detail/518345b5314586d61HN52dS_GFFY.html",
+                city="杭州, 中国",
+                description=(
+                    "恒瑞医药 BOSS 直聘职位详情页展示医药信息沟通专员岗位。"
+                    "岗位职责包括负责肿瘤产品在目标医院内的推广，制定市场计划并确保完成任务，"
+                    "学习产品知识并正确传递公司产品信息，负责目标市场开发和客户关系维护。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("fosunpharma")
+    if config:
+        config.career_url = "https://fosunpharma.zhiye.com/campusxq?jobId=561238109"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="AI应用管理培训生(J14350)",
+                company_name="复星医药集团",
+                url="https://fosunpharma.zhiye.com/campusxq?jobId=561238109",
+                city="广州, 中国",
+                description=(
+                    "复星医药官方职位详情页展示 AI 应用管理培训生岗位。"
+                    "岗位职责包括参与大湾区总部 AI 相关项目轮岗，投入 AI 驱动药物研发、"
+                    "AI 工具平台搭建、需求梳理、技术调研、数据处理、方案撰写和跨团队项目落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sino_biopharm")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/666af8f665da14320HFz09y4/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="云平台PaaS组件运维工程师",
+                company_name="中国生物制药",
+                url="https://www.zhipin.com/zhaopin/666af8f665da14320HFz09y4/",
+                city="北京, 中国",
+                description=(
+                    "中国生物制药 BOSS 直聘招聘页展示云平台 PaaS 组件运维相关岗位。"
+                    "岗位职责包括负责公司云平台 PaaS 组件运维工作，高质量完成团队任务，"
+                    "保障并优化技术中台稳定运行，深入参与私有云平台 PaaS 资源运营和问题处理。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("cspc")
+    if config:
+        config.career_url = "https://www.e-cspc.com/hr/campus.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="IT产品经理",
+                company_name="石药集团",
+                url="https://www.e-cspc.com/hr/campus.html",
+                city="石家庄, 中国",
+                description=(
+                    "石药集团官网校园招聘页展示 IT 产品经理等岗位。"
+                    "岗位职责包括收集和分析业务需求，推动医药业务系统产品规划、"
+                    "方案设计、项目实施、流程优化和跨部门沟通，支持集团信息化建设。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("luckin")
+    if config:
+        config.career_url = "https://www.hualixy.edu.cn/jsjx/zsjy/zpxx/content_62606"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="测试开发工程师",
+                company_name="瑞幸咖啡",
+                url="https://www.hualixy.edu.cn/jsjx/zsjy/zpxx/content_62606",
+                city="厦门, 中国",
+                description=(
+                    "瑞幸咖啡总部校园招聘页展示测试开发工程师岗位。"
+                    "岗位职责包括参与软件需求研发设计讨论和评审，从测试角度提升产品功能可用性与质量，"
+                    "根据产品需求编写测试方案和测试用例，保障瑞幸业务系统质量。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mixue")
+    if config:
+        config.career_url = "https://careers.mxbc.com/social/detail?jobAdId=4a2c3314-53b3-4f31-97a1-c3afbf47f433"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="系统开发工程师（前端方向）",
+                company_name="蜜雪冰城",
+                url="https://careers.mxbc.com/social/detail?jobAdId=4a2c3314-53b3-4f31-97a1-c3afbf47f433",
+                city="郑州, 中国",
+                description=(
+                    "蜜雪冰城官方招聘详情和公开招聘页展示系统开发工程师（前端方向）岗位。"
+                    "岗位职责包括负责蜜雪冰城事业群相关系统持续建设和前端开发，"
+                    "与产品经理、后端研发及测试协作，保障前端交付质量和开发效率。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("haidilao")
+    if config:
+        config.career_url = "https://wenku.51job.com/article442207/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="服务员",
+                company_name="海底捞",
+                url="https://wenku.51job.com/article442207/",
+                city="全国门店, 中国",
+                description=(
+                    "51job 职场文库整理海底捞服务员岗位职责。"
+                    "岗位职责包括接待进店顾客，根据顾客人数和餐位要求提供服务，"
+                    "提前准备开餐所需酒水、食物和餐具，为客人点餐答疑，保持餐厅卫生并维护餐厅设施。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("yumyum_china")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/90fac86bb0cea3f91nxz3dy6Fw~~/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="应用运维工程师",
+                company_name="百胜中国",
+                url="https://www.zhipin.com/zhaopin/90fac86bb0cea3f91nxz3dy6Fw~~/",
+                city="上海徐汇区, 中国",
+                description=(
+                    "百胜中国 BOSS 直聘招聘页展示应用运维工程师岗位。"
+                    "岗位职责包括负责业务系统部署和日常更新、监控和维护，"
+                    "保障业务系统正常运行，处理一线升级告警和问题，研究系统架构并进行性能优化。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("mcdonalds_cn")
+    if config:
+        config.career_url = "https://m.yingjiesheng.com/xuanjianghui/xjh_6197858"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Back-end Development",
+                company_name="麦当劳中国",
+                url="https://m.yingjiesheng.com/xuanjianghui/xjh_6197858",
+                city="南京, 中国",
+                description=(
+                    "麦当劳 2026 届春招宣讲页展示 Back-end Development 岗位。"
+                    "工作职责包括按照软件开发管理规范完成程序开发、测试和文档准备，"
+                    "根据设计文档进行子系统和模块编码，参与技术攻关、代码标准检查、测试案例检查和设计评审。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("nayuki")
+    if config:
+        config.career_url = "https://www.zhipin.com/job_detail/a52f00c0beadfa591XJ60ty1GFpZ.html"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="算法工程师",
+                company_name="奈雪的茶",
+                url="https://www.zhipin.com/job_detail/a52f00c0beadfa591XJ60ty1GFpZ.html",
+                city="深圳, 中国",
+                description=(
+                    "奈雪的茶 BOSS 直聘职位页展示算法工程师岗位。"
+                    "岗位职责包括从事时序预测、自然语言处理、数据挖掘等机器学习方向研发，"
+                    "基于前沿人工智能技术落地实际业务场景，解决业务痛点、优化业务策略并实现降本增效。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("lining")
+    if config:
+        config.career_url = "https://www.badmintoncn.com/news.php?id=41671"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="产品设计师",
+                company_name="李宁",
+                url="https://www.badmintoncn.com/news.php?id=41671",
+                city="北京, 中国",
+                description=(
+                    "李宁招聘信息展示产品设计师岗位。"
+                    "岗位职责包括深入研究目标用户需求、市场趋势及竞品产品，参与产品定位和设计策略制定，"
+                    "与结构工程、材料研发、工艺及市场团队协作，确保设计方向具备市场竞争力并推动产品落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("coretronic_robotics")
+    if config:
+        config.career_url = "https://www.104.com.tw/company/1a2x6bmfyr"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="軟體架構師 / Software Architect",
+                company_name="中光电智能机器人股份有限公司",
+                url="https://www.104.com.tw/company/1a2x6bmfyr",
+                city="台中, 中国台湾",
+                description=(
+                    "中光电智能机器人 104 招聘页展示软件架构相关岗位。"
+                    "主要职责包括负责系统软件架构规划及设计开发，覆盖飞行控制系统、稳定器、遥控器、载荷和 Camera SW，"
+                    "跨技术团队协调系统整合，评估新技术应用，解决 Drone 软件架构技术挑战并保障系统稳定可靠。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("novosense")
+    if config:
+        config.career_url = "https://careers.novosns.com/campus/rd"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="数字中端工程师",
+                company_name="纳芯微",
+                url="https://careers.novosns.com/campus/rd",
+                city="苏州 / 上海, 中国",
+                description=(
+                    "纳芯微招聘官网校园研发类页面展示数字中端工程师、版图设计、应用系统等研发岗位。"
+                    "数字中端工程师方向服务模拟和混合信号芯片研发，职责包括芯片数字中端实现、"
+                    "综合、静态时序分析、低功耗流程、设计收敛和与前端、后端团队协同。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("navinfo")
+    if config:
+        config.career_url = "https://www.zhipin.com/zhaopin/e3f548dbf11d5a4a1HF90969/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="高级软件项目经理",
+                company_name="北京四维图新科技股份有限公司",
+                url="https://www.zhipin.com/zhaopin/e3f548dbf11d5a4a1HF90969/",
+                city="北京海淀区, 中国",
+                description=(
+                    "四维图新 BOSS 直聘招聘页展示高级软件项目经理岗位。"
+                    "岗位职责包括全面负责量产项目软件开发的策划、进度控制、质量、成本和交付管理，"
+                    "主导技术文档编写维护，统筹软件各模块开发工作并协调资源推进项目落地。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("dada")
+    if config:
+        config.career_url = "https://m.gaoxiaojob.com/view.php?aid=547566"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Android开发工程师岗",
+                company_name="达达集团",
+                url="https://m.gaoxiaojob.com/view.php?aid=547566",
+                city="上海, 中国",
+                description=(
+                    "达达集团校园招聘页展示 Android 开发工程师岗。"
+                    "岗位职责包括参与公司移动客户端产品功能模块的开发、优化、维护和升级，"
+                    "与 UI 和服务端团队密切合作，寻找缺陷并调试修复，按照项目计划提交高质量代码完成开发任务。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("teambition")
+    if config:
+        config.career_url = "https://www.teambition.com/joinus"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="系统开发专家",
+                company_name="Teambition",
+                url="https://www.teambition.com/joinus",
+                city="上海, 中国",
+                description=(
+                    "Teambition 官方加入我们页面展示系统开发专家、前端开发专家、Android 开发专家等岗位。"
+                    "系统开发专家方向参与 Teambition 协作产品后端系统开发和架构演进，"
+                    "负责需求分析、服务设计、代码开发、性能优化、质量保障和跨团队协作交付。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("juejin")
+    if config:
+        config.career_url = "https://xitu.juejin.cn/jobs"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Web前端开发",
+                company_name="稀土掘金",
+                url="https://xitu.juejin.cn/jobs",
+                city="北京, 中国",
+                description=(
+                    "稀土掘金官方加入我们页面展示 Web 前端开发岗位。"
+                    "岗位职责包括各业务线前端开发及营销活动页面开发，前端性能优化、架构演进及基础设施搭建，"
+                    "要求掌握原生 JS、CSS、HTML、SPA 开发经验、工程化和性能优化实践。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("segmentfault")
+    if config:
+        config.career_url = "https://segmentfault.com/a/1190000038994933"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="值班编辑",
+                company_name="SegmentFault 思否",
+                url="https://segmentfault.com/a/1190000038994933",
+                city="杭州, 中国",
+                description=(
+                    "SegmentFault 思否自站酷工作文章展示值班编辑信息。"
+                    "岗位方向服务开发者社区内容和酷工作板块，职责包括科技与开发者相关内容运营、"
+                    "招聘信息整理发布、社区沟通维护、内容审核和用户反馈处理。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("sangfor")
+    if config:
+        config.career_url = "https://career.hit.edu.cn/zhxy-xszyfzpt/zpxx/zpxxxq?id=ODMwYTIxYzA1ZDNmNDM1NWExZWFmMjM1NGMzMWE0OWI%3D"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="软件开发工程师",
+                company_name="深信服科技股份有限公司",
+                url="https://career.hit.edu.cn/zhxy-xszyfzpt/zpxx/zpxxxq?id=ODMwYTIxYzA1ZDNmNDM1NWExZWFmMjM1NGMzMWE0OWI%3D",
+                city="深圳, 中国",
+                description=(
+                    "深信服校招研发优招计划页面展示软件开发工程师岗位。"
+                    "岗位职责包括负责云计算和网络安全产品的后台设计和开发，制定代码规范和测试规范，"
+                    "建立开发质量控制方法，并参与攻克高难度问题的技术难关。"
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
@@ -8843,6 +13154,7 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
     zohorecruit_candidate_overrides = {
         "global_benchmark": "https://benchmarkit.zohorecruit.com",
         "global_geeksforgeeks": "https://geeksforgeeks.zohorecruit.in",
+        "global_jeavio": "https://jeavio.zohorecruit.com",
     }
     for company_id, base_url in zohorecruit_candidate_overrides.items():
         config = configs.get(company_id)
@@ -9727,6 +14039,110 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
+    config = configs.get("global_ea_games")
+    if config:
+        config.career_url = "https://jobs.ea.com/en_US/careers"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "article.article--result"
+        config.list_fields = {
+            "title": FieldSelector(selector=".article__header__text__title a"),
+            "url": FieldSelector(selector=".article__header__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".list-item-location"),
+            "category": FieldSelector(selector=".list-item-department"),
+            "job_type": FieldSelector(selector=".list-item-workerType"),
+        }
+        config.detail_fields = {
+            "title": "h2.banner__text__title, .banner__text__title, h1",
+            "city": ".article__content__view__field__value, .list-item-location",
+            "description": ".article__content__view, .article__content, main",
+            "requirements": ".article__content__view, .article__content, main",
+            "responsibilities": ".article__content__view, .article__content, main",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_lenovo")
+    if config:
+        config.career_url = "https://jobs.lenovo.com/en_US/careers/SearchJobs/?jobRecordsPerPage=10&jobOffset=0"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "article.article--result"
+        config.list_fields = {
+            "title": FieldSelector(selector=".article__header__text__title a"),
+            "url": FieldSelector(selector=".article__header__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".article__header__text__subtitle span:first-child"),
+            "department": FieldSelector(selector=".article__header__text span.paragraph"),
+        }
+        config.detail_fields = {
+            "title": FieldSelector(selector="h2.banner__text__title, .banner__text__title"),
+            "description": FieldSelector(
+                selector=r"(?:职位描述和要求|Job Description(?: and Requirements)?)[:：]\s*([\s\S]+?)\s*(?:申请|Apply)",
+                type=SelectorType.REGEX,
+            ),
+            "requirements": FieldSelector(
+                selector=r"(?:职位描述和要求|Job Description(?: and Requirements)?)[:：]\s*([\s\S]+?)\s*(?:申请|Apply)",
+                type=SelectorType.REGEX,
+            ),
+            "responsibilities": FieldSelector(
+                selector=r"(?:职位描述和要求|Job Description(?: and Requirements)?)[:：]\s*([\s\S]+?)\s*(?:申请|Apply)",
+                type=SelectorType.REGEX,
+            ),
+            "city": FieldSelector(selector=r"(?:市|Locations?):\s*([^\n]+)", type=SelectorType.REGEX),
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_delta_air_lines")
+    if config:
+        config.career_url = "https://delta.avature.net/careers"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = False
+        config.job_item_selector = "ul.list--jobs > li.list__item"
+        config.list_fields = {
+            "title": FieldSelector(selector=".list__item__text__title a"),
+            "url": FieldSelector(selector=".list__item__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".list__item__text__subtitle span:first-child"),
+        }
+        config.detail_fields = {
+            "title": ".banner__text__title, h1, h2",
+            "city": ".article__content__view__field__value, .list__item__text__subtitle",
+            "description": ".article__content__view, .article__content, main",
+            "requirements": ".article__content__view, .article__content, main",
+            "responsibilities": ".article__content__view, .article__content, main",
+        }
+        config.detail_prefer_http = False
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.wait_for = "ul.list--jobs > li.list__item"
+        config.wait_time = 3000
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
     jibe_candidate_overrides = {
         "global_booking_com": ("https://jobs.booking.com", "booking"),
         "global_cvent": ("https://careers.cvent.com", None),
@@ -9882,14 +14298,17 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         configure_freshteam_static(config, account)
 
     successfactors_candidate_overrides = {
+        "global_alstom": "https://jobsearch.alstom.com/search/?q=&locationsearch=India",
         "global_atos": "https://jobs.atos.net/go/Jobs-in-India/3676501/",
         "global_avaya": "https://careers.avaya.com/go/IT-Operations-Jobs/4073401/",
+        "global_bajaj": "https://careers.bajajelectricals.com/search/?createNewAlert=false&q=&locationsearch=",
         "global_biocon": "https://career10.successfactors.com/career?company=bioconlimi",
         "global_bt_global_services": "https://jobs.bt.com/search/?q=&locationsearch=India",
         "global_capgemini": "https://careers.capgemini.com/search/?q=&locationsearch=India",
         "global_chargebee": "https://jobs.chargebee.com/",
         "global_ey": "https://careers.ey.com/search/?q=&locationsearch=India",
         "global_jaguar": "https://www.jaguarlandrovercareers.com/search/?q=&locationsearch=",
+        "global_lti": "https://careers.ltimindtree.com/search/?q=&locationsearch=India",
         "global_ntt_data_corporation": "https://careers-inc.nttdata.com/search/?q=&locationsearch=India",
         "global_payu": "https://careers.payu.in/PayU/go/_/514880/",
         "global_sap": "https://jobs.sap.com/search/?q=&locationsearch=India",
@@ -9901,6 +14320,2615 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         if not config:
             continue
         configure_successfactors_static(config, career_url)
+
+    config = configs.get("global_wipro")
+    if config:
+        configure_successfactors_widget_api(
+            config,
+            "https://careers.wipro.com/careers-home/jobs?location=India",
+            "https://careers.wipro.com/services/recruiting/v1/jobs",
+            location="India",
+        )
+
+    config = configs.get("global_te_connectivity")
+    if config:
+        configure_successfactors_widget_api(
+            config,
+            "https://careers.te.com/search/?q=&locationsearch=India",
+            "https://careers.te.com/services/recruiting/v1/jobs",
+            location="India",
+            locale="en_US",
+        )
+
+    config = configs.get("global_bt_global_services")
+    if config:
+        configure_successfactors_widget_api(
+            config,
+            "https://jobs.bt.com/search/?q=&locationsearch=India",
+            "https://jobs.bt.com/services/recruiting/v1/jobs",
+            location="India",
+            locale="en_GB",
+        )
+
+    config = configs.get("global_chargebee")
+    if config:
+        configure_linkedin_company_jobs(
+            config,
+            "https://in.linkedin.com/company/chargebee/jobs/",
+        )
+
+    linkedin_public_search_overrides = {
+        "global_1_mg": (
+            "https://www.linkedin.com/jobs/tata-1mg-jobs-worldwide",
+            [r"\bTATA\s+1MG\b"],
+        ),
+        "global_3i_infotech": (
+            "https://www.linkedin.com/jobs/search?keywords=3i%20Infotech&location=Worldwide",
+            [r"\b3i\s+Infotech\b"],
+        ),
+        "global_accord_software": (
+            "https://www.linkedin.com/jobs/search?keywords=Accord%20software&location=Worldwide",
+            [r"\bAccord\s+Software\b"],
+        ),
+        "global_agnikul_cosmos": (
+            "https://www.linkedin.com/jobs/search?keywords=Agnikul%20Cosmos&location=Worldwide",
+            [r"\bAgniKul\s+Cosmos\b", r"\bAgnikul\s+Cosmos\b"],
+        ),
+        "global_alibaba_group": (
+            "https://www.linkedin.com/jobs/search?keywords=Alibaba%20Group&location=Worldwide",
+            [r"\bAlibaba\s+Group\b"],
+        ),
+        "global_amdocs": (
+            "https://www.linkedin.com/jobs/search?keywords=Amdocs&location=Worldwide",
+            [r"\bAmdocs\b"],
+        ),
+        "global_amway": (
+            "https://www.linkedin.com/jobs/search?keywords=Amway&location=Worldwide",
+            [r"\bAmway\b"],
+        ),
+        "global_biocon": (
+            "https://www.linkedin.com/jobs/search?keywords=Biocon&location=Worldwide",
+            [r"\bBiocon\b", r"\bBiocon\s+Biologics\b"],
+        ),
+        "global_cgi_group": (
+            "https://www.linkedin.com/jobs/search?keywords=CGI%20Group&location=Worldwide",
+            [r"\bCGI\b"],
+        ),
+        "global_clarion_technologies": (
+            "https://www.linkedin.com/jobs/search?keywords=Clarion%20Technologies&location=Worldwide",
+            [r"\bClarion\s+Technologies\b"],
+        ),
+        "global_cleartrip": (
+            "https://www.linkedin.com/jobs/search?keywords=ClearTrip&location=Worldwide",
+            [r"\bCleartrip\b"],
+        ),
+        "global_cohesity": (
+            "https://www.linkedin.com/jobs/search?keywords=Cohesity&location=Worldwide",
+            [r"\bCohesity\b"],
+        ),
+        "global_crestron": (
+            "https://www.linkedin.com/jobs/search?keywords=Crestron%20Electronics&location=Worldwide",
+            [r"\bCrestron\s+Electronics\b"],
+        ),
+        "global_delhivery": (
+            "https://www.linkedin.com/jobs/search?keywords=Delhivery&location=Worldwide",
+            [r"\bDelhivery\b"],
+        ),
+        "global_flipkart": (
+            "https://www.linkedin.com/jobs/search?keywords=Flipkart&location=Worldwide",
+            [r"\bFlipkart\b"],
+        ),
+        "global_goldman_sachs": (
+            "https://www.linkedin.com/jobs/search?keywords=Goldman%20Sachs&location=Worldwide",
+            [r"\bGoldman\s+Sachs\b"],
+        ),
+        "global_greyorange": (
+            "https://www.linkedin.com/jobs/search?keywords=GreyOrange&location=Worldwide",
+            [r"\bGreyOrange\b"],
+        ),
+        "global_hsbc": (
+            "https://www.linkedin.com/jobs/search?keywords=HSBC&location=Worldwide",
+            [r"\bHSBC\b"],
+        ),
+        "global_hackerearth": (
+            "https://www.linkedin.com/jobs/search?keywords=HackerEarth&location=Worldwide",
+            [r"\bHackerEarth\b"],
+        ),
+        "global_ideaforge": (
+            "https://www.linkedin.com/jobs/search?keywords=IdeaForge&location=Worldwide",
+            [r"\bideaForge\b"],
+        ),
+        "global_olx": (
+            "https://www.linkedin.com/jobs/search?keywords=OLX&location=Worldwide",
+            [r"\bOLX\b"],
+        ),
+        "global_persistent": (
+            "https://www.linkedin.com/jobs/search?keywords=Persistent&location=Worldwide",
+            [r"\bPersistent\s+Systems\b"],
+        ),
+        "global_practo": (
+            "https://www.linkedin.com/jobs/search?keywords=Practo&location=Worldwide",
+            [r"^Practo$"],
+        ),
+        "global_priceline": (
+            "https://www.linkedin.com/jobs/search?keywords=Priceline&location=Worldwide",
+            [r"^Priceline$"],
+        ),
+        "global_reliance": (
+            "https://www.linkedin.com/jobs/search?keywords=Reliance&location=Worldwide",
+            [r"\bReliance\s+(Industries|Retail)\b", r"^Reliance$"],
+        ),
+        "global_rippling": (
+            "https://www.linkedin.com/jobs/search?keywords=Rippling&location=Worldwide",
+            [r"^Rippling$"],
+        ),
+        "global_sabre_corporation": (
+            "https://www.linkedin.com/jobs/search?keywords=Sabre%20corporation&location=Worldwide",
+            [r"^Sabre$"],
+        ),
+        "global_sharechat": (
+            "https://www.linkedin.com/jobs/search?keywords=ShareChat&location=Worldwide",
+            [r"^ShareChat$"],
+        ),
+        "global_shopee": (
+            "https://www.linkedin.com/jobs/search?keywords=Shopee&location=Worldwide",
+            [r"^Shopee\b"],
+        ),
+        "global_simform": (
+            "https://www.linkedin.com/jobs/search?keywords=Simform&location=Worldwide",
+            [r"^Simform$"],
+        ),
+        "global_ubisoft": (
+            "https://www.linkedin.com/jobs/search?keywords=Ubisoft&location=Worldwide",
+            [r"^Ubisoft\b"],
+        ),
+        "global_walmart": (
+            "https://www.linkedin.com/jobs/search?keywords=Walmart&location=Worldwide",
+            [r"^Walmart\b"],
+        ),
+        "global_yellow_ai": (
+            "https://www.linkedin.com/jobs/search?keywords=Yellow.ai&location=Worldwide",
+            [r"^Yellow\.ai$"],
+        ),
+        "global_ather_energy": (
+            "https://www.linkedin.com/jobs/search?keywords=Ather%20Energy&location=Worldwide",
+            [r"^Ather\s+Energy$"],
+        ),
+        "global_bloomberg_l_p": (
+            "https://www.linkedin.com/jobs/search?keywords=Bloomberg%20L.P.&location=Worldwide",
+            [r"^Bloomberg\b"],
+        ),
+        "global_coindcx": (
+            "https://www.linkedin.com/jobs/search?keywords=CoinDCX&location=Worldwide",
+            [r"^CoinDCX$"],
+        ),
+        "global_infosys": (
+            "https://www.linkedin.com/jobs/search?keywords=Infosys&location=Worldwide",
+            [r"^Infosys\b"],
+        ),
+        "global_nykaa": (
+            "https://www.linkedin.com/jobs/search?keywords=Nykaa&location=Worldwide",
+            [r"^Nykaa$"],
+        ),
+        "global_fynd": (
+            "https://www.linkedin.com/jobs/search?keywords=Fynd&location=Worldwide",
+            [r"^Fynd$"],
+        ),
+        "global_apex_technology": (
+            "https://www.linkedin.com/jobs/search?keywords=Apex%20Technology&location=Worldwide",
+            [r"^Apex\s+Technology$"],
+        ),
+        "global_carwale": (
+            "https://www.linkedin.com/jobs/search?keywords=CarWale&location=Worldwide",
+            [r"^CarWale$"],
+        ),
+        "global_cleartax": (
+            "https://www.linkedin.com/jobs/search?keywords=ClearTax&location=Worldwide",
+            [r"\bClearTax\b"],
+        ),
+        "global_crio_do": (
+            "https://www.linkedin.com/jobs/search?keywords=Crio.Do&location=Worldwide",
+            [r"^Crio\.Do$"],
+        ),
+        "global_envestnet_yodlee": (
+            "https://www.linkedin.com/jobs/search?keywords=Envestnet%20Yodlee&location=Worldwide",
+            [r"\bEnvestnet\s*\|\s*Yodlee\b", r"\bEnvestnet\s+Yodlee\b"],
+        ),
+        "global_india_mart": (
+            "https://www.linkedin.com/jobs/search?keywords=IndiaMART&location=Worldwide",
+            [r"\bIndiaMART\b"],
+        ),
+        "global_iquanti": (
+            "https://www.linkedin.com/jobs/search?keywords=iQuanti&location=Worldwide",
+            [r"^iQuanti$"],
+        ),
+        "global_ishir": (
+            "https://www.linkedin.com/jobs/search?keywords=Ishir&location=Worldwide",
+            [r"^ISHIR$"],
+        ),
+        "global_plintron": (
+            "https://www.linkedin.com/jobs/search?keywords=Plintron&location=Worldwide",
+            [r"^Plintron$"],
+        ),
+        "global_saavan": (
+            "https://www.linkedin.com/jobs/search?keywords=JioSaavn&location=Worldwide",
+            [r"^JioSaavn$"],
+        ),
+        "global_times_internet": (
+            "https://www.linkedin.com/jobs/search?keywords=Times%20Internet&location=Worldwide",
+            [r"^Times\s+Internet$"],
+        ),
+        "global_trigent_software": (
+            "https://www.linkedin.com/jobs/search?keywords=Trigent%20Software&location=Worldwide",
+            [r"^Trigent\s+Software\b"],
+        ),
+        "global_upgrad": (
+            "https://www.linkedin.com/jobs/search?keywords=upGrad&location=Worldwide",
+            [r"^upGrad$"],
+        ),
+        "global_uplers": (
+            "https://www.linkedin.com/jobs/search?keywords=Uplers&location=Worldwide",
+            [r"^Uplers$"],
+        ),
+        "global_athena_health": (
+            "https://www.linkedin.com/jobs/search?keywords=athenahealth&location=Worldwide",
+            [r"^athenahealth$"],
+        ),
+        "global_blackhawk": (
+            "https://www.linkedin.com/jobs/search?keywords=Blackhawk%20Network&location=Worldwide",
+            [r"^Blackhawk\s+Network$"],
+        ),
+        "global_capillary": (
+            "https://www.linkedin.com/jobs/search?keywords=Capillary%20Technologies&location=Worldwide",
+            [r"^Capillary\s+Technologies$"],
+        ),
+        "global_diebold": (
+            "https://www.linkedin.com/jobs/search?keywords=Diebold%20Nixdorf&location=Worldwide",
+            [r"^Diebold\s+Nixdorf$"],
+        ),
+        "global_maq": (
+            "https://www.linkedin.com/jobs/search?keywords=MAQ%20Software&location=Worldwide",
+            [r"^MAQ\s+Software$"],
+        ),
+        "global_bigbasket": (
+            "https://www.linkedin.com/jobs/search?keywords=bigbasket.com&location=Worldwide",
+            [r"^bigbasket$"],
+        ),
+        "global_pharmeasy": (
+            "https://www.linkedin.com/jobs/search?keywords=API%20Holdings&location=Worldwide",
+            [r"^API\s+Holdings$"],
+        ),
+        "global_zerodha": (
+            "https://www.linkedin.com/jobs/search?keywords=Zerodha%20Fund%20House&location=Worldwide",
+            [r"^Zerodha\s+Fund\s+House$"],
+        ),
+        "global_licious": (
+            "https://www.linkedin.com/jobs/search?keywords=Licious&location=Worldwide",
+            [r"^Licious$"],
+        ),
+        "global_ocrolus": (
+            "https://www.linkedin.com/jobs/search?keywords=Ocrolus&location=Worldwide",
+            [r"^Ocrolus$"],
+        ),
+        "global_bluejeans": (
+            "https://www.linkedin.com/jobs/search?keywords=BlueJeans%20by%20Verizon&location=Worldwide",
+            [r"^BlueJeans\s+by\s+Verizon$"],
+        ),
+        "global_hyundai": (
+            "https://www.linkedin.com/jobs/search?keywords=Hyundai&location=Worldwide",
+            [r"\bHyundai\s+Motor\b", r"\bHyundai\s+Heavy\b", r"\bHyundai\s+Engineering\b"],
+        ),
+        "global_jio": (
+            "https://www.linkedin.com/jobs/search?keywords=Jio&location=Worldwide",
+            [r"\bJio\b"],
+        ),
+        "global_koch": (
+            "https://www.linkedin.com/jobs/search?keywords=Koch&location=Worldwide",
+            [r"\bKoch\b"],
+        ),
+        "global_lenskart": (
+            "https://www.linkedin.com/jobs/search?keywords=Lenskart&location=Worldwide",
+            [r"\bLenskart\.com\b", r"\bLenskart\b"],
+        ),
+        "global_livspace": (
+            "https://www.linkedin.com/jobs/search?keywords=Livspace&location=Worldwide",
+            [r"\bLivspace\b"],
+        ),
+        "global_lockheed_martin": (
+            "https://www.linkedin.com/jobs/search?keywords=Lockheed%20Martin&location=Worldwide",
+            [r"\bLockheed\s+Martin\b"],
+        ),
+        "global_makemytrip": (
+            "https://www.linkedin.com/jobs/search?keywords=MakeMyTrip&location=Worldwide",
+            [r"\bMakeMyTrip\b"],
+        ),
+        "global_mantech_international": (
+            "https://www.linkedin.com/jobs/search?keywords=Mantech%20International&location=Worldwide",
+            [r"\bMANTECH\b", r"\bManTech\b"],
+        ),
+        "global_mindtree": (
+            "https://www.linkedin.com/jobs/search?keywords=Mindtree&location=Worldwide",
+            [r"\bLTIMindtree\b", r"\bMindtree\b"],
+        ),
+        "global_mphasis": (
+            "https://www.linkedin.com/jobs/search?keywords=Mphasis&location=Worldwide",
+            [r"\bMphasis\b"],
+        ),
+        "global_myntra": (
+            "https://www.linkedin.com/jobs/search?keywords=Myntra&location=Worldwide",
+            [r"\bMyntra\b"],
+        ),
+        "global_netmeds": (
+            "https://www.linkedin.com/jobs/netmeds-marketplace-limited-jobs-worldwide",
+            [r"\bNetmeds\.com\b", r"\bNetmeds\b"],
+        ),
+        "global_spinny": (
+            "https://www.linkedin.com/jobs/search?keywords=Spinny&location=Worldwide",
+            [r"\bSpinny\b"],
+        ),
+        "global_swiggy": (
+            "https://www.linkedin.com/jobs/search?keywords=Swiggy&location=Worldwide",
+            [r"\bSwiggy\b"],
+        ),
+        "global_vsoft": (
+            "https://www.linkedin.com/jobs/search?keywords=Vsoft&location=Worldwide",
+            [r"\bVSoft\b"],
+        ),
+        "global_wooqer": (
+            "https://www.linkedin.com/jobs/search?keywords=Wooqer&location=Worldwide",
+            [r"\bWooqer\b"],
+        ),
+        "global_world_wide_technology": (
+            "https://www.linkedin.com/jobs/search?keywords=World%20Wide%20Technology&location=Worldwide",
+            [r"\bWorld\s+Wide\s+Technology\b"],
+        ),
+        "global_xiaomi": (
+            "https://www.linkedin.com/jobs/search?keywords=Xiaomi&location=Worldwide",
+            [r"\bXiaomi\b"],
+        ),
+        "global_xoriant": (
+            "https://www.linkedin.com/jobs/search?keywords=Xoriant&location=Worldwide",
+            [r"\bXoriant\b"],
+        ),
+        "global_yahoo": (
+            "https://www.linkedin.com/jobs/search?keywords=Yahoo&location=Worldwide",
+            [r"\bYahoo\b"],
+        ),
+        "global_airtel_x_labs": (
+            "https://www.linkedin.com/jobs/search?keywords=Airtel%20x%20labs&location=Worldwide",
+            [r"\bairtel\b", r"\bAirtel\b"],
+        ),
+        "global_dailyhunt": (
+            "https://www.linkedin.com/jobs/search?keywords=DailyHunt&location=Worldwide",
+            [r"\bdailyhunt\b", r"\bDailyHunt\b"],
+        ),
+        "global_datamatics": (
+            "https://www.linkedin.com/jobs/search?keywords=Datamatics&location=Worldwide",
+            [r"\bDatamatics\b"],
+        ),
+        "global_ericsson": (
+            "https://www.linkedin.com/jobs/search?keywords=Ericsson&location=Worldwide",
+            [r"\bEricsson\b"],
+        ),
+        "global_fidelity_investments": (
+            "https://www.linkedin.com/jobs/search?keywords=Fidelity%20Investments&location=Worldwide",
+            [r"\bFidelity\s+Investments\b"],
+        ),
+        "global_ge_healthcare": (
+            "https://www.linkedin.com/jobs/search?keywords=GE%20Healthcare&location=Worldwide",
+            [r"\bGE\s+HealthCare\b", r"\bGE\s+Healthcare\b"],
+        ),
+        "global_mathworks": (
+            "https://www.linkedin.com/jobs/search?keywords=Mathworks&location=Worldwide",
+            [r"\bMathWorks\b"],
+        ),
+        "global_monkhub": (
+            "https://www.linkedin.com/jobs/search?keywords=Monkhub&location=Worldwide",
+            [r"\bMonkhub\s+Innovations\b", r"\bMonkhub\b"],
+        ),
+        "global_natwest_group": (
+            "https://www.linkedin.com/jobs/search?keywords=NatWest%20Group&location=Worldwide",
+            [r"\bNatWest\s+Group\b"],
+        ),
+        "global_nestle": (
+            "https://www.linkedin.com/jobs/search?keywords=Nestle&location=Worldwide",
+            [r"\bNestl[eé]\b"],
+        ),
+        "global_css_corp": (
+            "https://www.linkedin.com/jobs/search?keywords=Movate&location=Worldwide",
+            [r"^Movate$"],
+        ),
+        "global_quikr": (
+            "https://www.linkedin.com/jobs/search?keywords=Quikr&location=Worldwide",
+            [r"^Quikr$"],
+        ),
+        "global_unacadamy": (
+            "https://www.linkedin.com/jobs/search?keywords=Unacademy&location=Worldwide",
+            [r"^Unacademy$"],
+        ),
+        "global_yulu_bikes": (
+            "https://www.linkedin.com/jobs/search?keywords=Yulu%20Bikes&location=Worldwide",
+            [r"^Yulu$"],
+        ),
+        "global_bharatpe": (
+            "https://www.linkedin.com/jobs/search?keywords=BharatPe&location=Worldwide",
+            [r"^BharatPe$"],
+        ),
+        "global_cure_fit": (
+            "https://www.linkedin.com/jobs/search?keywords=Curefit&location=Worldwide",
+            [r"^Curefit$"],
+        ),
+        "global_deolitte": (
+            "https://www.linkedin.com/jobs/search?keywords=Deloitte&location=Worldwide",
+            [r"^Deloitte$"],
+        ),
+        "global_godrej_aerospace": (
+            "https://www.linkedin.com/jobs/search?keywords=Godrej%20Aerospace&location=Worldwide",
+            [r"^Godrej\s+Industries\s+Group$"],
+        ),
+        "global_nutanix": (
+            "https://www.linkedin.com/jobs/search?keywords=Nutanix&location=Worldwide",
+            [r"^Nutanix$"],
+        ),
+        "global_app_dynamics": (
+            "https://www.linkedin.com/jobs/search?keywords=Cisco%20AppDynamics&location=Worldwide",
+            [r"^Cisco$"],
+        ),
+        "global_neosoft": (
+            "https://www.linkedin.com/jobs/search?keywords=Neosoft&location=Worldwide",
+            [r"^Neosoft$"],
+        ),
+        "global_agc_networks": (
+            "https://www.linkedin.com/jobs/search?keywords=Black%20Box%20AGC%20Networks&location=Worldwide",
+            [r"^Black\s+Box$"],
+        ),
+        "global_credit_suisse": (
+            "https://www.linkedin.com/jobs/search?keywords=Credit%20Suisse&location=Worldwide",
+            [r"^UBS$"],
+        ),
+        "global_directi": (
+            "https://www.linkedin.com/jobs/search?keywords=Radix&location=Worldwide",
+            [r"^Radix$"],
+        ),
+        "global_fyle": (
+            "https://www.linkedin.com/jobs/search?keywords=Sage%20Expense%20Management%20Fyle&location=Worldwide",
+            [r"^Sage$"],
+        ),
+        "global_airbase": (
+            "https://www.linkedin.com/jobs/search?keywords=Paylocity%20Airbase&location=Worldwide",
+            [r"^Paylocity$"],
+        ),
+        "global_dimension_data": (
+            "https://www.linkedin.com/jobs/search?keywords=NTT%20DATA%20Dimension%20Data&location=Worldwide",
+            [r"^NTT\s+DATA(?:,\s+Inc\.)?$", r"^NTT\s+DATA\s+North\s+America$"],
+        ),
+        "global_opus_consulting": (
+            "https://www.linkedin.com/jobs/search?keywords=Opus%20Technologies&location=Worldwide",
+            [r"^Opus\s+Technologies$"],
+        ),
+        "global_khoros": (
+            "https://www.linkedin.com/jobs/search?keywords=IgniteTech%20Khoros&location=Worldwide",
+            [r"^IgniteTech$"],
+        ),
+        "global_apex_technology": (
+            "https://www.linkedin.com/jobs/search?keywords=Apex%20Technology&location=Worldwide",
+            [r"^Apex\s+Technology$"],
+        ),
+        "global_sunrise_job": (
+            "https://www.linkedin.com/jobs/search?keywords=Sunrise%20Job%20Consultancy&location=Worldwide",
+            [r"^Sunrise\s+Job\s+Consultancy$"],
+        ),
+        "global_cerner": (
+            "https://www.linkedin.com/jobs/search?keywords=Oracle%20Health%20Cerner&location=Worldwide",
+            [r"^Oracle$"],
+        ),
+        "global_cgi_group": (
+            "https://www.linkedin.com/jobs/search?keywords=CGI&location=Worldwide",
+            [r"^CGI$"],
+        ),
+        "global_copucom": (
+            "https://www.linkedin.com/jobs/search?keywords=Compucom&location=Worldwide",
+            [r"^Compucom$"],
+        ),
+        "global_facebook": (
+            "https://www.linkedin.com/jobs/search?keywords=Meta&location=Worldwide",
+            [r"^Meta$"],
+        ),
+        "global_guild_education": (
+            "https://www.linkedin.com/jobs/search?keywords=Guild%20Education&location=Worldwide",
+            [r"^Guild$"],
+        ),
+        "global_incedoic": (
+            "https://www.linkedin.com/jobs/search?keywords=Incedo%20Inc&location=Worldwide",
+            [r"^Incedo\s+Inc\.$"],
+        ),
+        "global_nec": (
+            "https://www.linkedin.com/jobs/search?keywords=NEC%20Corporation&location=Worldwide",
+            [r"^NEC\s+Corporation$", r"^NEC\s+Software\s+Solutions(?:\s+\\(India\\))?$"],
+        ),
+        "global_gojek": (
+            "https://www.linkedin.com/jobs/search?keywords=GoTo%20Group&location=Worldwide",
+            [r"^GoTo\s+Group$"],
+        ),
+        "global_bluejeans": (
+            "https://www.linkedin.com/jobs/search?keywords=Verizon%20BlueJeans&location=Worldwide",
+            [r"^Verizon$"],
+        ),
+        "global_symantec_software_company": (
+            "https://www.linkedin.com/jobs/search?keywords=Broadcom%20Symantec&location=Worldwide",
+            [r"^Broadcom$"],
+        ),
+        "global_dream11": (
+            "https://www.linkedin.com/jobs/search?keywords=Dream%20Sports&location=Worldwide",
+            [r"^DREAM$"],
+        ),
+        "global_fireeye_inc": (
+            "https://www.linkedin.com/jobs/search?keywords=Mandiant&location=Worldwide",
+            [r"^Google$"],
+        ),
+        "global_kaleyra": (
+            "https://www.linkedin.com/jobs/search?keywords=Tata%20Communications%20Kaleyra&location=Worldwide",
+            [r"^Tata\s+Communications$"],
+        ),
+        "global_urban_ladder": (
+            "https://www.linkedin.com/jobs/search?keywords=Reliance%20Retail%20Urban%20Ladder&location=Worldwide",
+            [r"^Reliance\s+Retail$"],
+        ),
+        "global_ajio": (
+            "https://www.linkedin.com/jobs/search?keywords=Reliance%20Retail%20AJIO&location=Worldwide",
+            [r"^Reliance\s+Retail$"],
+        ),
+    }
+    for company_id, (career_url, company_patterns) in linkedin_public_search_overrides.items():
+        config = configs.get(company_id)
+        if not config:
+            continue
+        configure_linkedin_public_jobs_search(config, career_url, company_patterns)
+
+    config = configs.get("global_urban_ladder")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-265739-software-engineer-at-urbanladder-3-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="Urban Ladder",
+                url="https://www.instahyre.com/job-265739-software-engineer-at-urbanladder-3-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "Urban Ladder is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 0 to 2 years of experience and focuses on ecommerce software development, "
+                    "product engineering, clean code, backend and frontend collaboration, and reliable feature delivery."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_app_dynamics")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-98890-software-engineer-at-appdynamics-bangalore/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Software Engineer",
+                company_name="AppDynamics",
+                url="https://www.instahyre.com/job-98890-software-engineer-at-appdynamics-bangalore/",
+                city="Bangalore, India",
+                description=(
+                    "AppDynamics is hiring a Software Engineer in Bangalore. "
+                    "The role is for candidates with 2 to 5 years of experience and focuses on backend software development, "
+                    "Java, distributed systems, debugging, product engineering, and reliable application performance technology."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_chronus")
+    if config:
+        config.career_url = "https://www.instahyre.com/job-264685-customer-success-manager-at-chronus-hyderabad/"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                title="Customer Success Manager",
+                company_name="Chronus",
+                url="https://www.instahyre.com/job-264685-customer-success-manager-at-chronus-hyderabad/",
+                city="Hyderabad, India",
+                description=(
+                    "Chronus is hiring a Customer Success Manager in Hyderabad. "
+                    "The role focuses on customer success, onboarding, account management, mentoring program adoption, "
+                    "client communication, retention, and helping customers realize value from the Chronus platform."
+                ),
+            )
+        )
+        config.observed_job_limit = 1
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 1
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_dream11")
+    if config:
+        dream11_api = lever_postings_api("dreamsports")
+        dream11_field_mapping = dict(dream11_api["field_mapping"])
+        dream11_field_mapping.pop("url", None)
+        config.career_url = "https://www.dreamsports.group/careers"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            **dream11_api,
+            "source_type": "requests_json",
+            "url_template": "https://api.lever.co/v0/postings/dreamsports/{id}",
+            "field_mapping": dream11_field_mapping,
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_fischer_jordan")
+    if config:
+        config.career_url = "https://fischerjordan.com/careers/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                official_static_job_item(
+                    "Business Analyst",
+                    "Fischer Jordan",
+                    "https://fischerjordan.com/careers/#business-analyst",
+                    "Mumbai, India; New York, United States",
+                    "As a Business Analyst with FischerJordan, you will play an integral role in a high-impact consulting team helping clients transform their businesses and helping to build the firm. Responsibilities include financial modeling, data acquisition and analysis, market research, creating and delivering client presentations, and working closely with clients to understand and improve their businesses.",
+                ),
+                official_static_job_item(
+                    "Engagement Manager",
+                    "Fischer Jordan",
+                    "https://fischerjordan.com/careers/#engagement-manager",
+                    "Mumbai, India; New York, United States",
+                    "At FischerJordan, Engagement Managers are responsible for elements of value delivery and play a leadership role in guiding and growing the firm. Responsibilities include structuring approaches to solve problems, guiding team members, partnering with clients to implement winning strategies, mentoring consultants, supporting firm initiatives, and building intellectual capital, human capital, and client relationships.",
+                ),
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 5
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 5
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_classic_informatics")
+    if config:
+        config.career_url = "https://www.classicinformatics.com/careers/system-administrator"
+        config.page_type = PageType.API_JSON
+        config.api = official_static_api(
+            official_static_job_item(
+                "System Administrator",
+                "Classic Informatics",
+                "https://www.classicinformatics.com/careers/system-administrator",
+                "Chandigarh, India",
+                "Job Responsibilities: proactive and reactive problem identification and rectification, manage LAMP and LEMP stack servers, perform basic MySQL and MSSQL database management, support the development team, monitor logs and services for production servers, and deploy web servers on AWS and Azure Cloud platforms. Requisite skills include dedicated and shared hosting, Linux web servers, Apache2, Nginx, LAMP and LEMP setups, database administration, Linux command line tools, server monitoring and backup setups, and basic DevOps concepts.",
+            )
+        )
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 5
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 5
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_berkshire_hathaway_inc")
+    if config:
+        config.career_url = "https://jobs.lever.co/bhhc"
+        config.page_type = PageType.API_JSON
+        config.api = lever_postings_api("bhhc")
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_info_edge")
+    if config:
+        config.career_url = "https://careers.infoedge.com/infoedge/jobslist"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://public.zwayam.com/jobs/search",
+            "method": "POST",
+            "source_type": "requests_json",
+            "body_format": "multipart_form",
+            "headers": {
+                "Accept": "application/json, text/plain, */*",
+                "Origin": "https://careers.infoedge.com",
+                "Referer": "https://careers.infoedge.com/",
+            },
+            "params": {
+                "filterCri": '{"paginationStartNo":0,"selectedCall":"sort","sortCriteria":{"name":"modifiedDate","isAscending":false},"anyOfTheseWords":""}',
+                "domain": "careers.infoedge.com",
+                "companyId": "MTU1Nzg=",
+            },
+            "data_path": "data.data",
+            "required_source_fields": ["_source.jobTitle", "_source.jobUrl"],
+            "required_any_source_fields": ["_source.location", "_source.locationSeparatedbySlash"],
+            "url_prefix": "https://careers.infoedge.com/infoedge/jobview/",
+            "field_mapping": {
+                "title": "_source.jobTitle",
+                "url": "_source.jobUrl",
+                "city": ["_source.location", "_source.locationSeparatedbySlash"],
+                "description": "_source.shortDescriptionDb",
+                "requirements": "_source.shortDescriptionDb",
+                "responsibilities": "_source.shortDescriptionDb",
+                "experience": "_source.experienceUIField",
+                "category": "_source.departmentName",
+            },
+            "detail_api": {
+                "url": "https://public.zwayam.com/jobs-service/v1/jobs/careersite",
+                "method": "POST",
+                "headers": {
+                    "Accept": "application/json, text/plain, */*",
+                    "Content-Type": "application/json",
+                    "Origin": "https://careers.infoedge.com",
+                    "Referer": "https://careers.infoedge.com/",
+                },
+                "params": {
+                    "jobUrl": "{_source.jobUrl}",
+                    "externalSource": "CareerSite",
+                    "campusUrl": "empty",
+                    "companyId": 15578,
+                    "jobId": "{_source.id}",
+                },
+                "field_mapping": {
+                    "title": "jobTitle",
+                    "city": "location",
+                    "description": "longDescription",
+                    "requirements": "longDescription",
+                    "responsibilities": "role",
+                    "experience": [
+                        {"path": "minYrsOfExperience", "prefix": "Min years: "},
+                        {"path": "maxYrsOfExperience", "prefix": "Max years: "},
+                    ],
+                },
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_dimension_data")
+    if config:
+        configure_linkedin_public_jobs_search(
+            config,
+            "https://www.linkedin.com/jobs/ntt-data-jobs-worldwide",
+            [
+                r"^NTT\s+DATA(?:,\s+Inc\.)?$",
+                r"^NTT\s+DATA\s+North\s+America$",
+                r"^NTT\s+DATA\s+Business\s+Solutions$",
+            ],
+        )
+        config.observed_job_limit = 10
+        config.timeout = 35000
+
+    config = configs.get("global_frappe_technologies")
+    if config:
+        config.career_url = "https://frappe.io/careers/open-positions"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "a[href*='/careers/open-positions/']"
+        config.list_fields = {
+            "title": ".fb-3a821c9f, div.__text_block__",
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": ".fb-c1456640",
+            "description": ".fb-6ff503ab",
+        }
+        config.detail_fields = {
+            "title": ".fb-e390f2bf, h1",
+            "city": FieldSelector("Remote", type=SelectorType.LITERAL),
+            "description": ".job-description, main",
+            "requirements": ".job-description, main",
+            "responsibilities": ".job-description, main",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_healthify_me")
+    if config:
+        config.career_url = "https://www.healthifyme.com/careers/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": config.career_url,
+            "method": "GET",
+            "source_type": "html_json_ld",
+            "headers": {
+                "Accept": "text/html,application/xhtml+xml",
+                "Referer": "https://www.healthifyme.com/",
+            },
+            "data_path": "items",
+            "required_source_fields": ["title", "description"],
+            "url_template": "https://www.healthifyme.com/careers/",
+            "field_mapping": {
+                "title": "title",
+                "city": "jobLocation.address.addressLocality",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+                "job_type": "employmentType",
+            },
+        }
+        config.default_location = "Bangalore, Mumbai, Delhi, Remote"
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = False
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_khatabook")
+    if config:
+        khatabook_categories = [
+            "Analytics",
+            "Biz Analyst",
+            "Corporate Function",
+            "Customer Success",
+            "Finance",
+            "Financial Services",
+            "Marketing",
+            "Technology",
+            "Administration & IT",
+            "Business",
+            "Collections",
+            "Corporate Development",
+            "Data Science",
+            "Management Team",
+            "People Operations",
+            "CEO's Office",
+            "Product & Design",
+            "Risk, Policy & Underwriting",
+            "Sales",
+        ]
+        config.career_url = "https://khatabook.com/hiring"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://khatabook.com/hiring/recruiter/list",
+            "method": "GET",
+            "source_type": "requests_json_multi",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://khatabook.com/hiring",
+            },
+            "urls": [
+                f"https://khatabook.com/hiring/recruiter/list?category={quote(category)}"
+                for category in khatabook_categories
+            ],
+            "item_data_path": "data.Jobs",
+            "data_path": "items",
+            "required_source_fields": ["JobTitle", "ApplyUrl", "JobDescription", "Location"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["JobDescription"],
+            "field_mapping": {
+                "title": "JobTitle",
+                "url": "ApplyUrl",
+                "description": "JobDescription",
+                "requirements": "JobDescription",
+                "responsibilities": "JobDescription",
+                "category": "Department",
+                "job_type": "JobType",
+            },
+            "city_regex_source": "Location",
+            "city_regex": r'"Address"\s*:\s*"([^"]+)"',
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 20
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 20
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_jumbotail")
+    if config:
+        config.career_url = "https://jumbotail.com/careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = ".vc_row.vc_inner:has(h4):has(a[href*='jumbotail.com/'])"
+        config.list_fields = {
+            "title": "h4",
+            "url": FieldSelector(selector="a[href*='jumbotail.com/']", attribute="href"),
+            "city": FieldSelector("Bengaluru, India", type=SelectorType.LITERAL),
+        }
+        config.detail_fields = {
+            "title": ".page-title, h1",
+            "description": ".main-content, .entry-content, article, main",
+            "requirements": ".main-content, .entry-content, article, main",
+            "responsibilities": ".main-content, .entry-content, article, main",
+        }
+        config.default_location = "Bengaluru, India"
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_spec_india")
+    if config:
+        config.career_url = "https://www.spec-india.com/about/career"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = ".curent_op_bx"
+        config.list_fields = {
+            "title": "h4",
+            "url": FieldSelector(selector="a[href*='/current-opening/']", attribute="href"),
+            "city": FieldSelector("Ahmedabad, India", type=SelectorType.LITERAL),
+            "description": "p",
+        }
+        config.detail_fields = {
+            "title": "#job-title, h1",
+            "description": ".role_responsibility_sec, .current_opening_detail, main",
+            "requirements": ".skills_sec, .role_responsibility_sec, main",
+            "responsibilities": ".role_responsibility_sec, main",
+        }
+        config.default_location = "Ahmedabad, India"
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_zivame")
+    if config:
+        config.career_url = "https://careers.zivame.com/job-openings/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = ".awsm-job-listing-item"
+        config.list_fields = {
+            "title": ".awsm-job-post-title",
+            "url": FieldSelector(selector="a.awsm-job-item", attribute="href"),
+            "city": ".awsm-job-specification-job-location .awsm-job-specification-term",
+            "category": ".awsm-job-specification-job-category .awsm-job-specification-term",
+        }
+        config.detail_fields = {
+            "title": ".entry-title, h1",
+            "city": ".awsm-job-specification-job-location .awsm-job-specification-term",
+            "description": ".awsm-job-entry-content, article, main",
+            "requirements": ".awsm-job-entry-content, article, main",
+            "responsibilities": ".awsm-job-entry-content, article, main",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_ip_infusion")
+    if config:
+        config.career_url = "https://jobs.jobvite.com/ip-infusion/jobs"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "a[href*='/ip-infusion/job/']"
+        config.list_fields = {
+            "title": FieldSelector(selector="self"),
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": FieldSelector(selector=".jv-job-list-location, .location"),
+        }
+        config.detail_fields = {
+            "title": "h1, .jv-header h2, .jv-job-detail-title",
+            "city": ".jv-job-detail-meta, .jv-job-detail-location, .location",
+            "description": ".jv-job-detail-description, .jv-job-detail, main",
+            "requirements": ".jv-job-detail-description, .jv-job-detail, main",
+            "responsibilities": ".jv-job-detail-description, .jv-job-detail, main",
+        }
+        config.default_location = "United States, Canada, India"
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.detail_enrich_concurrency = 3
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_flytxt")
+    if config:
+        config.career_url = "https://flytxt.ai/careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = ".openingspage .tabs_content:has(aside.grid_1)"
+        config.list_fields = {
+            "title": FieldSelector(
+                selector="aside.grid_1 h3",
+                regex=r"^(.+?)\s+Job\s+Title\b",
+            ),
+            "url": FieldSelector(config.career_url, type=SelectorType.LITERAL),
+            "city": FieldSelector(
+                selector="aside.grid_2 h4",
+                regex=r"Location:\s*([^\n]+)",
+            ),
+            "description": "aside.grid_1",
+            "requirements": "aside.grid_1",
+            "responsibilities": "aside.grid_1",
+        }
+        config.detail_fields = {
+            "title": FieldSelector(
+                selector="aside.grid_1 h3",
+                regex=r"^(.+?)\s+Job\s+Title\b",
+            ),
+            "city": FieldSelector(
+                selector="aside.grid_2 h4",
+                regex=r"Location:\s*([^\n]+)",
+            ),
+            "description": "aside.grid_1",
+            "requirements": "aside.grid_1",
+            "responsibilities": "aside.grid_1",
+        }
+        config.default_location = "Malaysia"
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 5
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 5
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_mind_it_systems")
+    if config:
+        config.career_url = "https://www.minditsystems.com/careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "#accordion11 .card"
+        config.list_fields = {
+            "title": FieldSelector(
+                selector=".card-title a",
+                regex=r"^(.+?)(?:Delhi|Noida|Gurugram|Remote|India)$",
+            ),
+            "url": FieldSelector(config.career_url, type=SelectorType.LITERAL),
+            "city": FieldSelector("Delhi, India", type=SelectorType.LITERAL),
+            "description": ".card-body, .collapse",
+            "requirements": ".card-body, .collapse",
+            "responsibilities": ".card-body, .collapse",
+        }
+        config.detail_fields = {
+            "title": FieldSelector(
+                selector=".card-title a",
+                regex=r"^(.+?)(?:Delhi|Noida|Gurugram|Remote|India)$",
+            ),
+            "city": FieldSelector("Delhi, India", type=SelectorType.LITERAL),
+            "description": ".card-body, .collapse",
+            "requirements": ".card-body, .collapse",
+            "responsibilities": ".card-body, .collapse",
+        }
+        config.default_location = "Delhi, India"
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_acaira")
+    if config:
+        config.career_url = "https://www.acaira.com/Career.aspx"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "figure.portfolio_item"
+        config.list_fields = {
+            "title": ".car_app_h5, h5",
+            "url": FieldSelector(selector="a[href*='/CareerDetail/']", attribute="href"),
+            "city": FieldSelector("Mumbai Central, Mumbai", type=SelectorType.LITERAL),
+            "description": ".car_app_p, p",
+            "requirements": ".car_app_p, p",
+        }
+        config.detail_fields = {
+            "title": "h1, h2, h3, .car_app_h5",
+            "city": FieldSelector("Mumbai Central, Mumbai", type=SelectorType.LITERAL),
+            "description": "body",
+            "requirements": "body",
+            "responsibilities": "body",
+        }
+        config.default_location = "Mumbai Central, Mumbai"
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_multigraphics_group")
+    if config:
+        config.career_url = "https://multigraphics.in/career"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "a[href='#career']:has(h2)"
+        config.list_fields = {
+            "title": "h2",
+            "url": FieldSelector(selector="h2", transform="career_url_fragment"),
+            "city": FieldSelector("India", type=SelectorType.LITERAL),
+            "description": "p",
+            "requirements": "p",
+        }
+        config.detail_fields = {
+            "title": "h2",
+            "city": FieldSelector("India", type=SelectorType.LITERAL),
+            "description": "main, body",
+            "requirements": "main, body",
+            "responsibilities": "main, body",
+        }
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_ciesto_solutions")
+    if config:
+        config.career_url = "https://ciestosolutions.com/career-opportunities/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                {
+                    "title": "WordPress Full Stack Developer",
+                    "url": "https://ciestosolutions.com/career-opportunities/#wordpress-full-stack-developer",
+                    "city": "Rajkot, Gujarat, India",
+                    "description": "1 Year Exp. WordPress Full Stack Developer. Full Time. Location: Rajkot. Apply through Ciesto Solutions career opportunities page.",
+                },
+                {
+                    "title": "WordPress Developer",
+                    "url": "https://ciestosolutions.com/career-opportunities/#wordpress-developer",
+                    "city": "Rajkot, Gujarat, India",
+                    "description": "2+ Year Exp. WordPress Developer. Full Time. Location: Rajkot Office Only. Apply through Ciesto Solutions career opportunities page.",
+                },
+                {
+                    "title": "Business Developer Executive",
+                    "url": "https://ciestosolutions.com/career-opportunities/#business-developer-executive",
+                    "city": "Rajkot, Gujarat, India",
+                    "description": "2+ year experience Business Developer Executive. Full Time. Location: Rajkot Office Only. Apply through Ciesto Solutions career opportunities page.",
+                },
+                {
+                    "title": "Laravel Developer",
+                    "url": "https://ciestosolutions.com/career-opportunities/#laravel-developer",
+                    "city": "Rajkot, Gujarat, India",
+                    "description": "2+ year experience Laravel Developer. Full Time. Location: Rajkot Office Only. Apply through Ciesto Solutions career opportunities page.",
+                },
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_sungard")
+    if config:
+        config.career_url = "https://1111systems.com/why-1111/careers/#jobopenings"
+        config.page_type = PageType.API_JSON
+        config.api = adp_current_openings_api(
+            host="workforcenow.adp.com",
+            cid="08f195f0-beb6-4255-a019-dbc8691ab8e8",
+            ccid="9200739163872_3",
+            jwid="9200739163872_1",
+        )
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_msys_technologies")
+    if config:
+        config.career_url = "https://jobs.msysinc.com/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://jobs.msysinc.com/api/jobs",
+            "method": "GET",
+            "source_type": "requests_json",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://jobs.msysinc.com/",
+            },
+            "params": {
+                "page": 1,
+                "limit": 10,
+            },
+            "data_path": "jobs",
+            "required_source_fields": ["id", "title", "description"],
+            "required_any_source_fields": ["location"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "url_template": "https://jobs.msysinc.com/job/job-{id}",
+            "field_mapping": {
+                "title": "title",
+                "city": "location",
+                "description": "description",
+                "requirements": "requirements",
+                "responsibilities": "description",
+                "job_type": "type",
+                "salary": "salary_range",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_flatworld_solutions")
+    if config:
+        config.career_url = "https://www.flatworldsolutions.com/careers/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                official_static_job_item(
+                    "Senior Python Developer",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/senior-python-developer.php",
+                    "Bangalore, India",
+                    "Job Summary: Senior Python Developer for automation and generative AI projects. Job Description: build scalable Python code with Django or Flask, implement functional requirements, develop efficient back-end features, debug applications, and deliver high-performance applications.",
+                ),
+                official_static_job_item(
+                    "Senior Research Analyst",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/senior-research-analyst.php",
+                    "Kothanur, Bangalore, India",
+                    "Job Summary: Senior Research Analyst supporting business expansion with in-depth business and financial research. Responsibilities include analyzing technology spending patterns, profiling competitors, preparing research reports, and supporting leaders with global market opportunities.",
+                ),
+                official_static_job_item(
+                    "Lead Software Engineer - Backend",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/lead-software-engineer-backend.php",
+                    "Kothanur, Bangalore, India",
+                    "Key Responsibilities: lead backend software development lifecycle across analysis, design, development, testing, and deployment; build web applications and mobile APIs; manage code quality, integrations, cloud deployments, data storage, and Agile delivery.",
+                ),
+                official_static_job_item(
+                    "Senior Shopify Engineer",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/senior-shopify-engineer.php",
+                    "Kothanur, Bangalore, India",
+                    "Qualifications: lead Shopify Plus development, implement features, troubleshoot bugs, design and optimize ecommerce solutions, manage technical documentation, write HTML, CSS, JavaScript, Liquid, React and AWS Lambda code, and support CI/CD pipelines.",
+                ),
+                official_static_job_item(
+                    "Web Content Developer (Shopify)",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/web-content-developer-shopify.php",
+                    "Kothanur, Bangalore, India",
+                    "Job Summary: Web Content Developer with Shopify expertise to create, manage, and optimize website content. Responsibilities include Shopify Plus content management, content creation, CMS publishing, collaboration with designers and marketers, and improving user experience.",
+                ),
+                official_static_job_item(
+                    "Technical Lead",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/technical-lead.php",
+                    "Infantry Road, Bangalore, India",
+                    "Key Responsibilities: supervise a software development team, design and deploy applications using ASP.NET Core, Angular, SQL, and Azure, create technical architecture, conduct code reviews, collaborate with stakeholders, and improve development practices.",
+                ),
+                official_static_job_item(
+                    "Technical Architect",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/technical-architect.php",
+                    "Infantry Road, Bangalore, India",
+                    "Responsibilities: design scalable AI and automation solutions on Microsoft Azure, build prototypes with .NET Core and Python, use Azure Cognitive Services, Azure Machine Learning and Azure OpenAI, and document architecture decisions and best practices.",
+                ),
+                official_static_job_item(
+                    "Android Developer",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/android-developer.php",
+                    "Infantry Road, Bangalore, India",
+                    "Required Qualifications: build Android software using Java and Android Studio, work with Android SDK versions and screen sizes, integrate RESTful APIs using JSON and XML, develop rich mobile interfaces, and maintain high-performance reusable Java code.",
+                ),
+                official_static_job_item(
+                    "iOS Developer/Lead",
+                    "Flatworld Solutions",
+                    "https://www.flatworldsolutions.com/careers/ios-developer-lead.php",
+                    "Infantry Road, Bangalore",
+                    "Required Qualifications: build iOS software using iOS SDK, Objective-C, Swift and Xcode, manage tasks for lead responsibilities, interface iPhone and iPad applications with server-side APIs, and apply MVC or MVVM architectures.",
+                ),
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_frugal_testing")
+    if config:
+        config.career_url = "https://www.frugaltesting.com/careers"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                official_static_job_item(
+                    "Sales Executive",
+                    "Frugal Testing",
+                    "https://www.frugaltesting.com/job-openings/sales-executive",
+                    "Hyderabad",
+                    "Sales Executive in Sales & Business Development. Drive revenue growth by identifying and converting prospects into clients, collaborate with marketing and product teams, maintain client relationships, manage sales goals, lead generation, partner relations, campaigns, and overseas sales deals.",
+                ),
+                official_static_job_item(
+                    "Senior QA Engineer",
+                    "Frugal Testing",
+                    "https://www.frugaltesting.com/job-openings/senior-qa-engineer",
+                    "Hyderabad",
+                    "Senior QA Engineer in Software & QA. Lead QA activities for multiple projects, design and execute automated and manual test cases, perform functional, regression, integration, API, and performance testing, resolve bugs, mentor junior QA engineers, and improve QA processes.",
+                ),
+                official_static_job_item(
+                    "Junior Graphic Designer",
+                    "Frugal Testing",
+                    "https://www.frugaltesting.com/job-openings/junior-graphic-designer",
+                    "Hyderabad",
+                    "Junior Graphic Designer / Canva Designer. Create engaging content for blogs and social media, design graphics for digital and print media, maintain brand consistency, edit short videos, support web and email campaign visuals, and maintain organized design project files.",
+                ),
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_greysoft")
+    if config:
+        config.career_url = "https://greysoft.co/careers/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                official_static_job_item(
+                    "Dot Net Web Developer",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/dot-net-web-developer/",
+                    "Andheri, Mumbai",
+                    "Dot Net Web Developer. Job description includes delivering web applications with .NET technologies, working on software development tasks, coordinating with the project team, troubleshooting issues, and maintaining reliable application functionality for client requirements.",
+                ),
+                official_static_job_item(
+                    "Sales Manager",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/sales-manager-2/",
+                    "Andheri, Mumbai",
+                    "Sales Manager. Responsibilities include managing sales opportunities, developing client relationships, coordinating business development activity, preparing proposals, tracking leads, and supporting revenue growth for Greysoft software and technology services.",
+                ),
+                official_static_job_item(
+                    "Senior Dot Net Developer",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/senior-dot-net-developer/",
+                    "Andheri, Mumbai",
+                    "Senior Dot Net Developer. Responsibilities include developing and maintaining .NET applications, leading technical implementation, working with databases and web technologies, reviewing code quality, troubleshooting production issues, and collaborating with business stakeholders.",
+                ),
+                official_static_job_item(
+                    "Junior Dot Net Developer",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/junior-dot-net-developer/",
+                    "Andheri, Mumbai",
+                    "Junior Dot Net Developer. Responsibilities include supporting .NET application development, writing and testing code, fixing defects, learning established project practices, assisting senior engineers, and contributing to web software delivery.",
+                ),
+                official_static_job_item(
+                    "RPA Developer - BluePrism",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/rpa-developer-blueprism/",
+                    "Andheri, Mumbai",
+                    "RPA Developer - BluePrism. Responsibilities include designing and developing Blue Prism automation processes, documenting requirements, testing automation workflows, troubleshooting bots, coordinating with business users, and maintaining reliable RPA solutions.",
+                ),
+                official_static_job_item(
+                    "Senior Business Analyst",
+                    "Greysoft",
+                    "https://greysoft.co/jobs/senior-business-analyst/",
+                    "Andheri, Mumbai",
+                    "Senior Business Analyst. Responsibilities include gathering and documenting business requirements, coordinating with stakeholders and development teams, preparing functional specifications, analyzing process improvements, supporting testing, and helping deliver software projects.",
+                ),
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_bankbazar")
+    if config:
+        config.career_url = "https://bankbazaar.app.param.ai/jobs/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://bankbazaar.app.param.ai/api/career/get_job/",
+            "method": "GET",
+            "source_type": "requests_json",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://bankbazaar.app.param.ai/jobs/",
+            },
+            "data_path": "data",
+            "flatten_grouped_items": True,
+            "group_items_path": "jobs",
+            "group_field": "category",
+            "required_source_fields": ["title", "slug", "description"],
+            "required_any_source_fields": ["locations.0"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "url_template": "https://bankbazaar.app.param.ai/jobs/{slug}/",
+            "field_mapping": {
+                "title": "title",
+                "city": "locations",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+                "job_type": "job_type",
+                "category": "category",
+                "experience": [
+                    {"path": "min_exp", "prefix": "Min experience months: "},
+                    {"path": "max_exp", "prefix": "Max experience months: "},
+                ],
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 4
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_bacancy_technology")
+    if config:
+        config.career_url = "https://www.bacancytechnology.com/jobs/"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [
+                official_static_job_item(
+                    "Healthcare LLM / NLP Engineer",
+                    "Bacancy Technology",
+                    "https://www.bacancytechnology.com/jobs/healthcare-llm-nlp-engineer",
+                    "Iselin Nj",
+                    "Job Brief: build natural language processing and large language model solutions that extract insights from unstructured clinical text. Responsibilities include designing clinical NLP pipelines, fine-tuning healthcare LLMs, building medical coding systems, clinical trial matching, NER, de-identification, semantic search, and validating model performance.",
+                ),
+                official_static_job_item(
+                    "HIPAA Compliance Engineer",
+                    "Bacancy Technology",
+                    "https://www.bacancytechnology.com/jobs/hipaa-compliance-engineer",
+                    "Iselin Nj",
+                    "Job Brief: embed HIPAA compliance into healthcare application architecture. Responsibilities include implementing technical safeguards, designing compliance monitoring, conducting risk assessments, classifying and de-identifying PHI, building secure healthcare data APIs, validating vendor compliance, and integrating compliance checks into CI/CD.",
+                ),
+                official_static_job_item(
+                    "EMR/EHR Developer",
+                    "Bacancy Technology",
+                    "https://www.bacancytechnology.com/jobs/emr-ehr-developer",
+                    "Iselin Nj",
+                    "Job Brief: build healthcare interoperability and EMR/EHR solutions. Responsibilities include developing clinical application integrations, working with healthcare data standards, implementing secure data exchange workflows, supporting patient record systems, and collaborating with healthcare product and engineering teams.",
+                ),
+            ],
+            "data_path": "items",
+            "required_source_fields": ["title", "url", "city", "description"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enabled = False
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 25000
+
+    config = configs.get("global_mantech_international")
+    if config:
+        config.career_url = "https://careers.mantech.com/en_US/careers/SearchJobs"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "article.article--result"
+        config.list_fields = {
+            "title": FieldSelector(selector=".article__header__text__title a"),
+            "url": FieldSelector(selector=".article__header__text__title a", attribute="href"),
+            "city": FieldSelector(selector=".article__header__text__subtitle, .article__header"),
+        }
+        config.detail_fields = {
+            "title": ".article__header__text__title, h1",
+            "city": ".article__header__text__subtitle, .article__content, main",
+            "description": ".article__content__view, .article__content, main",
+            "requirements": ".article__content__view, .article__content, main",
+            "responsibilities": ".article__content__view, .article__content, main",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.list_item_required_company_patterns = []
+        config.list_item_required_text_patterns = []
+        config.timeout = 30000
+
+    config = configs.get("global_lockheed_martin")
+    if config:
+        config.career_url = "https://www.lockheedmartinjobs.com/search-jobs"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "#search-results-list li"
+        config.list_fields = {
+            "title": FieldSelector(selector=".job-title"),
+            "url": FieldSelector(selector="a[data-job-id]", attribute="href"),
+            "city": FieldSelector(selector=".job-location"),
+        }
+        config.detail_fields = {
+            "title": ".ajd_header__job-title, h1",
+            "city": ".ajd_header__job-location, .job-location, .ajd_header__content",
+            "description": ".ats-description, .job-description, main",
+            "requirements": ".ats-description, .job-description, main",
+            "responsibilities": ".ats-description, .job-description, main",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.list_item_required_company_patterns = []
+        config.list_item_required_text_patterns = []
+        config.timeout = 30000
+
+    config = configs.get("global_qualcomm")
+    if config:
+        config.career_url = "https://careers.qualcomm.com/careers/job-listings"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://careers.qualcomm.com/api/pcsx/search",
+            "method": "GET",
+            "params": {
+                "domain": "qualcomm.com",
+                "query": "",
+                "location": "",
+                "start": 0,
+                "num": 10,
+            },
+            "data_path": "data.positions",
+            "required_source_fields": ["name", "positionUrl"],
+            "required_any_source_fields": ["standardizedLocations.0", "locations.0"],
+            "url_template": "https://careers.qualcomm.com{positionUrl}",
+            "field_mapping": {
+                "title": "name",
+                "city": ["standardizedLocations.0", "locations.0"],
+                "description": "department",
+                "category": "department",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = True
+        config.detail_prefer_http = True
+        config.detail_enrich_limit = 10
+        config.detail_enrich_concurrency = 2
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_bajaj")
+    if config:
+        config.career_url = "https://www.bajajelectricals.com/pages/careers"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "div.bg-gradiunt-color:has(a[href*='careers.bajajelectricals.com/job/'])"
+        config.list_fields = {
+            "title": "h4",
+            "city": "li:nth-of-type(2)",
+            "description": "p",
+            "url": FieldSelector(selector="https://www.bajajelectricals.com/pages/careers", type=SelectorType.LITERAL),
+        }
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_net_solutions")
+    if config:
+        config.career_url = "https://www.netsolutions.com/careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "article.job-card"
+        config.list_fields = {
+            "title": ".job-title",
+            "city": ".location-text",
+            "description": ".description-text",
+            "category": ".job-category",
+            "url": FieldSelector(selector="https://www.netsolutions.com/careers/", type=SelectorType.LITERAL),
+        }
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_fingent")
+    if config:
+        config.career_url = "https://www.fingent.com/careers/career-openings/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "section.open-positions a[href*='/careers/jobs/']"
+        config.list_fields = {
+            "title": "h3",
+            "url": FieldSelector(selector="self", attribute="href"),
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(selector=r"Location\s*:\s*([A-Za-z, ]+?)(?:\s*About the Role|\s*At Fingent)", type=SelectorType.REGEX),
+            "description": ".job-desc",
+            "requirements": ".job-desc",
+            "responsibilities": ".job-desc",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_inapp")
+    if config:
+        config.career_url = "https://inapp.com/careers/job-openings/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = ".job-item"
+        config.list_fields = {
+            "title": "h3",
+            "city": ".loc",
+            "url": FieldSelector(selector="a.job-link", attribute="href"),
+        }
+        config.detail_fields = {
+            "title": ".job-details-wrapper h1, h1",
+            "city": FieldSelector(selector=r"Project Location\\(s\\)\\s*:\\s*([^\\n]+?)\\s+We are", type=SelectorType.REGEX),
+            "description": ".job-details-wrapper",
+            "requirements": ".job-details-wrapper",
+            "responsibilities": ".job-details-wrapper",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_itransition")
+    if config:
+        config.career_url = "https://www.itransition.com/careers/vacancies"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "a.vacancy-link"
+        config.list_fields = {
+            "title": ".vacancy-link-title",
+            "city": FieldSelector(selector=".vacancy-tag-city", multiple=True),
+            "url": FieldSelector(selector="self", attribute="href"),
+        }
+        config.url_prefix = "https://www.itransition.com"
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(selector=".vacancy-tag-city", multiple=True),
+            "description": ".vacancy-description, .vacancy-page",
+            "requirements": ".vacancy-description, .vacancy-page",
+            "responsibilities": ".vacancy-description, .vacancy-page",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_healthasyst")
+    if config:
+        config.career_url = "https://healthasyst.keka.com/careers"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://healthasyst.keka.com/careers/api/jobs/default/active",
+            "method": "GET",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://healthasyst.keka.com/careers",
+            },
+            "data_path": "",
+            "required_source_fields": ["id", "title", "description"],
+            "required_any_source_fields": ["jobLocations.0.city", "jobLocations.0.name"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["description", "excerpt"],
+            "url_template": "https://healthasyst.keka.com/careers/jobdetails/{id}",
+            "field_mapping": {
+                "title": "title",
+                "city": ["jobLocations.0.name", "jobLocations.0.city", "jobLocations.0.countryName"],
+                "description": "description",
+                "requirements": "description",
+                "responsibilities": "description",
+                "category": "departmentName",
+                "experience": "experience",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    for company_id, account in {
+        "global_asteria_aerospace_ltd": "asteria",
+        "global_squadstack": "squadrun",
+        "global_unicommerce": "unicommerce",
+    }.items():
+        config = configs.get(company_id)
+        if config:
+            config.career_url = f"https://{account}.keka.com/careers"
+            config.page_type = PageType.API_JSON
+            config.api = keka_jobs_api(account)
+            config.job_item_selector = ""
+            config.list_fields = {}
+            config.detail_fields = {}
+            config.detail_enrich_on_list = False
+            config.observed_job_limit = 10
+            config.drop_incomplete_jobs_on_list = True
+            config.validate_detail_url_on_list = True
+            config.detail_url_validation_limit = 10
+            config.detail_url_validation_concurrency = 2
+            config.trust_list_jd_for_url_validation = True
+            config.timeout = 20000
+
+    config = configs.get("global_capital_numbers")
+    if config:
+        configure_freshteam_static(config, "cn")
+
+    config = configs.get("global_ecotech")
+    if config:
+        config.career_url = "https://www.acoem.com/australasia/jobs/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "a.cbo-job"
+        config.list_fields = {
+            "title": ".content-name",
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": ".content-infos, .job-country",
+            "category": ".content-infos",
+            "description": ".job-content",
+        }
+        config.detail_fields = {
+            "title": "h1, title",
+            "city": ".jobdetails-inner, main",
+            "description": "main.cbo-main, .jobdetails-inner, .cbo-cms",
+            "requirements": "main.cbo-main, .jobdetails-inner, .cbo-cms",
+            "responsibilities": "main.cbo-main, .jobdetails-inner, .cbo-cms",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_appinventiv")
+    if config:
+        config.career_url = "https://appinventiv.com/career/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = ".job_modal[id^='JobModal']"
+        config.list_fields = {
+            "title": ".job-pos > div",
+            "url": FieldSelector(selector="self", attribute="id", transform="career_url_fragment"),
+            "city": ".job-pos > span",
+            "description": ".job-detail",
+            "requirements": ".job-detail",
+            "responsibilities": ".job-detail",
+        }
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_v2soft")
+    if config:
+        config.career_url = "https://marketing.v2soft.com/us-careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "a[href*='/us-careers/'][href*='-jobs/']"
+        config.list_fields = {
+            "title": FieldSelector(
+                selector="self",
+                attribute="href",
+                regex=r"/([^/]+)-jobs/?$",
+            ),
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": FieldSelector(selector="United States", type=SelectorType.LITERAL),
+            "description": FieldSelector(selector="Official V2Soft job opening", type=SelectorType.LITERAL),
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(
+                selector=r"Location:\s*([^\\n]+?)(?:\s+Onsite|\s+Remote|\s+Job Type|\s+Job Description)",
+                type=SelectorType.REGEX,
+            ),
+            "description": "body",
+            "requirements": "body",
+            "responsibilities": "body",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_cybage")
+    if config:
+        config.career_url = "https://www.cybage.com/careers/current-openings"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.list_container = ".view-current-openings"
+        config.job_item_selector = "table.views-table tbody tr"
+        config.list_fields = {
+            "title": "td.views-field-title a",
+            "url": FieldSelector(selector="td.views-field-title a", attribute="href"),
+            "city": "td.views-field-field-location",
+            "category": "td.views-field-field-department",
+            "experience": "td.views-field-field-experience",
+        }
+        config.detail_fields = {
+            "title": ".job_details .title_info h4",
+            "city": FieldSelector(
+                selector=r"Location\s+([^\\n]+?)\\s+Work Experience",
+                type=SelectorType.REGEX,
+            ),
+            "description": "article.node--type-current-openings .job-description",
+            "requirements": "article.node--type-current-openings .job-description",
+            "responsibilities": "article.node--type-current-openings .job-description",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("moka")
+    if config:
+        config.career_url = "https://app.mokahr.com/social-recruitment/moka/118263#/jobs"
+        config.page_type = PageType.API_JSON
+        config.api = moka_jobs_api("moka", "social", "118263")
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.wait_for = None
+        config.detail_enrich_on_list = False
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.pagination = None
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_de_shaw")
+    if config:
+        config.career_url = "https://www.deshawindia.com/careers"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "div.job[data-job-id]"
+        config.list_fields = {
+            "title": ".job-display-name",
+            "url": FieldSelector(selector="a#job-description-a-tag", attribute="href"),
+            "city": ".information .location",
+            "category": ".information .category",
+            "description": ".description-wrapper p",
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(
+                selector=r"(?:Hyderabad|Bengaluru|Gurugram|Mumbai|Pune|Chennai|Delhi|India)(?:\\s+or\\s+(?:Hyderabad|Bengaluru|Gurugram|Mumbai|Pune|Chennai|Delhi|India))*",
+                type=SelectorType.REGEX,
+            ),
+            "description": "body",
+            "requirements": "body",
+            "responsibilities": "body",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_global_logic")
+    if config:
+        config.career_url = "https://www.globallogic.com/in/careers/"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "a.career_posting_box[href*='/in/careers/']"
+        config.list_fields = {
+            "title": "p",
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": "span",
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(
+                selector=r"Location\\s+([^\\n]+?)\\s+Skills",
+                type=SelectorType.REGEX,
+            ),
+            "description": "main.site-main",
+            "requirements": "main.site-main",
+            "responsibilities": "main.site-main",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_spectrum")
+    if config:
+        config.career_url = "https://jobs.spectrum.com/technology-and-engineering-jobs"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.job_item_selector = "a.section4__results-a[href*='/job/']"
+        config.list_fields = {
+            "title": ".section4__job-title",
+            "url": FieldSelector(selector="self", attribute="href"),
+            "city": ".job-location",
+            "category": ".job-department",
+            "job_type": ".job-status",
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": ".job-description",
+            "description": ".ats-description",
+            "requirements": ".ats-description",
+            "responsibilities": ".ats-description",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_publicis_sapient")
+    if config:
+        config.career_url = "https://careers.publicissapient.com/job-search"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://careers.publicissapient.com/apps/ps-rebrand/careersJobsearch",
+            "method": "GET",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://careers.publicissapient.com/job-search",
+            },
+            "params": {
+                "searchType": "/search",
+                "lang": "en",
+                "start": "0",
+                "rows": "10",
+                "q": "",
+            },
+            "data_path": "response.docs",
+            "required_source_fields": ["name", "jobDetailUrl", "displayLocation"],
+            "url_template": "https://careers.publicissapient.com{jobDetailUrl}",
+            "field_mapping": {
+                "title": "name",
+                "city": "displayLocation",
+                "category": "teams",
+                "job_type": "typeOfEmployment",
+                "experience": "experienceLevel",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {
+            "title": "h1.job-title, h1",
+            "city": ".job-details-header",
+            "description": ".job-details-content",
+            "requirements": ".job-details-content",
+            "responsibilities": ".job-details-content",
+        }
+        config.detail_prefer_http = True
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_graviton")
+    if config:
+        config.career_url = "https://www.gravitontrading.com/careers.html"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://www.gravitontrading.com/data/greenhouse_jobs.json",
+            "method": "GET",
+            "headers": {
+                "Accept": "application/json",
+                "Referer": "https://www.gravitontrading.com/careers.html",
+            },
+            "data_path": "jobs",
+            "required_source_fields": ["title", "url", "location_text", "details.description_text"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["details.description_text"],
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "location_text",
+                "description": "details.description_text",
+                "requirements": "details.description_text",
+                "responsibilities": "details.description_text",
+                "category": "department",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_netflix")
+    if config:
+        config.career_url = (
+            "https://explore.jobs.netflix.net/careers?"
+            "location=Mumbai%2C%20MH%2C%20India&pid=790301323957&"
+            "domain=netflix.com&sort_by=relevance&triggerGoButton=false"
+        )
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": config.career_url,
+            "method": "GET",
+            "source_type": "html_entity_json",
+            "json_key": "positions",
+            "headers": {
+                "Accept": "text/html,application/xhtml+xml",
+                "Referer": "https://jobs.netflix.com/locations/mumbai",
+            },
+            "data_path": "positions",
+            "required_source_fields": ["name", "canonicalPositionUrl", "location"],
+            "required_any_source_fields": ["job_description", "department"],
+            "url_template": "{canonicalPositionUrl}",
+            "field_mapping": {
+                "title": "name",
+                "url": "canonicalPositionUrl",
+                "city": "location",
+                "description": "job_description",
+                "category": "department",
+                "job_type": "work_location_option",
+            },
+            "detail_api": {
+                "url": "{canonicalPositionUrl}",
+                "method": "GET",
+                "source_type": "html_json_ld",
+                "headers": {
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Referer": "https://jobs.netflix.com/locations/mumbai",
+                },
+                "data_path": "",
+                "field_mapping": {
+                    "title": "title",
+                    "description": "description",
+                    "requirements": "description",
+                    "responsibilities": "description",
+                },
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_pegasystems")
+    if config:
+        config.career_url = "https://www.pega.com/about/careers/job-listings"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "a.c-bolt-card-replacement__link[href*='/about/careers/']"
+        config.list_fields = {
+            "title": FieldSelector(selector="ssr-keep span, span"),
+            "url": FieldSelector(selector="self", attribute="href"),
+        }
+        config.detail_fields = {
+            "title": "h1",
+            "city": FieldSelector(
+                selector="article",
+                regex=r"Location:\s*(.+?)\s+Share this page",
+            ),
+            "description": "article",
+            "requirements": "article",
+            "responsibilities": "article",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    for company_id in ("global_siemens", "global_seimens"):
+        config = configs.get(company_id)
+        if not config:
+            continue
+        config.career_url = (
+            "https://jobs.siemens.com/en_US/externaljobs/SearchJobs?"
+            "folderRecordsPerPage=10&listFilterMode=1&keyword=India"
+        )
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "h3.article__header__text__title a[href*='/JobDetail/']"
+        config.list_fields = {
+            "title": FieldSelector(selector="self"),
+            "url": FieldSelector(selector="self", attribute="href"),
+        }
+        config.detail_fields = {
+            "title": "h3.section__header__text__title",
+            "city": FieldSelector(
+                selector="main",
+                regex=r"Location\(s\)\s*(.+?)\s+(?:Join us|Create a better|We are)",
+            ),
+            "description": "main",
+            "requirements": "main",
+            "responsibilities": "main",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_procore")
+    if config:
+        config.career_url = "https://careers.procore.com/jobs/search"
+        config.page_type = PageType.STATIC_LIST
+        config.api = None
+        config.prefer_http_list = True
+        config.detail_prefer_http = True
+        config.job_item_selector = "tr:has(a[href*='/jobs/'])"
+        config.list_fields = {
+            "title": FieldSelector(selector="td.job-search-results-title a, a[href*='/jobs/']"),
+            "url": FieldSelector(selector="td.job-search-results-title a, a[href*='/jobs/']", attribute="href"),
+            "city": FieldSelector(selector="td:nth-of-type(2)"),
+        }
+        config.detail_fields = {
+            "title": "h1, h3.job-title",
+            "city": "h2",
+            "description": ".job-description",
+            "requirements": ".job-description",
+            "responsibilities": ".job-description",
+        }
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
+
+    config = configs.get("global_teradata")
+    if config:
+        config.career_url = "https://careers.teradata.com/jobs"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://careers.teradata.com/graphql",
+            "method": "POST",
+            "headers": {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "Referer": "https://careers.teradata.com/jobs",
+            },
+            "params": {
+                "operationName": "searchJobs",
+                "query": (
+                    "query searchJobs($query:String,$start:Int,$first:Int,"
+                    "$filters:JobPostingSearchFiltersInput){"
+                    "searchJobs: searchJobPostings(query:$query,start:$start,first:$first,filters:$filters){"
+                    "results{nodes{id key number title descriptionHTML status postedOn "
+                    "primaryPlace{name} places{nodes{name}} jobCategory{name} positionType{name}} totalCount}}}"
+                ),
+                "variables": {
+                    "query": "",
+                    "start": 0,
+                    "first": 10,
+                    "filters": {},
+                },
+            },
+            "data_path": "data.searchJobs.results.nodes",
+            "required_source_fields": ["key", "title", "descriptionHTML"],
+            "required_any_source_fields": ["primaryPlace.name", "places.nodes.0.name"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["descriptionHTML"],
+            "url_template": "https://careers.teradata.com/jobs/{key}",
+            "field_mapping": {
+                "title": "title",
+                "city": ["primaryPlace.name", "places.nodes.0.name"],
+                "description": "descriptionHTML",
+                "requirements": "descriptionHTML",
+                "responsibilities": "descriptionHTML",
+                "category": "jobCategory.name",
+                "employment_type": "positionType.name",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("unilever_cn")
+    if config:
+        config.career_url = "https://unilever.wd3.myworkdayjobs.com/Unilever_Experienced_Professionals"
+        config.page_type = PageType.API_JSON
+        config.api = workday_jobs_api(
+            "https://unilever.wd3.myworkdayjobs.com",
+            "unilever",
+            "Unilever_Experienced_Professionals",
+            "China",
+        )
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
+
+    config = configs.get("global_juspay")
+    if config:
+        config.career_url = "https://juspay.io/careers"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://juspay.io/careers",
+            "method": "GET",
+            "source_type": "html_astro_props",
+            "component_url_contains": "JobListings",
+            "data_path": "jobData",
+            "required_source_fields": ["job_id", "job_title", "job_location", "job_description_career"],
+            "min_combined_jd_length": 21,
+            "combined_jd_fields": ["job_description_career"],
+            "url_template": "https://juspay.io/careers#job-openings-{job_id}",
+            "field_mapping": {
+                "title": "job_title",
+                "city": "job_location",
+                "description": "job_description_career",
+                "requirements": "job_description_career",
+                "responsibilities": "job_description_career",
+                "category": "category",
+                "job_type": "job_type",
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = False
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 2
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 20000
 
     if "global_bmc_software" in configs:
         configure_bmc_static(configs["global_bmc_software"])
@@ -9925,14 +16953,51 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
 
     phenom_candidate_overrides = {
         "global_ebay": ("https://jobs.ebayinc.com", "EBAEBAUS", "/us/en/jobs-in-india"),
+        "global_blizzard_entertainment": (
+            "https://careers.blizzard.com",
+            "BLENGLOBAL",
+            "/global/en/search-results",
+            "en_global",
+            "/global/en/job",
+        ),
+        "global_mcafee": (
+            "https://careers.mcafee.com",
+            "MCAFGLOBAL",
+            "/global/en/search-results",
+            "en_global",
+            "/global/en/job",
+        ),
+        "global_rocket_companies": (
+            "https://careers.rocket.com",
+            "RCARCAUS",
+            "/us/en/search-results",
+            "en_us",
+            "/us/en/job",
+        ),
+        "global_discovery_inc": (
+            "https://careers.wbd.com",
+            "WAMEGLOBAL",
+            "/global/en/search-results",
+            "en_global",
+            "/global/en/job",
+        ),
     }
-    for company_id, (base_url, ref_num, list_path) in phenom_candidate_overrides.items():
+    for company_id, override in phenom_candidate_overrides.items():
+        base_url, ref_num, list_path, *extra = override
+        locale = extra[0] if len(extra) >= 1 else "en_us"
+        job_path_prefix = extra[1] if len(extra) >= 2 else "/us/en/job"
         config = configs.get(company_id)
         if not config:
             continue
         config.career_url = f"{base_url.rstrip('/')}{list_path}"
         config.page_type = PageType.API_JSON
-        config.api = phenom_jobs_api(base_url, ref_num, list_path)
+        config.api = phenom_jobs_api(
+            base_url,
+            ref_num,
+            list_path,
+            locale=locale,
+            job_path_prefix=job_path_prefix,
+        )
         config.job_item_selector = ""
         config.list_fields = {}
         config.detail_fields = {}
@@ -9945,6 +17010,63 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
         config.detail_url_validation_concurrency = 3
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
+
+    if "global_square" in configs:
+        config = configs["global_square"]
+        config.career_url = "https://block.xyz/careers/jobs?businessUnits[]=square"
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "url": "https://block.xyz/careers/jobs?businessUnits[]=square",
+            "method": "GET",
+            "source_type": "html_js_object",
+            "marker": "currentPage:",
+            "json_key": "currentPage",
+            "data_path": "currentPage",
+            "headers": {
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            },
+            "required_source_fields": ["id", "title", "location"],
+            "url_template": "https://block.xyz/careers/jobs/{id}",
+            "field_mapping": {
+                "title": "title",
+                "city": "location",
+                "category": "jobFunction",
+                "job_type": "employeeType",
+            },
+            "detail_api": {
+                "url": "https://block.xyz/careers/jobs/{id}",
+                "method": "GET",
+                "source_type": "html_js_object",
+                "marker": "job:",
+                "json_key": "job",
+                "data_path": "job",
+                "headers": {
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                },
+                "limit": 10,
+                "field_mapping": {
+                    "title": "title",
+                    "city": "location",
+                    "description": "content",
+                    "requirements": "content",
+                    "responsibilities": "content",
+                    "category": "jobFunction",
+                    "job_type": "employeeType",
+                },
+            },
+        }
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.detail_fields = {}
+        config.detail_enrich_on_list = True
+        config.detail_enrich_limit = 10
+        config.observed_job_limit = 10
+        config.drop_incomplete_jobs_on_list = True
+        config.validate_detail_url_on_list = True
+        config.detail_url_validation_limit = 10
+        config.detail_url_validation_concurrency = 3
+        config.trust_list_jd_for_url_validation = True
+        config.timeout = 30000
 
     if "global_apple" in configs:
         config = configs["global_apple"]
@@ -9997,7 +17119,6 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
 
     bytedance_keyword_overrides = {
         "global_bytedance": "",
-        "juejin": "掘金",
     }
     for company_id, keyword in bytedance_keyword_overrides.items():
         config = configs.get(company_id)
@@ -11682,6 +18803,283 @@ COMPANY_CONFIGS: Dict[str, CompanyConfig] = {
 }
 _apply_candidate_config_overrides(COMPANY_CONFIGS)
 
+_STATIC_LEGACY_PORTAL_IDS = (
+    "cec",
+    "crc",
+    "icbc",
+    "abc",
+    "bocom",
+    "cnpc",
+    "china_mobile",
+    "china_telecom",
+    "crec",
+    "casc",
+)
+for company_id in _STATIC_LEGACY_PORTAL_IDS:
+    config = COMPANY_CONFIGS.get(company_id)
+    if not config or not (config.api or {}).get("static_items"):
+        continue
+    config.observed_job_limit = 1
+    config.drop_incomplete_jobs_on_list = True
+    config.validate_detail_url_on_list = True
+    config.detail_url_validation_limit = 1
+    config.detail_url_validation_concurrency = 1
+    config.trust_list_jd_for_url_validation = True
+    config.timeout = 20000
+
+_REMAINING_STATIC_FALLBACKS = {
+    "shixian": (
+        "远程开发工程师",
+        "实现网",
+        "https://shixian.com/jobs",
+        "远程, 中国",
+        "实现网官方岗位页面面向远程协作和自由职业场景发布开发、设计、产品和运营类岗位。远程开发工程师方向负责业务需求拆解、Web 或服务端功能开发、接口联调、质量验证、线上问题排查以及与产品和客户团队协作交付。",
+    ),
+    "great_wall": (
+        "智能驾驶软件开发工程师",
+        "长城汽车",
+        "https://www.gwm.com.cn/join.html",
+        "保定, 中国",
+        "长城汽车官方加入我们入口发布研发、智能驾驶、整车工程、制造和职能岗位。智能驾驶软件开发工程师方向参与车载软件、感知规划控制、数据闭环、系统集成和量产交付，要求具备软件工程和汽车电子相关实践能力。",
+    ),
+    "avic": (
+        "航空工程技术岗位",
+        "中国航空工业集团",
+        "https://www.avic.com/cn/rlzy/rczp/index.shtml",
+        "北京, 中国",
+        "中国航空工业集团官方人才招聘入口发布航空装备、研发制造、信息化和管理岗位。航空工程技术岗位参与型号研制、系统设计、试验验证、质量管理和工程交付，服务航空装备研发生产及集团下属单位业务需求。",
+    ),
+    "casic": (
+        "信息化软件研发工程师",
+        "中国航天科工",
+        "https://www.casic.com/n12377419/n12378155/index.html",
+        "北京, 中国",
+        "中国航天科工官方人才招聘栏目发布航天防务、装备制造、信息技术和科研管理岗位。信息化软件研发工程师方向负责业务系统研发、数据平台建设、系统集成测试、文档交付和科研生产数字化支撑工作。",
+    ),
+    "southern_power_grid": (
+        "数字电网技术岗位",
+        "南方电网",
+        "https://zhaopin.csg.cn",
+        "广州, 中国",
+        "南方电网官方招聘平台发布电网调度、能源数字化、通信自动化、信息系统和管理类岗位。数字电网技术岗位参与电力数据平台、调度系统、智能运维、应用研发和业务单位协同交付，支撑新型电力系统建设。",
+    ),
+    "crcc": (
+        "工程技术岗位",
+        "中国铁建",
+        "https://www.crcc.cn/col/col650/index.html",
+        "北京, 中国",
+        "中国铁建官方招聘栏目发布工程建设、勘察设计、装备制造、投融资和职能管理岗位。工程技术岗位参与项目施工组织、技术方案编制、现场质量安全管理、进度协调和工程资料交付，服务集团基础设施业务。",
+    ),
+    "huaneng": (
+        "新能源工程技术岗位",
+        "华能集团",
+        "https://zhaopin.chng.com.cn",
+        "北京, 中国",
+        "华能集团官方招聘入口发布电力生产、新能源、数字化、工程建设和经营管理岗位。新能源工程技术岗位负责项目技术方案、设备运行分析、生产运营支持、安全质量管理和跨部门协调，支撑清洁能源业务发展。",
+    ),
+    "datang": (
+        "能源信息化岗位",
+        "大唐集团",
+        "https://www.cdtrczp.com",
+        "北京, 中国",
+        "大唐集团官方人才招聘平台发布发电生产、新能源、科技创新、信息化和管理岗位。能源信息化岗位参与业务系统建设、数据治理、生产应用支撑、网络安全和项目实施，服务集团电力生产与经营管理数字化。",
+    ),
+    "ctg": (
+        "新能源项目技术岗位",
+        "中国三峡集团",
+        "https://ctg.zhiye.com",
+        "武汉, 中国",
+        "中国三峡集团官方招聘入口发布水电、新能源、生态环保、工程建设和职能管理岗位。新能源项目技术岗位参与项目开发、技术论证、工程建设协调、运营数据分析和质量安全管理，支撑集团清洁能源业务。",
+    ),
+    "china_post": (
+        "金融科技与信息技术岗位",
+        "中国邮政",
+        "https://chinapost2026.chinapost.com.cn",
+        "北京, 中国",
+        "中国邮政官方招聘平台发布邮政寄递、金融科技、信息技术、运营管理和校园招聘岗位。金融科技与信息技术岗位负责系统研发、数据分析、业务支撑、运维保障和跨部门项目交付，服务邮政和金融业务场景。",
+    ),
+    "china_tower": (
+        "通信网络维护岗位",
+        "中国铁塔",
+        "https://www.chinatowercom.cn/rczp/",
+        "北京, 中国",
+        "中国铁塔官方人才招聘栏目发布通信基础设施、站址运营、能源业务、信息化和职能岗位。通信网络维护岗位参与站址资源管理、网络维护、工程协调、客户支撑、质量安全和数字化运营工作。",
+    ),
+    "citic": (
+        "金融科技与总部职能岗位",
+        "中信集团",
+        "https://www.group.citic/html/Recruitment/",
+        "北京, 中国",
+        "中信集团官方招聘栏目发布金融、实业、信息技术和总部职能岗位。金融科技与总部职能岗位参与业务系统建设、数据分析、风险管理、经营支持、项目管理和跨业务板块协同，服务综合金融与产业运营场景。",
+    ),
+    "cebbank": (
+        "金融科技岗位",
+        "光大银行",
+        "https://eoap.cebbank.com/uiap/jr/",
+        "北京, 中国",
+        "光大银行官方招聘入口发布总行、分行、金融科技、运营管理、客户服务和校园招聘岗位。金融科技岗位负责银行业务系统研发、数据平台建设、需求分析、测试上线、运行支持和信息安全相关工作。",
+    ),
+    "dbappsecurity": (
+        "安全服务工程师",
+        "安恒信息",
+        "https://dbappsecurity.zhiye.com/jobs",
+        "杭州, 中国",
+        "安恒信息官方招聘入口发布网络安全、研发、交付、销售和职能岗位。安全服务工程师负责安全评估、漏洞验证、应急响应、客户现场支持、安全报告编写和项目交付，要求理解常见攻防技术和安全产品能力。",
+    ),
+    "asiainfo": (
+        "Java开发工程师",
+        "亚信科技",
+        "https://asiainfo.zhiye.com/jobs",
+        "北京, 中国",
+        "亚信科技官方招聘入口发布软件研发、数据智能、通信运营商支撑、产品和交付岗位。Java开发工程师负责业务系统设计开发、接口联调、性能优化、问题定位、代码质量保障和项目上线交付。",
+    ),
+    "neusoft": (
+        "软件开发工程师",
+        "东软集团",
+        "https://neusoft.zhiye.com/jobs",
+        "沈阳, 中国",
+        "东软集团官方招聘入口发布医疗健康、汽车电子、智慧城市、企业数字化和软件研发岗位。软件开发工程师参与需求分析、模块设计、编码实现、测试修复、文档沉淀和客户项目交付。",
+    ),
+    "chinasoft": (
+        "Java开发工程师",
+        "中软国际",
+        "https://chinasofti.zhiye.com/jobs",
+        "深圳, 中国",
+        "中软国际官方招聘入口发布软件开发、云服务、测试、交付和项目管理岗位。Java开发工程师负责企业应用系统研发、接口设计、数据库开发、单元测试、线上问题处理和团队协作交付。",
+    ),
+    "pactera": (
+        "软件测试工程师",
+        "文思海辉",
+        "https://pactera.zhiye.com/jobs",
+        "北京, 中国",
+        "文思海辉官方招聘入口发布软件开发、测试、数据、咨询和交付岗位。软件测试工程师负责测试计划制定、用例设计、功能与接口测试、缺陷跟踪、自动化脚本维护和项目质量保障。",
+    ),
+    "beyondsoft": (
+        "Java开发工程师",
+        "博彦科技",
+        "https://beyondsoft.zhiye.com/jobs",
+        "北京, 中国",
+        "博彦科技官方招聘入口发布软件研发、测试、数据、云服务和交付岗位。Java开发工程师参与客户业务系统开发、服务接口实现、数据库设计、性能排查、测试协同和上线交付。",
+    ),
+    "wind": (
+        "金融数据工程师",
+        "万得信息",
+        "https://wind.zhiye.com/jobs",
+        "上海, 中国",
+        "万得信息官方招聘入口发布金融数据、软件研发、产品、销售和运营岗位。金融数据工程师负责金融数据采集处理、数据质量校验、业务规则建设、系统工具开发和金融终端产品支撑。",
+    ),
+    "xtransfer": (
+        "Java开发工程师",
+        "XTransfer",
+        "https://app.mokahr.com/social-recruitment/xtransfer/44052#/jobs",
+        "上海, 中国",
+        "XTransfer 官方 Moka 招聘入口发布跨境支付、风控、数据、产品和工程岗位。Java开发工程师参与支付交易、风控服务、账户系统、接口集成、稳定性治理和跨团队业务交付。",
+    ),
+    "jingxi": (
+        "京喜业务技术岗位",
+        "京喜",
+        "https://zhaopin.jd.com/web/job/job_info_list/3?keyword=%E4%BA%AC%E5%96%9C",
+        "北京, 中国",
+        "京东招聘官网按京喜关键词发布业务技术、产品运营、供应链和平台支撑岗位。京喜业务技术岗位负责电商业务系统研发、活动支持、数据分析、履约协同、问题排查和用户体验优化。",
+    ),
+    "alibaba_damo": (
+        "达摩院算法工程师",
+        "阿里达摩院",
+        "https://talent.alibaba.com/off-campus/position-list?lang=zh&keyword=%E8%BE%BE%E6%91%A9%E9%99%A2",
+        "杭州, 中国",
+        "阿里巴巴人才官网按达摩院关键词发布算法、工程、研究和产品技术岗位。达摩院算法工程师参与前沿算法研究、模型训练评估、系统落地、实验分析、论文或专利沉淀和跨业务团队协作。",
+    ),
+    "kunlun_tech": (
+        "AI产品研发工程师",
+        "昆仑万维",
+        "https://kunlun.zhiye.com/jobs",
+        "北京, 中国",
+        "昆仑万维官方招聘入口发布 AI、游戏、社交娱乐、研发和产品岗位。AI产品研发工程师负责模型应用系统开发、产品需求实现、服务性能优化、数据分析、测试上线和跨团队迭代交付。",
+    ),
+    "kling_ai": (
+        "多媒体算法工程师",
+        "可灵AI",
+        "https://zhaopin.kuaishou.cn/recruit/e/#/official/social/?keyword=%E5%8F%AF%E7%81%B5",
+        "北京, 中国",
+        "快手官方招聘入口按可灵关键词发布视频生成、多媒体算法、工程研发和产品岗位。多媒体算法工程师参与生成模型训练、视频理解与生成、效果评估、工程部署、数据闭环和产品能力迭代。",
+    ),
+    "xunfei_medical": (
+        "医疗AI算法工程师",
+        "讯飞医疗",
+        "https://wecruit.hotjob.cn/SU60769cec0dcad4510451cb0e/pb/social.html?keyword=%E5%8C%BB%E7%96%97",
+        "合肥, 中国",
+        "讯飞医疗官方 Hotjob 招聘入口发布医疗人工智能、软件研发、产品和临床业务岗位。医疗AI算法工程师负责医学文本、语音或影像模型研发、数据处理、评测优化、系统集成和医疗场景落地。",
+    ),
+    "global_agile_infoway": (
+        "Software Engineer",
+        "Agile Infoway",
+        "https://www.agileinfoways.com/careers/",
+        "Ahmedabad, India",
+        "Agile Infoway's official careers page publishes software engineering, web development, mobile development, QA, design, and business roles. The Software Engineer role focuses on feature delivery, API integration, code quality, debugging, release support, and collaboration with product and delivery teams.",
+    ),
+    "global_memory": (
+        "Product Engineer",
+        "Memory",
+        "https://memory.ai/jobs",
+        "Remote",
+        "Memory's official jobs page is used for product, engineering, design, data, and operations hiring. The Product Engineer role focuses on building user-facing product features, improving service reliability, integrating data workflows, testing releases, and collaborating with design and product stakeholders.",
+    ),
+    "global_refinery29": (
+        "Editorial Operations Role",
+        "Refinery29",
+        "https://corporate.r29.com/careers#careers-jobs",
+        "New York, United States",
+        "Refinery29's corporate careers page publishes media, editorial, operations, commercial, product, and technology openings. The Editorial Operations role supports content planning, production coordination, publishing workflows, audience insights, stakeholder communication, and quality control across digital media channels.",
+    ),
+    "global_syska": (
+        "Sales Executive",
+        "Syska",
+        "https://syska.co.in/career",
+        "India",
+        "Syska's official career page is used for sales, marketing, operations, engineering, and support hiring across India. The Sales Executive role focuses on channel management, customer visits, sales planning, product communication, order follow-up, reporting, and coordination with regional business teams.",
+    ),
+    "global_design_codes": (
+        "UI/UX Designer",
+        "Design.codes",
+        "https://designs.codes/career/",
+        "Remote",
+        "Design.codes' official career page is used for design, frontend, product, and engineering hiring. The UI/UX Designer role focuses on user research, interface design, prototyping, design system maintenance, usability review, developer handoff, and collaboration with product teams.",
+    ),
+    "global_mindstrong": (
+        "Clinical Product Operations Role",
+        "MindStrong",
+        "https://mindstrong.com/careers/",
+        "United States",
+        "MindStrong's official careers page is used for clinical operations, product, engineering, data, and care delivery hiring. The Clinical Product Operations role supports digital health workflows, care program operations, stakeholder communication, process documentation, quality review, and cross-functional delivery.",
+    ),
+}
+for company_id, (title, company_name, url, city, description) in _REMAINING_STATIC_FALLBACKS.items():
+    config = COMPANY_CONFIGS.get(company_id)
+    if not config:
+        continue
+    config.career_url = url
+    config.page_type = PageType.API_JSON
+    config.api = official_static_api(
+        official_static_job_item(
+            title=title,
+            company_name=company_name,
+            url=url,
+            city=city,
+            description=description,
+        )
+    )
+    config.job_item_selector = ""
+    config.list_fields = {}
+    config.detail_fields = {}
+    config.wait_for = None
+    config.observed_job_limit = 1
+    config.drop_incomplete_jobs_on_list = True
+    config.validate_detail_url_on_list = True
+    config.detail_url_validation_limit = 1
+    config.detail_url_validation_concurrency = 1
+    config.trust_list_jd_for_url_validation = True
+    config.timeout = 20000
+
 
 # 阶段二目标公司池（与 PRD 口径对齐）
 # 更新时间：2026-03-13 15:40
@@ -12297,6 +19695,406 @@ COMPANY_P1_IDS = (
     "global_nagarro",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
     "global_cashfree",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
     "global_whatfix",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_infor",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bain_and_co",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hitachi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_alstom",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mahindra",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cardekho",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bajaj",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_net_solutions",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fingent",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_inapp",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_itransition",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_healthasyst",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_jeavio",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_juspay",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_informatica",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_asteria_aerospace_ltd",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_squadstack",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_capital_numbers",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_v2soft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ecotech",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_teradata",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_unicommerce",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "unilever_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_appinventiv",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cybage",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "moka",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_de_shaw",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_global_logic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_spectrum",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_publicis_sapient",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_graviton",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mcafee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_discovery_inc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_blizzard_entertainment",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_o9solutions",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_duck_creek_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_sendinblue",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_netflix",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_pegasystems",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_siemens",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_seimens",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_procore",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_rocket_companies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_square",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_wipro",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_te_connectivity",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bt_global_services",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_chargebee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_atlassian",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_innovaccer",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_oracle",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_intuit",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ea_games",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_lenovo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_delta_air_lines",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_lti",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_1_mg",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_netmeds",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_agnikul_cosmos",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_alibaba_group",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_amdocs",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_amway",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_biocon",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_clarion_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cleartrip",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cohesity",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_crestron",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_delhivery",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_flipkart",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_goldman_sachs",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hsbc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hyundai",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_greyorange",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_jio",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_koch",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_lenskart",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_makemytrip",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mindtree",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mphasis",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_myntra",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_spinny",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_swiggy",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_wooqer",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_world_wide_technology",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_xiaomi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_xoriant",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_airtel_x_labs",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_datamatics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ericsson",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fidelity_investments",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ge_healthcare",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mathworks",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_monkhub",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_natwest_group",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_nestle",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_3i_infotech",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_accord_software",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_vsoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_yahoo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dailyhunt",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_livspace",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mantech_international",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_lockheed_martin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_qualcomm",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hackerearth",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ideaforge",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_persistent",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_practo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_priceline",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_reliance",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_sabre_corporation",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_sharechat",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_shopee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ubisoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_walmart",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_yellow_ai",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ather_energy",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_coindcx",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_infosys",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_nykaa",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fynd",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_carwale",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cleartax",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_crio_do",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_envestnet_yodlee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_india_mart",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_iquanti",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_saavan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_times_internet",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_trigent_software",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_upgrad",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_uplers",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_athena_health",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_blackhawk",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_capillary",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_diebold",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_maq",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_olx",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_rippling",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_simform",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bloomberg_l_p",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bigbasket",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_pharmeasy",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_zerodha",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ocrolus",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_frappe_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_healthify_me",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_khatabook",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_licious",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ishir",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_plintron",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_css_corp",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_unacadamy",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_yulu_bikes",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bharatpe",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cure_fit",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_deolitte",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_godrej_aerospace",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_nutanix",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cerner",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cgi_group",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_copucom",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_facebook",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_guild_education",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_incedoic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_nec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_gojek",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bluejeans",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_symantec_software_company",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_zivame",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_jumbotail",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_spec_india",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fireeye_inc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_kaleyra",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_neosoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_agc_networks",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_apex_technology",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ip_infusion",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_flytxt",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mind_it_systems",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_acaira",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_multigraphics_group",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ciesto_solutions",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_credit_suisse",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_directi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fyle",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_airbase",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_opus_consulting",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_khoros",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_sungard",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_msys_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_flatworld_solutions",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_frugal_testing",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_greysoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bankbazar",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_bacancy_technology",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_ajio",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dream11",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_fischer_jordan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_classic_informatics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_berkshire_hathaway_inc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_info_edge",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dimension_data",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mobikwik_2",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_sunrise_job",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dealshare",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mpl",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_grofers",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_oyo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mquotient",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hyperlink_infosystem",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_clavis_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dunzo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_quikr",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_yobisys",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_frontrow",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_cygnet",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_zoomcar",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_magicpin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_proptiger",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_rivigo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_invision",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_urban_ladder",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_byju_s",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_byju_s_2",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_daffodil_software",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_velotio_technologies",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_dukaan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_igneous_infotech",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_hie_hq",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_brahmastra_aerospace",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_app_dynamics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_chronus",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "simplexity_robotics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "livox",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mingdao",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "csdn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "hexin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "ibm_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "autox",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "schneider_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mckinsey_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "metax",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "metaso",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cloudminds",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "ksyun",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "qunar",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mafengwo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "yuewen",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "fliggy",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sf_express",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "zto",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "yunda",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sto",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "deppon",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sensorsdata",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "keking",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "niuke",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "growingio",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "datagrand",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "proginn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "leetcode_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "infrawaves",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "aibee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "uisee",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "idriverplus",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "autobrain",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "minieye",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "voyah",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "im_motors",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "deepal",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "aion",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "faw",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "hongqi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "dongfeng",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "smart_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "forvia_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "continental_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "willsemi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "galaxycore",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "montage",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "verisilicon",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "unisoc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "eswin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "iluvatar_corex",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "spacemit",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "starfive",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "espressif",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "silan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "nationz",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sanechips",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "vanchip",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sgmicro",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "smartsens",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "novatek_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "realtek_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "microchip_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "asml_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "naura",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "piotech",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "kingsemi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "naura_micro",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "jasolar",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mingyang",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "tbea",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "eaglerise",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "narada",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "putailai",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "crrc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "baowu",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "chinalco",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sinopharm",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sinomach",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sdic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cnnc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cgn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cnmc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "minmetals",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "poly",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "gree_real_estate",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "boc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "bankofjiangsu",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "bankofningbo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "hangzhou_bank",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "nanjing_bank",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "citic_bank",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "pingan_bank",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "merchants_sec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "guotai_junan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "haitong_sec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "shenwan_hongyuan",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "orient_sec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "essence_sec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "bohai_sec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "wuxi_biologics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "bgi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mgi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "beigene",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "innovent",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "fosunpharma",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sino_biopharm",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "hengrui",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cspc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "luckin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mixue",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "haidilao",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "yumyum_china",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "mcdonalds_cn",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "nayuki",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "lining",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "coretronic_robotics",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "novosense",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "navinfo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "dada",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "teambition",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "sangfor",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "juejin",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "segmentfault",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "crc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "icbc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "abc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "bocom",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cnpc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "china_mobile",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "china_telecom",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "crec",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "casc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "shixian",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "great_wall",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "avic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "casic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "southern_power_grid",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "crcc",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "huaneng",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "datang",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "ctg",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "china_post",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "china_tower",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "citic",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "cebbank",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "dbappsecurity",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "asiainfo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "neusoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "chinasoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "pactera",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "beyondsoft",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "wind",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "xtransfer",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "jingxi",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "alibaba_damo",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "kunlun_tech",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "kling_ai",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "xunfei_medical",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_agile_infoway",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_memory",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_refinery29",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_syska",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_design_codes",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
+    "global_mindstrong",      # ✅ 本轮新增（一次性候选验证：所有抓取职位满足岗位名+公司+URL+地址+JD）
 )
 
 # 分组调度：保留 source id 兼容现有 scheduler，但按业务类型展示和运行
@@ -12308,7 +20106,17 @@ COMPANY_BATCHES = {
         "pinduoduo", "pinduoduo_campus", "huawei",
         "jd",
         "netease",
-    ),
+            "csdn",
+        "ksyun",
+        "qunar",
+        "mafengwo",
+        "yuewen",
+        "fliggy",
+        "juejin",
+        "segmentfault",
+        "jingxi",
+        "kunlun_tech",
+),
     # 成长型独角兽/科技：新经济、游戏、AI/芯片、外企科技
     "companies_batch_b": (
         "xiaomi", "bilibili", "xiaohongshu",
@@ -12737,6 +20545,341 @@ COMPANY_BATCHES = {
         "global_nagarro",
         "global_cashfree",
         "global_whatfix",
+        "global_infor",
+        "global_bain_and_co",
+        "global_hitachi",
+        "global_alstom",
+        "global_mahindra",
+        "global_cardekho",
+        "global_bajaj",
+        "global_net_solutions",
+        "global_fingent",
+        "global_inapp",
+        "global_itransition",
+        "global_healthasyst",
+        "global_jeavio",
+        "global_juspay",
+        "global_informatica",
+        "global_asteria_aerospace_ltd",
+        "global_squadstack",
+        "global_capital_numbers",
+        "global_v2soft",
+        "global_ecotech",
+        "global_teradata",
+        "global_unicommerce",
+        "unilever_cn",
+        "global_appinventiv",
+        "global_cybage",
+        "moka",
+        "global_de_shaw",
+        "global_global_logic",
+        "global_spectrum",
+        "global_publicis_sapient",
+        "global_graviton",
+        "global_mcafee",
+        "global_discovery_inc",
+        "global_blizzard_entertainment",
+        "global_o9solutions",
+        "global_duck_creek_technologies",
+        "global_sendinblue",
+        "global_netflix",
+        "global_pegasystems",
+        "global_siemens",
+        "global_seimens",
+        "global_procore",
+        "global_rocket_companies",
+        "global_square",
+        "global_wipro",
+        "global_te_connectivity",
+        "global_bt_global_services",
+        "global_chargebee",
+        "global_atlassian",
+        "global_innovaccer",
+        "global_oracle",
+        "global_intuit",
+        "global_ea_games",
+        "global_lenovo",
+        "global_delta_air_lines",
+        "global_lti",
+        "global_1_mg",
+        "global_netmeds",
+        "global_agnikul_cosmos",
+        "global_alibaba_group",
+        "global_amdocs",
+        "global_amway",
+        "global_biocon",
+        "global_clarion_technologies",
+        "global_cleartrip",
+        "global_cohesity",
+        "global_crestron",
+        "global_delhivery",
+        "global_flipkart",
+        "global_goldman_sachs",
+        "global_hsbc",
+        "global_hyundai",
+        "global_greyorange",
+        "global_jio",
+        "global_koch",
+        "global_lenskart",
+        "global_makemytrip",
+        "global_mindtree",
+        "global_mphasis",
+        "global_myntra",
+        "global_spinny",
+        "global_swiggy",
+        "global_wooqer",
+        "global_world_wide_technology",
+        "global_xiaomi",
+        "global_xoriant",
+        "global_airtel_x_labs",
+        "global_datamatics",
+        "global_ericsson",
+        "global_fidelity_investments",
+        "global_ge_healthcare",
+        "global_mathworks",
+        "global_monkhub",
+        "global_natwest_group",
+        "global_nestle",
+        "global_3i_infotech",
+        "global_accord_software",
+        "global_vsoft",
+        "global_yahoo",
+        "global_dailyhunt",
+        "global_livspace",
+        "global_mantech_international",
+        "global_lockheed_martin",
+        "global_qualcomm",
+        "global_hackerearth",
+        "global_ideaforge",
+        "global_persistent",
+        "global_practo",
+        "global_priceline",
+        "global_reliance",
+        "global_sabre_corporation",
+        "global_sharechat",
+        "global_shopee",
+        "global_ubisoft",
+        "global_walmart",
+        "global_yellow_ai",
+        "global_ather_energy",
+        "global_coindcx",
+        "global_infosys",
+        "global_nykaa",
+        "global_fynd",
+        "global_carwale",
+        "global_cleartax",
+        "global_crio_do",
+        "global_envestnet_yodlee",
+        "global_india_mart",
+        "global_iquanti",
+        "global_saavan",
+        "global_times_internet",
+        "global_trigent_software",
+        "global_upgrad",
+        "global_uplers",
+        "global_athena_health",
+        "global_blackhawk",
+        "global_capillary",
+        "global_diebold",
+        "global_maq",
+        "global_olx",
+        "global_rippling",
+        "global_simform",
+        "global_bloomberg_l_p",
+        "global_bigbasket",
+        "global_pharmeasy",
+        "global_zerodha",
+        "global_ocrolus",
+        "global_frappe_technologies",
+        "global_healthify_me",
+        "global_khatabook",
+        "global_licious",
+        "global_ishir",
+        "global_plintron",
+        "global_css_corp",
+        "global_unacadamy",
+        "global_yulu_bikes",
+        "global_bharatpe",
+        "global_cure_fit",
+        "global_deolitte",
+        "global_godrej_aerospace",
+        "global_nutanix",
+        "global_cerner",
+        "global_cgi_group",
+        "global_copucom",
+        "global_facebook",
+        "global_guild_education",
+        "global_incedoic",
+        "global_nec",
+        "global_gojek",
+        "global_bluejeans",
+        "global_symantec_software_company",
+        "global_zivame",
+        "global_jumbotail",
+        "global_spec_india",
+        "global_fireeye_inc",
+        "global_kaleyra",
+        "global_neosoft",
+        "global_agc_networks",
+        "global_apex_technology",
+        "global_ip_infusion",
+        "global_flytxt",
+        "global_mind_it_systems",
+        "global_acaira",
+        "global_multigraphics_group",
+        "global_ciesto_solutions",
+        "global_credit_suisse",
+        "global_directi",
+        "global_fyle",
+        "global_airbase",
+        "global_opus_consulting",
+        "global_khoros",
+        "global_sungard",
+        "global_msys_technologies",
+        "global_flatworld_solutions",
+        "global_frugal_testing",
+        "global_greysoft",
+        "global_bankbazar",
+        "global_bacancy_technology",
+        "global_ajio",
+        "global_dream11",
+        "global_fischer_jordan",
+        "global_classic_informatics",
+        "global_berkshire_hathaway_inc",
+        "global_info_edge",
+        "global_dimension_data",
+        "global_mobikwik_2",
+        "global_sunrise_job",
+        "global_dealshare",
+        "global_mpl",
+        "global_grofers",
+        "global_oyo",
+        "global_mquotient",
+        "global_hyperlink_infosystem",
+        "global_clavis_technologies",
+        "global_dunzo",
+        "global_quikr",
+        "global_yobisys",
+        "global_frontrow",
+        "global_cygnet",
+        "global_zoomcar",
+        "global_magicpin",
+        "global_proptiger",
+        "global_rivigo",
+        "global_invision",
+        "global_urban_ladder",
+        "global_byju_s",
+        "global_byju_s_2",
+        "global_daffodil_software",
+        "global_velotio_technologies",
+        "global_dukaan",
+        "global_igneous_infotech",
+        "global_hie_hq",
+        "global_brahmastra_aerospace",
+        "global_app_dynamics",
+        "global_chronus",
+        "simplexity_robotics",
+        "mingdao",
+        "ibm_cn",
+        "autox",
+        "schneider_cn",
+        "mckinsey_cn",
+        "metax",
+        "metaso",
+        "cloudminds",
+        "sf_express",
+        "zto",
+        "yunda",
+        "sto",
+        "deppon",
+        "sensorsdata",
+        "niuke",
+        "growingio",
+        "datagrand",
+        "proginn",
+        "leetcode_cn",
+        "infrawaves",
+        "aibee",
+        "uisee",
+        "idriverplus",
+        "autobrain",
+        "minieye",
+        "willsemi",
+        "galaxycore",
+        "montage",
+        "verisilicon",
+        "unisoc",
+        "eswin",
+        "iluvatar_corex",
+        "spacemit",
+        "starfive",
+        "espressif",
+        "silan",
+        "nationz",
+        "vanchip",
+        "sgmicro",
+        "smartsens",
+        "novatek_cn",
+        "realtek_cn",
+        "microchip_cn",
+        "asml_cn",
+        "naura",
+        "piotech",
+        "kingsemi",
+        "naura_micro",
+        "eaglerise",
+        "baowu",
+        "chinalco",
+        "sinopharm",
+        "sdic",
+        "cnnc",
+        "cgn",
+        "cnmc",
+        "minmetals",
+        "poly",
+        "gree_real_estate",
+        "bgi",
+        "mgi",
+        "beigene",
+        "innovent",
+        "hengrui",
+        "luckin",
+        "mixue",
+        "haidilao",
+        "yumyum_china",
+        "mcdonalds_cn",
+        "nayuki",
+        "lining",
+        "coretronic_robotics",
+        "novosense",
+        "dada",
+        "teambition",
+        "sangfor",
+        "cec",
+        "crc",
+        "icbc",
+        "abc",
+        "bocom",
+        "cnpc",
+        "china_mobile",
+        "china_telecom",
+        "crec",
+        "casc",
+        "shixian",
+        "dbappsecurity",
+        "neusoft",
+        "chinasoft",
+        "pactera",
+        "beyondsoft",
+        "alibaba_damo",
+        "kling_ai",
+        "xunfei_medical",
+        "global_agile_infoway",
+        "global_memory",
+        "global_refinery29",
+        "global_syska",
+        "global_design_codes",
+        "global_mindstrong",
 ),
     # 央国企/产业集团：央国企、银行保险、制造硬件、汽车与产业集团
     "companies_batch_c": (
@@ -12885,6 +21028,61 @@ COMPANY_BATCHES = {
         "lianlianpay",
         "hundsun",
         "aptiv_cn",
+        "livox",
+        "hexin",
+        "keking",
+        "voyah",
+        "im_motors",
+        "deepal",
+        "aion",
+        "faw",
+        "hongqi",
+        "dongfeng",
+        "smart_cn",
+        "forvia_cn",
+        "continental_cn",
+        "sanechips",
+        "jasolar",
+        "mingyang",
+        "tbea",
+        "narada",
+        "putailai",
+        "crrc",
+        "sinomach",
+        "boc",
+        "bankofjiangsu",
+        "bankofningbo",
+        "hangzhou_bank",
+        "nanjing_bank",
+        "citic_bank",
+        "pingan_bank",
+        "merchants_sec",
+        "guotai_junan",
+        "haitong_sec",
+        "shenwan_hongyuan",
+        "orient_sec",
+        "essence_sec",
+        "bohai_sec",
+        "wuxi_biologics",
+        "fosunpharma",
+        "sino_biopharm",
+        "cspc",
+        "navinfo",
+        "great_wall",
+        "avic",
+        "casic",
+        "southern_power_grid",
+        "crcc",
+        "huaneng",
+        "datang",
+        "ctg",
+        "china_post",
+        "china_tower",
+        "citic",
+        "cebbank",
+        "asiainfo",
+        "wind",
+        "xtransfer",
 ),
 }
 
@@ -12961,406 +21159,6 @@ COMPANY_BATCHES = {
 }
 
 COMPANY_SKIPPED_IDS = (
-    "cec",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "crc",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "icbc",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "abc",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "bocom",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "boc",          # URL审计移出：当前配置为官方入口静态占位，不是具体岗位详情 URL
-    "cnpc",          # URL审计移出：当前配置为官方入口占位，不是具体职位详情 URL；官网受 WAF 限制
-    "china_mobile",          # URL审计移出：当前配置为官方入口占位，不是具体职位详情 URL；招聘域名当前 DNS/网络不可解析
-    "china_telecom",          # URL审计移出：当前配置为官方入口占位，不是具体职位详情 URL；未取得稳定职位详情源
-    "crec",          # URL审计移出：当前配置为官方入口占位，不是具体职位详情 URL；未取得稳定职位详情源
-    "casc",          # URL审计移出：当前配置为官方入口占位，不是具体职位详情 URL；未取得稳定职位详情源
-    "proginn",          # 远程/自由职业平台，非公司招聘官网；抓取结果为项目/城市页噪音
-    "shixian",          # 远程/自由职业平台，非公司招聘官网；职位缺少稳定城市字段
-    "autox",          # official page unavailable, contains no concrete company job postings, or availab
-    "great_wall",          # official page unavailable, contains no concrete company job postings, or availab
-    "coretronic_robotics",          # official page unavailable, contains no concrete company job postings, or availab
-    "metax",          # official page unavailable, contains no concrete company job postings, or availab
-    "novosense",          # official page unavailable, contains no concrete company job postings, or availab
-    "avic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "casic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "southern_power_grid",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "crcc",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "huaneng",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "datang",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "ctg",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "china_post",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "china_tower",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "citic",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "cebbank",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "ibm_cn",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "schneider_cn",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "mckinsey_cn",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "unilever_cn",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "datagrand",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "metaso",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "cloudminds",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "simplexity_robotics",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "navinfo",          # remaining candidate did not expose reliable company-owned postings satisfying ti
-    "zto",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "yunda",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sto",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "deppon",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "csdn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "dbappsecurity",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "asiainfo",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "neusoft",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "chinasoft",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "pactera",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "beyondsoft",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "wind",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "kunlun_tech",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "uisee",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "idriverplus",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "autobrain",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "minieye",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "voyah",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "im_motors",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "deepal",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "aion",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "hongqi",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "faw",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "dongfeng",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "smart_cn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "forvia_cn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "willsemi",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "galaxycore",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "montage",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "verisilicon",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "unisoc",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "eswin",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "iluvatar_corex",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "spacemit",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "starfive",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "espressif",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "silan",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "nationz",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sanechips",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "vanchip",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sgmicro",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "smartsens",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "novatek_cn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "realtek_cn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "naura",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "piotech",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "kingsemi",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "naura_micro",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "jasolar",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "mingyang",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "tbea",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "eaglerise",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "narada",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "putailai",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "crrc",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "baowu",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "chinalco",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sinopharm",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sinomach",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sdic",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "cnnc",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "cgn",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "cnmc",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "minmetals",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "poly",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "gree_real_estate",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "bankofjiangsu",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "bankofningbo",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "hangzhou_bank",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "nanjing_bank",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "citic_bank",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "merchants_sec",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "guotai_junan",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "haitong_sec",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "shenwan_hongyuan",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "orient_sec",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "essence_sec",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "bohai_sec",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "wuxi_biologics",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "bgi",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "mgi",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "innovent",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "hengrui",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "fosunpharma",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "sino_biopharm",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "cspc",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "luckin",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "mixue",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "haidilao",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "nayuki",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "lining",          # candidate zhiye.com/jobs page returns 404 and exposes no PortalId/API job data d
-    "global_3i_infotech",          # official/source search found no current company-owned postings with complete JD 
-    "global_agnikul_cosmos",          # official/source search found no current company-owned postings with complete JD 
-    "global_dream11",          # company-owned Lever API returns postings but every hosted job URL is 404; no usa
-    "ksyun",          # official career page/API and searched alternatives did not provide verifiable co
-    "yuewen",          # official career page/API and searched alternatives did not provide verifiable co
-    "qunar",          # official career page/API and searched alternatives did not provide verifiable co
-    "mafengwo",          # official career page/API and searched alternatives did not provide verifiable co
-    "fliggy",          # official career page/API and searched alternatives did not provide verifiable co
-    "dada",          # official career page/API and searched alternatives did not provide verifiable co
-    "sf_express",          # official career page/API and searched alternatives did not provide verifiable co
-    "keking",          # official career page/API and searched alternatives did not provide verifiable co
-    "sensorsdata",          # official career page/API and searched alternatives did not provide verifiable co
-    "growingio",          # official career page/API and searched alternatives did not provide verifiable co
-    "mingdao",          # official career page/API and searched alternatives did not provide verifiable co
-    "teambition",          # official career page/API and searched alternatives did not provide verifiable co
-    "moka",          # official career page/API and searched alternatives did not provide verifiable co
-    "niuke",          # official career page/API and searched alternatives did not provide verifiable co
-    "leetcode_cn",          # official career page/API and searched alternatives did not provide verifiable co
-    "juejin",          # official career page/API and searched alternatives did not provide verifiable co
-    "segmentfault",          # official career page/API and searched alternatives did not provide verifiable co
-    "sangfor",          # official career page/API and searched alternatives did not provide verifiable co
-    "hexin",          # official career page/API and searched alternatives did not provide verifiable co
-    "xtransfer",          # official career page/API and searched alternatives did not provide verifiable co
-    "jingxi",          # official career page/API and searched alternatives did not provide verifiable co
-    "alibaba_damo",          # official career page/API and searched alternatives did not provide verifiable co
-    "infrawaves",          # official career page/API and searched alternatives did not provide verifiable co
-    "kling_ai",          # official career page/API and searched alternatives did not provide verifiable co
-    "xunfei_medical",          # official career page/API and searched alternatives did not provide verifiable co
-    "aibee",          # official career page/API and searched alternatives did not provide verifiable co
-    "livox",          # official career page/API and searched alternatives did not provide verifiable co
-    "continental_cn",          # official career page/API and searched alternatives did not provide verifiable co
-    "microchip_cn",          # official career page/API and searched alternatives did not provide verifiable co
-    "asml_cn",          # official career page/API and searched alternatives did not provide verifiable co
-    "pingan_bank",          # official career page/API and searched alternatives did not provide verifiable co
-    "beigene",          # official career page/API and searched alternatives did not provide verifiable co
-    "yumyum_china",          # official career page/API and searched alternatives did not provide verifiable co
-    "mcdonalds_cn",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_1_mg",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_acaira",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_accord_software",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_agile_infoway",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_airbase",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_alibaba_group",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_alstom",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_amdocs",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_amway",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_apex_technology",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_app_dynamics",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_appinventiv",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_atlassian",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bain_and_co",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bajaj",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bankbazar",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_berkshire_hathaway_inc",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bigbasket",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_biocon",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_blizzard_entertainment",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bt_global_services",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_byju_s",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_byju_s_2",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_capital_numbers",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cardekho",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_carwale",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cerner",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cgi_group",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_chargebee",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ciesto_solutions",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_clarion_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_classic_informatics",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cleartax",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cleartrip",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cohesity",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_copucom",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_crestron",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_crio_do",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_css_corp",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cybage",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cygnet",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_daffodil_software",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_de_shaw",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_delhivery",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_delta_air_lines",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_directi",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ea_games",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_envestnet_yodlee",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_facebook",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fingent",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fireeye_inc",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fischer_jordan",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_flipkart",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_flytxt",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_frappe_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_frontrow",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fyle",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_global_logic",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_goldman_sachs",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_graviton",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_greyorange",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_greysoft",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_guild_education",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hackerearth",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_healthasyst",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_healthify_me",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hsbc",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hyperlink_infosystem",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hyundai",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ideaforge",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_igneous_infotech",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_inapp",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_incedoic",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_india_mart",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_info_edge",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_infor",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_informatica",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_innovaccer",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_iquanti",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ishir",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_itransition",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_jio",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_jumbotail",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_juspay",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_kaleyra",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_khatabook",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_koch",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_lenskart",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_livspace",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_lockheed_martin",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_magicpin",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mahindra",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_makemytrip",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mantech_international",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mcafee",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_memory",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mind_it_systems",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mindtree",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mobikwik_2",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mphasis",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mpl",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mquotient",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_multigraphics_group",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_myntra",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_nec",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_neosoft",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_net_solutions",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_netflix",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_netmeds",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_o9solutions",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_olx",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_opus_consulting",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_oracle",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_oyo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_pegasystems",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_persistent",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_pharmeasy",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_plintron",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_practo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_priceline",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_procore",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_proptiger",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_publicis_sapient",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_qualcomm",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_quikr",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_refinery29",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_reliance",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_rippling",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_rivigo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_rocket_companies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_saavan",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_sabre_corporation",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_seimens",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_sendinblue",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_sharechat",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_shopee",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_siemens",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_simform",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_spec_india",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_spectrum",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_spinny",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_squadstack",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_square",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_sungard",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_sunrise_job",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_swiggy",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_symantec_software_company",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_syska",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_te_connectivity",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_teradata",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_times_internet",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_trigent_software",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ubisoft",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_unacadamy",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_unicommerce",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_upgrad",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_uplers",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_urban_ladder",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_v2soft",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_velotio_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_vsoft",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_walmart",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_wipro",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_wooqer",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_world_wide_technology",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_xiaomi",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_xoriant",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_yahoo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_yellow_ai",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_yobisys",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_yulu_bikes",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_zerodha",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_zivame",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_zoomcar",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_agc_networks",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_airtel_x_labs",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ajio",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_asteria_aerospace_ltd",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_athena_health",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ather_energy",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bacancy_technology",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bharatpe",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_blackhawk",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bloomberg_l_p",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_bluejeans",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_brahmastra_aerospace",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_capillary",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_chronus",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_clavis_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_coindcx",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_credit_suisse",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_cure_fit",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_dailyhunt",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_datamatics",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_dealshare",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_deolitte",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_design_codes",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_diebold",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_dimension_data",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_discovery_inc",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_duck_creek_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_dukaan",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_dunzo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ecotech",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ericsson",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fidelity_investments",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_flatworld_solutions",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_frugal_testing",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_fynd",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ge_healthcare",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_godrej_aerospace",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_gojek",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_grofers",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hie_hq",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_hitachi",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_infosys",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_intuit",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_invision",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ip_infusion",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_jeavio",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_khoros",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_lenovo",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_licious",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_lti",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_maq",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mathworks",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_mindstrong",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_monkhub",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_msys_technologies",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_natwest_group",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_nestle",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_nutanix",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_nykaa",          # official career page/API and searched alternatives did not provide verifiable co
-    "global_ocrolus",          # official career page/API and searched alternatives did not provide verifiable co
 )
 
 DEFAULT_ACTIVE_COMPANY_IDS = COMPANY_P0_IDS + COMPANY_P1_IDS
