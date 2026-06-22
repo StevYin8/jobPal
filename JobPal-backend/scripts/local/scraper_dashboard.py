@@ -61,8 +61,11 @@ LOGO_DEV_TOKEN = (os.environ.get("LOGO_DEV_TOKEN") or "").strip()
 BRANDFETCH_CLIENT_ID = (os.environ.get("BRANDFETCH_CLIENT_ID") or "").strip()
 LOGO_SOURCE_BLOCKED_DOMAINS = (
     "feishu.cn",
+    "jobs.feishu.cn",
     "mokahr.com",
+    "moka.cn",
     "zhaopin.com",
+    "zhaopin.cn",
     "51job.com",
     "liepin.com",
     "bosszhipin.com",
@@ -72,6 +75,45 @@ LOGO_SOURCE_BLOCKED_DOMAINS = (
     "italent.cn",
     "beisen.com",
     "hirede.com",
+    "zhiye.com",
+    "zhaopin.com.cn",
+    "campusphere.net",
+    "ctguqmx.com",
+    "ncss.cn",
+    "newjobs.com.cn",
+    "careerintlinc.com",
+    "edu.cn",
+    "edu",
+    "ac.cn",
+)
+EXTERNAL_LOGO_SOURCES = {"logo_dev_domain", "brandfetch_domain"}
+PLATFORM_PROFILE_MARKERS = (
+    "moka",
+    "北森",
+    "beisen",
+    "飞书招聘",
+    "feishu",
+    "智联招聘",
+    "zhaopin",
+    "前程无忧",
+    "51job",
+    "猎聘",
+    "liepin",
+    "boss直聘",
+    "bosszhipin",
+    "登录",
+    "登陆",
+    "login",
+    "sign in",
+    "职位搜索",
+    "招聘",
+    "careers",
+    "jobs",
+    "404",
+    "not found",
+    "页面不存在",
+    "访问验证",
+    "安全验证",
 )
 _manual_run_processes: Dict[str, subprocess.Popen] = {}
 _dashboard_logging_configured = False
@@ -1172,15 +1214,18 @@ def _company_profile_model_to_dict(profile: Optional[CompanyProfile], company: O
         }
     expires_at = profile.expires_at
     stale = bool(expires_at and expires_at < _now())
+    rejected_logo = _profile_logo_is_rejected(profile)
+    rejected_title = _profile_title_is_rejected(profile.title, profile.company_name, profile.source_url or "")
+    rejected_description = _profile_description_is_rejected(profile.description, profile.company_name, profile.source_url or "")
     return {
         "status": profile.status,
         "company_id": profile.company_id,
         "company_name": profile.company_name,
         "company_name_en": profile.company_name_en,
-        "title": profile.title,
-        "description": profile.description,
-        "image_url": profile.image_url,
-        "image_source": profile.image_source,
+        "title": profile.company_name if rejected_title else profile.title,
+        "description": None if rejected_description else profile.description,
+        "image_url": None if rejected_logo else profile.image_url,
+        "image_source": None if rejected_logo else profile.image_source,
         "source_url": profile.source_url,
         "source_label": profile.source_label,
         "confidence": profile.confidence,
@@ -1190,8 +1235,8 @@ def _company_profile_model_to_dict(profile: Optional[CompanyProfile], company: O
         "created_at": _iso(profile.created_at),
         "updated_at": _iso(profile.updated_at),
         "from_database": True,
-        "stale": stale,
-        "error": profile.error_message,
+        "stale": stale or rejected_logo or rejected_title or rejected_description,
+        "error": "已屏蔽疑似来自共享招聘/校园平台域名的平台画像缓存" if (rejected_logo or rejected_title or rejected_description) else profile.error_message,
     }
 
 
@@ -1262,6 +1307,90 @@ def _registrable_domain(hostname: str) -> Optional[str]:
     return ".".join(labels[-2:])
 
 
+def _is_blocked_logo_domain(hostname: str) -> bool:
+    host = hostname.lower().strip(".")
+    domain = _registrable_domain(host) or host
+    return any(
+        host == blocked
+        or host.endswith(f".{blocked}")
+        or domain == blocked
+        or domain.endswith(f".{blocked}")
+        for blocked in LOGO_SOURCE_BLOCKED_DOMAINS
+    )
+
+
+def _profile_logo_is_rejected(profile: CompanyProfile) -> bool:
+    if not profile.image_url:
+        return False
+    urls = [profile.source_url]
+    raw_payload = profile.raw_payload if isinstance(profile.raw_payload, dict) else {}
+    errors = raw_payload.get("errors")
+    if isinstance(errors, list):
+        urls.extend(errors)
+    for key in ("source_url", "career_url", "url"):
+        if raw_payload.get(key):
+            urls.append(raw_payload.get(key))
+    for url in urls:
+        parsed = urlparse(str(url or ""))
+        if parsed.hostname and _is_blocked_logo_domain(parsed.hostname):
+            return True
+    if (profile.image_source or "") not in EXTERNAL_LOGO_SOURCES:
+        return False
+    image_url = urlparse(str(profile.image_url or "").lower())
+    image_haystack = f"{image_url.path}?{image_url.query}"
+    return any(
+        blocked not in {"edu"}
+        and (
+            f"/{blocked}" in image_haystack
+            or f"domain/{blocked}" in image_haystack
+            or f"%2f{blocked}" in image_haystack
+        )
+        for blocked in LOGO_SOURCE_BLOCKED_DOMAINS
+    )
+
+
+def _compact_profile_text(value: Optional[str]) -> str:
+    return re.sub(r"\s+", "", str(value or "")).lower()
+
+
+def _profile_text_mentions_company(value: Optional[str], company_name: str) -> bool:
+    text_value = _compact_profile_text(value)
+    company_hint = _compact_profile_text(re.sub(r"[（(].*?[）)]", "", company_name or ""))
+    if not text_value or not company_hint:
+        return False
+    aliases = {company_hint}
+    aliases.add(company_hint.replace("集团", ""))
+    aliases.add(company_hint.replace("股份", ""))
+    aliases.add(company_hint.replace("有限公司", ""))
+    return any(len(alias) >= 2 and alias in text_value for alias in aliases)
+
+
+def _source_url_uses_blocked_logo_domain(source_url: str = "") -> bool:
+    parsed = urlparse(str(source_url or ""))
+    return bool(parsed.hostname and _is_blocked_logo_domain(parsed.hostname))
+
+
+def _profile_title_is_rejected(title: Optional[str], company_name: str, source_url: str = "") -> bool:
+    text_value = _compact_profile_text(title)
+    if not text_value:
+        return False
+    blocked_source = _source_url_uses_blocked_logo_domain(source_url)
+    if _profile_text_mentions_company(title, company_name):
+        return False
+    return blocked_source and any(marker in text_value for marker in PLATFORM_PROFILE_MARKERS)
+
+
+def _profile_description_is_rejected(description: Optional[str], company_name: str, source_url: str = "") -> bool:
+    text_value = _compact_profile_text(description)
+    if not text_value:
+        return False
+    if _profile_text_mentions_company(description, company_name):
+        return False
+    if not _source_url_uses_blocked_logo_domain(source_url):
+        return False
+    return any(marker in text_value for marker in PLATFORM_PROFILE_MARKERS)
+
+
 def _profile_logo_domains(company: Dict[str, Any], extra_urls: Optional[list[str]] = None) -> list[str]:
     urls = [*(extra_urls or []), *_company_profile_seed_urls(company)]
     domains: list[str] = []
@@ -1271,7 +1400,7 @@ def _profile_logo_domains(company: Dict[str, Any], extra_urls: Optional[list[str
         domain = _registrable_domain(host)
         if not domain:
             continue
-        if any(host == blocked or host.endswith(f".{blocked}") or domain == blocked for blocked in LOGO_SOURCE_BLOCKED_DOMAINS):
+        if _is_blocked_logo_domain(host):
             continue
         if domain not in domains:
             domains.append(domain)
@@ -1528,6 +1657,7 @@ async def _fetch_company_profile_from_url(client: httpx.AsyncClient, company: Di
         raise ValueError(f"unsupported content-type: {content_type}")
     soup = BeautifulSoup(response.text, "lxml")
     company_name = str(company.get("name") or company.get("id") or "")
+    blocked_source_page = bool(urlparse(str(response.url)).hostname and _is_blocked_logo_domain(urlparse(str(response.url)).hostname or ""))
     json_ld = _json_ld_organization_fields(soup)
     description = (
         _clean_profile_text(json_ld.get("description"), company_name)
@@ -1547,8 +1677,13 @@ async def _fetch_company_profile_from_url(client: httpx.AsyncClient, company: Di
         or (soup.title.get_text(" ", strip=True) if soup.title else None),
         company_name,
     )
+    if _profile_title_is_rejected(title, company_name, str(response.url)):
+        title = company_name
+    if _profile_description_is_rejected(description, company_name, str(response.url)):
+        description = None
     external_logos = await _external_logo_candidates(client, company, [str(response.url), url])
-    logos = [*external_logos, *_candidate_profile_logos(soup, str(response.url), company_name)]
+    page_logos = [] if blocked_source_page else _candidate_profile_logos(soup, str(response.url), company_name)
+    logos = [*external_logos, *page_logos]
     logo = logos[0] if logos else None
     return {
         "status": "ok" if (description or logo) else "partial",
