@@ -170,10 +170,10 @@ http://127.0.0.1:8000/jobs
 http://127.0.0.1:8000/api/public/jobs
 ```
 
-stevyin.com 子域名 nginx 示例见：
+jobpal.dev 域名 nginx 示例见：
 
 ```text
-deploy/nginx/jobpal.stevyin.com.conf.example
+deploy/nginx/jobpal.dev.conf.example
 ```
 
 ### 5.2 ECS + Supervisor 自动部署说明（当前生效）

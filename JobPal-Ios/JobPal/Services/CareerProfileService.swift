@@ -9,7 +9,7 @@ class CareerProfileService: ObservableObject {
     @Published var isSaving: Bool = false
     
     private let localStorageKey = "career_profile_data"
-    private let baseURL = "https://jobpal.stevyin.com/api"
+    private let baseURL = "https://jobpal.dev/api"
     
     private init() {
         loadFromLocal()
