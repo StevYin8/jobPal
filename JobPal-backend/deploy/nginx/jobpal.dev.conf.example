@@ -1,6 +1,6 @@
 server {
     listen 80;
-    server_name jobpal.stevyin.com;
+    server_name jobpal.dev;
 
     # Put HTTPS/certbot settings here in production, then redirect 80 -> 443.
 
