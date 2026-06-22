@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>豆瓣</title>
+<style type="text/css">
+        body{font-family:Arial,Helvetica,sans-serif;font-size:14px;}
+    </style>
+</head>
+<body>
+<div>
+<div style="margin:20px auto;">
+<div style="font-size:25px;color:#1b9336;border-bottom:5px solid #eef9eb">
+<span style="font-size:20px;font-weight:bold">豆瓣</span> d<span style="color:#0092c8">o</span><span style="color:#ffad68">u</span><span>b</span><span style="color:#0092c8">a</span><span style="color:#ffad68">n</span>
+</div>
+<p>请点击下方按钮继续浏览或<a href="https://accounts.douban.com/passport/login?redir=https://www.douban.com/">登录</a>使用豆瓣</p>
+<form action="/c" id="sec" method="POST" name="sec">
+<input id="tok" name="tok" type="hidden" value="1782100076@a747c7407e3b9f15de06fdb50f0873dd1752c3920089b1fbe7d0560cf6ba9de4ebd448ca7d574e803ba7360dda91b923e54e75c21846d82f351a9ecb8c8335eb@aHR0cHM6Ly9qb2JzLmRvdWJhbi5jb20v@55e75af485dc71f24294081031233cd372400137fcaf089baae62a09a7643efb"/>
+<input id="cha" name="cha" type="hidden" value="d12aaa2ca50109adb6baa30b4f7c5844048a724fb13c21754390f5355b9824f5df78a07a8410257308145e55ee3e66a5b58b16619742783b655fab1f664e469a"/>
+<input id="sol" name="sol" type="hidden" value=""/>
+<input id="red" name="red" type="hidden" value="https://jobs.douban.com/"/>
+<button id="sub" name="btnsubmit" type="submit">点我继续浏览</button>
+</form>
+</div>
+</div>
+</body>
+<script>
+
+function sha512(string) {
+    return new Promise((resolve, reject) => {
+        let buffer = (new TextEncoder).encode(string);
+
+        crypto.subtle.digest('SHA-512', buffer.buffer).then(result => {
+            resolve(Array.from(new Uint8Array(result)).map(
+                c => c.toString(16).padStart(2, '0')
+            ).join(''));
+        }, reject);
+    });
+}
+
+async function process(data, difficulty = 4) {
+    let hash;
+    let nonce = 0;
+    const targetSubStr = Array(difficulty+1).join('0');
+
+    do {
+        nonce += 1;
+        hash = await sha512(data + nonce);
+    } while(hash.substr(0, difficulty) !== targetSubStr);
+    return nonce;
+}
+
+async function run(e) {
+    e.preventDefault();
+    const sub = document.querySelector("#sub");
+    sub.disabled = true;
+    const tok = document.querySelector("#tok").value;
+    const cha = document.querySelector("#cha").value;
+    let f = document.querySelector("#sol");
+    let tt = 3;
+    const loading = setInterval(() => {
+      sub.innerHTML = "正在处理,请稍候 " + Array(tt).join('.');
+      tt += 1;
+      if (tt == 6) { tt = 3};
+    }, 500);
+    let s = await process(cha);
+    f.value = s;
+    clearInterval(loading);
+    sub.innerHTML = "即将加载...";
+    e.target.submit();
+}
+
+document.querySelector("#sec").addEventListener("submit", run);
+</script>
+</html>
