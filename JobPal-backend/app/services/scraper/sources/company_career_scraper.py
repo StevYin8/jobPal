@@ -25,7 +25,7 @@ import ast
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from typing import List, Optional, Dict, Any, Union
-from urllib.parse import urljoin, urlencode, urlparse, parse_qs
+from urllib.parse import unquote, urljoin, urlencode, urlparse, parse_qs
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -926,6 +926,36 @@ class CompanyCareerScraper(BaseScraper):
         if response.status_code >= 400:
             logger.debug(f"[{self.config.company_name}] detail URL status invalid: {response.status_code} {url[:100]}")
             return False
+
+        fragment_title = self._job_title_fragment(url)
+        if fragment_title and self.config.job_item_selector:
+            try:
+                fragment_soup = BeautifulSoup(response.text, "html.parser")
+                fragment_fields = self._extract_detail_from_fragment_job_item(fragment_soup, url)
+                if fragment_fields and self._detail_page_matches_job(
+                    str(getattr(job, "title", "") or "").strip(),
+                    "\n".join(
+                        str(fragment_fields.get(key) or "").strip()
+                        for key in ("title", "description", "responsibilities", "requirements")
+                        if fragment_fields.get(key)
+                    ),
+                ):
+                    logger.debug(
+                        f"[{self.config.company_name}] validated same-page fragment detail "
+                        f"against exact list card: {url[:100]}"
+                    )
+                    return True
+                logger.debug(
+                    f"[{self.config.company_name}] same-page fragment did not resolve to "
+                    f"the expected job card: {url[:100]}"
+                )
+                return False
+            except Exception as exc:
+                logger.debug(
+                    f"[{self.config.company_name}] same-page fragment validation failed: "
+                    f"{url[:100]} | {exc}"
+                )
+                return False
 
         if trust_list_jd:
             return True
@@ -2737,6 +2767,69 @@ class CompanyCareerScraper(BaseScraper):
     def _normalize_job_title_for_merge(self, title: Optional[str]) -> str:
         return re.sub(r"\s+", "", title or "").strip().lower()
 
+    def _job_title_fragment(self, job_url: str) -> Optional[str]:
+        """Return a URL fragment only when it looks like a job title anchor."""
+        fragment = unquote(urlparse(job_url).fragment or "").strip()
+        if not fragment:
+            return None
+        if fragment.startswith(("/", "!", "?")):
+            return None
+        if re.match(r"^(?:job|jobs|position|detail|details|post|opening)[/-]", fragment, re.I):
+            return None
+        if re.fullmatch(r"[a-zA-Z0-9_-]{8,}", fragment):
+            return None
+        return fragment
+
+    def _extract_detail_from_fragment_job_item(
+        self,
+        soup: BeautifulSoup,
+        job_url: str,
+    ) -> dict:
+        """Extract detail from the exact list card addressed by a #title URL.
+
+        Some company sites (for example inline modal/list pages) do not expose a
+        separate detail page. Their detail URL is a same-page fragment such as
+        /careers/jobs/#AIGC产品经理. In that shape, page-level detail extraction
+        would read every job on the list. Prefer the single matching card.
+        """
+        title_fragment = self._job_title_fragment(job_url)
+        if not title_fragment or not self.config.job_item_selector:
+            return {}
+
+        expected = self._normalize_job_title_for_merge(title_fragment)
+        selectors = [s.strip() for s in self.config.job_item_selector.split(",") if s.strip()]
+        for selector in selectors:
+            for item in soup.select(selector):
+                title_value = ""
+                title_selector = self.config.list_fields.get("title")
+                if title_selector:
+                    if isinstance(title_selector, str):
+                        title_selector = FieldSelector(selector=title_selector)
+                    title_value = self._extract_field(item, title_selector) or ""
+                if not title_value:
+                    lines = [
+                        line.strip()
+                        for line in item.get_text("\n", strip=True).splitlines()
+                        if line.strip()
+                    ]
+                    title_value = lines[0] if lines else ""
+                if self._normalize_job_title_for_merge(title_value) != expected:
+                    continue
+
+                fields: dict[str, str] = {}
+                for field_name, selector_config in self.config.list_fields.items():
+                    if field_name == "url":
+                        continue
+                    if isinstance(selector_config, str):
+                        selector_config = FieldSelector(selector=selector_config)
+                    value = self._extract_field(item, selector_config)
+                    if value:
+                        fields[field_name] = value
+                if "address" not in fields and fields.get("city"):
+                    fields["address"] = fields["city"]
+                return fields
+        return {}
+
     def _merge_jobs_by_title(
         self,
         primary_jobs: List[JobItem],
@@ -3064,13 +3157,18 @@ class CompanyCareerScraper(BaseScraper):
             soup = BeautifulSoup(content, 'html.parser')
             
             # ---- 策略 1: detail_fields CSS 选择器 ----
-            fields = {}
+            fields = self._extract_detail_from_fragment_job_item(soup, job_url)
+            if fields:
+                logger.debug(
+                    f"[{self.config.company_name}] fragment 标题命中列表卡片详情: "
+                    f"{self._job_title_fragment(job_url)}"
+                )
             for field_name, selector_config in self.config.detail_fields.items():
                 if isinstance(selector_config, str):
                     selector_config = FieldSelector(selector=selector_config)
                 
                 value = self._extract_field(soup, selector_config)
-                if value:
+                if value and not fields.get(field_name):
                     fields[field_name] = value
 
             # ---- 策略 1.5: 标准 JSON-LD JobPosting ----

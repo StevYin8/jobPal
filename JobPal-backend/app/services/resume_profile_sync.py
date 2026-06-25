@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 import zipfile
 from datetime import datetime
 from io import BytesIO
@@ -48,6 +49,32 @@ TECH_KEYWORDS = [
     "MongoDB",
     "TensorFlow",
     "PyTorch",
+    "LangChain",
+    "Hugging Face",
+    "Transformers",
+    "Transformer",
+    "BERT",
+    "Ollama",
+    "Doubao",
+    "K8s",
+    "SpringBoot",
+    "MyBatis",
+    "Maven",
+    "JUnit",
+    "Mockito",
+    "Hibernate",
+    "Hadoop",
+    "HDFS",
+    "Spark",
+    "ClickHouse",
+    "ClickHous",
+    "Git",
+    "Tomcat",
+    "DNS",
+    "SSL",
+    "RESTful API",
+    "Microsoft SQL Server",
+    "QMQ",
     "机器学习",
     "深度学习",
     "数据分析",
@@ -57,11 +84,48 @@ TECH_KEYWORDS = [
 
 SECTION_ALIASES = {
     "education": ["教育经历", "教育背景", "教育", "Education", "Academic Background"],
-    "experience": ["工作经历", "实习经历", "职业经历", "Experience", "Work Experience", "Professional Experience"],
-    "project": ["项目经历", "项目经验", "Projects", "Project Experience"],
-    "skills": ["技能", "专业技能", "技能清单", "Skills", "Technical Skills"],
+    "experience": ["工作经历", "工作经验", "实习经历", "实习经验", "职业经历", "Experience", "Work Experience", "Professional Experience", "Internship Experience"],
+    "project": ["项目经历", "项目经验", "项目", "Projects", "Project Experience"],
+    "skills": ["技能", "专业技能", "技术技能", "技能清单", "Skills", "Technical Skills"],
     "summary": ["个人简介", "自我评价", "Profile", "Summary", "Objective"],
 }
+
+PDF_CJK_RADICAL_TRANSLATION = str.maketrans(
+    {
+        "⻄": "西",
+        "⻓": "长",
+        "⻚": "页",
+    }
+)
+
+SECTION_BOUNDARY_HEADERS = [
+    "Academic Background",
+    "Professional Experience",
+    "Internship Experience",
+    "Project Experience",
+    "Technical Skills",
+    "Work Experience",
+    "教育经历",
+    "教育背景",
+    "工作经历",
+    "工作经验",
+    "实习经历",
+    "实习经验",
+    "职业经历",
+    "项目经历",
+    "项目经验",
+    "专业技能",
+    "技术技能",
+    "技能清单",
+    "个人简介",
+    "自我评价",
+    "Education",
+    "Experience",
+    "Projects",
+    "Profile",
+    "Summary",
+    "Objective",
+]
 
 
 def calculate_profile_completeness(profile: CareerProfile) -> int:
@@ -173,15 +237,15 @@ def parse_resume_profile(text: str) -> CareerProfile:
     lines = [line.strip(" -•\t") for line in cleaned.splitlines() if line.strip(" -•\t")]
     sections = _split_sections(lines)
 
-    headline = _infer_headline(lines)
-    bio = _infer_bio(sections.get("summary") or lines)
     location = _infer_location(cleaned)
-    years = _infer_years_of_experience(cleaned)
     skills = [Skill(name=name, level=3, category=_skill_category(name)) for name in _extract_skills(cleaned, sections.get("skills"))]
     educations = _extract_educations(sections.get("education") or lines)
     experiences = _extract_experiences(sections.get("experience") or lines)
     projects = _extract_projects(sections.get("project") or [])
     languages = _extract_languages(cleaned)
+    headline = _infer_headline(lines, experiences)
+    bio = _infer_bio(sections.get("summary") or lines)
+    years = _infer_years_of_experience(cleaned)
 
     profile = CareerProfile(
         headline=headline,
@@ -298,10 +362,47 @@ def _extract_pdf_text(data: bytes) -> str:
 
 
 def _normalize_text(text: str) -> str:
-    text = re.sub(r"\r\n?", "\n", text or "")
+    text = unicodedata.normalize("NFKC", text or "").translate(PDF_CJK_RADICAL_TRANSLATION)
+    text = text.replace("\u00a0", " ").replace("\u2028", "\n")
+    text = re.sub(r"\r\n?", "\n", text)
+    text = _restore_resume_line_breaks(text)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def _restore_resume_line_breaks(text: str) -> str:
+    for header in sorted(SECTION_BOUNDARY_HEADERS, key=len, reverse=True):
+        text = re.sub(rf"\s*{re.escape(header)}\s*", f"\n{header}\n", text, flags=re.I)
+    text = re.sub(r"\s*(技能)\s*(?=[•●▪◦])", r"\n\1\n", text)
+    text = re.sub(r"\s*([•●▪◦])\s*", r"\n\1", text)
+
+    role_pattern = r"(?:软件开发工程师|自动化工程师|后端开发工程师|Java 开发工程师|Python 开发工程师|工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|顾问|算法|测试|前端|后端|全栈|客户端|服务端|架构师|负责人|主管|Engineer|Developer|Manager|Designer|Analyst|Intern|Consultant|Architect|Lead|Specialist)"
+    company_start = r"(?:[\u4e00-\u9fffA-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|研究所|实验室)|Alarm\.com|中软国际)"
+    school_start = r"(?:[\u4e00-\u9fffA-Za-z .&-]{2,60}(?:大学|学院|商学院|University|College|Institute|School))"
+    project_start = r"(?:[\u4e00-\u9fffA-Za-z0-9 .&+-]{2,70}(?:项目|平台|系统|小程序|Agent))"
+    date_point = r"(?:19|20)\d{2}\s*(?:(?:[./-]|年)\s*(?:1[0-2]|0?[1-9])\s*月?)?"
+    date_range = rf"(?:{date_point}\s*(?:-|–|—|至|到|~|～)\s*(?:至今|现在|Present|Current|{date_point})|{date_point})"
+
+    text = re.sub(
+        rf"({school_start}[^\n]{{0,80}}?{date_range})",
+        r"\n\1\n",
+        text,
+        flags=re.I,
+    )
+    text = re.sub(
+        rf"({company_start}\s*(?:[\(（][^）)]{{1,30}}[\)）])?\s*{role_pattern}\s*{date_range})",
+        r"\n\1\n",
+        text,
+        flags=re.I,
+    )
+    text = re.sub(
+        rf"({project_start}\s*{date_range})",
+        r"\n\1\n",
+        text,
+        flags=re.I,
+    )
+    return text
 
 
 def _split_sections(lines: list[str]) -> dict[str, list[str]]:
@@ -343,25 +444,37 @@ def _section_match(line: str) -> tuple[Optional[str], Optional[str]]:
     return None, None
 
 
-def _infer_headline(lines: list[str]) -> Optional[str]:
+def _infer_headline(lines: list[str], experiences: Optional[list[Experience]] = None) -> Optional[str]:
+    for experience in experiences or []:
+        position = (experience.position or "").strip()
+        if position and position != "未识别职位":
+            return position[:128]
+
     title_pattern = re.compile(r"(工程师|开发|产品经理|设计师|运营|分析师|研究员|Engineer|Developer|Manager|Designer|Analyst)", re.I)
     for line in lines[:18]:
-        if _looks_like_contact(line):
+        if _looks_like_contact(line) or _section_key(line) or _looks_like_education_line(line):
             continue
         if title_pattern.search(line) and len(line) <= 90:
             return line
     for line in lines[:8]:
-        if not _looks_like_contact(line) and 4 <= len(line) <= 64:
+        if not _looks_like_contact(line) and not _section_key(line) and not _looks_like_education_line(line) and 4 <= len(line) <= 64:
             return line
     return None
 
 
 def _infer_bio(lines: Iterable[str]) -> Optional[str]:
     for line in lines:
-        if _looks_like_contact(line):
+        if (
+            _looks_like_contact(line)
+            or _section_key(line)
+            or _looks_like_education_line(line)
+            or _looks_like_profile_entry_start(line, "experience")
+            or _looks_like_profile_entry_start(line, "project")
+        ):
             continue
-        if 24 <= len(line) <= 260:
-            return line
+        cleaned = line.strip(" -•●▪◦\t")
+        if 24 <= len(cleaned) <= 260:
+            return cleaned
     return None
 
 
@@ -392,17 +505,17 @@ def _infer_years_of_experience(text: str) -> Optional[int]:
 
 def _extract_skills(text: str, skill_lines: Optional[list[str]]) -> list[str]:
     found: list[str] = []
-    source = "\n".join(skill_lines or []) or text
+    source = _normalize_skill_source("\n".join(skill_lines or []) or text)
     for keyword in TECH_KEYWORDS:
         if re.search(rf"(?<![A-Za-z0-9+#]){re.escape(keyword)}(?![A-Za-z0-9+#])", source, re.I):
             found.append(keyword)
     if skill_lines:
-        tokens = re.split(r"[,，、/|;；]", " ".join(skill_lines))
+        tokens = re.split(r"[,，、/|;；\n]", source)
         for token in tokens:
-            token = token.strip(" .:：")
-            if 2 <= len(token) <= 28 and not re.search(r"(熟悉|掌握|了解|responsible|experience)", token, re.I):
+            token = _clean_skill_token(token)
+            if 2 <= len(token) <= 32 and not re.search(r"(熟悉|掌握|了解|responsible|experience)", token, re.I):
                 found.append(token)
-    return _unique(found)[:24]
+    return _unique(found)[:32]
 
 
 def _skill_category(name: str) -> Optional[str]:
@@ -445,8 +558,8 @@ def _extract_educations(lines: list[str]) -> list[Education]:
 
 def _extract_experiences(lines: list[str]) -> list[Experience]:
     results: list[Experience] = []
-    role_pattern = r"(高级)?(工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|顾问|算法|测试|前端|后端|全栈|客户端|服务端|架构师|负责人|主管|Engineer|Developer|Manager|Designer|Analyst|Intern|Consultant|Architect|Lead|Specialist)"
-    company_pattern = r"([\u4e00-\u9fffA-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|Inc\.?|Ltd\.?|LLC|Technology|Group))"
+    role_pattern = r"((?:高级)?(?:软件开发工程师|自动化工程师|后端开发工程师|Java 开发工程师|Python 开发工程师|工程师|开发|产品经理|设计师|运营|分析师|研究员|实习生|顾问|算法|测试|前端|后端|全栈|客户端|服务端|架构师|负责人|主管|Engineer|Developer|Manager|Designer|Analyst|Intern|Consultant|Architect|Lead|Specialist))"
+    company_pattern = r"([\u4e00-\u9fffA-Za-z0-9 .&-]{2,50}(?:公司|集团|科技|网络|有限公司|研究所|实验室|Inc\.?|Ltd\.?|LLC|Technology|Group))"
     for index, chunk in enumerate(_chunk_profile_entries(lines, kind="experience")):
         text = " ".join(chunk)
         role = re.search(role_pattern, text, re.I)
@@ -454,7 +567,7 @@ def _extract_experiences(lines: list[str]) -> list[Experience]:
         first_line = _first_nonempty(chunk)
         second_line = _first_nonempty(chunk[1:])
 
-        company_name = company.group(1).strip() if company else _infer_company_from_experience_chunk(chunk, role.group(0) if role else "")
+        company_name = _clean_company_name(company.group(1)) if company else _infer_company_from_experience_chunk(chunk, role.group(0) if role else "")
         position = _infer_position_from_experience_chunk(chunk, company_name) or (_clean_position(role.group(0)) if role else "")
 
         if not company_name and not position:
@@ -479,13 +592,26 @@ def _extract_projects(lines: list[str]) -> list[Project]:
         text = " ".join(chunk)
         if len(text) < 8:
             continue
-        if not re.search(r"(项目|平台|系统|App|Application|System|Platform)", text, re.I):
+        if not re.search(r"(项目|平台|系统|小程序|Agent|App|Application|System|Platform)", text, re.I):
             continue
+        first_line = _first_nonempty(chunk)
+        name = _strip_date_ranges(first_line).strip(" ,，;；|-/·")
+        if not name:
+            name = first_line[:60]
+        highlights = _extract_bullets(chunk)
+        description = "\n".join(
+            line.strip(" -•●▪◦\t")
+            for line in chunk[1:]
+            if line.strip(" -•●▪◦\t") and not re.match(r"^[•●▪◦-]", line.strip())
+        )
         results.append(
             Project(
                 id=f"project-{index + 1}",
-                name=_first_nonempty(chunk)[:60],
-                description="\n".join(chunk),
+                name=name[:60],
+                start_date=_extract_first_date(text),
+                end_date=_extract_last_date(text),
+                description=description or "\n".join(chunk),
+                highlights=highlights or None,
                 tech_stack=[skill for skill in _extract_skills(text, None)[:8]],
             )
         )
@@ -501,6 +627,15 @@ def _chunk_profile_entries(lines: list[str], kind: str) -> list[list[str]]:
         if not line:
             continue
         starts_new = _looks_like_profile_entry_start(line, kind)
+        if (
+            kind == "education"
+            and starts_new
+            and current
+            and _has_profile_date(line)
+            and not _has_profile_date(" ".join(current))
+            and any(_looks_like_education_line(item) for item in current)
+        ):
+            starts_new = False
         if starts_new and current:
             chunks.append(current)
             current = [line]
@@ -513,14 +648,22 @@ def _chunk_profile_entries(lines: list[str], kind: str) -> list[list[str]]:
 
 
 def _looks_like_profile_entry_start(line: str, kind: str) -> bool:
-    has_date = bool(re.search(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", line))
+    has_date = _has_profile_date(line)
     if kind == "education":
         has_entity = bool(re.search(r"(大学|学院|University|College|Institute|School|博士|硕士|本科|Bachelor|Master|PhD)", line, re.I))
     elif kind == "experience":
-        has_entity = bool(re.search(r"(公司|集团|科技|网络|有限公司|Inc\.?|Ltd\.?|LLC|Technology|Group)", line, re.I))
+        has_entity = bool(re.search(r"(公司|集团|科技|网络|有限公司|研究所|实验室|Inc\.?|Ltd\.?|LLC|Technology|Group)", line, re.I))
+        detail_verbs = bool(re.search(r"(负责|参与|主导|完成|持续|深度|搭建|优化|提升|实现|开发了|设计并|使用|利用|implemented|built|responsible)", line, re.I))
+        return has_date or (has_entity and len(line) <= 100 and not detail_verbs)
     else:
-        has_entity = bool(re.search(r"(项目|平台|系统|App|Application|System|Platform)", line, re.I))
+        has_entity = bool(re.search(r"(项目|平台|系统|小程序|Agent|App|Application|System|Platform)", line, re.I))
+        detail_verbs = bool(re.search(r"(负责|参与|主导|设计|开发|实现|使用|利用|提升|优化|部署|调用|收集|清洗|训练|验证|帮助|implemented|built|responsible)", line, re.I))
+        return has_date or (has_entity and len(line) <= 80 and not detail_verbs)
     return has_date or has_entity
+
+
+def _has_profile_date(line: str) -> bool:
+    return bool(re.search(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", line))
 
 
 def _first_nonempty(lines: Iterable[str]) -> str:
@@ -538,7 +681,10 @@ def _infer_major_from_education_chunk(chunk: list[str], school: str, degree: str
         for value in ignored:
             if value:
                 candidate = candidate.replace(value, "")
-        candidate = re.sub(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", "", candidate)
+        candidate = _strip_date_ranges(candidate)
+        candidate = re.sub(r"GPA[:：]?\s*[\d.]+/\d(?:\.\d)?", " ", candidate, flags=re.I)
+        candidate = re.sub(r"\d{2,3}/100.*", " ", candidate)
+        candidate = re.sub(r"[\(（][^)）]{1,20}[\)）]", " ", candidate)
         candidate = candidate.strip(" ,，;；|-/·")
         if 2 <= len(candidate) <= 40 and not re.search(r"(大学|学院|University|College|Institute|School)", candidate, re.I):
             return candidate
@@ -549,7 +695,8 @@ def _infer_company_from_experience_chunk(chunk: list[str], role: str) -> str:
     for line in chunk[:3]:
         candidate = line.replace(role, "") if role else line
         candidate = _strip_date_ranges(candidate)
-        candidate = candidate.strip(" ,，;；|-/·")
+        candidate = _strip_inline_location(candidate)
+        candidate = _clean_company_name(candidate)
         if 2 <= len(candidate) <= 50 and not re.search(r"(负责|参与|主导|搭建|优化|implemented|built|responsible)", candidate, re.I):
             return candidate
     return ""
@@ -559,6 +706,7 @@ def _infer_position_from_experience_chunk(chunk: list[str], company: str) -> str
     for line in chunk[:4]:
         candidate = line.replace(company, "") if company else line
         candidate = _strip_date_ranges(candidate)
+        candidate = _strip_inline_location(candidate)
         candidate = candidate.strip(" ,，;；|-/·")
         if 2 <= len(candidate) <= 50 and not re.search(r"(负责|参与|主导|搭建|优化|implemented|built|responsible)", candidate, re.I):
             return candidate
@@ -570,15 +718,51 @@ def _clean_position(value: str) -> str:
 
 
 def _strip_date_ranges(value: str) -> str:
-    year_month = r"(?:20\d{2}|19\d{2})(?:[./年-]\s*(?:1[0-2]|0?[1-9]))?"
+    year_month = r"(?:20\d{2}|19\d{2})(?:\s*(?:[./-]|年)\s*(?:1[0-2]|0?[1-9])\s*月?)?"
     value = re.sub(
-        rf"{year_month}\s*(?:-|–|—|至|到|~|～)\s*(?:至今|Present|Current|{year_month})",
+        rf"{year_month}\s*(?:-|–|—|至|到|~|～)\s*(?:至今|现在|Present|Current|{year_month})",
         " ",
         value,
         flags=re.I,
     )
     value = re.sub(year_month, " ", value)
     return value
+
+
+def _strip_inline_location(value: str) -> str:
+    return re.sub(r"[\(（][A-Za-z\u4e00-\u9fff\s,，.-]{1,30}[\)）]", " ", value)
+
+
+def _clean_company_name(value: str) -> str:
+    cleaned = _strip_inline_location(value or "")
+    cleaned = re.sub(r"^.*(?:工作经验|实习经验|工作经历|实习经历|职业经历)", "", cleaned)
+    if re.search(r"(实现|完成|负责|参与|主导|搭建|优化|提升|开发|设计)", cleaned):
+        cleaned = re.sub(r"^.*(?:实现|完成|负责|参与|主导|搭建|优化|提升|开发|设计)", "", cleaned)
+    return cleaned.strip(" ,，;；|-/·")
+
+
+def _looks_like_education_line(line: str) -> bool:
+    return bool(re.search(r"(大学|学院|University|College|Institute|School|GPA|本科|硕士|博士|Bachelor|Master|PhD)", line, re.I))
+
+
+def _normalize_skill_source(source: str) -> str:
+    return re.sub(r"[•●▪◦]\s*", "\n", source or "")
+
+
+def _clean_skill_token(token: str) -> str:
+    token = token.strip(" .:：•●▪◦-\t")
+    token = re.sub(r"^(?:编程技能|大模型技术|技术工具|专业技能|技术技能|技能|Tools?|Languages?|Frameworks?)[:：]\s*", "", token, flags=re.I)
+    return token.strip(" .:：•●▪◦-\t")
+
+
+def _extract_bullets(lines: list[str]) -> list[str]:
+    bullets = []
+    for line in lines:
+        if re.match(r"^\s*[•●▪◦-]", line):
+            value = line.strip(" •●▪◦-\t")
+            if value:
+                bullets.append(value)
+    return bullets
 
 
 def _dedupe_profile_items(items: list, key) -> list:
