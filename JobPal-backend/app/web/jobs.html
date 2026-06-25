@@ -4028,6 +4028,14 @@
       grid-template-rows: auto minmax(0, 1fr) auto;
     }
 
+    .job-intention-modal {
+      width: min(680px, 100%);
+    }
+
+    .job-intention-form {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
     .profile-tabs {
       display: flex;
       gap: 8px;
@@ -5184,6 +5192,59 @@
       </section>
     </div>
 
+    <div class="modal-backdrop" id="jobIntentionModal" hidden>
+      <section class="career-profile-modal job-intention-modal" role="dialog" aria-modal="true" aria-labelledby="jobIntentionEditTitle">
+        <div class="modal-head">
+          <h2 id="jobIntentionEditTitle">编辑求职意愿</h2>
+          <button class="icon-button" id="closeJobIntentionButton" type="button" aria-label="关闭求职意愿编辑">×</button>
+        </div>
+        <form class="career-profile-form job-intention-form" id="jobIntentionForm">
+          <div class="profile-editor-body">
+            <section class="profile-editor-section">
+              <div class="profile-editor-grid">
+                <div class="profile-field">
+                  <label for="intentionPosition">目标职位</label>
+                  <input id="intentionPosition" name="position" maxlength="128" placeholder="例如：Java工程师">
+                </div>
+                <div class="profile-field">
+                  <label for="intentionJobType">求职类型</label>
+                  <select id="intentionJobType" name="job_type">
+                    <option value="full_time">全职</option>
+                    <option value="internship">实习</option>
+                    <option value="part_time">兼职</option>
+                    <option value="freelance">自由职业</option>
+                  </select>
+                </div>
+                <div class="profile-field full">
+                  <label for="intentionCities">目标城市</label>
+                  <input id="intentionCities" name="work_cities" placeholder="北京、上海、广州">
+                </div>
+                <div class="profile-field full">
+                  <label for="intentionIndustries">期望行业</label>
+                  <input id="intentionIndustries" name="industries" placeholder="互联网/IT、金融">
+                </div>
+                <div class="profile-field">
+                  <label for="intentionSalaryMin">最低薪资(K)</label>
+                  <input id="intentionSalaryMin" name="salary_min" type="number" min="0" max="1000" step="1" inputmode="numeric">
+                </div>
+                <div class="profile-field">
+                  <label for="intentionSalaryMax">最高薪资(K)</label>
+                  <input id="intentionSalaryMax" name="salary_max" type="number" min="0" max="1000" step="1" inputmode="numeric">
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="profile-editor-actions">
+            <div class="profile-editor-status" id="jobIntentionEditorStatus" aria-live="polite">保存后会同步到 JobPal iOS 同款数据库。</div>
+            <div>
+              <button class="secondary" id="cancelJobIntentionButton" type="button">取消</button>
+              <button class="primary" id="saveJobIntentionButton" type="submit">保存意愿</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
     <button class="jojo-launcher" id="jojoLauncher" type="button" aria-label="打开 jojo AI">
       <span class="jojo-avatar" aria-hidden="true">
         <span class="jojo-face-mark"></span>
@@ -5535,6 +5596,8 @@
       closeRecommendationDetailButton: document.querySelector("#closeRecommendationDetailButton"),
       careerProfileModal: document.querySelector("#careerProfileModal"),
       closeCareerProfileButton: document.querySelector("#closeCareerProfileButton"),
+      jobIntentionModal: document.querySelector("#jobIntentionModal"),
+      closeJobIntentionButton: document.querySelector("#closeJobIntentionButton"),
       jobRecordModal: document.querySelector("#jobRecordModal"),
       jobRecordModalTitle: document.querySelector("#jobRecordModalTitle"),
       closeJobRecordButton: document.querySelector("#closeJobRecordButton"),
@@ -5578,6 +5641,16 @@
       careerProfileEditorStatus: document.querySelector("#careerProfileEditorStatus"),
       cancelCareerProfileButton: document.querySelector("#cancelCareerProfileButton"),
       saveCareerProfileButton: document.querySelector("#saveCareerProfileButton"),
+      jobIntentionForm: document.querySelector("#jobIntentionForm"),
+      jobIntentionEditorStatus: document.querySelector("#jobIntentionEditorStatus"),
+      cancelJobIntentionButton: document.querySelector("#cancelJobIntentionButton"),
+      saveJobIntentionButton: document.querySelector("#saveJobIntentionButton"),
+      intentionPosition: document.querySelector("#intentionPosition"),
+      intentionJobType: document.querySelector("#intentionJobType"),
+      intentionCities: document.querySelector("#intentionCities"),
+      intentionIndustries: document.querySelector("#intentionIndustries"),
+      intentionSalaryMin: document.querySelector("#intentionSalaryMin"),
+      intentionSalaryMax: document.querySelector("#intentionSalaryMax"),
       codeTab: document.querySelector("#codeTab"),
       passwordTab: document.querySelector("#passwordTab"),
       codePanel: document.querySelector("#codePanel"),
@@ -8333,6 +8406,117 @@
       ]);
     }
 
+    function parseMultiValueInput(value) {
+      return String(value || "")
+        .split(/[、,，\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function normalizeJobIntentionDetail(detail = {}) {
+      return {
+        job_type: detail.job_type || "full_time",
+        work_cities: Array.isArray(detail.work_cities) ? detail.work_cities : [],
+        position: detail.position || "",
+        salary_min: Number(detail.salary_min || 0),
+        salary_max: Number(detail.salary_max || 0),
+        industries: Array.isArray(detail.industries)
+          ? detail.industries
+          : (detail.industry ? [detail.industry] : []),
+        experience: detail.experience || "junior",
+        education: detail.education || "bachelor"
+      };
+    }
+
+    function fillJobIntentionForm(detail = {}) {
+      const normalized = normalizeJobIntentionDetail(detail);
+      el.intentionPosition.value = normalized.position;
+      el.intentionJobType.value = normalized.job_type;
+      el.intentionCities.value = normalized.work_cities.join("、");
+      el.intentionIndustries.value = normalized.industries.join("、");
+      el.intentionSalaryMin.value = normalized.salary_min || "";
+      el.intentionSalaryMax.value = normalized.salary_max || "";
+    }
+
+    async function openJobIntentionEditor() {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      let detail = normalizeJobIntentionDetail(state.account?.job_intention_detail || {});
+      try {
+        detail = normalizeJobIntentionDetail(await requestProtectedJson("/auth/user/job-intention"));
+        state.account = {
+          ...(state.account || getSavedUser() || {}),
+          job_intention: detail.position,
+          job_intention_detail: detail
+        };
+      } catch (error) {
+        el.workspaceStatus.textContent = error.message;
+      }
+      fillJobIntentionForm(detail);
+      el.jobIntentionEditorStatus.textContent = "保存后会同步到 JobPal iOS 同款数据库。";
+      el.jobIntentionModal.hidden = false;
+      el.intentionPosition.focus();
+    }
+
+    function closeJobIntentionEditor() {
+      el.jobIntentionModal.hidden = true;
+    }
+
+    async function submitJobIntentionEditor(event) {
+      event.preventDefault();
+      const previous = normalizeJobIntentionDetail(state.account?.job_intention_detail || {});
+      const detail = {
+        job_type: el.intentionJobType.value || "full_time",
+        work_cities: parseMultiValueInput(el.intentionCities.value),
+        position: el.intentionPosition.value.trim(),
+        salary_min: Number(el.intentionSalaryMin.value || 0),
+        salary_max: Number(el.intentionSalaryMax.value || 0),
+        industries: parseMultiValueInput(el.intentionIndustries.value),
+        experience: previous.experience || "junior",
+        education: previous.education || "bachelor"
+      };
+      if (detail.salary_min < 0 || detail.salary_max < 0) {
+        el.jobIntentionEditorStatus.textContent = "薪资不能为负数。";
+        return;
+      }
+      if (detail.salary_min && detail.salary_max && detail.salary_min > detail.salary_max) {
+        el.jobIntentionEditorStatus.textContent = "最低薪资不能高于最高薪资。";
+        return;
+      }
+
+      el.saveJobIntentionButton.disabled = true;
+      el.jobIntentionEditorStatus.textContent = "正在保存求职意愿...";
+      try {
+        await requestProtectedJson("/auth/user/job-intention", {
+          method: "PUT",
+          body: detail
+        });
+        state.account = {
+          ...(state.account || getSavedUser() || {}),
+          job_intention: detail.position,
+          job_intention_detail: detail
+        };
+        const savedUser = getSavedUser() || {};
+        localStorage.setItem("jobpal_user", JSON.stringify({
+          ...savedUser,
+          job_intention: detail.position,
+          job_intention_detail: detail
+        }));
+        renderWorkspaceSummary(state.account, state.career, state.syncData);
+        renderJobIntention(state.account);
+        setWorkspaceEmptyMode(isWorkspaceEmpty(state.account, state.career, state.syncData, state.resumeLibrary));
+        closeJobIntentionEditor();
+        el.workspaceStatus.textContent = "求职意愿已保存并同步。";
+        loadAgentWorkspace();
+      } catch (error) {
+        el.jobIntentionEditorStatus.textContent = error.message;
+      } finally {
+        el.saveJobIntentionButton.disabled = false;
+      }
+    }
+
     const careerProfileSections = [
       { key: "basic", label: "基本信息" },
       { key: "skills", label: "技能" },
@@ -9986,8 +10170,7 @@
         return;
       }
       if (action === "edit-intention") {
-        el.workspaceStatus.textContent = "求职意愿编辑入口已预留；也可以先在 jojo 里写下目标岗位、城市和薪资偏好。";
-        el.workspaceStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        openJobIntentionEditor();
       }
     });
     el.uploadResumeButton?.addEventListener("click", () => {
@@ -10076,6 +10259,12 @@
       if (event.target === el.careerProfileModal) closeCareerProfileEditor();
     });
     el.careerProfileForm?.addEventListener("submit", submitCareerProfileEditor);
+    el.closeJobIntentionButton?.addEventListener("click", closeJobIntentionEditor);
+    el.cancelJobIntentionButton?.addEventListener("click", closeJobIntentionEditor);
+    el.jobIntentionModal?.addEventListener("click", (event) => {
+      if (event.target === el.jobIntentionModal) closeJobIntentionEditor();
+    });
+    el.jobIntentionForm?.addEventListener("submit", submitJobIntentionEditor);
     el.careerProfileTabs?.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-profile-tab]");
       if (!tab) return;
@@ -10104,6 +10293,7 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !el.recommendationDetailModal?.hidden) closeRecommendationDetailModal();
       if (event.key === "Escape" && !el.careerProfileModal?.hidden) closeCareerProfileEditor();
+      if (event.key === "Escape" && !el.jobIntentionModal?.hidden) closeJobIntentionEditor();
       if (event.key === "Escape" && !el.jobRecordModal?.hidden) closeJobRecordModal();
       if (event.key === "Escape" && !el.jobRecordDetailModal?.hidden) closeTrackedJobDetail();
       if (event.key === "Escape" && !el.interviewRecordModal?.hidden) closeInterviewRecordModal();
@@ -10155,8 +10345,10 @@
           openCareerProfileEditor();
           return;
         }
-        el.workspaceStatus.textContent = `${section}编辑入口已预留，后续会在当前模块打开编辑面板。`;
-        el.workspaceStatus.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (section === "求职意愿") {
+          openJobIntentionEditor();
+          return;
+        }
       });
     });
     window.addEventListener("hashchange", () => showPage());

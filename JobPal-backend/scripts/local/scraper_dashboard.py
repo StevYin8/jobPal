@@ -87,6 +87,62 @@ LOGO_SOURCE_BLOCKED_DOMAINS = (
     "ac.cn",
 )
 EXTERNAL_LOGO_SOURCES = {"logo_dev_domain", "brandfetch_domain"}
+TEXT_ONLY_PROFILE_SOURCE_DOMAINS = (
+    "baike.baidu.com",
+    "zh.wikipedia.org",
+    "wikipedia.org",
+    "baike.sogou.com",
+    "baike.so.com",
+)
+COMPANY_PROFILE_ENTITY_KEYWORDS = (
+    "公司",
+    "企业",
+    "集团",
+    "股份",
+    "有限公司",
+    "Corporation",
+    "Inc.",
+    "Limited",
+    "Ltd",
+    "Group",
+    "Technology",
+    "Technologies",
+    "互联网",
+    "科技",
+    "平台",
+    "App",
+    "APP",
+    "应用",
+    "品牌",
+    "业务",
+    "产品",
+    "服务",
+    "成立",
+    "总部",
+    "上市",
+    "知识服务",
+    "互联网教育",
+)
+NON_COMPANY_PROFILE_ENTITY_KEYWORDS = (
+    "电视剧",
+    "电视连续剧",
+    "电影",
+    "综艺",
+    "动画",
+    "漫画",
+    "小说",
+    "歌曲",
+    "专辑",
+    "音乐",
+    "剧集",
+    "月九剧",
+    "主演",
+    "导演",
+    "播出",
+    "上映",
+    "角色",
+    "节目",
+)
 PLATFORM_PROFILE_MARKERS = (
     "moka",
     "北森",
@@ -114,6 +170,11 @@ PLATFORM_PROFILE_MARKERS = (
     "页面不存在",
     "访问验证",
     "安全验证",
+)
+PROFILE_RECRUITING_PLACEHOLDER_PATTERNS = (
+    r"^(?:加入|到).{2,80}(?:开启|开始)你的新工作$",
+    r"^加入.{2,80}$",
+    r"^开启你的新工作$",
 )
 _manual_run_processes: Dict[str, subprocess.Popen] = {}
 _dashboard_logging_configured = False
@@ -1319,6 +1380,18 @@ def _is_blocked_logo_domain(hostname: str) -> bool:
     )
 
 
+def _is_text_only_profile_source(hostname: str) -> bool:
+    host = hostname.lower().strip(".")
+    domain = _registrable_domain(host) or host
+    return any(
+        host == source_domain
+        or host.endswith(f".{source_domain}")
+        or domain == source_domain
+        or domain.endswith(f".{source_domain}")
+        for source_domain in TEXT_ONLY_PROFILE_SOURCE_DOMAINS
+    )
+
+
 def _profile_logo_is_rejected(profile: CompanyProfile) -> bool:
     if not profile.image_url:
         return False
@@ -1333,6 +1406,12 @@ def _profile_logo_is_rejected(profile: CompanyProfile) -> bool:
     for url in urls:
         parsed = urlparse(str(url or ""))
         if parsed.hostname and _is_blocked_logo_domain(parsed.hostname):
+            return True
+        if (
+            parsed.hostname
+            and _is_text_only_profile_source(parsed.hostname)
+            and (profile.image_source or "") not in EXTERNAL_LOGO_SOURCES
+        ):
             return True
     if (profile.image_source or "") not in EXTERNAL_LOGO_SOURCES:
         return False
@@ -1365,15 +1444,94 @@ def _profile_text_mentions_company(value: Optional[str], company_name: str) -> b
     return any(len(alias) >= 2 and alias in text_value for alias in aliases)
 
 
+def _company_profile_aliases(company: Dict[str, Any]) -> list[str]:
+    aliases: list[str] = []
+    for value in (company.get("name"), company.get("name_en"), company.get("id")):
+        text_value = re.sub(r"[（(].*?[）)]", "", str(value or "")).strip()
+        if text_value:
+            aliases.append(text_value)
+            shortened = re.sub(r"[A-Za-z0-9]+$", "", text_value).strip()
+            if shortened and shortened != text_value:
+                aliases.append(shortened)
+    return list(dict.fromkeys(aliases))
+
+
+def _profile_text_mentions_company_alias(value: Optional[str], company: Dict[str, Any]) -> bool:
+    text_value = _compact_profile_text(value)
+    if not text_value:
+        return False
+    for alias in _company_profile_aliases(company):
+        alias_value = _compact_profile_text(alias)
+        if len(alias_value) >= 2 and alias_value in text_value:
+            return True
+    return False
+
+
+def _profile_text_mentions_seed_domain(value: Optional[str], company: Dict[str, Any]) -> bool:
+    text_value = _compact_profile_text(value)
+    if not text_value:
+        return False
+    for url in _company_profile_seed_urls(company):
+        parsed = urlparse(str(url or ""))
+        domain = _registrable_domain(parsed.hostname or "")
+        if not domain:
+            continue
+        domain_tokens = [domain]
+        first_label = domain.split(".", 1)[0]
+        if len(first_label) >= 3:
+            domain_tokens.append(first_label)
+        if any(_compact_profile_text(token) in text_value for token in domain_tokens):
+            return True
+    return False
+
+
+def _text_has_any_keyword(value: Optional[str], keywords: Iterable[str]) -> bool:
+    text_value = _compact_profile_text(value)
+    return bool(text_value and any(_compact_profile_text(keyword) in text_value for keyword in keywords))
+
+
+def _profile_text_mentions_company_industry(value: Optional[str], company: Dict[str, Any]) -> bool:
+    industry = str(company.get("company_industry") or company.get("industry") or company.get("category") or "").strip()
+    if not industry:
+        return False
+    terms = [term for term in re.split(r"[/,，、\s]+", industry) if len(term.strip()) >= 2]
+    return _text_has_any_keyword(value, terms)
+
+
+def _is_company_profile_candidate(company: Dict[str, Any], title: Optional[str], description: Optional[str], source_url: str = "") -> bool:
+    """Reject same-name encyclopedia entries that are not about the target company."""
+    combined = " ".join(str(value or "") for value in (title, description, source_url))
+    if not description:
+        return False
+    if _text_has_any_keyword(combined, NON_COMPANY_PROFILE_ENTITY_KEYWORDS):
+        return False
+    if _profile_text_mentions_company_alias(combined, company) and _text_has_any_keyword(combined, COMPANY_PROFILE_ENTITY_KEYWORDS):
+        return True
+    if _profile_text_mentions_seed_domain(combined, company):
+        return True
+    if _profile_text_mentions_company_industry(combined, company):
+        return True
+    return False
+
+
 def _source_url_uses_blocked_logo_domain(source_url: str = "") -> bool:
     parsed = urlparse(str(source_url or ""))
     return bool(parsed.hostname and _is_blocked_logo_domain(parsed.hostname))
+
+
+def _profile_text_is_recruiting_placeholder(value: Optional[str]) -> bool:
+    text_value = _compact_profile_text(value)
+    if not text_value:
+        return False
+    return any(re.search(pattern, text_value, re.IGNORECASE) for pattern in PROFILE_RECRUITING_PLACEHOLDER_PATTERNS)
 
 
 def _profile_title_is_rejected(title: Optional[str], company_name: str, source_url: str = "") -> bool:
     text_value = _compact_profile_text(title)
     if not text_value:
         return False
+    if _profile_text_is_recruiting_placeholder(title):
+        return True
     blocked_source = _source_url_uses_blocked_logo_domain(source_url)
     if _profile_text_mentions_company(title, company_name):
         return False
@@ -1384,6 +1542,8 @@ def _profile_description_is_rejected(description: Optional[str], company_name: s
     text_value = _compact_profile_text(description)
     if not text_value:
         return False
+    if _profile_text_is_recruiting_placeholder(description):
+        return True
     if _profile_text_mentions_company(description, company_name):
         return False
     if not _source_url_uses_blocked_logo_domain(source_url):
@@ -1704,6 +1864,9 @@ def _wikipedia_query_terms(company: Dict[str, Any]) -> list[str]:
         text_value = re.sub(r"[（(].*?[）)]", "", str(value or "")).strip()
         if text_value:
             terms.append(text_value)
+            shortened = re.sub(r"[A-Za-z0-9]+$", "", text_value).strip()
+            if shortened and shortened != text_value:
+                terms.append(shortened)
     return list(dict.fromkeys(terms))
 
 
@@ -1738,19 +1901,19 @@ async def _fetch_wikipedia_company_profile(client: httpx.AsyncClient, company: D
             summary_response.raise_for_status()
             summary = summary_response.json()
             description = _clean_profile_text(summary.get("extract"), str(company.get("name") or ""))
-            image = summary.get("originalimage") or summary.get("thumbnail") or {}
-            image_url = image.get("source") if isinstance(image, dict) else None
             page_url = ((summary.get("content_urls") or {}).get("desktop") or {}).get("page")
-            if description or image_url:
+            title = summary.get("title") or title_text
+            source_url = page_url or f"https://zh.wikipedia.org/wiki/{quote(title_text)}"
+            if description and _is_company_profile_candidate(company, str(title), description, source_url):
                 return {
                     "status": "ok",
                     "company_id": company.get("id"),
                     "company_name": company.get("name"),
-                    "title": summary.get("title") or title_text,
+                    "title": title,
                     "description": description,
-                    "image_url": image_url,
-                    "image_source": "wikipedia_originalimage" if image_url else None,
-                    "source_url": page_url or f"https://zh.wikipedia.org/wiki/{quote(title_text)}",
+                    "image_url": None,
+                    "image_source": None,
+                    "source_url": source_url,
                     "source_label": "维基百科公开摘要",
                 }
     return None
@@ -1767,22 +1930,19 @@ async def _fetch_baidu_baike_company_profile(client: httpx.AsyncClient, company:
             _meta_content(soup, 'meta[name="description"]', 'meta[property="og:description"]'),
             str(company.get("name") or ""),
         )
-        logos = _candidate_profile_logos(soup, str(response.url), str(company.get("name") or ""))
-        logo = logos[0] if logos else None
-        image_url = logo.get("url") if logo else None
         title = _clean_profile_text(
             _meta_content(soup, 'meta[property="og:title"]') or (soup.title.get_text(" ", strip=True) if soup.title else term),
             str(company.get("name") or ""),
         )
-        if description or image_url:
+        if description and _is_company_profile_candidate(company, title or term, description, str(response.url)):
             return {
                 "status": "ok",
                 "company_id": company.get("id"),
                 "company_name": company.get("name"),
                 "title": title or term,
                 "description": description,
-                "image_url": image_url,
-                "image_source": logo.get("source") if logo else None,
+                "image_url": None,
+                "image_source": None,
                 "source_url": str(response.url),
                 "source_label": "百度百科公开摘要",
             }
@@ -1808,6 +1968,10 @@ async def _company_profile_payload(company: Dict[str, Any]) -> Dict[str, Any]:
                     if external_logo:
                         profile["image_url"] = external_logo.get("url")
                         profile["image_source"] = external_logo.get("source")
+                    has_profile_text = bool(profile.get("description"))
+                    has_page_logo = bool(profile.get("image_url") and profile.get("image_source") not in EXTERNAL_LOGO_SOURCES)
+                    if not has_profile_text and not has_page_logo:
+                        continue
                     profile.update(
                         {
                             "generated_at": _now().isoformat(),
@@ -1818,22 +1982,6 @@ async def _company_profile_payload(company: Dict[str, Any]) -> Dict[str, Any]:
                     return profile
             except Exception as exc:
                 errors.append(f"{url}: {str(exc)[:160] or exc.__class__.__name__}")
-        try:
-            profile = await _fetch_wikipedia_company_profile(client, company)
-            if profile:
-                if external_logo:
-                    profile["image_url"] = external_logo.get("url")
-                    profile["image_source"] = external_logo.get("source")
-                profile.update(
-                    {
-                        "generated_at": _now().isoformat(),
-                        "from_database": False,
-                        "confidence": "high" if profile.get("description") else "medium",
-                    }
-                )
-                return profile
-        except Exception as exc:
-            errors.append(f"wikipedia: {str(exc)[:160] or exc.__class__.__name__}")
         try:
             profile = await _fetch_baidu_baike_company_profile(client, company)
             if profile:
@@ -1850,6 +1998,22 @@ async def _company_profile_payload(company: Dict[str, Any]) -> Dict[str, Any]:
                 return profile
         except Exception as exc:
             errors.append(f"baidu_baike: {str(exc)[:160] or exc.__class__.__name__}")
+        try:
+            profile = await _fetch_wikipedia_company_profile(client, company)
+            if profile:
+                if external_logo:
+                    profile["image_url"] = external_logo.get("url")
+                    profile["image_source"] = external_logo.get("source")
+                profile.update(
+                    {
+                        "generated_at": _now().isoformat(),
+                        "from_database": False,
+                        "confidence": "high" if profile.get("description") else "medium",
+                    }
+                )
+                return profile
+        except Exception as exc:
+            errors.append(f"wikipedia: {str(exc)[:160] or exc.__class__.__name__}")
     raw_source_note = str(company.get("source_note") or "")
     fallback_description = None if raw_source_note.lower().startswith("jobpal existing") else _clean_profile_text(raw_source_note, str(company.get("name") or ""))
     profile = {
@@ -2845,16 +3009,22 @@ def _crawler_type_definitions() -> list[Dict[str, Any]]:
 def _default_crawler_types() -> list[Dict[str, Any]]:
     runtime = _read_runtime_status()
     running_tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
+    last_runs = runtime.get("last_runs") if isinstance(runtime.get("last_runs"), dict) else {}
     return [
         {
             **definition,
             "running": definition["id"] in running_tasks,
             "running_task": running_tasks.get(definition["id"]),
-            "last_status": runtime.get("phase") if definition["id"] in running_tasks else None,
+            "last_status": "running" if definition["id"] in running_tasks else (last_runs.get(definition["id"], {}) or {}).get("status"),
             "last_started_at": running_tasks.get(definition["id"], {}).get("started_at"),
-            "last_run_at": None,
-            "last_finished_at": None,
+            "last_run_at": (
+                running_tasks.get(definition["id"], {}).get("started_at")
+                or (last_runs.get(definition["id"], {}) or {}).get("finished_at")
+                or (last_runs.get(definition["id"], {}) or {}).get("updated_at")
+            ),
+            "last_finished_at": (last_runs.get(definition["id"], {}) or {}).get("finished_at") or (last_runs.get(definition["id"], {}) or {}).get("updated_at"),
             "last_duration_human": running_tasks.get(definition["id"], {}).get("runtime_human") or "-",
+            "last_run_result": _crawler_last_run_summary(last_runs.get(definition["id"], {}) or {}),
             "runs": 0,
             "total_found": 0,
             "new_added": 0,
@@ -2863,6 +3033,88 @@ def _default_crawler_types() -> list[Dict[str, Any]]:
         }
         for definition in _crawler_type_definitions()
     ]
+
+
+def _crawler_last_run_summary(last_run: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if not isinstance(last_run, dict) or not last_run:
+        return None
+    raw_result = last_run.get("result") if isinstance(last_run.get("result"), dict) else {}
+    metrics = last_run.get("metrics") if isinstance(last_run.get("metrics"), dict) else {}
+    if not metrics and isinstance(raw_result.get("metrics"), dict):
+        metrics = raw_result.get("metrics") or {}
+    status = str(last_run.get("status") or raw_result.get("status") or "unknown")
+    reason = last_run.get("reason") or raw_result.get("reason") or raw_result.get("anomaly_reason") or last_run.get("error") or raw_result.get("error")
+
+    results = raw_result.get("results") if isinstance(raw_result.get("results"), dict) else {}
+    total_found = raw_result.get("total_found")
+    saved_total = raw_result.get("saved_total")
+    failure_count = raw_result.get("failure_count")
+    processed_company_count = len(results) if results else None
+    if results:
+        total_found = total_found if total_found is not None else sum(
+            int(item.get("total_found") or item.get("observed_jobs") or 0)
+            for item in results.values()
+            if isinstance(item, dict)
+        )
+        saved_total = saved_total if saved_total is not None else sum(
+            int(item.get("saved") or item.get("new_added") or 0)
+            for item in results.values()
+            if isinstance(item, dict)
+        )
+        failure_count = failure_count if failure_count is not None else sum(
+            1
+            for item in results.values()
+            if isinstance(item, dict) and item.get("error")
+        )
+
+    duration_seconds = metrics.get("duration_seconds") if isinstance(metrics, dict) else None
+    return {
+        "status": status,
+        "status_label": _crawler_result_status_label(status),
+        "reason": _crawler_result_reason_label(reason),
+        "finished_at": last_run.get("finished_at") or last_run.get("updated_at"),
+        "manual": bool(last_run.get("manual")),
+        "duration_human": _human_duration(int(duration_seconds)) if duration_seconds is not None else None,
+        "total_found": int(total_found or 0),
+        "saved_total": int(saved_total or 0),
+        "failure_count": int(failure_count or 0),
+        "processed_company_count": int(processed_company_count or 0),
+    }
+
+
+def _crawler_result_status_label(status: str) -> str:
+    labels = {
+        "completed": "完成",
+        "completed_low_load": "完成（低负载）",
+        "disabled": "未运行：已暂停",
+        "mocked": "未运行：mock",
+        "skipped_circuit_open": "未运行：断路器打开",
+        "skipped_due_to_mutex": "未运行：已有同源任务",
+        "queued_due_to_mutex": "已排队：已有同源任务",
+        "delayed_due_to_system_pressure": "延后：系统压力高",
+        "skipped_due_to_system_pressure": "未运行：系统压力高",
+        "queued_due_to_system_pressure": "已排队：系统压力高",
+        "budget_exceeded": "失败：超时",
+        "failed": "失败",
+        "running": "运行中",
+    }
+    return labels.get(status, status or "-")
+
+
+def _crawler_result_reason_label(reason: Any) -> Optional[str]:
+    if not reason:
+        return None
+    text_value = str(reason)
+    labels = {
+        "disabled_by_scraper_control": "该爬虫在控制文件里被暂停。",
+        "disabled_by_scraper_enabled_sources": "该爬虫不在启用列表里。",
+        "temporarily_disabled_for_company_expansion": "当前配置为 mock，暂时不执行真实抓取。",
+        "the same scraper source is already running": "同一个爬虫已经在运行，本次已进入等待队列。",
+        "queued_due_to_system_pressure": "系统压力高，本次不会取消，会等待下一次自动重试。",
+        "budget_exceeded": "本轮超过预算时间后停止。",
+        "timeout_failed": "部分公司抓取超时。",
+    }
+    return labels.get(text_value, text_value)
 
 
 def _job_link_health_task_summary() -> Dict[str, Any]:
@@ -3308,8 +3560,6 @@ def build_dashboard_status() -> Dict[str, Any]:
                 for row in status["stats"]["crawler_types"]:
                     recent_count = recent_counts.get(row["id"], {})
                     row["created_last_window"] = int(recent_count.get("created_last_window") or 0)
-                    if row.get("running") and not row.get("running_new_added"):
-                        row["running_new_added"] = row["created_last_window"]
                 status["recent_logs"] = recent_logs
                 status["recent_crawler_runs"] = _aggregate_recent_logs_by_crawler(recent_logs)
                 status["database"] = {
@@ -3340,7 +3590,7 @@ def build_dashboard_status() -> Dict[str, Any]:
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/api/admin/scraper/dashboard")
+    return HTMLResponse((APP_DIR / "app" / "web" / "jobs.html").read_text(encoding="utf-8"))
 
 
 @app.get("/jobs", response_class=HTMLResponse, include_in_schema=False)
@@ -4202,60 +4452,67 @@ def _write_dashboard_runtime_source(source: str, pid: Optional[int] = None) -> N
 
 @app.post("/api/admin/scraper/dashboard/run-once", include_in_schema=False)
 async def run_scraper_once(request: Request):
-    _cleanup_manual_processes()
-    payload = await request.json()
-    requested_sources = payload.get("sources")
-    if isinstance(requested_sources, list):
-        sources = [str(source) for source in requested_sources if str(source or "").strip()]
-    else:
-        sources = [str(payload.get("source") or "")]
-    sources = list(dict.fromkeys(sources))
-    if not sources:
-        return JSONResponse({"error": "source is required"}, status_code=400)
-    for source in sources:
-        if source not in ALL_SUPPORTED_SOURCES and source != "job_link_health_check":
-            return JSONResponse({"error": f"{source} is not supported"}, status_code=400)
-        if source == "companies":
-            return JSONResponse({"error": "please run a specific company batch"}, status_code=400)
-    enabled_sources = _read_enabled_sources()
-    paused_sources = [
-        source for source in sources
-        if source != "job_link_health_check" and source not in enabled_sources
-    ]
-    if paused_sources:
-        return JSONResponse({"error": f"{','.join(paused_sources)} is paused; resume it before running"}, status_code=409)
-    runtime = _read_runtime_status()
-    running_tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
-    already_running = [source for source in sources if source in running_tasks or source in _manual_run_processes]
-    source_locked = [
-        source
-        for source in sources
-        if source not in already_running
-        and (lock := _read_source_lock(source)).get("exists")
-        and lock.get("pid_running")
-    ]
-    already_running.extend(source_locked)
-    if already_running:
-        return JSONResponse({"error": f"{','.join(already_running)} is already running"}, status_code=409)
+    try:
+        _cleanup_manual_processes()
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse({"error": "request body must be JSON"}, status_code=400)
+        requested_sources = payload.get("sources")
+        if isinstance(requested_sources, list):
+            sources = [str(source) for source in requested_sources if str(source or "").strip()]
+        else:
+            sources = [str(payload.get("source") or "")]
+        sources = list(dict.fromkeys(sources))
+        if not sources:
+            return JSONResponse({"error": "source is required"}, status_code=400)
+        for source in sources:
+            if source not in ALL_SUPPORTED_SOURCES and source != "job_link_health_check":
+                return JSONResponse({"error": f"{source} is not supported"}, status_code=400)
+            if source == "companies":
+                return JSONResponse({"error": "please run a specific company batch"}, status_code=400)
+        enabled_sources = _read_enabled_sources()
+        paused_sources = [
+            source for source in sources
+            if source != "job_link_health_check" and source not in enabled_sources
+        ]
+        if paused_sources:
+            return JSONResponse({"error": f"{','.join(paused_sources)} is paused; resume it before running"}, status_code=409)
+        runtime = _read_runtime_status()
+        running_tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
+        already_running = [source for source in sources if source in running_tasks or source in _manual_run_processes]
+        source_locked = [
+            source
+            for source in sources
+            if source not in already_running
+            and (lock := _read_source_lock(source)).get("exists")
+            and lock.get("pid_running")
+        ]
+        already_running.extend(source_locked)
+        if already_running:
+            return JSONResponse({"error": f"{','.join(already_running)} is already running"}, status_code=409)
 
-    started = []
-    for source in sources:
-        child_env = os.environ.copy()
-        child_env["USE_SSH_TUNNEL"] = "false"
-        child_env["SCRAPER_DASHBOARD_PARENT_WRITES_RUNTIME"] = "1"
-        cmd = [sys.executable, str(Path(__file__).resolve()), "--run-source", source]
-        if source == "job_link_health_check":
-            cmd = [sys.executable, str(Path(__file__).resolve()), "--run-job-link-health"]
-        process = subprocess.Popen(
-            cmd,
-            cwd=str(APP_DIR),
-            env=child_env,
-            start_new_session=True,
-        )
-        _manual_run_processes[source] = process
-        _write_dashboard_runtime_source(source, pid=process.pid)
-        started.append(source)
-    return JSONResponse({"ok": True, "sources": started, "status": "started"})
+        started = []
+        for source in sources:
+            child_env = os.environ.copy()
+            child_env["USE_SSH_TUNNEL"] = "false"
+            child_env["SCRAPER_DASHBOARD_PARENT_WRITES_RUNTIME"] = "1"
+            cmd = [sys.executable, str(Path(__file__).resolve()), "--run-source", source]
+            if source == "job_link_health_check":
+                cmd = [sys.executable, str(Path(__file__).resolve()), "--run-job-link-health"]
+            process = subprocess.Popen(
+                cmd,
+                cwd=str(APP_DIR),
+                env=child_env,
+                start_new_session=True,
+            )
+            _manual_run_processes[source] = process
+            _write_dashboard_runtime_source(source, pid=process.pid)
+            started.append(source)
+        return JSONResponse({"ok": True, "sources": started, "status": "started"})
+    except Exception as exc:
+        logger.exception("[dashboard] run-once failed")
+        return JSONResponse({"error": str(exc), "status": "failed"}, status_code=500)
 
 
 @app.post("/api/admin/scraper/dashboard/abort", include_in_schema=False)
@@ -4504,6 +4761,29 @@ DASHBOARD_HTML = r"""<!doctype html>
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
     tr:last-child td { border-bottom: 0; }
+    .crawler-table { table-layout: fixed; }
+    .crawler-table .select-cell { width: 38px; }
+    .crawler-table .crawler-name-cell { width: 160px; }
+    .crawler-table .crawler-state-cell { width: 138px; }
+    .crawler-table .crawler-time-cell { width: 118px; }
+    .crawler-table .crawler-schedule-cell { width: 210px; }
+    .crawler-table .action-cell { width: 86px; }
+    .crawler-table .crawler-total-cell { width: 84px; }
+    .crawler-table .crawler-remark-cell { width: auto; }
+    .crawler-cumulative {
+      display: grid;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .crawler-cumulative strong {
+      display: block;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+    .crawler-cumulative span {
+      color: var(--muted);
+      font-size: 12px;
+    }
     .table-topline {
       display: flex;
       align-items: center;
@@ -4538,6 +4818,7 @@ DASHBOARD_HTML = r"""<!doctype html>
     }
     .pill.running { color: var(--green); border-color: rgba(22, 121, 76, .35); background: rgba(22, 121, 76, .10); }
     .pill.failed { color: var(--red); border-color: rgba(180, 35, 24, .35); background: rgba(180, 35, 24, .10); }
+    .pill.warn { color: var(--amber); border-color: rgba(180, 83, 9, .35); background: rgba(180, 83, 9, .10); }
     .pill.completed { color: var(--blue); border-color: rgba(37, 99, 235, .35); background: var(--blue-soft); }
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 10px; }
     .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -4869,20 +5150,59 @@ DASHBOARD_HTML = r"""<!doctype html>
     .company-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-      max-width: 680px;
+      gap: 6px;
+      margin-top: 6px;
+      max-width: 360px;
     }
     .company-mini {
       display: inline-flex;
       align-items: center;
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 2px 8px;
+      padding: 1px 7px;
       background: var(--panel-soft);
       min-width: 0;
+      max-width: 92px;
     }
     .company-mini strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--blue); min-width: 0; }
+    .crawler-remark {
+      min-width: 0;
+      max-width: 380px;
+    }
+    .crawler-remark-summary {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .crawler-remark-meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+    .crawler-more {
+      margin-top: 5px;
+    }
+    .crawler-more > summary {
+      cursor: pointer;
+      color: var(--blue);
+      font-size: 12px;
+      width: fit-content;
+    }
+    .crawler-more-body {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      max-width: 460px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .crawler-more-body .company-strip {
+      max-width: 440px;
+    }
     .tag {
       display: inline-flex;
       align-items: center;
@@ -4906,23 +5226,6 @@ DASHBOARD_HTML = r"""<!doctype html>
       margin-top: 6px;
     }
     .small { font-size: 12px; }
-    .run-list {
-      margin: 10px 0 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--panel-soft);
-    }
-    .run-list-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      font-weight: 700;
-    }
-    .run-list table { background: var(--panel); }
     .config-panel {
       margin: 10px 0 0;
       border: 1px solid var(--border);
@@ -5438,7 +5741,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         document.getElementById("crawlerTypes").innerHTML = '<p class="muted">暂无爬虫类型配置</p>';
         return;
       }
-      document.getElementById("crawlerTypes").innerHTML = `${runningCrawlerList(rows)}
+      document.getElementById("crawlerTypes").innerHTML = `
         <div class="toolbar">
           <div class="toolbar-left">
             <button onclick="toggleVisibleCrawlerSelection(true)">全选当前</button>
@@ -5449,8 +5752,8 @@ DASHBOARD_HTML = r"""<!doctype html>
             <button class="primary" onclick="runSelectedCrawlers()" ${selectedCrawlerIds.size ? "" : "disabled"} title="批量运行已选择的爬虫">▶ 批量运行</button>
           </div>
         </div>
-        <table><thead><tr>
-        <th class="select-cell">选择</th><th>爬虫</th><th>当前状态</th><th>上次运行时间</th><th>自动运行</th><th class="action-cell">操作</th><th>累计抓到</th><th>累计写入</th><th>包含公司/备注</th>
+        <table class="crawler-table"><thead><tr>
+        <th class="select-cell">选择</th><th class="crawler-name-cell">爬虫</th><th class="crawler-state-cell">当前状态</th><th class="crawler-time-cell">上次运行时间</th><th class="crawler-schedule-cell">自动运行</th><th class="action-cell">操作</th><th class="crawler-total-cell">累计</th><th class="crawler-remark-cell">包含公司/备注</th>
       </tr></thead><tbody>${visible.map(row => `<tr>
         <td><input class="crawler-select" type="checkbox" ${selectedCrawlerIds.has(row.id) ? "checked" : ""} ${canSelectCrawler(row) ? "" : "disabled"} onchange='setCrawlerSelected(${JSON.stringify(row.id)}, this.checked)' title="选择 ${esc(row.label)}"></td>
         <td><strong>${esc(row.label)}</strong><div class="muted small">${esc(row.id)} · ${row.kind === "company_batch" ? "公司官网" : "平台爬虫"}</div></td>
@@ -5458,8 +5761,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         <td>${time(row.last_run_at || row.last_started_at)}</td>
         <td>${crawlerScheduleControls(row)}</td>
         <td class="action-cell">${crawlerActions(row, data)}</td>
-        <td>${fmt.format(row.total_found || 0)}</td>
-        <td>${fmt.format(row.new_added || 0)}</td>
+        <td>${crawlerCumulative(row)}</td>
         <td>${crawlerRemark(row)}</td>
       </tr>`).join("")}</tbody></table>`;
     }
@@ -5521,27 +5823,6 @@ DASHBOARD_HTML = r"""<!doctype html>
       `;
     }
 
-    function runningCrawlerList(rows) {
-      const runningRows = rows.filter(row => row.running);
-      if (runningRows.length === 0) {
-        return `<div class="run-list">
-          <div class="run-list-header"><span>运行列表</span><span class="muted small">当前没有任务运行</span></div>
-        </div>`;
-      }
-      return `<div class="run-list">
-        <div class="run-list-header"><span>运行列表</span><span class="muted small">${fmt.format(runningRows.length)} 个正在运行</span></div>
-        <table><thead><tr><th>爬虫</th><th>开始运行时间</th><th>持续运行时间</th><th>本轮抓到</th><th>近10分钟新增</th></tr></thead><tbody>
-          ${runningRows.map(row => `<tr>
-            <td><strong>${esc(row.label)}</strong><div class="muted small">${esc(runningCompanyText(row) || row.id)}</div></td>
-            <td>${time(row.last_started_at)}</td>
-            <td>${esc(row.last_duration_human || "-")}</td>
-            <td>${fmt.format(row.running_total_found || 0)}</td>
-            <td>${fmt.format(row.created_last_window || row.running_new_added || 0)}</td>
-          </tr>`).join("")}
-        </tbody></table>
-      </div>`;
-    }
-
     function runningCompanyText(row) {
       if (!row.current_company_name && !row.current_company_id) return "";
       const company = row.current_company_name || row.current_company_id;
@@ -5580,11 +5861,41 @@ DASHBOARD_HTML = r"""<!doctype html>
           <div class="small" style="margin-top:6px;">开始：${time(row.last_started_at)}</div>
           <div class="muted small">已运行：${esc(row.last_duration_human || "-")}</div>
           ${runningCompanyText(row) ? `<div class="muted small">${esc(runningCompanyText(row))}</div>` : ""}
-          <div class="muted small">本轮抓到 ${fmt.format(row.running_total_found || 0)}，近10分钟新增 ${fmt.format(row.created_last_window || row.running_new_added || 0)}</div>`;
+          <div class="muted small">本轮抓到 ${fmt.format(row.running_total_found || 0)}，本轮新增 ${fmt.format(row.running_new_added || 0)}</div>`;
       }
       if (row.mocked) return '<span class="pill failed">暂不可用</span>';
       if (!row.enabled) return '<span class="pill">已暂停</span>';
       return '<span class="pill">空闲</span>';
+    }
+
+    function crawlerCumulative(row) {
+      return `<div class="crawler-cumulative">
+        <div><strong>${fmt.format(row.total_found || 0)}</strong><span>抓到</span></div>
+        <div><strong>${fmt.format(row.new_added || 0)}</strong><span>写入</span></div>
+      </div>`;
+    }
+
+    function crawlerLastResult(row) {
+      const result = row.last_run_result;
+      if (!result) return '<span class="muted small">暂无记录</span>';
+      const status = result.status || "";
+      const bad = ["failed", "budget_exceeded"].includes(status) || status.startsWith("skipped") || status === "disabled";
+      const warn = status === "mocked" || status.startsWith("delayed");
+      const cls = bad ? "failed" : warn ? "warn" : "";
+      const counts = [];
+      const companyTotal = Array.isArray(row.companies) ? row.companies.length : 0;
+      const processedCompanies = Number(result.processed_company_count || 0);
+      if (companyTotal > 0) counts.push(`公司 ${fmt.format(processedCompanies)}/${fmt.format(companyTotal)}`);
+      if (Number(result.total_found || 0) > 0) counts.push(`抓到 ${fmt.format(result.total_found || 0)}`);
+      if (Number(result.saved_total || 0) > 0) counts.push(`写入 ${fmt.format(result.saved_total || 0)}`);
+      if (Number(result.failure_count || 0) > 0) counts.push(`失败 ${fmt.format(result.failure_count || 0)}`);
+      if (result.duration_human) counts.push(`耗时 ${result.duration_human}`);
+      return `<div>
+        <span class="pill ${cls}">${esc(result.status_label || status || "-")}</span>
+        ${result.manual ? '<span class="muted small">手动</span>' : ""}
+        ${counts.length ? `<div class="small" style="margin-top:6px;">${esc(counts.join(" · "))}</div>` : ""}
+        ${result.reason ? `<div class="muted small" style="max-width:280px;">${esc(result.reason)}</div>` : ""}
+      </div>`;
     }
 
     function crawlerActions(row, data) {
@@ -5603,23 +5914,49 @@ DASHBOARD_HTML = r"""<!doctype html>
 
     function crawlerRemark(row) {
       if (row.mocked) {
-        return '<span class="muted small">当前配置为 mock，运行按钮不可用。</span>';
+        return `<div class="crawler-remark">
+          <div class="crawler-remark-summary muted">当前配置为 mock，运行按钮不可用。</div>
+          ${crawlerMoreDetails(row)}
+        </div>`;
       }
       if (row.kind !== "company_batch") {
-        return `<span class="muted small">${esc(row.description || "平台型爬虫，不使用公司白名单")}</span>`;
+        return `<div class="crawler-remark">
+          <div class="crawler-remark-summary">${esc(row.description || "平台型爬虫，不使用公司白名单")}</div>
+          ${crawlerMoreDetails(row)}
+        </div>`;
       }
       const companies = row.companies || [];
-      const preview = companies.slice(0, 8).map(companyMini).join("");
-      const rest = companies.slice(8).map(companyMini).join("");
-      return `<div class="small">${esc(row.description || "")} · ${fmt.format(companies.length)} 家</div>
-        <div class="company-strip">${preview}</div>
-        ${rest ? `<details class="company-detail"><summary>展开全部公司</summary><div class="company-strip">${rest}</div></details>` : ""}`;
+      const preview = companies.slice(0, 3).map(companyMini).join("");
+      const remainingCount = Math.max(0, companies.length - 3);
+      const companyDetails = companies.length
+        ? `<div><strong>公司列表</strong><div class="company-strip">${companies.map(companyMini).join("")}</div></div>`
+        : "";
+      return `<div class="crawler-remark">
+        <div class="crawler-remark-summary">${esc(row.description || "")}</div>
+        <div class="crawler-remark-meta">${fmt.format(companies.length)} 家公司${remainingCount ? ` · 默认展示 3 家` : ""}</div>
+        ${preview ? `<div class="company-strip">${preview}${remainingCount ? `<span class="company-mini"><strong>+${fmt.format(remainingCount)}</strong></span>` : ""}</div>` : ""}
+        ${crawlerMoreDetails(row, companyDetails)}
+      </div>`;
     }
 
     function companyMini(company) {
       return `<div class="company-mini" title="${esc(company.name || company.id)}">
         <strong>${esc(company.id)}</strong>
       </div>`;
+    }
+
+    function crawlerMoreDetails(row, extraHtml = "") {
+      const hasResult = !!row.last_run_result;
+      const body = [
+        hasResult ? `<div><strong>上次运行结果</strong><div style="margin-top:4px;">${crawlerLastResult(row)}</div></div>` : "",
+        row.description ? `<div><strong>备注</strong><div>${esc(row.description)}</div></div>` : "",
+        extraHtml
+      ].filter(Boolean).join("");
+      if (!body) return "";
+      return `<details class="crawler-more">
+        <summary>展开更多</summary>
+        <div class="crawler-more-body">${body}</div>
+      </details>`;
     }
 
     function setCrawlerSelected(source, checked) {
@@ -5639,6 +5976,18 @@ DASHBOARD_HTML = r"""<!doctype html>
       renderCrawlerTypes(latestData);
     }
 
+    async function parseApiResponse(res) {
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        return await res.json();
+      }
+      const text = await res.text();
+      return {
+        error: text.trim() || `HTTP ${res.status}`,
+        status: res.status,
+      };
+    }
+
     async function setCrawlerEnabled(source, enabled) {
       try {
         const res = await fetch("/api/admin/scraper/dashboard/control", {
@@ -5646,7 +5995,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ source, enabled })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         document.getElementById("error").textContent = enabled ? "已恢复。现在可以手动运行一次。" : "已暂停。这个爬虫不会被手动触发，也不会被本地 worker 调度。";
         await load();
@@ -5666,7 +6015,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         if (data.restart_required) {
           const reason = data.worker_refresh?.error ? `：${data.worker_refresh.error}` : "";
@@ -5687,7 +6036,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ source: "job_link_health_check" }),
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         showNotice("职位链接检查任务已启动", "ok");
         await load();
@@ -5704,7 +6053,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ source, ...patch })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         if (data.restart_required) {
           const reason = data.worker_refresh?.error ? `：${data.worker_refresh.error}` : "";
@@ -5726,7 +6075,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ source })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         showNotice(`已启动 ${source}`, "ok");
         setTimeout(load, 1200);
@@ -5743,7 +6092,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ source })
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         showNotice(`已中止 ${source}`, "ok");
         setTimeout(load, 1200);
@@ -5765,7 +6114,7 @@ DASHBOARD_HTML = r"""<!doctype html>
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ source })
           });
-          const data = await res.json();
+          const data = await parseApiResponse(res);
           if (!res.ok || data.error) {
             results.push(`失败 ${source}: ${data.error || `HTTP ${res.status}`}`);
           } else {
@@ -5796,7 +6145,7 @@ DASHBOARD_HTML = r"""<!doctype html>
           method: "POST",
           headers: { "Content-Type": "application/json" }
         });
-        const data = await res.json();
+        const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         showNotice("本地 worker 已刷新。稍后查看运行态和日志。", "ok");
         setTimeout(load, 2500);
@@ -6105,7 +6454,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       const imageUrl = profile?.image_url || "";
       const description = profile?.description || "暂未从公司官网公开页面提取到可靠简介。";
       const sourceUrl = profile?.source_url || company.url || company.career_url || "";
-      const title = profile?.title || `${company.name || company.id || "公司"}简介`;
+      const title = company.name || profile?.company_name || profile?.title || company.id || "公司";
       const metaParts = [
         profile?.source_label || "公开网页",
         confidenceLabel(profile?.confidence),

@@ -12,7 +12,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
@@ -219,6 +219,12 @@ app.include_router(agent_router, prefix="/api")
 async def root():
     """Serve the public JobPal web homepage."""
     return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
+
+
+@app.head("/", include_in_schema=False)
+async def root_head():
+    """Confirm the homepage exists for HEAD checks without redirecting to /jobs."""
+    return Response(status_code=200)
 
 
 @app.get("/login", response_class=HTMLResponse)

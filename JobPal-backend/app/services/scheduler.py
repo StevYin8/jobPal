@@ -257,6 +257,30 @@ class JobScrapeScheduler:
                 payload["started_at"] = only_task.get("started_at")
             file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    def _runtime_result_payload(self, result: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        if not isinstance(result, dict):
+            return {}
+        payload: Dict[str, Any] = {
+            "status": result.get("status"),
+            "reason": result.get("reason"),
+            "error": result.get("error"),
+            "anomaly_reason": result.get("anomaly_reason"),
+            "metrics": result.get("metrics") if isinstance(result.get("metrics"), dict) else None,
+            "result": result,
+        }
+        return {key: value for key, value in payload.items() if value is not None}
+
+    def _record_skipped_runtime_result(self, source: str, result: Dict[str, Any], manual: bool) -> None:
+        self._write_runtime_status(
+            source,
+            "idle",
+            {
+                "manual": manual,
+                "finished_at": datetime.now().isoformat(),
+                **self._runtime_result_payload(result),
+            },
+        )
+
     def _on_job_executed(self, event: JobExecutionEvent) -> None:
         logger.info(f"Scraper job executed: {event.job_id}")
         if event.retval:
@@ -499,6 +523,7 @@ class JobScrapeScheduler:
                 "reason": "disabled_by_scraper_control",
             }
             logger.info(f"[{source}] skipped because it is disabled")
+            self._record_skipped_runtime_result(source, result, manual)
             return result
 
         # Check if source is mocked
@@ -509,6 +534,7 @@ class JobScrapeScheduler:
                 "reason": "temporarily_disabled_for_company_expansion",
             }
             logger.info(f"[{source}] skipped because it is mocked")
+            self._record_skipped_runtime_result(source, result, manual)
             return result
 
         source_state = self._state_store.get_source_state(source)
@@ -521,22 +547,20 @@ class JobScrapeScheduler:
                 "circuit_open_until": source_state.get("circuit_open_until"),
             }
             logger.warning(f"[{source}] skipped because circuit is open")
+            self._record_skipped_runtime_result(source, result, manual)
             return result
 
         run_lock = self._get_source_run_lock(source)
         if not run_lock.acquire():
-            result = {
-                "status": "skipped_due_to_mutex",
-                "source": source,
-                "reason": "the same scraper source is already running",
-            }
-            logger.warning(f"[{source}] skipped because the same source run holds the lock")
-            return result
+            queued_result = await self._handle_source_lock_busy(source, manual, retry_count)
+            if queued_result is not None:
+                return queued_result
 
         started_at = datetime.now()
         round_timeout_seconds = self.settings.scraper_budget_round_minutes * 60
         peak_cpu_percent = 0.0
         peak_memory_mb = 0.0
+        final_result: Optional[Dict[str, Any]] = None
 
         try:
             self._write_runtime_status(source, "running", {"manual": manual, "retry_count": retry_count})
@@ -558,39 +582,37 @@ class JobScrapeScheduler:
                 peak_memory_mb = max(peak_memory_mb, float(health["details"].get("peak_process_memory_mb") or 0.0))
 
             if not health["healthy"] and not manual:
+                next_retry_count = retry_count + 1
+                retry_at = datetime.now() + timedelta(minutes=self.settings.scraper_health_retry_delay_minutes)
+                self._schedule_retry(source, next_retry_count, retry_at)
+                logger.warning(
+                    f"[{source}] queued due to system pressure, retry #{next_retry_count} at {retry_at.isoformat()}"
+                )
                 if retry_count < self.settings.scraper_health_max_retries:
-                    retry_at = datetime.now() + timedelta(minutes=self.settings.scraper_health_retry_delay_minutes)
-                    self._schedule_retry(source, retry_count + 1, retry_at)
-                    logger.warning(
-                        f"[{source}] delayed due to system pressure, retry at {retry_at.isoformat()}"
-                    )
-                    return {
-                        "status": "delayed_due_to_system_pressure",
+                    final_result = {
+                        "status": "queued_due_to_system_pressure",
                         "source": source,
+                        "reason": health["reason"],
                         "retry_at": retry_at.isoformat(),
+                        "retry_count": next_retry_count,
                         "details": health["details"],
                     }
-
+                    return final_result
                 metrics = {
                     "peak_cpu_percent": peak_cpu_percent,
                     "peak_memory_mb": peak_memory_mb,
                     "system_pressure": health["details"],
                 }
-                self._state_store.record_anomaly(
-                    source=source,
-                    reason="skipped_due_to_system_pressure",
-                    metrics=metrics,
-                    threshold=self.settings.scraper_circuit_break_threshold,
-                    break_hours=self.settings.scraper_circuit_break_hours,
-                    peak_cpu_alert_percent=self.settings.scraper_peak_cpu_alert_percent,
-                    alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
-                )
-                logger.warning(f"[{source}] skipped due to system pressure: {health['reason']}")
-                return {
-                    "status": "skipped_due_to_system_pressure",
+                self._record_queue_reason(source, "queued_due_to_system_pressure", metrics)
+                final_result = {
+                    "status": "queued_due_to_system_pressure",
                     "source": source,
+                    "reason": health["reason"],
+                    "retry_at": retry_at.isoformat(),
+                    "retry_count": next_retry_count,
                     "details": health["details"],
                 }
+                return final_result
 
             if not health["healthy"] and manual:
                 logger.warning(f"[{source}] continuing after CPU gate wait, current pressure: {health['reason']}")
@@ -653,6 +675,7 @@ class JobScrapeScheduler:
                 f"[{source}] completed status={run_result['status']} duration={metrics['duration_seconds']}s "
                 f"peak_cpu={metrics['peak_cpu_percent']} peak_mem={metrics['peak_memory_mb']}MB"
             )
+            final_result = run_result
             return run_result
 
         except asyncio.TimeoutError:
@@ -673,15 +696,40 @@ class JobScrapeScheduler:
                 alert_streak_threshold=self.settings.scraper_high_cpu_alert_streak,
             )
             logger.error(f"[{source}] budget exceeded after {duration_seconds:.2f}s")
-            return {
+            final_result = {
                 "status": "budget_exceeded",
                 "source": source,
                 "metrics": metrics,
                 "anomaly_reason": "budget_exceeded",
             }
+            return final_result
+        except Exception as exc:
+            duration_seconds = (datetime.now() - started_at).total_seconds()
+            metrics = {
+                "duration_seconds": round(duration_seconds, 2),
+                "peak_cpu_percent": round(peak_cpu_percent, 2),
+                "peak_memory_mb": round(peak_memory_mb, 2),
+                "low_load_mode": low_load_mode,
+            }
+            final_result = {
+                "status": "failed",
+                "source": source,
+                "error": str(exc),
+                "metrics": metrics,
+                "anomaly_reason": "unhandled_exception",
+            }
+            raise
         finally:
             run_lock.release()
-            self._write_runtime_status(source, "idle", {"finished_at": datetime.now().isoformat()})
+            self._write_runtime_status(
+                source,
+                "idle",
+                {
+                    "manual": manual,
+                    "finished_at": datetime.now().isoformat(),
+                    **self._runtime_result_payload(final_result),
+                },
+            )
 
     def _schedule_retry(self, source: str, retry_count: int, retry_at: datetime) -> None:
         job_id = f"retry_{source}_{int(retry_at.timestamp())}"
@@ -693,6 +741,55 @@ class JobScrapeScheduler:
             name=f"Retry {source}",
             replace_existing=True,
         )
+
+    async def _handle_source_lock_busy(
+        self,
+        source: str,
+        manual: bool,
+        retry_count: int,
+    ) -> Optional[Dict[str, Any]]:
+        reason = "the same scraper source is already running"
+        if manual:
+            result = {
+                "status": "queued_due_to_mutex",
+                "source": source,
+                "reason": reason,
+            }
+            logger.warning(f"[{source}] queued because the same source run holds the lock")
+            self._record_skipped_runtime_result(source, result, manual)
+            return result
+
+        retry_at = datetime.now() + timedelta(minutes=self.settings.scraper_health_retry_delay_minutes)
+        next_retry_count = retry_count + 1
+        self._schedule_retry(source, next_retry_count, retry_at)
+        result = {
+            "status": "queued_due_to_mutex",
+            "source": source,
+            "reason": reason,
+            "retry_at": retry_at.isoformat(),
+            "retry_count": next_retry_count,
+        }
+        logger.warning(
+            f"[{source}] queued because the same source run holds the lock, "
+            f"retry #{next_retry_count} at {retry_at.isoformat()}"
+        )
+        self._record_skipped_runtime_result(source, result, manual)
+        return result
+
+    def _record_queue_reason(self, source: str, reason: str, metrics: Dict[str, Any]) -> None:
+        state = self._state_store.load()
+        sources = state.setdefault("sources", {})
+        source_state = sources.setdefault(source, {})
+        skip_reasons = source_state.setdefault("skip_reasons", {})
+        skip_reasons[reason] = int(skip_reasons.get(reason) or 0) + 1
+        source_state.update(
+            {
+                "last_result": reason,
+                "last_metrics": metrics,
+                "last_queued_at": datetime.now().isoformat(),
+            }
+        )
+        self._state_store.save(state)
 
     async def _wait_for_cpu_to_cool_down(self, source: str, initial_health: Dict[str, Any]) -> None:
         start_threshold = float(self.settings.scraper_health_cpu_5m_threshold_percent)
