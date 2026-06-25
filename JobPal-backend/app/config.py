@@ -16,6 +16,11 @@ from app.services.scraper.sources.company_configs import (
 )
 
 # 批次配置从 COMPANY_BATCHES 导出
+DEFAULT_COMPANY_BATCH_IDS = {
+    batch_name: ",".join(company_ids)
+    for batch_name, company_ids in COMPANY_BATCHES.items()
+}
+DEFAULT_COMPANY_BATCH_SOURCES = ",".join(COMPANY_BATCHES.keys())
 DEFAULT_COMPANY_BATCH_A_IDS = ",".join(COMPANY_BATCHES["companies_batch_a"])
 DEFAULT_COMPANY_BATCH_B_IDS = ",".join(COMPANY_BATCHES["companies_batch_b"])
 DEFAULT_COMPANY_BATCH_C_IDS = ",".join(COMPANY_BATCHES["companies_batch_c"])
@@ -185,9 +190,9 @@ class Settings(BaseSettings):
     job_link_health_limit: int = 300
     job_link_health_concurrency: int = 8
     job_link_health_stale_hours: int = 24
-    scraper_daily_sequence_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
+    scraper_daily_sequence_sources: str = f"{DEFAULT_COMPANY_BATCH_SOURCES},guopin"
     scraper_schedule_jitter_minutes: int = 10
-    scraper_enabled_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
+    scraper_enabled_sources: str = f"{DEFAULT_COMPANY_BATCH_SOURCES},guopin"
     
     # Mock sources (临时禁用，专注于公司扩容)
     scraper_mock_eleduck: bool = True
@@ -202,6 +207,7 @@ class Settings(BaseSettings):
     scraper_lock_stale_after_seconds: int = 10800
     scraper_state_file: str = "/tmp/jobpal_scraper_state.json"
     scraper_running_log_stale_after_minutes: int = 120
+    scraper_progress_file: str = ""
 
     # Preflight health gates
     scraper_health_cpu_5m_threshold_percent: float = 90.0
@@ -237,7 +243,7 @@ class Settings(BaseSettings):
     scraper_alert_timeout_seconds: int = 3
     scraper_control_file: str = ""
     scraper_runtime_status_file: str = ""
-    scraper_auto_enabled_sources: str = "companies_batch_a,companies_batch_b,companies_batch_c,guopin"
+    scraper_auto_enabled_sources: str = f"{DEFAULT_COMPANY_BATCH_SOURCES},guopin"
     scraper_schedule_preset_companies_batch_a: str = "daily"
     scraper_schedule_preset_companies_batch_b: str = "daily"
     scraper_schedule_preset_companies_batch_c: str = "daily"

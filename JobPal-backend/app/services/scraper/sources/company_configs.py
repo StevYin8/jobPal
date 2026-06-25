@@ -21158,6 +21158,63 @@ COMPANY_BATCHES = {
     ))),
 }
 
+COMPANY_BATCH_SIZE = 200
+
+COMPANY_BATCH_GROUP_DISPLAY = {
+    "companies_batch_a": {
+        "label": "互联网/全球科技大厂",
+        "description": "成熟互联网平台、游戏文娱、电商、本地生活与全球科技大厂",
+    },
+    "companies_batch_b": {
+        "label": "成长型硬科技",
+        "description": "AI/芯片、机器人、云计算、SaaS 与高成长科技公司",
+    },
+    "companies_batch_c": {
+        "label": "央国企/产业集团",
+        "description": "央国企、金融、制造业、车企、消费零售与产业集团",
+    },
+}
+
+
+def _split_company_batches(
+    batches: Dict[str, tuple[str, ...]],
+    batch_size: int = COMPANY_BATCH_SIZE,
+) -> tuple[Dict[str, tuple[str, ...]], Dict[str, Dict[str, str]], Dict[str, str]]:
+    split_batches: Dict[str, tuple[str, ...]] = {}
+    display: Dict[str, Dict[str, str]] = {}
+    base_sources: Dict[str, str] = {}
+
+    for base_source, company_ids in batches.items():
+        chunks = [
+            tuple(company_ids[index:index + batch_size])
+            for index in range(0, len(company_ids), batch_size)
+        ] or [tuple()]
+        total_chunks = len(chunks)
+        base_display = COMPANY_BATCH_GROUP_DISPLAY.get(base_source, {})
+        base_label = base_display.get("label", base_source)
+        base_description = base_display.get("description", "")
+
+        for index, chunk in enumerate(chunks, start=1):
+            source = base_source if index == 1 else f"{base_source}_{index}"
+            label = base_label if total_chunks == 1 else f"{base_label} {index}/{total_chunks}"
+            description = base_description
+            if total_chunks > 1:
+                description = f"{base_description}（第 {index}/{total_chunks} 批，每批最多 {batch_size} 家）"
+            split_batches[source] = chunk
+            display[source] = {
+                "label": label,
+                "description": description,
+                "base_source": base_source,
+                "batch_index": str(index),
+                "batch_total": str(total_chunks),
+            }
+            base_sources[source] = base_source
+
+    return split_batches, display, base_sources
+
+
+COMPANY_BATCHES, COMPANY_BATCH_DISPLAY, COMPANY_BATCH_BASE_SOURCES = _split_company_batches(COMPANY_BATCHES)
+
 COMPANY_SKIPPED_IDS = (
 )
 
@@ -21208,7 +21265,7 @@ def get_stage2_target_company_ids(include_p1: bool = True) -> List[str]:
 
 
 def get_company_batch_ids(batch_name: str) -> List[str]:
-    """获取 batch A/B/C 对应的公司列表。"""
+    """获取公司爬虫 batch source 对应的公司列表。"""
     return list(COMPANY_BATCHES.get(batch_name, ()))
 
 
