@@ -136,6 +136,39 @@
       white-space: nowrap;
     }
 
+    .saved-nav-button {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #e11d48;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .saved-nav-button:hover,
+    .saved-nav-button:focus-visible,
+    .saved-nav-button.active {
+      border-color: rgba(225, 29, 72, 0.32);
+      background: #fff5f7;
+      box-shadow: 0 10px 26px rgba(225, 29, 72, 0.14);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .saved-nav-button svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+    }
+
     .login-link {
       display: inline-flex;
       align-items: center;
@@ -1053,10 +1086,23 @@
     }
 
     .stat {
+      width: 100%;
       border: 1px solid #e4eaf3;
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.82);
+      color: inherit;
       padding: 14px;
+      text-align: left;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .stat:hover,
+    .stat:focus-visible {
+      border-color: rgba(11, 92, 255, 0.28);
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+      outline: none;
+      transform: translateY(-1px);
     }
 
     .stat strong {
@@ -1328,17 +1374,6 @@
       z-index: 1;
     }
 
-    .company-back {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 24px;
-      color: var(--primary);
-      font-size: 14px;
-      font-weight: 800;
-      text-decoration: none;
-    }
-
     .company-hero h1 {
       margin: 0;
       font-size: clamp(34px, 5vw, 64px);
@@ -1422,32 +1457,6 @@
       font-size: 12px;
     }
 
-    .company-info-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .company-info-card {
-      min-height: 138px;
-      border: 1px solid #e3eaf4;
-      border-radius: 8px;
-      background: #fff;
-      padding: 18px;
-    }
-
-    .company-info-card h2 {
-      margin: 0 0 8px;
-      font-size: 17px;
-      letter-spacing: 0;
-    }
-
-    .company-info-card p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.7;
-    }
-
     .company-jobs-panel {
       border: 1px solid #e3eaf4;
       border-radius: 8px;
@@ -1474,6 +1483,41 @@
       margin: 4px 0 0;
       color: var(--muted);
       line-height: 1.5;
+    }
+
+    .company-filter-link {
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(11, 92, 255, 0.18);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #f3f7ff);
+      color: var(--primary);
+      padding: 0 15px;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 10px 24px rgba(11, 92, 255, 0.10);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .company-filter-link:hover,
+    .company-filter-link:focus-visible {
+      border-color: rgba(11, 92, 255, 0.34);
+      background: #fff;
+      box-shadow: 0 12px 30px rgba(11, 92, 255, 0.16);
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .company-filter-link svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2.2;
     }
 
     .company-jobs-list {
@@ -1914,9 +1958,330 @@
 
     .workspace-summary {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
+    }
+
+    .tracking-panel {
+      margin-bottom: 16px;
+    }
+
+    .tracking-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .tracking-head h2 {
+      margin: 0;
+      color: #172033;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .tracking-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .tracking-toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tracking-search {
+      height: 40px;
+      border: 1px solid #dbe5f2;
+      border-radius: 10px;
+      background: #fbfcff;
+      padding: 0 14px;
+    }
+
+    .status-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .status-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .status-tab {
+      flex: 0 0 auto;
+      height: 32px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #334155;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-tab[aria-selected="true"] {
+      border-color: rgba(11, 92, 255, 0.3);
+      background: rgba(11, 92, 255, 0.09);
+      color: #073fa6;
+    }
+
+    .job-record-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .job-record-card {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      border: 1px solid #dde6f2;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+      text-align: left;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .job-record-card:hover {
+      border-color: rgba(11, 92, 255, 0.28);
+      box-shadow: 0 10px 24px rgba(31, 36, 48, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .job-record-card h3 {
+      margin: 0 0 6px;
+      color: #172033;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .record-meta,
+    .record-flags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .record-flags {
+      margin-top: 10px;
+    }
+
+    .record-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      background: #edf4ff;
+      color: #0a56d6;
+      padding: 0 9px;
+      font-weight: 800;
+    }
+
+    .record-pill.offer,
+    .record-pill.success {
+      background: #eaf8ef;
+      color: #0f7a3a;
+    }
+
+    .record-pill.interviewing,
+    .record-pill.pending {
+      background: #fff7e5;
+      color: #8a5a00;
+    }
+
+    .record-pill.rejected,
+    .record-pill.failure {
+      background: #fff1f0;
+      color: #b42318;
+    }
+
+    .record-side {
+      display: grid;
+      justify-items: end;
+      gap: 8px;
+      min-width: 118px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .record-pin {
+      color: #0a56d6;
+      font-weight: 900;
+    }
+
+    .record-actions,
+    .detail-actions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .record-actions {
+      justify-content: flex-end;
+    }
+
+    .record-action {
+      height: 30px;
+      border: 1px solid #dbe5f2;
+      border-radius: 7px;
+      background: #fff;
+      color: #174ea6;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .record-action.danger {
+      color: var(--danger);
+    }
+
+    .job-form-modal,
+    .interview-form-modal {
+      width: min(100%, 760px);
+      max-height: calc(100vh - 40px);
+      overflow: auto;
+      border: 1px solid #e6ebf3;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+    }
+
+    .record-form,
+    .interview-form {
+      padding: 0 20px 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      color: #343946;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      color: var(--text);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .form-field input,
+    .form-field select {
+      height: 40px;
+    }
+
+    .form-field textarea {
+      min-height: 96px;
+      resize: vertical;
+      padding: 10px 12px;
+      font: inherit;
+      line-height: 1.55;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus,
+    .tracking-search:focus {
+      border-color: rgba(11, 92, 255, 0.42);
+      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.1);
+      background: #fff;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .form-status {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .job-detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .job-detail-meta-grid .workspace-kv {
+      border-top: 0;
+      border: 1px solid #edf1f7;
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .interview-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .interview-card {
+      border: 1px solid #e1e8f2;
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+    }
+
+    .interview-card-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .interview-card strong {
+      display: block;
+      color: #172033;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .interview-card p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
     }
 
     .summary-tile,
@@ -3848,7 +4213,6 @@
       .featured-jobs,
       .saved-grid,
       .saved-overview,
-      .company-info-grid,
       .workspace-layout,
       .agent-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3856,6 +4220,20 @@
 
       .calendar-layout {
         grid-template-columns: 1fr;
+      }
+
+      .job-record-card,
+      .job-detail-meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .record-side {
+        min-width: 0;
+        justify-items: start;
+      }
+
+      .record-actions {
+        justify-content: flex-start;
       }
 
       .detail-panel {
@@ -3884,13 +4262,23 @@
       .featured-jobs,
       .saved-grid,
       .saved-overview,
-      .company-info-grid,
       .company-fact-grid,
       .workspace-summary,
       .workspace-onboarding,
       .workspace-layout,
       .agent-grid,
       .calendar-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .tracking-head,
+      .form-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .tracking-toolbar,
+      .form-grid {
         grid-template-columns: 1fr;
       }
 
@@ -4108,14 +4496,19 @@
         <nav class="nav" aria-label="主导航">
           <a data-nav="home" href="/">首页</a>
           <a data-nav="jobs" class="active" href="/jobs">搜索</a>
-          <a data-nav="saved" href="/jobs#saved">收藏</a>
-          <a data-nav="workspace" href="/jobs#workspace">工作台</a>
+          <a data-nav="workspace" href="/jobs#workspace">求职记录</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
         </nav>
         <div class="account">
+          <a class="saved-nav-button" data-nav="saved" href="/jobs#saved" aria-label="收藏职位" title="收藏职位">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20.8 4.6c-2-1.8-5.1-1.6-6.9.4L12 7.1 10.1 5c-1.8-2-4.9-2.2-6.9-.4-2.2 2-2.3 5.4-.2 7.6l9 8.8 9-8.8c2.1-2.2 2-5.6-.2-7.6Z"/>
+            </svg>
+          </a>
           <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="profile">查看资料</button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="tracker">求职记录</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="workspace">工作台</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="calendar">日历</button>
             <div class="account-menu-divider" role="separator"></div>
@@ -4151,18 +4544,18 @@
               <span>收藏后继续跟进</span>
             </div>
             <div class="home-stats">
-              <div class="stat">
+              <button class="stat" type="button" data-home-stat-target="jobs" aria-label="进入职位搜索页面">
                 <strong id="homeTotalStat">--</strong>
                 <span>有效职位</span>
-              </div>
-              <div class="stat">
-                <strong id="homeCompanyStat">120+</strong>
+              </button>
+              <button class="stat" type="button" data-home-stat-target="companies" aria-label="进入公司搜索页面">
+                <strong id="homeCompanyStat">1000+</strong>
                 <span>重点公司</span>
-              </div>
-              <div class="stat">
+              </button>
+              <button class="stat" type="button" data-home-stat-target="saved" aria-label="进入收藏页面">
                 <strong id="homeSavedStat">0</strong>
                 <span>已收藏</span>
-              </div>
+              </button>
             </div>
           </div>
           <div class="home-visual" aria-hidden="true">
@@ -4196,7 +4589,7 @@
           <div class="section-head">
             <div>
               <h2>已收录企业职位</h2>
-              <p>已覆盖阿里巴巴、腾讯、字节跳动、华为、比亚迪等 120+ 家企业，优先聚合官方招聘入口与校招社招页面。</p>
+              <p>已覆盖阿里巴巴、腾讯、字节跳动、华为、比亚迪等 1000+ 家企业，优先聚合官方招聘入口与校招社招页面。</p>
             </div>
           </div>
           <div class="company-shell">
@@ -4258,7 +4651,6 @@
       <section class="page company-page" id="companyPage" hidden>
         <section class="company-hero" aria-label="企业详情">
           <div class="company-hero-copy">
-            <a class="company-back" id="companyBackLink" href="/jobs#companies">← 返回公司搜索</a>
             <h1 id="companyHeroName">企业职位</h1>
             <p id="companyHeroIntro">正在加载企业信息。</p>
             <div class="company-meta" id="companyHeroMeta"></div>
@@ -4284,28 +4676,18 @@
           </div>
         </section>
 
-        <section class="company-info-grid" aria-label="企业信息">
-          <article class="company-info-card">
-            <h2>公司信息</h2>
-            <p id="companyInfoText">优先聚合官方招聘入口、校招与社招页面，职位信息会随来源站点更新。</p>
-          </article>
-          <article class="company-info-card">
-            <h2>职位特点</h2>
-            <p id="companyRoleText">进入页面后先了解公司，再向下查看当前可申请职位。</p>
-          </article>
-          <article class="company-info-card">
-            <h2>投递建议</h2>
-            <p>先收藏 2-3 个匹配岗位，对比城市、薪资、经验要求和投递入口，再决定投递顺序。</p>
-          </article>
-        </section>
-
         <section class="company-jobs-panel" aria-label="企业可申请职位">
           <div class="company-jobs-head">
             <div>
               <h2 id="companyJobsTitle">全部可申请职位</h2>
               <p id="companyJobsStatus">正在加载职位。</p>
             </div>
-            <a class="secondary" id="companyOpenSearchLink" href="/jobs">在职位搜索中筛选</a>
+            <a class="company-filter-link" id="companyOpenSearchLink" href="/jobs">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 5h16M7 12h10M10 19h4" stroke-linecap="round"/>
+              </svg>
+              <span>在职位搜索中筛选</span>
+            </a>
           </div>
           <div class="company-jobs-list" id="companyJobsList"></div>
           <div class="company-job-detail" id="companyJobDetail" hidden></div>
@@ -4356,7 +4738,7 @@
             </div>
             <div class="search-overview">
               <span><strong id="searchHeroTotal">--</strong>有效职位</span>
-              <span><strong id="searchHeroCompanyTotal">120+</strong>收录公司</span>
+              <span><strong id="searchHeroCompanyTotal">1000+</strong>收录公司</span>
             </div>
           </div>
           <div class="company-category-filter" id="companyCategoryFilter" aria-label="公司分类筛选"></div>
@@ -4465,6 +4847,25 @@
         <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
         <div class="workspace-onboarding" id="workspaceOnboarding" hidden></div>
         <div class="workspace-summary" id="workspaceSummary"></div>
+        <section class="workspace-panel tracking-panel" aria-label="求职记录">
+          <div class="tracking-head">
+            <div>
+              <h2>求职记录</h2>
+              <p>和 iOS 首页一致，用来记录目标职位、投递状态、职位详情和面试进展。</p>
+            </div>
+            <div class="record-actions">
+              <button class="secondary" id="syncTrackedJobsButton" type="button">同步</button>
+              <button class="primary" id="addTrackedJobButton" type="button">添加职位</button>
+            </div>
+          </div>
+          <div class="tracking-toolbar">
+            <input class="tracking-search" id="trackedJobSearch" type="search" autocomplete="off" placeholder="搜索公司或职位">
+            <button class="secondary" id="clearArchivedJobsButton" type="button">清除筛选</button>
+          </div>
+          <div class="status-tabs" id="trackedJobStatusTabs" role="tablist" aria-label="求职状态筛选"></div>
+          <div class="workspace-status" id="trackingStatus">当前浏览器本地保存，后续可接入账号同步。</div>
+          <div class="job-record-list" id="trackedJobsList"></div>
+        </section>
         <div class="workspace-layout">
           <section class="workspace-panel profile-panel">
             <div class="workspace-panel-head">
@@ -4558,7 +4959,7 @@
           </div>
           <div class="workspace-actions">
             <a class="secondary" href="/jobs#workspace">返回工作台</a>
-            <a class="primary" href="/jobs">继续找职位</a>
+            <button class="primary" id="calendarAddInterviewButton" type="button">添加面试</button>
           </div>
         </div>
         <div class="workspace-status" id="calendarStatus">登录后自动加载面试安排。</div>
@@ -4591,6 +4992,132 @@
         </div>
       </section>
     </main>
+
+    <div class="modal-backdrop" id="jobRecordModal" hidden>
+      <section class="job-form-modal" role="dialog" aria-modal="true" aria-labelledby="jobRecordModalTitle">
+        <div class="modal-head">
+          <h2 id="jobRecordModalTitle">添加职位</h2>
+          <button class="icon-button" id="closeJobRecordButton" type="button" aria-label="关闭职位表单">×</button>
+        </div>
+        <form class="record-form" id="jobRecordForm">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="recordCompanyName">公司名称 *</label>
+              <input id="recordCompanyName" name="companyName" required placeholder="例如：字节跳动">
+            </div>
+            <div class="form-field">
+              <label for="recordPosition">职位名称 *</label>
+              <input id="recordPosition" name="position" required placeholder="例如：AI 产品经理">
+            </div>
+            <div class="form-field">
+              <label for="recordStatus">当前状态</label>
+              <select id="recordStatus" name="status"></select>
+            </div>
+            <div class="form-field">
+              <label for="recordApplicationDate">投递日期</label>
+              <input id="recordApplicationDate" name="applicationDate" type="date">
+            </div>
+            <div class="form-field">
+              <label for="recordSalary">薪资</label>
+              <input id="recordSalary" name="salary" placeholder="例如：25k-45k/月">
+            </div>
+            <div class="form-field">
+              <label for="recordLocation">地点</label>
+              <input id="recordLocation" name="location" placeholder="例如：上海 / 线上">
+            </div>
+            <div class="form-field full">
+              <label for="recordJobUrl">职位链接</label>
+              <input id="recordJobUrl" name="jobUrl" type="url" placeholder="https://">
+            </div>
+            <div class="form-field full">
+              <label for="recordDescription">职位描述</label>
+              <textarea id="recordDescription" name="description" placeholder="粘贴 JD、职责或要求"></textarea>
+            </div>
+            <div class="form-field full">
+              <label for="recordNotes">备注</label>
+              <textarea id="recordNotes" name="notes" placeholder="内推人、准备事项、沟通记录等"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <div class="form-status" id="jobRecordFormStatus">公司和职位必填。</div>
+            <div class="record-actions">
+              <button class="secondary" id="cancelJobRecordButton" type="button">取消</button>
+              <button class="primary" id="saveJobRecordButton" type="submit">保存职位</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="jobRecordDetailModal" hidden>
+      <section class="job-detail-modal" role="dialog" aria-modal="true" aria-labelledby="jobRecordDetailTitle">
+        <div class="modal-head">
+          <h2 id="jobRecordDetailTitle">职位详情</h2>
+          <button class="icon-button" id="closeJobRecordDetailButton" type="button" aria-label="关闭职位详情">×</button>
+        </div>
+        <div class="detail-body" id="jobRecordDetailBody"></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="interviewRecordModal" hidden>
+      <section class="interview-form-modal" role="dialog" aria-modal="true" aria-labelledby="interviewRecordModalTitle">
+        <div class="modal-head">
+          <h2 id="interviewRecordModalTitle">添加面试</h2>
+          <button class="icon-button" id="closeInterviewRecordButton" type="button" aria-label="关闭面试表单">×</button>
+        </div>
+        <form class="interview-form" id="interviewRecordForm">
+          <div class="form-grid">
+            <div class="form-field full">
+              <label for="interviewJobId">关联职位</label>
+              <select id="interviewJobId" name="jobId"></select>
+            </div>
+            <div class="form-field">
+              <label for="interviewType">面试类型</label>
+              <select id="interviewType" name="type"></select>
+            </div>
+            <div class="form-field">
+              <label for="interviewStatus">面试状态</label>
+              <select id="interviewStatus" name="status"></select>
+            </div>
+            <div class="form-field">
+              <label for="interviewDate">日期 *</label>
+              <input id="interviewDate" name="date" type="date" required>
+            </div>
+            <div class="form-field">
+              <label for="interviewStartTime">开始时间</label>
+              <input id="interviewStartTime" name="startTime" type="time">
+            </div>
+            <div class="form-field">
+              <label for="interviewEndTime">结束时间</label>
+              <input id="interviewEndTime" name="endTime" type="time">
+            </div>
+            <div class="form-field">
+              <label for="interviewResult">面试结果</label>
+              <select id="interviewResult" name="result"></select>
+            </div>
+            <div class="form-field full">
+              <label for="interviewLocation">地点 / 链接</label>
+              <input id="interviewLocation" name="location" placeholder="会议链接、公司地址或电话">
+            </div>
+            <div class="form-field full">
+              <label for="interviewNotes">准备备注</label>
+              <textarea id="interviewNotes" name="notes" placeholder="面试官、题目、准备清单"></textarea>
+            </div>
+            <div class="form-field full">
+              <label for="interviewFeedback">复盘反馈</label>
+              <textarea id="interviewFeedback" name="feedback" placeholder="完成后记录表现、结果和下一步"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <div class="form-status" id="interviewRecordFormStatus">请选择职位和日期。</div>
+            <div class="record-actions">
+              <button class="secondary" id="cancelInterviewRecordButton" type="button">取消</button>
+              <button class="primary" id="saveInterviewRecordButton" type="submit">保存面试</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
 
     <div class="modal-backdrop" id="loginModal" hidden>
       <section class="login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -4845,6 +5372,13 @@
       selectedJob: null,
       items: [],
       savedJobs: loadSavedJobs(),
+      trackedJobs: loadTrackedJobs(),
+      trackedInterviews: loadTrackedInterviews(),
+      trackedJobFilter: "all",
+      trackedJobSearch: "",
+      editingTrackedJobId: null,
+      selectedTrackedJobId: null,
+      editingInterviewId: null,
       account: null,
       career: null,
       syncData: null,
@@ -4904,7 +5438,6 @@
       companySearchHint: document.querySelector("#companySearchHint"),
       companyCategoryFilter: document.querySelector("#companyCategoryFilter"),
       companySearchGrid: document.querySelector("#companySearchGrid"),
-      companyBackLink: document.querySelector("#companyBackLink"),
       companyHeroName: document.querySelector("#companyHeroName"),
       companyHeroIntro: document.querySelector("#companyHeroIntro"),
       companyHeroMeta: document.querySelector("#companyHeroMeta"),
@@ -4912,8 +5445,6 @@
       companyJobTotal: document.querySelector("#companyJobTotal"),
       companyCityTotal: document.querySelector("#companyCityTotal"),
       companySourceText: document.querySelector("#companySourceText"),
-      companyInfoText: document.querySelector("#companyInfoText"),
-      companyRoleText: document.querySelector("#companyRoleText"),
       companyJobsTitle: document.querySelector("#companyJobsTitle"),
       companyJobsStatus: document.querySelector("#companyJobsStatus"),
       companyOpenSearchLink: document.querySelector("#companyOpenSearchLink"),
@@ -4928,6 +5459,13 @@
       savedJobs: document.querySelector("#savedJobs"),
       clearSavedButton: document.querySelector("#clearSavedButton"),
       refreshSavedButton: document.querySelector("#refreshSavedButton"),
+      addTrackedJobButton: document.querySelector("#addTrackedJobButton"),
+      syncTrackedJobsButton: document.querySelector("#syncTrackedJobsButton"),
+      clearArchivedJobsButton: document.querySelector("#clearArchivedJobsButton"),
+      trackedJobSearch: document.querySelector("#trackedJobSearch"),
+      trackedJobStatusTabs: document.querySelector("#trackedJobStatusTabs"),
+      trackingStatus: document.querySelector("#trackingStatus"),
+      trackedJobsList: document.querySelector("#trackedJobsList"),
       workspaceStatus: document.querySelector("#workspaceStatus"),
       workspaceOnboarding: document.querySelector("#workspaceOnboarding"),
       workspaceSummary: document.querySelector("#workspaceSummary"),
@@ -4997,6 +5535,43 @@
       closeRecommendationDetailButton: document.querySelector("#closeRecommendationDetailButton"),
       careerProfileModal: document.querySelector("#careerProfileModal"),
       closeCareerProfileButton: document.querySelector("#closeCareerProfileButton"),
+      jobRecordModal: document.querySelector("#jobRecordModal"),
+      jobRecordModalTitle: document.querySelector("#jobRecordModalTitle"),
+      closeJobRecordButton: document.querySelector("#closeJobRecordButton"),
+      cancelJobRecordButton: document.querySelector("#cancelJobRecordButton"),
+      jobRecordForm: document.querySelector("#jobRecordForm"),
+      jobRecordFormStatus: document.querySelector("#jobRecordFormStatus"),
+      recordCompanyName: document.querySelector("#recordCompanyName"),
+      recordPosition: document.querySelector("#recordPosition"),
+      recordStatus: document.querySelector("#recordStatus"),
+      recordApplicationDate: document.querySelector("#recordApplicationDate"),
+      recordSalary: document.querySelector("#recordSalary"),
+      recordLocation: document.querySelector("#recordLocation"),
+      recordJobUrl: document.querySelector("#recordJobUrl"),
+      recordDescription: document.querySelector("#recordDescription"),
+      recordNotes: document.querySelector("#recordNotes"),
+      jobRecordDetailModal: document.querySelector("#jobRecordDetailModal"),
+      jobRecordDetailTitle: document.querySelector("#jobRecordDetailTitle"),
+      closeJobRecordDetailButton: document.querySelector("#closeJobRecordDetailButton"),
+      jobRecordDetailBody: document.querySelector("#jobRecordDetailBody"),
+      interviewRecordModal: document.querySelector("#interviewRecordModal"),
+      interviewRecordModalTitle: document.querySelector("#interviewRecordModalTitle"),
+      closeInterviewRecordButton: document.querySelector("#closeInterviewRecordButton"),
+      cancelInterviewRecordButton: document.querySelector("#cancelInterviewRecordButton"),
+      interviewRecordForm: document.querySelector("#interviewRecordForm"),
+      interviewRecordFormStatus: document.querySelector("#interviewRecordFormStatus"),
+      interviewJobId: document.querySelector("#interviewJobId"),
+      interviewType: document.querySelector("#interviewType"),
+      interviewStatus: document.querySelector("#interviewStatus"),
+      interviewDate: document.querySelector("#interviewDate"),
+      interviewStartTime: document.querySelector("#interviewStartTime"),
+      interviewEndTime: document.querySelector("#interviewEndTime"),
+      interviewResult: document.querySelector("#interviewResult"),
+      interviewLocation: document.querySelector("#interviewLocation"),
+      interviewNotes: document.querySelector("#interviewNotes"),
+      interviewFeedback: document.querySelector("#interviewFeedback"),
+      saveInterviewRecordButton: document.querySelector("#saveInterviewRecordButton"),
+      calendarAddInterviewButton: document.querySelector("#calendarAddInterviewButton"),
       careerProfileForm: document.querySelector("#careerProfileForm"),
       careerProfileTabs: document.querySelector("#careerProfileTabs"),
       careerProfileEditorBody: document.querySelector("#careerProfileEditorBody"),
@@ -5359,6 +5934,8 @@
     }
 
     function getCompanyLogoSource(company) {
+      const profileImageUrl = String(company.profile_image_url || company.profile?.image_url || "").trim();
+      if (profileImageUrl) return profileImageUrl;
       const logo = getSearchCompanyLogo(company.name, company.company_id);
       if (logo) return staticCompanyLogoSrc(logo);
       if (company.company_id) return staticCompanyLogoSrc({ slug: company.company_id });
@@ -5427,6 +6004,11 @@
       const categoryLabel = String(company.category_label || companyCategoryLabel(category)).trim();
       const tags = Array.isArray(company.tags) ? company.tags.filter(Boolean) : [];
       const meta = (tags.length ? tags : [categoryLabel, industry, size, stage ? `${stage}白名单` : "白名单公司"]).filter(Boolean);
+      const profileDescription = String(company.profile_description || company.profile?.description || "").trim();
+      const profileImageUrl = String(company.profile_image_url || company.profile?.image_url || "").trim();
+      const profileSourceUrl = String(company.profile_source_url || company.profile?.source_url || "").trim();
+      const profileSourceLabel = String(company.profile_source_label || company.profile?.source_label || "").trim();
+      const profileConfidence = String(company.profile_confidence || company.profile?.confidence || "").trim();
       const summary = String(company.summary || "").trim()
         || [
           industry ? `聚焦${industry}` : "",
@@ -5446,6 +6028,11 @@
         source_domain: sourceDomain,
         whitelist_stage: stage,
         note: company.note || "白名单公司",
+        profile_description: profileDescription,
+        profile_image_url: profileImageUrl,
+        profile_source_url: profileSourceUrl,
+        profile_source_label: profileSourceLabel,
+        profile_confidence: profileConfidence,
         summary,
         meta
       };
@@ -5563,7 +6150,7 @@
       el.companySearchGrid.innerHTML = companies.map((company) => {
         const logoSrc = getCompanyLogoSource(company);
         const logoMarkup = logoSrc
-          ? `<span class="company-search-logo-cell"><img src="${escapeAttr(logoSrc)}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="company-initial" hidden>${escapeHtml(company.name.slice(0, 1))}</span></span>`
+          ? `<span class="company-search-logo-cell"><img src="${escapeAttr(logoSrc)}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="company-initial" hidden>${escapeHtml(company.name.slice(0, 1))}</span></span>`
           : `<span class="company-initial">${escapeHtml(company.name.slice(0, 1))}</span>`;
         const isActive = selectedCompany === company.value || selectedCompany === company.name;
         const meta = (company.meta || [company.category_label, company.industry, company.size, company.note]).filter(Boolean).slice(0, 5);
@@ -5708,27 +6295,46 @@
         company.size ? `公司规模：${company.size}。` : "",
         company.source_domain ? `招聘入口：${company.source_domain}。` : ""
       ].join("");
-      const profile = companyProfiles[companyName] || {
+      const staticProfile = companyProfiles[companyName] || {};
+      const profile = {
+        industry: company.industry || staticProfile.industry || "白名单收录企业",
+        scale: company.size || staticProfile.scale || "官方职位聚合",
+        intro: company.profile_description || company.summary || staticProfile.intro || directoryIntro || `${companyName} 的招聘机会已纳入 JobPal 白名单公司库。继续向下可以查看当前全部可申请职位。`,
+        roles: staticProfile.roles || "建议结合城市、经验、学历和薪资要求，优先处理最近更新且投递入口明确的岗位。"
+      };
+      if (!profile.intro) {
+        profile.intro = directoryIntro || `${companyName} 的招聘机会已纳入 JobPal 白名单公司库。继续向下可以查看当前全部可申请职位。`;
+      }
+      const profileSourceLabel = company.profile_source_label || (company.profile_description ? "公司画像库" : "");
+      const fallbackProfile = {
         industry: company.industry || "白名单收录企业",
         scale: company.size || "官方职位聚合",
-        intro: directoryIntro || `${companyName} 的招聘机会已纳入 JobPal 白名单公司库。这里先展示公司信息，继续向下可以查看当前全部可申请职位。`,
+        intro: directoryIntro || `${companyName} 的招聘机会已纳入 JobPal 白名单公司库。继续向下可以查看当前全部可申请职位。`,
         roles: "建议结合城市、经验、学历和薪资要求，优先处理最近更新且投递入口明确的岗位。"
       };
       el.companyHeroName.textContent = companyName;
-      el.companyHeroIntro.textContent = profile.intro;
+      el.companyHeroIntro.textContent = profile.intro || fallbackProfile.intro;
       el.companyHeroMeta.innerHTML = [
-        profile.industry,
-        profile.scale,
+        profile.industry || fallbackProfile.industry,
+        profile.scale || fallbackProfile.scale,
         company.whitelist_stage ? `${company.whitelist_stage}白名单` : "白名单公司",
+        profileSourceLabel,
         company.source_domain || "官方入口优先"
       ].filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join("");
-      el.companyHeroLogo.src = getCompanyLogoSource(company) || staticCompanyLogoSrc(company);
+      const fallbackLogoSrc = staticCompanyLogoSrc(company);
+      const heroLogoSrc = getCompanyLogoSource(company) || fallbackLogoSrc;
+      el.companyHeroLogo.onerror = heroLogoSrc !== fallbackLogoSrc
+        ? () => {
+            el.companyHeroLogo.onerror = null;
+            el.companyHeroLogo.src = fallbackLogoSrc;
+          }
+        : null;
+      el.companyHeroLogo.src = heroLogoSrc;
       el.companyHeroLogo.alt = `${companyName} logo`;
-      el.companyInfoText.textContent = profile.intro;
-      el.companyRoleText.textContent = profile.roles;
+      el.companyHeroLogo.referrerPolicy = "no-referrer";
       el.companyJobsTitle.textContent = `${companyName} 全部可申请职位`;
       el.companyOpenSearchLink.href = `/jobs?keyword=${encodeURIComponent(companyName)}&company=${encodeURIComponent(companyName)}#jobs`;
-      el.companySourceText.textContent = company.source_domain ? "官方入口" : "官方聚合";
+      el.companySourceText.textContent = company.profile_description ? "公司画像" : (company.source_domain ? "官方入口" : "官方聚合");
     }
 
     function collectCompanyCityCount(items) {
@@ -6561,6 +7167,7 @@
       if (window.location.hash === "#home") return "home";
       if ((window.location.hash || "").startsWith("#company")) return "company";
       if (window.location.hash === "#companies") return "jobs";
+      if (window.location.hash === "#tracker") return "workspace";
       if (window.location.hash === "#saved") return "saved";
       if (window.location.hash === "#workspace") return "workspace";
       if (window.location.hash === "#calendar") return "calendar";
@@ -6576,7 +7183,8 @@
       el.workspacePage.hidden = route !== "workspace";
       el.calendarPage.hidden = route !== "calendar";
       el.navLinks.forEach((link) => {
-        link.classList.toggle("active", link.dataset.nav === (route === "company" ? "home" : route));
+        const activeNav = route === "company" ? "home" : route;
+        link.classList.toggle("active", link.dataset.nav === activeNav);
       });
       if (route === "company") {
         const companyRoute = getCompanyRoute();
@@ -6584,9 +7192,33 @@
       }
       if (route === "saved") fetchSavedJobs();
       if (route === "home") renderHomeFeatured();
-      if (route === "workspace") loadWorkspaceData();
+      if (route === "workspace") {
+        loadWorkspaceData();
+        if (window.location.hash === "#tracker") {
+          setTimeout(() => document.querySelector(".tracking-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+        }
+      }
       if (route === "calendar") loadWorkspaceData();
       if (route === "jobs") setSearchMode(isCompanySearchRoute() ? "companies" : "jobs", { syncUrl: false });
+    }
+
+    function openHomeStatTarget(target) {
+      if (target === "companies") {
+        history.pushState(null, "", "/jobs#companies");
+        showPage("jobs");
+        setSearchMode("companies", { syncUrl: false });
+        renderSearchCompanyCards();
+        return;
+      }
+      if (target === "saved") {
+        history.pushState(null, "", "/jobs#saved");
+        showPage("saved");
+        return;
+      }
+      history.pushState(null, "", "/jobs#jobs");
+      showPage("jobs");
+      setSearchMode("jobs", { syncUrl: false });
+      search(1);
     }
 
     function applyJobSearchParams() {
@@ -7048,6 +7680,459 @@
       }
     }
 
+    const trackedJobStatuses = [
+      ["wishlist", "愿望清单"],
+      ["applied", "已投递"],
+      ["interviewing", "面试中"],
+      ["offer", "Offer"],
+      ["rejected", "已拒绝"]
+    ];
+    const trackedInterviewTypes = [
+      ["phone", "电话面试"],
+      ["video", "视频面试"],
+      ["onsite", "现场面试"],
+      ["ability", "能力面试"],
+      ["culture", "文化面试"]
+    ];
+    const trackedInterviewStatuses = [
+      ["scheduled", "已安排"],
+      ["completed", "已完成"],
+      ["canceled", "已取消"],
+      ["rescheduled", "已改期"]
+    ];
+    const trackedInterviewResults = [
+      ["none", "未记录"],
+      ["pending", "等待结果"],
+      ["success", "通过"],
+      ["failure", "未通过"]
+    ];
+
+    function loadTrackedJobs() {
+      try {
+        const jobs = JSON.parse(localStorage.getItem("jobpal_tracked_jobs") || "[]");
+        return Array.isArray(jobs) ? jobs : [];
+      } catch (_error) {
+        return [];
+      }
+    }
+
+    function loadTrackedInterviews() {
+      try {
+        const interviews = JSON.parse(localStorage.getItem("jobpal_tracked_interviews") || "[]");
+        return Array.isArray(interviews) ? interviews : [];
+      } catch (_error) {
+        return [];
+      }
+    }
+
+    function persistTrackedData() {
+      localStorage.setItem("jobpal_tracked_jobs", JSON.stringify(state.trackedJobs.slice(0, 300)));
+      localStorage.setItem("jobpal_tracked_interviews", JSON.stringify(state.trackedInterviews.slice(0, 600)));
+      renderTrackedJobs();
+      renderWorkspaceSummary(state.account, state.career, state.syncData);
+      renderCalendar(state.syncData);
+    }
+
+    function mergeTrackedSyncData(syncData) {
+      if (!syncData) return false;
+      let changed = false;
+      const mergeById = (localItems, remoteItems) => {
+        const byId = new Map(localItems.map((item) => [String(item.id), item]));
+        (remoteItems || []).forEach((remote) => {
+          if (!remote || remote.isDeleted || remote.is_deleted || !remote.id) return;
+          const existing = byId.get(String(remote.id));
+          const remoteUpdated = String(remote.updatedAt || remote.updated_at || remote.createdAt || "");
+          const existingUpdated = String(existing?.updatedAt || existing?.updated_at || existing?.createdAt || "");
+          if (!existing || remoteUpdated > existingUpdated) {
+            byId.set(String(remote.id), {
+              ...existing,
+              ...remote,
+              updatedAt: remote.updatedAt || remote.updated_at || existing?.updatedAt || remote.createdAt || new Date().toISOString()
+            });
+            changed = true;
+          }
+        });
+        return Array.from(byId.values());
+      };
+      state.trackedJobs = mergeById(state.trackedJobs, syncData.jobs);
+      state.trackedInterviews = mergeById(state.trackedInterviews, syncData.interviews);
+      if (changed) persistTrackedData();
+      return changed;
+    }
+
+    async function syncTrackedData() {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      if (el.trackingStatus) el.trackingStatus.textContent = "正在同步求职记录...";
+      try {
+        const remote = await requestProtectedJson("/sync/download");
+        mergeTrackedSyncData(remote);
+        await requestProtectedJson("/sync/upload", {
+          method: "POST",
+          body: {
+            jobs: state.trackedJobs.map((job) => ({
+              ...job,
+              status: job.status || "wishlist",
+              salary: job.salary || "",
+              createdAt: job.createdAt || new Date().toISOString(),
+              updatedAt: job.updatedAt || new Date().toISOString(),
+              interviews: []
+            })),
+            interviews: state.trackedInterviews.map((interview) => ({
+              ...interview,
+              type: interview.type || "video",
+              date: interview.date || new Date().toISOString().slice(0, 10),
+              status: interview.status || "scheduled",
+              result: interview.result || "none",
+              createdAt: interview.createdAt || new Date().toISOString(),
+              updatedAt: interview.updatedAt || new Date().toISOString()
+            })),
+            chatSessions: [],
+            resumes: [],
+            mbtiResults: [],
+            fullSync: false
+          }
+        });
+        if (el.trackingStatus) el.trackingStatus.textContent = "求职记录已同步到账号。";
+        renderTrackedJobs();
+        renderCalendar(state.syncData);
+      } catch (error) {
+        if (el.trackingStatus) el.trackingStatus.textContent = error.message;
+      }
+    }
+
+    function labelFor(options, value) {
+      return options.find(([key]) => key === value)?.[1] || value || "未填写";
+    }
+
+    function toDateInputValue(value) {
+      if (!value) return "";
+      return String(value).slice(0, 10);
+    }
+
+    function newLocalId(prefix) {
+      const id = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      return `${prefix}-${id}`;
+    }
+
+    function getTrackedJob(jobId) {
+      return state.trackedJobs.find((job) => String(job.id) === String(jobId));
+    }
+
+    function getTrackedJobInterviews(jobId) {
+      return state.trackedInterviews
+        .filter((interview) => String(interview.jobId) === String(jobId))
+        .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    }
+
+    function visibleTrackedJobs() {
+      const search = state.trackedJobSearch.trim().toLowerCase();
+      const status = state.trackedJobFilter;
+      const order = ["offer", "interviewing", "applied", "wishlist", "rejected"];
+      return state.trackedJobs
+        .filter((job) => !job.isArchived)
+        .filter((job) => status === "all" || job.status === status)
+        .filter((job) => {
+          if (!search) return true;
+          return `${job.companyName || ""} ${job.position || ""}`.toLowerCase().includes(search);
+        })
+        .sort((a, b) => {
+          if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+          const aOrder = order.indexOf(a.status);
+          const bOrder = order.indexOf(b.status);
+          if (aOrder !== bOrder) return (aOrder < 0 ? 99 : aOrder) - (bOrder < 0 ? 99 : bOrder);
+          return String(a.createdAt || "").localeCompare(String(b.createdAt || ""));
+        });
+    }
+
+    function renderTrackedStatusTabs() {
+      if (!el.trackedJobStatusTabs) return;
+      const counts = state.trackedJobs.reduce((acc, job) => {
+        if (!job.isArchived) acc[job.status] = (acc[job.status] || 0) + 1;
+        return acc;
+      }, {});
+      const options = [["all", "全部"], ...trackedJobStatuses];
+      el.trackedJobStatusTabs.innerHTML = options.map(([value, label]) => {
+        const count = value === "all" ? state.trackedJobs.filter((job) => !job.isArchived).length : counts[value] || 0;
+        return `<button class="status-tab" type="button" role="tab" data-tracked-status="${escapeAttr(value)}" aria-selected="${state.trackedJobFilter === value}">${escapeHtml(label)} ${count}</button>`;
+      }).join("");
+    }
+
+    function renderTrackedJobs() {
+      if (!el.trackedJobsList) return;
+      renderTrackedStatusTabs();
+      const jobs = visibleTrackedJobs();
+      const upcoming = state.trackedInterviews.filter((interview) => {
+        const date = toDateInputValue(interview.date);
+        const today = new Date().toISOString().slice(0, 10);
+        return date >= today && interview.status !== "canceled";
+      }).length;
+      if (el.trackingStatus) {
+        el.trackingStatus.textContent = `${state.trackedJobs.filter((job) => !job.isArchived).length} 个职位记录，${upcoming} 场待准备面试。当前浏览器本地保存。`;
+      }
+      if (!jobs.length) {
+        el.trackedJobsList.innerHTML = `
+          <div class="workspace-empty actionable">
+            <div>
+              <strong>还没有求职记录</strong>
+              <p>点击添加职位，把公司、岗位、状态、JD 和备注先记下来。</p>
+            </div>
+            <button class="secondary" type="button" data-open-job-record>添加职位</button>
+          </div>`;
+        return;
+      }
+      el.trackedJobsList.innerHTML = jobs.map((job) => {
+        const interviews = getTrackedJobInterviews(job.id);
+        const nextInterview = interviews.find((item) => toDateInputValue(item.date) >= new Date().toISOString().slice(0, 10));
+        return `
+          <article class="job-record-card" data-tracked-job-card="${escapeAttr(job.id)}">
+            <div>
+              <h3>${escapeHtml(job.companyName || "公司待确认")} · ${escapeHtml(job.position || "职位待确认")}</h3>
+              <div class="record-meta">
+                <span>${escapeHtml(job.location || "地点待确认")}</span>
+                <span>${escapeHtml(job.salary || "薪资待确认")}</span>
+                ${job.applicationDate ? `<span>投递 ${escapeHtml(formatDate(job.applicationDate))}</span>` : ""}
+              </div>
+              <div class="record-flags">
+                <span class="record-pill ${escapeAttr(job.status)}">${escapeHtml(labelFor(trackedJobStatuses, job.status))}</span>
+                ${job.isPinned ? '<span class="record-pin">已置顶</span>' : ""}
+                ${nextInterview ? `<span class="record-pill interviewing">下一场 ${escapeHtml(formatDateTime(nextInterview.date, nextInterview.startTime))}</span>` : ""}
+                ${interviews.length ? `<span>${interviews.length} 场面试</span>` : ""}
+              </div>
+            </div>
+            <div class="record-side">
+              <span>${escapeHtml(formatDate(job.createdAt) || "刚刚创建")}</span>
+              <div class="record-actions">
+                <button class="record-action" type="button" data-add-interview="${escapeAttr(job.id)}">面试</button>
+                <button class="record-action" type="button" data-edit-tracked-job="${escapeAttr(job.id)}">编辑</button>
+                <button class="record-action" type="button" data-pin-tracked-job="${escapeAttr(job.id)}">${job.isPinned ? "取消置顶" : "置顶"}</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function setupTrackedJobSelectOptions() {
+      if (el.recordStatus) el.recordStatus.innerHTML = trackedJobStatuses.map(([value, label]) => `<option value="${escapeAttr(value)}">${escapeHtml(label)}</option>`).join("");
+      if (el.interviewType) el.interviewType.innerHTML = trackedInterviewTypes.map(([value, label]) => `<option value="${escapeAttr(value)}">${escapeHtml(label)}</option>`).join("");
+      if (el.interviewStatus) el.interviewStatus.innerHTML = trackedInterviewStatuses.map(([value, label]) => `<option value="${escapeAttr(value)}">${escapeHtml(label)}</option>`).join("");
+      if (el.interviewResult) el.interviewResult.innerHTML = trackedInterviewResults.map(([value, label]) => `<option value="${escapeAttr(value)}">${escapeHtml(label)}</option>`).join("");
+    }
+
+    function openJobRecordModal(jobId = "") {
+      setupTrackedJobSelectOptions();
+      const job = jobId ? getTrackedJob(jobId) : null;
+      state.editingTrackedJobId = job?.id || null;
+      el.jobRecordModalTitle.textContent = job ? "编辑职位" : "添加职位";
+      el.recordCompanyName.value = job?.companyName || "";
+      el.recordPosition.value = job?.position || "";
+      el.recordStatus.value = job?.status || "wishlist";
+      el.recordApplicationDate.value = toDateInputValue(job?.applicationDate);
+      el.recordSalary.value = job?.salary || "";
+      el.recordLocation.value = job?.location || "";
+      el.recordJobUrl.value = job?.jobUrl || "";
+      el.recordDescription.value = job?.description || "";
+      el.recordNotes.value = job?.notes || "";
+      el.jobRecordFormStatus.textContent = "公司和职位必填。";
+      el.jobRecordModal.hidden = false;
+      el.recordCompanyName.focus();
+    }
+
+    function closeJobRecordModal() {
+      el.jobRecordModal.hidden = true;
+      state.editingTrackedJobId = null;
+      el.jobRecordForm.reset();
+    }
+
+    function submitJobRecord(event) {
+      event.preventDefault();
+      const companyName = el.recordCompanyName.value.trim();
+      const position = el.recordPosition.value.trim();
+      if (!companyName || !position) {
+        el.jobRecordFormStatus.textContent = "请填写公司名称和职位名称。";
+        return;
+      }
+      const now = new Date().toISOString();
+      const existing = state.editingTrackedJobId ? getTrackedJob(state.editingTrackedJobId) : null;
+      const nextJob = {
+        id: existing?.id || newLocalId("job"),
+        companyName,
+        position,
+        status: el.recordStatus.value || "wishlist",
+        applicationDate: el.recordApplicationDate.value || "",
+        salary: el.recordSalary.value.trim(),
+        location: el.recordLocation.value.trim(),
+        description: el.recordDescription.value.trim(),
+        notes: el.recordNotes.value.trim(),
+        jobUrl: el.recordJobUrl.value.trim(),
+        isPinned: Boolean(existing?.isPinned),
+        isArchived: Boolean(existing?.isArchived),
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
+        statusUpdatedAt: existing?.status !== el.recordStatus.value ? now : existing?.statusUpdatedAt || now
+      };
+      if (existing) {
+        state.trackedJobs = state.trackedJobs.map((job) => job.id === existing.id ? nextJob : job);
+      } else {
+        state.trackedJobs.unshift(nextJob);
+      }
+      closeJobRecordModal();
+      persistTrackedData();
+      openTrackedJobDetail(nextJob.id);
+    }
+
+    function renderTrackedJobDetail(job) {
+      const interviews = getTrackedJobInterviews(job.id);
+      el.jobRecordDetailTitle.textContent = `${job.companyName || "公司"} · ${job.position || "职位"}`;
+      el.jobRecordDetailBody.innerHTML = `
+        <h2 class="detail-title">${escapeHtml(job.position || "职位待确认")}</h2>
+        <div class="detail-company">${escapeHtml(job.companyName || "公司待确认")} · ${escapeHtml(labelFor(trackedJobStatuses, job.status))}</div>
+        <div class="detail-actions-wrap">
+          <button class="primary" type="button" data-detail-add-interview="${escapeAttr(job.id)}">添加面试</button>
+          <button class="secondary" type="button" data-detail-edit-job="${escapeAttr(job.id)}">编辑职位</button>
+          ${job.jobUrl ? `<a class="apply" href="${escapeAttr(job.jobUrl)}" target="_blank" rel="noopener noreferrer">打开职位链接</a>` : ""}
+        </div>
+        <div class="job-detail-meta-grid">
+          ${[
+            ["公司", job.companyName],
+            ["地点", job.location || "未填写"],
+            ["薪资", job.salary || "未填写"],
+            ["投递日期", formatDate(job.applicationDate) || "未投递"],
+            ["创建时间", formatDate(job.createdAt) || ""],
+            ["更新时间", formatDate(job.updatedAt) || ""]
+          ].map(([label, value]) => `<div class="workspace-kv"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join("")}
+        </div>
+        <h3 class="section-title">职位描述</h3>
+        <div class="description">${escapeHtml(job.description || "暂无职位描述。")}</div>
+        <h3 class="section-title">备注</h3>
+        <div class="description">${escapeHtml(job.notes || "暂无备注。")}</div>
+        <h3 class="section-title">面试信息</h3>
+        ${interviews.length ? `<div class="interview-list">${interviews.map(renderInterviewCard).join("")}</div>` : '<div class="workspace-empty">暂无面试记录。</div>'}
+      `;
+    }
+
+    function renderInterviewCard(interview) {
+      return `
+        <article class="interview-card" data-interview-card="${escapeAttr(interview.id)}">
+          <div class="interview-card-head">
+            <div>
+              <strong>${escapeHtml(labelFor(trackedInterviewTypes, interview.type))} · ${escapeHtml(formatDateTime(interview.date, interview.startTime))}</strong>
+              <p>${escapeHtml(interview.location || "地点待确认")} · ${escapeHtml(labelFor(trackedInterviewStatuses, interview.status))} · ${escapeHtml(labelFor(trackedInterviewResults, interview.result))}</p>
+            </div>
+            <div class="record-actions">
+              <button class="record-action" type="button" data-edit-interview="${escapeAttr(interview.id)}">编辑</button>
+              <button class="record-action danger" type="button" data-delete-interview="${escapeAttr(interview.id)}">删除</button>
+            </div>
+          </div>
+          ${interview.notes ? `<p>${escapeHtml(interview.notes)}</p>` : ""}
+          ${interview.feedback ? `<p>${escapeHtml(interview.feedback)}</p>` : ""}
+        </article>
+      `;
+    }
+
+    function openTrackedJobDetail(jobId) {
+      const job = getTrackedJob(jobId);
+      if (!job) return;
+      state.selectedTrackedJobId = job.id;
+      renderTrackedJobDetail(job);
+      el.jobRecordDetailModal.hidden = false;
+    }
+
+    function closeTrackedJobDetail() {
+      el.jobRecordDetailModal.hidden = true;
+      state.selectedTrackedJobId = null;
+      el.jobRecordDetailBody.innerHTML = "";
+    }
+
+    function renderInterviewJobOptions(selectedJobId = "") {
+      const jobs = state.trackedJobs.filter((job) => !job.isArchived);
+      if (!jobs.length) {
+        el.interviewJobId.innerHTML = '<option value="">请先添加职位</option>';
+        return;
+      }
+      el.interviewJobId.innerHTML = jobs.map((job) => `<option value="${escapeAttr(job.id)}" ${String(job.id) === String(selectedJobId) ? "selected" : ""}>${escapeHtml(job.companyName)} · ${escapeHtml(job.position)}</option>`).join("");
+    }
+
+    function openInterviewRecordModal(jobId = "", interviewId = "") {
+      setupTrackedJobSelectOptions();
+      const interview = interviewId ? state.trackedInterviews.find((item) => String(item.id) === String(interviewId)) : null;
+      const selectedJobId = interview?.jobId || jobId || state.trackedJobs[0]?.id || "";
+      state.editingInterviewId = interview?.id || null;
+      renderInterviewJobOptions(selectedJobId);
+      el.interviewRecordModalTitle.textContent = interview ? "编辑面试" : "添加面试";
+      el.interviewType.value = interview?.type || "video";
+      el.interviewStatus.value = interview?.status || "scheduled";
+      el.interviewDate.value = toDateInputValue(interview?.date) || new Date().toISOString().slice(0, 10);
+      el.interviewStartTime.value = interview?.startTime || "";
+      el.interviewEndTime.value = interview?.endTime || "";
+      el.interviewResult.value = interview?.result || "none";
+      el.interviewLocation.value = interview?.location || "";
+      el.interviewNotes.value = interview?.notes || "";
+      el.interviewFeedback.value = interview?.feedback || "";
+      el.interviewRecordFormStatus.textContent = state.trackedJobs.length ? "请选择职位和日期。" : "请先添加职位。";
+      el.saveInterviewRecordButton.disabled = !state.trackedJobs.length;
+      el.interviewRecordModal.hidden = false;
+      el.interviewDate.focus();
+    }
+
+    function closeInterviewRecordModal() {
+      el.interviewRecordModal.hidden = true;
+      state.editingInterviewId = null;
+      el.interviewRecordForm.reset();
+      el.saveInterviewRecordButton.disabled = false;
+    }
+
+    function submitInterviewRecord(event) {
+      event.preventDefault();
+      const job = getTrackedJob(el.interviewJobId.value);
+      if (!job || !el.interviewDate.value) {
+        el.interviewRecordFormStatus.textContent = "请先选择职位并填写面试日期。";
+        return;
+      }
+      const now = new Date().toISOString();
+      const existing = state.editingInterviewId ? state.trackedInterviews.find((item) => item.id === state.editingInterviewId) : null;
+      const nextInterview = {
+        id: existing?.id || newLocalId("interview"),
+        jobId: job.id,
+        companyName: job.companyName,
+        jobTitle: job.position,
+        type: el.interviewType.value || "video",
+        status: el.interviewStatus.value || "scheduled",
+        result: el.interviewResult.value || "none",
+        date: el.interviewDate.value,
+        startTime: el.interviewStartTime.value,
+        endTime: el.interviewEndTime.value,
+        location: el.interviewLocation.value.trim(),
+        notes: el.interviewNotes.value.trim(),
+        feedback: el.interviewFeedback.value.trim(),
+        createdAt: existing?.createdAt || now,
+        updatedAt: now
+      };
+      if (existing) {
+        state.trackedInterviews = state.trackedInterviews.map((item) => item.id === existing.id ? nextInterview : item);
+      } else {
+        state.trackedInterviews.unshift(nextInterview);
+        if (job.status === "wishlist" || job.status === "applied") {
+          job.status = "interviewing";
+          job.statusUpdatedAt = now;
+          job.updatedAt = now;
+        }
+      }
+      closeInterviewRecordModal();
+      persistTrackedData();
+      if (!el.jobRecordDetailModal.hidden) {
+        renderTrackedJobDetail(getTrackedJob(nextInterview.jobId));
+      }
+    }
+
+    function formatDateTime(date, startTime = "") {
+      const day = formatDate(date);
+      return [day, startTime].filter(Boolean).join(" ");
+    }
+
     function formatTextList(values) {
       return (values || []).filter(Boolean).join("、") || "未填写";
     }
@@ -7104,8 +8189,23 @@
     }
 
     function getActiveInterviews(syncData = state.syncData) {
-      return (syncData?.interviews || [])
+      const synced = (syncData?.interviews || [])
         .filter((interview) => !interview.isDeleted && !interview.is_deleted)
+        .map((interview) => ({
+          ...interview,
+          date: interview.date || interview.interviewDate || "",
+          type: interview.type || interview.interview_type || "面试",
+          source: "sync"
+        }));
+      const local = (state.trackedInterviews || []).map((interview) => ({
+        ...interview,
+        date: [interview.date, interview.startTime].filter(Boolean).join("T"),
+        type: labelFor(trackedInterviewTypes, interview.type),
+        status: interview.status || "scheduled",
+        source: "local"
+      }));
+      return [...synced, ...local]
+        .filter((interview) => interview.status !== "canceled")
         .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
     }
 
@@ -7179,6 +8279,8 @@
       const profile = career?.profile || {};
       const detail = account?.job_intention_detail || {};
       const resumes = getActiveResumes(account, syncData, state.resumeLibrary);
+      const activeTrackedJobs = state.trackedJobs.filter((job) => !job.isArchived);
+      const pendingInterviews = state.trackedInterviews.filter((interview) => interview.status !== "canceled" && toDateInputValue(interview.date) >= new Date().toISOString().slice(0, 10));
       el.workspaceSummary.innerHTML = `
         <div class="summary-tile">
           <span>目标职位</span>
@@ -7194,6 +8296,11 @@
           <span>简历版本</span>
           <strong>${resumes.length} 份</strong>
           <small>${escapeHtml(resumes.find((resume) => resume.isDefault || resume.is_default)?.name || "可按岗位方向维护不同版本")}</small>
+        </div>
+        <div class="summary-tile">
+          <span>求职记录</span>
+          <strong>${activeTrackedJobs.length} 个</strong>
+          <small>${pendingInterviews.length ? `${pendingInterviews.length} 场待准备面试` : "添加职位后跟进状态和面试"}</small>
         </div>
       `;
     }
@@ -8184,6 +9291,7 @@
       state.career = career;
       state.syncData = syncData;
       state.resumeLibrary = resumeLibrary;
+      mergeTrackedSyncData(syncData);
 
       const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
       setWorkspaceEmptyMode(emptyWorkspace);
@@ -8520,7 +9628,7 @@
       applyJobSearchParams();
 
       el.homeTotalStat.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
-      const companyTotal = state.companyDirectory.length || companyOptions.length || 120;
+      const companyTotal = Math.max(state.companyDirectory.length || companyOptions.length || 0, 1000);
       el.homeCompanyStat.textContent = `${companyTotal.toLocaleString("zh-CN")}+`;
       el.searchHeroTotal.textContent = (stats.active_jobs || stats.total_jobs || 0).toLocaleString("zh-CN");
       el.searchHeroCompanyTotal.textContent = `${companyTotal.toLocaleString("zh-CN")}+`;
@@ -8648,12 +9756,13 @@
       updateCityChips();
       search(1);
     });
+    el.homePage?.addEventListener("click", (event) => {
+      const statButton = event.target.closest("[data-home-stat-target]");
+      if (!statButton) return;
+      openHomeStatTarget(statButton.dataset.homeStatTarget);
+    });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.companyLoadMoreButton.addEventListener("click", () => loadCompanyJobs(state.company.page + 1));
-    el.companyBackLink?.addEventListener("click", (event) => {
-      event.preventDefault();
-      returnToCompanySearch();
-    });
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
       setSelectedCity("", false);
@@ -8760,6 +9869,97 @@
     });
     el.refreshAgentButton?.addEventListener("click", () => loadAgentWorkspace());
     el.memoryForm?.addEventListener("submit", submitAgentMemory);
+    el.addTrackedJobButton?.addEventListener("click", () => openJobRecordModal());
+    el.syncTrackedJobsButton?.addEventListener("click", () => syncTrackedData());
+    el.calendarAddInterviewButton?.addEventListener("click", () => openInterviewRecordModal());
+    el.clearArchivedJobsButton?.addEventListener("click", () => {
+      state.trackedJobFilter = "all";
+      state.trackedJobSearch = "";
+      if (el.trackedJobSearch) el.trackedJobSearch.value = "";
+      renderTrackedJobs();
+    });
+    el.trackedJobSearch?.addEventListener("input", () => {
+      state.trackedJobSearch = el.trackedJobSearch.value;
+      renderTrackedJobs();
+    });
+    el.trackedJobStatusTabs?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-tracked-status]");
+      if (!button) return;
+      state.trackedJobFilter = button.dataset.trackedStatus;
+      renderTrackedJobs();
+    });
+    el.trackedJobsList?.addEventListener("click", (event) => {
+      const emptyAddButton = event.target.closest("[data-open-job-record]");
+      if (emptyAddButton) {
+        openJobRecordModal();
+        return;
+      }
+      const addInterviewButton = event.target.closest("[data-add-interview]");
+      if (addInterviewButton) {
+        event.stopPropagation();
+        openInterviewRecordModal(addInterviewButton.dataset.addInterview);
+        return;
+      }
+      const editButton = event.target.closest("[data-edit-tracked-job]");
+      if (editButton) {
+        event.stopPropagation();
+        openJobRecordModal(editButton.dataset.editTrackedJob);
+        return;
+      }
+      const pinButton = event.target.closest("[data-pin-tracked-job]");
+      if (pinButton) {
+        event.stopPropagation();
+        const job = getTrackedJob(pinButton.dataset.pinTrackedJob);
+        if (!job) return;
+        job.isPinned = !job.isPinned;
+        job.updatedAt = new Date().toISOString();
+        persistTrackedData();
+        return;
+      }
+      const card = event.target.closest("[data-tracked-job-card]");
+      if (card) openTrackedJobDetail(card.dataset.trackedJobCard);
+    });
+    el.jobRecordForm?.addEventListener("submit", submitJobRecord);
+    el.closeJobRecordButton?.addEventListener("click", closeJobRecordModal);
+    el.cancelJobRecordButton?.addEventListener("click", closeJobRecordModal);
+    el.jobRecordModal?.addEventListener("click", (event) => {
+      if (event.target === el.jobRecordModal) closeJobRecordModal();
+    });
+    el.closeJobRecordDetailButton?.addEventListener("click", closeTrackedJobDetail);
+    el.jobRecordDetailModal?.addEventListener("click", (event) => {
+      if (event.target === el.jobRecordDetailModal) closeTrackedJobDetail();
+    });
+    el.jobRecordDetailBody?.addEventListener("click", (event) => {
+      const addButton = event.target.closest("[data-detail-add-interview]");
+      if (addButton) {
+        openInterviewRecordModal(addButton.dataset.detailAddInterview);
+        return;
+      }
+      const editButton = event.target.closest("[data-detail-edit-job]");
+      if (editButton) {
+        openJobRecordModal(editButton.dataset.detailEditJob);
+        return;
+      }
+      const editInterviewButton = event.target.closest("[data-edit-interview]");
+      if (editInterviewButton) {
+        openInterviewRecordModal("", editInterviewButton.dataset.editInterview);
+        return;
+      }
+      const deleteInterviewButton = event.target.closest("[data-delete-interview]");
+      if (deleteInterviewButton) {
+        const interviewId = deleteInterviewButton.dataset.deleteInterview;
+        state.trackedInterviews = state.trackedInterviews.filter((item) => String(item.id) !== String(interviewId));
+        persistTrackedData();
+        const job = getTrackedJob(state.selectedTrackedJobId);
+        if (job) renderTrackedJobDetail(job);
+      }
+    });
+    el.interviewRecordForm?.addEventListener("submit", submitInterviewRecord);
+    el.closeInterviewRecordButton?.addEventListener("click", closeInterviewRecordModal);
+    el.cancelInterviewRecordButton?.addEventListener("click", closeInterviewRecordModal);
+    el.interviewRecordModal?.addEventListener("click", (event) => {
+      if (event.target === el.interviewRecordModal) closeInterviewRecordModal();
+    });
     el.workspacePage?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-empty-action]");
       if (!button) return;
@@ -8904,6 +10104,9 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !el.recommendationDetailModal?.hidden) closeRecommendationDetailModal();
       if (event.key === "Escape" && !el.careerProfileModal?.hidden) closeCareerProfileEditor();
+      if (event.key === "Escape" && !el.jobRecordModal?.hidden) closeJobRecordModal();
+      if (event.key === "Escape" && !el.jobRecordDetailModal?.hidden) closeTrackedJobDetail();
+      if (event.key === "Escape" && !el.interviewRecordModal?.hidden) closeInterviewRecordModal();
     });
     el.jojoInput.addEventListener("input", () => {
       el.jojoInput.style.height = "auto";
@@ -8961,6 +10164,8 @@
 
     setWorkspaceEmptyMode(true);
     renderWorkspaceOnboarding(true, Boolean(localStorage.getItem("jobpal_auth_token")));
+    setupTrackedJobSelectOptions();
+    renderTrackedJobs();
     renderWorkspaceSummary(null, null, null);
     renderCalendar(null);
     hydrateLoginState();
