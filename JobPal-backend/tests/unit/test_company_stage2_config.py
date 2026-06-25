@@ -5,6 +5,7 @@ from pathlib import Path
 
 from app.config import (
     DEFAULT_ACTIVE_COMPANY_IDS,
+    DEFAULT_COMPANY_BATCH_IDS,
     DEFAULT_COMPANY_BATCH_A_IDS,
     DEFAULT_COMPANY_BATCH_B_IDS,
     DEFAULT_COMPANY_BATCH_C_IDS,
@@ -71,18 +72,21 @@ class TestCompanyStage2Config(unittest.TestCase):
             self.assertIn(company_id, COMPANY_CONFIGS)
 
     def test_batch_mapping_matches_current_distribution(self):
-        self.assertEqual(
-            set(COMPANY_BATCHES.keys()),
-            {"companies_batch_a", "companies_batch_b", "companies_batch_c"},
-        )
+        self.assertGreaterEqual(len(COMPANY_BATCHES), 3)
         for batch in COMPANY_BATCHES.values():
             self.assertGreater(len(batch), 0)
+            self.assertLessEqual(len(batch), 200)
             for company_id in batch:
                 self.assertIn(company_id, COMPANY_CONFIGS)
 
     def test_default_active_company_ids_align_with_stage2_targets(self):
         active_ids = tuple(item.strip() for item in DEFAULT_ACTIVE_COMPANY_IDS.split(",") if item.strip())
         self.assertEqual(active_ids, (*COMPANY_P0_IDS, *COMPANY_P1_IDS))
+        for batch_name, company_ids in COMPANY_BATCHES.items():
+            self.assertEqual(
+                tuple(DEFAULT_COMPANY_BATCH_IDS[batch_name].split(",")),
+                company_ids,
+            )
         self.assertEqual(
             tuple(DEFAULT_COMPANY_BATCH_A_IDS.split(",")),
             COMPANY_BATCHES["companies_batch_a"],
@@ -117,15 +121,13 @@ class TestSchedulerBatchRegistration(unittest.TestCase):
         scheduler_module.JobScrapeScheduler._instance = None
         scheduler_module._scheduler = None
 
-    def test_start_registers_three_company_batches(self):
+    def test_start_registers_company_batches(self):
         loop = asyncio.new_event_loop()
         try:
             asyncio.set_event_loop(loop)
             self.scheduler.start()
             for job_id in (
-                "scrape_companies_batch_a",
-                "scrape_companies_batch_b",
-                "scrape_companies_batch_c",
+                *scheduler_module.COMPANY_BATCH_SOURCE_TO_JOB_ID.values(),
                 "scrape_guopin",
             ):
                 self.assertIsNotNone(self.scheduler.scheduler.get_job(job_id))
@@ -190,18 +192,11 @@ class TestSchedulerBatchRegistration(unittest.TestCase):
         )
 
     def test_get_company_ids_for_source_uses_stage2_batches(self):
-        self.assertEqual(
-            self.scheduler._get_company_ids_for_source("companies_batch_a"),
-            list(COMPANY_BATCHES["companies_batch_a"]),
-        )
-        self.assertEqual(
-            self.scheduler._get_company_ids_for_source("companies_batch_b"),
-            list(COMPANY_BATCHES["companies_batch_b"]),
-        )
-        self.assertEqual(
-            self.scheduler._get_company_ids_for_source("companies_batch_c"),
-            list(COMPANY_BATCHES["companies_batch_c"]),
-        )
+        for batch_name, company_ids in COMPANY_BATCHES.items():
+            self.assertEqual(
+                self.scheduler._get_company_ids_for_source(batch_name),
+                list(company_ids),
+            )
 
 
 if __name__ == "__main__":
