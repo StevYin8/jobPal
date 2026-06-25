@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch, call
@@ -19,6 +20,7 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         self.settings = Settings(
             scraper_state_file=str(Path(self.tmpdir.name) / "scraper_state.json"),
             scraper_lock_file=str(Path(self.tmpdir.name) / "scraper.lock"),
+            scraper_runtime_status_file=str(Path(self.tmpdir.name) / "scraper_runtime_status.json"),
             scraper_schedule_jitter_minutes=0,
             scraper_health_max_retries=1,
             scraper_health_retry_delay_minutes=1,
@@ -34,7 +36,7 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         scheduler_module.JobScrapeScheduler._instance = None
         scheduler_module._scheduler = None
 
-    async def test_high_pressure_delay_then_skip(self):
+    async def test_high_pressure_keeps_retrying_instead_of_skipping(self):
         unhealthy = {
             "healthy": False,
             "reason": "cpu_5m>65.0%",
@@ -58,19 +60,23 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
                 manual=False,
                 retry_count=0,
             )
-            skipped = await self.scheduler._run_source(
+            queued_again = await self.scheduler._run_source(
                 source="companies",
                 manual=False,
                 retry_count=1,
             )
 
-        self.assertEqual(delayed["status"], "delayed_due_to_system_pressure")
-        self.assertEqual(skipped["status"], "skipped_due_to_system_pressure")
-        schedule_retry_mock.assert_called_once()
+        self.assertEqual(delayed["status"], "queued_due_to_system_pressure")
+        self.assertEqual(queued_again["status"], "queued_due_to_system_pressure")
+        self.assertIn("retry_at", delayed)
+        self.assertIn("retry_at", queued_again)
+        self.assertEqual(schedule_retry_mock.call_count, 2)
         execute_mock.assert_not_called()
 
         source_state = self.scheduler._state_store.get_source_state("companies")
-        self.assertEqual(source_state["skip_reasons"]["skipped_due_to_system_pressure"], 1)
+        self.assertEqual(source_state["skip_reasons"]["queued_due_to_system_pressure"], 1)
+        self.assertEqual(source_state["consecutive_anomalies"], 0)
+        self.assertIsNone(source_state["circuit_open_until"])
 
     async def test_low_load_recovery_after_circuit_window(self):
         for _ in range(3):
@@ -189,9 +195,30 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         finally:
             companies_a_lock.release()
 
-        self.assertEqual(same_source["status"], "skipped_due_to_mutex")
+        self.assertEqual(same_source["status"], "queued_due_to_mutex")
         self.assertEqual(other_source["status"], "completed")
         execute_mock.assert_awaited_once_with("companies_batch_b", False)
+
+        runtime = json.loads(Path(self.settings.scraper_runtime_status_file).read_text(encoding="utf-8"))
+        self.assertEqual(runtime["last_runs"]["companies_batch_a"]["status"], "queued_due_to_mutex")
+        self.assertEqual(runtime["last_runs"]["companies_batch_b"]["status"], "completed")
+        self.assertEqual(runtime["last_runs"]["companies_batch_b"]["result"]["status"], "completed")
+
+    async def test_disabled_source_records_last_run_result(self):
+        self.scheduler.settings.scraper_enabled_sources = "companies_batch_b,companies_batch_c,eleduck,guopin"
+
+        result = await self.scheduler._run_source(
+            source="companies_batch_a",
+            manual=True,
+            retry_count=0,
+        )
+
+        self.assertEqual(result["status"], "disabled")
+        runtime = json.loads(Path(self.settings.scraper_runtime_status_file).read_text(encoding="utf-8"))
+        last_run = runtime["last_runs"]["companies_batch_a"]
+        self.assertEqual(last_run["status"], "disabled")
+        self.assertTrue(last_run["manual"])
+        self.assertEqual(last_run["reason"], "disabled_by_scraper_control")
 
     async def test_run_now_without_source_uses_batch_sources_only(self):
         run_source_mock = AsyncMock(side_effect=lambda source, manual, retry_count: {"source": source})

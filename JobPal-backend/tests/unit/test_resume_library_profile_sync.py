@@ -135,6 +135,83 @@ Java、Python、SQL、Docker
     assert [item.school for item in profile.educations] == ["清华大学", "北京大学"]
 
 
+def test_resume_profile_parser_handles_pdf_compatibility_cjk_sections():
+    resume = """
+尹少军
+steveyin425@gmail.com ｜19821191299
+教育经历
+波⼠顿⼤学（美国） 软件开发 硕⼠ GPA: 3.88/4.0 2020年1⽉–2023年1⽉
+⼴⻄师范⼤学 电⼦信息⼯程 本科 86/100 (top 2%) 2015年9⽉–2019年6⽉
+哈佛⼤学商学院（线上）⾦融 CORe项⽬ 2021年2⽉–2021年6⽉
+⼯作经验
+中科院软件研究所 (北京) 软件开发⼯程师 2024年11⽉ – 现在
+● 完成制品仓库系统对Debian软件包（.deb）的⽀持能⼒开发，涵盖本地仓库（local）、远程代理仓库（remote）、分
+组仓库（group）的全流程功能实现
+携程集团 (上海) 软件开发⼯程师 2023年6⽉ – 2024年10⽉
+● 开发⽀付⽹关⼤模型契约问答系统，使⽤Java和Spring等技术。
+实习经验
+Alarm.com (Boston) 软件开发⼯程师 2022年5⽉ – 2022年9⽉
+● 利⽤Angular框架和TypeScript技术，开发了数⼗个⽹⻚组件。
+中软国际 (上海) ⾃动化⼯程师 2021年4⽉ – 2021年8⽉
+● 负责开发⼀套基于Java的测试管理系统，构建了基于SpringBoot、Vue和Maven的应⽤程序。
+项⽬经验
+⽹关⼤模型问答系统 2024年2⽉ – 2024年6⽉
+设计并开发了⽀付⽹关⼤模型契约问答系统，实现了快速定位契约字段和⽹关热线辅助功能。
+● 模型微调：使⽤Hugging Face Transformers库加载预训练的Ollama模型。
+AI服装Agent-携程TP⼩程序 2024年4⽉ – 2024年8⽉
+利⽤⼤模型技术实现服装背景消除、分类以及服装搭配推荐。
+● ⼤模型推荐:使⽤Doubao-embedding向量模型、Doubao-lite-32k⼤模型⽣成推荐算法。
+技能
+•编程技能：Java、Swift、Python、SQL、JavaScript、Microsoft SQL Server、MongoDB、Redis、QMQ
+•⼤模型技术：LangChain、PyTorch、TensorFlow、TransFormer、Bert、K8s、Spring、MyBatis、Maven、Vue
+•技术⼯具：Hadoop、HDFS、Spark、ClickHous、Git、Tomcat、Linux、AWS、DNS、SSL、Docker、RESTful API
+"""
+
+    profile = parse_resume_profile(resume)
+
+    assert profile.headline == "软件开发工程师"
+    assert [item.school for item in profile.educations or []] == [
+        "波士顿大学",
+        "广西师范大学",
+        "哈佛大学商学院",
+    ]
+    assert [item.company for item in profile.experiences or []] == [
+        "中科院软件研究所",
+        "携程集团",
+        "Alarm.com",
+        "中软国际",
+    ]
+    assert [item.position for item in profile.experiences or []] == [
+        "软件开发工程师",
+        "软件开发工程师",
+        "软件开发工程师",
+        "自动化工程师",
+    ]
+    assert [item.name for item in profile.projects or []] == [
+        "网关大模型问答系统",
+        "AI服装Agent-携程TP小程序",
+    ]
+    skills = {skill.name for skill in profile.skills or []}
+    assert {"Java", "Spring", "PyTorch", "Docker", "RESTful API", "LangChain"}.issubset(skills)
+
+    compact_profile = parse_resume_profile(resume.replace("\n", ""))
+    assert [item.school for item in compact_profile.educations or []] == [
+        "波士顿大学",
+        "广西师范大学",
+        "哈佛大学商学院",
+    ]
+    assert [item.company for item in compact_profile.experiences or []] == [
+        "中科院软件研究所",
+        "携程集团",
+        "Alarm.com",
+        "中软国际",
+    ]
+    assert [item.name for item in compact_profile.projects or []] == [
+        "网关大模型问答系统",
+        "AI服装Agent-携程TP小程序",
+    ]
+
+
 def test_resync_resume_profile_overwrites_existing_career_profile(monkeypatch):
     reset_db()
     user = seed_user()
