@@ -8,6 +8,7 @@ subdomain.
 """
 from functools import wraps
 import inspect
+import re
 from typing import Optional
 import time
 from urllib.parse import urlparse
@@ -58,6 +59,76 @@ from app.services.scraper.sources.company_configs import (
 )
 
 router = APIRouter(prefix="/public/jobs", tags=["Public Jobs"])
+
+
+PROFILE_LOGO_BLOCKED_DOMAINS = (
+    "feishu.cn",
+    "jobs.feishu.cn",
+    "mokahr.com",
+    "moka.cn",
+    "zhaopin.com",
+    "zhaopin.cn",
+    "51job.com",
+    "liepin.com",
+    "bosszhipin.com",
+    "lagou.com",
+    "kanzhun.com",
+    "hotjob.cn",
+    "italent.cn",
+    "beisen.com",
+    "hirede.com",
+    "zhiye.com",
+    "zhaopin.com.cn",
+    "campusphere.net",
+    "ctguqmx.com",
+    "ncss.cn",
+    "newjobs.com.cn",
+    "careerintlinc.com",
+    "edu.cn",
+    "edu",
+    "ac.cn",
+)
+PROFILE_EXTERNAL_LOGO_SOURCES = {"logo_dev_domain", "brandfetch_domain"}
+PROFILE_TEXT_ONLY_SOURCE_DOMAINS = {
+    "baike.baidu.com",
+    "zh.wikipedia.org",
+    "wikipedia.org",
+    "baike.sogou.com",
+    "baike.so.com",
+}
+PROFILE_PLATFORM_MARKERS = (
+    "moka",
+    "北森",
+    "beisen",
+    "飞书招聘",
+    "feishu",
+    "智联招聘",
+    "zhaopin",
+    "前程无忧",
+    "51job",
+    "猎聘",
+    "liepin",
+    "boss直聘",
+    "bosszhipin",
+    "登录",
+    "登陆",
+    "login",
+    "sign in",
+    "职位搜索",
+    "招聘",
+    "careers",
+    "jobs",
+    "404",
+    "not found",
+    "页面不存在",
+    "访问验证",
+    "安全验证",
+)
+PROFILE_RECRUITING_PLACEHOLDER_PATTERNS = (
+    r"^(?:加入|到).{2,80}(?:开启|开始)你的新工作$",
+    r"^加入.{2,80}$",
+    r"^开启你的新工作$",
+)
 
 
 def public_api_guard(action: str):
@@ -150,6 +221,118 @@ def _sync_company_profile_categories(db: Session, items: list[dict], profiles: d
         logger.warning("[PUBLIC_JOBS] company profile category sync skipped: {}", exc)
 
 
+def _profile_registrable_domain(hostname: str) -> Optional[str]:
+    host = hostname.lower().strip(".")
+    if not host or host == "localhost":
+        return None
+    labels = [label for label in host.split(".") if label]
+    if len(labels) < 2:
+        return host
+    if len(labels) >= 3 and ".".join(labels[-2:]) in {"com.cn", "net.cn", "org.cn", "co.jp", "com.hk"}:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def _profile_hostname_matches(hostname: str, blocked_domains) -> bool:
+    host = hostname.lower().strip(".")
+    domain = _profile_registrable_domain(host) or host
+    return any(
+        host == blocked
+        or host.endswith(f".{blocked}")
+        or domain == blocked
+        or domain.endswith(f".{blocked}")
+        for blocked in blocked_domains
+    )
+
+
+def _profile_compact_text(value: Optional[str]) -> str:
+    return re.sub(r"\s+", "", str(value or "")).lower()
+
+
+def _profile_text_mentions_company(value: Optional[str], company_name: str) -> bool:
+    text_value = _profile_compact_text(value)
+    company_hint = _profile_compact_text(re.sub(r"[（(].*?[）)]", "", company_name or ""))
+    if not text_value or not company_hint:
+        return False
+    aliases = {
+        company_hint,
+        company_hint.replace("集团", ""),
+        company_hint.replace("股份", ""),
+        company_hint.replace("有限公司", ""),
+    }
+    return any(len(alias) >= 2 and alias in text_value for alias in aliases)
+
+
+def _profile_source_is_blocked(source_url: str = "") -> bool:
+    parsed = urlparse(str(source_url or ""))
+    return bool(parsed.hostname and _profile_hostname_matches(parsed.hostname, PROFILE_LOGO_BLOCKED_DOMAINS))
+
+
+def _profile_source_is_text_only(source_url: str = "") -> bool:
+    parsed = urlparse(str(source_url or ""))
+    return bool(parsed.hostname and _profile_hostname_matches(parsed.hostname, PROFILE_TEXT_ONLY_SOURCE_DOMAINS))
+
+
+def _profile_description_is_public(profile: CompanyProfile, description: str) -> bool:
+    if not description:
+        return False
+    text_value = _profile_compact_text(description)
+    if any(re.search(pattern, text_value, re.IGNORECASE) for pattern in PROFILE_RECRUITING_PLACEHOLDER_PATTERNS):
+        return False
+    if _profile_text_mentions_company(description, profile.company_name):
+        return True
+    if not _profile_source_is_blocked(profile.source_url or ""):
+        return True
+    return not any(marker in text_value for marker in PROFILE_PLATFORM_MARKERS)
+
+
+def _profile_image_is_public(profile: CompanyProfile, image_url: str) -> bool:
+    if not image_url:
+        return False
+    image_source = profile.image_source or ""
+    if _profile_source_is_blocked(profile.source_url or "") and image_source not in PROFILE_EXTERNAL_LOGO_SOURCES:
+        return False
+    if _profile_source_is_text_only(profile.source_url or "") and image_source not in PROFILE_EXTERNAL_LOGO_SOURCES:
+        return False
+    return True
+
+
+def _public_company_profile_fields(profile: Optional[CompanyProfile]) -> dict:
+    """Return company profile fields that are safe to show on the public jobs page."""
+    if not profile:
+        return {}
+
+    review_status = str(profile.review_status or "").lower()
+    status = str(profile.status or "").lower()
+    if review_status == "rejected" or status in {"failed", "pending"}:
+        return {}
+    if not profile.fetched_at and not profile.raw_payload:
+        return {}
+
+    description = (profile.description or "").strip()
+    image_url = (profile.image_url or "").strip()
+    if not _profile_description_is_public(profile, description):
+        description = ""
+    if not _profile_image_is_public(profile, image_url):
+        image_url = ""
+    source_url = (profile.source_url or "").strip()
+    source_label = (profile.source_label or "").strip()
+    if not description and not image_url:
+        return {}
+
+    return {
+        "profile_title": (profile.title or "").strip() or None,
+        "profile_description": description or None,
+        "profile_image_url": image_url or None,
+        "profile_source_url": source_url or None,
+        "profile_source_label": source_label or None,
+        "profile_confidence": profile.confidence,
+        "profile_review_status": profile.review_status,
+        "profile_fetched_at": profile.fetched_at.isoformat() if profile.fetched_at else None,
+        "profile_expires_at": profile.expires_at.isoformat() if profile.expires_at else None,
+    }
+
+
 def _company_directory_item(company_id: str, stage: str, config_group: str = "", profile: Optional[CompanyProfile] = None) -> Optional[dict]:
     config = COMPANY_CONFIGS.get(company_id)
     if not config:
@@ -182,6 +365,8 @@ def _company_directory_item(company_id: str, stage: str, config_group: str = "",
     if config.company_size:
         summary_parts.append(f"规模{config.company_size}")
     summary_parts.append("已接入 JobPal 白名单公司库，优先展示官方招聘入口与可申请职位")
+    profile_fields = _public_company_profile_fields(profile)
+    profile_description = profile_fields.get("profile_description")
     return {
         "company_id": config.company_id,
         "name": config.company_name,
@@ -196,8 +381,9 @@ def _company_directory_item(company_id: str, stage: str, config_group: str = "",
         "category": category,
         "category_label": category_label,
         "note": "白名单公司",
-        "summary": "，".join(summary_parts) + "。",
+        "summary": profile_description or ("，".join(summary_parts) + "。"),
         "tags": tags[:6],
+        **profile_fields,
     }
 
 
