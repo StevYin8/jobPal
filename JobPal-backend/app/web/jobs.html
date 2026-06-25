@@ -1847,7 +1847,8 @@
       white-space: nowrap;
     }
 
-    .workspace-actions a {
+    .workspace-actions a,
+    .workspace-actions button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -2079,6 +2080,166 @@
 
     .record-flags {
       margin-top: 10px;
+    }
+
+    .application-progress {
+      --progress-node-width: 86px;
+      --progress-node-center: 43px;
+      --progress-min-width: 344px;
+      --progress-width: 0%;
+      margin: 14px 0 2px;
+    }
+
+    .application-progress.compact {
+      --progress-node-width: 76px;
+      --progress-node-center: 38px;
+      margin: 12px 0 0;
+    }
+
+    .application-progress-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      padding: 2px 0 4px;
+    }
+
+    .application-progress-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .application-progress-inner {
+      position: relative;
+      min-width: max(100%, var(--progress-min-width));
+      padding-top: 2px;
+    }
+
+    .application-progress-rail {
+      position: absolute;
+      top: 10px;
+      height: 2px;
+      border-radius: 999px;
+    }
+
+    .application-progress-rail {
+      left: var(--progress-node-center);
+      right: var(--progress-node-center);
+      background: #dde1e7;
+      overflow: hidden;
+    }
+
+    .application-progress-fill {
+      display: block;
+      width: var(--progress-width);
+      height: 100%;
+      border-radius: inherit;
+      background: #4caf50;
+    }
+
+    .application-progress-nodes {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .application-progress-step {
+      width: var(--progress-node-width);
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--node-label-color, #8a909b);
+      padding: 0;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    button.application-progress-step {
+      cursor: pointer;
+    }
+
+    button.application-progress-step:focus-visible {
+      outline: 2px solid rgba(11, 92, 255, 0.35);
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+
+    button.application-progress-step:disabled {
+      cursor: not-allowed;
+      opacity: 0.42;
+    }
+
+    .application-progress-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--node-color, #dde1e7);
+      box-shadow: 0 0 0 3px #fff;
+    }
+
+    .application-progress-node.current .application-progress-dot {
+      box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(33, 150, 243, 0.16);
+    }
+
+    .application-progress-label {
+      color: inherit;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .application-progress-card {
+      display: grid;
+      gap: 12px;
+      margin: 16px 0 14px;
+      border: 1px solid #e3eaf4;
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 14px;
+    }
+
+    .application-progress-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .application-progress-card-head h3 {
+      margin: 0;
+      color: #172033;
+      font-size: 18px;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    .application-progress-updated {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .application-progress-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .application-progress-summary span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      background: #fff;
+      padding: 0 9px;
     }
 
     .record-pill {
@@ -2340,6 +2501,24 @@
 
     .workspace-side .workspace-panel {
       min-height: 400px;
+    }
+
+    .profile-page-layout .workspace-side .workspace-panel {
+      min-height: 0;
+    }
+
+    .profile-page-layout .workspace-side .resume-panel {
+      grid-column: auto;
+    }
+
+    .profile-page-layout .workspace-side .resume-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .profile-page-layout .workspace-side .resume-actions {
+      justify-content: flex-start;
     }
 
     .workspace-page-empty .profile-panel,
@@ -2658,6 +2837,74 @@
       white-space: nowrap;
     }
 
+    .workspace-loading {
+      display: grid;
+      gap: 12px;
+    }
+
+    .loading-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .loading-line,
+    .loading-pill,
+    .loading-box {
+      position: relative;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8eef7;
+    }
+
+    .loading-box {
+      border-radius: 8px;
+    }
+
+    .loading-line::after,
+    .loading-pill::after,
+    .loading-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.68), transparent);
+      animation: workspace-loading-shimmer 1.25s infinite;
+    }
+
+    .loading-line {
+      width: 100%;
+      height: 12px;
+    }
+
+    .loading-line.short {
+      width: 42%;
+    }
+
+    .loading-line.medium {
+      width: 68%;
+    }
+
+    .loading-pill {
+      width: 72px;
+      height: 28px;
+    }
+
+    .loading-box {
+      height: 78px;
+    }
+
+    .loading-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @keyframes workspace-loading-shimmer {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
     .workspace-kv {
       display: grid;
       grid-template-columns: 86px minmax(0, 1fr);
@@ -2714,6 +2961,165 @@
       margin: 0;
       color: var(--muted);
       line-height: 1.6;
+    }
+
+    .profile-detail-section {
+      margin-top: 16px;
+      border-top: 1px solid #edf1f7;
+      padding-top: 14px;
+    }
+
+    .profile-detail-section h3 {
+      margin: 0 0 10px;
+      color: #172033;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .profile-lead-content {
+      min-width: 0;
+    }
+
+    .profile-lead-title,
+    .profile-section-head,
+    .workspace-item-head,
+    .profile-inline-actions {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .profile-lead-title h3,
+    .profile-section-head h3,
+    .workspace-item-copy {
+      min-width: 0;
+    }
+
+    .profile-section-head {
+      margin-bottom: 10px;
+    }
+
+    .profile-section-head h3 {
+      margin: 0;
+    }
+
+    .profile-lead-actions,
+    .profile-section-actions,
+    .workspace-item-actions,
+    .profile-inline-actions div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .profile-add-button {
+      width: 34px;
+      height: 34px;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--primary);
+      padding: 0;
+      font-size: 0;
+      line-height: 1;
+    }
+
+    .profile-add-button::before {
+      content: "";
+      width: 24px;
+      height: 24px;
+      border: 2px solid currentColor;
+      border-radius: 999px;
+      background:
+        linear-gradient(currentColor 0 0) center / 11px 2px no-repeat,
+        linear-gradient(currentColor 0 0) center / 2px 11px no-repeat;
+    }
+
+    .profile-add-button:hover,
+    .profile-add-button:focus-visible {
+      background: #f4f8ff;
+      color: #0a56d6;
+      outline: none;
+    }
+
+    .profile-icon-button {
+      width: 34px;
+      height: 34px;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      background: #fff;
+      color: #0a56d6;
+      padding: 0;
+    }
+
+    .profile-icon-button:hover,
+    .profile-icon-button:focus-visible {
+      border-color: rgba(11, 92, 255, 0.32);
+      background: #f4f8ff;
+      outline: none;
+    }
+
+    .profile-edit-button::before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      background: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 18 18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='black' d='M12.6 1.4 16.6 5.4 7 15 2.4 16.2 3.6 11.6 12.6 1.4ZM11.7 3.7 5.3 10.9 7.1 12.7 13.9 5.9 11.7 3.7ZM2 17H16V18H2V17Z'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg width='18' height='18' viewBox='0 0 18 18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='black' d='M12.6 1.4 16.6 5.4 7 15 2.4 16.2 3.6 11.6 12.6 1.4ZM11.7 3.7 5.3 10.9 7.1 12.7 13.9 5.9 11.7 3.7ZM2 17H16V18H2V17Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+    .workspace-item-copy {
+      display: grid;
+      gap: 5px;
+    }
+
+    .profile-inline-editor {
+      display: grid;
+      gap: 14px;
+      margin-top: 12px;
+      border: 1px solid #dbe6f3;
+      border-radius: 8px;
+      background: #f8fbff;
+      padding: 14px;
+    }
+
+    .profile-detail-section > .profile-inline-editor:first-child {
+      margin-top: 0;
+    }
+
+    .profile-inline-editor .profile-editor-card {
+      box-shadow: none;
+    }
+
+    .profile-inline-actions {
+      align-items: center;
+      border-top: 1px solid #e5edf7;
+      padding-top: 12px;
+    }
+
+    .profile-inline-actions .profile-editor-status {
+      min-width: 220px;
+    }
+
+    .profile-inline-actions .primary,
+    .profile-inline-actions .secondary {
+      height: 38px;
+      min-width: 82px;
+      border-radius: 999px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
     }
 
     .tag-list {
@@ -4113,6 +4519,38 @@
       line-height: 1.6;
     }
 
+    .intention-choice-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .intention-choice {
+      min-height: 30px;
+      border: 1px solid #cfe0f5;
+      border-radius: 999px;
+      background: #fff;
+      color: #31506f;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .intention-choice:hover {
+      border-color: rgba(11, 92, 255, 0.36);
+      background: #f7fbff;
+      color: #0a56d6;
+    }
+
+    .intention-choice.is-selected {
+      border-color: rgba(11, 92, 255, 0.44);
+      background: rgba(11, 92, 255, 0.1);
+      color: #0a56d6;
+    }
+
     .profile-editor-card {
       display: grid;
       gap: 12px;
@@ -4275,6 +4713,7 @@
       .workspace-onboarding,
       .workspace-layout,
       .agent-grid,
+      .loading-grid,
       .calendar-layout {
         grid-template-columns: 1fr;
       }
@@ -4394,6 +4833,25 @@
         min-width: 0;
       }
 
+      .profile-lead {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-lead-title,
+      .profile-section-head,
+      .workspace-item-head,
+      .profile-inline-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .profile-lead-actions,
+      .profile-section-actions,
+      .workspace-item-actions,
+      .profile-inline-actions div {
+        justify-content: flex-start;
+      }
+
       .resume-row {
         grid-template-columns: 1fr;
       }
@@ -4505,6 +4963,7 @@
           <a data-nav="home" href="/">首页</a>
           <a data-nav="jobs" class="active" href="/jobs">搜索</a>
           <a data-nav="workspace" href="/jobs#workspace">求职记录</a>
+          <a data-nav="profile" href="/jobs#profile">职业档案</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
         </nav>
         <div class="account">
@@ -4517,7 +4976,7 @@
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="profile">查看资料</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="tracker">求职记录</button>
-            <button class="account-menu-item" type="button" role="menuitem" data-account-action="workspace">工作台</button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="workspace">职业档案</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="calendar">日历</button>
             <div class="account-menu-divider" role="separator"></div>
             <button class="account-menu-item danger" type="button" role="menuitem" data-account-action="logout">退出登录</button>
@@ -4843,17 +5302,17 @@
       <section class="page" id="workspacePage" hidden>
         <div class="workspace-hero">
           <div>
-            <div class="eyebrow">个人工作台</div>
-            <h1>求职资料与投递准备</h1>
-            <p>集中查看求职意愿、职业档案和简历库。资料越完整，后续筛选职位、准备投递和面试复盘越顺手。</p>
+            <div class="eyebrow">求职记录</div>
+            <h1>跟进每一个值得投的机会</h1>
+            <p>这里专门记录目标职位、投递状态、职位详情和面试进展。添加职位后，从愿望清单到 offer 的每一步都能单独跟进。</p>
           </div>
           <div class="workspace-actions">
             <a class="secondary" href="/jobs">继续找职位</a>
+            <a class="secondary" href="/jobs#profile">职业档案</a>
             <a class="primary" href="/jobs#calendar">查看日历</a>
           </div>
         </div>
         <div class="workspace-status" id="workspaceStatus">登录后自动加载你的求职资料。</div>
-        <div class="workspace-onboarding" id="workspaceOnboarding" hidden></div>
         <div class="workspace-summary" id="workspaceSummary"></div>
         <section class="workspace-panel tracking-panel" aria-label="求职记录">
           <div class="tracking-head">
@@ -4874,7 +5333,19 @@
           <div class="workspace-status" id="trackingStatus">当前浏览器本地保存，后续可接入账号同步。</div>
           <div class="job-record-list" id="trackedJobsList"></div>
         </section>
-        <div class="workspace-layout">
+      </section>
+
+      <section class="page" id="profilePage" hidden>
+        <div class="workspace-hero">
+          <div>
+            <div class="eyebrow">职业档案</div>
+            <h1>打磨你的职业底稿</h1>
+            <p>职业档案、求职意愿和简历库放在这里。它们决定后续搜索、简历解析和面试准备的方向。</p>
+          </div>
+        </div>
+        <div class="workspace-status" id="profileStatus">登录后自动加载你的职业档案。</div>
+        <div class="workspace-onboarding" id="workspaceOnboarding" hidden></div>
+        <div class="workspace-layout profile-page-layout">
           <section class="workspace-panel profile-panel">
             <div class="workspace-panel-head">
               <div>
@@ -4883,7 +5354,7 @@
               </div>
               <div class="panel-tools">
                 <span class="panel-badge" id="profileBadge">待完善</span>
-                <button class="panel-edit" type="button" data-edit-section="职业档案">编辑</button>
+                <button class="panel-edit" type="button" data-edit-section="职业档案">编辑基本信息</button>
               </div>
             </div>
             <div id="careerProfilePanel"></div>
@@ -4902,59 +5373,21 @@
               </div>
               <div id="jobIntentionPanel"></div>
             </section>
+            <section class="workspace-panel resume-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>简历库</h2>
+                  <p>管理不同岗位方向的简历版本。</p>
+                </div>
+                <div class="panel-tools">
+                  <span class="panel-badge" id="resumeBadge">0 份</span>
+                  <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
+                  <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
+                </div>
+              </div>
+              <div id="resumePanel"></div>
+            </section>
           </aside>
-          <section class="workspace-panel resume-panel">
-            <div class="workspace-panel-head">
-              <div>
-                <h2>简历库</h2>
-                <p>管理不同岗位方向的简历版本。</p>
-              </div>
-              <div class="panel-tools">
-                <span class="panel-badge" id="resumeBadge">0 份</span>
-                <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
-                <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
-              </div>
-            </div>
-            <div id="resumePanel"></div>
-          </section>
-          <section class="workspace-panel agent-panel">
-            <div class="workspace-panel-head">
-              <div>
-                <h2>jojo Personalized Career Agent</h2>
-                <p>基于记忆、职业档案、收藏、反馈和岗位理解生成个性化推荐。</p>
-              </div>
-              <div class="panel-tools">
-                <span class="panel-badge" id="agentBadge">待同步</span>
-                <button class="panel-edit" id="refreshAgentButton" type="button">刷新</button>
-              </div>
-            </div>
-            <div id="agentModelPanel"></div>
-            <div class="agent-grid">
-              <section>
-                <div class="workspace-panel-head">
-                  <div>
-                    <h2>推荐岗位</h2>
-                    <p>每张卡包含匹配原因、风险和下一步。</p>
-                  </div>
-                </div>
-                <div class="recommendation-list" id="agentRecommendations"></div>
-              </section>
-              <aside>
-                <div class="workspace-panel-head">
-                  <div>
-                    <h2>记忆与任务</h2>
-                    <p>你可以直接修改 jojo 长期记住的偏好。</p>
-                  </div>
-                </div>
-                <form class="memory-form" id="memoryForm">
-                  <textarea id="memoryInput" placeholder="例如：记住，我优先看杭州/上海的 AI Agent 产品岗位，不想看外包和低于 25k 的职位。"></textarea>
-                  <button class="primary" type="submit">让 jojo 记住</button>
-                </form>
-                <div class="agent-memory-list" id="agentMemories"></div>
-                <div class="agent-task-list" id="agentTasks"></div>
-              </aside>
-            </div>
-          </section>
         </div>
       </section>
 
@@ -4966,7 +5399,7 @@
             <p>按日期查看面试安排、公司、职位和地点。没有排期时，这里会作为后续面试记录的入口。</p>
           </div>
           <div class="workspace-actions">
-            <a class="secondary" href="/jobs#workspace">返回工作台</a>
+            <a class="secondary" href="/jobs#workspace">返回求职记录</a>
             <button class="primary" id="calendarAddInterviewButton" type="button">添加面试</button>
           </div>
         </div>
@@ -5205,6 +5638,7 @@
                 <div class="profile-field">
                   <label for="intentionPosition">目标职位</label>
                   <input id="intentionPosition" name="position" maxlength="128" placeholder="例如：Java工程师">
+                  <div class="intention-choice-list" id="intentionPositionChoices" aria-label="选择目标职位"></div>
                 </div>
                 <div class="profile-field">
                   <label for="intentionJobType">求职类型</label>
@@ -5218,10 +5652,12 @@
                 <div class="profile-field full">
                   <label for="intentionCities">目标城市</label>
                   <input id="intentionCities" name="work_cities" placeholder="北京、上海、广州">
+                  <div class="intention-choice-list" id="intentionCityChoices" aria-label="选择目标城市"></div>
                 </div>
                 <div class="profile-field full">
                   <label for="intentionIndustries">期望行业</label>
                   <input id="intentionIndustries" name="industries" placeholder="互联网/IT、金融">
+                  <div class="intention-choice-list" id="intentionIndustryChoices" aria-label="选择期望行业"></div>
                 </div>
                 <div class="profile-field">
                   <label for="intentionSalaryMin">最低薪资(K)</label>
@@ -5444,6 +5880,9 @@
       career: null,
       syncData: null,
       resumeLibrary: null,
+      workspaceLoading: false,
+      workspaceHasLoaded: false,
+      workspaceLoadPromise: null,
       resumeUploading: false,
       resumeUploadingFileName: "",
       resumeUploadPhase: "idle",
@@ -5452,6 +5891,7 @@
       resumeUploadAttempts: [],
       careerProfileDraft: null,
       careerProfileActiveSection: "basic",
+      careerProfileInlineEdit: null,
       agent: null,
       agentMemories: [],
       agentTasks: [],
@@ -5483,6 +5923,7 @@
       jobsPage: document.querySelector("#jobsPage"),
       savedPage: document.querySelector("#savedPage"),
       workspacePage: document.querySelector("#workspacePage"),
+      profilePage: document.querySelector("#profilePage"),
       calendarPage: document.querySelector("#calendarPage"),
       navLinks: document.querySelectorAll("[data-nav]"),
       homeSearchForm: document.querySelector("#homeSearchForm"),
@@ -5528,6 +5969,7 @@
       trackingStatus: document.querySelector("#trackingStatus"),
       trackedJobsList: document.querySelector("#trackedJobsList"),
       workspaceStatus: document.querySelector("#workspaceStatus"),
+      profileStatus: document.querySelector("#profileStatus"),
       workspaceOnboarding: document.querySelector("#workspaceOnboarding"),
       workspaceSummary: document.querySelector("#workspaceSummary"),
       intentionBadge: document.querySelector("#intentionBadge"),
@@ -7163,10 +7605,13 @@
       state.career = null;
       state.syncData = null;
       state.resumeLibrary = null;
+      state.workspaceLoading = false;
+      state.workspaceHasLoaded = false;
+      state.workspaceLoadPromise = null;
       closeAccountMenu();
       updateAccountState(null);
       fetchSavedJobs();
-      if (getRoute() === "workspace" || getRoute() === "calendar") {
+      if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "calendar") {
         history.pushState(null, "", "/jobs");
         showPage("jobs");
       }
@@ -7175,11 +7620,8 @@
     function goToAccountSection(section) {
       closeAccountMenu();
       if (section === "profile") {
-        history.pushState(null, "", "/jobs#workspace");
-        showPage("workspace");
-        setTimeout(() => {
-          document.querySelector("#careerProfilePanel")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 0);
+        history.pushState(null, "", "/jobs#profile");
+        showPage("profile");
         return;
       }
       if (section === "calendar") {
@@ -7187,8 +7629,13 @@
         showPage("calendar");
         return;
       }
-      history.pushState(null, "", "/jobs#workspace");
-      showPage("workspace");
+      if (section === "tracker") {
+        history.pushState(null, "", "/jobs#workspace");
+        showPage("workspace");
+        return;
+      }
+      history.pushState(null, "", "/jobs#profile");
+      showPage("profile");
     }
 
     function persistLogin(result) {
@@ -7203,7 +7650,8 @@
       }));
       localStorage.removeItem("jobpal_unauth_detail_open_count");
       updateAccountState(result);
-      loadWorkspaceData();
+      state.workspaceHasLoaded = false;
+      loadWorkspaceData({ force: true });
       fetchSavedJobs();
     }
 
@@ -7243,6 +7691,7 @@
       if (window.location.hash === "#tracker") return "workspace";
       if (window.location.hash === "#saved") return "saved";
       if (window.location.hash === "#workspace") return "workspace";
+      if (window.location.hash === "#profile") return "profile";
       if (window.location.hash === "#calendar") return "calendar";
       if (window.location.pathname === "/") return "home";
       return "jobs";
@@ -7254,6 +7703,7 @@
       el.jobsPage.hidden = route !== "jobs";
       el.savedPage.hidden = route !== "saved";
       el.workspacePage.hidden = route !== "workspace";
+      el.profilePage.hidden = route !== "profile";
       el.calendarPage.hidden = route !== "calendar";
       el.navLinks.forEach((link) => {
         const activeNav = route === "company" ? "home" : route;
@@ -7271,6 +7721,7 @@
           setTimeout(() => document.querySelector(".tracking-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
         }
       }
+      if (route === "profile") loadWorkspaceData();
       if (route === "calendar") loadWorkspaceData();
       if (route === "jobs") setSearchMode(isCompanySearchRoute() ? "companies" : "jobs", { syncUrl: false });
     }
@@ -7555,6 +8006,7 @@
     }
 
     async function loadAgentWorkspace() {
+      if (!el.agentModelPanel && !el.agentRecommendations && !el.agentBadge) return;
       const token = localStorage.getItem("jobpal_auth_token");
       if (!token) {
         renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
@@ -7894,10 +8346,247 @@
       return state.trackedJobs.find((job) => String(job.id) === String(jobId));
     }
 
+    function getInterviewJobId(interview = {}) {
+      return interview.jobId || interview.job_id || interview.job?.id || "";
+    }
+
     function getTrackedJobInterviews(jobId) {
       return state.trackedInterviews
-        .filter((interview) => String(interview.jobId) === String(jobId))
-        .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+        .filter((interview) => String(getInterviewJobId(interview)) === String(jobId))
+        .sort((a, b) => String(a.date || a.startTime || "").localeCompare(String(b.date || b.startTime || "")));
+    }
+
+    const applicationProgressColors = {
+      green: "#4CAF50",
+      blue: "#2196F3",
+      red: "#F44336",
+      orange: "#FF9800",
+      purple: "#A78BFA",
+      gray: "#8c9098",
+      lightGray: "#dde1e7"
+    };
+
+    function progressShortLabel(status) {
+      const labels = {
+        wishlist: "意愿",
+        applied: "申请",
+        interviewing: "面试",
+        offer: "录用",
+        rejected: "拒绝"
+      };
+      return labels[status] || status || "未知";
+    }
+
+    function normalizeInterviewStatus(interview = {}) {
+      return interview.status || interview.interviewStatus || interview.interview_status || "scheduled";
+    }
+
+    function normalizeInterviewResult(interview = {}) {
+      return interview.result || interview.interviewResult || interview.interview_result || "none";
+    }
+
+    function targetStatusForProgressNode(node) {
+      if (!node) return "wishlist";
+      if (node.type === "wishlist") return "wishlist";
+      if (node.type === "applied") return "applied";
+      if (node.type === "offer") return "offer";
+      return "interviewing";
+    }
+
+    function buildApplicationProgressModel(job, interviews = []) {
+      const status = job?.status || "wishlist";
+      const nodes = [
+        { type: "wishlist", label: progressShortLabel("wishlist") },
+        { type: "applied", label: progressShortLabel("applied") }
+      ];
+
+      if (interviews.length) {
+        interviews.forEach((interview, index) => {
+          nodes.push({
+            type: "interview",
+            label: `${progressShortLabel("interviewing")}${index + 1}`,
+            interview
+          });
+        });
+      } else {
+        nodes.push({ type: "interviewPlaceholder", label: progressShortLabel("interviewing") });
+      }
+
+      nodes.push({ type: "offer", label: progressShortLabel("offer") });
+
+      const lastInterviewIndex = nodes.reduce((last, node, index) => node.type === "interview" ? index : last, -1);
+      const placeholderIndex = nodes.findIndex((node) => node.type === "interviewPlaceholder");
+      let currentIndex = 0;
+
+      if (status === "rejected") {
+        currentIndex = lastInterviewIndex >= 0 ? lastInterviewIndex : 1;
+      } else if (status === "interviewing") {
+        currentIndex = lastInterviewIndex >= 0 ? lastInterviewIndex : (placeholderIndex >= 0 ? placeholderIndex : 1);
+      } else if (status === "offer") {
+        currentIndex = nodes.length - 1;
+      } else if (status === "applied") {
+        currentIndex = 1;
+      }
+
+      const isApplicationRejected = status === "rejected" && !interviews.length;
+      const hasFailedInterview = interviews.some((interview) => normalizeInterviewResult(interview) === "failure");
+      const hasInterviews = interviews.length > 0;
+      const progressWidth = nodes.length > 1 ? `${(currentIndex / (nodes.length - 1)) * 100}%` : "0%";
+
+      const nodeColor = (node, index) => {
+        if (node.type === "interview") {
+          const result = normalizeInterviewResult(node.interview);
+          const interviewStatus = normalizeInterviewStatus(node.interview);
+          if (result === "success") return applicationProgressColors.green;
+          if (result === "failure") return applicationProgressColors.red;
+          if (result === "pending") return applicationProgressColors.orange;
+          if (interviewStatus === "completed") return applicationProgressColors.purple;
+          if (interviewStatus === "scheduled" || interviewStatus === "rescheduled") return applicationProgressColors.blue;
+          if (interviewStatus === "canceled") return applicationProgressColors.lightGray;
+          return applicationProgressColors.lightGray;
+        }
+
+        if (node.type === "interviewPlaceholder") {
+          if (index <= currentIndex) return status === "offer" ? applicationProgressColors.green : applicationProgressColors.blue;
+          return applicationProgressColors.lightGray;
+        }
+
+        if (index <= currentIndex) {
+          if (index === currentIndex) {
+            if (node.type === "applied") return isApplicationRejected ? applicationProgressColors.red : applicationProgressColors.blue;
+            if (node.type === "offer") return applicationProgressColors.green;
+            return applicationProgressColors.gray;
+          }
+          return applicationProgressColors.green;
+        }
+
+        return applicationProgressColors.lightGray;
+      };
+
+      return {
+        currentIndex,
+        progressWidth,
+        nodes: nodes.map((node, index) => {
+          const color = nodeColor(node, index);
+          const targetStatus = targetStatusForProgressNode(node);
+          const disabledReason = hasFailedInterview && targetStatus === "offer"
+            ? "已有未通过的面试，不能直接标记录用。"
+            : (hasInterviews && !["interviewing", "offer"].includes(targetStatus)
+              ? "已有面试记录时，只能在面试和录用之间推进。"
+              : "");
+          const labelColor = (() => {
+            if (index === currentIndex) return color;
+            if (node.type === "interview") {
+              const result = normalizeInterviewResult(node.interview);
+              const interviewStatus = normalizeInterviewStatus(node.interview);
+              if (result !== "none" || interviewStatus === "completed") return color;
+              if (index < currentIndex && (interviewStatus === "scheduled" || interviewStatus === "rescheduled")) return color;
+            }
+            if (index < currentIndex) return color;
+            return applicationProgressColors.gray;
+          })();
+
+          return {
+            ...node,
+            color,
+            labelColor,
+            targetStatus,
+            state: index === currentIndex ? "current" : (index < currentIndex ? "complete" : "waiting"),
+            disabledReason
+          };
+        })
+      };
+    }
+
+    function renderApplicationProgress(job, interviews = [], options = {}) {
+      const model = buildApplicationProgressModel(job, interviews);
+      const compact = Boolean(options.compact);
+      const interactive = Boolean(options.interactive);
+      const nodeWidth = compact ? 76 : 86;
+      const minWidth = Math.max(model.nodes.length * nodeWidth, nodeWidth * 4);
+      const className = `application-progress${compact ? " compact" : ""}${interactive ? " interactive" : ""}`;
+      const currentLabel = model.nodes[model.currentIndex]?.label || progressShortLabel(job?.status);
+      const nodesHtml = model.nodes.map((node, index) => {
+        const style = `--node-color:${node.color};--node-label-color:${node.labelColor};`;
+        const currentAttr = index === model.currentIndex ? ' aria-current="step"' : "";
+        const title = node.disabledReason || `切换到${node.label}`;
+        const inner = `
+          <span class="application-progress-dot" aria-hidden="true"></span>
+          <span class="application-progress-label">${escapeHtml(node.label)}</span>
+        `;
+
+        if (interactive) {
+          return `
+            <li class="application-progress-node ${escapeAttr(node.state)}">
+              <button class="application-progress-step" type="button" style="${escapeAttr(style)}" data-progress-job="${escapeAttr(job.id)}" data-progress-status="${escapeAttr(node.targetStatus)}"${currentAttr} ${node.disabledReason ? "disabled" : ""} title="${escapeAttr(title)}" aria-label="${escapeAttr(title)}">${inner}</button>
+            </li>
+          `;
+        }
+
+        return `
+          <li class="application-progress-node ${escapeAttr(node.state)}">
+            <span class="application-progress-step" style="${escapeAttr(style)}"${currentAttr}>${inner}</span>
+          </li>
+        `;
+      }).join("");
+
+      return `
+        <div class="${className}" style="--progress-min-width:${minWidth}px;--progress-width:${escapeAttr(model.progressWidth)};" aria-label="申请进度，当前${escapeAttr(currentLabel)}">
+          <div class="application-progress-scroll">
+            <div class="application-progress-inner">
+              <div class="application-progress-rail" aria-hidden="true"><span class="application-progress-fill"></span></div>
+              <ol class="application-progress-nodes">${nodesHtml}</ol>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApplicationProgressSummary(job, interviews = []) {
+      const today = new Date().toISOString().slice(0, 10);
+      const nextInterview = interviews.find((interview) => toDateInputValue(interview.date) >= today && normalizeInterviewStatus(interview) !== "canceled");
+      const rows = [
+        `当前：${labelFor(trackedJobStatuses, job.status || "wishlist")}`,
+        `投递：${formatDate(job.applicationDate) || "未投递"}`,
+        interviews.length ? `面试：${interviews.length} 场` : "面试：暂无",
+        nextInterview ? `下一场：${formatDateTime(nextInterview.date, nextInterview.startTime)}` : "",
+        job.statusUpdatedAt ? `进度更新：${formatDate(job.statusUpdatedAt)}` : ""
+      ].filter(Boolean);
+      return `<div class="application-progress-summary">${rows.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>`;
+    }
+
+    function updateTrackedJobStatusFromProgress(jobId, nextStatus) {
+      const job = getTrackedJob(jobId);
+      if (!job || !nextStatus) return;
+      const interviews = getTrackedJobInterviews(job.id);
+      const hasFailedInterview = interviews.some((interview) => normalizeInterviewResult(interview) === "failure");
+      if (hasFailedInterview && nextStatus === "offer") {
+        if (el.trackingStatus) el.trackingStatus.textContent = "已有未通过的面试，不能直接标记录用。";
+        return;
+      }
+      if (interviews.length && !["interviewing", "offer"].includes(nextStatus)) {
+        if (el.trackingStatus) el.trackingStatus.textContent = "已有面试记录时，只能在面试和录用之间推进。";
+        return;
+      }
+      if (job.status === nextStatus) return;
+      if (nextStatus === "wishlist" && job.applicationDate) {
+        const shouldClear = window.confirm("切回意愿清单会清除投递日期，确定继续吗？");
+        if (!shouldClear) return;
+      }
+
+      const now = new Date().toISOString();
+      job.status = nextStatus;
+      job.statusUpdatedAt = now;
+      job.updatedAt = now;
+      if (nextStatus === "wishlist") {
+        job.applicationDate = "";
+      } else if (!job.applicationDate) {
+        job.applicationDate = now.slice(0, 10);
+      }
+
+      persistTrackedData();
+      const latest = getTrackedJob(job.id);
+      if (latest && !el.jobRecordDetailModal.hidden) renderTrackedJobDetail(latest);
     }
 
     function visibleTrackedJobs() {
@@ -7968,6 +8657,7 @@
                 <span>${escapeHtml(job.salary || "薪资待确认")}</span>
                 ${job.applicationDate ? `<span>投递 ${escapeHtml(formatDate(job.applicationDate))}</span>` : ""}
               </div>
+              ${renderApplicationProgress(job, interviews, { compact: true })}
               <div class="record-flags">
                 <span class="record-pill ${escapeAttr(job.status)}">${escapeHtml(labelFor(trackedJobStatuses, job.status))}</span>
                 ${job.isPinned ? '<span class="record-pin">已置顶</span>' : ""}
@@ -8068,6 +8758,14 @@
           <button class="secondary" type="button" data-detail-edit-job="${escapeAttr(job.id)}">编辑职位</button>
           ${job.jobUrl ? `<a class="apply" href="${escapeAttr(job.jobUrl)}" target="_blank" rel="noopener noreferrer">打开职位链接</a>` : ""}
         </div>
+        <section class="application-progress-card" aria-label="申请进度">
+          <div class="application-progress-card-head">
+            <h3>申请进度</h3>
+            ${job.statusUpdatedAt ? `<span class="application-progress-updated">进度更新 ${escapeHtml(formatDate(job.statusUpdatedAt))}</span>` : ""}
+          </div>
+          ${renderApplicationProgress(job, interviews, { interactive: true })}
+          ${renderApplicationProgressSummary(job, interviews)}
+        </section>
         <div class="job-detail-meta-grid">
           ${[
             ["公司", job.companyName],
@@ -8234,6 +8932,11 @@
       container.innerHTML = `<div class="workspace-empty">${escapeHtml(message)}</div>`;
     }
 
+    function setWorkspaceStatus(message) {
+      if (el.workspaceStatus) el.workspaceStatus.textContent = message;
+      if (el.profileStatus) el.profileStatus.textContent = message;
+    }
+
     function renderWorkspaceActionEmpty(container, title, message, actionLabel, action) {
       if (!container) return;
       container.innerHTML = `
@@ -8245,6 +8948,70 @@
           <button class="secondary" type="button" data-empty-action="${escapeAttr(action)}">${escapeHtml(actionLabel)}</button>
         </div>
       `;
+    }
+
+    function loadingPanelHtml(kind = "profile") {
+      if (kind === "resume") {
+        return `
+          <div class="workspace-loading" aria-hidden="true">
+            <div class="loading-box"></div>
+            <div class="loading-row">
+              <span class="loading-line medium"></span>
+              <span class="loading-line short"></span>
+            </div>
+          </div>
+        `;
+      }
+      if (kind === "intention") {
+        return `
+          <div class="workspace-loading" aria-hidden="true">
+            <div class="loading-grid">
+              <span class="loading-box"></span>
+              <span class="loading-box"></span>
+              <span class="loading-box"></span>
+              <span class="loading-box"></span>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="workspace-loading" aria-hidden="true">
+          <div class="profile-lead">
+            <span class="loading-box"></span>
+            <div class="loading-row">
+              <span class="loading-line medium"></span>
+              <span class="loading-line"></span>
+              <span class="loading-line short"></span>
+            </div>
+          </div>
+          <span class="loading-line"></span>
+          <span class="loading-line medium"></span>
+          <span class="loading-line"></span>
+        </div>
+      `;
+    }
+
+    function renderWorkspaceLoading() {
+      state.workspaceLoading = true;
+      setWorkspaceEmptyMode(false);
+      renderWorkspaceOnboarding(false, true);
+      setWorkspaceStatus("正在同步你的职业档案...");
+      if (el.calendarStatus) el.calendarStatus.textContent = "正在读取面试安排...";
+      if (el.workspaceSummary) {
+        el.workspaceSummary.innerHTML = Array.from({ length: 4 }).map(() => `
+          <div class="summary-tile workspace-loading" aria-hidden="true">
+            <span class="loading-line short"></span>
+            <span class="loading-line medium"></span>
+            <span class="loading-line"></span>
+          </div>
+        `).join("");
+      }
+      if (el.profileBadge) el.profileBadge.textContent = "同步中";
+      if (el.intentionBadge) el.intentionBadge.textContent = "同步中";
+      if (el.resumeBadge) el.resumeBadge.textContent = "同步中";
+      if (el.careerProfilePanel) el.careerProfilePanel.innerHTML = loadingPanelHtml("profile");
+      if (el.jobIntentionPanel) el.jobIntentionPanel.innerHTML = loadingPanelHtml("intention");
+      if (el.resumePanel) el.resumePanel.innerHTML = loadingPanelHtml("resume");
     }
 
     function getActiveResumes(account = state.account, syncData = state.syncData, resumeLibrary = state.resumeLibrary) {
@@ -8316,6 +9083,7 @@
 
     function setWorkspaceEmptyMode(isEmpty) {
       el.workspacePage?.classList.toggle("workspace-page-empty", Boolean(isEmpty));
+      el.profilePage?.classList.toggle("workspace-page-empty", Boolean(isEmpty));
     }
 
     function renderWorkspaceOnboarding(isEmpty, isLoggedIn) {
@@ -8329,10 +9097,10 @@
       const primaryLabel = isLoggedIn ? "完善职业档案" : "登录后开始";
       el.workspaceOnboarding.innerHTML = `
         <div class="onboarding-copy">
-          <h2>${isLoggedIn ? "先把求职底稿搭起来" : "登录后生成你的求职工作台"}</h2>
+          <h2>${isLoggedIn ? "先把求职底稿搭起来" : "登录后生成你的职业档案"}</h2>
           <p>${isLoggedIn
             ? "现在还没有可复用的个人资料。先补齐职业档案、求职意愿或上传一份简历，JobPal 后续就能围绕你的目标筛职位、拆匹配原因，并沉淀面试准备。"
-            : "工作台会保存你的求职意愿、职业档案和简历版本。登录后这些资料会在 Web、App 和 jojo 推荐之间同步。"}
+            : "职业档案页会保存你的求职意愿、职业档案和简历版本。登录后这些资料会在 Web、App 和 jojo 推荐之间同步。"}
           </p>
           <div class="onboarding-actions">
             <button class="primary" type="button" data-empty-action="${primaryAction}">${primaryLabel}</button>
@@ -8340,7 +9108,7 @@
             <button class="secondary" type="button" data-empty-action="search-jobs">先看职位</button>
           </div>
         </div>
-        <div class="onboarding-steps" aria-label="工作台初始化步骤">
+        <div class="onboarding-steps" aria-label="职业档案初始化步骤">
           <div class="onboarding-step"><b>1</b><div><strong>写清目标</strong><span>目标岗位、城市、行业和薪资，让搜索更有方向。</span></div></div>
           <div class="onboarding-step"><b>2</b><div><strong>补齐背景</strong><span>职业定位、技能、经历和教育会形成可复用档案。</span></div></div>
           <div class="onboarding-step"><b>3</b><div><strong>上传简历</strong><span>解析后可同步档案，并为不同岗位维护版本。</span></div></div>
@@ -8354,7 +9122,7 @@
       const resumes = getActiveResumes(account, syncData, state.resumeLibrary);
       const activeTrackedJobs = state.trackedJobs.filter((job) => !job.isArchived);
       const pendingInterviews = state.trackedInterviews.filter((interview) => interview.status !== "canceled" && toDateInputValue(interview.date) >= new Date().toISOString().slice(0, 10));
-      el.workspaceSummary.innerHTML = `
+      const html = `
         <div class="summary-tile">
           <span>目标职位</span>
           <strong>${escapeHtml(detail.position || account?.job_intention || "未填写")}</strong>
@@ -8376,6 +9144,7 @@
           <small>${pendingInterviews.length ? `${pendingInterviews.length} 场待准备面试` : "添加职位后跟进状态和面试"}</small>
         </div>
       `;
+      if (el.workspaceSummary) el.workspaceSummary.innerHTML = html;
     }
 
     function renderJobIntention(account) {
@@ -8413,6 +9182,44 @@
         .filter(Boolean);
     }
 
+    function renderIntentionChoices() {
+      const renderButtons = (container, type, options) => {
+        if (!container) return;
+        container.innerHTML = options.map((value) => `
+          <button class="intention-choice" type="button" data-intention-choice="${escapeAttr(type)}" data-choice-value="${escapeAttr(value)}" aria-pressed="false">${escapeHtml(value)}</button>
+        `).join("");
+      };
+      renderButtons(document.querySelector("#intentionPositionChoices"), "position", intentionPositionOptions);
+      renderButtons(document.querySelector("#intentionCityChoices"), "city", intentionCityOptions);
+      renderButtons(document.querySelector("#intentionIndustryChoices"), "industry", intentionIndustryOptions);
+    }
+
+    function updateIntentionChoiceState() {
+      const currentPosition = String(el.intentionPosition?.value || "").trim();
+      const selectedCities = new Set(parseMultiValueInput(el.intentionCities?.value || ""));
+      const selectedIndustries = new Set(parseMultiValueInput(el.intentionIndustries?.value || ""));
+      document.querySelectorAll("[data-intention-choice]").forEach((button) => {
+        const type = button.dataset.intentionChoice;
+        const value = button.dataset.choiceValue || "";
+        const selected = type === "position"
+          ? currentPosition === value
+          : type === "city"
+            ? selectedCities.has(value)
+            : selectedIndustries.has(value);
+        button.classList.toggle("is-selected", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+
+    function toggleMultiValueInput(input, value) {
+      if (!input) return;
+      const values = parseMultiValueInput(input.value);
+      const index = values.indexOf(value);
+      if (index >= 0) values.splice(index, 1);
+      else values.push(value);
+      input.value = values.join("、");
+    }
+
     function normalizeJobIntentionDetail(detail = {}) {
       return {
         job_type: detail.job_type || "full_time",
@@ -8436,6 +9243,7 @@
       el.intentionIndustries.value = normalized.industries.join("、");
       el.intentionSalaryMin.value = normalized.salary_min || "";
       el.intentionSalaryMax.value = normalized.salary_max || "";
+      updateIntentionChoiceState();
     }
 
     async function openJobIntentionEditor() {
@@ -8452,7 +9260,7 @@
           job_intention_detail: detail
         };
       } catch (error) {
-        el.workspaceStatus.textContent = error.message;
+        setWorkspaceStatus(error.message);
       }
       fillJobIntentionForm(detail);
       el.jobIntentionEditorStatus.textContent = "保存后会同步到 JobPal iOS 同款数据库。";
@@ -8508,7 +9316,7 @@
         renderJobIntention(state.account);
         setWorkspaceEmptyMode(isWorkspaceEmpty(state.account, state.career, state.syncData, state.resumeLibrary));
         closeJobIntentionEditor();
-        el.workspaceStatus.textContent = "求职意愿已保存并同步。";
+        setWorkspaceStatus("求职意愿已保存并同步。");
         loadAgentWorkspace();
       } catch (error) {
         el.jobIntentionEditorStatus.textContent = error.message;
@@ -8549,6 +9357,19 @@
       "Project Management", "Team Collaboration", "Communication", "Problem Solving"
     ];
 
+    const intentionPositionOptions = [
+      "Java工程师", "软件开发工程师", "后端工程师", "前端工程师", "全栈工程师",
+      "产品经理", "AI产品经理", "数据分析师", "数据工程师", "算法工程师", "测试工程师", "运维工程师"
+    ];
+
+    const intentionCityOptions = [
+      "北京", "上海", "广州", "深圳", "杭州", "成都", "南京", "武汉", "苏州", "西安", "远程"
+    ];
+
+    const intentionIndustryOptions = [
+      "互联网/IT", "人工智能", "金融", "企业服务", "电商", "游戏", "教育", "医疗健康", "新能源/汽车", "国企/央企"
+    ];
+
     function cloneJson(value) {
       return JSON.parse(JSON.stringify(value || {}));
     }
@@ -8586,72 +9407,104 @@
         .filter(Boolean);
     }
 
-    function currentProfileEditorSection() {
-      return el.careerProfileEditorBody?.querySelector("[data-profile-section]")?.dataset.profileSection || state.careerProfileActiveSection;
+    function currentProfileEditorSection(root = el.careerProfileEditorBody) {
+      return root?.querySelector("[data-profile-section]")?.dataset.profileSection || state.careerProfileActiveSection;
     }
 
-    function serializeActiveCareerProfileSection() {
+    function serializeBasicProfileFields(root, draft) {
+      draft.headline = root.querySelector("[name='headline']")?.value.trim() || "";
+      draft.bio = root.querySelector("[name='bio']")?.value.trim() || "";
+      draft.location = root.querySelector("[name='location']")?.value.trim() || "";
+      const years = Number(root.querySelector("[name='years_of_experience']")?.value || 0);
+      draft.years_of_experience = Number.isFinite(years) ? Math.max(0, Math.floor(years)) : 0;
+    }
+
+    function serializeSkillRows(root) {
+      return Array.from(root.querySelectorAll("[data-skill-row]"))
+        .map((row) => ({
+          name: row.querySelector("[name='skill_name']")?.value.trim() || "",
+          level: Number(row.querySelector("[name='skill_level']")?.value || 3),
+          category: row.querySelector("[name='skill_category']")?.value || null
+        }))
+        .filter((skill) => skill.name);
+    }
+
+    function serializeEducationRow(row) {
+      return {
+        id: row.dataset.itemId || generateClientId("edu"),
+        school: row.querySelector("[name='school']")?.value.trim() || "",
+        major: row.querySelector("[name='major']")?.value.trim() || null,
+        degree: row.querySelector("[name='degree']")?.value || null,
+        start_date: row.querySelector("[name='start_date']")?.value || null,
+        end_date: row.querySelector("[name='end_date']")?.value || null,
+        is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
+        description: row.querySelector("[name='description']")?.value.trim() || null
+      };
+    }
+
+    function serializeEducationRows(root) {
+      return Array.from(root.querySelectorAll("[data-education-row]"))
+        .map(serializeEducationRow)
+        .filter((item) => item.school);
+    }
+
+    function serializeExperienceRow(row) {
+      return {
+        id: row.dataset.itemId || generateClientId("exp"),
+        company: row.querySelector("[name='company']")?.value.trim() || "",
+        position: row.querySelector("[name='position']")?.value.trim() || "",
+        start_date: row.querySelector("[name='start_date']")?.value || null,
+        end_date: row.querySelector("[name='end_date']")?.value || null,
+        is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
+        description: row.querySelector("[name='description']")?.value.trim() || null,
+        achievements: linesToArray(row.querySelector("[name='achievements']")?.value)
+      };
+    }
+
+    function serializeExperienceRows(root) {
+      return Array.from(root.querySelectorAll("[data-experience-row]"))
+        .map(serializeExperienceRow)
+        .filter((item) => item.company || item.position);
+    }
+
+    function serializeProjectRow(row) {
+      return {
+        id: row.dataset.itemId || generateClientId("project"),
+        name: row.querySelector("[name='name']")?.value.trim() || "",
+        role: row.querySelector("[name='role']")?.value.trim() || null,
+        start_date: row.querySelector("[name='start_date']")?.value || null,
+        end_date: row.querySelector("[name='end_date']")?.value || null,
+        description: row.querySelector("[name='description']")?.value.trim() || null,
+        highlights: linesToArray(row.querySelector("[name='highlights']")?.value),
+        tech_stack: linesToArray(row.querySelector("[name='tech_stack']")?.value),
+        link: row.querySelector("[name='link']")?.value.trim() || null
+      };
+    }
+
+    function serializeProjectRows(root) {
+      return Array.from(root.querySelectorAll("[data-project-row]"))
+        .map(serializeProjectRow)
+        .filter((item) => item.name);
+    }
+
+    function serializeActiveCareerProfileSection(root = el.careerProfileEditorBody) {
       const draft = state.careerProfileDraft;
-      if (!draft || !el.careerProfileEditorBody) return;
-      const section = currentProfileEditorSection();
+      if (!draft || !root) return;
+      const section = currentProfileEditorSection(root);
       if (section === "basic") {
-        draft.headline = el.careerProfileEditorBody.querySelector("[name='headline']")?.value.trim() || "";
-        draft.bio = el.careerProfileEditorBody.querySelector("[name='bio']")?.value.trim() || "";
-        draft.location = el.careerProfileEditorBody.querySelector("[name='location']")?.value.trim() || "";
-        const years = Number(el.careerProfileEditorBody.querySelector("[name='years_of_experience']")?.value || 0);
-        draft.years_of_experience = Number.isFinite(years) ? Math.max(0, Math.floor(years)) : 0;
+        serializeBasicProfileFields(root, draft);
       }
       if (section === "skills") {
-        draft.skills = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-skill-row]"))
-          .map((row) => ({
-            name: row.querySelector("[name='skill_name']")?.value.trim() || "",
-            level: Number(row.querySelector("[name='skill_level']")?.value || 3),
-            category: row.querySelector("[name='skill_category']")?.value || null
-          }))
-          .filter((skill) => skill.name);
+        draft.skills = serializeSkillRows(root);
       }
       if (section === "education") {
-        draft.educations = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-education-row]"))
-          .map((row) => ({
-            id: row.dataset.itemId || generateClientId("edu"),
-            school: row.querySelector("[name='school']")?.value.trim() || "",
-            major: row.querySelector("[name='major']")?.value.trim() || null,
-            degree: row.querySelector("[name='degree']")?.value || null,
-            start_date: row.querySelector("[name='start_date']")?.value || null,
-            end_date: row.querySelector("[name='end_date']")?.value || null,
-            is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
-            description: row.querySelector("[name='description']")?.value.trim() || null
-          }))
-          .filter((item) => item.school);
+        draft.educations = serializeEducationRows(root);
       }
       if (section === "experience") {
-        draft.experiences = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-experience-row]"))
-          .map((row) => ({
-            id: row.dataset.itemId || generateClientId("exp"),
-            company: row.querySelector("[name='company']")?.value.trim() || "",
-            position: row.querySelector("[name='position']")?.value.trim() || "",
-            start_date: row.querySelector("[name='start_date']")?.value || null,
-            end_date: row.querySelector("[name='end_date']")?.value || null,
-            is_current: Boolean(row.querySelector("[name='is_current']")?.checked),
-            description: row.querySelector("[name='description']")?.value.trim() || null,
-            achievements: linesToArray(row.querySelector("[name='achievements']")?.value)
-          }))
-          .filter((item) => item.company || item.position);
+        draft.experiences = serializeExperienceRows(root);
       }
       if (section === "project") {
-        draft.projects = Array.from(el.careerProfileEditorBody.querySelectorAll("[data-project-row]"))
-          .map((row) => ({
-            id: row.dataset.itemId || generateClientId("project"),
-            name: row.querySelector("[name='name']")?.value.trim() || "",
-            role: row.querySelector("[name='role']")?.value.trim() || null,
-            start_date: row.querySelector("[name='start_date']")?.value || null,
-            end_date: row.querySelector("[name='end_date']")?.value || null,
-            description: row.querySelector("[name='description']")?.value.trim() || null,
-            highlights: linesToArray(row.querySelector("[name='highlights']")?.value),
-            tech_stack: linesToArray(row.querySelector("[name='tech_stack']")?.value),
-            link: row.querySelector("[name='link']")?.value.trim() || null
-          }))
-          .filter((item) => item.name);
+        draft.projects = serializeProjectRows(root);
       }
     }
 
@@ -8835,10 +9688,10 @@
       }
       try {
         if (!state.career?.profile) {
-          await loadCareerProfile();
+          await refreshCareerProfile();
         }
       } catch (error) {
-        el.workspaceStatus.textContent = error.message;
+        setWorkspaceStatus(error.message);
       }
       state.careerProfileDraft = normalizeCareerProfile(cloneJson(state.career?.profile || {}));
       state.careerProfileActiveSection = "basic";
@@ -8885,7 +9738,7 @@
         renderWorkspaceSummary(state.account, state.career, state.syncData);
         renderCareerProfile(state.career);
         closeCareerProfileEditor();
-        el.workspaceStatus.textContent = "职业档案已保存。";
+        setWorkspaceStatus("职业档案已保存。");
       } catch (error) {
         el.careerProfileEditorStatus.textContent = error.message;
       } finally {
@@ -8893,12 +9746,279 @@
       }
     }
 
+    function careerProfileSectionLabel(section) {
+      return careerProfileSections.find((item) => item.key === section)?.label || "档案";
+    }
+
+    function profileCollectionKey(section) {
+      return {
+        education: "educations",
+        experience: "experiences",
+        project: "projects"
+      }[section] || "";
+    }
+
+    function profileRowSelector(section) {
+      return {
+        education: "[data-education-row]",
+        experience: "[data-experience-row]",
+        project: "[data-project-row]"
+      }[section] || "";
+    }
+
+    function defaultCareerProfileItem(section) {
+      if (section === "education") return { id: generateClientId("edu"), school: "", major: "", degree: "", start_date: "", end_date: "", is_current: false, description: "" };
+      if (section === "experience") return { id: generateClientId("exp"), company: "", position: "", start_date: "", end_date: "", is_current: false, description: "", achievements: [] };
+      if (section === "project") return { id: generateClientId("project"), name: "", role: "", start_date: "", end_date: "", description: "", highlights: [], tech_stack: [], link: "" };
+      return {};
+    }
+
+    function profileItemIsMeaningful(section, item) {
+      if (section === "education") return Boolean(item?.school);
+      if (section === "experience") return Boolean(item?.company || item?.position);
+      if (section === "project") return Boolean(item?.name);
+      return Boolean(item);
+    }
+
+    function serializeProfileItem(section, row) {
+      if (section === "education") return serializeEducationRow(row);
+      if (section === "experience") return serializeExperienceRow(row);
+      if (section === "project") return serializeProjectRow(row);
+      return null;
+    }
+
+    function getProfileItems(profile, section) {
+      const key = profileCollectionKey(section);
+      return key && Array.isArray(profile?.[key]) ? profile[key] : [];
+    }
+
+    function isInlineCareerProfileEditing(section, itemIndex = null) {
+      const edit = state.careerProfileInlineEdit;
+      if (!edit || edit.section !== section) return false;
+      if (itemIndex === null) return edit.itemIndex == null;
+      return String(edit.itemIndex) === String(itemIndex);
+    }
+
+    function ensureCareerProfileDraft() {
+      if (!state.careerProfileDraft) {
+        state.careerProfileDraft = normalizeCareerProfile(cloneJson(state.career?.profile || {}));
+      }
+      return state.careerProfileDraft;
+    }
+
+    async function startInlineCareerProfileEdit(section = "basic", itemIndex = null) {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      if (!careerProfileSections.some((item) => item.key === section)) return;
+      try {
+        if (!state.career?.profile) await refreshCareerProfile();
+      } catch (error) {
+        setWorkspaceStatus(error.message);
+      }
+      state.careerProfileDraft = normalizeCareerProfile(cloneJson(state.career?.profile || {}));
+      state.careerProfileActiveSection = section;
+      state.careerProfileInlineEdit = {
+        section,
+        itemIndex: itemIndex == null || itemIndex === "" ? null : String(itemIndex)
+      };
+      renderCareerProfile({ ...(state.career || {}), profile: state.careerProfileDraft });
+      requestAnimationFrame(() => {
+        const input = el.careerProfilePanel?.querySelector("[data-inline-profile-form] input, [data-inline-profile-form] textarea, [data-inline-profile-form] select");
+        input?.focus();
+      });
+    }
+
+    function closeInlineCareerProfileEditor() {
+      state.careerProfileInlineEdit = null;
+      state.careerProfileDraft = null;
+      renderCareerProfile(state.career);
+    }
+
+    function setInlineProfileFormStatus(form, message) {
+      const status = form?.querySelector(".profile-editor-status");
+      if (status) status.textContent = message;
+    }
+
+    function renderInlineCareerProfileEditor(section, profile, itemIndex = null) {
+      const isItemMode = itemIndex !== null && itemIndex !== undefined && itemIndex !== "";
+      const itemIndexText = isItemMode ? String(itemIndex) : "";
+      let body = "";
+      if (section === "basic") {
+        body = `
+          <section class="profile-editor-section" data-profile-section="basic">
+            <div class="profile-editor-grid">
+              <div class="profile-field full">
+                <label>职业定位</label>
+                <input name="headline" maxlength="128" value="${escapeAttr(profile.headline || "")}" placeholder="例如：前端工程师 / AI 产品经理">
+              </div>
+              <div class="profile-field full">
+                <label>个人简介</label>
+                <textarea name="bio" maxlength="1000" placeholder="用几句话概括背景、优势和目标方向">${escapeHtml(profile.bio || "")}</textarea>
+              </div>
+              <div class="profile-field">
+                <label>所在地</label>
+                <input name="location" value="${escapeAttr(profile.location || "")}" placeholder="例如：北京">
+              </div>
+              <div class="profile-field">
+                <label>工作年限</label>
+                <input name="years_of_experience" type="number" min="0" step="1" value="${escapeAttr(profile.years_of_experience ?? 0)}">
+              </div>
+            </div>
+          </section>
+        `;
+      }
+      if (section === "skills") {
+        const rows = (profile.skills || []).map((skill, index) => renderSkillEditorRow(skill, index)).join("");
+        body = `
+          <section class="profile-editor-section" data-profile-section="skills">
+            <div class="profile-presets">
+              ${presetSkills.map((skill) => `<button class="profile-preset" type="button" data-add-preset-skill="${escapeAttr(skill)}">${escapeHtml(skill)}</button>`).join("")}
+            </div>
+            <div class="profile-editor-section" id="inlineSkillEditorRows">${rows || renderSkillEditorRow({}, 0)}</div>
+            <button class="secondary" type="button" data-add-profile-item="skills">添加技能</button>
+          </section>
+        `;
+      }
+      if (section === "education") {
+        const items = profile.educations || [];
+        const item = itemIndexText === "new" ? defaultCareerProfileItem(section) : (items[Number(itemIndexText)] || defaultCareerProfileItem(section));
+        const rows = isItemMode
+          ? renderEducationEditorRow(item, Number.isFinite(Number(itemIndexText)) ? Number(itemIndexText) : items.length)
+          : (items.map((entry, index) => renderEducationEditorRow(entry, index)).join("") || renderEducationEditorRow({}, 0));
+        body = `
+          <section class="profile-editor-section" data-profile-section="education">
+            <div class="profile-editor-section" id="inlineEducationEditorRows">${rows}</div>
+            ${isItemMode ? "" : '<button class="secondary" type="button" data-add-profile-item="education">添加教育经历</button>'}
+          </section>
+        `;
+      }
+      if (section === "experience") {
+        const items = profile.experiences || [];
+        const item = itemIndexText === "new" ? defaultCareerProfileItem(section) : (items[Number(itemIndexText)] || defaultCareerProfileItem(section));
+        const rows = isItemMode
+          ? renderExperienceEditorRow(item, Number.isFinite(Number(itemIndexText)) ? Number(itemIndexText) : items.length)
+          : (items.map((entry, index) => renderExperienceEditorRow(entry, index)).join("") || renderExperienceEditorRow({}, 0));
+        body = `
+          <section class="profile-editor-section" data-profile-section="experience">
+            <div class="profile-editor-section" id="inlineExperienceEditorRows">${rows}</div>
+            ${isItemMode ? "" : '<button class="secondary" type="button" data-add-profile-item="experience">添加工作经历</button>'}
+          </section>
+        `;
+      }
+      if (section === "project") {
+        const items = profile.projects || [];
+        const item = itemIndexText === "new" ? defaultCareerProfileItem(section) : (items[Number(itemIndexText)] || defaultCareerProfileItem(section));
+        const rows = isItemMode
+          ? renderProjectEditorRow(item, Number.isFinite(Number(itemIndexText)) ? Number(itemIndexText) : items.length)
+          : (items.map((entry, index) => renderProjectEditorRow(entry, index)).join("") || renderProjectEditorRow({}, 0));
+        body = `
+          <section class="profile-editor-section" data-profile-section="project">
+            <div class="profile-editor-section" id="inlineProjectEditorRows">${rows}</div>
+            ${isItemMode ? "" : '<button class="secondary" type="button" data-add-profile-item="project">添加项目经历</button>'}
+          </section>
+        `;
+      }
+      return `
+        <form class="profile-inline-editor" data-inline-profile-form data-profile-inline-section="${escapeAttr(section)}" data-profile-inline-mode="${isItemMode ? "item" : "section"}" ${isItemMode ? `data-item-index="${escapeAttr(itemIndexText)}"` : ""}>
+          ${body}
+          <div class="profile-inline-actions">
+            <span class="profile-editor-status" aria-live="polite">${escapeHtml(isItemMode ? "只会更新当前这一条记录。" : "只会更新当前编辑的板块。")}</span>
+            <div>
+              <button class="secondary" type="button" data-inline-profile-cancel>取消</button>
+              <button class="primary" type="submit">保存</button>
+            </div>
+          </div>
+        </form>
+      `;
+    }
+
+    function serializeInlineCareerProfileForm(form) {
+      const draft = ensureCareerProfileDraft();
+      const section = form.dataset.profileInlineSection || currentProfileEditorSection(form);
+      const mode = form.dataset.profileInlineMode || "section";
+      if (mode !== "item" || section === "basic" || section === "skills") {
+        serializeActiveCareerProfileSection(form);
+        return draft;
+      }
+      const key = profileCollectionKey(section);
+      const selector = profileRowSelector(section);
+      if (!key || !selector) return draft;
+      const row = form.querySelector(selector);
+      const item = row ? serializeProfileItem(section, row) : null;
+      const meaningful = item && profileItemIsMeaningful(section, item);
+      const items = Array.isArray(draft[key]) ? [...draft[key]] : [];
+      const index = Number(form.dataset.itemIndex);
+      if (Number.isInteger(index) && index >= 0) {
+        if (meaningful) items[index] = item;
+        else items.splice(index, 1);
+      } else if (meaningful) {
+        items.push(item);
+      }
+      draft[key] = items.filter((entry) => profileItemIsMeaningful(section, entry));
+      return draft;
+    }
+
+    function addInlineCareerProfileItem(type, value = null) {
+      const draft = ensureCareerProfileDraft();
+      const form = el.careerProfilePanel?.querySelector("[data-inline-profile-form]");
+      if (form) serializeInlineCareerProfileForm(form);
+      if (type === "skills") {
+        const skill = value || { name: "", level: 3, category: "" };
+        const exists = skill.name && (draft.skills || []).some((item) => String(item.name || "").toLowerCase() === String(skill.name).toLowerCase());
+        if (!exists) draft.skills.push(skill);
+      }
+      const key = profileCollectionKey(type);
+      if (key) draft[key].push(defaultCareerProfileItem(type));
+      renderCareerProfile({ ...(state.career || {}), profile: draft });
+    }
+
+    async function submitInlineCareerProfileEditor(event) {
+      event.preventDefault();
+      const form = event.target.closest("[data-inline-profile-form]");
+      if (!form) return;
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      serializeInlineCareerProfileForm(form);
+      const profile = normalizeCareerProfile(state.careerProfileDraft || {});
+      const submitButton = form.querySelector("button[type='submit']");
+      submitButton.disabled = true;
+      setInlineProfileFormStatus(form, "正在保存职业档案...");
+      try {
+        const data = await requestProtectedJson("/career-profile", {
+          method: "PUT",
+          body: { profile }
+        });
+        state.career = data;
+        state.careerProfileInlineEdit = null;
+        state.careerProfileDraft = null;
+        renderWorkspaceSummary(state.account, state.career, state.syncData);
+        const emptyWorkspace = isWorkspaceEmpty(state.account, state.career, state.syncData, state.resumeLibrary);
+        setWorkspaceEmptyMode(emptyWorkspace);
+        renderWorkspaceOnboarding(emptyWorkspace, true);
+        renderCareerProfile(state.career);
+        setWorkspaceStatus("职业档案已保存。");
+      } catch (error) {
+        setInlineProfileFormStatus(form, error.message);
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
     function renderCareerProfile(profileData) {
-      const profile = profileData?.profile || {};
-      const skills = (profile.skills || []).map((skill) => skill.name).filter(Boolean);
-      const hasData = Boolean(profile.headline || profile.bio || profile.location || skills.length || (profile.experiences || []).length || (profile.educations || []).length);
-      el.profileBadge.textContent = hasData ? `${profile.completeness || 0}%` : "待完善";
-      if (!hasData) {
+      const inlineEdit = state.careerProfileInlineEdit;
+      const sourceProfile = profileData?.profile || {};
+      const profile = normalizeCareerProfile(inlineEdit ? (state.careerProfileDraft || sourceProfile) : sourceProfile);
+      const skills = (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean);
+      const experiences = Array.isArray(profile.experiences) ? profile.experiences : [];
+      const educations = Array.isArray(profile.educations) ? profile.educations : [];
+      const projects = Array.isArray(profile.projects) ? profile.projects : [];
+      const hasData = Boolean(profile.headline || profile.bio || profile.location || skills.length || experiences.length || educations.length || projects.length);
+      el.profileBadge.textContent = inlineEdit ? "编辑中" : (hasData ? `${profile.completeness || 0}%` : "待完善");
+      if (!hasData && !inlineEdit) {
         renderWorkspaceActionEmpty(
           el.careerProfilePanel,
           "把你的求职底稿写在这里",
@@ -8908,8 +10028,8 @@
         );
         return;
       }
-      const latestExperience = (profile.experiences || [])[0];
-      const latestEducation = (profile.educations || [])[0];
+      const latestExperience = experiences[0];
+      const latestEducation = educations[0];
       const rows = [
         ["职业定位", profile.headline],
         ["所在地", profile.location],
@@ -8917,21 +10037,79 @@
         ["最近经历", latestExperience ? `${latestExperience.company || ""} ${latestExperience.position || ""}`.trim() : ""],
         ["教育背景", latestEducation ? `${latestEducation.school || ""} ${latestEducation.major || ""}`.trim() : ""]
       ].filter(([, value]) => value);
-      el.careerProfilePanel.innerHTML = `
-        <div class="profile-lead">
-          <div class="profile-score">${escapeHtml(String(profile.completeness || 0))}</div>
-          <div>
-            <h3>${escapeHtml(profile.headline || "未填写职业定位")}</h3>
-            <p>${escapeHtml(profile.bio || "补充个人简介后，可更快判断岗位匹配度。")}</p>
-            ${skills.length ? `<div class="tag-list">${skills.slice(0, 12).map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div>` : ""}
+      const dateRange = (item) => [item.start_date, item.is_current ? "至今" : item.end_date].filter(Boolean).join(" - ");
+      const renderProfileItemCard = (section, item, index, bodyHtml) => {
+        if (isInlineCareerProfileEditing(section, index)) {
+          return renderInlineCareerProfileEditor(section, profile, index);
+        }
+        return `
+          <div class="workspace-item">
+            <div class="workspace-item-head">
+              <div class="workspace-item-copy">${bodyHtml}</div>
+              <div class="workspace-item-actions">
+                <button class="profile-icon-button profile-edit-button" type="button" data-edit-profile-item="${escapeAttr(section)}" data-item-index="${escapeAttr(index)}" aria-label="编辑${escapeAttr(careerProfileSectionLabel(section))}" title="编辑${escapeAttr(careerProfileSectionLabel(section))}"></button>
+              </div>
+            </div>
           </div>
-        </div>
+        `;
+      };
+      const renderDetailList = (items, title, section, emptyMessage, addLabel, renderItem) => `
+        <section class="profile-detail-section">
+          <div class="profile-section-head">
+            <h3>${escapeHtml(title)}</h3>
+            <div class="profile-section-actions">
+              <button class="profile-add-button" type="button" data-inline-profile-add="${escapeAttr(section)}" aria-label="${escapeAttr(addLabel)}" title="${escapeAttr(addLabel)}"></button>
+            </div>
+          </div>
+          ${isInlineCareerProfileEditing(section) ? renderInlineCareerProfileEditor(section, profile) : `
+            ${isInlineCareerProfileEditing(section, "new") ? renderInlineCareerProfileEditor(section, profile, "new") : ""}
+            ${items.length ? `
+              <div class="workspace-list">
+                ${items.map((item, index) => renderProfileItemCard(section, item, index, renderItem(item))).join("")}
+              </div>
+            ` : (isInlineCareerProfileEditing(section, "new") ? "" : `<div class="workspace-empty">${escapeHtml(emptyMessage)}</div>`)}
+          `}
+        </section>
+      `;
+      el.careerProfilePanel.innerHTML = `
+        ${isInlineCareerProfileEditing("basic") ? renderInlineCareerProfileEditor("basic", profile) : `
+          <div class="profile-lead">
+            <div class="profile-score">${escapeHtml(String(profile.completeness || 0))}</div>
+            <div class="profile-lead-content">
+              <div class="profile-lead-title">
+                <h3>${escapeHtml(profile.headline || "未填写职业定位")}</h3>
+                <div class="profile-lead-actions">
+                  <button class="resume-action" type="button" data-inline-profile-edit="basic">编辑基本信息</button>
+                  <button class="resume-action" type="button" data-inline-profile-edit="skills">${skills.length ? "编辑技能" : "添加技能"}</button>
+                </div>
+              </div>
+              <p>${escapeHtml(profile.bio || "补充个人简介后，可更快判断岗位匹配度。")}</p>
+              ${skills.length ? `<div class="tag-list">${skills.slice(0, 12).map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div>` : ""}
+            </div>
+          </div>
+        `}
+        ${isInlineCareerProfileEditing("skills") ? renderInlineCareerProfileEditor("skills", profile) : ""}
         ${rows.map(([label, value]) => `
           <div class="workspace-kv">
             <span>${escapeHtml(label)}</span>
             <span>${escapeHtml(value)}</span>
           </div>
         `).join("")}
+        ${renderDetailList(experiences, "工作经历", "experience", "还没有工作经历。添加后可以按条目继续维护。", "添加工作经历", (item) => `
+            <strong>${escapeHtml([item.company, item.position].filter(Boolean).join(" · ") || "经历待补充")}</strong>
+            <span>${escapeHtml(dateRange(item) || "时间待补充")}</span>
+            ${item.description ? `<span>${escapeHtml(item.description)}</span>` : ""}
+        `)}
+        ${renderDetailList(projects, "项目经历", "project", "还没有项目经历。添加项目后可以单独编辑亮点和技术栈。", "添加项目经历", (item) => `
+            <strong>${escapeHtml([item.name, item.role].filter(Boolean).join(" · ") || "项目待补充")}</strong>
+            <span>${escapeHtml(dateRange(item) || "时间待补充")}</span>
+            ${item.description ? `<span>${escapeHtml(item.description)}</span>` : ""}
+        `)}
+        ${renderDetailList(educations, "教育经历", "education", "还没有教育经历。添加学校、专业和时间后会在这里展示。", "添加教育经历", (item) => `
+            <strong>${escapeHtml([item.school, item.degree].filter(Boolean).join(" · ") || "教育经历待补充")}</strong>
+            <span>${escapeHtml([item.major, dateRange(item)].filter(Boolean).join(" · ") || "专业待补充")}</span>
+            ${item.description ? `<span>${escapeHtml(item.description)}</span>` : ""}
+        `)}
       `;
     }
 
@@ -9019,7 +10197,7 @@
     }
 
     function setResumeStatus(message) {
-      el.workspaceStatus.textContent = message;
+      setWorkspaceStatus(message);
     }
 
     function resumeUploadPhaseText(phase) {
@@ -9438,60 +10616,81 @@
       }).join("")}</div>`;
     }
 
-    async function loadWorkspaceData() {
-      const token = localStorage.getItem("jobpal_auth_token");
-      const savedUser = getSavedUser();
-      if (!token || !savedUser) {
-        setWorkspaceEmptyMode(true);
-        renderWorkspaceOnboarding(true, false);
-        renderWorkspaceSummary(null, null, null);
-        renderCalendar(null);
-        state.resumeLibrary = null;
-        el.workspaceStatus.textContent = "登录后自动加载你的求职资料。";
-        el.calendarStatus.textContent = "登录后自动加载面试安排。";
-        renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
-        renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
-        renderWorkspaceEmpty(el.resumePanel, "请先登录。");
-        renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
-        renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
-        return;
+    async function loadWorkspaceData(options = {}) {
+      if (state.workspaceLoadPromise && !options.force) return state.workspaceLoadPromise;
+      const loadTask = (async () => {
+        const token = localStorage.getItem("jobpal_auth_token");
+        const savedUser = getSavedUser();
+        if (!token || !savedUser) {
+          state.workspaceLoading = false;
+          state.workspaceHasLoaded = false;
+          setWorkspaceEmptyMode(true);
+          renderWorkspaceOnboarding(true, false);
+          renderWorkspaceSummary(null, null, null);
+          renderCalendar(null);
+          state.resumeLibrary = null;
+          setWorkspaceStatus("登录后自动加载你的求职资料。");
+          el.calendarStatus.textContent = "登录后自动加载面试安排。";
+          renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
+          renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
+          renderWorkspaceEmpty(el.resumePanel, "请先登录。");
+          renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
+          renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
+          return;
+        }
+
+        if (!state.workspaceHasLoaded || options.force) {
+          renderWorkspaceLoading();
+        } else {
+          setWorkspaceStatus("正在刷新求职资料...");
+          el.calendarStatus.textContent = "正在读取面试安排...";
+        }
+
+        const accountResult = await Promise.allSettled([
+          requestAuthGet("/auth/user/profile", token),
+          requestCareerProfileData(token),
+          requestAuthGet("/sync/download", token),
+          requestProtectedJson("/resume-library")
+        ]);
+
+        const account = accountResult[0].status === "fulfilled" ? accountResult[0].value : savedUser;
+        const career = accountResult[1].status === "fulfilled" ? accountResult[1].value : null;
+        const syncData = accountResult[2].status === "fulfilled" ? accountResult[2].value : null;
+        const resumeLibrary = accountResult[3].status === "fulfilled" ? accountResult[3].value : null;
+        state.account = account;
+        state.career = career;
+        state.syncData = syncData;
+        state.resumeLibrary = resumeLibrary;
+        mergeTrackedSyncData(syncData);
+
+        const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
+        setWorkspaceEmptyMode(emptyWorkspace);
+        renderWorkspaceOnboarding(emptyWorkspace, true);
+        renderWorkspaceSummary(account, career, syncData);
+        renderJobIntention(account);
+        renderCareerProfile(career);
+        renderResumes(account, syncData, resumeLibrary);
+        renderInterviews(syncData);
+        renderCalendar(syncData);
+        loadAgentWorkspace();
+
+        const failed = accountResult.filter((result) => result.status === "rejected").length;
+        state.workspaceLoading = false;
+        state.workspaceHasLoaded = true;
+        setWorkspaceStatus(failed
+          ? "部分资料暂未读取到；已展示当前可用数据。"
+          : "求职资料已同步。");
+      })();
+      state.workspaceLoadPromise = loadTask;
+      try {
+        return await loadTask;
+      } catch (error) {
+        state.workspaceLoading = false;
+        setWorkspaceStatus(error?.message || "求职资料读取失败，请稍后重试。");
+        throw error;
+      } finally {
+        if (state.workspaceLoadPromise === loadTask) state.workspaceLoadPromise = null;
       }
-
-      el.workspaceStatus.textContent = "正在读取求职资料...";
-      el.calendarStatus.textContent = "正在读取面试安排...";
-
-      const accountResult = await Promise.allSettled([
-        requestAuthGet("/auth/user/profile", token),
-        requestCareerProfileData(token),
-        requestAuthGet("/sync/download", token),
-        requestProtectedJson("/resume-library")
-      ]);
-
-      const account = accountResult[0].status === "fulfilled" ? accountResult[0].value : savedUser;
-      const career = accountResult[1].status === "fulfilled" ? accountResult[1].value : null;
-      const syncData = accountResult[2].status === "fulfilled" ? accountResult[2].value : null;
-      const resumeLibrary = accountResult[3].status === "fulfilled" ? accountResult[3].value : null;
-      state.account = account;
-      state.career = career;
-      state.syncData = syncData;
-      state.resumeLibrary = resumeLibrary;
-      mergeTrackedSyncData(syncData);
-
-      const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
-      setWorkspaceEmptyMode(emptyWorkspace);
-      renderWorkspaceOnboarding(emptyWorkspace, true);
-      renderWorkspaceSummary(account, career, syncData);
-      renderJobIntention(account);
-      renderCareerProfile(career);
-      renderResumes(account, syncData, resumeLibrary);
-      renderInterviews(syncData);
-      renderCalendar(syncData);
-      loadAgentWorkspace();
-
-      const failed = accountResult.filter((result) => result.status === "rejected").length;
-      el.workspaceStatus.textContent = failed
-        ? "部分资料暂未读取到；已展示当前可用数据。"
-        : "求职资料已同步。";
     }
 
     function startLoginCountdown(seconds) {
@@ -10114,6 +11313,11 @@
       if (event.target === el.jobRecordDetailModal) closeTrackedJobDetail();
     });
     el.jobRecordDetailBody?.addEventListener("click", (event) => {
+      const progressButton = event.target.closest("[data-progress-status]");
+      if (progressButton) {
+        updateTrackedJobStatusFromProgress(progressButton.dataset.progressJob, progressButton.dataset.progressStatus);
+        return;
+      }
       const addButton = event.target.closest("[data-detail-add-interview]");
       if (addButton) {
         openInterviewRecordModal(addButton.dataset.detailAddInterview);
@@ -10144,34 +11348,95 @@
     el.interviewRecordModal?.addEventListener("click", (event) => {
       if (event.target === el.interviewRecordModal) closeInterviewRecordModal();
     });
-    el.workspacePage?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-empty-action]");
-      if (!button) return;
-      const action = button.dataset.emptyAction;
-      if (action === "login") {
-        openLoginModal();
+    [el.workspacePage, el.profilePage].forEach((page) => {
+      page?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-empty-action]");
+        if (!button) return;
+        const action = button.dataset.emptyAction;
+        if (action === "login") {
+          openLoginModal();
+          return;
+        }
+        if (action === "search-jobs") {
+          history.pushState(null, "", "/jobs");
+          showPage("home");
+          return;
+        }
+        if (!localStorage.getItem("jobpal_auth_token")) {
+          openLoginModal();
+          return;
+        }
+        if (action === "edit-profile") {
+          startInlineCareerProfileEdit("basic");
+          return;
+        }
+        if (action === "upload-resume") {
+          el.resumeFileInput.click();
+          return;
+        }
+        if (action === "edit-intention") {
+          openJobIntentionEditor();
+        }
+      });
+    });
+    el.careerProfilePanel?.addEventListener("click", (event) => {
+      const cancelButton = event.target.closest("[data-inline-profile-cancel]");
+      if (cancelButton) {
+        closeInlineCareerProfileEditor();
         return;
       }
-      if (action === "search-jobs") {
-        history.pushState(null, "", "/jobs");
-        showPage("home");
+      const editButton = event.target.closest("[data-inline-profile-edit]");
+      if (editButton) {
+        startInlineCareerProfileEdit(editButton.dataset.inlineProfileEdit || "basic");
         return;
       }
-      if (!localStorage.getItem("jobpal_auth_token")) {
-        openLoginModal();
+      const addInlineButton = event.target.closest("[data-inline-profile-add]");
+      if (addInlineButton) {
+        startInlineCareerProfileEdit(addInlineButton.dataset.inlineProfileAdd, "new");
         return;
       }
-      if (action === "edit-profile") {
-        openCareerProfileEditor();
+      const editItemButton = event.target.closest("[data-edit-profile-item]");
+      if (editItemButton) {
+        startInlineCareerProfileEdit(editItemButton.dataset.editProfileItem, editItemButton.dataset.itemIndex);
         return;
       }
-      if (action === "upload-resume") {
-        el.resumeFileInput.click();
+      const presetSkillButton = event.target.closest("[data-add-preset-skill]");
+      if (presetSkillButton) {
+        const form = presetSkillButton.closest("[data-inline-profile-form]");
+        if (!form) return;
+        const name = presetSkillButton.dataset.addPresetSkill;
+        serializeInlineCareerProfileForm(form);
+        const existing = (state.careerProfileDraft?.skills || []).some((skill) => String(skill.name || "").toLowerCase() === String(name).toLowerCase());
+        if (existing) {
+          setInlineProfileFormStatus(form, "这个技能已经在列表里了。");
+          return;
+        }
+        addInlineCareerProfileItem("skills", { name, level: 3, category: "" });
         return;
       }
-      if (action === "edit-intention") {
-        openJobIntentionEditor();
+      const addButton = event.target.closest("[data-add-profile-item]");
+      if (addButton) {
+        const form = addButton.closest("[data-inline-profile-form]");
+        if (!form) return;
+        addInlineCareerProfileItem(addButton.dataset.addProfileItem);
+        return;
       }
+      const removeButton = event.target.closest("[data-remove-profile-item]");
+      if (removeButton) {
+        const form = removeButton.closest("[data-inline-profile-form]");
+        if (!form) return;
+        removeButton.closest(".profile-editor-card")?.remove();
+        if (form.dataset.profileInlineMode === "item") {
+          setInlineProfileFormStatus(form, "保存后会删除这条记录。");
+          return;
+        }
+        serializeInlineCareerProfileForm(form);
+        renderCareerProfile({ ...(state.career || {}), profile: state.careerProfileDraft });
+      }
+    });
+    el.careerProfilePanel?.addEventListener("submit", (event) => {
+      if (!event.target.closest("[data-inline-profile-form]")) return;
+      submitInlineCareerProfileEditor(event);
     });
     el.uploadResumeButton?.addEventListener("click", () => {
       if (!localStorage.getItem("jobpal_auth_token")) {
@@ -10265,6 +11530,22 @@
       if (event.target === el.jobIntentionModal) closeJobIntentionEditor();
     });
     el.jobIntentionForm?.addEventListener("submit", submitJobIntentionEditor);
+    el.jobIntentionForm?.addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-intention-choice]");
+      if (!choice) return;
+      const value = choice.dataset.choiceValue || "";
+      if (choice.dataset.intentionChoice === "position") {
+        el.intentionPosition.value = value;
+      } else if (choice.dataset.intentionChoice === "city") {
+        toggleMultiValueInput(el.intentionCities, value);
+      } else if (choice.dataset.intentionChoice === "industry") {
+        toggleMultiValueInput(el.intentionIndustries, value);
+      }
+      updateIntentionChoiceState();
+    });
+    [el.intentionPosition, el.intentionCities, el.intentionIndustries].forEach((input) => {
+      input?.addEventListener("input", updateIntentionChoiceState);
+    });
     el.careerProfileTabs?.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-profile-tab]");
       if (!tab) return;
@@ -10293,6 +11574,7 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !el.recommendationDetailModal?.hidden) closeRecommendationDetailModal();
       if (event.key === "Escape" && !el.careerProfileModal?.hidden) closeCareerProfileEditor();
+      if (event.key === "Escape" && state.careerProfileInlineEdit) closeInlineCareerProfileEditor();
       if (event.key === "Escape" && !el.jobIntentionModal?.hidden) closeJobIntentionEditor();
       if (event.key === "Escape" && !el.jobRecordModal?.hidden) closeJobRecordModal();
       if (event.key === "Escape" && !el.jobRecordDetailModal?.hidden) closeTrackedJobDetail();
@@ -10334,32 +11616,39 @@
       }
     });
     el.refreshSavedButton.addEventListener("click", fetchSavedJobs);
-    document.querySelectorAll("[data-edit-section]").forEach((button) => {
-      button.addEventListener("click", () => {
-        if (!localStorage.getItem("jobpal_auth_token")) {
-          openLoginModal();
-          return;
-        }
-        const section = button.dataset.editSection;
-        if (section === "职业档案") {
-          openCareerProfileEditor();
-          return;
-        }
-        if (section === "求职意愿") {
-          openJobIntentionEditor();
-          return;
-        }
-      });
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-edit-section]");
+      if (!button) return;
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      const section = button.dataset.editSection;
+      if (section === "职业档案") {
+        startInlineCareerProfileEdit("basic");
+        return;
+      }
+      if (section === "求职意愿") {
+        openJobIntentionEditor();
+      }
     });
     window.addEventListener("hashchange", () => showPage());
     window.addEventListener("popstate", () => showPage());
 
-    setWorkspaceEmptyMode(true);
-    renderWorkspaceOnboarding(true, Boolean(localStorage.getItem("jobpal_auth_token")));
+    const hasInitialWorkspaceAuth = Boolean(localStorage.getItem("jobpal_auth_token") && localStorage.getItem("jobpal_user"));
+    if (hasInitialWorkspaceAuth) {
+      renderWorkspaceLoading();
+    } else {
+      setWorkspaceEmptyMode(true);
+      renderWorkspaceOnboarding(true, false);
+    }
+    renderIntentionChoices();
     setupTrackedJobSelectOptions();
     renderTrackedJobs();
-    renderWorkspaceSummary(null, null, null);
-    renderCalendar(null);
+    if (!hasInitialWorkspaceAuth) {
+      renderWorkspaceSummary(null, null, null);
+      renderCalendar(null);
+    }
     hydrateLoginState();
     showPage();
     updateSavedStats();

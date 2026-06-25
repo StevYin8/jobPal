@@ -21,12 +21,13 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
             scraper_state_file=str(Path(self.tmpdir.name) / "scraper_state.json"),
             scraper_lock_file=str(Path(self.tmpdir.name) / "scraper.lock"),
             scraper_runtime_status_file=str(Path(self.tmpdir.name) / "scraper_runtime_status.json"),
+            scraper_progress_file=str(Path(self.tmpdir.name) / "scraper_progress.json"),
             scraper_schedule_jitter_minutes=0,
             scraper_health_max_retries=1,
             scraper_health_retry_delay_minutes=1,
             scraper_budget_round_minutes=1,
             scraper_alert_webhook_url="",
-            scraper_enabled_sources="companies,companies_batch_a,companies_batch_b,companies_batch_c,eleduck,guopin",
+            scraper_enabled_sources=",".join(scheduler_module.ALL_SUPPORTED_SOURCES),
             scraper_mock_eleduck=False,
         )
         self.scheduler = scheduler_module.JobScrapeScheduler(settings=self.settings)
@@ -205,7 +206,11 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(runtime["last_runs"]["companies_batch_b"]["result"]["status"], "completed")
 
     async def test_disabled_source_records_last_run_result(self):
-        self.scheduler.settings.scraper_enabled_sources = "companies_batch_b,companies_batch_c,eleduck,guopin"
+        self.scheduler.settings.scraper_enabled_sources = ",".join(
+            source
+            for source in scheduler_module.ALL_SUPPORTED_SOURCES
+            if source != "companies_batch_a"
+        )
 
         result = await self.scheduler._run_source(
             source="companies_batch_a",
@@ -226,17 +231,11 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.scheduler, "_run_source", run_source_mock):
             result = await self.scheduler.run_now(source=None, manual=True)
 
-        self.assertEqual(
-            list(result.keys()),
-            ["companies_batch_a", "companies_batch_b", "companies_batch_c", "eleduck", "guopin"],
-        )
+        self.assertEqual(list(result.keys()), list(scheduler_module.DEFAULT_RUN_NOW_SOURCES))
         run_source_mock.assert_has_awaits(
             [
-                call(source="companies_batch_a", manual=True, retry_count=0),
-                call(source="companies_batch_b", manual=True, retry_count=0),
-                call(source="companies_batch_c", manual=True, retry_count=0),
-                call(source="eleduck", manual=True, retry_count=0),
-                call(source="guopin", manual=True, retry_count=0),
+                call(source=source, manual=True, retry_count=0)
+                for source in scheduler_module.DEFAULT_RUN_NOW_SOURCES
             ]
         )
 
@@ -261,23 +260,146 @@ class TestSchedulerRuntimeGuard(unittest.IsolatedAsyncioTestCase):
     def test_get_status_exposes_company_batches(self):
         status = self.scheduler.get_status()
 
-        self.assertEqual(
-            status["company_batches"]["companies_batch_a"],
-            list(COMPANY_BATCHES["companies_batch_a"]),
-        )
-        self.assertEqual(
-            status["company_batches"]["companies_batch_b"],
-            list(COMPANY_BATCHES["companies_batch_b"]),
-        )
-        self.assertEqual(
-            status["company_batches"]["companies_batch_c"],
-            list(COMPANY_BATCHES["companies_batch_c"]),
-        )
+        for batch_name, company_ids in COMPANY_BATCHES.items():
+            self.assertEqual(
+                status["company_batches"][batch_name],
+                list(company_ids),
+            )
         self.assertEqual(
             status["daily_sequence_sources"],
-            ["companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin"],
+            [*scheduler_module.COMPANY_BATCH_SOURCES, "guopin"],
         )
         self.assertEqual(status["schedules"]["daily_sequence"], "0 0 * * *")
+
+    async def test_company_crawler_pause_then_resume_uses_next_index(self):
+        self.scheduler.settings.scraper_company_batch_a_ids = "company_one,company_two"
+        self.scheduler.settings.scraper_company_detail_sample_size = 0
+        fetched: list[str] = []
+
+        class DummyDb:
+            def close(self):
+                pass
+
+        class DummyLog:
+            id = 1
+
+        class FakeScraper:
+            def __init__(self, company_id: str, should_pause: bool):
+                self.company_id = company_id
+                self.should_pause = should_pause
+                self.incremental_stats = {"new_saved": 1, "total_found": 1, "duplicates": 0}
+
+            async def fetch_all_jobs(self, **_kwargs):
+                fetched.append(self.company_id)
+                if self.should_pause:
+                    self_outer.scheduler.request_source_pause("companies_batch_a")
+                return []
+
+            async def close(self):
+                pass
+
+        class FakeConfig:
+            def __init__(self, company_id: str, should_pause: bool):
+                self.company_id = company_id
+                self.company_name = company_id
+                self.should_pause = should_pause
+
+            def create_scraper(self, headless=True):
+                return FakeScraper(self.company_id, self.should_pause)
+
+        self_outer = self
+        with patch(
+            "app.services.scraper.sources.company_configs.get_config_by_id",
+            side_effect=lambda company_id: FakeConfig(company_id, company_id == "company_one"),
+        ), patch.object(
+            scheduler_module, "SessionLocal", return_value=DummyDb()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "create_log", return_value=DummyLog()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "update_log"
+        ):
+            paused = await self.scheduler._run_companies(low_load_mode=False, source="companies_batch_a")
+
+        self.assertEqual(paused["status"], "paused")
+        self.assertEqual(fetched, ["company_one"])
+        progress = json.loads(Path(self.settings.scraper_progress_file).read_text(encoding="utf-8"))
+        self.assertEqual(progress["sources"]["companies_batch_a"]["status"], "paused")
+        self.assertEqual(progress["sources"]["companies_batch_a"]["next_index"], 1)
+
+        fetched.clear()
+        with patch(
+            "app.services.scraper.sources.company_configs.get_config_by_id",
+            side_effect=lambda company_id: FakeConfig(company_id, False),
+        ), patch.object(
+            scheduler_module, "SessionLocal", return_value=DummyDb()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "create_log", return_value=DummyLog()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "update_log"
+        ):
+            resumed = await self.scheduler._run_companies(low_load_mode=False, source="companies_batch_a")
+
+        self.assertEqual(resumed["status"], "completed")
+        self.assertEqual(fetched, ["company_two"])
+        progress = json.loads(Path(self.settings.scraper_progress_file).read_text(encoding="utf-8"))
+        self.assertEqual(progress["sources"]["companies_batch_a"]["status"], "completed")
+        self.assertFalse(progress["sources"]["companies_batch_a"]["resume_available"])
+
+    async def test_company_crawler_interrupted_progress_resumes(self):
+        self.scheduler.settings.scraper_company_batch_a_ids = "company_one,company_two"
+        self.scheduler.settings.scraper_company_detail_sample_size = 0
+        self.scheduler._update_source_progress(
+            "companies_batch_a",
+            status="running",
+            cursor_kind="company_index",
+            target_companies=["company_one", "company_two"],
+            target_count=2,
+            next_index=1,
+            resume_available=True,
+        )
+        fetched: list[str] = []
+
+        class DummyDb:
+            def close(self):
+                pass
+
+        class DummyLog:
+            id = 1
+
+        class FakeScraper:
+            def __init__(self, company_id: str):
+                self.company_id = company_id
+                self.incremental_stats = {"new_saved": 1, "total_found": 1, "duplicates": 0}
+
+            async def fetch_all_jobs(self, **_kwargs):
+                fetched.append(self.company_id)
+                return []
+
+            async def close(self):
+                pass
+
+        class FakeConfig:
+            def __init__(self, company_id: str):
+                self.company_id = company_id
+                self.company_name = company_id
+
+            def create_scraper(self, headless=True):
+                return FakeScraper(self.company_id)
+
+        with patch(
+            "app.services.scraper.sources.company_configs.get_config_by_id",
+            side_effect=lambda company_id: FakeConfig(company_id),
+        ), patch.object(
+            scheduler_module, "SessionLocal", return_value=DummyDb()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "create_log", return_value=DummyLog()
+        ), patch.object(
+            scheduler_module.ScrapeLogService, "update_log"
+        ):
+            result = await self.scheduler._run_companies(low_load_mode=False, source="companies_batch_a")
+
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(fetched, ["company_two"])
 
     def test_build_company_quality_summary(self):
         jobs = [
