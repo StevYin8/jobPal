@@ -39,6 +39,9 @@ from loguru import logger
 
 from app.config import get_settings
 from app.services.scraper.sources.company_configs import (
+    COMPANY_BATCHES,
+    COMPANY_BATCH_DISPLAY,
+    COMPANY_BATCH_SIZE,
     COMPANY_CATEGORIES,
     CANDIDATE_COMPANY_CONFIGS,
     get_all_company_ids,
@@ -205,9 +208,13 @@ COMPANY_CANDIDATE_META = {
 }
 
 CRAWLER_DISPLAY = {
-    "companies_batch_a": {"label": "互联网/全球科技大厂", "description": "成熟互联网平台、游戏文娱、电商、本地生活与全球科技大厂"},
-    "companies_batch_b": {"label": "成长型硬科技", "description": "AI/芯片、机器人、云计算、SaaS 与高成长科技公司"},
-    "companies_batch_c": {"label": "央国企/产业集团", "description": "央国企、金融、制造业、车企、消费零售与产业集团"},
+    **{
+        source: {
+            "label": display.get("label", source),
+            "description": display.get("description", ""),
+        }
+        for source, display in COMPANY_BATCH_DISPLAY.items()
+    },
     "guopin": {"label": "国聘", "description": "平台型爬虫，不使用公司白名单"},
     "eleduck": {"label": "Eleduck", "description": "平台型爬虫，不使用公司白名单"},
 }
@@ -1146,11 +1153,31 @@ def _split_csv(value: Optional[str]) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def _company_batch_sources() -> tuple[str, ...]:
+    return tuple(COMPANY_BATCHES.keys())
+
+
+def _company_batch_ids_setting_key(source: str) -> str:
+    return f"scraper_company_{source.removeprefix('companies_')}_ids"
+
+
+def _runtime_company_batch_ids(source: str) -> list[str]:
+    default = ",".join(COMPANY_BATCHES.get(source, ()))
+    return _split_csv(str(getattr(settings, _company_batch_ids_setting_key(source), default) or default))
+
+
+def _dashboard_control_sources() -> set[str]:
+    return {*_company_batch_sources(), "guopin", "eleduck", "job_link_health_check"}
+
+
+def _platform_sources() -> set[str]:
+    return {"guopin", "eleduck"}
+
+
 def _runtime_whitelist() -> Dict[str, Any]:
     batches = {
-        "companies_batch_a": _split_csv(settings.scraper_company_batch_a_ids),
-        "companies_batch_b": _split_csv(settings.scraper_company_batch_b_ids),
-        "companies_batch_c": _split_csv(settings.scraper_company_batch_c_ids),
+        source: _runtime_company_batch_ids(source)
+        for source in _company_batch_sources()
     }
     unique_ids = []
     seen = set()
@@ -2355,31 +2382,48 @@ def _batch_name_for_company(company_id: str) -> str:
     return "companies_batch_b"
 
 
+def _batch_sources_for_base(base_source: str) -> list[str]:
+    return [
+        source
+        for source, display in COMPANY_BATCH_DISPLAY.items()
+        if display.get("base_source", source) == base_source
+    ] or [base_source]
+
+
+def _runtime_target_batch_for_company(company_id: str) -> str:
+    base_source = _batch_name_for_company(company_id)
+    candidates = _batch_sources_for_base(base_source)
+    for source in candidates:
+        if len(_runtime_company_batch_ids(source)) < COMPANY_BATCH_SIZE:
+            return source
+    return candidates[-1]
+
+
 def _remove_from_runtime_batch_settings(remove_ids: set[str]) -> None:
-    for attr in (
-        "scraper_company_batch_a_ids",
-        "scraper_company_batch_b_ids",
-        "scraper_company_batch_c_ids",
-        "scraper_company_ids",
-    ):
-        current = _split_csv(getattr(settings, attr, ""))
+    for source in _company_batch_sources():
+        attr = _company_batch_ids_setting_key(source)
+        current = _runtime_company_batch_ids(source)
         updated = [company_id for company_id in current if company_id not in remove_ids]
         setattr(settings, attr, ",".join(updated))
+    current = _split_csv(getattr(settings, "scraper_company_ids", ""))
+    updated = [company_id for company_id in current if company_id not in remove_ids]
+    setattr(settings, "scraper_company_ids", ",".join(updated))
 
 
 def _add_to_runtime_batch_settings(add_ids: Iterable[str]) -> None:
     ids = [company_id for company_id in add_ids if company_id]
     if not ids:
         return
-    for attr, batch_name in (
-        ("scraper_company_batch_a_ids", "companies_batch_a"),
-        ("scraper_company_batch_b_ids", "companies_batch_b"),
-        ("scraper_company_batch_c_ids", "companies_batch_c"),
-    ):
-        current = _split_csv(getattr(settings, attr, ""))
+    ids_by_batch: Dict[str, list[str]] = {}
+    for company_id in ids:
+        ids_by_batch.setdefault(_runtime_target_batch_for_company(company_id), []).append(company_id)
+
+    for batch_name, batch_ids in ids_by_batch.items():
+        attr = _company_batch_ids_setting_key(batch_name)
+        current = _runtime_company_batch_ids(batch_name)
         current_set = set(current)
-        for company_id in ids:
-            if _batch_name_for_company(company_id) == batch_name and company_id not in current_set:
+        for company_id in batch_ids:
+            if company_id not in current_set:
                 current.append(company_id)
                 current_set.add(company_id)
         setattr(settings, attr, ",".join(current))
@@ -2817,7 +2861,7 @@ def _set_job_link_health_schedule(enabled: bool, frequency: Optional[str] = None
 
 
 def _write_enabled_sources(enabled_sources: Iterable[str]) -> None:
-    allowed = {"companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin", "eleduck"}
+    allowed = _dashboard_control_sources() - {"job_link_health_check"}
     selected = [source for source in enabled_sources if source in allowed]
     values = _read_control_lines()
     values["SCRAPER_ENABLED_SOURCES"] = ",".join(selected)
@@ -2921,6 +2965,134 @@ def _read_runtime_status() -> Dict[str, Any]:
     return payload
 
 
+def _scraper_progress_path() -> Path:
+    configured = str(getattr(settings, "scraper_progress_file", "") or "").strip()
+    if configured:
+        return Path(configured)
+    runtime = str(getattr(settings, "scraper_runtime_status_file", "") or "").strip()
+    if runtime:
+        path = Path(runtime)
+        return path.with_name(f"{path.stem}_progress.json")
+    state_path = Path(settings.scraper_state_file)
+    return state_path.with_name(f"{state_path.stem}_progress.json")
+
+
+def _read_scraper_progress() -> Dict[str, Any]:
+    path = _scraper_progress_path()
+    if not path.exists():
+        return {"path": str(path), "exists": False, "sources": {}}
+    payload = _read_json_file(str(path))
+    payload["path"] = str(path)
+    payload["exists"] = True
+    if not isinstance(payload.get("sources"), dict):
+        payload["sources"] = {}
+    return payload
+
+
+def _write_scraper_progress(payload: Dict[str, Any]) -> None:
+    path = _scraper_progress_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    persisted = dict(payload)
+    persisted.pop("path", None)
+    persisted.pop("exists", None)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(persisted, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_path.replace(path)
+
+
+def _request_company_crawler_pause(source: str) -> Dict[str, Any]:
+    if source not in _company_batch_sources() and source != "companies":
+        raise ValueError("only company crawlers support resumable pause")
+    progress = _read_scraper_progress()
+    sources = progress.setdefault("sources", {})
+    source_progress = sources.get(source) if isinstance(sources.get(source), dict) else {}
+    now = _now().isoformat()
+    source_progress.update(
+        {
+            "source": source,
+            "status": "pause_requested",
+            "pause_requested": True,
+            "pause_requested_at": now,
+            "updated_at": now,
+        }
+    )
+    sources[source] = source_progress
+    progress["sources"] = sources
+    progress["updated_at"] = now
+    _write_scraper_progress(progress)
+
+    runtime = _read_runtime_status()
+    tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
+    if isinstance(tasks.get(source), dict):
+        tasks[source]["pause_requested"] = True
+        tasks[source]["phase"] = "pause_requested"
+        tasks[source]["updated_at"] = now
+        runtime["tasks"] = tasks
+        runtime["updated_at"] = now
+        runtime_file = str(getattr(settings, "scraper_runtime_status_file", "") or "").strip()
+        if runtime_file:
+            runtime_path = Path(runtime_file)
+            persisted = dict(runtime)
+            persisted.pop("path", None)
+            persisted.pop("exists", None)
+            runtime_path.write_text(json.dumps(persisted, ensure_ascii=False, indent=2), encoding="utf-8")
+    return source_progress
+
+
+def _progress_resume_available(progress: Dict[str, Any]) -> bool:
+    if not isinstance(progress, dict):
+        return False
+    status = str(progress.get("status") or "")
+    if status not in {"running", "pause_requested", "paused", "interrupted"}:
+        return False
+    try:
+        next_index = int(progress.get("next_index") or 0)
+        target_count = int(progress.get("target_count") or 0)
+    except Exception:
+        return False
+    return 0 <= next_index < target_count
+
+
+def _progress_summary_for_row(source: str, running: bool, progress: Dict[str, Any]) -> Dict[str, Any]:
+    progress = progress if isinstance(progress, dict) else {}
+    status = str(progress.get("status") or "")
+    if status in {"running", "pause_requested"} and not running and _progress_resume_available(progress):
+        status = "interrupted"
+    next_company_id = progress.get("next_company_id")
+    if not next_company_id:
+        target_companies = progress.get("target_companies")
+        try:
+            next_index = int(progress.get("next_index") or 0)
+            if isinstance(target_companies, list) and 0 <= next_index < len(target_companies):
+                next_company_id = target_companies[next_index]
+        except Exception:
+            next_company_id = None
+    next_company_name = _company_display_name(str(next_company_id)) if next_company_id else None
+    try:
+        next_index = int(progress.get("next_index") or 0)
+    except Exception:
+        next_index = 0
+    try:
+        target_count = int(progress.get("target_count") or 0)
+    except Exception:
+        target_count = 0
+    return {
+        "status": status,
+        "pause_requested": bool(progress.get("pause_requested")),
+        "resume_available": _progress_resume_available(progress),
+        "next_index": next_index,
+        "next_display_index": next_index + 1 if target_count and next_index < target_count else None,
+        "target_count": target_count,
+        "next_company_id": next_company_id,
+        "next_company_name": next_company_name,
+        "last_completed_company_id": progress.get("last_completed_company_id"),
+        "updated_at": progress.get("updated_at"),
+        "paused_at": progress.get("paused_at"),
+        "interrupted_at": progress.get("interrupted_at"),
+        "result_snapshot": progress.get("result_snapshot") if isinstance(progress.get("result_snapshot"), dict) else {},
+    }
+
+
 def _dashboard_running_stale_after_seconds() -> int:
     return min(max(60, int(settings.scraper_lock_stale_after_seconds)), 300)
 
@@ -2938,46 +3110,27 @@ def _empty_stats() -> Dict[str, Any]:
 def _crawler_type_definitions() -> list[Dict[str, Any]]:
     enabled_sources = _read_enabled_sources()
     auto_enabled_sources = _read_auto_enabled_sources()
-    batch_a = _split_csv(settings.scraper_company_batch_a_ids)
-    batch_b = _split_csv(settings.scraper_company_batch_b_ids)
-    batch_c = _split_csv(settings.scraper_company_batch_c_ids)
+    company_batch_definitions = []
+    for source in _company_batch_sources():
+        batch_ids = _runtime_company_batch_ids(source)
+        preset = _read_schedule_preset(source)
+        company_batch_definitions.append(
+            {
+                "id": source,
+                "label": CRAWLER_DISPLAY[source]["label"],
+                "kind": "company_batch",
+                "enabled": bool(settings.scraper_scheduler_enabled) and source in enabled_sources,
+                "auto_enabled": bool(settings.scraper_scheduler_enabled) and source in auto_enabled_sources,
+                "frequency": preset,
+                "frequency_label": SCHEDULE_PRESETS[preset]["label"],
+                "targets": batch_ids,
+                "companies": _company_list(batch_ids),
+                "description": CRAWLER_DISPLAY[source]["description"],
+            }
+        )
+
     return [
-        {
-            "id": "companies_batch_a",
-            "label": CRAWLER_DISPLAY["companies_batch_a"]["label"],
-            "kind": "company_batch",
-            "enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_a" in enabled_sources,
-            "auto_enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_a" in auto_enabled_sources,
-            "frequency": _read_schedule_preset("companies_batch_a"),
-            "frequency_label": SCHEDULE_PRESETS[_read_schedule_preset("companies_batch_a")]["label"],
-            "targets": batch_a,
-            "companies": _company_list(batch_a),
-            "description": CRAWLER_DISPLAY["companies_batch_a"]["description"],
-        },
-        {
-            "id": "companies_batch_b",
-            "label": CRAWLER_DISPLAY["companies_batch_b"]["label"],
-            "kind": "company_batch",
-            "enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_b" in enabled_sources,
-            "auto_enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_b" in auto_enabled_sources,
-            "frequency": _read_schedule_preset("companies_batch_b"),
-            "frequency_label": SCHEDULE_PRESETS[_read_schedule_preset("companies_batch_b")]["label"],
-            "targets": batch_b,
-            "companies": _company_list(batch_b),
-            "description": CRAWLER_DISPLAY["companies_batch_b"]["description"],
-        },
-        {
-            "id": "companies_batch_c",
-            "label": CRAWLER_DISPLAY["companies_batch_c"]["label"],
-            "kind": "company_batch",
-            "enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_c" in enabled_sources,
-            "auto_enabled": bool(settings.scraper_scheduler_enabled) and "companies_batch_c" in auto_enabled_sources,
-            "frequency": _read_schedule_preset("companies_batch_c"),
-            "frequency_label": SCHEDULE_PRESETS[_read_schedule_preset("companies_batch_c")]["label"],
-            "targets": batch_c,
-            "companies": _company_list(batch_c),
-            "description": CRAWLER_DISPLAY["companies_batch_c"]["description"],
-        },
+        *company_batch_definitions,
         {
             "id": "guopin",
             "label": "国聘",
@@ -3010,29 +3163,46 @@ def _default_crawler_types() -> list[Dict[str, Any]]:
     runtime = _read_runtime_status()
     running_tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
     last_runs = runtime.get("last_runs") if isinstance(runtime.get("last_runs"), dict) else {}
-    return [
-        {
-            **definition,
-            "running": definition["id"] in running_tasks,
-            "running_task": running_tasks.get(definition["id"]),
-            "last_status": "running" if definition["id"] in running_tasks else (last_runs.get(definition["id"], {}) or {}).get("status"),
-            "last_started_at": running_tasks.get(definition["id"], {}).get("started_at"),
-            "last_run_at": (
-                running_tasks.get(definition["id"], {}).get("started_at")
-                or (last_runs.get(definition["id"], {}) or {}).get("finished_at")
-                or (last_runs.get(definition["id"], {}) or {}).get("updated_at")
-            ),
-            "last_finished_at": (last_runs.get(definition["id"], {}) or {}).get("finished_at") or (last_runs.get(definition["id"], {}) or {}).get("updated_at"),
-            "last_duration_human": running_tasks.get(definition["id"], {}).get("runtime_human") or "-",
-            "last_run_result": _crawler_last_run_summary(last_runs.get(definition["id"], {}) or {}),
-            "runs": 0,
-            "total_found": 0,
-            "new_added": 0,
-            "updated": 0,
-            "failed": 0,
-        }
-        for definition in _crawler_type_definitions()
-    ]
+    progress_sources = (_read_scraper_progress().get("sources") or {})
+    rows = []
+    for definition in _crawler_type_definitions():
+        source = definition["id"]
+        running = source in running_tasks
+        progress = progress_sources.get(source) if isinstance(progress_sources.get(source), dict) else {}
+        progress_summary = _progress_summary_for_row(source, running, progress)
+        last_status = "running" if running else (last_runs.get(source, {}) or {}).get("status")
+        if not running and progress_summary["status"] in {"paused", "interrupted"} and progress_summary["resume_available"]:
+            last_status = progress_summary["status"]
+        if running and progress_summary["pause_requested"]:
+            last_status = "pause_requested"
+        rows.append(
+            {
+                **definition,
+                "running": running,
+                "running_task": running_tasks.get(source),
+                "last_status": last_status,
+                "last_started_at": running_tasks.get(source, {}).get("started_at"),
+                "last_run_at": (
+                    running_tasks.get(source, {}).get("started_at")
+                    or (last_runs.get(source, {}) or {}).get("finished_at")
+                    or (last_runs.get(source, {}) or {}).get("updated_at")
+                    or progress_summary.get("updated_at")
+                ),
+                "last_finished_at": (last_runs.get(source, {}) or {}).get("finished_at") or (last_runs.get(source, {}) or {}).get("updated_at"),
+                "last_duration_human": running_tasks.get(source, {}).get("runtime_human") or "-",
+                "last_run_result": _crawler_last_run_summary(last_runs.get(source, {}) or {}),
+                "progress": progress_summary,
+                "progress_status": progress_summary["status"],
+                "pause_requested": progress_summary["pause_requested"],
+                "resume_available": progress_summary["resume_available"],
+                "runs": 0,
+                "total_found": 0,
+                "new_added": 0,
+                "updated": 0,
+                "failed": 0,
+            }
+        )
+    return rows
 
 
 def _crawler_last_run_summary(last_run: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -3097,6 +3267,9 @@ def _crawler_result_status_label(status: str) -> str:
         "budget_exceeded": "失败：超时",
         "failed": "失败",
         "running": "运行中",
+        "pause_requested": "暂停中",
+        "paused": "已暂停",
+        "interrupted": "异常中断",
     }
     return labels.get(status, status or "-")
 
@@ -3240,7 +3413,7 @@ def _merge_runtime_crawler_stats(crawler_types: list[Dict[str, Any]], runtime_ta
 
 def _aggregate_recent_logs_by_crawler(logs: list[Dict[str, Any]]) -> list[Dict[str, Any]]:
     batch_ids = _batch_source_ids()
-    grouped_sources = {"companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin", "eleduck"}
+    grouped_sources = {*_company_batch_sources(), *_platform_sources()}
     grouped: Dict[str, Dict[str, Any]] = {}
 
     for log in logs:
@@ -3295,9 +3468,8 @@ def _aggregate_recent_logs_by_crawler(logs: list[Dict[str, Any]]) -> list[Dict[s
 
 def _batch_source_ids() -> Dict[str, set[str]]:
     return {
-        "companies_batch_a": set(_split_csv(settings.scraper_company_batch_a_ids)),
-        "companies_batch_b": set(_split_csv(settings.scraper_company_batch_b_ids)),
-        "companies_batch_c": set(_split_csv(settings.scraper_company_batch_c_ids)),
+        source: set(_runtime_company_batch_ids(source))
+        for source in _company_batch_sources()
     }
 
 
@@ -3508,6 +3680,7 @@ def build_dashboard_status() -> Dict[str, Any]:
         "settings": {
             "lock_file": settings.scraper_lock_file,
             "state_file": settings.scraper_state_file,
+            "progress_file": str(_scraper_progress_path()),
             "timezone": settings.scraper_timezone,
             "run_on_start": settings.scraper_run_on_start,
             "company_max_pages": settings.scraper_company_max_pages,
@@ -3518,6 +3691,7 @@ def build_dashboard_status() -> Dict[str, Any]:
         },
         "worker_lock": lock,
         "runtime": runtime,
+        "progress": _read_scraper_progress(),
         "job_link_health_task": _job_link_health_task_summary(),
         "local_machine": _local_machine_status(),
         "state": state,
@@ -4138,11 +4312,7 @@ def dashboard_jobs_suggest(q: str = "", limit: int = 8):
 
 def _recent_job_counts_by_crawler(minutes: int = 10) -> Dict[str, Dict[str, int]]:
     cutoff = _now() - timedelta(minutes=minutes)
-    batch_ids = {
-        "companies_batch_a": set(_split_csv(settings.scraper_company_batch_a_ids)),
-        "companies_batch_b": set(_split_csv(settings.scraper_company_batch_b_ids)),
-        "companies_batch_c": set(_split_csv(settings.scraper_company_batch_c_ids)),
-    }
+    batch_ids = _batch_source_ids()
 
     def _load(db):
         rows = (
@@ -4251,7 +4421,7 @@ async def update_scraper_control(request: Request):
     payload = await request.json()
     source = str(payload.get("source") or "")
     enabled = payload.get("enabled")
-    if source not in {"companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin", "eleduck", "job_link_health_check"}:
+    if source not in _dashboard_control_sources():
         return JSONResponse({"error": "source is not supported"}, status_code=400)
     if not isinstance(enabled, bool):
         return JSONResponse({"error": "enabled must be a boolean"}, status_code=400)
@@ -4286,7 +4456,7 @@ async def update_scraper_schedule(request: Request):
     source = str(payload.get("source") or "")
     enabled = payload.get("enabled")
     frequency = payload.get("frequency")
-    if source not in {"companies_batch_a", "companies_batch_b", "companies_batch_c", "guopin", "eleduck", "job_link_health_check"}:
+    if source not in _dashboard_control_sources():
         return JSONResponse({"error": "source is not supported"}, status_code=400)
     if enabled is not None and not isinstance(enabled, bool):
         return JSONResponse({"error": "enabled must be a boolean"}, status_code=400)
@@ -4512,6 +4682,32 @@ async def run_scraper_once(request: Request):
         return JSONResponse({"ok": True, "sources": started, "status": "started"})
     except Exception as exc:
         logger.exception("[dashboard] run-once failed")
+        return JSONResponse({"error": str(exc), "status": "failed"}, status_code=500)
+
+
+@app.post("/api/admin/scraper/dashboard/pause", include_in_schema=False)
+async def pause_scraper_run(request: Request):
+    try:
+        payload = await request.json()
+        source = str(payload.get("source") or "")
+        if source not in _company_batch_sources() and source != "companies":
+            return JSONResponse({"error": f"{source} does not support resumable pause"}, status_code=400)
+        runtime = _read_runtime_status()
+        tasks = runtime.get("tasks") if isinstance(runtime.get("tasks"), dict) else {}
+        if source not in tasks and source not in _manual_run_processes:
+            return JSONResponse({"error": f"{source} is not currently running"}, status_code=409)
+        progress = _request_company_crawler_pause(source)
+        return JSONResponse(
+            {
+                "ok": True,
+                "source": source,
+                "status": "pause_requested",
+                "progress": progress,
+                "message": "pause requested; crawler will stop after the current company",
+            }
+        )
+    except Exception as exc:
+        logger.exception("[dashboard] pause failed")
         return JSONResponse({"error": str(exc), "status": "failed"}, status_code=500)
 
 
@@ -4764,16 +4960,20 @@ DASHBOARD_HTML = r"""<!doctype html>
     .crawler-table { table-layout: fixed; }
     .crawler-table .select-cell { width: 38px; }
     .crawler-table .crawler-name-cell { width: 160px; }
-    .crawler-table .crawler-state-cell { width: 138px; }
+    .crawler-table .crawler-state-cell { width: 112px; }
     .crawler-table .crawler-time-cell { width: 118px; }
     .crawler-table .crawler-schedule-cell { width: 210px; }
-    .crawler-table .action-cell { width: 86px; }
-    .crawler-table .crawler-total-cell { width: 84px; }
-    .crawler-table .crawler-remark-cell { width: auto; }
+    .crawler-table .action-cell { width: 104px; }
+    .crawler-table .crawler-total-cell { width: 142px; }
+    .crawler-table .crawler-remark-cell { width: 340px; }
     .crawler-cumulative {
       display: grid;
-      gap: 4px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
       white-space: nowrap;
+    }
+    .crawler-cumulative > div {
+      min-width: 0;
     }
     .crawler-cumulative strong {
       display: block;
@@ -4865,7 +5065,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       background: rgba(180, 35, 24, .08);
     }
     .actions { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; min-width: 78px; }
-    .action-cell { width: 92px; min-width: 92px; }
+    .action-cell { width: 104px; min-width: 104px; }
     .icon-button {
       width: 34px;
       height: 34px;
@@ -5167,7 +5367,7 @@ DASHBOARD_HTML = r"""<!doctype html>
     .company-mini strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--blue); min-width: 0; }
     .crawler-remark {
       min-width: 0;
-      max-width: 380px;
+      max-width: 320px;
     }
     .crawler-remark-summary {
       display: -webkit-box;
@@ -5832,6 +6032,16 @@ DASHBOARD_HTML = r"""<!doctype html>
       return `当前：${company}${progress}`;
     }
 
+    function crawlerProgressText(row) {
+      const progress = row.progress || {};
+      const total = Number(progress.target_count || (Array.isArray(row.companies) ? row.companies.length : 0));
+      const nextIndex = Number(progress.next_index || 0);
+      if (!total || !progress.resume_available) return "";
+      const nextCompany = progress.next_company_name || progress.next_company_id || "";
+      const nextDisplay = progress.next_display_index || (nextIndex + 1);
+      return `已完成 ${fmt.format(nextIndex)} / ${fmt.format(total)}${nextCompany ? ` · 下个：${nextCompany} (${fmt.format(nextDisplay)}/${fmt.format(total)})` : ""}`;
+    }
+
     function canSelectCrawler(row) {
       return !!row.enabled && !row.mocked && !row.running;
     }
@@ -5857,13 +6067,25 @@ DASHBOARD_HTML = r"""<!doctype html>
 
     function crawlerState(row, data) {
       if (row.running) {
-        return `<span class="pill running">运行中</span>
+        const pausing = !!row.pause_requested;
+        return `<span class="pill ${pausing ? "warn" : "running"}">${pausing ? "暂停中" : "运行中"}</span>
           <div class="small" style="margin-top:6px;">开始：${time(row.last_started_at)}</div>
           <div class="muted small">已运行：${esc(row.last_duration_human || "-")}</div>
           ${runningCompanyText(row) ? `<div class="muted small">${esc(runningCompanyText(row))}</div>` : ""}
-          <div class="muted small">本轮抓到 ${fmt.format(row.running_total_found || 0)}，本轮新增 ${fmt.format(row.running_new_added || 0)}</div>`;
+          <div class="muted small">本轮抓到 ${fmt.format(row.running_total_found || 0)}，本轮新增 ${fmt.format(row.running_new_added || 0)}</div>
+          ${pausing ? '<div class="muted small">当前公司完成后暂停，可继续恢复。</div>' : ""}`;
       }
       if (row.mocked) return '<span class="pill failed">暂不可用</span>';
+      const progressText = crawlerProgressText(row);
+      if (row.progress_status === "paused" && row.resume_available) {
+        return `<span class="pill warn">已暂停</span>${progressText ? `<div class="muted small" style="margin-top:6px;">${esc(progressText)}</div>` : ""}`;
+      }
+      if (row.progress_status === "interrupted" && row.resume_available) {
+        return `<span class="pill failed">异常中断</span>${progressText ? `<div class="muted small" style="margin-top:6px;">${esc(progressText)}</div>` : ""}`;
+      }
+      if (row.resume_available) {
+        return `<span class="pill warn">可恢复</span>${progressText ? `<div class="muted small" style="margin-top:6px;">${esc(progressText)}</div>` : ""}`;
+      }
       if (!row.enabled) return '<span class="pill">已暂停</span>';
       return '<span class="pill">空闲</span>';
     }
@@ -5899,15 +6121,24 @@ DASHBOARD_HTML = r"""<!doctype html>
     }
 
     function crawlerActions(row, data) {
-      const canRun = row.enabled && !row.mocked && !row.running;
       const sourceArg = JSON.stringify(row.id);
-      const secondary = row.running
-        ? `<button class="icon-button danger" onclick='abortCrawlerRun(${sourceArg})' title="中止">■</button>`
-        : row.enabled
-          ? `<button class="icon-button danger" onclick='setCrawlerEnabled(${sourceArg}, false)' title="暂停">⏸</button>`
-          : `<button class="icon-button" onclick='setCrawlerEnabled(${sourceArg}, true)' ${row.mocked ? "disabled" : ""} title="恢复">↻</button>`;
+      if (row.running) {
+        const pauseButton = row.kind === "company_batch"
+          ? `<button class="icon-button" onclick='pauseCrawlerRun(${sourceArg})' ${row.pause_requested ? "disabled" : ""} title="暂停：当前公司完成后停在进度点">⏸</button>`
+          : "";
+        return `<div class="actions">
+          ${pauseButton}
+          <button class="icon-button danger" onclick='abortCrawlerRun(${sourceArg})' title="中止：下次可从已完成进度后恢复">■</button>
+        </div>`;
+      }
+      const canRun = row.enabled && !row.mocked;
+      const runTitle = row.resume_available ? "从上次进度恢复" : "运行一次";
+      const runIcon = row.resume_available ? "↻" : "▶";
+      const secondary = row.enabled
+        ? `<button class="icon-button danger" onclick='setCrawlerEnabled(${sourceArg}, false)' title="停用爬虫">⏸</button>`
+        : `<button class="icon-button" onclick='setCrawlerEnabled(${sourceArg}, true)' ${row.mocked ? "disabled" : ""} title="启用爬虫">↻</button>`;
       return `<div class="actions">
-        <button class="icon-button primary" onclick='runCrawlerOnce(${sourceArg})' ${canRun ? "" : "disabled"} title="运行一次">▶</button>
+        <button class="icon-button primary" onclick='runCrawlerOnce(${sourceArg})' ${canRun ? "" : "disabled"} title="${runTitle}">${runIcon}</button>
         ${secondary}
       </div>`;
     }
@@ -5997,7 +6228,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         });
         const data = await parseApiResponse(res);
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        document.getElementById("error").textContent = enabled ? "已恢复。现在可以手动运行一次。" : "已暂停。这个爬虫不会被手动触发，也不会被本地 worker 调度。";
+        document.getElementById("error").textContent = enabled ? "已启用。现在可以手动运行一次。" : "已停用。这个爬虫不会被手动触发，也不会被本地 worker 调度。";
         await load();
       } catch (err) {
         document.getElementById("error").textContent = `控制失败：${err.message}`;
@@ -6081,6 +6312,23 @@ DASHBOARD_HTML = r"""<!doctype html>
         setTimeout(load, 1200);
       } catch (err) {
         showNotice(`运行失败：${err.message}`, "bad");
+      }
+    }
+
+    async function pauseCrawlerRun(source) {
+      try {
+        showNotice(`正在请求暂停 ${source}...`, "");
+        const res = await fetch("/api/admin/scraper/dashboard/pause", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source })
+        });
+        const data = await parseApiResponse(res);
+        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+        showNotice(`已请求暂停 ${source}，当前公司完成后会停在进度点。`, "ok");
+        setTimeout(load, 800);
+      } catch (err) {
+        showNotice(`暂停失败：${err.message}`, "bad");
       }
     }
 

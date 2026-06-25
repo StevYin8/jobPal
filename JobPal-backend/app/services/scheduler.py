@@ -30,24 +30,16 @@ from app.services.scraper_runtime import (
     evaluate_system_pressure,
     validate_linux_runtime_limits,
 )
+from app.services.scraper.sources.company_configs import COMPANY_BATCHES
 
-SUPPORTED_SOURCES = (
-    "companies",  # legacy aggregate/manual compatibility
-    "companies_batch_a",
-    "companies_batch_b",
-    "companies_batch_c",
-    "eleduck",
-    "guopin",
-)
-
+COMPANY_BATCH_SOURCES = tuple(COMPANY_BATCHES.keys())
 COMPANY_BATCH_SOURCE_TO_JOB_ID = {
-    "companies_batch_a": "scrape_companies_batch_a",
-    "companies_batch_b": "scrape_companies_batch_b",
-    "companies_batch_c": "scrape_companies_batch_c",
+    source: f"scrape_{source}"
+    for source in COMPANY_BATCH_SOURCES
 }
-COMPANY_BATCH_SOURCES = ("companies_batch_a", "companies_batch_b", "companies_batch_c")
 ALL_COMPANY_SOURCES = ("companies", *COMPANY_BATCH_SOURCES)
 ALL_SUPPORTED_SOURCES = (*ALL_COMPANY_SOURCES, "eleduck", "guopin")
+SUPPORTED_SOURCES = ALL_SUPPORTED_SOURCES
 DEFAULT_RUN_NOW_SOURCES = (*COMPANY_BATCH_SOURCES, "eleduck", "guopin")
 SCHEDULE_PRESETS: Dict[str, Dict[str, str]] = {
     "hourly": {"label": "每小时一次", "cron": "0 * * * *"},
@@ -160,6 +152,7 @@ class JobScrapeScheduler:
         )
         self._run_locks: Dict[str, ProcessRunLock] = {}
         self._runtime_status_lock = threading.Lock()
+        self._progress_lock = threading.Lock()
         self.enabled_sources = self._read_enabled_sources()
         self._initialized = True
 
@@ -174,13 +167,108 @@ class JobScrapeScheduler:
     def _schedule_preset_for_source(self, source: str) -> str:
         env_key = f"SCRAPER_SCHEDULE_PRESET_{source.upper()}"
         setting_key = f"scraper_schedule_preset_{source}"
-        fallback = str(getattr(self.settings, setting_key, "daily") or "daily")
+        fallback = str(os.environ.get(env_key) or getattr(self.settings, setting_key, "daily") or "daily")
         preset = _read_control_value_from_file(self.settings.scraper_control_file, env_key, fallback)
         return preset if preset in SCHEDULE_PRESETS else "daily"
 
     def _cron_for_source(self, source: str, default_cron: str) -> str:
         preset = self._schedule_preset_for_source(source)
         return SCHEDULE_PRESETS.get(preset, {}).get("cron") or default_cron
+
+    def _settings_or_env_value(self, setting_key: str, default: str) -> str:
+        env_key = setting_key.upper()
+        return str(os.environ.get(env_key) or getattr(self.settings, setting_key, default) or default)
+
+    def _company_batch_ids_setting_key(self, source: str) -> str:
+        return f"scraper_company_{source.removeprefix('companies_')}_ids"
+
+    def _company_batch_schedule_setting_key(self, source: str) -> str:
+        return f"scraper_schedule_{source}"
+
+    def _company_batch_ids_value(self, source: str) -> str:
+        return self._settings_or_env_value(
+            self._company_batch_ids_setting_key(source),
+            ",".join(COMPANY_BATCHES.get(source, ())),
+        )
+
+    def _company_batch_schedule_value(self, source: str) -> str:
+        return self._settings_or_env_value(
+            self._company_batch_schedule_setting_key(source),
+            "0 1 * * *",
+        )
+
+    def _progress_file_path(self) -> Path:
+        configured_path = str(getattr(self.settings, "scraper_progress_file", "") or "").strip()
+        if configured_path:
+            return Path(configured_path)
+        runtime_path = str(getattr(self.settings, "scraper_runtime_status_file", "") or "").strip()
+        if runtime_path:
+            path = Path(runtime_path)
+            return path.with_name(f"{path.stem}_progress.json")
+        state_path = Path(self.settings.scraper_state_file)
+        return state_path.with_name(f"{state_path.stem}_progress.json")
+
+    def _read_progress_state(self) -> Dict[str, Any]:
+        path = self._progress_file_path()
+        if not path.exists():
+            return {"sources": {}}
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                payload.setdefault("sources", {})
+                return payload
+        except Exception as exc:
+            logger.warning(f"Failed to read scraper progress file {path}: {exc}")
+        return {"sources": {}}
+
+    def _write_progress_state(self, payload: Dict[str, Any]) -> None:
+        path = self._progress_file_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = path.with_suffix(path.suffix + ".tmp")
+        tmp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp_path.replace(path)
+
+    def _source_progress(self, source: str) -> Dict[str, Any]:
+        with self._progress_lock:
+            payload = self._read_progress_state()
+            sources = payload.get("sources") if isinstance(payload.get("sources"), dict) else {}
+            progress = sources.get(source) if isinstance(sources.get(source), dict) else {}
+            return dict(progress)
+
+    def _update_source_progress(self, source: str, **updates: Any) -> Dict[str, Any]:
+        with self._progress_lock:
+            payload = self._read_progress_state()
+            sources = payload.setdefault("sources", {})
+            progress = sources.get(source) if isinstance(sources.get(source), dict) else {}
+            progress = {
+                **progress,
+                **updates,
+                "source": source,
+                "updated_at": datetime.now().isoformat(),
+            }
+            sources[source] = progress
+            payload["sources"] = sources
+            payload["updated_at"] = progress["updated_at"]
+            self._write_progress_state(payload)
+            return dict(progress)
+
+    def request_source_pause(self, source: str) -> Dict[str, Any]:
+        if source not in ALL_COMPANY_SOURCES:
+            raise ValueError(f"Pause/resume progress is only supported for company sources: {source}")
+        progress = self._update_source_progress(
+            source,
+            status="pause_requested",
+            pause_requested=True,
+            pause_requested_at=datetime.now().isoformat(),
+        )
+        logger.info(f"[{source}] pause requested")
+        return progress
+
+    def _is_pause_requested(self, source: str) -> bool:
+        return bool(self._source_progress(source).get("pause_requested"))
+
+    def _clear_pause_request(self, source: str) -> Dict[str, Any]:
+        return self._update_source_progress(source, pause_requested=False)
 
     def _job_link_health_auto_enabled(self) -> bool:
         raw = _read_control_value_from_file(
@@ -311,9 +399,8 @@ class JobScrapeScheduler:
 
         auto_enabled_sources = self._read_auto_enabled_sources()
         company_batch_schedules = {
-            "companies_batch_a": self.settings.scraper_schedule_companies_batch_a,
-            "companies_batch_b": self.settings.scraper_schedule_companies_batch_b,
-            "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
+            batch_source: self._company_batch_schedule_value(batch_source)
+            for batch_source in COMPANY_BATCH_SOURCES
         }
         for batch_source, cron_expr in company_batch_schedules.items():
             if batch_source not in self.enabled_sources:
@@ -329,7 +416,7 @@ class JobScrapeScheduler:
                     timezone=self.settings.scraper_timezone,
                 ),
                 args=[batch_source],
-                id=f"scrape_{batch_source}",
+                id=COMPANY_BATCH_SOURCE_TO_JOB_ID[batch_source],
                 name=f"{batch_source} Scraper",
                 replace_existing=True,
             )
@@ -410,9 +497,10 @@ class JobScrapeScheduler:
         next_runs = {
             job.id: job.next_run_time.isoformat() if job and job.next_run_time else None
             for job in [
-                self.scheduler.get_job("scrape_companies_batch_a"),
-                self.scheduler.get_job("scrape_companies_batch_b"),
-                self.scheduler.get_job("scrape_companies_batch_c"),
+                *[
+                    self.scheduler.get_job(job_id)
+                    for job_id in COMPANY_BATCH_SOURCE_TO_JOB_ID.values()
+                ],
                 self.scheduler.get_job("scrape_eleduck"),
                 self.scheduler.get_job("scrape_guopin"),
                 self.scheduler.get_job("scrape_daily_sequence"),
@@ -678,6 +766,15 @@ class JobScrapeScheduler:
             final_result = run_result
             return run_result
 
+        except asyncio.CancelledError:
+            if source in ALL_COMPANY_SOURCES:
+                self._update_source_progress(
+                    source,
+                    status="interrupted",
+                    interruption_reason="cancelled",
+                    interrupted_at=datetime.now().isoformat(),
+                )
+            raise
         except asyncio.TimeoutError:
             duration_seconds = (datetime.now() - started_at).total_seconds()
             metrics = {
@@ -711,6 +808,13 @@ class JobScrapeScheduler:
                 "peak_memory_mb": round(peak_memory_mb, 2),
                 "low_load_mode": low_load_mode,
             }
+            if source in ALL_COMPANY_SOURCES:
+                self._update_source_progress(
+                    source,
+                    status="interrupted",
+                    interruption_reason=str(exc),
+                    interrupted_at=datetime.now().isoformat(),
+                )
             final_result = {
                 "status": "failed",
                 "source": source,
@@ -859,16 +963,11 @@ class JobScrapeScheduler:
         raise ValueError(f"Unsupported source: {source}")
 
     def _get_company_ids_for_source(self, source: str) -> list[str]:
-        source_to_ids = {
-            "companies": self.settings.scraper_company_ids,
-            "companies_batch_a": self.settings.scraper_company_batch_a_ids,
-            "companies_batch_b": self.settings.scraper_company_batch_b_ids,
-            "companies_batch_c": self.settings.scraper_company_batch_c_ids,
-        }
-        company_ids = source_to_ids.get(source)
-        if company_ids is None:
-            raise ValueError(f"Unsupported company source: {source}")
-        return self._split_csv(company_ids)
+        if source == "companies":
+            return self._split_csv(self.settings.scraper_company_ids)
+        if source in COMPANY_BATCH_SOURCES:
+            return self._split_csv(self._company_batch_ids_value(source))
+        raise ValueError(f"Unsupported company source: {source}")
 
     def _build_company_quality_summary(self, jobs: List[JobItem]) -> Dict[str, Any]:
         total = len(jobs)
@@ -988,8 +1087,66 @@ class JobScrapeScheduler:
         saved_total = 0
         round_total_found = 0
         round_updated = 0
+        resume_start_index = 0
+        progress = self._source_progress(source)
+        progress_company_ids = progress.get("target_companies")
+        progress_next_index = int(progress.get("next_index") or 0)
+        if (
+            isinstance(progress_company_ids, list)
+            and progress_company_ids == company_ids
+            and 0 < progress_next_index < len(company_ids)
+            and str(progress.get("status") or "") in {"running", "pause_requested", "paused", "interrupted"}
+        ):
+            resume_start_index = progress_next_index
+            logger.info(f"[{source}] resuming company crawler from index {resume_start_index}/{len(company_ids)}")
 
-        for index, company_id in enumerate(company_ids):
+        self._update_source_progress(
+            source,
+            status="running",
+            cursor_kind="company_index",
+            target_companies=company_ids,
+            target_count=len(company_ids),
+            next_index=resume_start_index,
+            resume_start_index=resume_start_index,
+            pause_requested=False,
+            started_at=datetime.now().isoformat(),
+            finished_at=None,
+            resume_available=resume_start_index > 0,
+        )
+
+        for index in range(resume_start_index, len(company_ids)):
+            company_id = company_ids[index]
+            if self._is_pause_requested(source):
+                self._update_source_progress(
+                    source,
+                    status="paused",
+                    pause_requested=False,
+                    next_index=index,
+                    next_company_id=company_id,
+                    next_company_index=index + 1,
+                    target_count=len(company_ids),
+                    resume_available=index < len(company_ids),
+                    paused_at=datetime.now().isoformat(),
+                    result_snapshot={
+                        "saved_total": saved_total,
+                        "total_found": round_total_found,
+                        "updated": round_updated,
+                        "failure_count": failure_count,
+                    },
+                )
+                return {
+                    "status": "paused",
+                    "source": source,
+                    "batch": source if source != "companies" else None,
+                    "target_companies": company_ids,
+                    "next_index": index,
+                    "next_company_id": company_id,
+                    "results": results,
+                    "saved_total": saved_total,
+                    "metrics": metrics,
+                    "anomaly_reason": None,
+                }
+
             company_started = datetime.now()
             snapshot = capture_system_pressure()
             metrics["peak_cpu_percent"] = max(
@@ -1115,6 +1272,27 @@ class JobScrapeScheduler:
             metrics["company_durations"][company_id] = round(
                 (datetime.now() - company_started).total_seconds(), 2
             )
+            next_index = index + 1
+            next_company_id = company_ids[next_index] if next_index < len(company_ids) else None
+            self._update_source_progress(
+                source,
+                status="running",
+                cursor_kind="company_index",
+                target_companies=company_ids,
+                target_count=len(company_ids),
+                next_index=next_index,
+                next_company_id=next_company_id,
+                next_company_index=next_index + 1 if next_company_id else None,
+                last_completed_company_id=company_id,
+                last_completed_index=index,
+                resume_available=next_index < len(company_ids),
+                result_snapshot={
+                    "saved_total": saved_total,
+                    "total_found": round_total_found,
+                    "updated": round_updated,
+                    "failure_count": failure_count,
+                },
+            )
             self._write_runtime_status(
                 source,
                 "running",
@@ -1141,10 +1319,58 @@ class JobScrapeScheduler:
             )
             await asyncio.sleep(2)
 
+            if next_index < len(company_ids) and self._is_pause_requested(source):
+                self._update_source_progress(
+                    source,
+                    status="paused",
+                    pause_requested=False,
+                    next_index=next_index,
+                    next_company_id=next_company_id,
+                    next_company_index=next_index + 1 if next_company_id else None,
+                    target_count=len(company_ids),
+                    resume_available=True,
+                    paused_at=datetime.now().isoformat(),
+                    result_snapshot={
+                        "saved_total": saved_total,
+                        "total_found": round_total_found,
+                        "updated": round_updated,
+                        "failure_count": failure_count,
+                    },
+                )
+                return {
+                    "status": "paused",
+                    "source": source,
+                    "batch": source if source != "companies" else None,
+                    "target_companies": company_ids,
+                    "next_index": next_index,
+                    "next_company_id": next_company_id,
+                    "results": results,
+                    "saved_total": saved_total,
+                    "metrics": metrics,
+                    "anomaly_reason": None,
+                }
+
         anomaly_reason = "timeout_failed" if failure_count else None
         status = "completed_low_load" if low_load_mode and not failure_count else "completed"
         if failure_count:
             status = "partial_failed"
+        self._update_source_progress(
+            source,
+            status="completed",
+            pause_requested=False,
+            next_index=len(company_ids),
+            next_company_id=None,
+            next_company_index=None,
+            target_count=len(company_ids),
+            resume_available=False,
+            finished_at=datetime.now().isoformat(),
+            result_snapshot={
+                "saved_total": saved_total,
+                "total_found": round_total_found,
+                "updated": round_updated,
+                "failure_count": failure_count,
+            },
+        )
 
         return {
             "status": status,
@@ -1429,9 +1655,7 @@ class JobScrapeScheduler:
     def get_status(self) -> Dict[str, Any]:
         next_runs: Dict[str, Optional[str]] = {}
         for job_id in (
-            "scrape_companies_batch_a",
-            "scrape_companies_batch_b",
-            "scrape_companies_batch_c",
+            *COMPANY_BATCH_SOURCE_TO_JOB_ID.values(),
             "scrape_eleduck",
             "scrape_guopin",
             "scrape_daily_sequence",
@@ -1458,9 +1682,10 @@ class JobScrapeScheduler:
             "timezone": self.settings.scraper_timezone,
             "schedules": {
                 "companies": self.settings.scraper_schedule_companies,
-                "companies_batch_a": self.settings.scraper_schedule_companies_batch_a,
-                "companies_batch_b": self.settings.scraper_schedule_companies_batch_b,
-                "companies_batch_c": self.settings.scraper_schedule_companies_batch_c,
+                **{
+                    batch_source: self._company_batch_schedule_value(batch_source)
+                    for batch_source in COMPANY_BATCH_SOURCES
+                },
                 "eleduck": self.settings.scraper_schedule_eleduck,
                 "guopin": self.settings.scraper_schedule_guopin,
                 "daily_sequence": self.settings.scraper_schedule_daily_sequence,
@@ -1469,9 +1694,10 @@ class JobScrapeScheduler:
             "daily_sequence_sources": self._get_daily_sequence_sources(),
             "company_batches": {
                 "companies": self._split_csv(self.settings.scraper_company_ids),
-                "companies_batch_a": self._split_csv(self.settings.scraper_company_batch_a_ids),
-                "companies_batch_b": self._split_csv(self.settings.scraper_company_batch_b_ids),
-                "companies_batch_c": self._split_csv(self.settings.scraper_company_batch_c_ids),
+                **{
+                    batch_source: self._split_csv(self._company_batch_ids_value(batch_source))
+                    for batch_source in COMPANY_BATCH_SOURCES
+                },
             },
             "next_runs": next_runs,
             "mocked_sources": mocked_sources,
