@@ -599,7 +599,7 @@ def _extract_educations(lines: list[str]) -> list[Education]:
                 start_date=_extract_first_date(text),
                 end_date=_extract_last_date(text),
                 is_current=_has_current_date_range(text),
-                description="\n".join(chunk),
+                description=_clean_entry_description(chunk, kind="education"),
             )
         )
     return _dedupe_profile_items(results, key=lambda item: f"{item.school}|{item.major or ''}|{item.start_date or ''}")
@@ -699,10 +699,14 @@ def _chunk_profile_entries(lines: list[str], kind: str) -> list[list[str]]:
 def _clean_entry_description(chunk: list[str], kind: str) -> Optional[str]:
     lines: list[str] = []
     first_line_seen = False
+    in_leading_metadata = True
     for raw in chunk:
         line = raw.strip()
         if not line:
             continue
+        if kind == "education" and in_leading_metadata and _looks_like_education_metadata_line(line):
+            continue
+        in_leading_metadata = False
         if not first_line_seen:
             first_line_seen = True
             if _looks_like_structured_entry_heading(line, kind):
@@ -717,6 +721,16 @@ def _looks_like_structured_entry_heading(line: str, kind: str) -> bool:
     if not _has_profile_date(line):
         return False
     return _looks_like_profile_entry_start(line, kind)
+
+
+def _looks_like_education_metadata_line(line: str) -> bool:
+    if re.match(r"^[•●▪◦-]", line.strip()):
+        return False
+    if _looks_like_education_line(line):
+        return True
+    if _has_profile_date(line) and len(line) <= 120 and not re.search(r"(获得|荣誉|奖学金|发表|研究|课程|担任|负责|参与)", line):
+        return True
+    return False
 
 
 def _looks_like_profile_entry_start(line: str, kind: str) -> bool:
