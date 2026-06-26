@@ -629,7 +629,7 @@ def _extract_experiences(lines: list[str]) -> list[Experience]:
                 start_date=_extract_first_date(text),
                 end_date=_extract_last_date(text),
                 is_current=_has_current_date_range(text),
-                description="\n".join(chunk),
+                description=_clean_entry_description(chunk, kind="experience"),
             )
         )
     return _dedupe_profile_items(results, key=lambda item: f"{item.company}|{item.position}|{item.start_date or ''}")
@@ -694,6 +694,29 @@ def _chunk_profile_entries(lines: list[str], kind: str) -> list[list[str]]:
     if current:
         chunks.append(current)
     return chunks
+
+
+def _clean_entry_description(chunk: list[str], kind: str) -> Optional[str]:
+    lines: list[str] = []
+    first_line_seen = False
+    for raw in chunk:
+        line = raw.strip()
+        if not line:
+            continue
+        if not first_line_seen:
+            first_line_seen = True
+            if _looks_like_structured_entry_heading(line, kind):
+                continue
+        lines.append(line)
+
+    description = "\n".join(lines).strip()
+    return description or None
+
+
+def _looks_like_structured_entry_heading(line: str, kind: str) -> bool:
+    if not _has_profile_date(line):
+        return False
+    return _looks_like_profile_entry_start(line, kind)
 
 
 def _looks_like_profile_entry_start(line: str, kind: str) -> bool:
