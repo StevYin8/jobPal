@@ -205,6 +205,13 @@ AI服装Agent-携程TP⼩程序 2024年4⽉ – 2024年8⽉
         "软件开发工程师",
         "自动化工程师",
     ]
+    descriptions = [item.description or "" for item in profile.experiences or []]
+    assert "完成制品仓库系统" in descriptions[0]
+    assert "开发支付网关大模型契约问答系统" in descriptions[1]
+    assert "利用Angular框架" in descriptions[2]
+    assert all("软件开发工程师 2024年11月" not in description for description in descriptions)
+    assert all("软件开发工程师 2023年6月" not in description for description in descriptions)
+    assert all("软件开发工程师 2022年5月" not in description for description in descriptions)
     assert [item.name for item in profile.projects or []] == [
         "网关大模型问答系统",
         "AI服装Agent-携程TP小程序",
