@@ -2,7 +2,7 @@ import asyncio
 import os
 import sys
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +17,8 @@ from app.models.user import User
 from app.models.user_sync import UserResume
 from app.api.routes.auth import get_user_profile_by_token, update_user_profile_by_token
 from app.api.routes.resume_library import resync_resume_profile
-from app.services.resume_profile_sync import parse_resume_profile
+from app.schemas.career_profile import Experience
+from app.services.resume_profile_sync import _infer_years_from_experiences, parse_resume_profile
 from starlette.requests import Request
 
 
@@ -133,6 +134,21 @@ Java、Python、SQL、Docker
     ]
     assert len(profile.educations or []) == 2
     assert [item.school for item in profile.educations] == ["清华大学", "北京大学"]
+    assert profile.years_of_experience and profile.years_of_experience >= 5
+    assert profile.bio is None
+
+
+def test_resume_profile_parser_calculates_years_from_experience_dates():
+    years = _infer_years_from_experiences(
+        [
+            Experience(id="exp-1", company="A公司", position="开发", start_date="2020-01", end_date="2021-12"),
+            Experience(id="exp-2", company="B公司", position="开发", start_date="2021-07", end_date="2022-06"),
+            Experience(id="exp-3", company="C公司", position="开发", start_date="2023-01", end_date=None, is_current=True),
+        ],
+        today=date(2024, 6, 15),
+    )
+
+    assert years == 4
 
 
 def test_resume_profile_parser_handles_pdf_compatibility_cjk_sections():
@@ -170,6 +186,8 @@ AI服装Agent-携程TP⼩程序 2024年4⽉ – 2024年8⽉
     profile = parse_resume_profile(resume)
 
     assert profile.headline == "软件开发工程师"
+    assert profile.bio is None
+    assert profile.years_of_experience and profile.years_of_experience >= 4
     assert [item.school for item in profile.educations or []] == [
         "波士顿大学",
         "广西师范大学",
@@ -274,6 +292,9 @@ Python、FastAPI、PostgreSQL
         assert saved_profile["experiences"][0]["company"] == "深圳新公司科技有限公司"
         assert saved_profile["educations"][0]["school"] == "复旦大学"
         assert saved_profile["skills"][0]["name"] == "Python"
+        assert not saved_profile.get("bio")
+        assert saved_profile["years_of_experience"] != 9
+        assert saved_profile["years_of_experience"] and saved_profile["years_of_experience"] >= 3
         assert all(skill["name"] != "OldSkill" for skill in saved_profile["skills"])
     finally:
         db.close()
