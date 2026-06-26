@@ -53,6 +53,44 @@ async def get_current_career_profile(
     return CareerProfileResponse(user_id=user.id, profile=profile)
 
 
+@router.put("/me", response_model=CareerProfileResponse)
+async def update_current_career_profile(
+    request: UpdateCareerProfileRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """更新当前登录用户的职业档案"""
+    authorization = req.headers.get("Authorization", "")
+    user = get_current_user_from_token(authorization, db)
+
+    profile = request.profile
+    profile.updated_at = datetime.utcnow()
+    profile.completeness = calculate_completeness(profile)
+
+    user.career_profile_data = profile.model_dump_json(exclude_none=False)
+    user.updated_at = datetime.utcnow()
+
+    if profile.job_preference:
+        pref = profile.job_preference
+        job_detail = {
+            "job_type": pref.job_type,
+            "work_cities": pref.work_cities,
+            "position": pref.position,
+            "salary_min": pref.salary_min,
+            "salary_max": pref.salary_max,
+            "custom_salary": pref.custom_salary,
+            "industries": pref.industries,
+        }
+        user.job_intention_detail = json.dumps(job_detail, ensure_ascii=False)
+        if pref.position:
+            user.job_intention = pref.position
+
+    db.commit()
+    db.refresh(user)
+
+    return CareerProfileResponse(user_id=user.id, profile=profile)
+
+
 @router.get("", response_model=CareerProfileResponse)
 async def get_career_profile(
     provider_user_id: str,
