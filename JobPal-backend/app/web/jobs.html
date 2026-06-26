@@ -7022,11 +7022,32 @@
       return response.status === 404;
     }
 
+    function formatApiErrorDetail(value) {
+      if (!value) return "";
+      if (typeof value === "string") return value;
+      if (Array.isArray(value)) {
+        return value
+          .map((item) => {
+            if (typeof item === "string") return item;
+            if (!item || typeof item !== "object") return String(item || "");
+            const path = Array.isArray(item.loc) ? item.loc.filter((part) => part !== "body").join(".") : "";
+            const message = item.msg || item.message || item.detail || "";
+            return [path, message].filter(Boolean).join("：");
+          })
+          .filter(Boolean)
+          .join("；");
+      }
+      if (typeof value === "object") {
+        return value.msg || value.message || value.detail || JSON.stringify(value);
+      }
+      return String(value);
+    }
+
     function getAuthErrorMessage(response, data) {
       if (isRouteNotFound(response, data)) {
         return "登录接口暂不可用，请确认后端已部署最新版本";
       }
-      return data.detail || data.message || "请求失败，请稍后重试";
+      return formatApiErrorDetail(data.detail) || formatApiErrorDetail(data.message) || "请求失败，请稍后重试";
     }
 
     async function parseApiResponse(response, fallbackDetail = "服务暂不可用，请稍后重试") {
