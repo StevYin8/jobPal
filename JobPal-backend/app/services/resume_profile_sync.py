@@ -5,7 +5,7 @@ import json
 import re
 import unicodedata
 import zipfile
-from datetime import datetime
+from datetime import date, datetime
 from io import BytesIO
 from typing import Iterable, Optional
 from xml.etree import ElementTree
@@ -134,11 +134,9 @@ def calculate_profile_completeness(profile: CareerProfile) -> int:
 
     if profile.headline:
         score += 5
-    if profile.bio:
-        score += 5
     if profile.location:
         score += 5
-    if profile.years_of_experience is not None:
+    if profile.years_of_experience and profile.years_of_experience > 0:
         score += 5
 
     if profile.skills:
@@ -244,12 +242,13 @@ def parse_resume_profile(text: str) -> CareerProfile:
     projects = _extract_projects(sections.get("project") or [])
     languages = _extract_languages(cleaned)
     headline = _infer_headline(lines, experiences)
-    bio = _infer_bio(sections.get("summary") or lines)
     years = _infer_years_of_experience(cleaned)
+    if years is None:
+        years = _infer_years_from_experiences(experiences)
 
     profile = CareerProfile(
         headline=headline,
-        bio=bio,
+        bio=None,
         location=location,
         years_of_experience=years,
         skills=skills,
@@ -275,7 +274,7 @@ def _load_profile(raw: Optional[str]) -> CareerProfile:
 
 def _merge_profiles(existing: CareerProfile, parsed: CareerProfile) -> CareerProfile:
     merged = existing.model_copy(deep=True)
-    for field in ("headline", "bio", "location", "years_of_experience", "languages"):
+    for field in ("headline", "location", "years_of_experience", "languages"):
         if _is_empty(getattr(merged, field)) and not _is_empty(getattr(parsed, field)):
             setattr(merged, field, getattr(parsed, field))
 
@@ -298,7 +297,7 @@ def _merge_named_items(existing: list, parsed: list, attr: str) -> list:
 
 
 def _is_empty(value) -> bool:
-    return value is None or value == "" or value == [] or value == {}
+    return value is None or value == "" or value == [] or value == {} or value == 0
 
 
 def _extension(filename: str) -> str:
@@ -503,6 +502,56 @@ def _infer_years_of_experience(text: str) -> Optional[int]:
     return None
 
 
+def _infer_years_from_experiences(experiences: Optional[list[Experience]], today: Optional[date] = None) -> Optional[int]:
+    as_of = today or date.today()
+    as_of_index = _month_index(as_of.year, as_of.month)
+    intervals: list[tuple[int, int]] = []
+
+    for experience in experiences or []:
+        start = _parse_year_month(experience.start_date)
+        if not start:
+            continue
+        start_index = _month_index(*start)
+
+        end = _parse_year_month(experience.end_date)
+        if experience.is_current:
+            end_index = as_of_index
+        elif end:
+            end_index = _month_index(*end)
+        else:
+            end_index = start_index
+
+        if end_index >= start_index:
+            intervals.append((start_index, end_index))
+
+    if not intervals:
+        return None
+
+    merged: list[tuple[int, int]] = []
+    for start_index, end_index in sorted(intervals):
+        if not merged or start_index > merged[-1][1] + 1:
+            merged.append((start_index, end_index))
+        else:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end_index))
+
+    total_months = sum(end_index - start_index + 1 for start_index, end_index in merged)
+    if total_months <= 0:
+        return None
+
+    return min((total_months + 6) // 12, 60)
+
+
+def _parse_year_month(value: Optional[str]) -> Optional[tuple[int, int]]:
+    match = re.match(r"^\s*((?:19|20)\d{2})-(0?[1-9]|1[0-2])\s*$", value or "")
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _month_index(year: int, month: int) -> int:
+    return year * 12 + month
+
+
 def _extract_skills(text: str, skill_lines: Optional[list[str]]) -> list[str]:
     found: list[str] = []
     source = _normalize_skill_source("\n".join(skill_lines or []) or text)
@@ -549,7 +598,7 @@ def _extract_educations(lines: list[str]) -> list[Education]:
                 degree=_normalize_degree(degree.group(1)) if degree else None,
                 start_date=_extract_first_date(text),
                 end_date=_extract_last_date(text),
-                is_current=bool(re.search(r"至今|Present|Current", text, re.I)),
+                is_current=_has_current_date_range(text),
                 description="\n".join(chunk),
             )
         )
@@ -579,7 +628,7 @@ def _extract_experiences(lines: list[str]) -> list[Experience]:
                 position=(position or second_line[:50].strip() or "未识别职位"),
                 start_date=_extract_first_date(text),
                 end_date=_extract_last_date(text),
-                is_current=bool(re.search(r"至今|Present|Current", text, re.I)),
+                is_current=_has_current_date_range(text),
                 description="\n".join(chunk),
             )
         )
@@ -664,6 +713,14 @@ def _looks_like_profile_entry_start(line: str, kind: str) -> bool:
 
 def _has_profile_date(line: str) -> bool:
     return bool(re.search(r"(20\d{2}|19\d{2})[./年-]?\s*(1[0-2]|0?[1-9])?", line))
+
+
+def _has_current_date_range(text: str) -> bool:
+    return bool(
+        re.search(r"(?:-|–|—|到|~|～)\s*(?:至今|现在|Present|Current)", text, re.I)
+        or re.search(r"至\s*今", text)
+        or re.search(r"\b(?:Present|Current)\b", text, re.I)
+    )
 
 
 def _first_nonempty(lines: Iterable[str]) -> str:

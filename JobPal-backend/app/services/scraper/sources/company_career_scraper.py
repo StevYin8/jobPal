@@ -2063,6 +2063,7 @@ class CompanyCareerScraper(BaseScraper):
                     ),
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 }
+                html_text = ""
                 try:
                     async with httpx.AsyncClient(verify=False, timeout=self.config.timeout / 1000, follow_redirects=True) as client:
                         response = await client.get(url, headers=request_headers)
@@ -2073,17 +2074,24 @@ class CompanyCareerScraper(BaseScraper):
                         f"[{self.config.company_name}] HTTP list fetch via httpx failed, trying requests: "
                         f"{url[:100]} | {exc}"
                     )
-                    fallback_response = requests.get(
-                        url,
-                        headers=request_headers,
-                        timeout=min(max(self.config.timeout / 1000, 10), 25),
-                        allow_redirects=True,
-                        verify=False,
-                    )
-                    fallback_response.raise_for_status()
-                    html_text = fallback_response.text
-                soup = BeautifulSoup(html_text, "html.parser")
-                return self._parse_job_list(soup)
+                    try:
+                        fallback_response = requests.get(
+                            url,
+                            headers=request_headers,
+                            timeout=min(max(self.config.timeout / 1000, 10), 25),
+                            allow_redirects=True,
+                            verify=False,
+                        )
+                        fallback_response.raise_for_status()
+                        html_text = fallback_response.text
+                    except Exception as fallback_exc:
+                        logger.debug(
+                            f"[{self.config.company_name}] HTTP list fetch via requests failed, "
+                            f"falling back to browser: {url[:100]} | {fallback_exc}"
+                        )
+                if html_text:
+                    soup = BeautifulSoup(html_text, "html.parser")
+                    return self._parse_job_list(soup)
 
             browser_page = await self._get_page()
             

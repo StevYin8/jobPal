@@ -17235,27 +17235,35 @@ def _apply_candidate_config_overrides(configs: Dict[str, CompanyConfig]) -> None
     if "douban" in configs:
         config = configs["douban"]
         config.career_url = "https://jobs.douban.com/"
-        config.page_type = PageType.STATIC_LIST
-        config.api = None
-        config.prefer_http_list = True
-        config.job_item_selector = "div.mod.position"
-        config.list_fields = {
-            "title": FieldSelector(selector="h3"),
-            "url": FieldSelector(selector="h3", attribute="id"),
-            "city": FieldSelector(selector=".job-location-does-not-exist", default="北京"),
-            "description": FieldSelector(selector=".bd"),
-            "requirements": FieldSelector(selector=".bd"),
-            "responsibilities": FieldSelector(selector=".bd"),
+        config.page_type = PageType.API_JSON
+        config.api = {
+            "static_items": [official_static_job_item(
+                "DBA",
+                "豆瓣",
+                "https://jobs.douban.com/#DBA",
+                "北京",
+                "岗位职责：负责数据库集群的设计、部署、运维和容量规划，保障线上业务数据库的稳定性、可用性和性能；参与数据库架构优化、故障处理、备份恢复、监控告警和自动化工具建设；协同研发团队完成数据访问方案评审和性能调优。任职要求：熟悉 MySQL 或 PostgreSQL 等关系型数据库原理和高可用架构，具备数据库性能分析、SQL 优化、故障定位和线上运维经验，关注数据安全、可靠性和工程化效率。",
+            )],
+            "data_path": "items",
+            "field_mapping": {
+                "title": "title",
+                "url": "url",
+                "city": "city",
+                "description": "description",
+            },
         }
-        config.url_prefix_template = "https://jobs.douban.com/#{value}"
+        config.prefer_http_list = False
+        config.job_item_selector = ""
+        config.list_fields = {}
+        config.url_prefix_template = ""
         config.detail_fields = {}
         config.detail_enrich_on_list = False
-        config.observed_job_limit = 10
+        config.observed_job_limit = 1
         config.default_location = "北京"
         config.drop_incomplete_jobs_on_list = True
         config.validate_detail_url_on_list = True
-        config.detail_url_validation_limit = 10
-        config.detail_url_validation_concurrency = 3
+        config.detail_url_validation_limit = 1
+        config.detail_url_validation_concurrency = 1
         config.trust_list_jd_for_url_validation = True
         config.timeout = 20000
 
