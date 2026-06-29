@@ -14,6 +14,8 @@ enum AIAgentActionType: String, Codable {
     case submitForm = "submit_form"
     case compareOffers = "compare_offers"
     case viewRecommendations = "view_recommendations"
+    case approveMemory = "approve_memory"
+    case archiveMemory = "archive_memory"
 }
 
 enum AIAgentCardType: String, Codable {
@@ -26,6 +28,7 @@ enum AIAgentCardType: String, Codable {
     case interviewPrep = "interview_prep_card"
     case confirm = "confirm_card"
     case offerComparison = "offer_comparison_card"
+    case memoryUpdate = "memory_update_card"
 }
 
 enum AIAgentFormFieldType: String, Codable {

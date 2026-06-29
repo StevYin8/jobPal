@@ -104,6 +104,7 @@ class SavedJobsService: ObservableObject {
                 // 服务器成功后更新本地
                 savedJobIds.insert(jobId)
                 saveLocalSavedIds()
+                recordMemoryEvent(eventType: "job_saved", jobId: jobId, importance: 0.55)
                 print("[SavedJobsService] 收藏成功并同步到服务器: \(jobId)")
                 return true
             } catch {
@@ -114,6 +115,7 @@ class SavedJobsService: ObservableObject {
             // 未登录时只保存本地
             savedJobIds.insert(jobId)
             saveLocalSavedIds()
+            recordMemoryEvent(eventType: "job_saved", jobId: jobId, importance: 0.55)
             return true
         }
     }
@@ -129,6 +131,7 @@ class SavedJobsService: ObservableObject {
                 savedJobIds.remove(jobId)
                 savedJobs.removeAll { $0.jobId == jobId }
                 saveLocalSavedIds()
+                recordMemoryEvent(eventType: "job_unsaved", jobId: jobId, importance: 0.35)
                 print("[SavedJobsService] 取消收藏成功并同步到服务器: \(jobId)")
                 return true
             } catch {
@@ -140,6 +143,7 @@ class SavedJobsService: ObservableObject {
             savedJobIds.remove(jobId)
             savedJobs.removeAll { $0.jobId == jobId }
             saveLocalSavedIds()
+            recordMemoryEvent(eventType: "job_unsaved", jobId: jobId, importance: 0.35)
             return true
         }
     }
@@ -204,6 +208,19 @@ class SavedJobsService: ObservableObject {
     private func saveLocalSavedIds() {
         if let data = try? JSONEncoder().encode(Array(savedJobIds)) {
             UserDefaults.standard.set(data, forKey: localStorageKey)
+        }
+    }
+
+    private func recordMemoryEvent(eventType: String, jobId: Int, importance: Double) {
+        Task {
+            try? await AIChatService.shared.recordAgentMemoryEvent(
+                eventType: eventType,
+                subjectType: "job",
+                subjectId: String(jobId),
+                payload: ["job_id": jobId],
+                importance: importance,
+                promote: true
+            )
         }
     }
     

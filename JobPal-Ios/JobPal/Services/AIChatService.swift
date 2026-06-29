@@ -11,7 +11,7 @@ import Foundation
 
 enum SSEEvent {
     case message(content: String, done: Bool, truncated: Bool)
-    case done(usageCount: Int)
+    case done(usageCount: Int, agentTrace: AIChatAgentTrace?)
     case error(code: String, message: String)
 }
 
@@ -61,10 +61,12 @@ class AIChatService {
     private struct SyncChatData: Decodable {
         let answer: String
         let usageCount: Int
+        let agentTrace: AIChatAgentTrace?
         
         enum CodingKeys: String, CodingKey {
             case answer
             case usageCount = "usage_count"
+            case agentTrace = "agent_trace"
         }
     }
     
@@ -84,6 +86,51 @@ class AIChatService {
         config.timeoutIntervalForRequest = 120  // Longer timeout for streaming
         config.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: config)
+    }
+
+    private struct EmptyAPIData: Decodable {}
+
+    struct AgentMemoryListResponse: Decodable {
+        let memories: [AIMemoryTraceItem]
+    }
+
+    struct AgentMemoryMutationResponse: Decodable {
+        let memory: AIMemoryTraceItem?
+        let archived: Bool?
+        let deleted: Bool?
+        let cleared: Bool?
+    }
+
+    struct AgentMemoryEventItem: Decodable {
+        let eventId: String?
+        let eventType: String?
+        let subjectType: String?
+        let subjectId: String?
+        let source: String?
+        let occurredAt: String?
+
+        enum CodingKeys: String, CodingKey {
+            case eventId = "event_id"
+            case eventType = "event_type"
+            case subjectType = "subject_type"
+            case subjectId = "subject_id"
+            case source
+            case occurredAt = "occurred_at"
+        }
+    }
+
+    struct AgentMemoryEventResponse: Decodable {
+        let event: AgentMemoryEventItem?
+        let writtenMemories: [AIMemoryTraceItem]?
+        let memoryCandidates: [AIMemoryTraceItem]?
+        let blockedMemories: [AIMemoryTraceItem]?
+
+        enum CodingKeys: String, CodingKey {
+            case event
+            case writtenMemories = "written_memories"
+            case memoryCandidates = "memory_candidates"
+            case blockedMemories = "blocked_memories"
+        }
     }
     
     private func requestChatSync(bodyData: Data) async throws -> SyncChatData {
@@ -157,7 +204,8 @@ class AIChatService {
             contextSummary: contextSummary,
             history: chatHistory.isEmpty ? nil : Array(chatHistory),
             persona: persona?.rawValue,
-            personaPrompt: persona?.systemPrompt
+            personaPrompt: persona?.systemPrompt,
+            agentMode: true
         )
         
         guard let bodyData = try? JSONEncoder().encode(requestBody) else {
@@ -240,7 +288,8 @@ class AIChatService {
                 contextSummary: contextSummary,
                 history: chatHistory.isEmpty ? nil : Array(chatHistory),
                 persona: persona?.rawValue,
-                personaPrompt: persona?.systemPrompt
+                personaPrompt: persona?.systemPrompt,
+                agentMode: true
             )
             
             guard let bodyData = try? JSONEncoder().encode(requestBody) else {
@@ -366,7 +415,7 @@ class AIChatService {
                     do {
                         let syncData = try await self.requestChatSync(bodyData: bodyData)
                         continuation.yield(.message(content: syncData.answer, done: true, truncated: false))
-                        continuation.yield(.done(usageCount: syncData.usageCount))
+                        continuation.yield(.done(usageCount: syncData.usageCount, agentTrace: syncData.agentTrace))
                         continuation.finish()
                     } catch let chatError as AIChatError {
                         continuation.finish(throwing: chatError)
@@ -415,6 +464,146 @@ class AIChatService {
         
         return usageInfo
     }
+
+    // MARK: - Agent Memory APIs
+
+    func fetchAgentMemories(includeCandidates: Bool = true) async throws -> [AIMemoryTraceItem] {
+        let includeValue = includeCandidates ? "true" : "false"
+        let url = URL(string: baseURL + "/agent/memory/list?include_candidates=\(includeValue)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryListResponse>.self, from: data)
+        guard apiResponse.success, let payload = apiResponse.data else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆读取失败")
+        }
+        return payload.memories
+    }
+
+    func updateAgentMemoryStatus(memoryId: String, status: String) async throws -> AIMemoryTraceItem? {
+        try await updateAgentMemory(memoryId: memoryId, patch: ["status": status])
+    }
+
+    func updateAgentMemory(memoryId: String, patch: [String: Any]) async throws -> AIMemoryTraceItem? {
+        let url = URL(string: baseURL + "/agent/memory/\(memoryId)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        request.httpBody = try JSONSerialization.data(withJSONObject: patch)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryMutationResponse>.self, from: data)
+        guard apiResponse.success else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆更新失败")
+        }
+        return apiResponse.data?.memory
+    }
+
+    func archiveAgentMemory(memoryId: String) async throws {
+        let url = URL(string: baseURL + "/agent/memory/\(memoryId)/archive")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryMutationResponse>.self, from: data)
+        guard apiResponse.success else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆撤销失败")
+        }
+    }
+
+    func deleteAgentMemory(memoryId: String) async throws {
+        let url = URL(string: baseURL + "/agent/memory/\(memoryId)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryMutationResponse>.self, from: data)
+        guard apiResponse.success else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆删除失败")
+        }
+    }
+
+    func clearAgentMemories() async throws {
+        let url = URL(string: baseURL + "/agent/memory/clear")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryMutationResponse>.self, from: data)
+        guard apiResponse.success else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "清空记忆失败")
+        }
+    }
+
+    @discardableResult
+    func recordAgentMemoryEvent(
+        eventType: String,
+        subjectType: String? = nil,
+        subjectId: String? = nil,
+        sessionId: String? = nil,
+        text: String? = nil,
+        payload: [String: Any] = [:],
+        importance: Double? = nil,
+        promote: Bool = true,
+        source: String = "ios"
+    ) async throws -> AgentMemoryEventResponse? {
+        let url = URL(string: baseURL + "/agent/memory/events")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+
+        var body: [String: Any] = [
+            "event_type": eventType,
+            "source": source,
+            "payload": payload,
+            "promote": promote
+        ]
+        if let subjectType { body["subject_type"] = subjectType }
+        if let subjectId { body["subject_id"] = subjectId }
+        if let sessionId { body["session_id"] = sessionId }
+        if let text { body["text"] = text }
+        if let importance { body["importance"] = importance }
+
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemoryEventResponse>.self, from: data)
+        guard apiResponse.success else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆事件记录失败")
+        }
+        return apiResponse.data
+    }
     
     // MARK: - Private Methods
     
@@ -440,7 +629,7 @@ class AIChatService {
                 switch event {
                 case .message(let content, _, _):
                     onChunk(content)
-                case .done(let usageCount):
+                case .done(let usageCount, _):
                     onComplete(usageCount)
                 case .error(_, let message):
                     onError(.serverError(message))
@@ -518,7 +707,8 @@ class AIChatService {
                 // Check for done event
                 if eventType == "done" {
                     let usageCount = json["usage_count"] as? Int ?? 0
-                    return .done(usageCount: usageCount)
+                    let agentTrace = decodeAgentTrace(from: json["agent_trace"])
+                    return .done(usageCount: usageCount, agentTrace: agentTrace)
                 }
                 
                 // Regular message
@@ -535,6 +725,15 @@ class AIChatService {
         }
         
         return nil
+    }
+
+    private static func decodeAgentTrace(from value: Any?) -> AIChatAgentTrace? {
+        guard let value else { return nil }
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(AIChatAgentTrace.self, from: data)
     }
 }
 

@@ -1510,6 +1510,7 @@ class AIChatViewModel: ObservableObject {
         do {
             var fullContent = ""
             var usageCountResult: Int = 0
+            var agentTraceResult: AIChatAgentTrace?
             
             print("🔄 Starting stream loop...")
             
@@ -1548,9 +1549,10 @@ class AIChatViewModel: ObservableObject {
                         }
                     }
                     
-                case .done(let usageCount):
+                case .done(let usageCount, let agentTrace):
                     print("🎉 ViewModel received .done event, fullContent length: \(fullContent.count)")
                     usageCountResult = usageCount
+                    agentTraceResult = agentTrace
                     
                 case .error(let code, let errorMsg):
                     print("❌ ViewModel received .error event: \(code) - \(errorMsg)")
@@ -1611,7 +1613,8 @@ class AIChatViewModel: ObservableObject {
             await animateTyping(
                 content: fullContent,
                 messageId: loadingMessageId,
-                usageCount: usageCountResult
+                usageCount: usageCountResult,
+                agentTrace: agentTraceResult
             )
             
         } catch {
@@ -1634,7 +1637,8 @@ class AIChatViewModel: ObservableObject {
     private func animateTyping(
         content: String,
         messageId: UUID,
-        usageCount: Int
+        usageCount: Int,
+        agentTrace: AIChatAgentTrace? = nil
     ) async {
         var displayContent = content
         var pendingAction: AIAction?
@@ -1676,8 +1680,185 @@ class AIChatViewModel: ObservableObject {
         print("✅ Response finalized immediately, remaining: \(usageCount)")
         saveMessages()
 
+        appendMemoryUpdateCardsIfNeeded(from: agentTrace)
+
         if let action = pendingAction {
             await executeAIAction(action, messageId: messageId)
+        }
+    }
+
+    private func appendMemoryUpdateCardsIfNeeded(from trace: AIChatAgentTrace?) {
+        guard let trace else { return }
+
+        let written = trace.writtenMemories
+        let candidates = trace.memoryCandidates
+        let blocked = trace.blockedMemories
+        guard !written.isEmpty || !candidates.isEmpty || !blocked.isEmpty else { return }
+
+        var cards: [AIAgentCard] = []
+        cards.append(contentsOf: written.prefix(2).map { memoryUpdateCard(for: $0, mode: .saved) })
+        cards.append(contentsOf: candidates.prefix(2).map { memoryUpdateCard(for: $0, mode: .candidate) })
+        cards.append(contentsOf: blocked.prefix(1).map { memoryUpdateCard(for: $0, mode: .blocked) })
+        cards = Array(cards.prefix(3))
+
+        let content: String
+        if !written.isEmpty && candidates.isEmpty {
+            content = "我顺手更新了一点关于你的求职记忆。"
+        } else if !candidates.isEmpty {
+            content = "我发现几条可能值得长期记住的信息，先放在这里等你确认。"
+        } else {
+            content = "有些信息我判断不适合自动记住，只作为本次对话提示。"
+        }
+
+        appendAssistantCardMessage(content: content, cards: cards)
+    }
+
+    private enum MemoryUpdateCardMode {
+        case saved
+        case candidate
+        case blocked
+    }
+
+    private func memoryUpdateCard(for memory: AIMemoryTraceItem, mode: MemoryUpdateCardMode) -> AIAgentCard {
+        let typeLabel = displayName(forMemoryType: memory.resolvedType)
+        let keyLabel = displayName(forMemoryKey: memory.key)
+        let confidenceText = memory.confidence.map { "置信度 \(Int(($0 * 100).rounded()))%" }
+        let subtitle = [typeLabel, keyLabel, confidenceText].compactMap { $0 }.joined(separator: " · ")
+        let value = memory.value?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bodyParts = [
+            value.map { "“\(String($0.prefix(180)))\($0.count > 180 ? "..." : "")”" },
+            memory.decisionReason
+        ].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+
+        let title: String
+        let status: String
+        var buttons: [AIAgentCardButton] = []
+
+        switch mode {
+        case .saved:
+            title = "Jojo 已记住"
+            status = "已用于后续个性化推荐"
+            if let memoryId = memory.memoryId {
+                buttons.append(
+                    AIAgentCardButton(
+                        title: "撤销这条记忆",
+                        action: AIAgentAction(
+                            actionType: .archiveMemory,
+                            cardType: .memoryUpdate,
+                            payload: ["memory_id": memoryId],
+                            confirmRequired: false,
+                            successCallback: "已撤销",
+                            errorCallback: "撤销失败"
+                        )
+                    )
+                )
+            }
+        case .candidate:
+            title = "候选记忆"
+            status = "等待你确认"
+            if let memoryId = memory.memoryId {
+                buttons.append(
+                    AIAgentCardButton(
+                        title: "保存为长期记忆",
+                        action: AIAgentAction(
+                            actionType: .approveMemory,
+                            cardType: .memoryUpdate,
+                            payload: ["memory_id": memoryId],
+                            confirmRequired: false,
+                            successCallback: "已保存",
+                            errorCallback: "保存失败"
+                        )
+                    )
+                )
+                buttons.append(
+                    AIAgentCardButton(
+                        title: "先不保存",
+                        action: AIAgentAction(
+                            actionType: .archiveMemory,
+                            cardType: .memoryUpdate,
+                            payload: ["memory_id": memoryId],
+                            confirmRequired: false,
+                            successCallback: "已忽略",
+                            errorCallback: "操作失败"
+                        )
+                    )
+                )
+            }
+        case .blocked:
+            title = "未保存的提示"
+            status = "仅用于本次对话"
+        }
+
+        return AIAgentCard(
+            cardType: .memoryUpdate,
+            title: title,
+            subtitle: subtitle.isEmpty ? nil : subtitle,
+            body: bodyParts.joined(separator: "\n"),
+            status: status,
+            buttons: buttons
+        )
+    }
+
+    private func displayName(forMemoryType type: String) -> String {
+        switch type {
+        case "goal":
+            return "目标"
+        case "preference":
+            return "偏好"
+        case "skill":
+            return "技能"
+        case "profile":
+            return "画像"
+        case "conversation_summary":
+            return "阶段摘要"
+        case "explicit":
+            return "明确记忆"
+        default:
+            return "记忆"
+        }
+    }
+
+    private func displayName(forMemoryKey key: String?) -> String? {
+        guard let key, !key.isEmpty else { return nil }
+        switch key {
+        case "target_role":
+            return "目标岗位"
+        case "job_preference":
+            return "岗位偏好"
+        case "career_preference":
+            return "求职偏好"
+        default:
+            return key.replacingOccurrences(of: "_", with: " ")
+        }
+    }
+
+    private func approveMemory(memoryId: String) async {
+        do {
+            _ = try await chatService.updateAgentMemoryStatus(memoryId: memoryId, status: "active")
+            updateLatestCard(
+                matchingActionType: .approveMemory,
+                status: "已保存为长期记忆",
+                disableMatchingActions: [.approveMemory, .archiveMemory]
+            )
+            appendAssistantMessage("好，我已经把这条保存为长期记忆。")
+        } catch {
+            updateLatestCard(matchingActionType: .approveMemory, status: "保存失败")
+            appendAssistantMessage("保存这条记忆失败：\(error.localizedDescription)")
+        }
+    }
+
+    private func archiveMemory(memoryId: String) async {
+        do {
+            try await chatService.archiveAgentMemory(memoryId: memoryId)
+            updateLatestCard(
+                matchingActionType: .archiveMemory,
+                status: "已撤销 / 已忽略",
+                disableMatchingActions: [.approveMemory, .archiveMemory]
+            )
+            appendAssistantMessage("已处理，这条不会再用于后续个性化。")
+        } catch {
+            updateLatestCard(matchingActionType: .archiveMemory, status: "操作失败")
+            appendAssistantMessage("处理这条记忆失败：\(error.localizedDescription)")
         }
     }
     
@@ -3020,6 +3201,14 @@ class AIChatViewModel: ObservableObject {
                 }
             case .viewJobDetail:
                 _ = beginViewingJobDetail(with: action)
+            case .approveMemory:
+                if let memoryId = action.payload["memory_id"] {
+                    await approveMemory(memoryId: memoryId)
+                }
+            case .archiveMemory:
+                if let memoryId = action.payload["memory_id"] {
+                    await archiveMemory(memoryId: memoryId)
+                }
             case .submitForm:
                 if action.payload["form_kind"] == "job_search_preferences" {
                     var query = "帮我找"

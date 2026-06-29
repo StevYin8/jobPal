@@ -635,6 +635,30 @@
       color: var(--danger);
     }
 
+    .jojo-memory-card {
+      display: grid;
+      gap: 8px;
+      border: 1px solid rgba(11, 92, 255, 0.18);
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(11, 92, 255, 0.08), rgba(3, 216, 255, 0.08));
+      padding: 12px;
+      color: #1f3654;
+      box-shadow: 0 12px 28px rgba(11, 92, 255, 0.08);
+    }
+
+    .jojo-memory-card strong {
+      color: #0a56d6;
+      font-size: 13px;
+    }
+
+    .jojo-memory-card a {
+      width: fit-content;
+      color: #075ec7;
+      font-size: 12px;
+      font-weight: 900;
+      text-decoration: none;
+    }
+
     .jojo-suggestions {
       display: flex;
       flex-wrap: wrap;
@@ -698,6 +722,11 @@
       color: #fff;
       font-size: 18px;
       font-weight: 900;
+    }
+
+    .jojo-send.is-stopping {
+      background: #d92d20;
+      font-size: 15px;
     }
 
     @media (max-width: 720px) {
@@ -2653,6 +2682,468 @@
       gap: 10px;
     }
 
+    .ai-page {
+      width: 100vw;
+      min-height: calc(100vh - 58px);
+      margin: -20px 0 -44px calc(50% - 50vw);
+      padding: clamp(18px, 3vw, 30px) clamp(12px, 2vw, 24px) 0;
+      background:
+        linear-gradient(180deg, #f7faff 0%, #ffffff 34%, #f4f8fd 100%);
+    }
+
+    .ai-app-shell {
+      width: min(100%, 1400px);
+      min-height: calc(100vh - 92px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .ai-history-sidebar {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px;
+      border: 1px solid #dce5f1;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 18px 52px rgba(20, 35, 62, 0.08);
+      backdrop-filter: blur(18px);
+    }
+
+    .ai-history-head {
+      display: grid;
+      gap: 12px;
+    }
+
+    .ai-history-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #172033;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .ai-history-title span {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(15, 122, 58, 0.1);
+    }
+
+    .ai-history-list {
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      align-content: start;
+      gap: 7px;
+      padding-right: 2px;
+    }
+
+    .ai-history-empty {
+      border: 1px dashed #d5dfec;
+      border-radius: 12px;
+      color: #64748b;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .ai-history-item {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: #172033;
+      padding: 10px;
+      text-align: left;
+      display: grid;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .ai-history-item:hover,
+    .ai-history-item:focus-visible {
+      border-color: #dce5f1;
+      background: #f7faff;
+      outline: none;
+    }
+
+    .ai-history-item.is-active {
+      border-color: rgba(11, 92, 255, 0.22);
+      background: #eef5ff;
+    }
+
+    .ai-history-item-title {
+      min-width: 0;
+      overflow: hidden;
+      color: #172033;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ai-history-item-preview {
+      min-width: 0;
+      overflow: hidden;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ai-history-item-time {
+      color: #8a98aa;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .ai-history-toggle {
+      display: none;
+      min-height: 34px;
+      border: 1px solid #d5dfec;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #1f3654;
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .ai-chat-shell {
+      width: 100%;
+      min-height: calc(100vh - 92px);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .ai-chat-topline {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+    }
+
+    .ai-chat-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      color: #172033;
+      font-size: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .ai-chat-title span {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 0 4px rgba(15, 122, 58, 0.1);
+    }
+
+    .ai-top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .ai-new-chat {
+      min-height: 34px;
+      border: 1px solid #d5dfec;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #1f3654;
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(31, 36, 48, 0.05);
+    }
+
+    .ai-new-chat:hover,
+    .ai-new-chat:focus-visible {
+      border-color: rgba(11, 92, 255, 0.28);
+      background: #fff;
+      outline: none;
+    }
+
+    .ai-history-head .ai-new-chat {
+      width: 100%;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff;
+      box-shadow: none;
+    }
+
+    .ai-history-head .ai-new-chat::before {
+      content: "+";
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .ai-chat-panel {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .ai-conversation {
+      position: relative;
+      min-height: 0;
+      background: transparent;
+    }
+
+    .ai-empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 190px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .ai-empty-state h1 {
+      margin: 0;
+      color: #111827;
+      font-size: clamp(34px, 4.2vw, 58px);
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .ai-empty-state p {
+      max-width: 660px;
+      margin: 14px 0 0;
+      color: #58697f;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .ai-messages {
+      width: min(100%, 880px);
+      height: 100%;
+      min-height: 0;
+      margin: 0 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 38px 0 28px;
+      background: transparent;
+    }
+
+    .ai-message {
+      width: fit-content;
+      max-width: min(720px, 88%);
+      color: #202938;
+      font-size: 15px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .ai-message.assistant {
+      align-self: flex-start;
+      padding: 0;
+      background: transparent;
+    }
+
+    .ai-message.user {
+      align-self: flex-end;
+      border-radius: 18px;
+      background: #f2f5f9;
+      color: #172033;
+      padding: 10px 14px;
+    }
+
+    .ai-message.error {
+      border: 1px solid rgba(180, 35, 24, 0.24);
+      border-radius: 12px;
+      background: #fff7f7;
+      color: var(--danger);
+      padding: 12px 14px;
+    }
+
+    .ai-composer-wrap {
+      width: min(100%, 880px);
+      margin: 0 auto clamp(22px, 5vh, 56px);
+      padding: 0;
+      background: transparent;
+    }
+
+    .ai-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      min-height: 70px;
+      padding: 10px 10px 10px 18px;
+      border: 1px solid #d5dfec;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 22px 70px rgba(20, 35, 62, 0.14);
+    }
+
+    .ai-input {
+      min-height: 50px;
+      max-height: 160px;
+      resize: none;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      padding: 12px 4px 12px 8px;
+      font: inherit;
+      line-height: 1.55;
+      outline: none;
+    }
+
+    .ai-input:focus {
+      box-shadow: none;
+      background: transparent;
+    }
+
+    .ai-send {
+      align-self: end;
+      min-width: 76px;
+      height: 42px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .ai-send.is-stopping {
+      background: #d92d20;
+    }
+
+    .ai-quick-actions {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .ai-quick-actions::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ai-quick-actions {
+      margin-top: 14px;
+      justify-content: center;
+    }
+
+    .ai-task-card {
+      min-height: 36px;
+      flex: 0 0 auto;
+      border: 1px solid #dce5f1;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #334155;
+      padding: 0 16px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(31, 36, 48, 0.06);
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+
+    .ai-task-card {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ai-task-card span,
+    .ai-task-card small {
+      display: none;
+    }
+
+    .ai-task-card strong {
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .ai-task-card:hover,
+    .ai-task-card:focus-visible {
+      border-color: rgba(11, 92, 255, 0.28);
+      background: #f7faff;
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .ai-trace-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ai-trace-step {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr);
+      gap: 9px;
+      align-items: start;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .ai-trace-step::before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 999px;
+      background: #eaf8ef;
+      box-shadow: inset 0 0 0 5px #0f7a3a;
+    }
+
+    .ai-result-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .ai-result-card {
+      border: 1px solid #dce7f4;
+      border-radius: 8px;
+      background: #fbfdff;
+      padding: 12px;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .ai-result-card strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #172033;
+      font-size: 14px;
+    }
+
     .recommendation-card {
       border: 1px solid #dbe6f3;
       border-radius: 8px;
@@ -2792,6 +3283,716 @@
       padding: 10px;
       font: inherit;
       line-height: 1.5;
+    }
+
+    .memory-graph-link,
+    .memory-graph-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 34px;
+      border: 1px solid rgba(0, 210, 255, 0.34);
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(10, 86, 214, 0.12), rgba(3, 216, 255, 0.12));
+      color: #075ec7;
+      padding: 0 13px;
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(11, 92, 255, 0.11);
+    }
+
+    .memory-graph-link:hover,
+    .memory-graph-link:focus-visible,
+    .memory-graph-action:hover,
+    .memory-graph-action:focus-visible {
+      border-color: rgba(0, 210, 255, 0.58);
+      background: linear-gradient(135deg, rgba(10, 86, 214, 0.17), rgba(3, 216, 255, 0.18));
+      outline: none;
+      transform: translateY(-1px);
+    }
+
+    .agent-memory-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .memory-page {
+      --memory-bg: #f6f9fc;
+      --memory-panel: rgba(255, 255, 255, 0.86);
+      --memory-panel-strong: rgba(255, 255, 255, 0.96);
+      --memory-line: rgba(85, 113, 140, 0.16);
+      --memory-line-strong: rgba(56, 189, 248, 0.32);
+      --memory-text: #102133;
+      --memory-muted: rgba(62, 80, 99, 0.68);
+      --memory-accent: #38bdf8;
+      --memory-gold: #d6a929;
+      width: 100vw;
+      min-height: calc(100vh - 58px);
+      margin: -20px 0 -44px calc(50% - 50vw);
+      padding: 18px clamp(16px, 2vw, 28px) 24px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(56, 189, 248, 0.16), transparent 48%),
+        radial-gradient(ellipse at 86% 18%, rgba(116, 198, 157, 0.18), transparent 34%),
+        linear-gradient(180deg, #ffffff 0%, #f6f9fc 44%, #eef5fb 100%);
+      color: var(--memory-text);
+    }
+
+    .memory-page-shell {
+      width: min(100%, 1360px);
+      min-height: calc(100vh - 100px);
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      align-content: start;
+      gap: 12px;
+    }
+
+    .memory-page-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: start;
+      padding: 2px 0 0;
+    }
+
+    .memory-page-copy {
+      min-width: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .memory-title-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .memory-page .eyebrow {
+      width: fit-content;
+      border: 1px solid rgba(120, 214, 210, 0.22);
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      color: #087ea4;
+      padding: 5px 10px;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+    }
+
+    .memory-sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 24px;
+      color: rgba(45, 67, 90, 0.72);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .memory-sync-chip::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #2fba7c;
+      box-shadow: 0 0 14px rgba(47, 186, 124, 0.28);
+    }
+
+    .memory-page-head h1 {
+      margin: 0;
+      color: #102133;
+      font-size: clamp(30px, 3.2vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .memory-page-head p {
+      max-width: 840px;
+      margin: 0;
+      color: var(--memory-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .memory-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 2px;
+    }
+
+    .memory-legend span {
+      min-height: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: rgba(45, 67, 90, 0.78);
+      padding: 0;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .memory-legend-dot {
+      display: inline-block;
+      flex: 0 0 auto;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--memory-accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+
+    .memory-legend-dot.context {
+      background: #a5c7b3;
+      box-shadow: 0 0 10px rgba(116, 198, 157, 0.22);
+    }
+
+    .memory-legend-dot.is-empty {
+      border: 1px dashed rgba(199, 214, 219, 0.68);
+      background: rgba(94, 110, 120, 0.44);
+      box-shadow: none;
+    }
+
+    .memory-page-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .memory-page-actions a,
+    .memory-page-actions button {
+      min-height: 36px;
+      border-radius: 999px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 900;
+      text-decoration: none;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .memory-page-actions a:hover,
+    .memory-page-actions button:hover {
+      transform: translateY(-1px);
+    }
+
+    .memory-page-actions .secondary,
+    .memory-page-actions .danger {
+      border: 1px solid rgba(85, 113, 140, 0.18);
+      background: rgba(255, 255, 255, 0.84);
+      color: #244058;
+    }
+
+    .memory-page-actions .secondary:hover {
+      border-color: rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .memory-page-actions .danger {
+      border-color: rgba(255, 123, 123, 0.32);
+      color: #a43131;
+    }
+
+    .memory-page-actions .danger:hover {
+      background: rgba(255, 103, 103, 0.08);
+    }
+
+    .memory-status-line {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid rgba(85, 113, 140, 0.14);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.76);
+      color: rgba(45, 67, 90, 0.78);
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .memory-status-line::before {
+      content: "";
+      flex: 0 0 auto;
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--memory-gold);
+      box-shadow: 0 0 12px rgba(214, 169, 41, 0.22);
+    }
+
+    .memory-starmap-layout {
+      min-height: 0;
+      height: clamp(560px, calc(100vh - 224px), 720px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .memory-starmap-field {
+      position: relative;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid var(--memory-line);
+      border-radius: 16px;
+      background:
+        linear-gradient(rgba(78, 111, 142, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(78, 111, 142, 0.05) 1px, transparent 1px),
+        radial-gradient(ellipse at 50% 46%, rgba(221, 246, 255, 0.92), rgba(255, 255, 255, 0.88) 48%, rgba(242, 248, 252, 0.92) 100%);
+      background-size: 32px 32px, 32px 32px, auto;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 16px 42px rgba(30, 58, 83, 0.1);
+      isolation: isolate;
+      cursor: default;
+    }
+
+    .memory-starmap-field::before,
+    .memory-starmap-field::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .memory-starmap-field::before {
+      background:
+        radial-gradient(ellipse at 50% 48%, transparent 0 44%, rgba(90, 125, 160, 0.04) 78%, rgba(54, 74, 94, 0.08) 100%),
+        linear-gradient(120deg, rgba(56, 189, 248, 0.05), transparent 44%, rgba(116, 198, 157, 0.06) 76%, transparent);
+    }
+
+    .memory-starmap-field::after {
+      background: repeating-linear-gradient(0deg, rgba(35, 73, 103, 0.018) 0 1px, transparent 1px 5px);
+      opacity: 0.14;
+    }
+
+    .memory-starmap-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .memory-core {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      z-index: 4;
+      width: 86px;
+      height: 86px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+      color: #102133;
+      font-weight: 1000;
+      letter-spacing: 0;
+      text-transform: lowercase;
+      background:
+        radial-gradient(circle at 35% 28%, #ffffff 0%, #e4fbff 38%, #a5eff1 70%, rgba(56, 189, 248, 0.46) 100%);
+      box-shadow:
+        0 0 0 12px rgba(56, 189, 248, 0.08),
+        0 0 0 28px rgba(56, 189, 248, 0.035),
+        0 18px 36px rgba(56, 189, 248, 0.22);
+      animation: memory-core-breathe 4.8s ease-in-out infinite;
+    }
+
+    .memory-core::before,
+    .memory-core::after {
+      content: "";
+      position: absolute;
+      inset: -28px;
+      border: 1px solid rgba(77, 121, 150, 0.16);
+      border-radius: 999px;
+      transform: rotateX(62deg);
+    }
+
+    .memory-core::after {
+      inset: -46px;
+      border-color: rgba(56, 189, 248, 0.12);
+      transform: rotateX(62deg) rotateZ(28deg);
+    }
+
+    @keyframes memory-core-breathe {
+      0%, 100% { filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+      50% { filter: brightness(1.16); transform: translate(-50%, -50%) scale(1.045); }
+    }
+
+    .memory-node-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+    }
+
+    .memory-node {
+      position: absolute;
+      width: 78px;
+      min-height: 74px;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      border: 0;
+      background: transparent;
+      color: #102133;
+      padding: 0;
+      text-align: center;
+      transform: translate(-50%, -50%) scale(var(--memory-node-scale, 1));
+      transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+      cursor: pointer;
+    }
+
+    .memory-node:hover,
+    .memory-node.is-selected {
+      --memory-node-scale: 1.13;
+      z-index: 8;
+      filter: brightness(1.12) saturate(1.08);
+    }
+
+    .memory-node-dot {
+      width: var(--node-size, 34px);
+      height: var(--node-size, 34px);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: radial-gradient(circle at 34% 28%, #fff, #ffffff 18%, var(--node-color, #86bcc8) 74%, rgba(255, 255, 255, 0.72) 100%);
+      box-shadow:
+        0 8px 18px rgba(32, 84, 116, 0.12),
+        0 0 18px var(--node-glow, rgba(56, 189, 248, 0.18));
+    }
+
+    .memory-node-label {
+      max-width: 118px;
+      overflow: hidden;
+      color: rgba(16, 33, 51, 0.84);
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.22;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: none;
+    }
+
+    .memory-node-state {
+      color: rgba(72, 92, 113, 0.62);
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .memory-node.is-empty {
+      opacity: 0.62;
+    }
+
+    .memory-node.is-empty .memory-node-dot {
+      border-style: dashed;
+      background: rgba(198, 211, 222, 0.45);
+      box-shadow: none;
+    }
+
+    .memory-node.is-child {
+      width: 68px;
+      min-height: 58px;
+      opacity: 0.96;
+    }
+
+    .memory-node.is-child .memory-node-label {
+      max-width: 96px;
+      font-size: 10px;
+    }
+
+    .memory-node.is-child .memory-node-state {
+      display: none;
+    }
+
+    .memory-node.is-dimmed {
+      opacity: 0.32;
+    }
+
+    .memory-node.is-context .memory-node-dot {
+      background: radial-gradient(circle at 34% 28%, #ffffff, #f7fbff 20%, var(--node-color, #86bcc8) 74%, rgba(255, 255, 255, 0.74) 100%);
+      box-shadow:
+        0 8px 18px rgba(32, 84, 116, 0.12),
+        0 0 18px rgba(56, 189, 248, 0.13);
+    }
+
+    .memory-hover-card {
+      position: absolute;
+      z-index: 7;
+      width: min(330px, calc(100% - 32px));
+      border: 1px solid rgba(85, 113, 140, 0.18);
+      border-radius: 12px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(247, 251, 255, 0.92)),
+        radial-gradient(circle at 16% 12%, rgba(56, 189, 248, 0.09), transparent 34%);
+      color: rgba(16, 33, 51, 0.9);
+      padding: 16px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+        0 14px 38px rgba(30, 58, 83, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 10px, 0) scale(0.97);
+      transition: opacity 0.18s ease, transform 0.18s ease, left 0.18s ease, top 0.18s ease;
+      backdrop-filter: blur(18px);
+    }
+
+    .memory-hover-card.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .memory-hover-card h3 {
+      margin: 0 0 8px;
+      color: #102133;
+      font-size: 17px;
+      line-height: 1.3;
+      text-shadow: none;
+    }
+
+    .memory-hover-card p {
+      margin: 0;
+      color: rgba(47, 67, 88, 0.78);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .memory-hover-card small {
+      display: block;
+      margin-top: 10px;
+      color: rgba(8, 126, 164, 0.78);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .memory-hover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .memory-hover-meta span {
+      min-height: 22px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(85, 113, 140, 0.13);
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      color: rgba(36, 64, 88, 0.78);
+      padding: 0 8px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .memory-empty-orbit {
+      position: absolute;
+      left: 50%;
+      top: 68%;
+      z-index: 4;
+      width: min(420px, calc(100% - 40px));
+      border: 1px dashed rgba(85, 113, 140, 0.2);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.7);
+      color: rgba(47, 67, 88, 0.78);
+      padding: 16px;
+      text-align: center;
+      line-height: 1.7;
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(12px);
+    }
+
+    .memory-side-panel {
+      min-height: 0;
+      display: grid;
+      height: 100%;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .memory-side-head {
+      border: 1px solid rgba(85, 113, 140, 0.14);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 12px;
+    }
+
+    .memory-side-head span {
+      display: block;
+      color: rgba(72, 92, 113, 0.62);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .memory-side-head strong {
+      display: block;
+      margin-top: 5px;
+      color: #102133;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+
+    .memory-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .memory-stat {
+      border: 1px solid rgba(85, 113, 140, 0.13);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 10px;
+      backdrop-filter: blur(14px);
+    }
+
+    .memory-stat span {
+      display: block;
+      color: rgba(72, 92, 113, 0.66);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .memory-stat strong {
+      display: block;
+      margin-top: 5px;
+      color: #102133;
+      font-size: 21px;
+      line-height: 1;
+    }
+
+    .memory-detail-panel {
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 14px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(246, 250, 254, 0.82)),
+        radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.08), transparent 32%);
+      padding: 16px;
+      color: rgba(16, 33, 51, 0.86);
+      box-shadow: inset 0 0 34px rgba(56, 189, 248, 0.04), 0 16px 36px rgba(30, 58, 83, 0.1);
+      backdrop-filter: blur(18px);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .memory-detail-panel.is-hovering {
+      border-color: rgba(56, 189, 248, 0.52);
+      box-shadow:
+        inset 0 0 34px rgba(56, 189, 248, 0.08),
+        0 16px 40px rgba(56, 189, 248, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .memory-detail-panel h2 {
+      margin: 0 0 8px;
+      color: #102133;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .memory-detail-panel p {
+      margin: 0 0 12px;
+      color: rgba(47, 67, 88, 0.78);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .memory-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .memory-detail-meta span {
+      min-height: 26px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(85, 113, 140, 0.13);
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      color: rgba(36, 64, 88, 0.78);
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .memory-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .memory-detail-actions button {
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .memory-detail-actions .primary {
+      border: 0;
+      background: #0ea5e9;
+      color: #fff;
+    }
+
+    .memory-detail-actions .secondary {
+      border: 1px solid rgba(85, 113, 140, 0.18);
+      background: rgba(255, 255, 255, 0.88);
+      color: #244058;
+    }
+
+    .memory-detail-actions .danger {
+      border: 1px solid rgba(255, 103, 103, 0.34);
+      background: rgba(255, 103, 103, 0.1);
+      color: #a43131;
+    }
+
+    .memory-detail-section {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .memory-detail-section strong {
+      color: #102133;
+      font-size: 12px;
+    }
+
+    .memory-detail-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .memory-detail-list span {
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(85, 113, 140, 0.12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.76);
+      color: rgba(47, 67, 88, 0.78);
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 800;
     }
 
     .workspace-empty {
@@ -4708,6 +5909,33 @@
       .detail-panel {
         position: static;
       }
+
+      .ai-app-shell {
+        grid-template-columns: 236px minmax(0, 1fr);
+      }
+
+      .memory-starmap-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .memory-starmap-field {
+        height: 560px;
+      }
+
+      .memory-side-panel {
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 0.7fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        height: auto;
+      }
+
+      .memory-side-head {
+        grid-column: 1 / -1;
+      }
+
+      .memory-detail-panel {
+        min-height: 220px;
+      }
     }
 
     @media (max-width: 640px) {
@@ -4798,6 +6026,127 @@
 
       .workspace-actions {
         white-space: normal;
+      }
+
+      .ai-page {
+        min-height: calc(100vh - 58px);
+        padding: 16px 12px 0;
+      }
+
+      .ai-app-shell {
+        min-height: calc(100vh - 82px);
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .ai-history-sidebar {
+        display: none;
+        max-height: 42vh;
+      }
+
+      .ai-page.history-open .ai-history-sidebar {
+        display: grid;
+      }
+
+      .ai-history-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .ai-chat-shell {
+        min-height: calc(100vh - 82px);
+      }
+
+      .ai-chat-topline {
+        min-height: 34px;
+      }
+
+      .ai-top-actions,
+      .memory-page-actions {
+        justify-content: flex-start;
+        width: 100%;
+      }
+
+      .memory-page {
+        min-height: calc(100vh - 58px);
+        padding: 14px 12px 20px;
+      }
+
+      .memory-page-shell {
+        min-height: 0;
+        gap: 10px;
+      }
+
+      .memory-page-head {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        align-items: stretch;
+      }
+
+      .memory-page-head h1 {
+        font-size: 32px;
+      }
+
+      .memory-legend {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .memory-page-actions a,
+      .memory-page-actions button {
+        flex: 1 1 auto;
+        min-height: 40px;
+      }
+
+      .memory-starmap-field {
+        height: 500px;
+        min-height: 500px;
+        border-radius: 16px;
+      }
+
+      .memory-side-panel {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+      }
+
+      .memory-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ai-empty-state {
+        padding: 28px 16px 178px;
+      }
+
+      .ai-empty-state h1 {
+        font-size: 30px;
+      }
+
+      .ai-messages {
+        padding: 24px 0 20px;
+      }
+
+      .ai-message {
+        max-width: 94%;
+        font-size: 14px;
+      }
+
+      .ai-composer-wrap {
+        margin-bottom: 14px;
+        padding: 0;
+      }
+
+      .ai-form {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .ai-send {
+        min-width: 62px;
+      }
+
+      .ai-quick-actions {
+        justify-content: flex-start;
       }
 
       .workspace-empty.actionable {
@@ -4985,6 +6334,7 @@
         <nav class="nav" aria-label="主导航">
           <a data-nav="home" href="/">首页</a>
           <a data-nav="jobs" class="active" href="/jobs">搜索</a>
+          <a data-nav="ai" href="/jobs#ai">JOJO AI</a>
           <a data-nav="workspace" href="/jobs#workspace">求职记录</a>
           <a data-nav="profile" href="/jobs#profile">职业档案</a>
           <a data-nav="calendar" href="/jobs#calendar">日历</a>
@@ -5135,7 +6485,7 @@
             </div>
           </div>
           <a class="app-store-button" href="https://apps.apple.com/cn/app/jobpal-%E6%B1%82%E8%81%8C%E8%AE%B0-ai%E6%B1%82%E8%81%8C%E5%8A%A9%E6%89%8B/id6746758577" target="_blank" rel="noopener noreferrer">前往 App Store</a>
-        </section>
+          </section>
       </section>
 
       <section class="page company-page" id="companyPage" hidden>
@@ -5286,6 +6636,110 @@
       </section>
       </section>
 
+      <section class="page ai-page" id="aiPage" hidden>
+        <div class="ai-app-shell">
+          <aside class="ai-history-sidebar" id="aiHistorySidebar" aria-label="JOJO AI 聊天历史">
+            <div class="ai-history-head">
+              <div class="ai-history-title"><span aria-hidden="true"></span>JOJO AI</div>
+              <button class="ai-new-chat" id="aiNewChatButton" type="button">新聊天</button>
+            </div>
+            <div class="ai-history-list" id="aiHistoryList" aria-label="最近聊天"></div>
+          </aside>
+
+          <section class="ai-chat-shell" aria-label="JOJO AI 对话">
+            <div class="ai-chat-topline">
+              <div class="ai-chat-title"><span aria-hidden="true"></span>JOJO AI</div>
+              <div class="ai-top-actions">
+                <a class="memory-graph-link" id="aiMemoryGraphButton" href="/jobs#memory">记忆星图</a>
+                <button class="ai-history-toggle" id="aiHistoryToggle" type="button" aria-expanded="false" aria-controls="aiHistorySidebar">历史</button>
+              </div>
+            </div>
+
+            <section class="ai-chat-panel">
+              <div class="ai-conversation">
+                <div class="ai-empty-state" id="aiEmptyState">
+                  <h1>准备好了，随时开始</h1>
+                  <p>JOJO 会结合你的职业档案、简历、收藏、投递记录和长期记忆回答，和右下角浮窗使用同一个 AI。</p>
+                </div>
+                <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+              </div>
+
+              <div class="ai-composer-wrap">
+                <form class="ai-form" id="aiForm">
+                  <textarea class="ai-input" id="aiInput" rows="2" placeholder="有问题，尽管问"></textarea>
+                  <button class="ai-send" id="aiSendButton" type="submit">发送</button>
+                </form>
+                <div class="ai-quick-actions" aria-label="快捷任务">
+                  <button class="ai-task-card" type="button" data-ai-task-scene="general" data-ai-task-prompt="帮我做职业规划：比较后端、LLM 应用工程师和 Agent 工程师，结合我的背景给出推荐方向、匹配度、短板和 30 天行动计划">
+                    <span>Career Plan</span>
+                    <strong>职业规划</strong>
+                    <small>推荐方向、匹配度、优势、短板、30 天计划。</small>
+                  </button>
+                  <button class="ai-task-card" type="button" data-ai-task-scene="resume_optimize" data-ai-task-prompt="帮我做个性化简历诊断：结合我的目标岗位，逐段指出问题、修改理由和改写版本，不能编造经历">
+                    <span>Resume</span>
+                    <strong>简历诊断</strong>
+                    <small>按目标岗位输出原文问题、建议和改写版本。</small>
+                  </button>
+                  <button class="ai-task-card" type="button" data-ai-task-scene="job_analysis" data-ai-task-prompt="帮我分析当前选中的职位或推荐岗位：给出匹配度、适合原因、风险点、缺失技能和是否建议投递">
+                  <span>Job Match</span>
+                  <strong>岗位匹配</strong>
+                  <small>解释为什么适合或不适合，并给出投递建议。</small>
+                </button>
+                <button class="ai-task-card" type="button" data-ai-task-scene="interview_prep" data-ai-task-prompt="帮我准备面试：结合我的简历项目和目标岗位，生成技术题、项目深挖题、行为题、STAR 答案草稿和 7 天准备计划">
+                  <span>Interview</span>
+                  <strong>面试准备</strong>
+                  <small>技术题、项目追问、STAR 草稿和 7 天计划。</small>
+                </button>
+              </div>
+            </div>
+          </section>
+          </section>
+        </div>
+      </section>
+
+      <section class="page memory-page" id="memoryPage" hidden>
+        <div class="memory-page-shell">
+          <header class="memory-page-head">
+            <div class="memory-page-copy">
+              <div class="memory-title-line">
+                <div class="eyebrow">Jojo Memory Graph</div>
+                <span class="memory-sync-chip">JobPal 数据已接入</span>
+              </div>
+              <h1>Jojo 记忆星图</h1>
+              <p>长期记忆和 JobPal 已有资料会映射到固定槽位。节点越大代表数据越多；每个模块会从真实求职信息、简历、投递和对话里展开子节点，并用细线显示关联。</p>
+              <div class="memory-legend" aria-label="记忆节点状态">
+                <span><i class="memory-legend-dot" aria-hidden="true"></i>长期记忆</span>
+                <span><i class="memory-legend-dot context" aria-hidden="true"></i>已有资料</span>
+                <span><i class="memory-legend-dot is-empty" aria-hidden="true"></i>待补充</span>
+              </div>
+            </div>
+            <div class="memory-page-actions">
+              <a class="secondary" href="/jobs#ai">返回 JOJO AI</a>
+              <button class="secondary" id="refreshMemoryGraphButton" type="button">刷新星图</button>
+              <button class="danger" id="clearMemoryGraphButton" type="button">清空记忆</button>
+            </div>
+          </header>
+          <div class="memory-status-line" id="memoryGraphStatus">正在同步 Jojo 记忆。</div>
+          <div class="memory-starmap-layout">
+            <section class="memory-starmap-field" id="memoryGraphField" aria-label="Jojo 记忆星图">
+              <canvas class="memory-starmap-canvas" id="memoryGraphCanvas"></canvas>
+              <div class="memory-core" aria-hidden="true">jojo</div>
+              <div class="memory-node-layer" id="memoryGraphNodes"></div>
+              <article class="memory-hover-card" id="memoryGraphHoverCard" aria-live="polite" hidden></article>
+              <div class="memory-empty-orbit" id="memoryGraphEmpty" hidden>Jojo 还没有长期记忆。你可以在职业档案页或对话里明确告诉 Jojo 目标、偏好和不想看的机会。</div>
+            </section>
+            <aside class="memory-side-panel">
+              <div class="memory-side-head">
+                <span>Memory Inspector</span>
+                <strong>当前选中节点</strong>
+              </div>
+              <div class="memory-stats" id="memoryGraphStats"></div>
+              <section class="memory-detail-panel" id="memoryGraphDetail" aria-live="polite"></section>
+            </aside>
+          </div>
+        </div>
+      </section>
+
       <section class="page" id="savedPage" hidden>
         <div class="workspace-hero">
           <div>
@@ -5412,6 +6866,56 @@
             </section>
           </aside>
         </div>
+        <section class="workspace-panel agent-panel" aria-label="Jojo 个性化记忆和推荐">
+          <div class="workspace-panel-head">
+            <div>
+              <h2>Jojo 记忆与推荐</h2>
+              <p>长期记忆、候选记忆、个性化推荐和主动任务都在这里同步。</p>
+            </div>
+            <div class="panel-tools">
+              <span class="panel-badge" id="agentBadge">未启用</span>
+              <button class="panel-edit" id="refreshAgentButton" type="button">刷新</button>
+              <a class="memory-graph-link" href="/jobs#memory">打开记忆星图</a>
+            </div>
+          </div>
+          <div id="agentModelPanel"></div>
+          <div class="agent-grid">
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>个性化推荐</h2>
+                  <p>基于职业档案、收藏、反馈和长期记忆。</p>
+                </div>
+              </div>
+              <div class="recommendation-list" id="agentRecommendations"></div>
+            </section>
+            <aside class="workspace-side">
+              <section class="workspace-panel">
+                <div class="workspace-panel-head">
+                  <div>
+                    <h2>Jojo 记忆</h2>
+                    <p>你能管理 jojo 记住了什么，以及是否用于推荐。</p>
+                  </div>
+                  <a class="memory-graph-link" href="/jobs#memory">星图</a>
+                </div>
+                <form class="memory-form" id="memoryForm">
+                  <textarea id="memoryInput" placeholder="例如：记住，我主要想找 LLM Agent 工程师，暂时不看外包。"></textarea>
+                  <button class="primary" type="submit">让 Jojo 记住</button>
+                </form>
+                <div class="agent-memory-list" id="agentMemories"></div>
+              </section>
+              <section class="workspace-panel">
+                <div class="workspace-panel-head">
+                  <div>
+                    <h2>主动任务</h2>
+                    <p>Jojo 后续会把可执行动作沉淀到这里。</p>
+                  </div>
+                </div>
+                <div class="agent-task-list" id="agentTasks"></div>
+              </section>
+            </aside>
+          </div>
+        </section>
       </section>
 
       <section class="page" id="calendarPage" hidden>
@@ -5883,6 +7387,8 @@
 
     renderCompanyLogos();
 
+    const initialJojoChat = loadJojoChatState();
+
     const state = {
       page: 1,
       pageSize: 20,
@@ -5918,8 +7424,22 @@
       agent: null,
       agentMemories: [],
       agentTasks: [],
+      memoryGraphSelectedId: null,
+      memoryGraphHoveredNodeId: null,
+      memoryGraphAnimationId: null,
+      memoryGraphNodes: [],
+      memoryGraphConstellation: null,
+      memoryGraphProjectedNodes: [],
+      memoryGraphEdges: [],
       jojoScene: "general",
-      jojoMessages: [],
+      jojoSessionId: initialJojoChat.sessionId,
+      jojoSessions: initialJojoChat.sessions,
+      jojoMessages: initialJojoChat.messages,
+      jojoSending: false,
+      jojoAbortController: null,
+      jojoStopRequested: false,
+      jojoTraceLines: [],
+      jojoStructuredResponse: null,
       searchMode: "jobs",
       searchCompanies: [],
       companyDirectory: [],
@@ -5944,6 +7464,8 @@
       homePage: document.querySelector("#homePage"),
       companyPage: document.querySelector("#companyPage"),
       jobsPage: document.querySelector("#jobsPage"),
+      aiPage: document.querySelector("#aiPage"),
+      memoryPage: document.querySelector("#memoryPage"),
       savedPage: document.querySelector("#savedPage"),
       workspacePage: document.querySelector("#workspacePage"),
       profilePage: document.querySelector("#profilePage"),
@@ -5956,6 +7478,25 @@
       homeCompanyStat: document.querySelector("#homeCompanyStat"),
       homeSavedStat: document.querySelector("#homeSavedStat"),
       featuredJobs: document.querySelector("#featuredJobs"),
+      aiSignalStage: document.querySelector("#aiSignalStage"),
+      aiSignalRoles: document.querySelector("#aiSignalRoles"),
+      aiSignalMemories: document.querySelector("#aiSignalMemories"),
+      aiSignalResumes: document.querySelector("#aiSignalResumes"),
+      aiChatStatus: document.querySelector("#aiChatStatus"),
+      aiMessages: document.querySelector("#aiMessages"),
+      aiEmptyState: document.querySelector("#aiEmptyState"),
+      aiTraceList: document.querySelector("#aiTraceList"),
+      aiResultCards: document.querySelector("#aiResultCards"),
+      aiHistorySidebar: document.querySelector("#aiHistorySidebar"),
+      aiHistoryList: document.querySelector("#aiHistoryList"),
+      aiHistoryToggle: document.querySelector("#aiHistoryToggle"),
+      aiMemoryGraphButton: document.querySelector("#aiMemoryGraphButton"),
+      aiForm: document.querySelector("#aiForm"),
+      aiInput: document.querySelector("#aiInput"),
+      aiSendButton: document.querySelector("#aiSendButton"),
+      aiNewChatButton: document.querySelector("#aiNewChatButton"),
+      aiSceneButtons: document.querySelectorAll("[data-ai-scene]"),
+      aiTaskButtons: document.querySelectorAll("[data-ai-task-prompt]"),
       searchHeroTotal: document.querySelector("#searchHeroTotal"),
       searchHeroCompanyTotal: document.querySelector("#searchHeroCompanyTotal"),
       searchModeButtons: document.querySelectorAll("[data-search-mode]"),
@@ -6013,6 +7554,16 @@
       agentTasks: document.querySelector("#agentTasks"),
       memoryForm: document.querySelector("#memoryForm"),
       memoryInput: document.querySelector("#memoryInput"),
+      memoryGraphField: document.querySelector("#memoryGraphField"),
+      memoryGraphCanvas: document.querySelector("#memoryGraphCanvas"),
+      memoryGraphNodes: document.querySelector("#memoryGraphNodes"),
+      memoryGraphHoverCard: document.querySelector("#memoryGraphHoverCard"),
+      memoryGraphDetail: document.querySelector("#memoryGraphDetail"),
+      memoryGraphStats: document.querySelector("#memoryGraphStats"),
+      memoryGraphStatus: document.querySelector("#memoryGraphStatus"),
+      memoryGraphEmpty: document.querySelector("#memoryGraphEmpty"),
+      refreshMemoryGraphButton: document.querySelector("#refreshMemoryGraphButton"),
+      clearMemoryGraphButton: document.querySelector("#clearMemoryGraphButton"),
       calendarStatus: document.querySelector("#calendarStatus"),
       calendarBoard: document.querySelector("#calendarBoard"),
       calendarMonthNumber: document.querySelector("#calendarMonthNumber"),
@@ -7253,6 +8804,147 @@
       throw new Error("请求失败，请稍后重试");
     }
 
+    function getEventAuthHeaders() {
+      const token = localStorage.getItem("jobpal_auth_token");
+      const deviceId = getDeviceId();
+      const headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "X-User-Id": deviceId,
+        "X-Device-Id": deviceId,
+        "X-App-Version": "web-jobs"
+      };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      return headers;
+    }
+
+    async function recordAgentMemoryEvent({
+      eventType,
+      subjectType = null,
+      subjectId = null,
+      payload = {},
+      text = null,
+      importance = null,
+      promote = true,
+      source = "web_jobs"
+    } = {}) {
+      if (!eventType) return null;
+
+      const body = {
+        event_type: eventType,
+        source,
+        payload,
+        promote
+      };
+      if (subjectType) body.subject_type = subjectType;
+      if (subjectId != null) body.subject_id = String(subjectId);
+      if (text) body.text = text;
+      if (importance != null) body.importance = importance;
+
+      for (const authApiBase of protectedApiBases) {
+        let response;
+        try {
+          response = await fetch(`${authApiBase}/agent/memory/events`, {
+            method: "POST",
+            headers: getEventAuthHeaders(),
+            body: JSON.stringify(body)
+          });
+        } catch (_error) {
+          continue;
+        }
+
+        const data = await parseApiResponse(response);
+        if (response.ok) return data;
+        if (isRouteNotFound(response, data)) continue;
+        return null;
+      }
+
+      return null;
+    }
+
+    function normalizeEventArray(value, limit = 8) {
+      return Array.isArray(value) ? value.filter(Boolean).slice(0, limit) : [];
+    }
+
+    function normalizeEventCity(city) {
+      if (Array.isArray(city)) return city.filter(Boolean).join("/");
+      return String(city || "").trim();
+    }
+
+    function buildJobEventPayload(job = {}, extra = {}) {
+      return {
+        job_id: job.id || job.job_id || extra.job_id || null,
+        title: job.title || job.position || job.job_title || "",
+        job_title: job.title || job.position || job.job_title || "",
+        company: job.company || job.company_name || "",
+        city: normalizeEventCity(job.city || job.location),
+        salary_raw: job.salary_raw || job.salary || "",
+        salary_min: job.salary_min ?? job.salaryMin ?? null,
+        salary_max: job.salary_max ?? job.salaryMax ?? null,
+        experience_required: job.experience_required || "",
+        education_required: job.education_required || "",
+        is_remote: Boolean(job.is_remote),
+        source: job.source || "",
+        url: job.url || job.job_url || "",
+        tags: normalizeEventArray(job.tags),
+        skills: normalizeEventArray(job.skills),
+        surface: "web_jobs",
+        ...extra
+      };
+    }
+
+    function buildSearchEventPayload(data = {}, nextPage = 1) {
+      const keyword = el.keywordInput.value.trim();
+      const city = el.areaSelect.value;
+      const company = el.companySelect.value;
+      const experience = el.experienceSelect.value;
+      const education = el.educationSelect.value;
+      const isRemote = el.remoteSelect.value;
+      const salaryMin = el.salarySelect.value;
+      const days = el.daysSelect.value || "30";
+      const remoteFilter = isRemote === "true" || isRemote === "1"
+        ? true
+        : isRemote === "false" || isRemote === "0"
+          ? false
+          : "";
+      const activeFilters = {
+        keyword,
+        city,
+        company,
+        experience,
+        education,
+        is_remote: remoteFilter,
+        remote_filter: isRemote,
+        salary_min: salaryMin,
+        days
+      };
+
+      return {
+        ...activeFilters,
+        query: keyword,
+        page: nextPage,
+        page_size: state.pageSize,
+        total: data.total || 0,
+        result_count: Array.isArray(data.items) ? data.items.length : 0,
+        corrected_query: data.corrected_query || "",
+        query_log_id: data.query_log_id || null,
+        fallback_reason: data.fallback_reason || "",
+        surface: "web_jobs_search"
+      };
+    }
+
+    function hasSearchMemorySignal(payload = {}) {
+      return Boolean(
+        payload.keyword ||
+        payload.city ||
+        payload.company ||
+        payload.experience ||
+        payload.education ||
+        payload.remote_filter ||
+        payload.salary_min
+      );
+    }
+
     function getDeviceId() {
       const key = "jobpal_web_device_id";
       let deviceId = localStorage.getItem(key);
@@ -7262,6 +8954,149 @@
         localStorage.setItem(key, deviceId);
       }
       return deviceId;
+    }
+
+    function createJojoSessionId() {
+      return window.crypto?.randomUUID ? window.crypto.randomUUID() : `jojo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    function getJojoStorageKey() {
+      const user = getSavedUser?.();
+      const userKey = user?.user_id || user?.id || user?.phone || user?.anonymous_id || getDeviceId();
+      return `jobpal_jojo_chat_${userKey}`;
+    }
+
+    function normalizeStoredJojoMessage(message) {
+      if (!message || typeof message !== "object") return null;
+      const role = message.role === "user" ? "user" : "assistant";
+      const content = String(message.content || "").slice(0, 12000);
+      if (!content && !message.error) return null;
+      return {
+        id: message.id || createJojoSessionId(),
+        role,
+        content,
+        error: Boolean(message.error)
+      };
+    }
+
+    function isJojoIntroMessage(message) {
+      return message?.role === "assistant" && String(message.content || "").startsWith("我是 jojo。");
+    }
+
+    function hasJojoHistoryMessages(messages = []) {
+      return messages.some((message) => !isJojoIntroMessage(message) && String(message.content || "").trim());
+    }
+
+    function getJojoSessionTitle(messages = []) {
+      const firstUserMessage = messages.find((message) => message.role === "user" && String(message.content || "").trim());
+      const title = String(firstUserMessage?.content || "").replace(/\s+/g, " ").trim();
+      return title ? title.slice(0, 40) : "新聊天";
+    }
+
+    function getJojoSessionPreview(session) {
+      const messages = Array.isArray(session?.messages) ? session.messages : [];
+      const lastMessage = [...messages].reverse().find((message) => String(message.content || "").trim());
+      const preview = String(lastMessage?.content || "").replace(/\s+/g, " ").trim();
+      return preview ? preview.slice(0, 56) : "还没有消息";
+    }
+
+    function formatJojoHistoryTime(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      const now = new Date();
+      const sameDay = date.toDateString() === now.toDateString();
+      const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+      if (sameDay) return `今天 ${time}`;
+      return `${formatDate(date)} ${time}`;
+    }
+
+    function renderJojoHistory() {
+      if (!el.aiHistoryList || !state) return;
+      const sessions = (state.jojoSessions || [])
+        .filter((session) => session?.id && Array.isArray(session.messages) && hasJojoHistoryMessages(session.messages));
+      if (!sessions.length) {
+        el.aiHistoryList.innerHTML = `<div class="ai-history-empty">这里会保存 JOJO 的聊天历史。开始对话后，就能像 ChatGPT 一样从这里找回。</div>`;
+        return;
+      }
+      el.aiHistoryList.innerHTML = sessions.map((session) => `
+        <button class="ai-history-item${session.id === state.jojoSessionId ? " is-active" : ""}" type="button" data-jojo-session="${escapeAttr(session.id)}">
+          <span class="ai-history-item-title">${escapeHtml(session.title || getJojoSessionTitle(session.messages))}</span>
+          <span class="ai-history-item-preview">${escapeHtml(getJojoSessionPreview(session))}</span>
+          <span class="ai-history-item-time">${escapeHtml(formatJojoHistoryTime(session.updated_at))}</span>
+        </button>
+      `).join("");
+    }
+
+    function saveJojoChatStore() {
+      if (!state) return;
+      localStorage.setItem(getJojoStorageKey(), JSON.stringify({
+        currentSessionId: state.jojoSessionId,
+        sessions: state.jojoSessions || []
+      }));
+      renderJojoHistory();
+    }
+
+    function loadJojoChatState() {
+      const fallback = { sessionId: createJojoSessionId(), sessions: [], messages: [] };
+      try {
+        const raw = localStorage.getItem(getJojoStorageKey());
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const messages = parsed.map(normalizeStoredJojoMessage).filter(Boolean);
+          const sessionId = createJojoSessionId();
+          const sessions = hasJojoHistoryMessages(messages)
+            ? [{
+              id: sessionId,
+              title: getJojoSessionTitle(messages),
+              updated_at: new Date().toISOString(),
+              messages
+            }]
+            : [];
+          return {
+            sessionId,
+            sessions,
+            messages: sessions[0]?.messages || []
+          };
+        }
+        const sessions = Array.isArray(parsed.sessions)
+          ? parsed.sessions.map((session) => ({
+            id: session.id || createJojoSessionId(),
+            title: session.title || "JOJO AI",
+            updated_at: session.updated_at || new Date().toISOString(),
+            messages: Array.isArray(session.messages) ? session.messages.map(normalizeStoredJojoMessage).filter(Boolean) : []
+          })).filter((session) => hasJojoHistoryMessages(session.messages))
+          : [];
+        const current = sessions.find((session) => session.id === parsed.currentSessionId) || sessions[0];
+        return {
+          sessionId: current?.id || parsed.currentSessionId || createJojoSessionId(),
+          sessions: sessions.slice(0, 20),
+          messages: current?.messages || []
+        };
+      } catch (_error) {
+        return fallback;
+      }
+    }
+
+    function persistJojoChatState() {
+      if (!state) return;
+      const now = new Date().toISOString();
+      const messages = (state.jojoMessages || []).map(normalizeStoredJojoMessage).filter(Boolean).slice(-80);
+      const currentSession = {
+        id: state.jojoSessionId || createJojoSessionId(),
+        title: getJojoSessionTitle(messages),
+        updated_at: now,
+        messages
+      };
+      const previousSessions = (state.jojoSessions || [])
+        .filter((session) => session?.id && session.id !== currentSession.id)
+        .filter((session) => Array.isArray(session.messages) && hasJojoHistoryMessages(session.messages));
+      state.jojoSessionId = currentSession.id;
+      state.jojoSessions = hasJojoHistoryMessages(messages)
+        ? [currentSession, ...previousSessions].slice(0, 20)
+        : previousSessions.slice(0, 20);
+      saveJojoChatStore();
     }
 
     function getJojoAuthHeaders(accept = "application/json") {
@@ -7288,16 +9123,157 @@
       ].join("\n");
     }
 
+    function compactText(value, limit = 1200) {
+      if (value == null) return "";
+      const text = typeof value === "string" ? value : JSON.stringify(value);
+      return text.replace(/\s+/g, " ").trim().slice(0, limit);
+    }
+
+    function extractResumeText(resume = {}) {
+      const candidates = [
+        resume.content,
+        resume.text,
+        resume.resume_text,
+        resume.raw_markdown,
+        resume.plain_text,
+        resume.extracted_text,
+        resume.summary
+      ].filter((value) => typeof value === "string" && value.trim());
+      if (typeof resume.file_content_base64 === "string" && resume.file_content_base64) {
+        try {
+          const decoded = decodeURIComponent(escape(window.atob(resume.file_content_base64)));
+          if (decoded.trim()) candidates.push(decoded);
+        } catch (_error) {
+          try {
+            const decoded = window.atob(resume.file_content_base64);
+            if (decoded.trim()) candidates.push(decoded);
+          } catch (_nestedError) {
+            // Ignore non-text attachments; metadata still helps.
+          }
+        }
+      }
+      return candidates.sort((a, b) => b.length - a.length)[0] || "";
+    }
+
+    function summarizeProfileEntry(entry = {}, fields = [], limit = 900) {
+      const summary = {};
+      fields.forEach((field) => {
+        const value = entry[field];
+        if (Array.isArray(value)) {
+          const items = value.map((item) => typeof item === "string" ? item : compactText(item, 160)).filter(Boolean);
+          if (items.length) summary[field] = items.slice(0, 8);
+          return;
+        }
+        const text = compactText(value, limit);
+        if (text) summary[field] = text;
+      });
+      return summary;
+    }
+
+    function buildProfileContext(profile = {}) {
+      return {
+        headline: profile.headline || null,
+        bio: compactText(profile.bio, 800) || null,
+        location: profile.location || null,
+        years_of_experience: profile.years_of_experience ?? null,
+        skills: (profile.skills || []).map((skill) => ({
+          name: skill.name || skill,
+          level: skill.level || null,
+          category: skill.category || null
+        })).filter((skill) => skill.name).slice(0, 30),
+        experiences: (profile.experiences || []).slice(0, 6).map((item) => summarizeProfileEntry(item, [
+          "company",
+          "position",
+          "start_date",
+          "end_date",
+          "description",
+          "achievements"
+        ])),
+        projects: (profile.projects || []).slice(0, 6).map((item) => summarizeProfileEntry(item, [
+          "name",
+          "role",
+          "description",
+          "highlights",
+          "tech_stack",
+          "link"
+        ])),
+        educations: (profile.educations || []).slice(0, 4).map((item) => summarizeProfileEntry(item, [
+          "school",
+          "major",
+          "degree",
+          "start_date",
+          "end_date",
+          "description"
+        ]))
+      };
+    }
+
+    function buildResumeContext(account, syncData) {
+      const resumes = getActiveResumes(account, syncData, state.resumeLibrary)
+        .slice(0, 5)
+        .map((resume) => {
+          const content = extractResumeText(resume);
+          return {
+            id: resume.id || resume.client_id || resume.name || "",
+            name: resume.name || resume.title || resume.file_name || "未命名简历",
+            file_name: resume.file_name || null,
+            file_type: resume.file_type || resume.content_type || null,
+            is_default: Boolean(resume.is_default || resume.isDefault),
+            updated_at: resume.updated_at || resume.updatedAt || resume.last_updated || resume.lastUpdated || null,
+            content: compactText(content, 8000),
+            has_content: Boolean(content)
+          };
+        });
+      const defaultResume = resumes.find((resume) => resume.is_default && resume.content) || resumes.find((resume) => resume.content) || resumes[0] || null;
+      return { resumes, defaultResume };
+    }
+
+    function buildTrackedJobsContext() {
+      return state.trackedJobs
+        .filter((job) => !job.isArchived && !job.is_deleted)
+        .slice(0, 12)
+        .map((job) => {
+          const interviews = getTrackedJobInterviews(job.id).slice(0, 4).map((interview) => ({
+            type: labelFor(trackedInterviewTypes, interview.type),
+            date: [interview.date, interview.startTime].filter(Boolean).join(" "),
+            status: labelFor(trackedInterviewStatuses, interview.status),
+            result: labelFor(trackedInterviewResults, interview.result),
+            notes: compactText(interview.notes, 500),
+            feedback: compactText(interview.feedback, 500)
+          }));
+          return {
+            id: job.id,
+            company: job.companyName || job.company_name || "",
+            position: job.position || job.job_title || "",
+            status: labelFor(trackedJobStatuses, job.status),
+            application_date: job.applicationDate || job.application_date || "",
+            salary: job.salary || "",
+            location: job.location || "",
+            description: compactText(job.description, 1200),
+            notes: compactText(job.notes, 800),
+            job_url: job.jobUrl || job.job_url || "",
+            interviews
+          };
+        });
+    }
+
+    function buildJobsByStatus(jobs = state.trackedJobs) {
+      return jobs.reduce((acc, job) => {
+        if (job.isArchived || job.is_deleted) return acc;
+        const label = labelFor(trackedJobStatuses, job.status);
+        acc[label] = (acc[label] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
     function buildJojoContextSummary() {
       const selectedJob = state.selectedJob;
       const profile = state.career?.profile || {};
       const account = state.account || {};
       const intention = account.job_intention_detail || {};
-      const resumes = getActiveResumes(account, state.syncData).slice(0, 3).map((resume) => ({
-        name: resume.name || resume.title || "未命名简历",
-        updated_at: resume.updated_at || resume.updatedAt || resume.lastUpdated || null,
-        has_content: Boolean(resume.content || resume.text || resume.resume_text)
-      }));
+      const profileContext = buildProfileContext(profile);
+      const resumeContext = buildResumeContext(account, state.syncData);
+      const trackedJobs = buildTrackedJobsContext();
       const interviews = getActiveInterviews(state.syncData).slice(0, 3).map((interview) => ({
         company: interview.company_name || interview.companyName || interview.company || "",
         position: interview.position || interview.job_title || interview.jobTitle || "",
@@ -7337,22 +9313,161 @@
           work_type: intention.work_type || null
         },
         profile: {
-          headline: profile.headline || null,
-          location: profile.location || null,
-          skills: (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean).slice(0, 20)
+          ...profileContext,
+          jobIntent: {
+            position: intention.position || account.job_intention || null,
+            cities: intention.work_cities || [],
+            industries: intention.industries || [],
+            salaryMin: intention.salary_min || null,
+            salaryMax: intention.salary_max || null,
+            workType: intention.work_type || null
+          }
         },
-        resumes,
+        default_resume: resumeContext.defaultResume,
+        defaultResume: resumeContext.defaultResume,
+        resume_library: { resumes: resumeContext.resumes },
+        resumes: resumeContext.resumes,
+        tracked_jobs: trackedJobs,
+        jobsByStatus: buildJobsByStatus(),
         upcoming_interviews: interviews,
+        upcomingInterviews: interviews.map((interview) => ({
+          companyName: interview.company,
+          position: interview.position,
+          date: interview.date,
+          type: interview.type
+        })),
         saved_jobs_count: state.savedJobs.length
       };
       return JSON.stringify(context);
     }
 
+    function renderJojoMessageBubble(message, className) {
+      const content = String(message.content || "");
+      const roleClass = `${className} ${escapeAttr(message.role)}${message.error ? " error" : ""}`;
+      if (message.role === "assistant" && content.startsWith("记忆更新：")) {
+        return `
+          <div class="${roleClass}">
+            <div class="jojo-memory-card">
+              <strong>Jojo 记忆更新</strong>
+              <span>${escapeHtml(content.replace(/^记忆更新：/, ""))}</span>
+              <a href="/jobs#memory">打开记忆星图</a>
+            </div>
+          </div>
+        `;
+      }
+      return `<div class="${roleClass}">${escapeHtml(content)}</div>`;
+    }
+
     function renderJojoMessages() {
-      el.jojoMessages.innerHTML = state.jojoMessages.map((message) => `
-        <div class="jojo-message ${escapeAttr(message.role)}${message.error ? " error" : ""}">${escapeHtml(message.content || "")}</div>
+      const popupHtml = state.jojoMessages.map((message) => renderJojoMessageBubble(message, "jojo-message")).join("");
+      const pageMessages = state.jojoMessages.filter((message, index) => (
+        !(index === 0 && isJojoIntroMessage(message))
+      ));
+      const pageHtml = pageMessages.map((message) => renderJojoMessageBubble(message, "ai-message")).join("");
+      if (el.jojoMessages) {
+        el.jojoMessages.innerHTML = popupHtml;
+        el.jojoMessages.scrollTop = el.jojoMessages.scrollHeight;
+      }
+      if (el.aiEmptyState) el.aiEmptyState.hidden = Boolean(pageMessages.length);
+      if (el.aiMessages) {
+        el.aiMessages.innerHTML = pageHtml;
+        el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+      }
+    }
+
+    function setJojoSending(isSending) {
+      state.jojoSending = Boolean(isSending);
+      if (el.jojoSendButton) {
+        el.jojoSendButton.disabled = false;
+        el.jojoSendButton.textContent = state.jojoSending ? "■" : "↑";
+        el.jojoSendButton.classList.toggle("is-stopping", state.jojoSending);
+        el.jojoSendButton.setAttribute("aria-label", state.jojoSending ? "暂停生成" : "发送消息");
+        el.jojoSendButton.title = state.jojoSending ? "暂停生成" : "发送消息";
+      }
+      if (el.aiSendButton) {
+        el.aiSendButton.disabled = false;
+        el.aiSendButton.textContent = state.jojoSending ? "暂停" : "发送";
+        el.aiSendButton.classList.toggle("is-stopping", state.jojoSending);
+        el.aiSendButton.setAttribute("aria-label", state.jojoSending ? "暂停生成" : "发送消息");
+      }
+      if (el.aiChatStatus) el.aiChatStatus.textContent = state.jojoSending ? "Agent 执行中" : "已连接";
+    }
+
+    function isJojoAbortError(error) {
+      return Boolean(error?.name === "AbortError" || state.jojoStopRequested);
+    }
+
+    function stopJojoGeneration() {
+      if (!state.jojoSending || !state.jojoAbortController) return;
+      state.jojoStopRequested = true;
+      state.jojoAbortController.abort();
+    }
+
+    function renderAiTrace() {
+      if (!el.aiTraceList) return;
+      const lines = state.jojoTraceLines || [];
+      if (!lines.length) {
+        el.aiTraceList.innerHTML = '<div class="workspace-empty">提交任务后会显示 JOJO 的执行过程。</div>';
+        return;
+      }
+      el.aiTraceList.innerHTML = lines.map((line) => `
+        <div class="ai-trace-step"><span>${escapeHtml(line)}</span></div>
       `).join("");
-      el.jojoMessages.scrollTop = el.jojoMessages.scrollHeight;
+    }
+
+    function summarizeCardData(data) {
+      if (Array.isArray(data)) {
+        return data.slice(0, 4).map((item) => {
+          if (typeof item === "string") return item;
+          if (!item || typeof item !== "object") return String(item || "");
+          return [item.title, item.summary, item.source_type, item.job_title, item.company_name]
+            .filter(Boolean)
+            .join(" · ") || JSON.stringify(item);
+        }).filter(Boolean).join("\n");
+      }
+      if (!data || typeof data !== "object") return String(data || "");
+      const rows = [];
+      Object.entries(data).slice(0, 8).forEach(([key, value]) => {
+        if (value == null || value === "") return;
+        const display = Array.isArray(value)
+          ? value.slice(0, 5).map((item) => typeof item === "string" ? item : JSON.stringify(item)).join("；")
+          : typeof value === "object" ? JSON.stringify(value) : String(value);
+        rows.push(`${key}: ${display}`);
+      });
+      return rows.join("\n");
+    }
+
+    function renderAiResultCards(structured = state.jojoStructuredResponse) {
+      if (!el.aiResultCards) return;
+      const cards = structured?.cards || [];
+      if (!cards.length) {
+        el.aiResultCards.innerHTML = '<div class="workspace-empty">JOJO 完成分析后会沉淀结构化结果。</div>';
+        return;
+      }
+      el.aiResultCards.innerHTML = cards.map((card) => `
+        <article class="ai-result-card">
+          <strong>${escapeHtml(card.title || card.type || "结果")}</strong>
+          <div>${escapeHtml(summarizeCardData(card.data))}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderAiSignals() {
+      if (!el.aiSignalStage && !el.aiSignalRoles && !el.aiSignalMemories && !el.aiSignalResumes) return;
+      const userModel = state.agent?.user_model || {};
+      const stageLabels = {
+        exploring: "探索方向",
+        shortlisting: "筛选岗位",
+        active_applying: "集中投递",
+        interviewing: "面试推进",
+        offer_compare: "Offer 比较"
+      };
+      const roles = userModel.target_roles || [];
+      const resumes = getActiveResumes(state.account, state.syncData, state.resumeLibrary);
+      if (el.aiSignalStage) el.aiSignalStage.textContent = stageLabels[userModel.stage] || userModel.stage || "待判断";
+      if (el.aiSignalRoles) el.aiSignalRoles.textContent = formatTextList(roles);
+      if (el.aiSignalMemories) el.aiSignalMemories.textContent = `${(state.agentMemories || []).length} 条`;
+      if (el.aiSignalResumes) el.aiSignalResumes.textContent = `${resumes.length} 份`;
     }
 
     function appendJojoMessage(role, content = "", options = {}) {
@@ -7364,19 +9479,64 @@
       };
       state.jojoMessages.push(message);
       renderJojoMessages();
+      persistJojoChatState();
       return message;
     }
 
     function updateJojoMessage(message, content) {
       message.content = content;
       renderJojoMessages();
+      persistJojoChatState();
+    }
+
+    function openJojoSession(sessionId) {
+      const session = (state.jojoSessions || []).find((item) => item?.id === sessionId);
+      if (!session) return;
+      if (state.jojoSending) stopJojoGeneration();
+      if (state.jojoMessages.length) persistJojoChatState();
+      state.jojoSessionId = session.id;
+      state.jojoMessages = (session.messages || []).map(normalizeStoredJojoMessage).filter(Boolean);
+      state.jojoTraceLines = [];
+      state.jojoStructuredResponse = null;
+      renderJojoMessages();
+      renderAiTrace();
+      renderAiResultCards();
+      saveJojoChatStore();
+      el.aiPage?.classList.remove("history-open");
+      el.aiHistoryToggle?.setAttribute("aria-expanded", "false");
+      if (getRoute() === "ai") setTimeout(() => el.aiInput?.focus(), 0);
+    }
+
+    function startNewJojoChat() {
+      if (state.jojoMessages.length) persistJojoChatState();
+      if (state.jojoSending) stopJojoGeneration();
+      state.jojoSessionId = createJojoSessionId();
+      state.jojoMessages = [];
+      state.jojoTraceLines = [];
+      state.jojoStructuredResponse = null;
+      renderJojoMessages();
+      renderAiTrace();
+      renderAiResultCards();
+      persistJojoChatState();
+      el.aiPage?.classList.remove("history-open");
+      el.aiHistoryToggle?.setAttribute("aria-expanded", "false");
+      if (getRoute() === "ai") {
+        setTimeout(() => el.aiInput?.focus(), 0);
+      } else if (el.jojoChat && !el.jojoChat.hidden) {
+        ensureJojoIntro();
+        setTimeout(() => el.jojoInput?.focus(), 0);
+      }
+    }
+
+    function ensureJojoIntro() {
+      if (!state.jojoMessages.length) {
+        appendJojoMessage("assistant", "我是 jojo。你可以把职位、简历、面试准备或者投递节奏发我，我会按 JobPal 的求职上下文帮你判断问题、拆下一步。");
+      }
     }
 
     function openJojoChat(prefill = "") {
       el.jojoChat.hidden = false;
-      if (!state.jojoMessages.length) {
-        appendJojoMessage("assistant", "我是 jojo。你可以把职位、简历、面试准备或者投递节奏发我，我会按 JobPal 的求职上下文帮你判断问题、拆下一步。");
-      }
+      ensureJojoIntro();
       if (prefill) {
         el.jojoInput.value = prefill;
         el.jojoInput.focus();
@@ -7411,6 +9571,9 @@
       el.jojoSceneButtons.forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.jojoScene === state.jojoScene));
       });
+      el.aiSceneButtons.forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.aiScene === state.jojoScene));
+      });
     }
 
     function buildJojoRequest(message) {
@@ -7432,7 +9595,7 @@
         persona_prompt: getJojoPersonaPrompt(),
         agent_mode: true,
         agent_options: {
-          surface: "web_jojo",
+          surface: getRoute() === "ai" ? "web_jojo_ai_page" : "web_jojo_floating",
           show_steps: true
         }
       };
@@ -7444,6 +9607,38 @@
 
     function extractJojoStructuredResponse(data) {
       return data?.data?.agent_trace?.structured_response || data?.agent_trace?.structured_response || null;
+    }
+
+    function extractJojoAgentTrace(data) {
+      return data?.data?.agent_trace || data?.agent_trace || null;
+    }
+
+    function handleJojoMemoryTrace(trace) {
+      if (!trace) return;
+      const written = Array.isArray(trace.written_memories) ? trace.written_memories : [];
+      const candidates = Array.isArray(trace.memory_candidates) ? trace.memory_candidates : [];
+      const blocked = Array.isArray(trace.blocked_memories) ? trace.blocked_memories : [];
+      if (!written.length && !candidates.length && !blocked.length) return;
+
+      const incoming = [...written, ...candidates].filter(Boolean);
+      if (incoming.length) {
+        const byId = new Map((state.agentMemories || []).map((memory) => [getMemoryId(memory), memory]));
+        incoming.forEach((memory) => byId.set(getMemoryId(memory), memory));
+        state.agentMemories = Array.from(byId.values());
+        if (!state.memoryGraphSelectedId && state.agentMemories.length) {
+          state.memoryGraphSelectedId = getMemoryId(state.agentMemories[0]);
+        }
+        renderAgentMemories(state.agentMemories);
+        renderAiSignals();
+      }
+
+      const parts = [];
+      if (written.length) parts.push(`已保存 ${written.length} 条长期记忆`);
+      if (candidates.length) parts.push(`${candidates.length} 条候选记忆等待你确认`);
+      if (blocked.length) parts.push(`${blocked.length} 条敏感/低置信信息未保存`);
+      appendJojoMessage("assistant", `记忆更新：${parts.join("，")}。你可以打开「记忆星图」查看和管理。`);
+
+      fetchAgentMemories().catch(() => {});
     }
 
     function renderJojoDefaultSuggestions() {
@@ -7466,17 +9661,18 @@
       el.jojoSuggestions.innerHTML = actionButtons.join("");
     }
 
-    async function requestJojoSync(base, payload) {
+    async function requestJojoSync(base, payload, signal = null) {
       const response = await fetch(`${base}/ai/chat/sync`, {
         method: "POST",
         headers: getJojoAuthHeaders("application/json"),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal
       });
       const data = await parseApiResponse(response, "jojo 暂时没接上，请稍后再试");
       if (!response.ok) throw new Error(getAuthErrorMessage(response, data));
       const answer = extractJojoSyncAnswer(data);
       if (!answer) throw new Error("jojo 没有返回内容，请稍后重试");
-      return { answer, structured: extractJojoStructuredResponse(data) };
+      return { answer, structured: extractJojoStructuredResponse(data), trace: extractJojoAgentTrace(data) };
     }
 
     function parseJojoSSELine(line) {
@@ -7490,11 +9686,12 @@
       }
     }
 
-    async function requestJojoStream(base, payload, assistantMessage) {
+    async function requestJojoStream(base, payload, assistantMessage, signal = null) {
       const response = await fetch(`${base}/ai/chat`, {
         method: "POST",
         headers: getJojoAuthHeaders("text/event-stream"),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal
       });
       if (!response.ok || !response.body) {
         const data = await parseApiResponse(response, "jojo 暂时没接上，请稍后再试");
@@ -7518,13 +9715,18 @@
           if (!event) continue;
           if (event.error) throw new Error(event.error.message || "jojo 返回了错误");
           if (event.agent_step) {
-            progressLines.push(`✓ ${event.agent_step.description}`);
+            const progressLine = `✓ ${event.agent_step.description}`;
+            progressLines.push(progressLine);
+            state.jojoTraceLines = progressLines.slice();
+            renderAiTrace();
             if (!answer) updateJojoMessage(assistantMessage, progressLines.join("\n"));
           }
           if (event.agent_evidence && !answer) {
             const count = Array.isArray(event.agent_evidence) ? event.agent_evidence.length : 0;
             if (count) {
               progressLines.push(`✓ 已检索 ${count} 条岗位/知识依据`);
+              state.jojoTraceLines = progressLines.slice();
+              renderAiTrace();
               updateJojoMessage(assistantMessage, progressLines.join("\n"));
             }
           }
@@ -7534,45 +9736,85 @@
           }
           if (event.done) {
             structured = event.agent_trace?.structured_response || structured;
-            return { answer, structured };
+            state.jojoStructuredResponse = structured;
+            renderAiResultCards(structured);
+            return { answer, structured, trace: event.agent_trace || null };
           }
         }
       }
       return { answer, structured };
     }
 
+    async function ensureJojoContextReady() {
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) return;
+      try {
+        await loadWorkspaceData();
+      } catch (_error) {
+        // The chat can still answer from local state if one backend source is unavailable.
+      }
+    }
+
     async function sendJojoMessage(rawText) {
       const text = String(rawText || "").trim();
-      if (!text || el.jojoSendButton.disabled) return;
-      openJojoChat();
+      if (!text || state.jojoSending) return;
+      const abortController = new AbortController();
+      state.jojoAbortController = abortController;
+      state.jojoStopRequested = false;
+      if (getRoute() === "ai") {
+        ensureJojoIntro();
+      } else {
+        openJojoChat();
+      }
       el.jojoInput.value = "";
+      if (el.aiInput) {
+        el.aiInput.value = "";
+        el.aiInput.style.height = "auto";
+      }
+      state.jojoTraceLines = [];
+      state.jojoStructuredResponse = null;
+      renderAiTrace();
+      renderAiResultCards();
       appendJojoMessage("user", text);
       const assistantMessage = appendJojoMessage("assistant", "jojo 正在想...");
-      const payload = buildJojoRequest(text);
-      el.jojoSendButton.disabled = true;
+      setJojoSending(true);
 
       try {
+        await ensureJojoContextReady();
+        if (abortController.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        const payload = buildJojoRequest(text);
         let lastError = null;
         for (const base of aiApiBases) {
           try {
             updateJojoMessage(assistantMessage, "");
-            const streamed = await requestJojoStream(base, payload, assistantMessage);
+            const streamed = await requestJojoStream(base, payload, assistantMessage, abortController.signal);
             if (streamed.answer) {
+              state.jojoStructuredResponse = streamed.structured || state.jojoStructuredResponse;
+              renderAiResultCards(state.jojoStructuredResponse);
               renderJojoAgentActions(streamed.structured);
+              handleJojoMemoryTrace(streamed.trace);
               return;
             }
-            const synced = await requestJojoSync(base, payload);
+            const synced = await requestJojoSync(base, payload, abortController.signal);
             updateJojoMessage(assistantMessage, synced.answer);
+            state.jojoStructuredResponse = synced.structured || null;
+            renderAiResultCards(state.jojoStructuredResponse);
             renderJojoAgentActions(synced.structured);
+            handleJojoMemoryTrace(synced.trace);
             return;
           } catch (error) {
+            if (isJojoAbortError(error)) throw error;
             lastError = error;
             try {
-              const synced = await requestJojoSync(base, payload);
+              const synced = await requestJojoSync(base, payload, abortController.signal);
               updateJojoMessage(assistantMessage, synced.answer);
+              state.jojoStructuredResponse = synced.structured || null;
+              renderAiResultCards(state.jojoStructuredResponse);
               renderJojoAgentActions(synced.structured);
+              handleJojoMemoryTrace(synced.trace);
               return;
             } catch (syncError) {
+              if (isJojoAbortError(syncError)) throw syncError;
               lastError = syncError;
             }
           }
@@ -7580,8 +9822,20 @@
 
         assistantMessage.error = true;
         updateJojoMessage(assistantMessage, lastError?.message || "jojo 暂时不可用，请稍后再试");
+      } catch (error) {
+        if (isJojoAbortError(error)) {
+          const partial = String(assistantMessage.content || "").trim();
+          updateJojoMessage(assistantMessage, partial ? `${partial}\n\n已暂停生成。` : "已暂停生成。");
+          return;
+        }
+        assistantMessage.error = true;
+        updateJojoMessage(assistantMessage, error?.message || "jojo 暂时不可用，请稍后再试");
       } finally {
-        el.jojoSendButton.disabled = false;
+        if (state.jojoAbortController === abortController) {
+          state.jojoAbortController = null;
+          state.jojoStopRequested = false;
+          setJojoSending(false);
+        }
       }
     }
 
@@ -7654,7 +9908,7 @@
       closeAccountMenu();
       updateAccountState(null);
       fetchSavedJobs();
-      if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "calendar") {
+      if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "calendar" || getRoute() === "ai" || getRoute() === "memory") {
         history.pushState(null, "", "/jobs");
         showPage("jobs");
       }
@@ -7731,6 +9985,8 @@
       if (window.location.hash === "#home") return "home";
       if ((window.location.hash || "").startsWith("#company")) return "company";
       if (window.location.hash === "#companies") return "jobs";
+      if (window.location.hash === "#ai") return "ai";
+      if (window.location.hash === "#memory") return "memory";
       if (window.location.hash === "#tracker") return "workspace";
       if (window.location.hash === "#saved") return "saved";
       if (window.location.hash === "#workspace") return "workspace";
@@ -7744,12 +10000,17 @@
       el.homePage.hidden = route !== "home";
       el.companyPage.hidden = route !== "company";
       el.jobsPage.hidden = route !== "jobs";
+      el.aiPage.hidden = route !== "ai";
+      if (el.memoryPage) el.memoryPage.hidden = route !== "memory";
       el.savedPage.hidden = route !== "saved";
       el.workspacePage.hidden = route !== "workspace";
       el.profilePage.hidden = route !== "profile";
       el.calendarPage.hidden = route !== "calendar";
+      if (el.jojoLauncher) el.jojoLauncher.hidden = route === "ai" || route === "memory";
+      if (route === "ai" && el.jojoChat && !el.jojoChat.hidden) closeJojoChat();
+      if (route !== "memory") stopMemoryGraphAnimation();
       el.navLinks.forEach((link) => {
-        const activeNav = route === "company" ? "home" : route;
+        const activeNav = route === "company" ? "home" : route === "memory" ? "ai" : route;
         link.classList.toggle("active", link.dataset.nav === activeNav);
       });
       if (route === "company") {
@@ -7763,6 +10024,17 @@
         if (window.location.hash === "#tracker") {
           setTimeout(() => document.querySelector(".tracking-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
         }
+      }
+      if (route === "ai") {
+        ensureJojoIntro();
+        renderAiTrace();
+        renderAiResultCards();
+        renderAiSignals();
+        loadWorkspaceData();
+        loadAgentWorkspace();
+      }
+      if (route === "memory") {
+        loadMemoryGraphPage();
       }
       if (route === "profile") loadWorkspaceData();
       if (route === "calendar") loadWorkspaceData();
@@ -7888,7 +10160,7 @@
       }
     }
 
-    async function toggleSavedJob(job) {
+    async function toggleSavedJob(job, surface = "web_job_detail") {
       const exists = isSavedJob(job.id);
       const token = localStorage.getItem("jobpal_auth_token");
 
@@ -7920,6 +10192,15 @@
       document.querySelectorAll("[data-save-job]").forEach((button) => {
         if (String(button.dataset.saveJob) === String(job.id)) updateSaveButton(button, job.id);
       });
+
+      void recordAgentMemoryEvent({
+        eventType: exists ? "job_unsaved" : "job_saved",
+        subjectType: "job",
+        subjectId: job.id,
+        payload: buildJobEventPayload(job, { surface }),
+        importance: exists ? 0.35 : 0.55,
+        promote: true
+      }).catch(() => {});
     }
 
     function updateSaveButton(button, jobId) {
@@ -7996,6 +10277,7 @@
       el.savedJobs.querySelectorAll("[data-remove-saved]").forEach((button) => {
         button.addEventListener("click", async () => {
           const jobId = button.dataset.removeSaved;
+          const removedJob = state.savedJobs.find((job) => String(job.id) === String(jobId));
           const token = localStorage.getItem("jobpal_auth_token");
           if (token) {
             try {
@@ -8016,6 +10298,15 @@
               if (String(button.dataset.saveJob) === String(state.selectedId)) updateSaveButton(button, state.selectedId);
             });
           }
+
+          void recordAgentMemoryEvent({
+            eventType: "job_unsaved",
+            subjectType: "job",
+            subjectId: jobId,
+            payload: buildJobEventPayload(removedJob || { id: jobId }, { surface: "web_saved_jobs" }),
+            importance: 0.35,
+            promote: true
+          }).catch(() => {});
         });
       });
     }
@@ -8046,6 +10337,7 @@
       if (el.agentMemories) el.agentMemories.innerHTML = "";
       if (el.agentTasks) el.agentTasks.innerHTML = "";
       if (el.agentBadge) el.agentBadge.textContent = "未启用";
+      renderAiSignals();
     }
 
     async function loadAgentWorkspace() {
@@ -8083,6 +10375,7 @@
       renderAgentRecommendations(recommendations);
       renderAgentMemories(memories);
       renderAgentTasks(tasks);
+      renderAiSignals();
     }
 
     function renderAgentModel(userModel) {
@@ -8132,6 +10425,13 @@
               <button class="primary" type="button" data-open-recommendation="${escapeAttr(job.id)}">查看职位</button>
               <button class="secondary" type="button" data-jojo-recommendation="${escapeAttr(job.id)}">问 jojo</button>
             </div>
+            <div class="feedback-row" aria-label="推荐反馈">
+              <button class="feedback-chip" type="button" data-feedback-event="interested" data-feedback-reason="感兴趣">感兴趣</button>
+              <button class="feedback-chip" type="button" data-feedback-event="not_interested" data-feedback-reason="不感兴趣">不感兴趣</button>
+              <button class="feedback-chip" type="button" data-feedback-event="applied" data-feedback-reason="已投递">已投递</button>
+              <button class="feedback-chip" type="button" data-feedback-event="too_hard" data-feedback-reason="太难">太难</button>
+              <button class="feedback-chip" type="button" data-feedback-event="not_fit" data-feedback-reason="不符合我">不符合我</button>
+            </div>
           </article>
         `;
       }).join("");
@@ -8140,17 +10440,1179 @@
     function renderAgentMemories(memories) {
       if (!el.agentMemories) return;
       if (!memories.length) {
-        el.agentMemories.innerHTML = '<div class="workspace-empty">jojo 还没有长期记忆。你可以在上方写一句偏好。</div>';
+        el.agentMemories.innerHTML = '<div class="workspace-empty">jojo 还没有长期记忆。你可以在上方写一句偏好，或去星图页看记忆如何长出来。</div>';
+        renderMemoryGraph();
         return;
       }
       el.agentMemories.innerHTML = memories.slice(0, 8).map((memory) => `
         <article class="agent-memory-item">
-          <strong>${escapeHtml(memory.memory_type || memory.type || "memory")} · ${escapeHtml(memory.key || "note")}</strong>
+          <strong>${escapeHtml(memoryDisplayTitle(memory))}</strong>
           <div>${escapeHtml(memory.value || "")}</div>
-          <small>置信度 ${escapeHtml(String(Math.round((memory.confidence || 0) * 100)))}% · ${escapeHtml(memory.source || "jojo")}</small>
-          <button class="panel-edit" type="button" data-delete-memory="${escapeAttr(memory.memory_id || "")}">删除</button>
+          <small>${escapeHtml(memoryStatusLine(memory))}</small>
+          <div class="agent-memory-actions">
+            ${memory.status === "candidate" ? `<button class="panel-edit" type="button" data-approve-memory="${escapeAttr(getMemoryId(memory))}">保存</button>` : ""}
+            <button class="panel-edit" type="button" data-edit-memory="${escapeAttr(getMemoryId(memory))}">编辑</button>
+            <button class="panel-edit" type="button" data-delete-memory="${escapeAttr(getMemoryId(memory))}">删除</button>
+          </div>
         </article>
       `).join("");
+      renderMemoryGraph();
+    }
+
+    function getMemoryId(memory) {
+      return String(memory?.memory_id || memory?.id || `${memory?.type || memory?.memory_type || "memory"}-${memory?.key || "note"}-${memory?.value || ""}`);
+    }
+
+    function getMemoryType(memory) {
+      return memory?.memory_type || memory?.type || "memory";
+    }
+
+    function memoryTypeLabel(type) {
+      return {
+        goal: "目标",
+        preference: "偏好",
+        profile: "背景",
+        skill: "技能",
+        explicit: "明确记忆",
+        conversation_summary: "对话摘要",
+        target_job: "目标岗位",
+        resume_version: "简历版本",
+        project_experience: "项目经历",
+        interview_history: "面试记录",
+        salary_preference: "薪资偏好",
+        risk_preference: "风险偏好"
+      }[type] || String(type || "memory").replace(/_/g, " ");
+    }
+
+    function memoryKeyLabel(key) {
+      return {
+        target_role: "目标岗位",
+        job_preference: "岗位偏好",
+        career_preference: "求职偏好",
+        last_career_planning_summary: "职业规划摘要",
+        last_jd_matching_summary: "岗位匹配摘要",
+        last_interview_prep_summary: "面试准备摘要"
+      }[key] || String(key || "note").replace(/_/g, " ");
+    }
+
+    function memoryDisplayTitle(memory) {
+      return `${memoryTypeLabel(getMemoryType(memory))} · ${memoryKeyLabel(memory?.key)}`;
+    }
+
+    function memoryStatusLine(memory) {
+      const parts = [];
+      parts.push(memory?.status === "candidate" ? "候选记忆" : "长期记忆");
+      parts.push(`置信度 ${Math.round((Number(memory?.confidence) || 0) * 100)}%`);
+      parts.push(memory?.source === "explicit_user_request" ? "用户明确告诉 Jojo" : "Jojo 推断");
+      if (memory?.applies_to_recommendations === false) parts.push("暂不用于推荐");
+      if (memory?.use_count) parts.push(`调用 ${memory.use_count} 次`);
+      return parts.filter(Boolean).join(" · ");
+    }
+
+    function memoryNodeColor(memory) {
+      if (memory?.status === "candidate") return "#ffd166";
+      const type = getMemoryType(memory);
+      if (type === "goal") return "#35e8ff";
+      if (type === "preference" || type === "salary_preference" || type === "risk_preference") return "#a78bfa";
+      if (type === "skill") return "#66f2a5";
+      if (type === "profile") return "#7db7ff";
+      if (type === "conversation_summary") return "#ffb86b";
+      return "#8be9ff";
+    }
+
+    function memoryNodeSize(memory) {
+      const confidence = Number(memory?.confidence) || 0.72;
+      const useCount = Math.min(Number(memory?.use_count) || 0, 8);
+      return 28 + confidence * 12 + useCount;
+    }
+
+    function clampMemoryGraphValue(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function hashMemoryGraphSeed(input) {
+      let hash = 2166136261;
+      const text = String(input || "jojo-memory-graph");
+      for (let index = 0; index < text.length; index += 1) {
+        hash ^= text.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    function createMemoryGraphRandom(seed) {
+      let value = seed >>> 0;
+      return () => {
+        value += 0x6D2B79F5;
+        let next = value;
+        next = Math.imul(next ^ (next >>> 15), next | 1);
+        next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
+        return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shortMemoryGraphText(value, maxLength = 132) {
+      const text = String(value || "Jojo 正在等待这条记忆的更多上下文。").trim();
+      return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+    }
+
+    function memoryGraphChild(id, label, value, source, options = {}) {
+      const safeLabel = String(label || "").trim();
+      const safeValue = String(value || safeLabel || "").trim();
+      if (!safeLabel && !safeValue) return null;
+      return {
+        id: String(id || `${safeLabel}-${safeValue}`).replace(/\s+/g, "_"),
+        label: safeLabel || shortMemoryGraphText(safeValue, 16),
+        value: safeValue || safeLabel,
+        source: source || "JobPal 数据",
+        weight: Number(options.weight) || 1,
+        type: options.type || "context",
+        memory: options.memory || null,
+        memoryId: options.memory ? getMemoryId(options.memory) : options.memoryId || null,
+        keywords: options.keywords || []
+      };
+    }
+
+    function compactMemoryGraphChildren(children, limit = 8) {
+      const normalized = (children || []).filter(Boolean);
+      const seen = new Set();
+      const unique = [];
+      normalized.forEach((child) => {
+        const key = `${child.label}|${child.value}`.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        unique.push(child);
+      });
+      unique.sort((a, b) => (Number(b.weight) || 0) - (Number(a.weight) || 0));
+      if (unique.length <= limit) return unique;
+      return [
+        ...unique.slice(0, limit - 1),
+        memoryGraphChild(`more-${unique.length}`, `+${unique.length - limit + 1}`, `还有 ${unique.length - limit + 1} 条未展开信号`, "聚合", { weight: 0.5, type: "aggregate" })
+      ];
+    }
+
+    function tokenizeMemoryGraphText(value) {
+      const text = String(value || "").toLowerCase();
+      const english = text.match(/[a-z][a-z0-9+#.-]{1,}/g) || [];
+      const chinese = text.match(/[\u4e00-\u9fa5]{2,}/g) || [];
+      const stop = new Set(["用户", "岗位", "工作", "项目", "经验", "公司", "一个", "暂无", "待补充", "已有资料", "长期记忆"]);
+      return Array.from(new Set([...english, ...chinese]
+        .map((item) => item.trim())
+        .filter((item) => item.length >= 2 && !stop.has(item))))
+        .slice(0, 18);
+    }
+
+    function memoryGraphKeywords(...values) {
+      return Array.from(new Set(values.flatMap((value) => Array.isArray(value) ? value : tokenizeMemoryGraphText(value)))).slice(0, 24);
+    }
+
+    function memoryGraphDataScore({ memoryCount = 0, contextCount = 0, childCount = 0, textLength = 0, useCount = 0 } = {}) {
+      return memoryCount * 3 + contextCount * 2 + childCount * 1.4 + Math.min(textLength / 120, 4) + Math.min(useCount, 12) * 0.5;
+    }
+
+    function memoryGraphNodeSizeFromScore(score, isEmpty = false, isChild = false) {
+      if (isChild) return clampMemoryGraphValue(15 + Math.sqrt(Math.max(score, 0.4)) * 4.2, 16, 30);
+      if (isEmpty) return 24;
+      return clampMemoryGraphValue(28 + Math.sqrt(Math.max(score, 1)) * 7, 30, 68);
+    }
+
+    function memoryGraphSharedKeywords(a = [], b = []) {
+      const right = new Set(b);
+      return (a || []).filter((item) => right.has(item));
+    }
+
+    const MEMORY_GRAPH_SLOT_RELATIONS = {
+      job_match_summary: ["job_intent", "job_preference", "skill_profile", "resume_projects", "application_status"],
+      job_intent: ["job_preference", "skill_profile", "application_status", "resume_projects"],
+      user_profile: ["skill_profile", "resume_projects", "job_intent"],
+      job_preference: ["job_intent", "application_status", "job_match_summary"],
+      skill_profile: ["resume_projects", "job_match_summary", "job_intent"],
+      resume_projects: ["skill_profile", "user_profile", "job_match_summary"],
+      application_status: ["job_intent", "job_preference", "interview_prep", "job_match_summary"],
+      interview_prep: ["application_status", "skill_profile", "resume_projects"],
+      conversation_summary: ["job_match_summary", "job_intent", "user_profile"]
+    };
+
+    const MEMORY_GRAPH_SLOTS = [
+      {
+        id: "job_match_summary",
+        label: "岗位匹配摘要",
+        emptyText: "还没有岗位匹配摘要。让 Jojo 分析一个职位后，这里会记录最新结论。",
+        color: "#7dd3fc",
+        matches: (memory) => {
+          const key = String(memory?.key || "").toLowerCase();
+          const value = String(memory?.value || "").toLowerCase();
+          return key.includes("jd") || key.includes("match") || value.includes("jd_matching") || value.includes("岗位匹配");
+        }
+      },
+      {
+        id: "job_intent",
+        label: "求职信息",
+        emptyText: "待补充目标岗位、城市、阶段、工作方式等求职基本信息。",
+        color: "#86efac",
+        types: ["goal", "target_job"],
+        keys: ["target_role", "job_intention", "career_preference"]
+      },
+      {
+        id: "user_profile",
+        label: "用户画像",
+        emptyText: "待补充教育背景、工作年限、行业经历和当前身份。",
+        color: "#c4b5fd",
+        types: ["profile"],
+        keys: ["background", "profile_summary", "user_profile"]
+      },
+      {
+        id: "job_preference",
+        label: "岗位偏好",
+        emptyText: "待补充公司类型、薪资、远程、风险偏好和不想看的机会。",
+        color: "#fde68a",
+        types: ["preference", "salary_preference", "risk_preference"],
+        keys: ["job_preference", "salary_preference", "risk_preference"]
+      },
+      {
+        id: "skill_profile",
+        label: "技能画像",
+        emptyText: "待补充核心技能、技能短板、学习计划和能力证据。",
+        color: "#5eead4",
+        types: ["skill"],
+        keys: ["skill_gap", "skill_profile", "core_skills"]
+      },
+      {
+        id: "resume_projects",
+        label: "简历项目",
+        emptyText: "待补充默认简历版本、项目经历和可复用亮点。",
+        color: "#bfdbfe",
+        types: ["resume_version", "project_experience"],
+        keys: ["resume", "project_experience", "resume_version"]
+      },
+      {
+        id: "application_status",
+        label: "投递状态",
+        emptyText: "待补充收藏、投递、面试、拒信和跟进状态。",
+        color: "#e2e8f0",
+        types: ["application_history", "application_tracking"],
+        keys: ["application", "tracked_job", "saved_job"]
+      },
+      {
+        id: "interview_prep",
+        label: "面试准备",
+        emptyText: "待补充面试记录、准备计划、STAR 答案和复盘。",
+        color: "#bbf7d0",
+        types: ["interview_history"],
+        keys: ["interview", "last_interview_prep_summary"]
+      },
+      {
+        id: "conversation_summary",
+        label: "对话摘要",
+        emptyText: "待补充跨会话摘要，用于让 Jojo 记得重要上下文。",
+        color: "#bae6fd",
+        types: ["conversation_summary"],
+        keys: ["last_career_planning_summary"]
+      }
+    ];
+
+    function memoryMatchesGraphSlot(memory, slot) {
+      if (slot.matches?.(memory)) return true;
+      const type = getMemoryType(memory);
+      const key = String(memory?.key || "").toLowerCase();
+      if ((slot.types || []).includes(type)) return true;
+      return (slot.keys || []).some((item) => key.includes(String(item).toLowerCase()));
+    }
+
+    function memorySlotForMemory(memory) {
+      return MEMORY_GRAPH_SLOTS.find((slot) => memoryMatchesGraphSlot(memory, slot)) || null;
+    }
+
+    function compactMemoryGraphParts(parts) {
+      return (parts || []).filter((item) => String(item || "").trim()).join("；");
+    }
+
+    function summarizeMemoryGraphJobIntention() {
+      const account = state.account || getSavedUser() || {};
+      const detail = normalizeJobIntentionDetail(account.job_intention_detail || {});
+      if (!hasJobIntentionData(account)) return null;
+      const salary = detail.salary_min || detail.salary_max ? `${detail.salary_min || 0}-${detail.salary_max || 0}K` : "";
+      const target = detail.position || account.job_intention || "";
+      const children = [
+        target ? memoryGraphChild("target-role", "目标岗位", target, "求职意向", { weight: 4, keywords: memoryGraphKeywords(target) }) : null,
+        ...(detail.work_cities || []).map((city, index) => memoryGraphChild(`city-${index}`, city, `目标城市：${city}`, "求职意向", { weight: 2, keywords: memoryGraphKeywords(city) })),
+        ...(detail.industries || []).map((industry, index) => memoryGraphChild(`industry-${index}`, industry, `目标行业：${industry}`, "求职意向", { weight: 2, keywords: memoryGraphKeywords(industry) })),
+        salary ? memoryGraphChild("salary", "薪资", salary, "求职意向", { weight: 2 }) : null,
+        detail.job_type ? memoryGraphChild("job-type", formatJobType(detail.job_type), `工作类型：${formatJobType(detail.job_type)}`, "求职意向", { weight: 1.4 }) : null
+      ];
+      return {
+        source: "求职意向",
+        value: compactMemoryGraphParts([
+          target ? `目标：${target}` : "",
+          detail.work_cities?.length ? `城市：${detail.work_cities.join("、")}` : "",
+          detail.industries?.length ? `行业：${detail.industries.join("、")}` : "",
+          salary ? `薪资：${salary}` : "",
+          detail.job_type ? `类型：${formatJobType(detail.job_type)}` : ""
+        ]),
+        count: [target, ...(detail.work_cities || []), ...(detail.industries || []), salary].filter(Boolean).length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(target, detail.work_cities || [], detail.industries || [], salary)
+      };
+    }
+
+    function summarizeMemoryGraphProfile() {
+      const profile = normalizeCareerProfile(state.career?.profile || {});
+      if (!hasCareerProfileData(state.career)) return null;
+      const latestExperience = profile.experiences?.[0];
+      const latestEducation = profile.educations?.[0];
+      const children = [
+        profile.headline ? memoryGraphChild("headline", "职业定位", profile.headline, "职业档案", { weight: 3, keywords: memoryGraphKeywords(profile.headline) }) : null,
+        profile.location ? memoryGraphChild("location", profile.location, `所在地：${profile.location}`, "职业档案", { weight: 1.4, keywords: memoryGraphKeywords(profile.location) }) : null,
+        profile.years_of_experience != null ? memoryGraphChild("years", `${profile.years_of_experience} 年经验`, `工作经验：${profile.years_of_experience} 年`, "职业档案", { weight: 1.6 }) : null,
+        latestExperience ? memoryGraphChild("experience", latestExperience.company || latestExperience.position || "最近经历", [latestExperience.company, latestExperience.position].filter(Boolean).join(" · "), "职业档案", { weight: 2.6, keywords: memoryGraphKeywords(latestExperience.company, latestExperience.position) }) : null,
+        latestEducation ? memoryGraphChild("education", latestEducation.school || latestEducation.major || "教育背景", [latestEducation.school, latestEducation.major].filter(Boolean).join(" · "), "职业档案", { weight: 2, keywords: memoryGraphKeywords(latestEducation.school, latestEducation.major) }) : null
+      ];
+      return {
+        source: "职业档案",
+        value: compactMemoryGraphParts([
+          profile.headline ? `定位：${profile.headline}` : "",
+          profile.location ? `地点：${profile.location}` : "",
+          profile.years_of_experience != null ? `经验：${profile.years_of_experience} 年` : "",
+          latestExperience ? `经历：${[latestExperience.company, latestExperience.position].filter(Boolean).join(" · ")}` : "",
+          latestEducation ? `教育：${[latestEducation.school, latestEducation.major].filter(Boolean).join(" · ")}` : ""
+        ]),
+        count: [profile.headline, profile.location, ...(profile.experiences || []), ...(profile.educations || [])].filter(Boolean).length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(profile.headline, profile.location, latestExperience?.company, latestExperience?.position, latestEducation?.school, latestEducation?.major)
+      };
+    }
+
+    function summarizeMemoryGraphPreference() {
+      const account = state.account || getSavedUser() || {};
+      const rawDetail = account.job_intention_detail || {};
+      const detail = normalizeJobIntentionDetail(rawDetail);
+      const hasPreference = Boolean(
+        rawDetail.work_cities?.length ||
+        rawDetail.industries?.length ||
+        rawDetail.industry ||
+        rawDetail.salary_min ||
+        rawDetail.salary_max ||
+        rawDetail.job_type ||
+        rawDetail.work_type
+      );
+      if (!hasPreference) return null;
+      const salary = detail.salary_min || detail.salary_max ? `${detail.salary_min || 0}-${detail.salary_max || 0}K` : "";
+      const children = [
+        ...(detail.work_cities || []).map((city, index) => memoryGraphChild(`pref-city-${index}`, city, `偏好城市：${city}`, "求职意向", { weight: 2, keywords: memoryGraphKeywords(city) })),
+        ...(detail.industries || []).map((industry, index) => memoryGraphChild(`pref-industry-${index}`, industry, `偏好行业：${industry}`, "求职意向", { weight: 2, keywords: memoryGraphKeywords(industry) })),
+        salary ? memoryGraphChild("pref-salary", "期望薪资", salary, "求职意向", { weight: 2 }) : null,
+        detail.job_type ? memoryGraphChild("pref-type", formatJobType(detail.job_type), `工作类型：${formatJobType(detail.job_type)}`, "求职意向", { weight: 1.4 }) : null
+      ];
+      return {
+        source: "求职意向",
+        value: compactMemoryGraphParts([
+          detail.work_cities?.length ? `偏好城市：${detail.work_cities.join("、")}` : "",
+          detail.industries?.length ? `偏好行业：${detail.industries.join("、")}` : "",
+          salary ? `期望薪资：${salary}` : "",
+          detail.job_type ? `工作类型：${formatJobType(detail.job_type)}` : ""
+        ]),
+        count: [detail.job_type, ...(detail.work_cities || []), ...(detail.industries || []), salary].filter(Boolean).length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(detail.work_cities || [], detail.industries || [], salary, detail.job_type)
+      };
+    }
+
+    function summarizeMemoryGraphSkills() {
+      const profile = normalizeCareerProfile(state.career?.profile || {});
+      const skills = (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean);
+      if (!skills.length) return null;
+      return {
+        source: "职业档案",
+        value: `已记录 ${skills.length} 个技能：${skills.slice(0, 10).join("、")}${skills.length > 10 ? "..." : ""}`,
+        count: skills.length,
+        children: compactMemoryGraphChildren(skills.map((skill, index) => memoryGraphChild(`skill-${index}`, skill, `技能：${skill}`, "职业档案", { weight: 2, keywords: memoryGraphKeywords(skill) }))),
+        keywords: memoryGraphKeywords(skills)
+      };
+    }
+
+    function summarizeMemoryGraphResumeProjects() {
+      const profile = normalizeCareerProfile(state.career?.profile || {});
+      const resumes = getActiveResumes(state.account, state.syncData, state.resumeLibrary);
+      const projects = Array.isArray(profile.projects) ? profile.projects : [];
+      if (!resumes.length && !projects.length) return null;
+      const defaultResume = resumes.find((resume) => resume.isDefault || resume.is_default) || resumes[0];
+      const children = [
+        defaultResume ? memoryGraphChild("default-resume", defaultResume.name || defaultResume.file_name || "默认简历", `默认简历：${defaultResume.name || defaultResume.file_name || "未命名简历"}`, "简历库", { weight: 3, keywords: memoryGraphKeywords(defaultResume.name, defaultResume.file_name, extractResumeText(defaultResume)) }) : null,
+        ...projects.map((item, index) => memoryGraphChild(`project-${index}`, item.name || item.role || `项目 ${index + 1}`, [item.name, item.role, item.description].filter(Boolean).join(" · "), "职业档案", { weight: 2.4, keywords: memoryGraphKeywords(item.name, item.role, item.description) })),
+        resumes.length > 1 ? memoryGraphChild("resume-count", `${resumes.length} 份简历`, `简历库共有 ${resumes.length} 份简历`, "简历库", { weight: 1.5 }) : null
+      ];
+      return {
+        source: projects.length ? "职业档案/简历库" : "简历库",
+        value: compactMemoryGraphParts([
+          resumes.length ? `简历：${resumes.length} 份${defaultResume ? `，默认 ${defaultResume.name || defaultResume.file_name || "未命名简历"}` : ""}` : "",
+          projects.length ? `项目：${projects.slice(0, 3).map((item) => item.name || item.role || "项目").join("、")}${projects.length > 3 ? "..." : ""}` : ""
+        ]),
+        count: resumes.length + projects.length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(resumes.map((resume) => [resume.name, resume.file_name, extractResumeText(resume)].filter(Boolean).join(" ")), projects.map((item) => [item.name, item.role, item.description].filter(Boolean).join(" ")))
+      };
+    }
+
+    function summarizeMemoryGraphApplications() {
+      const activeTrackedJobs = (state.trackedJobs || []).filter((job) => !job.isArchived && !job.is_deleted);
+      const savedCount = (state.savedJobs || []).length;
+      if (!activeTrackedJobs.length && !savedCount) return null;
+      const byStatus = activeTrackedJobs.reduce((acc, job) => {
+        const label = labelFor(trackedJobStatuses, job.status || "wishlist");
+        acc[label] = (acc[label] || 0) + 1;
+        return acc;
+      }, {});
+      const statusText = Object.entries(byStatus).map(([label, count]) => `${label} ${count}`).join("、");
+      const children = [
+        savedCount ? memoryGraphChild("saved-count", `收藏 ${savedCount}`, `收藏职位：${savedCount} 个`, "收藏职位", { weight: 2 }) : null,
+        ...Object.entries(byStatus).map(([label, count]) => memoryGraphChild(`status-${label}`, `${label} ${count}`, `投递状态：${label} ${count} 个`, "求职记录", { weight: 2 })),
+        ...activeTrackedJobs.slice(0, 4).map((job, index) => memoryGraphChild(`tracked-${index}`, job.position || job.title || job.jobTitle || "跟进职位", [job.companyName || job.company || "", job.position || job.title || job.jobTitle || ""].filter(Boolean).join(" · "), "求职记录", { weight: 2.4, keywords: memoryGraphKeywords(job.companyName, job.company, job.position, job.title, job.jobTitle) }))
+      ];
+      return {
+        source: "求职记录",
+        value: compactMemoryGraphParts([
+          activeTrackedJobs.length ? `跟进职位：${activeTrackedJobs.length} 个${statusText ? `（${statusText}）` : ""}` : "",
+          savedCount ? `收藏职位：${savedCount} 个` : ""
+        ]),
+        count: activeTrackedJobs.length + savedCount,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(activeTrackedJobs.map((job) => [job.companyName, job.company, job.position, job.title, job.jobTitle, job.status].filter(Boolean).join(" ")), String(savedCount))
+      };
+    }
+
+    function summarizeMemoryGraphInterviews() {
+      const interviews = getActiveInterviews(state.syncData);
+      if (!interviews.length) return null;
+      const upcoming = interviews.filter((interview) => toDateInputValue(interview.date) >= new Date().toISOString().slice(0, 10));
+      const next = upcoming[0] || interviews[0];
+      const children = [
+        memoryGraphChild("interview-count", `${interviews.length} 场面试`, `已记录 ${interviews.length} 场面试`, "面试记录", { weight: 2 }),
+        upcoming.length ? memoryGraphChild("upcoming", `待准备 ${upcoming.length}`, `待准备面试：${upcoming.length} 场`, "面试记录", { weight: 2.4 }) : null,
+        next ? memoryGraphChild("next-interview", next.companyName || next.company_name || next.company || "最近面试", [next.companyName || next.company_name || next.company, next.position || next.jobTitle || next.job_title, formatDate(next.date)].filter(Boolean).join(" · "), "面试记录", { weight: 3, keywords: memoryGraphKeywords(next.companyName, next.company_name, next.company, next.position, next.jobTitle, next.job_title) }) : null
+      ];
+      return {
+        source: "面试记录",
+        value: compactMemoryGraphParts([
+          `面试：${interviews.length} 场`,
+          upcoming.length ? `待准备：${upcoming.length} 场` : "",
+          next ? `最近：${[next.companyName || next.company_name || next.company, next.position || next.jobTitle || next.job_title, formatDate(next.date)].filter(Boolean).join(" · ")}` : ""
+        ]),
+        count: interviews.length,
+        children: compactMemoryGraphChildren(children),
+        keywords: memoryGraphKeywords(interviews.map((interview) => [interview.companyName, interview.company_name, interview.company, interview.position, interview.jobTitle, interview.job_title, interview.type].filter(Boolean).join(" ")))
+      };
+    }
+
+    function buildMemoryGraphContextSlots() {
+      return {
+        job_intent: summarizeMemoryGraphJobIntention(),
+        user_profile: summarizeMemoryGraphProfile(),
+        job_preference: summarizeMemoryGraphPreference(),
+        skill_profile: summarizeMemoryGraphSkills(),
+        resume_projects: summarizeMemoryGraphResumeProjects(),
+        application_status: summarizeMemoryGraphApplications(),
+        interview_prep: summarizeMemoryGraphInterviews()
+      };
+    }
+
+    function memoryGraphNodeById(nodeId) {
+      return (state.memoryGraphNodes || []).find((node) => node.id === nodeId) || null;
+    }
+
+    function selectedMemoryGraphNode() {
+      return memoryGraphNodeById(state.memoryGraphSelectedId) || (state.memoryGraphNodes || []).find((node) => !node.isEmpty) || (state.memoryGraphNodes || [])[0] || null;
+    }
+
+    function selectedMemory() {
+      return selectedMemoryGraphNode()?.memory || null;
+    }
+
+    function findMemoryById(memoryId) {
+      return (state.agentMemories || []).find((memory) => getMemoryId(memory) === memoryId) || null;
+    }
+
+    async function fetchAgentMemories() {
+      const result = await requestProtectedJson("/agent/memory/list?include_candidates=true");
+      const data = unwrapApiData(result);
+      state.agentMemories = data.memories || [];
+      if (!state.memoryGraphSelectedId && state.agentMemories.length) {
+        state.memoryGraphSelectedId = getMemoryId(state.agentMemories[0]);
+      }
+      renderAgentMemories(state.agentMemories);
+      renderAiSignals();
+      return state.agentMemories;
+    }
+
+    async function loadMemoryGraphPage() {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "登录后可以查看 Jojo 长期记忆星图。";
+        renderMemoryGraph();
+        openLoginModal({ title: "登录后查看 Jojo 记忆", intro: "记忆星图需要读取你的账号长期记忆和候选记忆。" });
+        return;
+      }
+      if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "正在同步 Jojo 记忆。";
+      try {
+        await Promise.allSettled([
+          loadWorkspaceData(),
+          fetchSavedJobs()
+        ]);
+        await fetchAgentMemories();
+        if (el.memoryGraphStatus) {
+          const contextCount = Object.values(buildMemoryGraphContextSlots()).filter(Boolean).length;
+          el.memoryGraphStatus.textContent = state.agentMemories.length || contextCount
+            ? "已同步 Jojo 记忆和 JobPal 已有资料。节点大小按数据量计算，子节点和连线来自真实求职信息、简历、投递和对话。"
+            : "暂无长期记忆和可用求职资料。固定模块已展示，补充资料后会生成子节点和关联线。";
+        }
+      } catch (error) {
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `记忆同步失败：${error.message}`;
+        renderMemoryGraph();
+      }
+    }
+
+    function buildMemoryGraphMemoryChildren(slot, bucket) {
+      return (bucket || []).slice(0, 5).map((memory, index) => memoryGraphChild(
+        `memory-${slot.id}-${index}-${getMemoryId(memory)}`,
+        memoryKeyLabel(memory?.key),
+        memory.value || memoryDisplayTitle(memory),
+        memory.status === "candidate" ? "候选记忆" : "长期记忆",
+        {
+          weight: memory.status === "candidate" ? 2.2 : 3.2,
+          type: memory.status === "candidate" ? "candidate" : "memory",
+          memory,
+          keywords: memoryGraphKeywords(memory.value, memory.key, getMemoryType(memory))
+        }
+      ));
+    }
+
+    function buildMemoryGraphEdges(nodes) {
+      const edges = [];
+      const parents = nodes.filter((node) => node.kind === "slot" || node.kind === "memory");
+      const children = nodes.filter((node) => node.kind === "child");
+      children.forEach((child) => {
+        if (!child.parentId) return;
+        edges.push({ source: child.parentId, target: child.id, type: "child", strength: 1.8 });
+      });
+
+      const parentBySlot = new Map(parents.filter((node) => node.slotId).map((node) => [node.slotId, node]));
+      parents.forEach((node) => {
+        const relatedSlots = MEMORY_GRAPH_SLOT_RELATIONS[node.slotId] || [];
+        relatedSlots.forEach((slotId) => {
+          const target = parentBySlot.get(slotId);
+          if (!target || target.id === node.id) return;
+          const pairKey = [node.id, target.id].sort().join("|");
+          if (edges.some((edge) => edge.key === pairKey)) return;
+          edges.push({ key: pairKey, source: node.id, target: target.id, type: "module", strength: node.isEmpty || target.isEmpty ? 0.45 : 1.15 });
+        });
+      });
+
+      for (let index = 0; index < nodes.length; index += 1) {
+        for (let nextIndex = index + 1; nextIndex < nodes.length; nextIndex += 1) {
+          const left = nodes[index];
+          const right = nodes[nextIndex];
+          if (!left.keywords?.length || !right.keywords?.length) continue;
+          if (left.parentId && left.parentId === right.id) continue;
+          if (right.parentId && right.parentId === left.id) continue;
+          if (left.slotId && right.slotId && left.slotId === right.slotId) continue;
+          const shared = memoryGraphSharedKeywords(left.keywords, right.keywords);
+          if (!shared.length) continue;
+          const pairKey = [left.id, right.id].sort().join("|");
+          if (edges.some((edge) => edge.key === pairKey)) continue;
+          edges.push({
+            key: pairKey,
+            source: left.id,
+            target: right.id,
+            type: "keyword",
+            strength: Math.min(2.4, 0.65 + shared.length * 0.45),
+            label: shared.slice(0, 3).join("、")
+          });
+        }
+      }
+      return edges;
+    }
+
+    function buildMemoryGraphNodes(size, memories, time) {
+      const slotBuckets = new Map(MEMORY_GRAPH_SLOTS.map((slot) => [slot.id, []]));
+      const contextSlots = buildMemoryGraphContextSlots();
+      const extraMemories = [];
+      (memories || []).forEach((memory) => {
+        const slot = memorySlotForMemory(memory);
+        if (slot) slotBuckets.get(slot.id).push(memory);
+        else extraMemories.push(memory);
+      });
+
+      const width = size.width || 1;
+      const height = size.height || 1;
+      const centerX = width / 2;
+      const centerY = height * 0.48;
+      const radiusX = Math.max(220, width * 0.34);
+      const radiusY = Math.max(150, height * 0.27);
+      const driftPhase = Math.sin(time * 0.00018) * 0.07;
+
+      const fixedNodes = MEMORY_GRAPH_SLOTS.map((slot, index) => {
+        const bucket = slotBuckets.get(slot.id) || [];
+        const memory = bucket[0] || null;
+        const context = contextSlots[slot.id] || null;
+        const hasData = Boolean(memory || context);
+        const contextChildren = context?.children || [];
+        const memoryChildren = buildMemoryGraphMemoryChildren(slot, bucket);
+        const children = compactMemoryGraphChildren([...memoryChildren, ...contextChildren], 8);
+        const keywords = memoryGraphKeywords(
+          slot.label,
+          memory?.value,
+          context?.value,
+          context?.keywords || [],
+          children.map((child) => [child.label, child.value, ...(child.keywords || [])].join(" "))
+        );
+        const useCount = bucket.reduce((sum, item) => sum + (Number(item.use_count) || 0), 0);
+        const dataScore = memoryGraphDataScore({
+          memoryCount: bucket.length,
+          contextCount: context?.count || 0,
+          childCount: children.length,
+          textLength: `${memory?.value || ""}${context?.value || ""}`.length,
+          useCount
+        });
+        const ratio = index / Math.max(MEMORY_GRAPH_SLOTS.length, 1);
+        const angle = -Math.PI / 2 + ratio * Math.PI * 2 + driftPhase;
+        const pulse = Math.sin(time * 0.001 + index * 0.72) * (hasData ? 4 : 2);
+        return {
+          id: `slot:${slot.id}`,
+          slotId: slot.id,
+          slot,
+          memory,
+          memories: bucket,
+          context,
+          memoryId: memory ? getMemoryId(memory) : null,
+          memoryCount: bucket.length || context?.count || 0,
+          childCount: children.length,
+          children,
+          keywords,
+          dataScore,
+          isEmpty: !hasData,
+          isContext: !memory && Boolean(context),
+          label: slot.label,
+          value: memory?.value || context?.value || slot.emptyText,
+          source: memory ? "长期记忆" : context?.source || "固定槽位",
+          color: hasData ? slot.color : "#cbd5e1",
+          glow: hasData ? "rgba(56, 189, 248, 0.18)" : "rgba(100, 116, 139, 0.08)",
+          size: memoryGraphNodeSizeFromScore(dataScore, !hasData, false),
+          kind: "slot",
+          x: centerX + Math.cos(angle) * (radiusX + pulse),
+          y: centerY + Math.sin(angle) * (radiusY + pulse * 0.5),
+          angle,
+          phase: time * 0.001 + index * 0.72
+        };
+      });
+
+      const extraNodes = extraMemories.map((memory, index) => {
+        const dataScore = memoryGraphDataScore({
+          memoryCount: 1,
+          childCount: 1,
+          textLength: String(memory.value || "").length,
+          useCount: Number(memory.use_count) || 0
+        });
+        const ratio = (index + fixedNodes.length) / Math.max(fixedNodes.length + extraMemories.length, 1);
+        const angle = -Math.PI / 2 + ratio * Math.PI * 2 + driftPhase;
+        return {
+        id: getMemoryId(memory),
+        slotId: "other",
+        slot: { id: "other", label: memoryDisplayTitle(memory), emptyText: "", color: memoryNodeColor(memory) },
+        memory,
+        context: null,
+        memoryId: getMemoryId(memory),
+        memoryCount: 1,
+        childCount: 0,
+        children: [],
+        keywords: memoryGraphKeywords(memory.value, memory.key, getMemoryType(memory)),
+        dataScore,
+        isEmpty: false,
+        isContext: false,
+        label: memoryDisplayTitle(memory),
+        value: memory.value || "",
+        source: "长期记忆",
+        color: memoryNodeColor(memory),
+        glow: "rgba(14, 165, 233, 0.18)",
+        size: memoryGraphNodeSizeFromScore(dataScore, false, false),
+        kind: "memory",
+        x: centerX + Math.cos(angle) * (radiusX + 10),
+        y: centerY + Math.sin(angle) * (radiusY + 5),
+        angle,
+        phase: time * 0.001 + index * 0.72
+        };
+      });
+
+      const parents = [...fixedNodes, ...extraNodes];
+      const childNodes = [];
+      parents.forEach((parent, parentIndex) => {
+        const children = parent.children || [];
+        if (!children.length) return;
+        const childRadius = clampMemoryGraphValue(parent.size + 42, 66, 106);
+        children.forEach((child, childIndex) => {
+          const spread = Math.PI * 1.2;
+          const base = parent.angle + Math.PI;
+          const offset = children.length === 1 ? 0 : -spread / 2 + (spread * childIndex) / Math.max(children.length - 1, 1);
+          const angle = base + offset + Math.sin(time * 0.00042 + childIndex) * 0.035;
+          const dataScore = memoryGraphDataScore({
+            memoryCount: child.memory ? 1 : 0,
+            contextCount: child.type === "context" ? Number(child.weight) || 1 : 0,
+            textLength: String(child.value || "").length,
+            useCount: Number(child.memory?.use_count) || 0
+          });
+          childNodes.push({
+            id: `child:${parent.slotId || parent.id}:${child.id}`,
+            slotId: parent.slotId,
+            parentId: parent.id,
+            slot: parent.slot,
+            memory: child.memory || null,
+            context: parent.context,
+            child,
+            memoryId: child.memoryId || null,
+            memoryCount: child.memory ? 1 : 0,
+            childCount: 0,
+            keywords: memoryGraphKeywords(child.keywords || [], child.label, child.value),
+            dataScore,
+            isEmpty: false,
+            isContext: !child.memory,
+            isChild: true,
+            label: child.label,
+            value: child.value,
+            source: child.source,
+            color: child.type === "aggregate" ? "#cbd5e1" : parent.color,
+            glow: parent.glow,
+            size: memoryGraphNodeSizeFromScore(dataScore, false, true),
+            kind: "child",
+            x: clampMemoryGraphValue(parent.x + Math.cos(angle) * childRadius, 32, width - 32),
+            y: clampMemoryGraphValue(parent.y + Math.sin(angle) * childRadius * 0.74, 32, height - 32),
+            angle,
+            phase: time * 0.001 + parentIndex + childIndex * 0.58
+          });
+        });
+      });
+
+      const nodes = [...parents, ...childNodes];
+      state.memoryGraphEdges = buildMemoryGraphEdges(nodes);
+      return nodes.map((node) => ({
+        ...node,
+        x: clampMemoryGraphValue(node.x, 26, width - 26),
+        y: clampMemoryGraphValue(node.y, 26, height - 26)
+      }));
+    }
+
+    function renderMemoryGraph() {
+      if (!el.memoryGraphField || !el.memoryGraphCanvas || !el.memoryGraphNodes || !el.memoryGraphDetail) return;
+      const memories = state.agentMemories || [];
+      el.memoryGraphEmpty.hidden = true;
+      const rect = el.memoryGraphField.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+      state.memoryGraphConstellation = null;
+      state.memoryGraphNodes = buildMemoryGraphNodes(rect, memories, performance.now());
+      renderMemoryGraphStats(memories);
+      if (!state.memoryGraphSelectedId || !memoryGraphNodeById(state.memoryGraphSelectedId)) {
+        state.memoryGraphSelectedId = (state.memoryGraphNodes.find((node) => !node.isEmpty) || state.memoryGraphNodes[0])?.id || null;
+      }
+      renderMemoryDetail(selectedMemory());
+      el.memoryGraphNodes.innerHTML = state.memoryGraphNodes.map((node) => `
+        <button class="memory-node ${node.isEmpty ? "is-empty" : node.isContext ? "is-context" : "is-filled"}${node.isChild ? " is-child" : ""}${node.id === state.memoryGraphSelectedId ? " is-selected" : ""}${isMemoryGraphNodeDimmed(node) ? " is-dimmed" : ""}" type="button" data-memory-node="${escapeAttr(node.id)}" style="left:${node.x}px;top:${node.y}px;--node-color:${node.color};--node-glow:${node.glow || "rgba(56, 189, 248, 0.18)"};--node-size:${node.size}px;">
+          <span class="memory-node-dot" aria-hidden="true"></span>
+          <span class="memory-node-label">${escapeHtml(node.label)}</span>
+          <span class="memory-node-state">${escapeHtml(node.isEmpty ? "待补充" : node.isChild ? node.source || "子节点" : node.childCount ? `${node.childCount} 子节点` : node.isContext ? "已有资料" : node.memoryCount > 1 ? `${node.memoryCount} 条` : "已记住")}</span>
+        </button>
+      `).join("");
+      drawMemoryGraph(state.memoryGraphNodes, performance.now());
+      startMemoryGraphAnimation();
+    }
+
+    function startMemoryGraphAnimation() {
+      if (!el.memoryGraphField || state.memoryGraphAnimationId || el.memoryPage?.hidden) return;
+      const tick = (time) => {
+        const rect = el.memoryGraphField.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20) {
+          state.memoryGraphAnimationId = requestAnimationFrame(tick);
+          return;
+        }
+        state.memoryGraphNodes = buildMemoryGraphNodes(rect, state.agentMemories || [], time);
+        state.memoryGraphNodes.forEach((node) => {
+          const button = Array.from(el.memoryGraphNodes?.children || []).find((item) => item.dataset.memoryNode === node.id);
+          if (!button) return;
+          const selected = node.id === state.memoryGraphSelectedId;
+          button.style.left = `${node.x}px`;
+          button.style.top = `${node.y}px`;
+          button.style.setProperty("--node-color", node.color);
+          button.style.setProperty("--node-glow", node.glow || "rgba(56, 189, 248, 0.18)");
+          button.style.setProperty("--node-size", `${node.size}px`);
+          button.style.setProperty("--memory-node-scale", selected ? "1.13" : "1");
+          button.classList.toggle("is-selected", selected);
+          button.classList.toggle("is-dimmed", isMemoryGraphNodeDimmed(node));
+        });
+        drawMemoryGraph(state.memoryGraphNodes, time);
+        if (state.memoryGraphHoveredNodeId) positionMemoryHoverCard(getProjectedMemoryGraphNode(state.memoryGraphHoveredNodeId));
+        state.memoryGraphAnimationId = requestAnimationFrame(tick);
+      };
+      state.memoryGraphAnimationId = requestAnimationFrame(tick);
+    }
+
+    function stopMemoryGraphAnimation() {
+      if (!state.memoryGraphAnimationId) return;
+      cancelAnimationFrame(state.memoryGraphAnimationId);
+      state.memoryGraphAnimationId = null;
+    }
+
+    function getProjectedMemoryGraphNode(nodeId) {
+      if (!nodeId) return null;
+      return (state.memoryGraphProjectedNodes || []).find((node) => node.id === nodeId) || null;
+    }
+
+    function getMemoryGraphNodeAt(x, y) {
+      let bestNode = null;
+      let bestDistance = Infinity;
+      (state.memoryGraphProjectedNodes || []).forEach((node) => {
+        const threshold = Math.max(node.isEmpty ? 22 : 30, (node.size || 28) / 2 + 8);
+        const distance = Math.hypot(node.x - x, node.y - y);
+        if (distance < threshold && distance < bestDistance) {
+          bestNode = node;
+          bestDistance = distance;
+        }
+      });
+      return bestNode;
+    }
+
+    function memoryGraphRelatedNodeIds(nodeId) {
+      const ids = new Set([nodeId]);
+      const node = memoryGraphNodeById(nodeId) || getProjectedMemoryGraphNode(nodeId);
+      if (node?.parentId) ids.add(node.parentId);
+      (state.memoryGraphNodes || []).forEach((item) => {
+        if (item.parentId === nodeId) ids.add(item.id);
+      });
+      (state.memoryGraphEdges || []).forEach((edge) => {
+        if (edge.source === nodeId) ids.add(edge.target);
+        if (edge.target === nodeId) ids.add(edge.source);
+      });
+      return ids;
+    }
+
+    function isMemoryGraphNodeDimmed(node) {
+      const anchorId = state.memoryGraphHoveredNodeId || state.memoryGraphSelectedId;
+      if (!anchorId || !node) return false;
+      return !memoryGraphRelatedNodeIds(anchorId).has(node.id);
+    }
+
+    function setMemoryGraphHoverNode(node) {
+      const nextId = node?.id || null;
+      if (state.memoryGraphHoveredNodeId === nextId) return;
+      state.memoryGraphHoveredNodeId = nextId;
+      if (node) {
+        state.memoryGraphSelectedId = node.id;
+        renderMemoryDetail(selectedMemory());
+      } else if (el.memoryGraphDetail) {
+        el.memoryGraphDetail.classList.remove("is-hovering");
+      }
+      renderMemoryHoverCard(node);
+    }
+
+    function positionMemoryHoverCard(node) {
+      if (!el.memoryGraphHoverCard || !el.memoryGraphField || !node) return;
+      const rect = el.memoryGraphField.getBoundingClientRect();
+      const width = Math.min(300, Math.max(220, rect.width - 32));
+      const maxLeft = Math.max(16, rect.width - width - 16);
+      const left = clampMemoryGraphValue(rect.width - width - 24, 16, maxLeft);
+      const top = clampMemoryGraphValue(node.y - 84, 16, rect.height - 178);
+      el.memoryGraphHoverCard.style.left = `${left}px`;
+      el.memoryGraphHoverCard.style.top = `${top}px`;
+    }
+
+    function renderMemoryHoverCard(node) {
+      if (!el.memoryGraphHoverCard) return;
+      if (!node) {
+        el.memoryGraphHoverCard.classList.remove("is-visible");
+        el.memoryGraphHoverCard.hidden = true;
+        return;
+      }
+      const memory = node.memory || (node.memoryId ? findMemoryById(node.memoryId) : null);
+      const meta = memory ? [
+        memory.status === "candidate" ? "候选记忆" : "长期记忆",
+        `置信度 ${Math.round((Number(memory.confidence) || 0) * 100)}%`,
+        memory.applies_to_recommendations === false ? "不用于推荐" : "用于推荐"
+      ] : node.isChild ? [
+        "子节点",
+        node.source || "JobPal 数据",
+        node.parentId ? "关联父模块" : "独立信号"
+      ] : node.context ? [
+        "已有资料",
+        node.context.source || "JobPal 数据",
+        `${node.context.count || 1} 条信号`,
+        node.childCount ? `${node.childCount} 个子节点` : ""
+      ] : ["固定槽位", "待补充"];
+      el.memoryGraphHoverCard.innerHTML = `
+        <h3>${escapeHtml(node.label)}</h3>
+        <div class="memory-hover-meta">${meta.filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
+        <p>${escapeHtml(shortMemoryGraphText(memory?.value || node.value, 118))}</p>
+        <small>${escapeHtml(memory ? "真实记忆" : node.isChild ? "子记忆信号" : node.context ? "JobPal 已有资料" : "固定记忆槽")}</small>
+      `;
+      el.memoryGraphHoverCard.hidden = false;
+      positionMemoryHoverCard(node);
+      requestAnimationFrame(() => el.memoryGraphHoverCard?.classList.add("is-visible"));
+    }
+
+    function drawMemoryGraphBeam(context, rect, node) {
+      if (!node) return;
+      const cardLeft = parseFloat(el.memoryGraphHoverCard?.style.left || "");
+      const cardTop = parseFloat(el.memoryGraphHoverCard?.style.top || "");
+      const hasCardPosition = Number.isFinite(cardLeft) && Number.isFinite(cardTop) && !el.memoryGraphHoverCard?.hidden;
+      const targetX = hasCardPosition ? cardLeft : rect.width - 2;
+      const targetY = hasCardPosition ? cardTop + (el.memoryGraphHoverCard?.offsetHeight || 150) / 2 : node.y;
+      const gradient = context.createLinearGradient(node.x, node.y, targetX, targetY);
+      gradient.addColorStop(0, node.isEmpty ? "rgba(100, 116, 139, 0.22)" : "rgba(14, 165, 233, 0.42)");
+      gradient.addColorStop(1, node.isEmpty ? "rgba(100, 116, 139, 0.1)" : "rgba(14, 165, 233, 0.18)");
+      context.save();
+      context.strokeStyle = gradient;
+      context.lineWidth = node.isEmpty ? 1 : 1.4;
+      context.beginPath();
+      context.moveTo(node.x, node.y);
+      context.lineTo(targetX, targetY);
+      context.stroke();
+      context.restore();
+    }
+
+    function drawMemoryGraph(nodes, time = performance.now()) {
+      const canvas = el.memoryGraphCanvas;
+      const field = el.memoryGraphField;
+      if (!canvas || !field) return;
+      const rect = field.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const nextWidth = Math.max(1, Math.floor(rect.width * dpr));
+      const nextHeight = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+        canvas.width = nextWidth;
+        canvas.height = nextHeight;
+        canvas.style.width = `${rect.width}px`;
+        canvas.style.height = `${rect.height}px`;
+      }
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, rect.width, rect.height);
+      const centerX = rect.width / 2;
+      const centerY = rect.height * 0.48;
+      state.memoryGraphProjectedNodes = nodes;
+      const hoveredNode = getProjectedMemoryGraphNode(state.memoryGraphHoveredNodeId);
+      const nodeById = new Map(nodes.map((node) => [node.id, node]));
+      const activeIds = state.memoryGraphHoveredNodeId || state.memoryGraphSelectedId
+        ? memoryGraphRelatedNodeIds(state.memoryGraphHoveredNodeId || state.memoryGraphSelectedId)
+        : null;
+
+      for (let index = 0; index < 3; index += 1) {
+        context.beginPath();
+        context.ellipse(centerX, centerY, 122 + index * 82, (122 + index * 82) * 0.66, 0, 0, Math.PI * 2);
+        context.strokeStyle = `rgba(65, 116, 148, ${0.11 - index * 0.026})`;
+        context.lineWidth = 1;
+        context.stroke();
+      }
+
+      nodes.filter((node) => node.kind === "slot" || node.kind === "memory").forEach((node) => {
+        const selected = node.id === state.memoryGraphSelectedId;
+        const active = !activeIds || activeIds.has(node.id);
+        context.beginPath();
+        context.moveTo(centerX, centerY);
+        context.lineTo(node.x, node.y);
+        context.strokeStyle = node.isEmpty
+          ? `rgba(100, 116, 139, ${active ? 0.17 : 0.05})`
+          : `rgba(14, 116, 144, ${selected ? 0.42 : active ? 0.22 : 0.06})`;
+        context.lineWidth = selected ? 1.5 : 1;
+        context.stroke();
+      });
+
+      (state.memoryGraphEdges || []).forEach((edge) => {
+        const source = nodeById.get(edge.source);
+        const target = nodeById.get(edge.target);
+        if (!source || !target) return;
+        const selected = source.id === state.memoryGraphSelectedId || target.id === state.memoryGraphSelectedId;
+        const hovered = source.id === state.memoryGraphHoveredNodeId || target.id === state.memoryGraphHoveredNodeId;
+        const active = !activeIds || (activeIds.has(source.id) && activeIds.has(target.id));
+        const alpha = edge.type === "child" ? 0.2 : edge.type === "keyword" ? 0.18 : 0.12;
+        context.save();
+        context.beginPath();
+        context.moveTo(source.x, source.y);
+        const midX = (source.x + target.x) / 2;
+        const midY = (source.y + target.y) / 2 - (edge.type === "keyword" ? 18 : 0);
+        context.quadraticCurveTo(midX, midY, target.x, target.y);
+        context.strokeStyle = edge.type === "keyword"
+          ? `rgba(216, 169, 41, ${active ? alpha + (hovered || selected ? 0.18 : 0) : 0.035})`
+          : edge.type === "child"
+            ? `rgba(14, 116, 144, ${active ? alpha + (hovered || selected ? 0.18 : 0) : 0.04})`
+            : `rgba(54, 92, 124, ${active ? alpha + (hovered || selected ? 0.16 : 0) : 0.035})`;
+        context.lineWidth = Math.max(0.7, (edge.strength || 1) * (hovered || selected ? 1.1 : 0.8));
+        if (edge.type === "module") context.setLineDash([4, 6]);
+        context.stroke();
+        context.restore();
+      });
+
+      nodes.forEach((node) => {
+        const selected = node.id === state.memoryGraphSelectedId;
+        const hovered = node.id === state.memoryGraphHoveredNodeId;
+        const active = !activeIds || activeIds.has(node.id);
+        const radius = Math.max(2.5, (node.size || 28) / (node.isChild ? 8 : 9)) + (selected || hovered ? 2.4 : 0);
+        context.beginPath();
+        context.arc(node.x, node.y, radius, 0, Math.PI * 2);
+        context.fillStyle = node.isEmpty
+          ? `rgba(100, 116, 139, ${active ? 0.58 : 0.18})`
+          : node.isChild
+            ? `rgba(14, 116, 144, ${active ? 0.56 : 0.18})`
+            : node.color;
+        context.fill();
+      });
+
+      drawMemoryGraphBeam(context, rect, hoveredNode);
+    }
+
+    function renderMemoryGraphStats(memories) {
+      if (!el.memoryGraphStats) return;
+      const active = memories.filter((memory) => memory.status !== "candidate").length;
+      const candidates = memories.filter((memory) => memory.status === "candidate").length;
+      const contextCount = Object.values(buildMemoryGraphContextSlots()).filter(Boolean).length;
+      const childCount = (state.memoryGraphNodes || []).filter((node) => node.isChild).length;
+      const stats = [
+        ["长期记忆", active],
+        ["已有资料", contextCount],
+        ["子节点", childCount],
+        ["候选记忆", candidates]
+      ];
+      el.memoryGraphStats.innerHTML = stats.map(([label, value]) => `
+        <div class="memory-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
+      `).join("");
+    }
+
+    function memoryGraphRelatedLabels(node) {
+      if (!node) return [];
+      const ids = memoryGraphRelatedNodeIds(node.id);
+      return (state.memoryGraphNodes || [])
+        .filter((item) => ids.has(item.id) && item.id !== node.id && !item.isChild)
+        .map((item) => item.label)
+        .slice(0, 6);
+    }
+
+    function renderMemoryDetail(memory) {
+      if (!el.memoryGraphDetail) return;
+      const graphNode = selectedMemoryGraphNode();
+      if (!memory) {
+        el.memoryGraphDetail.classList.toggle("is-hovering", Boolean(state.memoryGraphHoveredNodeId && graphNode));
+        if (graphNode?.isChild) {
+          const parent = memoryGraphNodeById(graphNode.parentId);
+          const related = memoryGraphRelatedLabels(graphNode);
+          el.memoryGraphDetail.innerHTML = `
+            <h2>${escapeHtml(graphNode.label)}</h2>
+            <div class="memory-detail-meta">
+              <span>${escapeHtml(graphNode.source || "JobPal 数据")}</span>
+              <span>${escapeHtml(parent?.label ? `来自 ${parent.label}` : "子节点")}</span>
+              <span>${escapeHtml(graphNode.child?.type === "aggregate" ? "聚合信号" : "可用于 Jojo 上下文")}</span>
+            </div>
+            <p>${escapeHtml(graphNode.value || "暂无内容")}</p>
+            ${related.length ? `<div class="memory-detail-section"><strong>关联模块</strong><div class="memory-detail-list">${related.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
+          `;
+        } else if (graphNode?.slot) {
+          const childLabels = (graphNode.children || []).map((child) => child.label).slice(0, 8);
+          const related = memoryGraphRelatedLabels(graphNode);
+          el.memoryGraphDetail.innerHTML = `
+            <h2>${escapeHtml(graphNode.label)}</h2>
+            <div class="memory-detail-meta">
+              <span>${escapeHtml(graphNode.context ? "已有资料" : "固定记忆槽")}</span>
+              <span>${escapeHtml(graphNode.context?.source || "待补充")}</span>
+              <span>${escapeHtml(graphNode.childCount ? `${graphNode.childCount} 个子节点` : graphNode.context ? "可用于 Jojo 上下文" : "不计入长期记忆")}</span>
+              <span>${escapeHtml(`数据量 ${Math.round(graphNode.dataScore || 0)}`)}</span>
+            </div>
+            <p>${escapeHtml(graphNode.value || graphNode.slot.emptyText || "这个槽位还没有真实记忆。")}</p>
+            ${childLabels.length ? `<div class="memory-detail-section"><strong>子节点</strong><div class="memory-detail-list">${childLabels.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
+            ${related.length ? `<div class="memory-detail-section"><strong>关联模块</strong><div class="memory-detail-list">${related.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
+          `;
+        } else {
+          el.memoryGraphDetail.innerHTML = `
+            <h2>等待记忆点</h2>
+            <p>当 Jojo 记住你的目标、偏好或你确认候选记忆后，这里会显示来源、置信度、推荐使用状态和管理动作。</p>
+          `;
+        }
+        return;
+      }
+      el.memoryGraphDetail.classList.toggle("is-hovering", Boolean(state.memoryGraphHoveredNodeId));
+      const memoryId = getMemoryId(memory);
+      const childLabels = (graphNode?.children || []).map((child) => child.label).slice(0, 8);
+      const related = memoryGraphRelatedLabels(graphNode);
+      const meta = [
+        graphNode?.label,
+        memory.status === "candidate" ? "候选" : "长期",
+        `置信度 ${Math.round((Number(memory.confidence) || 0) * 100)}%`,
+        memory.source === "explicit_user_request" ? "用户明确" : "Jojo 推断",
+        memory.applies_to_recommendations === false ? "不用于推荐" : "用于推荐",
+        memory.scope === "career" ? "求职范围" : memory.scope,
+        memory.valid_until ? `有效至 ${formatDate(memory.valid_until)}` : "",
+        memory.last_used_at ? `最近调用 ${formatDate(memory.last_used_at)}` : ""
+      ].filter(Boolean);
+      el.memoryGraphDetail.innerHTML = `
+        <h2>${escapeHtml(memoryDisplayTitle(memory))}</h2>
+        <div class="memory-detail-meta">${meta.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
+        <p>${escapeHtml(memory.value || "暂无内容")}</p>
+        ${memory.decision_reason ? `<p>${escapeHtml(memory.decision_reason)}</p>` : ""}
+        ${childLabels.length ? `<div class="memory-detail-section"><strong>子节点</strong><div class="memory-detail-list">${childLabels.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
+        ${related.length ? `<div class="memory-detail-section"><strong>关联模块</strong><div class="memory-detail-list">${related.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
+        <div class="memory-detail-actions">
+          ${memory.status === "candidate" ? `<button class="primary" type="button" data-graph-approve-memory="${escapeAttr(memoryId)}">保存为长期记忆</button>` : ""}
+          <button class="secondary" type="button" data-graph-edit-memory="${escapeAttr(memoryId)}">编辑</button>
+          <button class="danger" type="button" data-graph-delete-memory="${escapeAttr(memoryId)}">删除</button>
+        </div>
+      `;
+    }
+
+    async function updateAgentMemory(memoryId, patch) {
+      const result = await requestProtectedJson(`/agent/memory/${encodeURIComponent(memoryId)}`, {
+        method: "PUT",
+        body: patch
+      });
+      const data = unwrapApiData(result);
+      if (data.memory) {
+        const index = state.agentMemories.findIndex((memory) => getMemoryId(memory) === memoryId);
+        if (index >= 0) state.agentMemories[index] = data.memory;
+        else state.agentMemories.unshift(data.memory);
+      }
+      renderAgentMemories(state.agentMemories);
+      return data.memory;
+    }
+
+    async function approveAgentMemory(memoryId) {
+      if (!memoryId) return;
+      try {
+        await updateAgentMemory(memoryId, { status: "active" });
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "已保存为长期记忆。";
+      } catch (error) {
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `保存失败：${error.message}`;
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
+    async function editAgentMemory(memoryId) {
+      const memory = (state.agentMemories || []).find((item) => getMemoryId(item) === memoryId);
+      if (!memory) return;
+      const nextValue = window.prompt("编辑 Jojo 记忆", memory.value || "");
+      if (nextValue == null) return;
+      const value = nextValue.trim();
+      if (!value) return;
+      try {
+        await updateAgentMemory(memoryId, { value });
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "记忆已更新。";
+      } catch (error) {
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `编辑失败：${error.message}`;
+        if (el.agentBadge) el.agentBadge.textContent = error.message;
+      }
+    }
+
+    async function clearAgentMemories() {
+      if (!(state.agentMemories || []).length) return;
+      if (!window.confirm("确认清空 Jojo 当前所有长期记忆和候选记忆？")) return;
+      try {
+        await requestProtectedJson("/agent/memory/clear", { method: "POST" });
+        state.agentMemories = [];
+        state.memoryGraphSelectedId = null;
+        renderAgentMemories(state.agentMemories);
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "已清空 Jojo 记忆。";
+      } catch (error) {
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `清空失败：${error.message}`;
+      }
     }
 
     function renderAgentTasks(tasks) {
@@ -8200,7 +11662,10 @@
       if (!memoryId) return;
       try {
         await requestProtectedJson(`/agent/memory/${encodeURIComponent(memoryId)}`, { method: "DELETE" });
-        state.agentMemories = state.agentMemories.filter((memory) => memory.memory_id !== memoryId);
+        state.agentMemories = state.agentMemories.filter((memory) => getMemoryId(memory) !== memoryId);
+        if (state.memoryGraphSelectedId === memoryId) {
+          state.memoryGraphSelectedId = state.agentMemories[0] ? getMemoryId(state.agentMemories[0]) : null;
+        }
         renderAgentMemories(state.agentMemories);
         loadAgentWorkspace();
       } catch (error) {
@@ -8222,18 +11687,18 @@
       }
     }
 
-    async function sendRecommendationFeedback(jobId, reason, card) {
+    async function sendRecommendationFeedback(jobId, reason, card, eventType = "not_interested") {
       try {
         await requestProtectedJson("/agent/feedback", {
           method: "POST",
           body: {
-            event_type: "not_interested",
+            event_type: eventType,
             job_id: Number(jobId),
             reason,
             context: { surface: "web_agent_recommendation" }
           }
         });
-        card?.remove();
+        if (["not_interested", "too_hard", "not_fit"].includes(eventType)) card?.remove();
         if (el.agentBadge) el.agentBadge.textContent = "反馈已记录";
       } catch (error) {
         if (el.agentBadge) el.agentBadge.textContent = error.message;
@@ -9058,15 +12523,29 @@
     }
 
     function getActiveResumes(account = state.account, syncData = state.syncData, resumeLibrary = state.resumeLibrary) {
-      if (Array.isArray(resumeLibrary?.resumes)) {
-        return resumeLibrary.resumes;
-      }
       const accountResumes = account?.resume_library?.resumes || [];
       const syncResumes = syncData?.resumes || [];
+      const cloudResumes = Array.isArray(resumeLibrary?.resumes) ? resumeLibrary.resumes : [];
       const byId = new Map();
-      [...accountResumes, ...syncResumes].forEach((resume) => {
+      const resumeScore = (resume) => [
+        extractResumeText(resume).length,
+        resume.is_default || resume.isDefault ? 1 : 0,
+        String(resume.updated_at || resume.updatedAt || resume.last_updated || resume.lastUpdated || resume.created_at || "")
+      ];
+      [...accountResumes, ...syncResumes, ...cloudResumes].forEach((resume) => {
         if (!resume || resume.isDeleted || resume.is_deleted) return;
-        byId.set(resume.id || resume.name || Math.random().toString(36), resume);
+        const key = resume.id || resume.client_id || resume.file_name || resume.name || Math.random().toString(36);
+        const existing = byId.get(key);
+        if (!existing) {
+          byId.set(key, resume);
+          return;
+        }
+        const existingScore = resumeScore(existing);
+        const nextScore = resumeScore(resume);
+        const shouldPreferNext = nextScore[0] > existingScore[0]
+          || (nextScore[0] === existingScore[0] && nextScore[1] > existingScore[1])
+          || (nextScore[0] === existingScore[0] && nextScore[1] === existingScore[1] && nextScore[2] > existingScore[2]);
+        byId.set(key, shouldPreferNext ? { ...existing, ...resume } : { ...resume, ...existing });
       });
       return Array.from(byId.values());
     }
@@ -9187,6 +12666,7 @@
         </div>
       `;
       if (el.workspaceSummary) el.workspaceSummary.innerHTML = html;
+      renderAiSignals();
     }
 
     function renderJobIntention(account) {
@@ -10708,10 +14188,10 @@
           requestProtectedJson("/resume-library")
         ]);
 
-        const account = accountResult[0].status === "fulfilled" ? accountResult[0].value : savedUser;
-        const career = accountResult[1].status === "fulfilled" ? accountResult[1].value : null;
-        const syncData = accountResult[2].status === "fulfilled" ? accountResult[2].value : null;
-        const resumeLibrary = accountResult[3].status === "fulfilled" ? accountResult[3].value : null;
+        const account = accountResult[0].status === "fulfilled" ? unwrapApiData(accountResult[0].value) : savedUser;
+        const career = accountResult[1].status === "fulfilled" ? unwrapApiData(accountResult[1].value) : null;
+        const syncData = accountResult[2].status === "fulfilled" ? unwrapApiData(accountResult[2].value) : null;
+        const resumeLibrary = accountResult[3].status === "fulfilled" ? unwrapApiData(accountResult[3].value) : null;
         state.account = account;
         state.career = career;
         state.syncData = syncData;
@@ -10882,6 +14362,16 @@
         const data = await getJson(`${apiBase}?${buildParams(nextPage)}`);
         state.total = data.total || 0;
         state.items = nextPage === 1 ? data.items || [] : state.items.concat(data.items || []);
+        if (nextPage === 1) {
+          const eventPayload = buildSearchEventPayload(data, nextPage);
+          const hasMemorySignal = hasSearchMemorySignal(eventPayload);
+          void recordAgentMemoryEvent({
+            eventType: hasMemorySignal ? "job_search" : "job_feed_loaded",
+            payload: eventPayload,
+            importance: hasMemorySignal ? 0.3 : 0.12,
+            promote: hasMemorySignal
+          }).catch(() => {});
+        }
         el.resultCount.textContent = "";
         setStatus(data.corrected_query ? `已按「${data.corrected_query}」优化结果` : "");
         renderJobs(nextPage > 1);
@@ -10913,6 +14403,16 @@
       try {
         const job = await getJson(`${apiBase}/${jobId}`);
         renderDetail(job);
+        if (scrollIntoView !== false) {
+          void recordAgentMemoryEvent({
+            eventType: "job_viewed",
+            subjectType: "job",
+            subjectId: job.id || jobId,
+            payload: buildJobEventPayload(job, { surface: "web_job_detail" }),
+            importance: 0.2,
+            promote: false
+          }).catch(() => {});
+        }
         recordUnauthedDetailOpen();
       } catch (error) {
         el.detailBody.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
@@ -10956,7 +14456,7 @@
       `;
     }
 
-    function bindJobDetailActions(container, job) {
+    function bindJobDetailActions(container, job, surface = "web_job_detail") {
       const applyLink = container.querySelector("[data-apply-job]");
       applyLink?.addEventListener("click", async (event) => {
         event.preventDefault();
@@ -10969,7 +14469,7 @@
       });
       const saveButton = container.querySelector("[data-save-job]");
       updateSaveButton(saveButton, job.id);
-      saveButton?.addEventListener("click", () => toggleSavedJob(job));
+      saveButton?.addEventListener("click", () => toggleSavedJob(job, surface));
     }
 
     function renderDetail(job) {
@@ -10992,7 +14492,15 @@
       try {
         const job = await getJson(`${apiBase}/${jobId}`);
         el.recommendationDetailBody.innerHTML = renderJobDetailContent(job);
-        bindJobDetailActions(el.recommendationDetailBody, job);
+        bindJobDetailActions(el.recommendationDetailBody, job, "web_recommendation_detail");
+        void recordAgentMemoryEvent({
+          eventType: "job_viewed",
+          subjectType: "job",
+          subjectId: job.id || jobId,
+          payload: buildJobEventPayload(job, { surface: "web_recommendation_detail" }),
+          importance: 0.2,
+          promote: false
+        }).catch(() => {});
         recordUnauthedDetailOpen();
       } catch (error) {
         el.recommendationDetailBody.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
@@ -11298,6 +14806,15 @@
     el.jojoSceneButtons.forEach((button) => {
       button.addEventListener("click", () => setJojoScene(button.dataset.jojoScene));
     });
+    el.aiSceneButtons.forEach((button) => {
+      button.addEventListener("click", () => setJojoScene(button.dataset.aiScene));
+    });
+    el.aiTaskButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        setJojoScene(button.dataset.aiTaskScene || "general");
+        sendJojoMessage(button.dataset.aiTaskPrompt || "");
+      });
+    });
     el.jojoSuggestions.addEventListener("click", (event) => {
       const button = event.target.closest("[data-jojo-prompt]");
       if (!button) return;
@@ -11541,9 +15058,86 @@
       }
     });
     el.agentMemories?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-delete-memory]");
-      if (!button) return;
-      deleteAgentMemory(button.dataset.deleteMemory);
+      const approveButton = event.target.closest("[data-approve-memory]");
+      if (approveButton) {
+        approveAgentMemory(approveButton.dataset.approveMemory);
+        return;
+      }
+      const editButton = event.target.closest("[data-edit-memory]");
+      if (editButton) {
+        editAgentMemory(editButton.dataset.editMemory);
+        return;
+      }
+      const deleteButton = event.target.closest("[data-delete-memory]");
+      if (deleteButton) {
+        deleteAgentMemory(deleteButton.dataset.deleteMemory);
+      }
+    });
+    el.memoryGraphNodes?.addEventListener("click", (event) => {
+      const node = event.target.closest("[data-memory-node]");
+      if (!node) return;
+      state.memoryGraphSelectedId = node.dataset.memoryNode;
+      renderMemoryDetail(selectedMemory());
+      renderMemoryGraph();
+    });
+    el.memoryGraphNodes?.addEventListener("mouseover", (event) => {
+      const node = event.target.closest("[data-memory-node]");
+      if (!node) return;
+      node.style.setProperty("--memory-node-scale", "1.13");
+      const projected = getProjectedMemoryGraphNode(node.dataset.memoryNode) || memoryGraphNodeById(node.dataset.memoryNode);
+      const fieldRect = el.memoryGraphField?.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      setMemoryGraphHoverNode(projected || {
+        id: node.dataset.memoryNode,
+        x: fieldRect ? nodeRect.left + nodeRect.width / 2 - fieldRect.left : 0,
+        y: fieldRect ? nodeRect.top + nodeRect.height / 2 - fieldRect.top : 0
+      });
+    });
+    el.memoryGraphNodes?.addEventListener("mouseout", (event) => {
+      const node = event.target.closest("[data-memory-node]");
+      if (!node) return;
+      if (node.dataset.memoryNode !== state.memoryGraphSelectedId) {
+        node.style.removeProperty("--memory-node-scale");
+      }
+    });
+    el.memoryGraphField?.addEventListener("pointermove", (event) => {
+      if (el.memoryPage?.hidden) return;
+      const rect = el.memoryGraphField.getBoundingClientRect();
+      const node = getMemoryGraphNodeAt(event.clientX - rect.left, event.clientY - rect.top);
+      setMemoryGraphHoverNode(node);
+    });
+    el.memoryGraphField?.addEventListener("pointerleave", () => {
+      setMemoryGraphHoverNode(null);
+    });
+    el.memoryGraphField?.addEventListener("click", (event) => {
+      if (event.target.closest("[data-memory-node]")) return;
+      const rect = el.memoryGraphField.getBoundingClientRect();
+      const node = getMemoryGraphNodeAt(event.clientX - rect.left, event.clientY - rect.top);
+      if (!node) return;
+      state.memoryGraphSelectedId = node.id;
+      renderMemoryDetail(selectedMemory());
+      renderMemoryGraph();
+    });
+    el.memoryGraphDetail?.addEventListener("click", (event) => {
+      const approveButton = event.target.closest("[data-graph-approve-memory]");
+      if (approveButton) {
+        approveAgentMemory(approveButton.dataset.graphApproveMemory);
+        return;
+      }
+      const editButton = event.target.closest("[data-graph-edit-memory]");
+      if (editButton) {
+        editAgentMemory(editButton.dataset.graphEditMemory);
+        return;
+      }
+      const deleteButton = event.target.closest("[data-graph-delete-memory]");
+      if (deleteButton) {
+        deleteAgentMemory(deleteButton.dataset.graphDeleteMemory);
+      }
+    });
+    el.refreshMemoryGraphButton?.addEventListener("click", () => loadMemoryGraphPage());
+    el.clearMemoryGraphButton?.addEventListener("click", clearAgentMemories);
+    window.addEventListener("resize", () => {
+      if (!el.memoryPage?.hidden) renderMemoryGraph();
     });
     el.agentTasks?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-complete-task]");
@@ -11556,7 +15150,7 @@
       if (!jobId) return;
       const feedbackButton = event.target.closest("[data-feedback-reason]");
       if (feedbackButton) {
-        sendRecommendationFeedback(jobId, feedbackButton.dataset.feedbackReason, card);
+        sendRecommendationFeedback(jobId, feedbackButton.dataset.feedbackReason, card, feedbackButton.dataset.feedbackEvent || "not_interested");
         return;
       }
       if (event.target.closest("[data-open-recommendation]")) {
@@ -11642,12 +15236,51 @@
     el.jojoInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
+        if (state.jojoSending) return;
         el.jojoForm.requestSubmit();
       }
     });
+    el.jojoSendButton.addEventListener("click", (event) => {
+      if (!state.jojoSending) return;
+      event.preventDefault();
+      stopJojoGeneration();
+    });
     el.jojoForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (state.jojoSending) return;
       sendJojoMessage(el.jojoInput.value);
+    });
+    el.aiInput?.addEventListener("input", () => {
+      el.aiInput.style.height = "auto";
+      el.aiInput.style.height = `${Math.min(el.aiInput.scrollHeight, 150)}px`;
+    });
+    el.aiInput?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        if (state.jojoSending) return;
+        el.aiForm.requestSubmit();
+      }
+    });
+    el.aiSendButton?.addEventListener("click", (event) => {
+      if (!state.jojoSending) return;
+      event.preventDefault();
+      stopJojoGeneration();
+    });
+    el.aiForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (state.jojoSending) return;
+      sendJojoMessage(el.aiInput.value);
+    });
+    el.aiNewChatButton?.addEventListener("click", startNewJojoChat);
+    el.aiHistoryToggle?.addEventListener("click", () => {
+      const shouldOpen = !el.aiPage?.classList.contains("history-open");
+      el.aiPage?.classList.toggle("history-open", shouldOpen);
+      el.aiHistoryToggle?.setAttribute("aria-expanded", String(shouldOpen));
+    });
+    el.aiHistoryList?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-jojo-session]");
+      if (!button) return;
+      openJojoSession(button.dataset.jojoSession);
     });
     el.loginModal.addEventListener("click", (event) => {
       if (event.target === el.loginModal) closeLoginModal();
@@ -11655,6 +15288,10 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !el.loginModal.hidden) closeLoginModal();
       if (event.key === "Escape" && !el.jojoChat.hidden) closeJojoChat();
+      if (event.key === "Escape" && el.aiPage?.classList.contains("history-open")) {
+        el.aiPage.classList.remove("history-open");
+        el.aiHistoryToggle?.setAttribute("aria-expanded", "false");
+      }
       if (event.key === "Escape") closeCityPicker();
     });
     el.codeTab.addEventListener("click", () => setLoginMode("code"));
@@ -11705,6 +15342,8 @@
       renderCalendar(null);
     }
     hydrateLoginState();
+    renderJojoMessages();
+    renderJojoHistory();
     showPage();
     updateSavedStats();
     loadOptions()
