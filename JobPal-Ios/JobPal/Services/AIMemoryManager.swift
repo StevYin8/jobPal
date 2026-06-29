@@ -20,6 +20,40 @@ enum AIMemoryKey: String, CaseIterable {
     case inquiryState = "jobpal_memory_inquiry_state"
 }
 
+enum AIMemoryAuthority: String, Codable {
+    case backendAuthoritative = "backend_authoritative"
+    case localSessionCache = "local_session_cache"
+    case localMirror = "local_mirror"
+}
+
+struct AIMemoryBoundaryPolicy {
+    static let backendAuthoritativeKeys: Set<AIMemoryKey> = [
+        .userProfile,
+        .aiPreferences,
+        .behaviorPatterns,
+        .conversationSummaries,
+        .recentResumes,
+        .mentionedInfo
+    ]
+
+    static let localSessionCacheKeys: Set<AIMemoryKey> = [
+        .recentSearches,
+        .sessionMessages,
+        .currentSearchResults,
+        .inquiryState
+    ]
+
+    static func authority(for key: AIMemoryKey) -> AIMemoryAuthority {
+        if localSessionCacheKeys.contains(key) {
+            return .localSessionCache
+        }
+        if backendAuthoritativeKeys.contains(key) {
+            return .backendAuthoritative
+        }
+        return .localMirror
+    }
+}
+
 // MARK: - Long-term Memory
 
 struct AIUserProfileMemory: Codable {
@@ -332,6 +366,26 @@ final class AIMemoryManager {
     var inquiryState: AIInquiryStateMemory? {
         get { getMemory(key: .inquiryState) }
         set { setMemory(key: .inquiryState, value: newValue) }
+    }
+
+    func authority(for key: AIMemoryKey) -> AIMemoryAuthority {
+        AIMemoryBoundaryPolicy.authority(for: key)
+    }
+
+    func isBackendAuthoritative(_ key: AIMemoryKey) -> Bool {
+        authority(for: key) == .backendAuthoritative
+    }
+
+    func isLocalSessionCache(_ key: AIMemoryKey) -> Bool {
+        authority(for: key) == .localSessionCache
+    }
+
+    var backendAuthoritativeMemoryKeys: [String] {
+        AIMemoryBoundaryPolicy.backendAuthoritativeKeys.map(\.rawValue).sorted()
+    }
+
+    var localSessionCacheMemoryKeys: [String] {
+        AIMemoryBoundaryPolicy.localSessionCacheKeys.map(\.rawValue).sorted()
     }
 
     func clearAllMemories() {
