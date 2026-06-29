@@ -94,6 +94,51 @@ class AIChatService {
         let memories: [AIMemoryTraceItem]
     }
 
+    struct AgentMemorySyncPolicy: Decodable {
+        let ios: String?
+        let web: String?
+        let writes: String?
+    }
+
+    struct AgentMemoryContextWarning: Decodable {
+        let code: String?
+        let message: String?
+    }
+
+    struct AgentMemoryContextSync: Decodable {
+        let budgetTokens: Int?
+        let usedTokens: Int?
+        let omittedCount: Int?
+        let nextPageCursor: String?
+        let reinforced: Bool?
+        let warnings: [AgentMemoryContextWarning]?
+
+        enum CodingKeys: String, CodingKey {
+            case budgetTokens = "budget_tokens"
+            case usedTokens = "used_tokens"
+            case omittedCount = "omitted_count"
+            case nextPageCursor = "next_page_cursor"
+            case reinforced
+            case warnings
+        }
+    }
+
+    struct AgentMemorySyncResponse: Decodable {
+        let authority: String?
+        let longTermMemoryAuthority: String?
+        let clientCachePolicy: AgentMemorySyncPolicy?
+        let memories: [AIMemoryTraceItem]
+        let context: AgentMemoryContextSync?
+
+        enum CodingKeys: String, CodingKey {
+            case authority
+            case longTermMemoryAuthority = "long_term_memory_authority"
+            case clientCachePolicy = "client_cache_policy"
+            case memories
+            case context
+        }
+    }
+
     struct AgentMemoryMutationResponse: Decodable {
         let memory: AIMemoryTraceItem?
         let archived: Bool?
@@ -484,6 +529,35 @@ class AIChatService {
             throw AIChatError.serverError(apiResponse.error?.message ?? "记忆读取失败")
         }
         return payload.memories
+    }
+
+    func fetchAgentMemorySync(
+        query: String = "",
+        intent: String = "general_qa",
+        includeCandidates: Bool = true
+    ) async throws -> AgentMemorySyncResponse {
+        let url = URL(string: baseURL + "/agent/memory/sync")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "query": query,
+            "intent": intent,
+            "include_candidates": includeCandidates,
+            "reinforce": false
+        ])
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw AIChatError.invalidResponse
+        }
+
+        let apiResponse = try JSONDecoder().decode(APIResponse<AgentMemorySyncResponse>.self, from: data)
+        guard apiResponse.success, let payload = apiResponse.data else {
+            throw AIChatError.serverError(apiResponse.error?.message ?? "记忆同步失败")
+        }
+        return payload
     }
 
     func updateAgentMemoryStatus(memoryId: String, status: String) async throws -> AIMemoryTraceItem? {

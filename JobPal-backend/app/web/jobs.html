@@ -10352,11 +10352,15 @@
       try {
         const [recommendationResult, memoryResult] = await Promise.all([
           requestProtectedJson("/agent/recommendations/jobs?limit=8"),
-          requestProtectedJson("/agent/memory/list")
+          requestProtectedJson("/agent/memory/sync", {
+            method: "POST",
+            body: { include_candidates: true, intent: "job_recommendation", reinforce: false }
+          })
         ]);
         const recommendationData = unwrapApiData(recommendationResult);
         const memoryData = unwrapApiData(memoryResult);
         state.agent = recommendationData;
+        state.agentMemorySync = memoryData;
         state.agentMemories = memoryData.memories || recommendationData.user_model?.memories || [];
         state.agentTasks = recommendationData.tasks || [];
         renderAgentWorkspace(recommendationData);
@@ -10932,8 +10936,12 @@
     }
 
     async function fetchAgentMemories() {
-      const result = await requestProtectedJson("/agent/memory/list?include_candidates=true");
+      const result = await requestProtectedJson("/agent/memory/sync", {
+        method: "POST",
+        body: { include_candidates: true, intent: "general_qa", reinforce: false }
+      });
       const data = unwrapApiData(result);
+      state.agentMemorySync = data;
       state.agentMemories = data.memories || [];
       if (!state.memoryGraphSelectedId && state.agentMemories.length) {
         state.memoryGraphSelectedId = getMemoryId(state.agentMemories[0]);
