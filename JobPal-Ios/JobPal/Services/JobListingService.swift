@@ -188,7 +188,25 @@ class JobListingService: ObservableObject {
             print("========================")
         }
         
-        return try makeDecoder().decode(JobListingDetail.self, from: data)
+        let detail = try makeDecoder().decode(JobListingDetail.self, from: data)
+        Task {
+            try? await AIChatService.shared.recordAgentMemoryEvent(
+                eventType: "job_viewed",
+                subjectType: "job",
+                subjectId: String(detail.id),
+                payload: [
+                    "job_id": detail.id,
+                    "title": detail.title,
+                    "company": detail.company,
+                    "city": detail.city?.joined(separator: "/") ?? "",
+                    "salary_raw": detail.salaryRaw ?? "",
+                    "source": detail.source
+                ],
+                importance: 0.2,
+                promote: false
+            )
+        }
+        return detail
     }
     
     // MARK: - 获取城市列表
