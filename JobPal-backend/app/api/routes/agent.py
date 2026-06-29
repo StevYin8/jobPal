@@ -9,6 +9,7 @@ from app.api.dependencies import get_current_user
 from app.database import get_db
 from app.models.user import User
 from app.schemas.common import APIResponse, ErrorCode
+from app.services.agent.memory_service import MemoryService
 from app.services.agent.recommendation_service import RecommendationService
 from app.services.agent.user_model_service import CareerUserModelService
 
@@ -62,6 +63,31 @@ async def record_agent_feedback(
         note=payload.note,
         context=payload.context,
     )
+    try:
+        memory_event_type = "job_not_interested" if payload.event_type in {"not_interested", "irrelevant"} else payload.event_type
+        event_payload = dict(payload.context or {})
+        event_payload.update({
+            "job_id": payload.job_id,
+            "reason": payload.reason,
+            "note": payload.note,
+        })
+        memory_result = MemoryService(db).record_event(
+            user,
+            {
+                "event_type": memory_event_type,
+                "subject_type": "job" if payload.job_id else "agent_feedback",
+                "subject_id": payload.job_id,
+                "source": "web_or_client_feedback",
+                "payload": event_payload,
+                "importance": 0.55,
+            },
+            promote=True,
+        )
+        result["memory_event"] = memory_result.get("event")
+        result["memory_candidates"] = memory_result.get("memory_candidates", [])
+        result["written_memories"] = memory_result.get("written_memories", [])
+    except Exception as exc:
+        result["memory_event_error"] = str(exc)
     return APIResponse.ok(result)
 
 
@@ -84,4 +110,3 @@ async def update_agent_task(
     if not task:
         return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="任务不存在")
     return APIResponse.ok({"task": task})
-

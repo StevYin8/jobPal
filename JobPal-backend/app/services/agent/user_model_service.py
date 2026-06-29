@@ -72,6 +72,17 @@ class CareerUserModelService:
         skills = self._skills(profile, resume_library, memories, jobs)
         negative_preferences = self._negative_preferences(memories, feedback_rows)
         stage = self._stage(jobs, interviews)
+        career_portrait = self.memory_service._active_career_portrait(user) or {}
+        target_roles = self._dedupe_short(target_roles + listify(career_portrait.get("target_roles")), limit=8)
+        cities = self._dedupe_short(cities + listify(career_portrait.get("target_cities")), limit=6)
+        for signal in career_portrait.get("negative_signals") or []:
+            negative_preferences.append({
+                "source": "career_portrait",
+                "reason": "portrait_negative_signal",
+                "label": str(signal)[:120],
+            })
+        if career_portrait.get("stage") and stage == "exploring":
+            stage = career_portrait["stage"]
 
         return {
             "user_id": user.id,
@@ -88,6 +99,7 @@ class CareerUserModelService:
             "negative_preferences": negative_preferences,
             "positive_signals": self._positive_signals(memories, jobs, saved_count),
             "feedback_summary": self._feedback_summary(feedback_rows),
+            "career_portrait": career_portrait,
             "activity": {
                 "tracked_jobs": len(jobs),
                 "saved_jobs": saved_count,
@@ -215,4 +227,3 @@ class CareerUserModelService:
             if len(result) >= limit:
                 break
         return result
-

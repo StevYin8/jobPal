@@ -192,10 +192,29 @@ struct AIChatPageStateTests {
         } else {
             Issue.record("Expected first SSE event to be message")
         }
-        if case .done(let usageCount) = events[1] {
+        if case .done(let usageCount, _) = events[1] {
             #expect(usageCount == -1)
         } else {
             Issue.record("Expected second SSE event to be done")
+        }
+    }
+
+    @Test("SSE done 事件解析 agent_trace 记忆更新")
+    func sseParserDecodesAgentTraceMemoryUpdates() {
+        let raw = """
+        event: done
+        data: {"done":true,"usage_count":12,"agent_trace":{"written_memories":[{"memory_id":"mem_1","memory_type":"goal","key":"target_role","value":"想找 LLM Agent 岗位","confidence":0.92,"status":"active"}],"memory_candidates":[{"memory_id":"mem_2","memory_type":"conversation_summary","key":"last_career_planning_summary","value":"本周补 RAG Evaluation","confidence":0.84,"status":"candidate"}]}}
+        """
+
+        let events = AIChatService.parseSSEMessages(raw)
+
+        #expect(events.count == 1)
+        if case .done(let usageCount, let trace) = events[0] {
+            #expect(usageCount == 12)
+            #expect(trace?.writtenMemories.first?.memoryId == "mem_1")
+            #expect(trace?.memoryCandidates.first?.status == "candidate")
+        } else {
+            Issue.record("Expected done event with agent_trace")
         }
     }
 

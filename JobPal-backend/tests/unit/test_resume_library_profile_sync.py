@@ -193,6 +193,13 @@ AI服装Agent-携程TP⼩程序 2024年4⽉ – 2024年8⽉
         "广西师范大学",
         "哈佛大学商学院",
     ]
+    education_descriptions = [item.description or "" for item in profile.educations or []]
+    assert all("波士顿大学" not in description for description in education_descriptions)
+    assert all("广西师范大学" not in description for description in education_descriptions)
+    assert all("哈佛大学商学院" not in description for description in education_descriptions)
+    assert all("2020年1月" not in description for description in education_descriptions)
+    assert all("2015年9月" not in description for description in education_descriptions)
+    assert all("2021年2月" not in description for description in education_descriptions)
     assert [item.company for item in profile.experiences or []] == [
         "中科院软件研究所",
         "携程集团",

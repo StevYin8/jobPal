@@ -21,6 +21,7 @@ from app.schemas.sync import (
     JobSyncSchema, InterviewSyncSchema, ChatSessionSyncSchema,
     ResumeSyncSchema, MBTIResultSyncSchema, ChatMessageSchema
 )
+from app.services.agent.memory_service import MemoryService
 
 router = APIRouter(prefix="/sync", tags=["Sync"])
 
@@ -77,6 +78,72 @@ def format_datetime(dt: Optional[datetime]) -> Optional[str]:
     return dt.isoformat()
 
 
+def _job_memory_event(event_type: str, data: JobSyncSchema, source: str) -> dict:
+    return {
+        "event_type": event_type,
+        "session_id": data.id,
+        "subject_type": "user_job",
+        "subject_id": data.id,
+        "source": source,
+        "payload": {
+            "job_id": data.id,
+            "title": data.position,
+            "job_title": data.position,
+            "company": data.companyName,
+            "city": data.location,
+            "salary_raw": data.salary,
+            "status": data.status,
+            "is_favorite": data.isFavorite,
+            "is_archived": data.isArchived,
+            "selected_resume_id": data.selectedResumeId,
+        },
+        "importance": 0.75 if data.status in {"applied", "interviewing", "offer"} else 0.45,
+    }
+
+
+def _interview_memory_event(event_type: str, data: InterviewSyncSchema, source: str) -> dict:
+    return {
+        "event_type": event_type,
+        "session_id": data.id,
+        "subject_type": "interview",
+        "subject_id": data.id,
+        "source": source,
+        "payload": {
+            "interview_id": data.id,
+            "job_id": data.jobId,
+            "company": data.companyName,
+            "job_title": data.jobTitle,
+            "type": data.type,
+            "date": data.date,
+            "status": data.status,
+            "result": data.result,
+            "feedback": data.feedback,
+            "notes": data.notes,
+        },
+        "importance": 0.85 if event_type == "interview_completed" else 0.75,
+    }
+
+
+def _resume_memory_event(event_type: str, data: ResumeSyncSchema, source: str) -> dict:
+    return {
+        "event_type": event_type,
+        "session_id": data.id,
+        "subject_type": "resume",
+        "subject_id": data.id,
+        "source": source,
+        "payload": {
+            "resume_id": data.id,
+            "resume_name": data.name,
+            "file_type": data.fileType,
+            "file_size": data.fileSize,
+            "is_default": data.isDefault,
+            "tags": data.tags,
+            "detected_language": data.detectedLanguage,
+        },
+        "importance": 0.70 if event_type == "resume_uploaded" else 0.55,
+    }
+
+
 # ============== Upload API ==============
 
 @router.post("/upload", response_model=SyncUploadResponse)
@@ -99,6 +166,7 @@ async def upload_sync_data(
             "resumes": {"created": 0, "updated": 0},
             "mbtiResults": {"created": 0, "updated": 0}
         }
+        pending_memory_events = []
         
         # Process Jobs
         for job_data in data.jobs:
@@ -112,13 +180,18 @@ async def upload_sync_data(
             if existing:
                 # Update if client data is newer
                 if client_updated and (not existing.client_updated_at or client_updated > existing.client_updated_at):
+                    previous_status = existing.status
                     _update_job(existing, job_data)
                     stats["jobs"]["updated"] += 1
+                    if previous_status != job_data.status:
+                        event_type = "job_applied" if job_data.status == "applied" else "dashboard_job_status_changed"
+                        pending_memory_events.append(_job_memory_event(event_type, job_data, source="sync_job_update"))
             else:
                 # Create new
                 new_job = _create_job(user.id, job_data)
                 db.add(new_job)
                 stats["jobs"]["created"] += 1
+                pending_memory_events.append(_job_memory_event("dashboard_job_created", job_data, source="sync_job_create"))
         
         # Process Interviews
         for interview_data in data.interviews:
@@ -131,12 +204,17 @@ async def upload_sync_data(
             
             if existing:
                 if client_updated and (not existing.client_updated_at or client_updated > existing.client_updated_at):
+                    previous_status = existing.status
                     _update_interview(existing, interview_data)
                     stats["interviews"]["updated"] += 1
+                    if previous_status != interview_data.status or interview_data.feedback:
+                        event_type = "interview_completed" if interview_data.status == "completed" else "interview_scheduled"
+                        pending_memory_events.append(_interview_memory_event(event_type, interview_data, source="sync_interview_update"))
             else:
                 new_interview = _create_interview(user.id, interview_data)
                 db.add(new_interview)
                 stats["interviews"]["created"] += 1
+                pending_memory_events.append(_interview_memory_event("interview_scheduled", interview_data, source="sync_interview_create"))
         
         # Process Chat Sessions
         for session_data in data.chatSessions:
@@ -169,10 +247,12 @@ async def upload_sync_data(
                 if client_updated and (not existing.client_updated_at or client_updated > existing.client_updated_at):
                     _update_resume(existing, resume_data)
                     stats["resumes"]["updated"] += 1
+                    pending_memory_events.append(_resume_memory_event("resume_updated", resume_data, source="sync_resume_update"))
             else:
                 new_resume = _create_resume(user.id, resume_data)
                 db.add(new_resume)
                 stats["resumes"]["created"] += 1
+                pending_memory_events.append(_resume_memory_event("resume_uploaded", resume_data, source="sync_resume_create"))
 
         db.flush()
         _ensure_default_resume_for_sync(db, user.id)
@@ -200,6 +280,13 @@ async def upload_sync_data(
         _update_sync_metadata(db, user.id, sync_time, is_upload=True)
         
         db.commit()
+
+        memory_service = MemoryService(db)
+        for event in pending_memory_events[:120]:
+            try:
+                memory_service.record_event(user, event, promote=True)
+            except Exception as exc:
+                logger.warning(f"Memory event recording failed for user {user.id}: {exc}")
         
         logger.info(f"Sync upload completed for user {user.id}: {stats}")
         

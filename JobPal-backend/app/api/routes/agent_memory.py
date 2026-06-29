@@ -1,7 +1,7 @@
 """
 Agent memory APIs for JobPal Career Agent.
 """
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.chat import ChatMessage, ChatRequest
 from app.schemas.common import APIResponse, ErrorCode
 from app.services.agent.intent_router import IntentRouter
+from app.services.agent.memory_eval_service import MemoryEvalService
 from app.services.agent.memory_service import MemoryService
 
 
@@ -28,6 +29,23 @@ class MemoryPayload(BaseModel):
     confidence: float = 0.9
     priority: str = "medium"
     visibility: str = "user_visible"
+    status: str = "active"
+    scope: str = "career"
+    source_refs: Optional[List[Any]] = None
+    source_event_ids: Optional[List[str]] = None
+    summary: Optional[str] = None
+    keywords: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    importance: Optional[float] = None
+    memory_strength: Optional[float] = None
+    retention_policy: Optional[str] = None
+    valid_until: Optional[str] = None
+    canonical_field: Optional[str] = None
+    supersedes_memory_id: Optional[str] = None
+    memory_level: Optional[str] = None
+    lifecycle_state: Optional[str] = None
+    parent_memory_id: Optional[str] = None
+    version_group_id: Optional[str] = None
     applies_to_recommendations: bool = True
 
 
@@ -38,6 +56,24 @@ class MemoryUpdatePayload(BaseModel):
     confidence: Optional[float] = None
     priority: Optional[str] = None
     visibility: Optional[str] = None
+    status: Optional[str] = None
+    scope: Optional[str] = None
+    source_refs: Optional[List[Any]] = None
+    source_event_ids: Optional[List[str]] = None
+    summary: Optional[str] = None
+    keywords: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    importance: Optional[float] = None
+    memory_strength: Optional[float] = None
+    retention_policy: Optional[str] = None
+    valid_until: Optional[str] = None
+    canonical_field: Optional[str] = None
+    supersedes_memory_id: Optional[str] = None
+    memory_level: Optional[str] = None
+    lifecycle_state: Optional[str] = None
+    parent_memory_id: Optional[str] = None
+    version: Optional[int] = None
+    version_group_id: Optional[str] = None
     applies_to_recommendations: Optional[bool] = None
 
 
@@ -45,6 +81,8 @@ class MemorySearchPayload(BaseModel):
     query: str = ""
     intent: str = "general_qa"
     limit: int = 8
+    scopes: Optional[List[str]] = None
+    include_candidates: bool = False
 
 
 class MemoryExtractPayload(BaseModel):
@@ -55,13 +93,56 @@ class MemoryExtractPayload(BaseModel):
     intent: Optional[str] = None
 
 
+class MemoryEventPayload(BaseModel):
+    event_type: str = Field(..., description="job_search/job_viewed/job_saved/job_not_interested/resume_optimized/etc")
+    session_id: Optional[str] = None
+    correlation_id: Optional[str] = None
+    schema_version: Optional[int] = None
+    subject_type: Optional[str] = None
+    subject_id: Optional[str] = None
+    source: Optional[str] = Field("client", description="ios/web/backend")
+    text: Optional[str] = None
+    payload: Optional[Dict[str, Any]] = None
+    occurred_at: Optional[str] = None
+    privacy_level: Optional[str] = None
+    retention_policy: Optional[str] = None
+    importance: Optional[float] = None
+    promote: bool = True
+
+
+class MemoryContextPayload(BaseModel):
+    query: str = ""
+    intent: str = "general_qa"
+    limit: int = 8
+    scopes: Optional[List[str]] = None
+    include_candidates: bool = True
+
+
+class MemoryCommandPayload(BaseModel):
+    text: str
+
+
+class MemoryMergeAnonymousPayload(BaseModel):
+    anonymous_user_id: str
+
+
+class MemoryMaintenancePayload(BaseModel):
+    include_all_users: bool = False
+
+
 @router.get("/list")
 async def list_user_memories(
+    include_candidates: bool = True,
+    include_archived: bool = False,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     service = MemoryService(db)
-    return APIResponse.ok({"memories": service.list_user_memories(user)})
+    if include_archived:
+        statuses = service.USER_VISIBLE_STATUSES
+    else:
+        statuses = ("active", "candidate") if include_candidates else ("active",)
+    return APIResponse.ok({"memories": service.list_user_memories(user, statuses=statuses)})
 
 
 @router.post("/create")
@@ -81,11 +162,155 @@ async def search_memory(
     db: Session = Depends(get_db),
 ):
     service = MemoryService(db)
-    memories = service.search_memory(user, payload.query, payload.intent, limit=payload.limit)
+    memories = service.search_memory(
+        user,
+        payload.query,
+        payload.intent,
+        limit=payload.limit,
+        scopes=payload.scopes,
+        include_candidates=payload.include_candidates,
+    )
     return APIResponse.ok({
         "memories": memories,
         "summary": service.generate_memory_summary(memories),
     })
+
+
+@router.post("/events")
+async def record_memory_event(
+    payload: MemoryEventPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    result = service.record_event(user, payload.dict(exclude_none=True), promote=payload.promote)
+    return APIResponse.ok(result)
+
+
+@router.get("/events")
+async def list_memory_events(
+    event_type: Optional[str] = None,
+    limit: int = 50,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    return APIResponse.ok({"events": service.list_user_events(user, event_type=event_type, limit=limit)})
+
+
+@router.get("/episodes")
+async def list_memory_episodes(
+    status: Optional[str] = None,
+    episode_type: Optional[str] = None,
+    limit: int = 50,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    return APIResponse.ok({
+        "episodes": service.list_user_episodes(user, status=status, episode_type=episode_type, limit=limit)
+    })
+
+
+@router.post("/episodes/build")
+async def build_memory_episodes(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    result = service.run_maintenance(user)
+    return APIResponse.ok(result)
+
+
+@router.get("/audit")
+async def list_memory_audit(
+    memory_id: Optional[str] = None,
+    limit: int = 50,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return APIResponse.ok({"audit": MemoryService(db).list_audit_logs(user, limit=limit, memory_id=memory_id)})
+
+
+@router.get("/portrait")
+async def get_career_portrait(
+    refresh: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    portrait = service.consolidate_career_portrait(user) if refresh else service._active_career_portrait(user)
+    return APIResponse.ok({"career_portrait": portrait})
+
+
+@router.post("/context")
+async def get_memory_context(
+    payload: MemoryContextPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    return APIResponse.ok(service.plan_memory_context(
+        user,
+        payload.query,
+        payload.intent,
+        limit=payload.limit,
+        scopes=payload.scopes,
+        include_candidates=payload.include_candidates,
+    ))
+
+
+@router.post("/command")
+async def run_memory_command(
+    payload: MemoryCommandPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return APIResponse.ok(MemoryService(db).handle_memory_command(user, payload.text))
+
+
+@router.post("/maintenance")
+async def run_memory_maintenance(
+    payload: Optional[MemoryMaintenancePayload] = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    payload = payload or MemoryMaintenancePayload()
+    result = service.run_maintenance(None if payload.include_all_users else user)
+    return APIResponse.ok(result)
+
+
+@router.post("/merge-anonymous")
+async def merge_anonymous_memory(
+    payload: MemoryMergeAnonymousPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    counts = MemoryService(db).merge_anonymous_user(user, payload.anonymous_user_id)
+    return APIResponse.ok({"merged": counts})
+
+
+@router.get("/{memory_id}/explain")
+async def explain_memory(
+    memory_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    explanation = MemoryService(db).explain_memory(user, memory_id)
+    if not explanation:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="记忆不存在")
+    return APIResponse.ok(explanation)
+
+
+@router.get("/{memory_id}/links")
+async def list_memory_links(
+    memory_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    return APIResponse.ok({"links": service.list_memory_links(user, memory_id)})
 
 
 @router.put("/{memory_id}")
@@ -126,6 +351,20 @@ async def delete_memory(
     return APIResponse.ok({"deleted": True})
 
 
+@router.post("/clear")
+async def clear_memories(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    memories = service.list_user_memories(user, statuses=("active", "candidate"))
+    for memory in memories:
+        memory_id = memory.get("memory_id")
+        if memory_id:
+            service.archive_memory(user, memory_id)
+    return APIResponse.ok({"cleared": True, "count": len(memories)})
+
+
 @router.post("/extract")
 async def extract_memory_from_conversation(
     payload: MemoryExtractPayload,
@@ -142,8 +381,18 @@ async def extract_memory_from_conversation(
     intent = payload.intent or IntentRouter.route(request)["intent"]
     service = MemoryService(db)
     suggestions = service.extract_memory_from_conversation(request, intent)
-    written = service.persist_autosaved_memories(user, suggestions)
+    written, candidates, blocked = service.persist_memory_decisions(user, suggestions)
     return APIResponse.ok({
         "memory_decisions": suggestions,
         "written_memories": written,
+        "memory_candidates": candidates,
+        "blocked_memories": blocked,
     })
+
+
+@router.post("/eval/run")
+async def run_memory_eval(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return APIResponse.ok(MemoryEvalService(db).run(user))
