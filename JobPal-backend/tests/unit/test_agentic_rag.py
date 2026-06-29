@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -13,6 +14,7 @@ from app.database import Base  # noqa: E402
 from app.models.agent import AgentMemory, AgentMemoryAuditLog, AgentMemoryEpisode, AgentMemoryEvent, AgentMemoryLink  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.schemas.chat import ChatRequest  # noqa: E402
+from app.services.agent.memory_eval_service import MemoryEvalService  # noqa: E402
 from app.services.agent.memory_service import MemoryService  # noqa: E402
 from app.services.agent.orchestrator import (  # noqa: E402
     IntentRouter,
@@ -152,6 +154,9 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertEqual(len(written), 1)
         self.assertEqual(written[0]["status"], "active")
         self.assertTrue(written[0]["applies_to_recommendations"])
+        self.assertIn("contextual_description", written[0]["metadata"])
+        self.assertIn("applies_when", written[0]["metadata"])
+        self.assertIn("does_not_apply_when", written[0]["metadata"])
         self.assertEqual(len(candidates), 1)
         self.assertEqual(candidates[0]["status"], "candidate")
         self.assertFalse(candidates[0]["applies_to_recommendations"])
@@ -224,6 +229,8 @@ class TestAgenticRAGMVP(unittest.TestCase):
         ).first()
         self.assertIsNotNone(link)
         self.assertEqual(link.relation_type, "updates")
+        self.assertIn("canonical field", link.reason)
+        self.assertIn("last_evolution_relation", old_row.metadata_json or {})
 
     def test_hybrid_memory_search_uses_vector_keywords_and_reinforces_memory(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -289,7 +296,13 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertIn("搜索1次", episode.summary)
         self.assertIn("查看1个", episode.summary)
         self.assertIn("收藏1个", episode.summary)
+        self.assertIn("用户目标", episode.summary)
+        self.assertIn("下一步意图", episode.summary)
         self.assertEqual((episode.signals_json or {})["counts"]["job_saved"], 1)
+        fields = (episode.metadata_json or {})["episode_fields"]
+        self.assertIn("user_goal", fields)
+        self.assertEqual(fields["saved_jobs"]["count"], 1)
+        self.assertIn("next_intent", fields)
 
     def test_maintenance_closes_episodes_archives_candidates_and_decays_memory(self):
         from datetime import datetime, timedelta
@@ -312,12 +325,22 @@ class TestAgenticRAGMVP(unittest.TestCase):
             "status": "candidate",
             "valid_until": (datetime.utcnow() - timedelta(days=1)).isoformat(),
         })
-        active = service.create_memory(user, {
+        explicit_protected = service.create_memory(user, {
             "type": "goal",
             "key": "target_role",
             "value": "用户想找 AI 产品经理。",
             "source": "explicit_user_request",
             "confidence": 0.92,
+            "status": "active",
+            "memory_strength": 0.8,
+            "last_reinforced_at": stale_time.isoformat(),
+        })
+        decaying = service.create_memory(user, {
+            "type": "skill",
+            "key": "skill_gap",
+            "value": "用户最近在补 RAG Evaluation 能力。",
+            "source": "agent_inference",
+            "confidence": 0.86,
             "status": "active",
             "memory_strength": 0.8,
             "last_reinforced_at": stale_time.isoformat(),
@@ -346,9 +369,12 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertEqual(result["episodes_closed"], 1)
         self.assertEqual(result["memories_archived"], 1)
         candidate_row = db.query(AgentMemory).filter(AgentMemory.memory_id == expired_candidate["memory_id"]).first()
-        active_row = db.query(AgentMemory).filter(AgentMemory.memory_id == active["memory_id"]).first()
+        explicit_row = db.query(AgentMemory).filter(AgentMemory.memory_id == explicit_protected["memory_id"]).first()
+        decaying_row = db.query(AgentMemory).filter(AgentMemory.memory_id == decaying["memory_id"]).first()
         self.assertEqual(candidate_row.status, "archived")
-        self.assertLess(active_row.memory_strength, 0.8)
+        self.assertGreaterEqual(explicit_row.memory_strength, 0.8)
+        self.assertLess(decaying_row.memory_strength, 0.8)
+        self.assertIn("retention_score", decaying_row.metadata_json or {})
         self.assertEqual(db.query(AgentMemoryEpisode).filter_by(episode_id="episode_stale").first().status, "closed")
 
     def test_career_portrait_consolidates_episodes_and_feeds_user_model(self):
@@ -376,6 +402,13 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertEqual(portrait["key"], "career_portrait")
         self.assertIn("AI", portrait["value"])
         self.assertIn("上海", portrait["value"])
+        portrait_value = json.loads(portrait["value"])
+        self.assertIn("current_stage", portrait_value)
+        self.assertIn("hard_constraints", portrait_value)
+        self.assertIn("soft_preferences", portrait_value)
+        self.assertIn("negative_constraints", portrait_value)
+        self.assertIn("evidence_count", portrait_value)
+        self.assertIn("last_verified_at", portrait_value)
 
         user_model = CareerUserModelService(db).build(user)
         self.assertTrue(any("上海" in city for city in user_model["target_cities"]))
@@ -402,8 +435,50 @@ class TestAgenticRAGMVP(unittest.TestCase):
         plan = service.plan_memory_context(user, "推荐上海 AI 产品岗位，排除外包", "job_recommendation")
 
         self.assertIn("job_recommendation", plan["scopes"])
+        self.assertIn("budget_tokens", plan)
+        self.assertIn("selected_reason", plan)
+        self.assertIn("omitted_count", plan)
+        self.assertIn("next_page_cursor", plan)
         self.assertIn("working_context", plan["prompt_sections"])
         self.assertTrue(any("外包" in memory["value"] for memory in plan["retrieved_memories"]))
+
+    def test_memory_context_budget_paginates_and_eval_exposes_benchmark(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db)
+        for index in range(4):
+            service.create_memory(user, {
+                "type": "preference",
+                "key": f"job_preference_{index}",
+                "value": f"用户希望推荐 AI Agent 产品经理岗位，第 {index} 条偏好需要跨会话保留。" * 6,
+                "source": "explicit_user_request",
+                "confidence": 0.92,
+                "status": "active",
+                "scope": "job_recommendation",
+            })
+
+        plan = service.plan_memory_context(
+            user,
+            "推荐 AI Agent 产品经理",
+            "job_recommendation",
+            limit=4,
+            budget_tokens=260,
+        )
+
+        self.assertLessEqual(plan["used_tokens"], 260)
+        self.assertGreater(plan["omitted_count"], 0)
+        self.assertIsNotNone(plan["next_page_cursor"])
+        self.assertTrue(plan["selected_reason"])
+
+        eval_result = MemoryEvalService(db).run(user)
+        self.assertIn("benchmark", eval_result)
+        self.assertIn("temporal_reasoning_accuracy", eval_result["metrics"])
+        self.assertIn("recommendation_hit_rate", eval_result["metrics"])
 
     def test_memory_command_archives_and_explains_memory(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})

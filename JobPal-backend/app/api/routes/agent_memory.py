@@ -47,6 +47,7 @@ class MemoryPayload(BaseModel):
     parent_memory_id: Optional[str] = None
     version_group_id: Optional[str] = None
     applies_to_recommendations: bool = True
+    metadata: Optional[Dict[str, Any]] = None
 
 
 class MemoryUpdatePayload(BaseModel):
@@ -75,6 +76,7 @@ class MemoryUpdatePayload(BaseModel):
     version: Optional[int] = None
     version_group_id: Optional[str] = None
     applies_to_recommendations: Optional[bool] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 
 class MemorySearchPayload(BaseModel):
@@ -116,6 +118,8 @@ class MemoryContextPayload(BaseModel):
     limit: int = 8
     scopes: Optional[List[str]] = None
     include_candidates: bool = True
+    budget_tokens: Optional[int] = Field(None, description="Working-context memory token budget")
+    page_cursor: Optional[str] = Field(None, description="Cursor returned by the previous memory context plan")
 
 
 class MemoryCommandPayload(BaseModel):
@@ -257,6 +261,8 @@ async def get_memory_context(
         limit=payload.limit,
         scopes=payload.scopes,
         include_candidates=payload.include_candidates,
+        budget_tokens=payload.budget_tokens,
+        page_cursor=payload.page_cursor,
     ))
 
 
