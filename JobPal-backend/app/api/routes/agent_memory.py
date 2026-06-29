@@ -47,6 +47,7 @@ class MemoryPayload(BaseModel):
     parent_memory_id: Optional[str] = None
     version_group_id: Optional[str] = None
     applies_to_recommendations: bool = True
+    metadata: Optional[Dict[str, Any]] = None
 
 
 class MemoryUpdatePayload(BaseModel):
@@ -75,6 +76,7 @@ class MemoryUpdatePayload(BaseModel):
     version: Optional[int] = None
     version_group_id: Optional[str] = None
     applies_to_recommendations: Optional[bool] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 
 class MemorySearchPayload(BaseModel):
@@ -83,6 +85,7 @@ class MemorySearchPayload(BaseModel):
     limit: int = 8
     scopes: Optional[List[str]] = None
     include_candidates: bool = False
+    reinforce: bool = True
 
 
 class MemoryExtractPayload(BaseModel):
@@ -116,6 +119,20 @@ class MemoryContextPayload(BaseModel):
     limit: int = 8
     scopes: Optional[List[str]] = None
     include_candidates: bool = True
+    budget_tokens: Optional[int] = Field(None, description="Working-context memory token budget")
+    page_cursor: Optional[str] = Field(None, description="Cursor returned by the previous memory context plan")
+    reinforce: bool = Field(True, description="Whether this read should reinforce selected memories")
+
+
+class MemorySyncPayload(BaseModel):
+    query: str = ""
+    intent: str = "general_qa"
+    limit: int = 8
+    budget_tokens: Optional[int] = 900
+    page_cursor: Optional[str] = None
+    include_candidates: bool = True
+    refresh_portrait: bool = False
+    reinforce: bool = False
 
 
 class MemoryCommandPayload(BaseModel):
@@ -169,6 +186,7 @@ async def search_memory(
         limit=payload.limit,
         scopes=payload.scopes,
         include_candidates=payload.include_candidates,
+        reinforce=payload.reinforce,
     )
     return APIResponse.ok({
         "memories": memories,
@@ -257,7 +275,43 @@ async def get_memory_context(
         limit=payload.limit,
         scopes=payload.scopes,
         include_candidates=payload.include_candidates,
+        budget_tokens=payload.budget_tokens,
+        page_cursor=payload.page_cursor,
+        reinforce=payload.reinforce,
     ))
+
+
+@router.post("/sync")
+async def sync_memory_authority(
+    payload: MemorySyncPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    portrait = service.consolidate_career_portrait(user) if payload.refresh_portrait else service._active_career_portrait(user)
+    context = service.plan_memory_context(
+        user,
+        payload.query,
+        payload.intent,
+        limit=payload.limit,
+        include_candidates=payload.include_candidates,
+        budget_tokens=payload.budget_tokens,
+        page_cursor=payload.page_cursor,
+        reinforce=payload.reinforce,
+    )
+    statuses = ("active", "candidate") if payload.include_candidates else ("active",)
+    return APIResponse.ok({
+        "authority": "backend",
+        "long_term_memory_authority": "backend",
+        "client_cache_policy": {
+            "ios": "short_term_session_cache_only",
+            "web": "short_term_session_cache_only",
+            "writes": "record events through /agent/memory/events; durable notes are owned by backend policy",
+        },
+        "memories": service.list_user_memories(user, statuses=statuses),
+        "career_portrait": portrait,
+        "context": context,
+    })
 
 
 @router.post("/command")

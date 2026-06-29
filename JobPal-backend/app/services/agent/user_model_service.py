@@ -75,14 +75,15 @@ class CareerUserModelService:
         career_portrait = self.memory_service._active_career_portrait(user) or {}
         target_roles = self._dedupe_short(target_roles + listify(career_portrait.get("target_roles")), limit=8)
         cities = self._dedupe_short(cities + listify(career_portrait.get("target_cities")), limit=6)
-        for signal in career_portrait.get("negative_signals") or []:
+        for signal in (career_portrait.get("negative_constraints") or career_portrait.get("negative_signals") or []):
             negative_preferences.append({
                 "source": "career_portrait",
                 "reason": "portrait_negative_signal",
                 "label": str(signal)[:120],
             })
-        if career_portrait.get("stage") and stage == "exploring":
-            stage = career_portrait["stage"]
+        portrait_stage = career_portrait.get("current_stage") or career_portrait.get("stage")
+        if portrait_stage and stage == "exploring":
+            stage = portrait_stage
 
         return {
             "user_id": user.id,

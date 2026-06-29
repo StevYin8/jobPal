@@ -1,5 +1,6 @@
 """System-decided memory service for jojo agent."""
 import json
+import math
 from datetime import datetime, timedelta
 from uuid import uuid4
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -16,6 +17,7 @@ from app.models.agent import (
 )
 from app.models.user import User
 from app.schemas.chat import ChatRequest
+from app.services.agent.rag_service import EmbeddingService
 from app.services.agent.utils import cosine, extract_keywords, hash_embedding, safe_json_loads, truncate
 
 
@@ -84,9 +86,35 @@ class MemoryService:
         "career", "resume", "job_recommendation", "interview",
         "chat_personalization", "private", "system_only",
     }
+    DEFAULT_MEMORY_TOKEN_BUDGET = 900
+    AVERAGE_TOKEN_CHARS = 4
+    LINK_RELATIONS = {
+        "supports", "contradicts", "updates", "supersedes", "caused_by", "same_thread",
+    }
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        ai_service: Optional[Any] = None,
+        embedding_service: Optional[EmbeddingService] = None,
+        enable_external_ai: Optional[bool] = None,
+    ):
         self.db = db
+        self.ai_service = ai_service
+        self.embedding_service = embedding_service
+        self.enable_external_ai = self._should_use_external_ai(enable_external_ai)
+
+    def _should_use_external_ai(self, explicit: Optional[bool]) -> bool:
+        if explicit is not None:
+            return explicit
+        if not self.db:
+            return False
+        try:
+            bind = self.db.get_bind()
+            url = str(getattr(bind, "url", "") or "")
+            return not url.startswith("sqlite://")
+        except Exception:
+            return True
 
     def _serialize_memory(self, memory: AgentMemory) -> Dict[str, Any]:
         return {
@@ -373,7 +401,21 @@ class MemoryService:
         episode.subject_ids = subject_ids
         episode.signals_json = signals
         episode.title = self._episode_title(episode.episode_type, signals)
-        episode.summary = self._episode_summary(episode.episode_type, signals)
+        episode_fields = self._episode_fields(episode.episode_type, signals)
+        llm_episode = self._llm_episode_builder(episode.episode_type, signals, episode_fields)
+        if llm_episode:
+            episode_fields = {**episode_fields, **(llm_episode.get("episode_fields") or {})}
+            episode.summary = truncate(llm_episode.get("summary") or self._episode_summary(episode.episode_type, signals, episode_fields), 1200)
+            builder_source = "qwen_llm"
+        else:
+            episode.summary = self._episode_summary(episode.episode_type, signals, episode_fields)
+            builder_source = "deterministic_fallback"
+        episode.metadata_json = {
+            **(episode.metadata_json or {}),
+            "episode_builder": "llm_episode_builder_v1",
+            "episode_builder_source": builder_source,
+            "episode_fields": episode_fields,
+        }
         episode.privacy_level = "sensitive" if event.privacy_level == "sensitive" else episode.privacy_level
         episode.importance = min(1.0, max(float(episode.importance or 0.3), float(event.importance or 0.3)))
         episode.memory_strength = min(1.0, float(episode.memory_strength or 0.5) + 0.02)
@@ -471,21 +513,144 @@ class MemoryService:
             return truncate(f"{company} {title} 面试推进".strip() or "面试推进", 120)
         return self._episode_default_title(episode_type)
 
-    def _episode_summary(self, episode_type: str, signals: Dict[str, Any]) -> str:
+    def _episode_fields(self, episode_type: str, signals: Dict[str, Any]) -> Dict[str, Any]:
         counts = signals.get("counts") or {}
         if episode_type == "job_search_thread":
-            topic = "、".join((signals.get("queries") or signals.get("titles") or [])[:3]) or "职位"
-            city = "、".join((signals.get("cities") or [])[:3])
-            parts = [
-                f"围绕{topic}探索职位",
-                f"城市={city}" if city else "",
+            queries = (signals.get("queries") or [])[:6]
+            cities = (signals.get("cities") or [])[:6]
+            titles = (signals.get("titles") or [])[:8]
+            companies = (signals.get("companies") or [])[:8]
+            viewed = int(counts.get("job_viewed") or 0)
+            saved = int(counts.get("job_saved") or 0)
+            applied = int(counts.get("job_apply_clicked") or 0) + int(counts.get("job_applied") or 0)
+            ignored = int(counts.get("job_not_interested") or 0)
+            feedback_reasons = (signals.get("negative_reasons") or [])[:6]
+            if applied:
+                next_intent = "继续跟进已申请职位，并准备 JD 匹配、简历改写或面试准备。"
+            elif saved:
+                next_intent = "对收藏职位做比较，筛选最值得申请的岗位。"
+            elif ignored:
+                next_intent = "调整推荐约束，减少重复出现的不合适职位。"
+            else:
+                next_intent = "继续探索职位并补齐城市、岗位、薪资或工作方式条件。"
+            return {
+                "user_goal": f"寻找{'、'.join(queries[:3]) if queries else '合适'}职位",
+                "search_filters": {
+                    "queries": queries,
+                    "cities": cities,
+                    "titles": titles[:5],
+                    "companies": companies[:5],
+                },
+                "viewed_jobs": {"count": viewed, "titles": titles[:viewed or 5], "companies": companies[:viewed or 5]},
+                "saved_jobs": {"count": saved, "titles": titles[:saved or 5], "companies": companies[:saved or 5]},
+                "applied_jobs": {"count": applied, "titles": titles[:applied or 5], "companies": companies[:applied or 5]},
+                "ignored_jobs": {"count": ignored, "reasons": feedback_reasons},
+                "negative_feedback_reasons": feedback_reasons,
+                "result": self._episode_result_label(counts),
+                "next_intent": next_intent,
+            }
+        if episode_type == "resume_work":
+            return {
+                "user_goal": "更新或优化求职简历",
+                "search_filters": {},
+                "viewed_jobs": {"count": 0},
+                "saved_jobs": {"count": 0},
+                "applied_jobs": {"count": 0},
+                "ignored_jobs": {"count": 0},
+                "negative_feedback_reasons": [],
+                "result": f"上传{counts.get('resume_uploaded', 0)}次，更新{counts.get('resume_updated', 0)}次，优化{counts.get('resume_optimized', 0)}次",
+                "next_intent": "把最新简历用于 JD 匹配、投递或面试准备。",
+            }
+        if episode_type == "interview_pipeline":
+            return {
+                "user_goal": "推进面试流程",
+                "search_filters": {},
+                "viewed_jobs": {"count": 0},
+                "saved_jobs": {"count": 0},
+                "applied_jobs": {"count": 0},
+                "ignored_jobs": {"count": 0},
+                "negative_feedback_reasons": [],
+                "result": f"安排{counts.get('interview_scheduled', 0)}次，完成{counts.get('interview_completed', 0)}次",
+                "next_intent": "沉淀面试反馈，准备下一轮或复盘 offer 风险。",
+            }
+        return {
+            "user_goal": "与 Jojo 沟通求职问题",
+            "search_filters": {},
+            "viewed_jobs": {"count": 0},
+            "saved_jobs": {"count": 0},
+            "applied_jobs": {"count": 0},
+            "ignored_jobs": {"count": 0},
+            "negative_feedback_reasons": [],
+            "result": f"产生{sum(int(v or 0) for v in counts.values())}个相关事件",
+            "next_intent": "继续根据上下文补全用户目标和下一步行动。",
+        }
+
+    def _episode_result_label(self, counts: Dict[str, Any]) -> str:
+        if counts.get("job_applied") or counts.get("job_apply_clicked"):
+            return "已进入申请/投递决策"
+        if counts.get("job_saved"):
+            return "已形成待比较职位池"
+        if counts.get("job_not_interested"):
+            return "已收集负反馈约束"
+        if counts.get("job_viewed"):
+            return "已浏览职位并形成初步兴趣线索"
+        return "仍处在搜索探索阶段"
+
+    def _llm_episode_builder(
+        self,
+        episode_type: str,
+        signals: Dict[str, Any],
+        fallback_fields: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        if not self.enable_external_ai:
+            return None
+        payload = {
+            "episode_type": episode_type,
+            "signals": signals,
+            "fallback_fields": fallback_fields,
+        }
+        result = self._call_memory_llm_json(
+            system_prompt=(
+                "你是 JobPal 的 Jojo 记忆系统。请把用户求职事件聚合为 episodic memory。"
+                "只返回 JSON，不要 markdown。"
+            ),
+            user_prompt=(
+                "请生成 episode summary 和结构化字段。必须覆盖 user_goal, search_filters, "
+                "viewed_jobs, saved_jobs, applied_jobs, ignored_jobs, negative_feedback_reasons, "
+                "result, next_intent。输入：\n"
+                f"{json.dumps(payload, ensure_ascii=False)}"
+            ),
+        )
+        if not isinstance(result, dict):
+            return None
+        summary = str(result.get("summary") or "").strip()
+        fields = result.get("episode_fields") if isinstance(result.get("episode_fields"), dict) else result
+        if not summary and not fields:
+            return None
+        return {"summary": summary, "episode_fields": fields if isinstance(fields, dict) else {}}
+
+    def _episode_summary(self, episode_type: str, signals: Dict[str, Any], fields: Optional[Dict[str, Any]] = None) -> str:
+        counts = signals.get("counts") or {}
+        if episode_type == "job_search_thread":
+            fields = fields or self._episode_fields(episode_type, signals)
+            filters = fields.get("search_filters") or {}
+            topic = "、".join(filters.get("queries") or (signals.get("titles") or [])[:3]) or "职位"
+            city = "、".join((filters.get("cities") or [])[:3])
+            feedback = "、".join(fields.get("negative_feedback_reasons") or [])
+            actions = [
                 f"搜索{counts.get('job_search', 0)}次" if counts.get("job_search") else "",
                 f"查看{counts.get('job_viewed', 0)}个" if counts.get("job_viewed") else "",
                 f"收藏{counts.get('job_saved', 0)}个" if counts.get("job_saved") else "",
                 f"申请/点击{counts.get('job_apply_clicked', 0) + counts.get('job_applied', 0)}次" if counts.get("job_apply_clicked") or counts.get("job_applied") else "",
-                f"负反馈{counts.get('job_not_interested', 0)}次" if counts.get("job_not_interested") else "",
+                f"忽略{counts.get('job_not_interested', 0)}个" if counts.get("job_not_interested") else "",
             ]
-            return "用户" + "，".join(part for part in parts if part) + "。"
+            return (
+                f"用户目标：{fields.get('user_goal') or f'围绕{topic}探索职位'}。"
+                f"搜索条件：{topic}{'，城市=' + city if city else ''}。"
+                f"行为结果：{'，'.join(part for part in actions if part) or fields.get('result')}。"
+                f"{'负反馈原因：' + feedback + '。' if feedback else ''}"
+                f"下一步意图：{fields.get('next_intent')}"
+            )
         if episode_type == "resume_work":
             return f"用户进行了简历相关操作：上传{counts.get('resume_uploaded', 0)}次，优化{counts.get('resume_optimized', 0)}次。"
         if episode_type == "interview_pipeline":
@@ -627,7 +792,7 @@ class MemoryService:
             suggestions.extend(self._negative_feedback_suggestions(user, event, payload, base))
         elif event.event_type in {"job_saved", "job_apply_clicked", "job_applied", "applied", "interested"}:
             suggestions.extend(self._positive_job_signal_suggestions(user, event, payload, base))
-        elif event.event_type in {"resume_uploaded", "resume_optimized"}:
+        elif event.event_type in {"resume_uploaded", "resume_updated", "resume_optimized"}:
             title = payload.get("resume_name") or payload.get("file_name") or payload.get("title") or "最近使用的简历"
             suggestions.append({
                 **base,
@@ -660,13 +825,29 @@ class MemoryService:
         limit: int = 8,
         scopes: Optional[Sequence[str]] = None,
         include_candidates: bool = False,
+        reinforce: bool = True,
     ) -> List[Dict[str, Any]]:
+        ranked = self._rank_memories(user, query, intent, scopes=scopes, include_candidates=include_candidates)
+        selected = [memory for _score, _reason, memory in ranked[:limit]]
+        selected = self._expand_with_linked_memories(user, selected, limit=limit)
+        if reinforce:
+            self._mark_memories_used(user, selected)
+        return selected
+
+    def _rank_memories(
+        self,
+        user: User,
+        query: str,
+        intent: str,
+        scopes: Optional[Sequence[str]] = None,
+        include_candidates: bool = False,
+    ) -> List[Tuple[float, str, Dict[str, Any]]]:
         statuses = ("active", "candidate") if include_candidates else self.ACTIVE_STATUSES
         memories = self.list_user_memories(user, statuses=statuses)
         if not memories:
             return []
         keywords = set(extract_keywords(query, limit=12))
-        query_vector = hash_embedding(f"{intent} {query}")
+        query_vector, query_vector_backend = self._embed_text(f"{intent} {query}", text_type="query")
         intent_types = {
             "career_planning": {"profile", "preference", "goal", "skill", "conversation_summary", "explicit"},
             "resume_diagnosis": {"profile", "skill", "goal", "resume_version", "explicit"},
@@ -676,40 +857,63 @@ class MemoryService:
         }.get(intent, {"profile", "preference", "goal", "explicit", "conversation_summary"})
         allowed_scopes = set(scopes or self._intent_scopes(intent))
 
-        scored: List[Tuple[float, Dict[str, Any]]] = []
+        scored: List[Tuple[float, str, Dict[str, Any]]] = []
         for memory in memories:
             memory_scope = memory.get("scope") or "career"
             if allowed_scopes and memory_scope not in allowed_scopes and memory_scope not in {"career", "private"}:
                 continue
-            text = f"{memory.get('memory_type') or memory.get('type')} {memory.get('key')} {memory.get('summary') or ''} {memory.get('value')}".lower()
+            text = self._memory_retrieval_text(memory).lower()
             memory_keywords = set(str(item).lower() for item in memory.get("keywords") or [])
             score = 0.0
+            reasons: List[str] = []
             if (memory.get("memory_type") or memory.get("type")) in intent_types:
                 score += 2.0
+                reasons.append("intent_type")
             if memory_scope in allowed_scopes:
                 score += 0.8
+                reasons.append("scope")
             lexical_hits = sum(1.0 for keyword in keywords if keyword.lower() in text or keyword.lower() in memory_keywords)
             score += lexical_hits * 1.15
+            if lexical_hits:
+                reasons.append(f"lexical:{int(lexical_hits)}")
             vector = memory.get("embedding") or hash_embedding(text)
             if isinstance(vector, list):
-                score += max(0.0, cosine(query_vector, vector)) * 2.5
+                vector_score = max(0.0, cosine(query_vector, vector))
+                score += vector_score * 2.5
+                if vector_score > 0.28:
+                    reasons.append(f"vector:{query_vector_backend}")
             score += float(memory.get("confidence") or 0.7)
             score += float(memory.get("importance") or 0.4) * 0.9
             score += float(memory.get("memory_strength") or 0.4) * 0.7
             if memory.get("status") == "candidate":
                 score -= 0.7
+                reasons.append("candidate_penalty")
             if memory.get("priority") == "high":
                 score += 1.0
+                reasons.append("high_priority")
             if memory.get("last_used_at"):
                 score += 0.15
+                reasons.append("recently_used")
             if memory.get("lifecycle_state") == "activated":
                 score += 0.2
+                reasons.append("activated")
             if score > 0:
-                scored.append((score, memory))
-        selected = [memory for _score, memory in sorted(scored, key=lambda item: item[0], reverse=True)[:limit]]
-        selected = self._expand_with_linked_memories(user, selected, limit=limit)
-        self._mark_memories_used(user, selected)
-        return selected
+                scored.append((score, ",".join(reasons) or "semantic_score", memory))
+        return sorted(scored, key=lambda item: item[0], reverse=True)
+
+    def _memory_retrieval_text(self, memory: Dict[str, Any]) -> str:
+        metadata = memory.get("metadata") or {}
+        return " ".join(str(part or "") for part in [
+            memory.get("memory_type") or memory.get("type"),
+            memory.get("key"),
+            memory.get("summary"),
+            memory.get("value"),
+            metadata.get("contextual_description"),
+            metadata.get("applies_when"),
+            metadata.get("does_not_apply_when"),
+            " ".join(memory.get("keywords") or []),
+            " ".join(memory.get("tags") or []),
+        ])
 
     def _intent_scopes(self, intent: str) -> List[str]:
         return {
@@ -762,34 +966,206 @@ class MemoryService:
             "career_portrait": portrait,
         }
 
-    def plan_memory_context(self, user: User, query: str, intent: str, limit: int = 8) -> Dict[str, Any]:
+    def plan_memory_context(
+        self,
+        user: User,
+        query: str,
+        intent: str,
+        limit: int = 8,
+        scopes: Optional[Sequence[str]] = None,
+        include_candidates: bool = True,
+        budget_tokens: Optional[int] = None,
+        page_cursor: Optional[str] = None,
+        reinforce: bool = True,
+    ) -> Dict[str, Any]:
         """Task-aware memory scheduling for prompt injection."""
-        scopes = self._intent_scopes(intent)
+        scopes = list(scopes or self._intent_scopes(intent))
+        budget = max(120, min(int(budget_tokens or self.DEFAULT_MEMORY_TOKEN_BUDGET), 2400))
+        offset = self._decode_memory_cursor(page_cursor)
         working_context = self.build_working_context(user, query=query, intent=intent)
-        memories = self.search_memory(user, query, intent, limit=limit, scopes=scopes)
-        candidate_memories = self.search_memory(
+        ranked = self._rank_memories(
             user,
             query,
             intent,
-            limit=3,
             scopes=scopes,
             include_candidates=True,
         )
-        candidate_memories = [item for item in candidate_memories if item.get("status") == "candidate"]
+        active_ranked = [item for item in ranked if item[2].get("status", "active") == "active"]
+        selected, selected_reason, used_tokens, next_offset = self._select_budgeted_memories(
+            active_ranked,
+            offset=offset,
+            limit=limit,
+            budget_tokens=budget,
+        )
+        next_page_cursor = str(next_offset) if next_offset < len(active_ranked) else None
+        omitted_count = max(0, len(active_ranked) - next_offset)
+        candidate_memories = [
+            memory
+            for _score, _reason, memory in ranked
+            if include_candidates and memory.get("status") == "candidate"
+        ][:3]
+        if reinforce:
+            self._mark_memories_used(user, selected)
+        warnings = self._memory_context_warnings(
+            omitted_count=omitted_count,
+            next_page_cursor=next_page_cursor,
+            selected=selected,
+            ranked=active_ranked,
+            budget_tokens=budget,
+            used_tokens=used_tokens,
+            reinforce=reinforce,
+        )
         prompt_sections = {
             "working_context": self._compact_working_context(working_context),
-            "confirmed_memories": self.generate_memory_summary(memories),
+            "confirmed_memories": self.generate_memory_summary(selected),
             "candidate_memories": self.generate_memory_summary(candidate_memories),
         }
         return {
             "intent": intent,
             "scopes": scopes,
+            "budget_tokens": budget,
+            "used_tokens": used_tokens,
+            "selected_reason": selected_reason,
+            "omitted_count": omitted_count,
+            "next_page_cursor": next_page_cursor,
+            "warnings": warnings,
+            "reinforced": bool(reinforce),
+            "retrieval_page": {
+                "cursor": page_cursor,
+                "offset": offset,
+                "limit": limit,
+            },
             "working_context": working_context,
-            "retrieved_memories": memories,
+            "retrieved_memories": selected,
             "candidate_memories": candidate_memories,
             "prompt_sections": prompt_sections,
             "injection_order": ["working_context", "confirmed_memories", "candidate_memories"],
         }
+
+    def _memory_context_warnings(
+        self,
+        omitted_count: int,
+        next_page_cursor: Optional[str],
+        selected: List[Dict[str, Any]],
+        ranked: List[Tuple[float, str, Dict[str, Any]]],
+        budget_tokens: int,
+        used_tokens: int,
+        reinforce: bool,
+    ) -> List[Dict[str, Any]]:
+        warnings: List[Dict[str, Any]] = []
+        if omitted_count > 0:
+            warnings.append({
+                "code": "memory_budget_truncated",
+                "message": f"当前记忆上下文预算为 {budget_tokens} tokens，已省略 {omitted_count} 条记忆。需要更多上下文时使用 next_page_cursor={next_page_cursor} 继续分页。",
+                "omitted_count": omitted_count,
+                "next_page_cursor": next_page_cursor,
+            })
+        if ranked and not selected:
+            warnings.append({
+                "code": "memory_budget_too_small",
+                "message": "当前 token budget 无法容纳任何确认记忆，请提高 budget_tokens 或降低单条记忆长度。",
+                "budget_tokens": budget_tokens,
+            })
+        if used_tokens > budget_tokens * 0.9:
+            warnings.append({
+                "code": "memory_budget_near_limit",
+                "message": "当前记忆上下文接近预算上限，低排名但可能相关的记忆可能被分页到下一页。",
+                "used_tokens": used_tokens,
+                "budget_tokens": budget_tokens,
+            })
+        if not reinforce:
+            warnings.append({
+                "code": "preview_not_reinforced",
+                "message": "本次为预览/同步读取，不会增加记忆 use_count 或强化 memory_strength。",
+            })
+        return warnings
+
+    def _decode_memory_cursor(self, cursor: Optional[str]) -> int:
+        if not cursor:
+            return 0
+        try:
+            return max(0, int(str(cursor)))
+        except (TypeError, ValueError):
+            return 0
+
+    def _select_budgeted_memories(
+        self,
+        ranked: List[Tuple[float, str, Dict[str, Any]]],
+        offset: int,
+        limit: int,
+        budget_tokens: int,
+    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], int, int]:
+        selected: List[Dict[str, Any]] = []
+        selected_reason: List[Dict[str, Any]] = []
+        used_tokens = 0
+        cursor = max(0, min(offset, len(ranked)))
+        for index in range(cursor, len(ranked)):
+            if len(selected) >= max(1, limit):
+                cursor = index
+                break
+            score, reason, memory = ranked[index]
+            estimated = self._estimate_tokens(self._memory_prompt_text(memory))
+            if selected and used_tokens + estimated > budget_tokens:
+                cursor = index
+                break
+            selected.append(memory)
+            used_tokens += estimated
+            selected_reason.append({
+                "memory_id": memory.get("memory_id"),
+                "score": round(score, 4),
+                "reason": reason,
+                "estimated_tokens": estimated,
+            })
+            cursor = index + 1
+        return selected, selected_reason, used_tokens, cursor
+
+    def _memory_prompt_text(self, memory: Dict[str, Any]) -> str:
+        metadata = memory.get("metadata") or {}
+        return "\n".join(str(part or "") for part in [
+            f"{memory.get('memory_type') or memory.get('type')}.{memory.get('key')}",
+            memory.get("value"),
+            memory.get("summary"),
+            metadata.get("contextual_description"),
+        ])
+
+    def _estimate_tokens(self, text: str) -> int:
+        compact = str(text or "").strip()
+        if not compact:
+            return 0
+        return max(1, math.ceil(len(compact) / self.AVERAGE_TOKEN_CHARS))
+
+    def _call_memory_llm_json(self, system_prompt: str, user_prompt: str) -> Optional[Dict[str, Any]]:
+        if not self.enable_external_ai:
+            return None
+        try:
+            ai_service = self.ai_service
+            if ai_service is None:
+                from app.services.ai_service import AIService
+
+                ai_service = AIService()
+                self.ai_service = ai_service
+            response_text, _usage = ai_service._call_model(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                temperature=0.2,
+            )
+            parsed = ai_service._parse_json_response(response_text)
+            return parsed if isinstance(parsed, dict) else None
+        except Exception:
+            return None
+
+    def _embed_text(self, text: str, text_type: str = "document") -> Tuple[List[float], str]:
+        if not self.enable_external_ai:
+            return hash_embedding(text), "hash_fallback"
+        try:
+            if self.embedding_service is None:
+                self.embedding_service = EmbeddingService()
+            vectors, backend = self.embedding_service.embed_documents([text], text_type=text_type)
+            if vectors:
+                return vectors[0], backend
+        except Exception:
+            pass
+        return hash_embedding(text), "hash_fallback"
 
     def _compact_working_context(self, context: Dict[str, Any]) -> str:
         parts = [f"intent={context.get('intent')}"]
@@ -832,7 +1208,7 @@ class MemoryService:
             row.last_used_at = now
             row.last_reinforced_at = now
             row.use_count = int(row.use_count or 0) + 1
-            row.memory_strength = min(1.0, float(row.memory_strength or 0.5) + 0.02)
+            row.memory_strength = min(1.0, float(row.memory_strength or 0.5) + 0.04)
             row.lifecycle_state = "activated"
         self.db.commit()
 
@@ -844,9 +1220,14 @@ class MemoryService:
             memory_type = memory.get("memory_type") or memory.get("type") or "memory"
             key = memory.get("key") or "unknown"
             value = memory.get("value")
+            metadata = memory.get("metadata") or {}
+            context = metadata.get("contextual_description")
             confidence = float(memory.get("confidence") or 0.7)
             prefix = "prefers" if memory.get("source") == "explicit_user_request" else "may prefer" if confidence < 0.75 else "has"
-            lines.append(f"- {memory_type}.{key}: user {prefix} {truncate(value, 220)}")
+            line = f"- {memory_type}.{key}: user {prefix} {truncate(value, 220)}"
+            if context:
+                line += f" | context: {truncate(context, 180)}"
+            lines.append(line)
         return "【User Career Memory】\n" + "\n".join(lines)
 
     def create_memory(self, user: User, memory: Dict[str, Any]) -> Dict[str, Any]:
@@ -1322,7 +1703,6 @@ class MemoryService:
         payload["summary"] = payload.get("summary") or truncate(value, 220)
         payload["keywords"] = payload.get("keywords") or extract_keywords(value, limit=12)
         payload["tags"] = payload.get("tags") or [memory_type, payload.get("key") or "note"]
-        payload["embedding"] = payload.get("embedding") or hash_embedding(f"{memory_type} {payload.get('key') or ''} {value}")
         payload["importance"] = float(payload.get("importance") or self._importance_for_memory(payload))
         payload["memory_strength"] = float(payload.get("memory_strength") or self._strength_for_memory(payload))
         payload["canonical_field"] = payload.get("canonical_field") or f"{memory_type}.{payload.get('key') or 'note'}"
@@ -1331,6 +1711,26 @@ class MemoryService:
         payload["lifecycle_state"] = payload.get("lifecycle_state") or self._default_lifecycle_state(payload)
         payload["retention_policy"] = payload.get("retention_policy") or ("temporary" if payload.get("status") == "candidate" else "standard")
         self._mark_superseded_if_needed(user, payload)
+        metadata = dict(payload.get("metadata") or payload.get("metadata_json") or {})
+        llm_note = self._llm_memory_note(payload)
+        if llm_note:
+            if isinstance(llm_note.get("keywords"), list):
+                payload["keywords"] = self._merge_limited(payload.get("keywords") or [], llm_note.get("keywords") or [], 12)
+            if isinstance(llm_note.get("tags"), list):
+                payload["tags"] = self._merge_limited(payload.get("tags") or [], llm_note.get("tags") or [], 12)
+            if llm_note.get("contextual_description"):
+                metadata["contextual_description"] = truncate(llm_note.get("contextual_description"), 520)
+                metadata["contextual_description_source"] = "qwen_llm"
+        metadata.setdefault("contextual_description", self._contextual_description_for_memory(payload))
+        metadata.setdefault("applies_when", self._applies_when_for_memory(payload))
+        metadata.setdefault("does_not_apply_when", self._does_not_apply_when_for_memory(payload))
+        metadata.setdefault("contextual_description_source", "deterministic_fallback")
+        payload["metadata"] = metadata
+        if not payload.get("embedding"):
+            payload["embedding"] = self._embed_text(
+                f"{memory_type} {payload.get('key') or ''} {payload.get('summary') or ''} {value} {metadata.get('contextual_description') or ''}",
+                text_type="document",
+            )[0]
         return payload
 
     def _scope_for_memory(self, payload: Dict[str, Any]) -> str:
@@ -1380,6 +1780,62 @@ class MemoryService:
         source_boost = 0.15 if payload.get("source") == "explicit_user_request" else 0.0
         status_boost = 0.10 if payload.get("status") == "active" else -0.05
         return max(0.1, min(1.0, confidence * 0.65 + source_boost + status_boost))
+
+    def _contextual_description_for_memory(self, payload: Dict[str, Any]) -> str:
+        memory_type = payload.get("memory_type") or payload.get("type") or "memory"
+        key = payload.get("key") or "note"
+        value = truncate(payload.get("value"), 180)
+        source = payload.get("source") or "system"
+        policy = "用户明确表达" if source == "explicit_user_request" else "Jojo 从重复行为或高价值事件中推断"
+        if memory_type in {"target_job", "goal"}:
+            purpose = "用于判断职位、JD 匹配、职业规划和下一步行动是否贴近用户当前目标"
+        elif memory_type in {"preference", "salary_preference", "risk_preference"}:
+            purpose = "用于过滤推荐、解释排序、避免反复推荐用户不想看的选项"
+        elif memory_type == "resume_version":
+            purpose = "用于选择简历上下文、生成改写建议和匹配岗位要求"
+        elif memory_type == "interview_history":
+            purpose = "用于面试准备、复盘反馈和阶段判断"
+        else:
+            purpose = "用于个性化 Jojo 的求职对话和任务规划"
+        return truncate(f"{policy}的 {memory_type}.{key} 记忆：{value}。这条记忆重要，因为它{purpose}。", 420)
+
+    def _llm_memory_note(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if not self.enable_external_ai:
+            return None
+        result = self._call_memory_llm_json(
+            system_prompt=(
+                "你是 A-MEM 风格的 JobPal 记忆 note 构造器。"
+                "只返回 JSON，不要 markdown。"
+            ),
+            user_prompt=(
+                "请为这条求职记忆生成 JSON：contextual_description, keywords, tags。"
+                "contextual_description 要说明为什么重要、何时适用、何时不适用。输入：\n"
+                f"{json.dumps(payload, ensure_ascii=False, default=str)}"
+            ),
+        )
+        return result if isinstance(result, dict) else None
+
+    def _applies_when_for_memory(self, payload: Dict[str, Any]) -> str:
+        memory_type = payload.get("memory_type") or payload.get("type")
+        scope = payload.get("scope") or self._scope_for_memory(payload)
+        if scope == "job_recommendation":
+            return "职位推荐、搜索排序、JD 匹配、申请决策或解释为什么推荐/排除某职位时适用。"
+        if scope == "resume":
+            return "简历诊断、简历改写、JD 对齐和投递材料准备时适用。"
+        if scope == "interview":
+            return "面试准备、面试复盘、阶段推进和 follow-up 建议时适用。"
+        if memory_type == "conversation_summary":
+            return "同一求职主题的后续对话、短期计划和任务提醒时适用。"
+        return "职业规划、求职目标澄清、个性化 Jojo 回复和跨端连续体验时适用。"
+
+    def _does_not_apply_when_for_memory(self, payload: Dict[str, Any]) -> str:
+        if payload.get("status") == "candidate":
+            return "用户尚未确认这条候选记忆时，不应作为硬约束或长期画像依据。"
+        if payload.get("source") != "explicit_user_request":
+            return "只有单次弱行为、上下文已过期、或用户后来给出相反偏好时不适用。"
+        if payload.get("memory_level") == "short_term":
+            return "跨会话长期画像、长期推荐策略或用户明确否定后不适用。"
+        return "用户明确更新/删除、上下文不属于求职场景，或该记忆与更高版本记忆冲突时不适用。"
 
     def _mark_superseded_if_needed(self, user: User, payload: Dict[str, Any]) -> None:
         if not self.db or payload.get("supersedes_memory_id"):
@@ -1434,11 +1890,11 @@ class MemoryService:
             .limit(80)
             .all()
         )
-        new_text = f"{new_memory.memory_type} {new_memory.key} {new_memory.value or ''}"
+        new_text = self._memory_row_text(new_memory)
         new_vector = new_memory.embedding or hash_embedding(new_text)
         scored: List[Tuple[float, AgentMemory]] = []
         for old in candidates:
-            old_text = f"{old.memory_type} {old.key} {old.value or ''}"
+            old_text = self._memory_row_text(old)
             old_vector = old.embedding or hash_embedding(old_text)
             keyword_overlap = len(set(new_memory.keywords or []) & set(old.keywords or []))
             score = max(0.0, cosine(new_vector, old_vector)) + min(0.3, keyword_overlap * 0.06)
@@ -1451,7 +1907,8 @@ class MemoryService:
         for score, old in sorted(scored, key=lambda item: item[0], reverse=True)[:5]:
             if self._link_exists(user, new_memory.memory_id, old.memory_id):
                 continue
-            relation = self._relation_between(new_memory, old)
+            judgement = self._judge_memory_relation(new_memory, old, score)
+            relation = judgement["relation_type"]
             link = AgentMemoryLink(
                 link_id=f"link_{uuid4().hex[:16]}",
                 user_id=user.id,
@@ -1459,15 +1916,19 @@ class MemoryService:
                 to_memory_id=old.memory_id,
                 relation_type=relation,
                 weight=round(min(1.0, score), 3),
-                reason=f"关键词/语义相似，relation={relation}",
+                reason=judgement["reason"],
                 created_at=datetime.utcnow(),
             )
             self.db.add(link)
             changed = True
-            if relation in {"same_topic", "supports"}:
+            if relation in {"same_thread", "supports", "caused_by"}:
                 old.memory_strength = min(1.0, float(old.memory_strength or 0.5) + 0.04)
                 old.keywords = self._merge_limited(old.keywords or [], new_memory.keywords or [], 16)
                 old.tags = self._merge_limited(old.tags or [], new_memory.tags or [], 12)
+                old.metadata_json = self._evolve_memory_metadata(old, new_memory, relation, judgement["reason"])
+                old.updated_at = datetime.utcnow()
+            elif relation in {"contradicts", "updates", "supersedes"}:
+                old.metadata_json = self._evolve_memory_metadata(old, new_memory, relation, judgement["reason"])
                 old.updated_at = datetime.utcnow()
 
         if changed:
@@ -1486,20 +1947,140 @@ class MemoryService:
             .first()
         )
 
-    def _relation_between(self, new_memory: AgentMemory, old_memory: AgentMemory) -> str:
+    def _memory_row_text(self, memory: AgentMemory) -> str:
+        metadata = memory.metadata_json or {}
+        return " ".join(str(part or "") for part in [
+            memory.memory_type,
+            memory.key,
+            memory.summary,
+            memory.value,
+            metadata.get("contextual_description"),
+            " ".join(memory.keywords or []),
+            " ".join(memory.tags or []),
+        ])
+
+    def _judge_memory_relation(self, new_memory: AgentMemory, old_memory: AgentMemory, score: float) -> Dict[str, str]:
+        llm_judgement = self._llm_memory_relation_judge(new_memory, old_memory, score)
+        if llm_judgement:
+            return llm_judgement
+        return self._heuristic_memory_relation(new_memory, old_memory, score)
+
+    def _heuristic_memory_relation(self, new_memory: AgentMemory, old_memory: AgentMemory, score: float) -> Dict[str, str]:
         if new_memory.supersedes_memory_id == old_memory.memory_id:
-            return "updates"
+            return {
+                "relation_type": "updates",
+                "reason": "新记忆显式替代同一 canonical field 的旧记忆，应作为更新版本使用。",
+            }
         new_text = str(new_memory.value or "")
         old_text = str(old_memory.value or "")
         negative_terms = ("不要", "不想", "别再", "不推荐", "排除", "avoid", "don't")
         if any(term in new_text for term in negative_terms) != any(term in old_text for term in negative_terms):
             if new_memory.canonical_field and new_memory.canonical_field == old_memory.canonical_field:
-                return "contradicts"
+                return {
+                    "relation_type": "contradicts",
+                    "reason": "两条记忆指向同一 canonical field，但一个是正向偏好、另一个是排除/否定偏好。",
+                }
         if new_memory.source_event_ids and old_memory.source_event_ids:
-            return "same_topic"
+            new_events = set(new_memory.source_event_ids or [])
+            old_events = set(old_memory.source_event_ids or [])
+            if new_events & old_events:
+                return {
+                    "relation_type": "same_thread",
+                    "reason": "两条记忆来自同一事件或 episode 线索，属于同一求职线程。",
+                }
+            return {
+                "relation_type": "caused_by",
+                "reason": "两条记忆来自连续行为事件，新的偏好可能由旧的搜索/反馈行为触发。",
+            }
+        if new_memory.canonical_field and new_memory.canonical_field == old_memory.canonical_field:
+            return {
+                "relation_type": "updates",
+                "reason": "两条记忆共享 canonical field，新记忆应被视为该字段的后续状态。",
+            }
         if new_memory.memory_type == old_memory.memory_type:
-            return "supports"
-        return "same_topic"
+            return {
+                "relation_type": "supports",
+                "reason": f"二阶段判断：向量召回分数 {round(score, 3)}，且两条记忆类型相同、关键词相互支持。",
+            }
+        return {
+            "relation_type": "same_thread",
+            "reason": f"二阶段判断：向量召回分数 {round(score, 3)}，语义接近但不构成覆盖或冲突。",
+        }
+
+    def _llm_memory_relation_judge(
+        self,
+        new_memory: AgentMemory,
+        old_memory: AgentMemory,
+        score: float,
+    ) -> Optional[Dict[str, str]]:
+        if not self.enable_external_ai:
+            return None
+        payload = {
+            "allowed_relations": sorted(self.LINK_RELATIONS),
+            "vector_recall_score": round(score, 4),
+            "new_memory": self._memory_relation_payload(new_memory),
+            "old_memory": self._memory_relation_payload(old_memory),
+        }
+        result = self._call_memory_llm_json(
+            system_prompt=(
+                "你是 A-MEM 的 memory evolution judge。"
+                "判断两条 JobPal 求职记忆的关系，只返回 JSON。"
+            ),
+            user_prompt=(
+                "请在 supports, contradicts, updates, supersedes, caused_by, same_thread 中选择 relation_type，"
+                "并给出一句 reason。若新记忆让旧记忆过期，用 updates 或 supersedes；若冲突用 contradicts。输入：\n"
+                f"{json.dumps(payload, ensure_ascii=False, default=str)}"
+            ),
+        )
+        if not isinstance(result, dict):
+            return None
+        relation = str(result.get("relation_type") or "").strip()
+        reason = str(result.get("reason") or "").strip()
+        if relation not in self.LINK_RELATIONS or not reason:
+            return None
+        return {"relation_type": relation, "reason": truncate(reason, 500)}
+
+    def _memory_relation_payload(self, memory: AgentMemory) -> Dict[str, Any]:
+        return {
+            "memory_id": memory.memory_id,
+            "memory_type": memory.memory_type,
+            "key": memory.key,
+            "value": truncate(memory.value, 500),
+            "summary": truncate(memory.summary, 260),
+            "keywords": memory.keywords or [],
+            "tags": memory.tags or [],
+            "canonical_field": memory.canonical_field,
+            "source_event_ids": memory.source_event_ids or [],
+            "metadata": {
+                key: value
+                for key, value in (memory.metadata_json or {}).items()
+                if key in {"contextual_description", "applies_when", "does_not_apply_when", "last_evolution_relation"}
+            },
+        }
+
+    def _relation_between(self, new_memory: AgentMemory, old_memory: AgentMemory) -> str:
+        return self._judge_memory_relation(new_memory, old_memory, 0.0)["relation_type"]
+
+    def _evolve_memory_metadata(
+        self,
+        old_memory: AgentMemory,
+        new_memory: AgentMemory,
+        relation: str,
+        reason: str,
+    ) -> Dict[str, Any]:
+        metadata = dict(old_memory.metadata_json or {})
+        history = list(metadata.get("evolution_history") or [])
+        history.append({
+            "relation_type": relation,
+            "memory_id": new_memory.memory_id,
+            "reason": reason,
+            "created_at": datetime.utcnow().isoformat(),
+        })
+        metadata["evolution_history"] = history[-12:]
+        metadata["last_evolved_at"] = datetime.utcnow().isoformat()
+        metadata["last_evolution_relation"] = relation
+        metadata["last_evolution_reason"] = reason
+        return metadata
 
     def _expand_with_linked_memories(self, user: User, selected: List[Dict[str, Any]], limit: int) -> List[Dict[str, Any]]:
         if not self.db or not selected or len(selected) >= limit:
@@ -1673,19 +2254,37 @@ class MemoryService:
         for row in rows:
             before = self._serialize_memory(row)
             changed = False
-            if row.status == "candidate" and row.valid_until and row.valid_until < now:
+            candidate_age_days = max(0, (now - (row.created_at or now)).days)
+            behavior_candidate_expired = (
+                row.status == "candidate"
+                and (row.source or "") in {"agent_inference", "behavior_inference", "agent_auto_memory"}
+                and candidate_age_days >= 14
+            )
+            if row.status == "candidate" and ((row.valid_until and row.valid_until < now) or behavior_candidate_expired):
                 row.status = "archived"
                 row.lifecycle_state = "archived"
                 row.applies_to_recommendations = False
                 archived += 1
                 changed = True
-            if row.retention_policy not in {"frozen", "permanent"}:
+            protected_explicit = (
+                row.status == "active"
+                and row.memory_level == "long_term"
+                and row.source == "explicit_user_request"
+            )
+            if row.retention_policy not in {"frozen", "permanent"} and not protected_explicit:
                 anchor = row.last_reinforced_at or row.last_used_at or row.updated_at or row.created_at or now
-                days = max(0, (now - anchor).days)
-                if days >= 7:
-                    decay = min(0.35, 0.015 * (days // 7))
-                    new_strength = max(0.05, float(row.memory_strength or 0.5) - decay)
-                    if new_strength < float(row.memory_strength or 0.5):
+                days = max(0.0, (now - anchor).total_seconds() / 86400)
+                if days >= 1:
+                    current_strength = float(row.memory_strength or 0.5)
+                    retention_window_days = max(3.0, current_strength * 45.0)
+                    retention = math.exp(-days / retention_window_days)
+                    new_strength = max(0.05, min(current_strength, retention))
+                    metadata = dict(row.metadata_json or {})
+                    metadata["retention_score"] = round(retention, 4)
+                    metadata["retention_window_days"] = round(retention_window_days, 2)
+                    metadata["last_decay_checked_at"] = now.isoformat()
+                    row.metadata_json = metadata
+                    if new_strength < current_strength:
                         row.memory_strength = new_strength
                         decayed += 1
                         changed = True
@@ -1740,7 +2339,7 @@ class MemoryService:
             "scope": "career",
             "summary": profile.get("summary"),
             "keywords": profile.get("keywords"),
-            "tags": ["career_portrait", "consolidated", profile.get("stage") or "unknown_stage"],
+            "tags": ["career_portrait", "consolidated", profile.get("current_stage") or profile.get("stage") or "unknown_stage"],
             "importance": 0.86,
             "memory_strength": 0.82,
             "retention_policy": "standard",
@@ -1748,7 +2347,12 @@ class MemoryService:
             "source_refs": profile.get("source_refs"),
             "source_event_ids": profile.get("source_event_ids"),
             "canonical_field": "profile.career_portrait",
-            "metadata": {"explanation": profile.get("explanation")},
+            "metadata": {
+                "explanation": profile.get("explanation"),
+                "contextual_description": "长期职业画像由 episodes 与 active 记忆合并生成，用于跨 iOS/Web 的 Jojo 个性化、推荐约束和阶段判断。",
+                "evidence_count": profile.get("evidence_count"),
+                "last_verified_at": profile.get("last_verified_at"),
+            },
         }
         if existing:
             return self.update_memory(user, existing.memory_id, {**payload, "actor": "career_portrait_consolidator"})
@@ -1767,34 +2371,72 @@ class MemoryService:
         cities: List[str] = []
         positive_signals: List[str] = []
         negative_signals: List[str] = []
+        hard_constraints: List[str] = []
+        soft_preferences: List[str] = []
+        negative_constraints: List[str] = []
+        field_evidence: Dict[str, List[Dict[str, Any]]] = {
+            "target_roles": [],
+            "target_cities": [],
+            "hard_constraints": [],
+            "soft_preferences": [],
+            "negative_constraints": [],
+        }
         source_refs: List[Dict[str, Any]] = []
         event_ids: List[str] = []
         for memory in active_without_portrait:
             text = str(memory.get("value") or "")
             if (memory.get("memory_type") or memory.get("type")) in {"goal", "target_job", "explicit"}:
-                role_terms.extend(extract_keywords(text, limit=6))
+                extracted_roles = extract_keywords(text, limit=6)
+                role_terms.extend(extracted_roles)
+                field_evidence["target_roles"].extend(
+                    self._field_evidence_refs(extracted_roles, "memory", memory, confidence=float(memory.get("confidence") or 0.7))
+                )
             for city in ["北京", "上海", "深圳", "广州", "杭州", "成都", "武汉", "南京", "苏州", "远程"]:
                 if city in text:
                     cities.append(city)
+                    field_evidence["target_cities"].append(self._field_evidence_ref(city, "memory", memory, float(memory.get("confidence") or 0.7)))
             if "不要" in text or "不想" in text or "排除" in text or "外包" in text:
+                negative_value = truncate(text, 140)
                 negative_signals.append(truncate(text, 90))
+                negative_constraints.append(negative_value)
+                field_evidence["negative_constraints"].append(self._field_evidence_ref(negative_value, "memory", memory, float(memory.get("confidence") or 0.7)))
             elif memory.get("scope") == "job_recommendation":
+                soft_value = truncate(text, 140)
                 positive_signals.append(truncate(text, 90))
+                soft_preferences.append(soft_value)
+                field_evidence["soft_preferences"].append(self._field_evidence_ref(soft_value, "memory", memory, float(memory.get("confidence") or 0.7)))
+            if any(word in text for word in ["必须", "只看", "不能", "不接受", "底线", "硬性"]):
+                hard_value = truncate(text, 140)
+                hard_constraints.append(hard_value)
+                field_evidence["hard_constraints"].append(self._field_evidence_ref(hard_value, "memory", memory, float(memory.get("confidence") or 0.7)))
             source_refs.extend(memory.get("source_refs") or [{"type": "memory", "memory_id": memory.get("memory_id")}])
             event_ids.extend(memory.get("source_event_ids") or [])
         for episode in episodes:
             signals = episode.get("signals") or {}
+            metadata = episode.get("metadata") or {}
+            episode_fields = metadata.get("episode_fields") or {}
             role_terms.extend(signals.get("queries") or [])
             role_terms.extend(signals.get("titles") or [])
             cities.extend(signals.get("cities") or [])
+            field_evidence["target_roles"].extend(self._field_evidence_refs((signals.get("queries") or []) + (signals.get("titles") or []), "episode", episode, confidence=0.72))
+            field_evidence["target_cities"].extend(self._field_evidence_refs(signals.get("cities") or [], "episode", episode, confidence=0.72))
             if (signals.get("counts") or {}).get("job_saved") or (signals.get("counts") or {}).get("job_apply_clicked"):
                 positive_signals.append(truncate(episode.get("summary"), 120))
+                soft_value = truncate(episode_fields.get("next_intent") or episode.get("summary"), 140)
+                soft_preferences.append(soft_value)
+                field_evidence["soft_preferences"].append(self._field_evidence_ref(soft_value, "episode", episode, 0.72))
             if (signals.get("counts") or {}).get("job_not_interested"):
+                negative_values = signals.get("negative_reasons") or [truncate(episode.get("summary"), 140)]
                 negative_signals.extend(signals.get("negative_reasons") or [truncate(episode.get("summary"), 90)])
+                negative_constraints.extend(negative_values)
+                field_evidence["negative_constraints"].extend(self._field_evidence_refs(negative_values, "episode", episode, confidence=0.72))
             source_refs.append({"type": "episode", "episode_id": episode.get("episode_id"), "summary": episode.get("summary")})
             event_ids.extend(episode.get("event_ids") or [])
         role_terms = self._dedupe_terms(role_terms, 8)
         cities = self._dedupe_terms(cities, 6)
+        hard_constraints = self._dedupe_terms(hard_constraints, 8)
+        soft_preferences = self._dedupe_terms(soft_preferences or positive_signals, 10)
+        negative_constraints = self._dedupe_terms(negative_constraints or negative_signals, 10)
         stage = self._infer_stage_from_episodes(episodes)
         summary_parts = []
         if role_terms:
@@ -1807,20 +2449,70 @@ class MemoryService:
             summary_parts.append(f"排除偏好 {len(negative_signals)} 条")
         summary = "；".join(summary_parts) or "用户处于求职探索阶段，Jojo 已积累初步行为线索。"
         explanation = f"由 {len(source_refs)} 条记忆/episode 合并生成，结合搜索、收藏、申请、反馈和显式表达。"
+        evidence_count = len(source_refs)
+        evidence_strength = min(1.0, round(0.35 + evidence_count * 0.06, 4))
+        verified_at = datetime.utcnow().isoformat()
         return {
             "user_id": user.id,
             "stage": stage,
+            "current_stage": stage,
             "target_roles": role_terms,
             "target_cities": cities,
+            "hard_constraints": hard_constraints,
+            "soft_preferences": soft_preferences[:10],
+            "negative_constraints": negative_constraints[:10],
+            "facts": {
+                "current_stage": stage,
+                "has_recent_applications": any((episode.get("signals") or {}).get("counts", {}).get("job_applied") for episode in episodes),
+                "has_recent_interviews": stage == "interviewing",
+            },
             "positive_signals": positive_signals[:8],
             "negative_signals": negative_signals[:8],
+            "evidence_count": evidence_count,
+            "evidence_strength": evidence_strength,
+            "field_evidence": {key: value[:12] for key, value in field_evidence.items()},
+            "last_verified_at": verified_at,
             "summary": summary,
             "explanation": explanation,
             "confidence": 0.86 if role_terms or positive_signals else 0.76,
             "keywords": self._dedupe_terms(role_terms + cities + ["求职画像", stage], 16),
             "source_refs": source_refs[:40],
             "source_event_ids": self._dedupe_terms(event_ids, 80),
-            "updated_at": datetime.utcnow().isoformat(),
+            "updated_at": verified_at,
+        }
+
+    def _field_evidence_refs(
+        self,
+        values: Sequence[Any],
+        source_type: str,
+        source: Dict[str, Any],
+        confidence: float,
+    ) -> List[Dict[str, Any]]:
+        return [
+            self._field_evidence_ref(value, source_type, source, confidence)
+            for value in values or []
+            if str(value or "").strip()
+        ]
+
+    def _field_evidence_ref(
+        self,
+        value: Any,
+        source_type: str,
+        source: Dict[str, Any],
+        confidence: float,
+    ) -> Dict[str, Any]:
+        source_id = source.get("memory_id") if source_type == "memory" else source.get("episode_id")
+        return {
+            "value": truncate(value, 140),
+            "source_type": source_type,
+            "source_id": source_id,
+            "source_ref": {
+                "type": source_type,
+                "memory_id": source.get("memory_id") if source_type == "memory" else None,
+                "episode_id": source.get("episode_id") if source_type == "episode" else None,
+            },
+            "confidence": round(max(0.0, min(1.0, confidence)), 4),
+            "last_seen": source.get("updated_at") or source.get("end_at") or source.get("created_at"),
         }
 
     def _infer_stage_from_episodes(self, episodes: List[Dict[str, Any]]) -> str:
