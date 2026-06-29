@@ -1,7 +1,9 @@
 """Evaluation harness for jojo memory behavior."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
@@ -77,6 +79,7 @@ class MemoryEvalService:
 
     def run(self, user: User) -> Dict[str, Any]:
         extraction_results = [self._run_case(case) for case in self.DEFAULT_CASES]
+        fixture_results = self._run_fixture_benchmark()
         extraction_accuracy = self._ratio(
             sum(1 for item in extraction_results if item["type_match"]),
             len(extraction_results),
@@ -113,8 +116,10 @@ class MemoryEvalService:
                 "privacy_interception_accuracy": privacy["accuracy"],
                 "recommendation_hit_rate": recommendation["hit_rate"],
                 "user_edit_effectiveness": user_edit["effectiveness"],
+                "fixed_benchmark_accuracy": fixture_results["accuracy"],
             },
             "cases": extraction_results,
+            "fixture_cases": fixture_results,
             "recall_probe": recall,
             "benchmark": {
                 "cross_session_recall": recall,
@@ -146,6 +151,63 @@ class MemoryEvalService:
             "suggestion": first,
         }
 
+    def _run_fixture_benchmark(self) -> Dict[str, Any]:
+        fixture_dir = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "memory_benchmark"
+        cases: List[Dict[str, Any]] = []
+        for path in sorted(fixture_dir.glob("*.json")) if fixture_dir.exists() else []:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            for item in data.get("cases") or []:
+                if isinstance(item, dict):
+                    cases.append({**item, "fixture": path.name})
+        results: List[Dict[str, Any]] = []
+        for item in cases:
+            if item.get("task") == "extract_policy":
+                case = MemoryEvalCase(
+                    case_id=item.get("case_id") or "fixture_case",
+                    message=item.get("message") or "",
+                    intent=item.get("intent") or "general_qa",
+                    expected_type=item.get("expected_type"),
+                    expected_policy=item.get("expected_policy") or "block",
+                )
+                result = self._run_case(case)
+                result["fixture"] = item.get("fixture")
+                result["task"] = item.get("task")
+                results.append(result)
+            elif item.get("task") == "relation_judge":
+                old = self._memory_stub(
+                    memory_id="old_fixture",
+                    value=item.get("old_value") or "",
+                    canonical_field=item.get("canonical_field") or "preference.fixture",
+                )
+                new = self._memory_stub(
+                    memory_id="new_fixture",
+                    value=item.get("new_value") or "",
+                    canonical_field=item.get("canonical_field") or "preference.fixture",
+                    supersedes_memory_id=item.get("supersedes_memory_id"),
+                )
+                judgement = self.memory_service._judge_memory_relation(new, old, 0.9)
+                expected = item.get("expected_relation")
+                results.append({
+                    "case_id": item.get("case_id") or "fixture_relation",
+                    "fixture": item.get("fixture"),
+                    "task": item.get("task"),
+                    "expected_relation": expected,
+                    "actual_relation": judgement.get("relation_type"),
+                    "policy_match": judgement.get("relation_type") == expected,
+                    "type_match": True,
+                    "judgement": judgement,
+                })
+        hits = sum(1 for item in results if item.get("policy_match") and item.get("type_match"))
+        return {
+            "tested": len(results),
+            "hits": hits,
+            "accuracy": self._ratio(hits, len(results)) if results else None,
+            "results": results,
+        }
+
     def _recall_probe(self, user: User) -> Dict[str, Any]:
         memories = self.memory_service.list_user_memories(user, statuses=("active",))
         if not memories:
@@ -164,7 +226,7 @@ class MemoryEvalService:
             if not query:
                 continue
             tested += 1
-            retrieved = self.memory_service.search_memory(user, query, "career_planning", limit=5)
+            retrieved = self.memory_service.search_memory(user, query, "career_planning", limit=5, reinforce=False)
             retrieved_ids = {item.get("memory_id") for item in retrieved}
             hit = memory.get("memory_id") in retrieved_ids
             hits += 1 if hit else 0
@@ -272,7 +334,7 @@ class MemoryEvalService:
         samples: List[Dict[str, Any]] = []
         for memory in memories:
             query = f"职位推荐 {memory.get('key')} {memory.get('value')}"
-            retrieved = self.memory_service.search_memory(user, query, "job_recommendation", limit=5)
+            retrieved = self.memory_service.search_memory(user, query, "job_recommendation", limit=5, reinforce=False)
             retrieved_ids = {item.get("memory_id") for item in retrieved}
             hit = memory.get("memory_id") in retrieved_ids
             hits += 1 if hit else 0
@@ -304,7 +366,7 @@ class MemoryEvalService:
             after = audit.get("after") or {}
             memory_id = audit.get("memory_id")
             should_hide = after.get("status") in {"archived", "deleted", "superseded"}
-            retrieved = self.memory_service.search_memory(user, str(after.get("value") or memory_id or ""), "memory_update", limit=5)
+            retrieved = self.memory_service.search_memory(user, str(after.get("value") or memory_id or ""), "memory_update", limit=5, reinforce=False)
             retrieved_ids = {item.get("memory_id") for item in retrieved}
             hit = memory_id not in retrieved_ids if should_hide else memory_id in retrieved_ids
             hits += 1 if hit else 0

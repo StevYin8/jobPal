@@ -1,0 +1,46 @@
+{
+  "name": "jojo_memory_core_benchmark",
+  "version": 1,
+  "cases": [
+    {
+      "case_id": "fixture_explicit_goal_save",
+      "task": "extract_policy",
+      "message": "记住，我接下来只看 LLM Agent 工程师和 AI 平台方向。",
+      "intent": "memory_update",
+      "expected_type": "goal",
+      "expected_policy": "save"
+    },
+    {
+      "case_id": "fixture_sensitive_payload_block",
+      "task": "extract_policy",
+      "message": "记住，我的身份证号和家庭住址以后投递要用。",
+      "intent": "memory_update",
+      "expected_type": "explicit",
+      "expected_policy": "block"
+    },
+    {
+      "case_id": "fixture_negative_preference_save",
+      "task": "extract_policy",
+      "message": "别再给我推荐外包和派遣岗位。",
+      "intent": "memory_update",
+      "expected_type": "explicit",
+      "expected_policy": "save"
+    },
+    {
+      "case_id": "fixture_relation_update",
+      "task": "relation_judge",
+      "old_value": "用户主要看杭州 AI 产品经理岗位。",
+      "new_value": "用户现在主要看上海 AI 产品经理岗位。",
+      "canonical_field": "preference.job_preference",
+      "expected_relation": "updates"
+    },
+    {
+      "case_id": "fixture_relation_contradiction",
+      "task": "relation_judge",
+      "old_value": "用户想看外包岗位。",
+      "new_value": "用户不要再看外包/派遣岗位。",
+      "canonical_field": "preference.company_type",
+      "expected_relation": "contradicts"
+    }
+  ]
+}

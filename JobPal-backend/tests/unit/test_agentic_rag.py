@@ -257,6 +257,11 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertEqual(row.use_count, 1)
         self.assertGreater(row.memory_strength, memory["memory_strength"])
 
+        preview_results = service.search_memory(user, "RAG Evaluation 面试准备", "interview_prep", limit=3, reinforce=False)
+        self.assertTrue(preview_results)
+        preview_row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
+        self.assertEqual(preview_row.use_count, 1)
+
     def test_job_events_are_normalized_and_grouped_into_episode(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
         Base.metadata.create_all(engine)
@@ -408,6 +413,8 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertIn("soft_preferences", portrait_value)
         self.assertIn("negative_constraints", portrait_value)
         self.assertIn("evidence_count", portrait_value)
+        self.assertIn("field_evidence", portrait_value)
+        self.assertIn("target_roles", portrait_value["field_evidence"])
         self.assertIn("last_verified_at", portrait_value)
 
         user_model = CareerUserModelService(db).build(user)
@@ -439,6 +446,7 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertIn("selected_reason", plan)
         self.assertIn("omitted_count", plan)
         self.assertIn("next_page_cursor", plan)
+        self.assertTrue(plan["reinforced"])
         self.assertIn("working_context", plan["prompt_sections"])
         self.assertTrue(any("外包" in memory["value"] for memory in plan["retrieved_memories"]))
 
@@ -474,11 +482,34 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertGreater(plan["omitted_count"], 0)
         self.assertIsNotNone(plan["next_page_cursor"])
         self.assertTrue(plan["selected_reason"])
+        self.assertTrue(any(item["code"] == "memory_budget_truncated" for item in plan["warnings"]))
 
+        preview = service.plan_memory_context(
+            user,
+            "推荐 AI Agent 产品经理",
+            "job_recommendation",
+            limit=4,
+            budget_tokens=260,
+            reinforce=False,
+        )
+        self.assertFalse(preview["reinforced"])
+        self.assertTrue(any(item["code"] == "preview_not_reinforced" for item in preview["warnings"]))
+
+        use_counts_before = {
+            row.memory_id: row.use_count
+            for row in db.query(AgentMemory).all()
+        }
         eval_result = MemoryEvalService(db).run(user)
+        use_counts_after = {
+            row.memory_id: row.use_count
+            for row in db.query(AgentMemory).all()
+        }
+        self.assertEqual(use_counts_after, use_counts_before)
         self.assertIn("benchmark", eval_result)
+        self.assertIn("fixture_cases", eval_result)
         self.assertIn("temporal_reasoning_accuracy", eval_result["metrics"])
         self.assertIn("recommendation_hit_rate", eval_result["metrics"])
+        self.assertIsNotNone(eval_result["metrics"]["fixed_benchmark_accuracy"])
 
     def test_memory_command_archives_and_explains_memory(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
