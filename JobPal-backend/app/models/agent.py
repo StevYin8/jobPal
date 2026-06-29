@@ -20,7 +20,11 @@ from app.database import Base
 
 
 class AgentMemory(Base):
-    """Durable, user-visible memory used by jojo."""
+    """Durable, user-visible memory note used by jojo.
+
+    This is the note layer of Jojo's Memory OS. The table name stays
+    agent_memories so existing APIs and deployments remain compatible.
+    """
 
     __tablename__ = "agent_memories"
 
@@ -37,6 +41,27 @@ class AgentMemory(Base):
     status = Column(String(20), nullable=False, default="active")
     applies_to_recommendations = Column(Boolean, nullable=False, default=True)
     decision_reason = Column(Text, nullable=True)
+    scope = Column(String(40), nullable=False, default="career")
+    source_refs = Column(JSON, nullable=True)
+    source_event_ids = Column(JSON, nullable=True)
+    summary = Column(Text, nullable=True)
+    keywords = Column(JSON, nullable=True)
+    tags = Column(JSON, nullable=True)
+    importance = Column(Float, nullable=False, default=0.5)
+    memory_strength = Column(Float, nullable=False, default=0.5)
+    retention_policy = Column(String(40), nullable=False, default="standard")
+    valid_until = Column(DateTime, nullable=True)
+    last_used_at = Column(DateTime, nullable=True)
+    use_count = Column(Integer, nullable=False, default=0)
+    embedding = Column(JSON, nullable=True)
+    canonical_field = Column(String(120), nullable=True)
+    supersedes_memory_id = Column(String(80), nullable=True)
+    memory_level = Column(String(40), nullable=False, default="long_term")
+    lifecycle_state = Column(String(40), nullable=False, default="generated")
+    parent_memory_id = Column(String(80), nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+    version_group_id = Column(String(80), nullable=True)
+    last_reinforced_at = Column(DateTime, nullable=True)
     metadata_json = Column(JSON, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -44,7 +69,124 @@ class AgentMemory(Base):
     __table_args__ = (
         Index("idx_agent_memories_user_status", "user_id", "status"),
         Index("idx_agent_memories_user_type", "user_id", "memory_type"),
+        Index("idx_agent_memories_user_key", "user_id", "key"),
+        Index("idx_agent_memories_user_level", "user_id", "memory_level"),
         Index("idx_agent_memories_updated", "updated_at"),
+    )
+
+
+class AgentMemoryEvent(Base):
+    """Immutable-ish career episode or behavior event.
+
+    Events are the source of truth for what happened. Durable memories are
+    derived from them only when policy allows promotion.
+    """
+
+    __tablename__ = "agent_memory_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    event_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    session_id = Column(String(120), nullable=True, index=True)
+    correlation_id = Column(String(120), nullable=True, index=True)
+    episode_id = Column(String(80), nullable=True, index=True)
+    schema_version = Column(Integer, nullable=False, default=1)
+    event_type = Column(String(80), nullable=False)
+    subject_type = Column(String(60), nullable=True)
+    subject_id = Column(String(120), nullable=True)
+    source = Column(String(80), nullable=False, default="client")
+    text = Column(Text, nullable=True)
+    payload_json = Column(JSON, nullable=True)
+    privacy_level = Column(String(40), nullable=False, default="normal")
+    retention_policy = Column(String(40), nullable=False, default="standard")
+    importance = Column(Float, nullable=False, default=0.3)
+    embedding = Column(JSON, nullable=True)
+    occurred_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_events_user_type", "user_id", "event_type"),
+        Index("idx_agent_memory_events_user_time", "user_id", "occurred_at"),
+        Index("idx_agent_memory_events_user_episode", "user_id", "episode_id"),
+        Index("idx_agent_memory_events_subject", "subject_type", "subject_id"),
+    )
+
+
+class AgentMemoryEpisode(Base):
+    """Grouped career episode built from immutable behavior events."""
+
+    __tablename__ = "agent_memory_episodes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    episode_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    session_id = Column(String(120), nullable=True, index=True)
+    correlation_id = Column(String(120), nullable=True, index=True)
+    episode_type = Column(String(80), nullable=False, default="career_activity")
+    title = Column(String(240), nullable=False, default="求职活动")
+    summary = Column(Text, nullable=True)
+    status = Column(String(40), nullable=False, default="open")
+    source = Column(String(80), nullable=False, default="system")
+    event_ids = Column(JSON, nullable=True)
+    subject_ids = Column(JSON, nullable=True)
+    signals_json = Column(JSON, nullable=True)
+    privacy_level = Column(String(40), nullable=False, default="normal")
+    importance = Column(Float, nullable=False, default=0.3)
+    memory_strength = Column(Float, nullable=False, default=0.5)
+    start_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    end_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    metadata_json = Column(JSON, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_episodes_user_type", "user_id", "episode_type"),
+        Index("idx_agent_memory_episodes_user_status", "user_id", "status"),
+        Index("idx_agent_memory_episodes_user_time", "user_id", "end_at"),
+    )
+
+
+class AgentMemoryLink(Base):
+    """Typed relationship between two memory notes."""
+
+    __tablename__ = "agent_memory_links"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    link_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    from_memory_id = Column(String(80), nullable=False, index=True)
+    to_memory_id = Column(String(80), nullable=False, index=True)
+    relation_type = Column(String(40), nullable=False, default="same_topic")
+    weight = Column(Float, nullable=False, default=0.5)
+    reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_links_user_from", "user_id", "from_memory_id"),
+        Index("idx_agent_memory_links_user_to", "user_id", "to_memory_id"),
+    )
+
+
+class AgentMemoryAuditLog(Base):
+    """Audit trail for memory operations and user controls."""
+
+    __tablename__ = "agent_memory_audit_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    audit_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    memory_id = Column(String(80), nullable=True, index=True)
+    event_id = Column(String(80), nullable=True, index=True)
+    operation = Column(String(60), nullable=False)
+    actor = Column(String(60), nullable=False, default="system")
+    reason = Column(Text, nullable=True)
+    before_json = Column(JSON, nullable=True)
+    after_json = Column(JSON, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_audit_user_operation", "user_id", "operation"),
+        Index("idx_agent_memory_audit_created", "created_at"),
     )
 
 

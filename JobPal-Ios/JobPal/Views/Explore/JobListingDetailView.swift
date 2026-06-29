@@ -729,6 +729,21 @@ struct JobListingDetailView: View {
         guard let job = job else { return }
         
         Task {
+            try? await AIChatService.shared.recordAgentMemoryEvent(
+                eventType: "job_apply_clicked",
+                subjectType: "job",
+                subjectId: String(job.id),
+                payload: [
+                    "job_id": job.id,
+                    "title": job.title,
+                    "company": job.company,
+                    "city": job.city?.joined(separator: "/") ?? "",
+                    "salary_raw": job.salaryRaw ?? "",
+                    "source": job.source
+                ],
+                importance: 0.65,
+                promote: true
+            )
             do {
                 let url = try await service.trackApplyClick(jobId: job.id)
                 if let applyURL = URL(string: url) {

@@ -22,6 +22,7 @@ enum AIChatSheetRoute: Identifiable, Equatable {
     case login
     case aiConsent
     case personaSelection
+    case memory
 
     var id: String {
         switch self {
@@ -39,6 +40,8 @@ enum AIChatSheetRoute: Identifiable, Equatable {
             return "aiConsent"
         case .personaSelection:
             return "personaSelection"
+        case .memory:
+            return "memory"
         }
     }
 }
@@ -439,6 +442,8 @@ struct AIChatView: View {
                         }
                     )
                 )
+            case .memory:
+                JojoMemoryView()
             }
         }
         .sheet(isPresented: Binding(
@@ -560,6 +565,12 @@ struct AIChatView: View {
                     activeSheet = .personaSelection
                 } label: {
                     Label("ai.persona.select".localized, systemImage: "person.crop.circle")
+                }
+
+                Button {
+                    activeSheet = .memory
+                } label: {
+                    Label("Jojo 记忆星图", systemImage: "brain.head.profile")
                 }
                 
                 Divider()
@@ -1825,6 +1836,616 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
     
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - Jojo Memory View
+
+struct JojoMemoryView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var memories: [AIMemoryTraceItem] = []
+    @State private var selectedMemoryId: String?
+    @State private var hoveredMemoryId: String?
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+    @State private var editingMemory: AIMemoryTraceItem?
+    @State private var editText = ""
+    @State private var showClearConfirmation = false
+
+    private var selectedMemory: AIMemoryTraceItem? {
+        memories.first { $0.id == selectedMemoryId } ?? memories.first
+    }
+
+    var body: some View {
+        ZStack {
+            memoryBackground
+
+            VStack(spacing: 0) {
+                memoryHeader
+                    .padding(.horizontal, 18)
+                    .padding(.top, 16)
+
+                GeometryReader { geometry in
+                    ZStack {
+                        MemoryConstellationView(
+                            memories: memories,
+                            selectedMemoryId: selectedMemoryId,
+                            hoveredMemoryId: hoveredMemoryId,
+                            onSelect: { memory in
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+                                    selectedMemoryId = memory.id
+                                }
+                            },
+                            onHover: { memoryId in
+                                withAnimation(.spring(response: 0.24, dampingFraction: 0.72)) {
+                                    hoveredMemoryId = memoryId
+                                }
+                            }
+                        )
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+
+                        if isLoading {
+                            ProgressView()
+                                .tint(.white)
+                                .scaleEffect(1.2)
+                        }
+
+                        if !isLoading, memories.isEmpty {
+                            emptyMemoryState
+                        }
+                    }
+                }
+
+                if let selectedMemory {
+                    memoryDetailPanel(selectedMemory)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 14)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .task {
+            await loadMemories()
+        }
+        .sheet(item: $editingMemory) { memory in
+            NavigationView {
+                VStack(spacing: 12) {
+                    TextEditor(text: $editText)
+                        .font(.system(size: 15))
+                        .padding(10)
+                        .frame(minHeight: 180)
+                        .background(Color.white.opacity(0.08))
+                        .cornerRadius(12)
+
+                    Text("编辑后的内容会作为 Jojo 后续推荐和对话判断的长期依据。")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.58))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Spacer()
+                }
+                .padding()
+                .background(Color(hex: "07111F").ignoresSafeArea())
+                .navigationTitle("编辑记忆")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消") {
+                            editingMemory = nil
+                        }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("保存") {
+                            Task { await saveEditedMemory(memory) }
+                        }
+                    }
+                }
+            }
+        }
+        .alert("清空 Jojo 记忆？", isPresented: $showClearConfirmation) {
+            Button("取消", role: .cancel) {}
+            Button("清空", role: .destructive) {
+                Task { await clearMemories() }
+            }
+        } message: {
+            Text("这会归档当前所有 Jojo 长期记忆和候选记忆，后续推荐会重新学习。")
+        }
+    }
+
+    private var memoryBackground: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(hex: "020713"),
+                    Color(hex: "081426"),
+                    Color(hex: "0B1022")
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [Color.cyan.opacity(0.24), Color.clear],
+                center: .center,
+                startRadius: 10,
+                endRadius: 360
+            )
+            .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [Color.purple.opacity(0.20), Color.clear],
+                center: .bottomTrailing,
+                startRadius: 20,
+                endRadius: 300
+            )
+            .ignoresSafeArea()
+        }
+    }
+
+    private var memoryHeader: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Jojo 记忆星图")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundColor(.white)
+
+                Text("长期目标、偏好、技能和候选记忆会围绕 Jojo 自组织。")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.white.opacity(0.62))
+                    .lineLimit(2)
+            }
+
+            Spacer()
+
+            Button {
+                showClearConfirmation = true
+            } label: {
+                Image(systemName: "sparkles.rectangle.stack")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.78))
+                    .frame(width: 36, height: 36)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Circle())
+            }
+            .disabled(memories.isEmpty)
+
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white.opacity(0.82))
+                    .frame(width: 36, height: 36)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Circle())
+            }
+        }
+    }
+
+    private var emptyMemoryState: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "brain.head.profile")
+                .font(.system(size: 42, weight: .light))
+                .foregroundColor(.cyan.opacity(0.9))
+
+            Text("Jojo 还没有长期记忆")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white)
+
+            Text("当你告诉 Jojo 目标、偏好，或确认候选记忆后，星图会慢慢长出来。")
+                .font(.system(size: 13))
+                .foregroundColor(.white.opacity(0.62))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
+        }
+    }
+
+    private func memoryDetailPanel(_ memory: AIMemoryTraceItem) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Circle()
+                    .fill(memoryColor(for: memory).opacity(0.85))
+                    .frame(width: 12, height: 12)
+                    .shadow(color: memoryColor(for: memory).opacity(0.65), radius: 8)
+                    .padding(.top, 4)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(memoryTitle(memory))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+
+                    Text(memorySubtitle(memory))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.white.opacity(0.58))
+                }
+
+                Spacer()
+
+                Text(memory.status == "candidate" ? "候选" : "长期")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(memory.status == "candidate" ? .yellow : .cyan)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background((memory.status == "candidate" ? Color.yellow : Color.cyan).opacity(0.12))
+                    .cornerRadius(999)
+            }
+
+            Text(memory.value ?? "暂无内容")
+                .font(.system(size: 14))
+                .foregroundColor(.white.opacity(0.86))
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let reason = memory.decisionReason, !reason.isEmpty {
+                Text(reason)
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.54))
+                    .lineSpacing(3)
+            }
+
+            HStack(spacing: 10) {
+                if memory.status == "candidate", let memoryId = memory.memoryId {
+                    memoryActionButton("保存", icon: "checkmark.circle.fill", color: .cyan) {
+                        Task { await approveMemory(memoryId) }
+                    }
+                }
+
+                memoryActionButton("编辑", icon: "square.and.pencil", color: .white) {
+                    editingMemory = memory
+                    editText = memory.value ?? ""
+                }
+
+                if let memoryId = memory.memoryId {
+                    memoryActionButton("删除", icon: "trash", color: .red) {
+                        Task { await deleteMemory(memoryId) }
+                    }
+                }
+            }
+        }
+        .padding(15)
+        .background(.ultraThinMaterial)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.cyan.opacity(0.18), lineWidth: 1)
+        )
+        .cornerRadius(18)
+        .shadow(color: Color.cyan.opacity(0.12), radius: 20, x: 0, y: -4)
+    }
+
+    private func memoryActionButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+        let isNeutral = title == "编辑"
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                Text(title)
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(isNeutral ? .white.opacity(0.82) : color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(color.opacity(isNeutral ? 0.08 : 0.14))
+            .cornerRadius(999)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func loadMemories() async {
+        isLoading = true
+        errorMessage = nil
+        do {
+            let loaded = try await AIChatService.shared.fetchAgentMemories(includeCandidates: true)
+            await MainActor.run {
+                memories = loaded
+                selectedMemoryId = selectedMemoryId ?? loaded.first?.id
+                isLoading = false
+            }
+        } catch {
+            await MainActor.run {
+                errorMessage = error.localizedDescription
+                isLoading = false
+            }
+        }
+    }
+
+    private func approveMemory(_ memoryId: String) async {
+        do {
+            if let updated = try await AIChatService.shared.updateAgentMemoryStatus(memoryId: memoryId, status: "active") {
+                replaceMemory(updated)
+            } else {
+                await loadMemories()
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func saveEditedMemory(_ memory: AIMemoryTraceItem) async {
+        guard let memoryId = memory.memoryId else { return }
+        do {
+            if let updated = try await AIChatService.shared.updateAgentMemory(memoryId: memoryId, patch: ["value": editText]) {
+                replaceMemory(updated)
+            } else {
+                await loadMemories()
+            }
+            editingMemory = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func deleteMemory(_ memoryId: String) async {
+        do {
+            try await AIChatService.shared.deleteAgentMemory(memoryId: memoryId)
+            memories.removeAll { $0.memoryId == memoryId }
+            selectedMemoryId = memories.first?.id
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func clearMemories() async {
+        do {
+            try await AIChatService.shared.clearAgentMemories()
+            memories = []
+            selectedMemoryId = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func replaceMemory(_ memory: AIMemoryTraceItem) {
+        if let index = memories.firstIndex(where: { $0.memoryId == memory.memoryId }) {
+            memories[index] = memory
+        } else {
+            memories.insert(memory, at: 0)
+        }
+        selectedMemoryId = memory.id
+    }
+
+    private func memoryTitle(_ memory: AIMemoryTraceItem) -> String {
+        let type = memory.resolvedType.replacingOccurrences(of: "_", with: " ")
+        let key = memory.key?.replacingOccurrences(of: "_", with: " ")
+        return [type, key].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func memorySubtitle(_ memory: AIMemoryTraceItem) -> String {
+        var parts: [String] = []
+        if let source = memory.source {
+            parts.append(source == "explicit_user_request" ? "用户明确告诉 Jojo" : "Jojo 推断")
+        }
+        if let confidence = memory.confidence {
+            parts.append("置信度 \(Int((confidence * 100).rounded()))%")
+        }
+        if memory.appliesToRecommendations == false {
+            parts.append("暂不用于推荐")
+        }
+        if let scope = memory.scope, !scope.isEmpty {
+            parts.append(scope == "career" ? "求职范围" : scope)
+        }
+        if let useCount = memory.useCount, useCount > 0 {
+            parts.append("已调用 \(useCount) 次")
+        }
+        return parts.isEmpty ? "Jojo 长期记忆" : parts.joined(separator: " · ")
+    }
+}
+
+private struct MemoryConstellationView: View {
+    let memories: [AIMemoryTraceItem]
+    let selectedMemoryId: String?
+    let hoveredMemoryId: String?
+    let onSelect: (AIMemoryTraceItem) -> Void
+    let onHover: (String?) -> Void
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            GeometryReader { geometry in
+                let time = timeline.date.timeIntervalSinceReferenceDate
+                let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height * 0.46)
+                let nodes = memoryNodes(in: geometry.size, time: time)
+
+                ZStack {
+                    Canvas { context, size in
+                        drawOrbitGrid(context: context, center: center, size: size, time: time)
+                        for node in nodes {
+                            var path = Path()
+                            path.move(to: center)
+                            path.addLine(to: node.point)
+                            context.stroke(
+                                path,
+                                with: .linearGradient(
+                                    Gradient(colors: [Color.cyan.opacity(0.35), node.color.opacity(0.22)]),
+                                    startPoint: center,
+                                    endPoint: node.point
+                                ),
+                                lineWidth: node.isHighlighted ? 1.4 : 0.7
+                            )
+                        }
+                    }
+
+                    jojoCore(time: time)
+                        .position(center)
+
+                    ForEach(nodes) { node in
+                        Button {
+                            onSelect(node.memory)
+                        } label: {
+                            memoryNodeView(node)
+                        }
+                        .buttonStyle(.plain)
+                        .position(node.point)
+                        .onHover { hovering in
+                            onHover(hovering ? node.memory.id : nil)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func memoryNodes(in size: CGSize, time: TimeInterval) -> [MemoryVisualNode] {
+        guard !memories.isEmpty else { return [] }
+        let center = CGPoint(x: size.width / 2, y: size.height * 0.46)
+        let minSide = min(size.width, size.height)
+        let baseRadius = max(92, minSide * 0.22)
+        let maxRadius = max(baseRadius + 42, minSide * 0.38)
+
+        return memories.enumerated().map { index, memory in
+            let ratio = Double(index) / Double(max(memories.count, 1))
+            let angle = ratio * Double.pi * 2 + Double(index % 3) * 0.36 + sin(time * 0.08) * 0.18
+            let orbit = baseRadius + (Double(index % 4) / 3.0) * (maxRadius - baseRadius)
+            let drift = sin(time * 0.65 + Double(index) * 0.9) * 10
+            let radius = orbit + drift
+            let x = center.x + cos(angle + time * 0.035) * radius
+            let y = center.y + sin(angle + time * 0.028) * radius * 0.72
+            let isHighlighted = selectedMemoryId == memory.id || hoveredMemoryId == memory.id
+            return MemoryVisualNode(
+                id: memory.id,
+                memory: memory,
+                point: CGPoint(x: x, y: y),
+                color: memoryColor(for: memory),
+                isHighlighted: isHighlighted,
+                phase: time + Double(index) * 0.7
+            )
+        }
+    }
+
+    private func drawOrbitGrid(context: GraphicsContext, center: CGPoint, size: CGSize, time: TimeInterval) {
+        for index in 0..<4 {
+            let radius = CGFloat(90 + index * 58) + CGFloat(sin(time * 0.25 + Double(index)) * 3)
+            let rect = CGRect(
+                x: center.x - radius,
+                y: center.y - radius * 0.72,
+                width: radius * 2,
+                height: radius * 1.44
+            )
+            context.stroke(
+                Path(ellipseIn: rect),
+                with: .color(Color.cyan.opacity(0.05 + Double(index) * 0.018)),
+                lineWidth: 1
+            )
+        }
+
+        for index in 0..<36 {
+            let x = CGFloat((index * 83) % max(Int(size.width), 1))
+            let y = CGFloat((index * 139) % max(Int(size.height), 1))
+            let opacity = 0.18 + sin(time + Double(index)) * 0.08
+            let rect = CGRect(x: x, y: y, width: 1.4, height: 1.4)
+            context.fill(Path(ellipseIn: rect), with: .color(Color.white.opacity(opacity)))
+        }
+    }
+
+    private func jojoCore(time: TimeInterval) -> some View {
+        ZStack {
+            Circle()
+                .fill(Color.cyan.opacity(0.14))
+                .frame(width: 118, height: 118)
+                .scaleEffect(1 + sin(time * 1.4) * 0.035)
+                .blur(radius: 2)
+
+            Circle()
+                .stroke(Color.cyan.opacity(0.42), lineWidth: 1.5)
+                .frame(width: 92, height: 92)
+
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color.white, Color.cyan.opacity(0.85), Color.blue.opacity(0.28)],
+                        center: .topLeading,
+                        startRadius: 4,
+                        endRadius: 48
+                    )
+                )
+                .frame(width: 70, height: 70)
+                .shadow(color: Color.cyan.opacity(0.72), radius: 24)
+
+            VStack(spacing: 2) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 20, weight: .bold))
+                Text("jojo")
+                    .font(.system(size: 12, weight: .black))
+            }
+            .foregroundColor(Color(hex: "07111F"))
+        }
+    }
+
+    private func memoryNodeView(_ node: MemoryVisualNode) -> some View {
+        let scale = node.isHighlighted ? 1.32 : 1 + sin(node.phase * 1.2) * 0.045
+        return VStack(spacing: 5) {
+            ZStack {
+                Circle()
+                    .fill(node.color.opacity(0.22))
+                    .frame(width: 58, height: 58)
+                    .blur(radius: 1.2)
+
+                Circle()
+                    .fill(node.color.opacity(0.95))
+                    .frame(width: 32, height: 32)
+                    .shadow(color: node.color.opacity(0.65), radius: node.isHighlighted ? 18 : 10)
+
+                Image(systemName: icon(for: node.memory))
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(Color(hex: "07111F"))
+            }
+
+            Text(label(for: node.memory))
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white.opacity(node.isHighlighted ? 0.95 : 0.72))
+                .lineLimit(1)
+                .frame(width: 86)
+        }
+        .scaleEffect(scale)
+    }
+
+    private func label(for memory: AIMemoryTraceItem) -> String {
+        if let key = memory.key, !key.isEmpty {
+            return key.replacingOccurrences(of: "_", with: " ")
+        }
+        return memory.resolvedType
+    }
+
+    private func icon(for memory: AIMemoryTraceItem) -> String {
+        switch memory.resolvedType {
+        case "goal":
+            return "scope"
+        case "preference":
+            return "slider.horizontal.3"
+        case "skill":
+            return "bolt.fill"
+        case "conversation_summary":
+            return "text.bubble.fill"
+        default:
+            return memory.status == "candidate" ? "questionmark" : "circle.grid.cross"
+        }
+    }
+}
+
+private struct MemoryVisualNode: Identifiable {
+    let id: String
+    let memory: AIMemoryTraceItem
+    let point: CGPoint
+    let color: Color
+    let isHighlighted: Bool
+    let phase: TimeInterval
+}
+
+private func memoryColor(for memory: AIMemoryTraceItem) -> Color {
+    if memory.status == "candidate" {
+        return Color.yellow
+    }
+    switch memory.resolvedType {
+    case "goal":
+        return Color.cyan
+    case "preference":
+        return Color.purple
+    case "skill":
+        return Color.green
+    case "profile":
+        return Color.blue
+    case "conversation_summary":
+        return Color.orange
+    default:
+        return Color(hex: "8BE9FF")
+    }
 }
 
 // MARK: - Modern Scene Button

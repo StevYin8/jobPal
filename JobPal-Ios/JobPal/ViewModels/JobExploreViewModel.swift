@@ -378,6 +378,7 @@ class JobExploreViewModel: ObservableObject {
             // 检查是否需要显示其他城市提示
             updateCityHint()
             updateSearchFeedbackMessage(response: response)
+            recordSearchMemoryEvent(response: response, reset: reset)
             
             errorMessage = nil
             
@@ -408,6 +409,31 @@ class JobExploreViewModel: ObservableObject {
             parts.append("共找到 \(response.total) 个相关职位")
         }
         searchFeedbackMessage = parts.joined(separator: " · ")
+    }
+
+    private func recordSearchMemoryEvent(response: JobListResponse, reset: Bool) {
+        guard reset else { return }
+        let eventType = filter.isEmpty ? "job_feed_loaded" : "job_search"
+        Task {
+            try? await AIChatService.shared.recordAgentMemoryEvent(
+                eventType: eventType,
+                payload: [
+                    "query": filter.keyword,
+                    "keyword": filter.keyword,
+                    "city": filter.city ?? "",
+                    "source_filter": filter.source ?? "",
+                    "salary_min": filter.salaryMin ?? 0,
+                    "salary_max": filter.salaryMax ?? 0,
+                    "remote": filter.isRemote ?? false,
+                    "days": filter.days,
+                    "result_count": response.total,
+                    "displayed_count": response.items.count,
+                    "query_log_id": response.queryLogId ?? 0
+                ],
+                importance: filter.isEmpty ? 0.15 : 0.3,
+                promote: !filter.isEmpty
+            )
+        }
     }
 
     /// 更新城市提示信息
