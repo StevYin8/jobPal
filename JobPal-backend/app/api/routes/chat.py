@@ -1,6 +1,7 @@
 """
 Chat API endpoints for AI job assistant with streaming support.
 """
+import asyncio
 import json
 import re
 import uuid
@@ -11,7 +12,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from loguru import logger
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.models.user import User
 from app.api.dependencies import get_current_user
 from app.services.rate_limiter import RateLimiter, RateLimitExceeded
@@ -27,6 +28,7 @@ from app.services.prompts import (
     stage_strategy_hint as persona_stage_strategy_hint,
 )
 from app.services.agent.orchestrator import AgentOrchestrator, render_agent_prompt_context
+from app.services.agent.memory_service import MemoryService
 
 from app.services.qwen_compatible_client import (
     QwenCompatibleClient,
@@ -447,6 +449,48 @@ def stream_chat_response(
         }
 
 
+def _reinforce_agent_memories_from_answer(
+    db: Session,
+    user: User,
+    agent_trace: Optional[dict],
+    answer: str,
+    request_id: Optional[str] = None,
+) -> None:
+    if not agent_trace or not answer:
+        return
+    memories = agent_trace.get("retrieved_memories") or []
+    if not memories:
+        return
+    log = logger.bind(request_id=request_id, user_id=user.id)
+    try:
+        service = MemoryService(db)
+        citation_trace = agent_trace.get("memory_citation_trace") or service.infer_memory_citation_trace(
+            memories,
+            answer,
+        )
+        agent_trace["memory_citation_trace"] = citation_trace
+        agent_trace["memory_citations"] = citation_trace.get("used_memory_ids") or []
+        reinforced = service.reinforce_memories_from_answer(
+            user,
+            memories,
+            answer,
+            reason="jojo_answer_referenced_memory",
+            cited_memory_ids=agent_trace.get("memory_citations") or agent_trace.get("cited_memory_ids") or [],
+            require_citation_trace=True,
+        )
+        if reinforced:
+            agent_trace["reinforced_memories"] = [
+                {
+                    "memory_id": item.get("memory_id"),
+                    "hits": item.get("reinforcement_hits") or [],
+                }
+                for item in reinforced
+            ]
+            log.info("Jojo memory reinforced from answer | count={}", len(reinforced))
+    except Exception:
+        log.exception("Jojo memory answer reinforcement failed")
+
+
 async def stream_with_rate_limit(
     user: User,
     db: Session,
@@ -553,6 +597,7 @@ async def stream_with_rate_limit(
                 
                 # Send done event with usage info
                 full_content = "".join(full_content_parts)
+                _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
                 log.info(
                     "AI chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
                     model,
@@ -576,6 +621,8 @@ async def stream_with_rate_limit(
         # 如果循环结束但没发送 done，补发一个
         if not done_sent:
             logger.warning("Stream ended without done signal, sending done event")
+            full_content = "".join(full_content_parts)
+            _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
             current_usage = rate_limiter.get_current_usage(user)
             
             # 计算剩余次数
@@ -671,6 +718,7 @@ async def run_chat_with_rate_limit_sync(
             break
     
     full_content = "".join(full_content_parts)
+    _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
     current_usage = rate_limiter.get_current_usage(user)
     
     if user.is_pro:
@@ -699,6 +747,74 @@ async def run_chat_with_rate_limit_sync(
     }
 
 
+async def stream_chat_with_agent_setup(
+    user_id: int,
+    request: ChatRequest,
+    request_id: Optional[str] = None,
+):
+    """Start the SSE response before Jojo finishes loading agent context."""
+    log = logger.bind(request_id=request_id, user_id=user_id)
+    db = SessionLocal()
+    try:
+        agent_trace = None
+        try:
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                yield create_sse_message({
+                    "error": {
+                        "code": "USER_NOT_FOUND",
+                        "message": "用户不存在，请重新登录",
+                    }
+                }, "error")
+                return
+
+            if request.agent_mode:
+                yield create_sse_message({
+                    "agent_step": {
+                        "step": 0,
+                        "action": "start_agent_context",
+                        "description": "jojo 正在想",
+                        "status": "completed",
+                    },
+                    "intent": None,
+                }, "agent_progress")
+                await asyncio.sleep(0.01)
+                agent_trace = AgentOrchestrator(db).run(user, request)
+
+            # Build messages for the model (with URL content fetching).
+            messages = await build_chat_messages_async(
+                request,
+                user=user,
+                db=db,
+                agent_trace=agent_trace,
+            )
+            log.debug(
+                "AI chat messages built | messages={}",
+                _messages_for_log(messages, content_limit=2000),
+            )
+        except Exception:
+            log.exception("Chat setup error")
+            yield create_sse_message({
+                "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "jojo 准备上下文失败，请稍后重试",
+                }
+            }, "error")
+            return
+
+        async for event in stream_with_rate_limit(
+            user,
+            db,
+            request,
+            messages,
+            request_id=request_id,
+            agent_trace=agent_trace,
+        ):
+            yield event
+    finally:
+        db.close()
+
+
 @router.post("/chat")
 async def stream_chat(
     request: ChatRequest,
@@ -714,7 +830,8 @@ async def stream_chat(
     - error: {"error": {"code": "...", "message": "..."}}
     """
     request_id = uuid.uuid4().hex[:12]
-    log = logger.bind(request_id=request_id, user_id=user.id)
+    user_id = user.id
+    log = logger.bind(request_id=request_id, user_id=user_id)
     log.info(
         "AI chat request | device_user_id={} scene_type={} persona={} is_pro={}",
         request.user_id,
@@ -727,19 +844,8 @@ async def stream_chat(
         user.is_pro = request.is_pro
         db.commit()
     
-    agent_trace = None
-    if request.agent_mode:
-        agent_trace = AgentOrchestrator(db).run(user, request)
-
-    # Build messages for the model (with URL content fetching)
-    messages = await build_chat_messages_async(request, user=user, db=db, agent_trace=agent_trace)
-    log.debug(
-        "AI chat messages built | messages={}",
-        _messages_for_log(messages, content_limit=2000),
-    )
-    
     return StreamingResponse(
-        stream_with_rate_limit(user, db, request, messages, request_id=request_id, agent_trace=agent_trace),
+        stream_chat_with_agent_setup(user_id, request, request_id=request_id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

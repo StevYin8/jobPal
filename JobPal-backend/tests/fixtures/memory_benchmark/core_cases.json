@@ -41,6 +41,131 @@
       "new_value": "用户不要再看外包/派遣岗位。",
       "canonical_field": "preference.company_type",
       "expected_relation": "contradicts"
+    },
+    {
+      "case_id": "fixture_job_search_episode_replay",
+      "task": "event_timeline",
+      "episode_type": "job_search_thread",
+      "events": [
+        {
+          "event_type": "job_search",
+          "source": "web",
+          "payload": {"query": "AI 产品经理", "city": "上海"}
+        },
+        {
+          "event_type": "job_viewed",
+          "source": "web",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节", "city": "上海"}
+        },
+        {
+          "event_type": "job_saved",
+          "source": "ios",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节", "city": "上海"}
+        },
+        {
+          "event_type": "too_hard",
+          "source": "web",
+          "payload": {"job_id": 102, "title": "资深算法工程师", "reason": "太难"}
+        }
+      ],
+      "expected_counts": {
+        "job_search": 1,
+        "job_viewed": 1,
+        "job_saved": 1,
+        "job_not_interested": 1
+      },
+      "expected_summary_terms": ["用户目标", "搜索条件", "负反馈原因"],
+      "expected_next_intent_terms": ["收藏职位"]
+    },
+    {
+      "case_id": "fixture_client_event_id_dedup_preserves_real_repeats",
+      "task": "event_idempotency",
+      "events": [
+        {
+          "event_type": "job_viewed",
+          "client_event_id": "web-view-101-once",
+          "session_id": "search-thread-a",
+          "subject_type": "job",
+          "subject_id": "101",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"}
+        },
+        {
+          "event_type": "job_viewed",
+          "client_event_id": "web-view-101-once",
+          "session_id": "search-thread-a",
+          "subject_type": "job",
+          "subject_id": "101",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"}
+        },
+        {
+          "event_type": "job_viewed",
+          "session_id": "search-thread-a",
+          "subject_type": "job",
+          "subject_id": "101",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"}
+        },
+        {
+          "event_type": "job_viewed",
+          "session_id": "search-thread-a",
+          "subject_type": "job",
+          "subject_id": "101",
+          "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"}
+        }
+      ],
+      "expected_written_count": 3,
+      "expected_missing_key_count": 2
+    },
+    {
+      "case_id": "fixture_role_family_canonicalization",
+      "task": "role_canonicalization",
+      "profile": {
+        "target_roles": ["AI PM", "AI 产品经理", "Agent 产品经理", "LLM 产品经理", "后端工程师"],
+        "target_cities": ["上海"],
+        "current_stage": "job_searching"
+      },
+      "expected_target_roles": ["AI 产品经理", "后端工程师"],
+      "forbidden_target_roles": ["AI PM", "Agent 产品经理", "LLM 产品经理"]
+    },
+    {
+      "case_id": "fixture_answer_citation_trace_requires_specific_memory",
+      "task": "citation_trace",
+      "memories": [
+        {
+          "memory_id": "mem_rag_eval",
+          "memory_type": "skill",
+          "key": "skill_gap",
+          "value": "用户正在补 RAG Evaluation 和 LLM 评测能力。",
+          "keywords": ["RAG Evaluation", "LLM 评测"]
+        },
+        {
+          "memory_id": "mem_generic_product",
+          "memory_type": "preference",
+          "key": "generic_role",
+          "value": "用户关注产品岗位。",
+          "keywords": ["产品", "岗位"]
+        }
+      ],
+      "answer": "这次面试准备我会重点结合你的 RAG Evaluation 和 LLM 评测能力。",
+      "expected_used_memory_ids": ["mem_rag_eval"],
+      "forbidden_used_memory_ids": ["mem_generic_product"]
+    },
+    {
+      "case_id": "fixture_purge_removes_memory_event_references",
+      "task": "purge_reference_cleanup",
+      "purged_memory_ids": ["mem_deleted_city"],
+      "purged_event_ids": ["evt_sensitive_1"],
+      "payload": {
+        "source_refs": [
+          {"source_type": "memory", "memory_id": "mem_deleted_city", "summary": "用户曾经看北京岗位"},
+          {"source_type": "memory", "memory_id": "mem_keep_role", "summary": "用户关注 AI 产品经理"}
+        ],
+        "event_ids": ["evt_sensitive_1", "evt_keep_2"],
+        "evolution_history": [
+          {"source_id": "mem_deleted_city", "relation": "updates"},
+          {"source_id": "mem_keep_role", "relation": "supports"}
+        ]
+      },
+      "expected_remaining_event_ids": ["evt_keep_2"]
     }
   ]
 }

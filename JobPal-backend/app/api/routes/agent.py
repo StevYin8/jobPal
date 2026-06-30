@@ -64,7 +64,23 @@ async def record_agent_feedback(
         context=payload.context,
     )
     try:
-        memory_event_type = "job_not_interested" if payload.event_type in {"not_interested", "irrelevant"} else payload.event_type
+        negative_feedback_types = {"not_interested", "irrelevant", "too_hard", "not_fit", "not_relevant", "hide_job"}
+        positive_feedback_aliases = {
+            "interested": "job_saved",
+            "applied": "job_applied",
+            "view_job": "job_viewed",
+            "recommended_job_clicked": "job_viewed",
+            "save_job": "job_saved",
+            "job_saved": "job_saved",
+            "apply_click": "job_apply_clicked",
+            "apply_clicked": "job_apply_clicked",
+        }
+        if payload.event_type in negative_feedback_types:
+            memory_event_type = "job_not_interested"
+        elif payload.event_type in positive_feedback_aliases:
+            memory_event_type = positive_feedback_aliases[payload.event_type]
+        else:
+            memory_event_type = payload.event_type
         event_payload = dict(payload.context or {})
         event_payload.update({
             "job_id": payload.job_id,

@@ -318,6 +318,10 @@ class JobListingService: ObservableObject {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 10
+        let clientEventId = "ios-apply-click:\(jobId):\(UUID().uuidString)"
+        UserIdentityManager.shared.addAuthHeaders(to: &request)
+        request.setValue(clientEventId, forHTTPHeaderField: "X-Client-Event-Id")
+        request.setValue("ios-job-listing", forHTTPHeaderField: "X-Memory-Session-Id")
         
         let (data, response) = try await URLSession.shared.data(for: request)
         

@@ -53,7 +53,7 @@ class AgentOrchestrator:
         memory_command = None
         if route["intent"] == "memory_update":
             memory_command = self.memory_service.handle_memory_command(user, request.message)
-        memory_plan = self.memory_service.plan_memory_context(user, request.message, route["intent"])
+        memory_plan = self.memory_service.plan_memory_context(user, request.message, route["intent"], reinforce=False)
         memories = memory_plan["retrieved_memories"]
         memory_summary = memory_plan["prompt_sections"]["confirmed_memories"]
 
@@ -86,6 +86,7 @@ class AgentOrchestrator:
             "working_context": memory_plan.get("working_context"),
             "memory_prompt_sections": memory_plan.get("prompt_sections"),
             "memory_command": memory_command,
+            "resume_context": context.get("resumes") or [],
             "user_model": user_model,
             "memory_suggestions": memory_suggestions,
             "written_memories": written_memories,
