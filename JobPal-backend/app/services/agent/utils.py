@@ -99,6 +99,16 @@ def extract_primary_resume_text(context: Dict[str, Any]) -> str:
             text = extract_resume_text_from_blob(item)
             if text:
                 return text
+    context_resumes = context.get("resumes") or []
+    if isinstance(context_resumes, list):
+        sorted_resumes = sorted(
+            [item for item in context_resumes if isinstance(item, dict)],
+            key=lambda item: (not bool(item.get("is_default")), -(len(extract_resume_text_from_blob(item)) or 0)),
+        )
+        for item in sorted_resumes:
+            text = extract_resume_text_from_blob(item)
+            if text:
+                return text
     return ""
 
 
@@ -135,4 +145,3 @@ def hash_embedding(text: str, dims: int = 96) -> List[float]:
 
 def cosine(a: List[float], b: List[float]) -> float:
     return sum(x * y for x, y in zip(a, b))
-

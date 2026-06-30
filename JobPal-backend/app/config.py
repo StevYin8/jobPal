@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     ai_jd_parse_model: str = "qwen3.6-plus"  # JD 解析专用模型
     ai_scraper_model: str = "qwen3.6-plus"  # 爬虫解析模型（批量，成本优先）
     ai_embedding_model: str = "text-embedding-v4"  # jojo RAG 向量检索模型
+    memory_maintenance_enabled: bool = True
+    memory_maintenance_run_in_web: bool = True
+    memory_maintenance_hour: int = 3
+    memory_maintenance_minute: int = 30
+    memory_maintenance_batch_size: int = 100
     
     # AI Model pricing（元 / 百万 token）
     # 用于根据 token 数计算调用成本

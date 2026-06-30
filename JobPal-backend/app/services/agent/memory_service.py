@@ -1,11 +1,13 @@
 """System-decided memory service for jojo agent."""
+import hashlib
 import json
 import math
+import re
 from datetime import datetime, timedelta
 from uuid import uuid4
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from sqlalchemy import desc, or_
+from sqlalchemy import bindparam, desc, inspect, or_, text
 from sqlalchemy.orm import Session
 
 from app.models.agent import (
@@ -13,7 +15,9 @@ from app.models.agent import (
     AgentMemoryAuditLog,
     AgentMemoryEpisode,
     AgentMemoryEvent,
+    AgentMemoryJob,
     AgentMemoryLink,
+    AgentMemoryVectorIndex,
 )
 from app.models.user import User
 from app.schemas.chat import ChatRequest
@@ -72,8 +76,14 @@ class MemoryService:
         "ignored": "job_not_interested",
         "not_interested": "job_not_interested",
         "irrelevant": "job_not_interested",
+        "too_hard": "job_not_interested",
+        "not_fit": "job_not_interested",
+        "not_relevant": "job_not_interested",
+        "hide_job": "job_not_interested",
         "apply_click": "job_apply_clicked",
         "apply_clicked": "job_apply_clicked",
+        "applied": "job_applied",
+        "interested": "job_saved",
     }
     JOB_EVENT_TYPES = {
         "job_search", "job_feed_loaded", "job_viewed", "job_saved", "job_unsaved",
@@ -88,8 +98,40 @@ class MemoryService:
     }
     DEFAULT_MEMORY_TOKEN_BUDGET = 900
     AVERAGE_TOKEN_CHARS = 4
+    EMBEDDING_VERSION = "jojo_memory_embedding_v2"
+    RETRIEVAL_SCAN_LIMIT = 600
+    NATIVE_VECTOR_DIMENSION = 1024
     LINK_RELATIONS = {
         "supports", "contradicts", "updates", "supersedes", "caused_by", "same_thread",
+    }
+    GENERIC_REINFORCEMENT_TERMS = {
+        "ai", "岗位", "职位", "产品", "用户", "求职", "推荐", "公司", "工作",
+        "简历", "面试", "能力", "相关", "职业", "目标", "job", "role", "career",
+    }
+    ROLE_HINT_TERMS = {
+        "产品经理", "后端", "前端", "算法", "数据", "运营", "增长", "测试", "安全",
+        "工程师", "架构师", "研究员", "设计师", "分析师", "开发", "agent", "llm",
+        "ai", "rag", "nlp", "推荐", "机器学习", "深度学习",
+    }
+    ROLE_STOP_TERMS = {
+        "用户", "职位", "岗位", "公司", "城市", "推荐", "求职", "画像", "记忆",
+        "最近", "近期", "希望", "想找", "不想", "不要", "相关", "能力",
+    }
+    ROLE_FAMILY_ALIASES = {
+        "ai pm": "AI 产品经理",
+        "aipm": "AI 产品经理",
+        "ai产品经理": "AI 产品经理",
+        "ai 产品经理": "AI 产品经理",
+        "agent产品经理": "AI 产品经理",
+        "agent 产品经理": "AI 产品经理",
+        "llm产品经理": "AI 产品经理",
+        "llm 产品经理": "AI 产品经理",
+        "大模型产品经理": "AI 产品经理",
+        "智能体产品经理": "AI 产品经理",
+        "llm agent": "LLM Agent",
+        "llm agent工程师": "Agent 工程师",
+        "agent工程师": "Agent 工程师",
+        "agent 工程师": "Agent 工程师",
     }
 
     def __init__(
@@ -98,11 +140,13 @@ class MemoryService:
         ai_service: Optional[Any] = None,
         embedding_service: Optional[EmbeddingService] = None,
         enable_external_ai: Optional[bool] = None,
+        defer_external_ai: bool = True,
     ):
         self.db = db
         self.ai_service = ai_service
         self.embedding_service = embedding_service
         self.enable_external_ai = self._should_use_external_ai(enable_external_ai)
+        self.defer_external_ai = defer_external_ai
 
     def _should_use_external_ai(self, explicit: Optional[bool]) -> bool:
         if explicit is not None:
@@ -213,6 +257,7 @@ class MemoryService:
             "relation_type": link.relation_type,
             "weight": link.weight,
             "reason": link.reason,
+            "judge_source": getattr(link, "judge_source", None),
             "created_at": link.created_at.isoformat() if link.created_at else None,
         }
 
@@ -358,7 +403,12 @@ class MemoryService:
                 normalized["subject_id"] = str(subject_id)
         return normalized
 
-    def _attach_event_to_episode(self, user: User, event: AgentMemoryEvent) -> Optional[Dict[str, Any]]:
+    def _attach_event_to_episode(
+        self,
+        user: User,
+        event: AgentMemoryEvent,
+        allow_llm: bool = True,
+    ) -> Optional[Dict[str, Any]]:
         if not self.db:
             return None
         episode_type = self._episode_type_for_event(event.event_type)
@@ -402,7 +452,7 @@ class MemoryService:
         episode.signals_json = signals
         episode.title = self._episode_title(episode.episode_type, signals)
         episode_fields = self._episode_fields(episode.episode_type, signals)
-        llm_episode = self._llm_episode_builder(episode.episode_type, signals, episode_fields)
+        llm_episode = self._llm_episode_builder(episode.episode_type, signals, episode_fields) if allow_llm else None
         if llm_episode:
             episode_fields = {**episode_fields, **(llm_episode.get("episode_fields") or {})}
             episode.summary = truncate(llm_episode.get("summary") or self._episode_summary(episode.episode_type, signals, episode_fields), 1200)
@@ -415,6 +465,7 @@ class MemoryService:
             "episode_builder": "llm_episode_builder_v1",
             "episode_builder_source": builder_source,
             "episode_fields": episode_fields,
+            "llm_refinement_pending": bool(self.enable_external_ai and not allow_llm),
         }
         episode.privacy_level = "sensitive" if event.privacy_level == "sensitive" else episode.privacy_level
         episode.importance = min(1.0, max(float(episode.importance or 0.3), float(event.importance or 0.3)))
@@ -451,6 +502,172 @@ class MemoryService:
         if event_type == "memory_feedback":
             return "memory_governance"
         return None
+
+    def _event_idempotency_key(
+        self,
+        user: User,
+        event: Dict[str, Any],
+        payload: Dict[str, Any],
+        occurred_at: datetime,
+    ) -> Optional[str]:
+        explicit_key = (
+            event.get("idempotency_key")
+            or event.get("client_event_id")
+            or payload.get("idempotency_key")
+            or payload.get("client_event_id")
+            or payload.get("event_id")
+        )
+        if explicit_key:
+            return f"user:{user.id}|client:{explicit_key}"
+        return None
+
+    def _redact_sensitive_payload(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        safe_keys = {
+            "id", "job_id", "resume_id", "interview_id", "title", "job_title",
+            "company", "city", "source", "idempotency_key", "client_event_id",
+        }
+        redacted: Dict[str, Any] = {}
+        for key, value in (payload or {}).items():
+            if key in safe_keys and not self._is_sensitive(str(value or "")):
+                redacted[key] = value
+            else:
+                redacted[key] = "[redacted_sensitive_payload]"
+        return redacted
+
+    def _enqueue_memory_job(
+        self,
+        user: User,
+        job_type: str,
+        target_type: str,
+        target_id: Optional[str],
+        payload: Optional[Dict[str, Any]] = None,
+        priority: int = 50,
+        run_after: Optional[datetime] = None,
+        max_attempts: int = 5,
+    ) -> Optional[AgentMemoryJob]:
+        if not self.db or not target_id:
+            return None
+        existing = (
+            self.db.query(AgentMemoryJob)
+            .filter(
+                AgentMemoryJob.user_id == user.id,
+                AgentMemoryJob.job_type == job_type,
+                AgentMemoryJob.target_type == target_type,
+                AgentMemoryJob.target_id == str(target_id),
+                AgentMemoryJob.status.in_(("queued", "running", "failed")),
+            )
+            .order_by(desc(AgentMemoryJob.created_at), desc(AgentMemoryJob.id))
+            .first()
+        )
+        now = datetime.utcnow()
+        if existing:
+            existing.payload_json = {**(existing.payload_json or {}), **(payload or {})}
+            existing.priority = min(int(existing.priority or priority), int(priority))
+            existing.run_after = min(existing.run_after or now, run_after or now)
+            if existing.status == "failed" and int(existing.attempt_count or 0) < int(existing.max_attempts or max_attempts):
+                existing.status = "queued"
+            existing.updated_at = now
+            self.db.commit()
+            return existing
+        row = AgentMemoryJob(
+            job_id=f"mjob_{uuid4().hex[:16]}",
+            user_id=user.id,
+            job_type=job_type,
+            target_type=target_type,
+            target_id=str(target_id),
+            status="queued",
+            priority=int(priority),
+            payload_json=payload or {},
+            attempt_count=0,
+            max_attempts=max_attempts,
+            run_after=run_after or now,
+            created_at=now,
+            updated_at=now,
+        )
+        self.db.add(row)
+        self.db.commit()
+        return row
+
+    def _sync_memory_vector_index(self, memory: AgentMemory) -> None:
+        if not self.db or not memory:
+            return
+        retrieval_text = self._memory_row_text(memory)
+        metadata = dict(memory.metadata_json or {})
+        row = (
+            self.db.query(AgentMemoryVectorIndex)
+            .filter(AgentMemoryVectorIndex.memory_id == memory.memory_id)
+            .first()
+        )
+        now = datetime.utcnow()
+        if not row:
+            row = AgentMemoryVectorIndex(
+                memory_id=memory.memory_id,
+                user_id=memory.user_id,
+                created_at=now,
+            )
+            self.db.add(row)
+        row.user_id = memory.user_id
+        row.status = memory.status
+        row.memory_type = memory.memory_type
+        row.scope = memory.scope or "career"
+        row.retrieval_text = retrieval_text
+        row.keywords = memory.keywords or []
+        row.embedding = memory.embedding or hash_embedding(retrieval_text)
+        row.embedding_backend = metadata.get("embedding_backend") or "unknown"
+        row.embedding_version = metadata.get("embedding_version") or self.EMBEDDING_VERSION
+        row.metadata_json = {
+            "memory_strength": memory.memory_strength,
+            "importance": memory.importance,
+            "confidence": memory.confidence,
+            "canonical_field": memory.canonical_field,
+        }
+        row.source_memory_updated_at = memory.updated_at
+        row.last_indexed_at = now
+        row.updated_at = now
+        self._sync_native_vector_index(row.memory_id, row.embedding)
+
+    def _delete_memory_vector_index(self, memory_id: str) -> None:
+        if not self.db:
+            return
+        self.db.query(AgentMemoryVectorIndex).filter(
+            AgentMemoryVectorIndex.memory_id == memory_id
+        ).delete(synchronize_session=False)
+
+    def _sync_native_vector_index(self, memory_id: str, vector: Optional[List[float]]) -> None:
+        if not self.db or not vector:
+            return
+        try:
+            if self.db.get_bind().dialect.name != "postgresql":
+                return
+            if len(vector) != self.NATIVE_VECTOR_DIMENSION:
+                return
+            if not self._has_table_column("agent_memory_vector_index", "embedding_vector"):
+                return
+            vector_literal = "[" + ",".join(f"{float(value):.8f}" for value in vector) + "]"
+            self.db.flush()
+            self.db.execute(
+                text(
+                    "UPDATE agent_memory_vector_index "
+                    "SET embedding_vector = CAST(:embedding_vector AS vector) "
+                    "WHERE memory_id = :memory_id"
+                ),
+                {"embedding_vector": vector_literal, "memory_id": memory_id},
+            )
+        except Exception:
+            # Native vector sync is an optimization; JSON embedding remains the
+            # portable source of truth when pgvector is unavailable.
+            return
+
+    def _has_table_column(self, table_name: str, column_name: str) -> bool:
+        if not self.db:
+            return False
+        try:
+            return column_name in {
+                column["name"]
+                for column in inspect(self.db.get_bind()).get_columns(table_name)
+            }
+        except Exception:
+            return False
 
     def _find_episode_for_event(self, user: User, event: AgentMemoryEvent, episode_type: str) -> Optional[AgentMemoryEpisode]:
         query = self.db.query(AgentMemoryEpisode).filter(
@@ -708,12 +925,35 @@ class MemoryService:
         text = truncate(event.get("text") or self._event_text(event_type, payload), 1200)
         privacy_level = event.get("privacy_level") or ("sensitive" if self._is_sensitive(text) else "normal")
         retention_policy = event.get("retention_policy") or ("redacted" if privacy_level == "sensitive" else "standard")
-        if privacy_level == "sensitive":
-            text = "[redacted_sensitive_event]"
         now = datetime.utcnow()
         occurred_at = self._parse_datetime(event.get("occurred_at")) or now
+        idempotency_key = self._event_idempotency_key(user, event, payload, occurred_at)
+        idempotency_hash = hashlib.sha1(idempotency_key.encode("utf-8")).hexdigest() if idempotency_key else None
+        event_id = event.get("event_id") or (f"evt_{idempotency_hash[:24]}" if idempotency_hash else f"evt_{uuid4().hex[:16]}")
+        if idempotency_key:
+            existing = (
+                self.db.query(AgentMemoryEvent)
+                .filter(AgentMemoryEvent.user_id == user.id, AgentMemoryEvent.event_id == event_id)
+                .first()
+            )
+            if existing:
+                return {
+                    "event": self._serialize_event(existing),
+                    "written_memories": [],
+                    "memory_candidates": [],
+                    "blocked_memories": [],
+                    "idempotent": True,
+                }
+        if privacy_level == "sensitive":
+            text = "[redacted_sensitive_event]"
+            payload = self._redact_sensitive_payload(payload)
+        payload = {
+            **payload,
+            "idempotency_key": idempotency_hash,
+            "idempotency_strategy": "client_event_id" if idempotency_hash else "none_record_all",
+        }
         row = AgentMemoryEvent(
-            event_id=event.get("event_id") or f"evt_{uuid4().hex[:16]}",
+            event_id=event_id,
             user_id=user.id,
             session_id=event.get("session_id"),
             correlation_id=event.get("correlation_id"),
@@ -735,7 +975,16 @@ class MemoryService:
         self.db.add(row)
         self.db.commit()
         self.db.refresh(row)
-        self._attach_event_to_episode(user, row)
+        episode = self._attach_event_to_episode(user, row, allow_llm=not self.defer_external_ai)
+        if episode and self.enable_external_ai and self.defer_external_ai:
+            self._enqueue_memory_job(
+                user,
+                job_type="episode_refine",
+                target_type="episode",
+                target_id=episode.get("episode_id"),
+                payload={"event_id": row.event_id},
+                priority=35,
+            )
         self._write_audit(
             user,
             operation="event_recorded",
@@ -757,6 +1006,7 @@ class MemoryService:
             "written_memories": written,
             "memory_candidates": candidates,
             "blocked_memories": blocked,
+            "idempotent": False,
         }
 
     def extract_memory_from_event(self, user: User, event: AgentMemoryEvent) -> List[Dict[str, Any]]:
@@ -825,13 +1075,13 @@ class MemoryService:
         limit: int = 8,
         scopes: Optional[Sequence[str]] = None,
         include_candidates: bool = False,
-        reinforce: bool = True,
+        reinforce: bool = False,
     ) -> List[Dict[str, Any]]:
         ranked = self._rank_memories(user, query, intent, scopes=scopes, include_candidates=include_candidates)
         selected = [memory for _score, _reason, memory in ranked[:limit]]
         selected = self._expand_with_linked_memories(user, selected, limit=limit)
         if reinforce:
-            self._mark_memories_used(user, selected)
+            self._mark_memories_used(user, selected, reinforcement_reason="retrieval_selected")
         return selected
 
     def _rank_memories(
@@ -842,12 +1092,12 @@ class MemoryService:
         scopes: Optional[Sequence[str]] = None,
         include_candidates: bool = False,
     ) -> List[Tuple[float, str, Dict[str, Any]]]:
-        statuses = ("active", "candidate") if include_candidates else self.ACTIVE_STATUSES
-        memories = self.list_user_memories(user, statuses=statuses)
-        if not memories:
-            return []
         keywords = set(extract_keywords(query, limit=12))
         query_vector, query_vector_backend = self._embed_text(f"{intent} {query}", text_type="query")
+        statuses = ("active", "candidate") if include_candidates else self.ACTIVE_STATUSES
+        memories = self._retrieval_candidate_memories(user, statuses=statuses, query_vector=query_vector)
+        if not memories:
+            return []
         intent_types = {
             "career_planning": {"profile", "preference", "goal", "skill", "conversation_summary", "explicit"},
             "resume_diagnosis": {"profile", "skill", "goal", "resume_version", "explicit"},
@@ -900,6 +1150,115 @@ class MemoryService:
             if score > 0:
                 scored.append((score, ",".join(reasons) or "semantic_score", memory))
         return sorted(scored, key=lambda item: item[0], reverse=True)
+
+    def _retrieval_candidate_memories(
+        self,
+        user: User,
+        statuses: Sequence[str],
+        query_vector: Optional[List[float]] = None,
+    ) -> List[Dict[str, Any]]:
+        if not self.db:
+            return self.list_user_memories(user, statuses=statuses)
+        native_ids = self._native_vector_candidate_ids(user, statuses, query_vector, limit=self.RETRIEVAL_SCAN_LIMIT)
+        indexed_rows = (
+            self.db.query(AgentMemoryVectorIndex)
+            .filter(
+                AgentMemoryVectorIndex.user_id == user.id,
+                AgentMemoryVectorIndex.status.in_(tuple(statuses)),
+            )
+            .order_by(desc(AgentMemoryVectorIndex.last_indexed_at), desc(AgentMemoryVectorIndex.id))
+            .limit(self.RETRIEVAL_SCAN_LIMIT * 2)
+            .all()
+        )
+        if indexed_rows or native_ids:
+            ids: List[str] = []
+            seen_ids = set()
+            for memory_id in native_ids:
+                if memory_id in seen_ids:
+                    continue
+                seen_ids.add(memory_id)
+                ids.append(memory_id)
+            for index_row in indexed_rows:
+                if index_row.memory_id in seen_ids:
+                    continue
+                seen_ids.add(index_row.memory_id)
+                ids.append(index_row.memory_id)
+                if len(ids) >= self.RETRIEVAL_SCAN_LIMIT:
+                    break
+            rows = (
+                self.db.query(AgentMemory)
+                .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id.in_(ids))
+                .all()
+            )
+            by_id = {row.memory_id: row for row in rows}
+            return [self._serialize_memory(by_id[memory_id]) for memory_id in ids if memory_id in by_id]
+        base = self.db.query(AgentMemory).filter(
+            AgentMemory.user_id == user.id,
+            AgentMemory.status.in_(tuple(statuses)),
+        )
+        rows: List[AgentMemory] = []
+        seen = set()
+
+        def add_rows(incoming: Sequence[AgentMemory]) -> None:
+            for row in incoming:
+                if row.memory_id in seen:
+                    continue
+                seen.add(row.memory_id)
+                rows.append(row)
+
+        add_rows(
+            base.filter(or_(AgentMemory.priority == "high", AgentMemory.source == "explicit_user_request"))
+            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(200)
+            .all()
+        )
+        add_rows(
+            base.order_by(desc(AgentMemory.last_used_at), desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(self.RETRIEVAL_SCAN_LIMIT)
+            .all()
+        )
+        return [self._serialize_memory(row) for row in rows[: self.RETRIEVAL_SCAN_LIMIT]]
+
+    def _native_vector_candidate_ids(
+        self,
+        user: User,
+        statuses: Sequence[str],
+        query_vector: Optional[List[float]],
+        limit: int,
+    ) -> List[str]:
+        if not self.db or not query_vector:
+            return []
+        try:
+            if self.db.get_bind().dialect.name != "postgresql":
+                return []
+            if len(query_vector) != self.NATIVE_VECTOR_DIMENSION:
+                return []
+            if not self._has_table_column("agent_memory_vector_index", "embedding_vector"):
+                return []
+            vector_literal = "[" + ",".join(f"{float(value):.8f}" for value in query_vector) + "]"
+            stmt = text(
+                """
+                SELECT memory_id
+                FROM agent_memory_vector_index
+                WHERE user_id = :user_id
+                  AND status IN :statuses
+                  AND embedding_vector IS NOT NULL
+                ORDER BY embedding_vector <=> CAST(:query_vector AS vector)
+                LIMIT :limit
+                """
+            ).bindparams(bindparam("statuses", expanding=True))
+            rows = self.db.execute(
+                stmt,
+                {
+                    "user_id": user.id,
+                    "statuses": tuple(statuses),
+                    "query_vector": vector_literal,
+                    "limit": max(1, min(int(limit or self.RETRIEVAL_SCAN_LIMIT), self.RETRIEVAL_SCAN_LIMIT)),
+                },
+            ).fetchall()
+            return [str(row[0]) for row in rows if row and row[0]]
+        except Exception:
+            return []
 
     def _memory_retrieval_text(self, memory: Dict[str, Any]) -> str:
         metadata = memory.get("metadata") or {}
@@ -976,7 +1335,7 @@ class MemoryService:
         include_candidates: bool = True,
         budget_tokens: Optional[int] = None,
         page_cursor: Optional[str] = None,
-        reinforce: bool = True,
+        reinforce: bool = False,
     ) -> Dict[str, Any]:
         """Task-aware memory scheduling for prompt injection."""
         scopes = list(scopes or self._intent_scopes(intent))
@@ -988,7 +1347,7 @@ class MemoryService:
             query,
             intent,
             scopes=scopes,
-            include_candidates=True,
+            include_candidates=include_candidates,
         )
         active_ranked = [item for item in ranked if item[2].get("status", "active") == "active"]
         selected, selected_reason, used_tokens, next_offset = self._select_budgeted_memories(
@@ -1167,6 +1526,43 @@ class MemoryService:
             pass
         return hash_embedding(text), "hash_fallback"
 
+    def vector_index_status(self, user: Optional[User] = None) -> Dict[str, Any]:
+        if not self.db:
+            return {
+                "mode": "disabled",
+                "native_index": False,
+                "embedding_version": self.EMBEDDING_VERSION,
+            }
+        query = self.db.query(AgentMemory)
+        vector_query = self.db.query(AgentMemoryVectorIndex)
+        if user:
+            query = query.filter(AgentMemory.user_id == user.id)
+            vector_query = vector_query.filter(AgentMemoryVectorIndex.user_id == user.id)
+        total = query.count()
+        embedded = query.filter(AgentMemory.embedding.isnot(None)).count()
+        indexed = vector_query.count()
+        dialect = self.db.get_bind().dialect.name
+        native_available = dialect == "postgresql" and self._has_table_column("agent_memory_vector_index", "embedding_vector")
+        return {
+            "mode": "pgvector_ann_plus_vector_table" if native_available else "vector_index_table_bounded_scan",
+            "native_index": native_available,
+            "embedding_version": self.EMBEDDING_VERSION,
+            "native_vector_dimension": self.NATIVE_VECTOR_DIMENSION,
+            "scan_limit": self.RETRIEVAL_SCAN_LIMIT,
+            "embedding_backends": sorted({
+                row.embedding_backend or "unknown"
+                for row in vector_query.limit(200).all()
+            }),
+            "total_memories": total,
+            "embedded_memories": embedded,
+            "indexed_memories": indexed,
+            "migration_target": "pgvector_ann_on_agent_memory_vector_index",
+            "migration_note": (
+                "PostgreSQL pgvector 可用时使用 embedding_vector ANN 召回；"
+                "其他数据库回退到独立 vector table 的 bounded JSON scan。"
+            ),
+        }
+
     def _compact_working_context(self, context: Dict[str, Any]) -> str:
         parts = [f"intent={context.get('intent')}"]
         portrait = context.get("career_portrait") or {}
@@ -1192,7 +1588,13 @@ class MemoryService:
             return parsed
         return portrait
 
-    def _mark_memories_used(self, user: User, memories: List[Dict[str, Any]]) -> None:
+    def _mark_memories_used(
+        self,
+        user: User,
+        memories: List[Dict[str, Any]],
+        reinforcement_reason: str = "retrieval_selected",
+        strength_boost: float = 0.04,
+    ) -> None:
         if not self.db or not memories:
             return
         ids = [item.get("memory_id") for item in memories if item.get("memory_id")]
@@ -1205,12 +1607,165 @@ class MemoryService:
         )
         now = datetime.utcnow()
         for row in rows:
+            before_strength = float(row.memory_strength or 0.5)
             row.last_used_at = now
             row.last_reinforced_at = now
             row.use_count = int(row.use_count or 0) + 1
-            row.memory_strength = min(1.0, float(row.memory_strength or 0.5) + 0.04)
+            row.memory_strength = min(1.0, before_strength + max(0.0, strength_boost))
             row.lifecycle_state = "activated"
+            metadata = dict(row.metadata_json or {})
+            metadata["last_reinforcement_reason"] = reinforcement_reason
+            metadata["last_reinforced_strength_before"] = round(before_strength, 4)
+            metadata["last_reinforced_strength_after"] = round(float(row.memory_strength or 0.5), 4)
+            row.metadata_json = metadata
         self.db.commit()
+
+    def reinforce_memories_from_answer(
+        self,
+        user: User,
+        memories: List[Dict[str, Any]],
+        answer: str,
+        reason: str = "model_answer_referenced",
+        max_count: int = 4,
+        cited_memory_ids: Optional[Sequence[str]] = None,
+        require_citation_trace: bool = False,
+    ) -> List[Dict[str, Any]]:
+        """Reinforce only memories that appear to have been used in the final answer.
+
+        Retrieval alone can be noisy, so the chat path uses this method instead
+        of strengthening every selected memory before the model responds.
+        """
+        if not self.db or not memories or not str(answer or "").strip():
+            return []
+        answer_text = str(answer or "").lower()
+        cited_ids = {
+            str(item)
+            for item in (cited_memory_ids or [])
+            if str(item or "").strip()
+        }
+        cited_ids.update(re.findall(r"mem_[0-9a-fA-F]{8,32}", str(answer or "")))
+        if require_citation_trace and not cited_ids:
+            return []
+        referenced: List[Dict[str, Any]] = []
+        for memory in memories:
+            memory_id = str(memory.get("memory_id") or "")
+            if cited_ids:
+                if memory_id not in cited_ids:
+                    continue
+                hits = ["explicit_memory_id_citation"]
+            else:
+                hits = self._answer_reinforcement_hits(memory, answer_text)
+            if hits:
+                marked = dict(memory)
+                marked["reinforcement_hits"] = hits[:6]
+                referenced.append(marked)
+            if len(referenced) >= max_count:
+                break
+        if referenced:
+            self._mark_memories_used(
+                user,
+                referenced,
+                reinforcement_reason=reason,
+                strength_boost=0.05,
+            )
+        return referenced
+
+    def infer_memory_citation_trace(
+        self,
+        memories: List[Dict[str, Any]],
+        answer: str,
+        max_count: int = 4,
+    ) -> Dict[str, Any]:
+        if not memories or not str(answer or "").strip():
+            return {"used_memory_ids": [], "source": "empty"}
+        if self.enable_external_ai:
+            payload = {
+                "answer": truncate(answer, 3000),
+                "memories": [
+                    {
+                        "memory_id": memory.get("memory_id"),
+                        "type": memory.get("memory_type") or memory.get("type"),
+                        "key": memory.get("key"),
+                        "value": truncate(memory.get("value"), 360),
+                        "context": (memory.get("metadata") or {}).get("contextual_description"),
+                    }
+                    for memory in memories[:12]
+                    if memory.get("memory_id")
+                ],
+            }
+            result = self._call_memory_llm_json(
+                system_prompt=(
+                    "你是 Jojo 的隐藏 memory citation tracer。"
+                    "只判断最终回答是否实际使用了给定 memory，不要因为词汇相同就引用。只返回 JSON。"
+                ),
+                user_prompt=(
+                    "返回 JSON：used_memory_ids(list), citations(list of {memory_id, used_reason, answer_span})。"
+                    "如果没有明确使用任何记忆，used_memory_ids 为空。输入：\n"
+                    f"{json.dumps(payload, ensure_ascii=False, default=str)}"
+                ),
+            )
+            if isinstance(result, dict):
+                ids = [
+                    str(item)
+                    for item in (result.get("used_memory_ids") or [])
+                    if str(item or "").strip()
+                ][:max_count]
+                citations = result.get("citations") if isinstance(result.get("citations"), list) else []
+                return {
+                    "used_memory_ids": ids,
+                    "citations": citations[:max_count],
+                    "source": "qwen_llm",
+                }
+        citations = []
+        for memory in memories:
+            hits = self._answer_reinforcement_hits(memory, str(answer or "").lower())
+            if hits and memory.get("memory_id"):
+                citations.append({
+                    "memory_id": memory.get("memory_id"),
+                    "used_reason": "deterministic strong-term trace fallback",
+                    "answer_span": hits[0],
+                })
+            if len(citations) >= max_count:
+                break
+        return {
+            "used_memory_ids": [item["memory_id"] for item in citations],
+            "citations": citations,
+            "source": "deterministic_trace_fallback",
+        }
+
+    def _answer_reinforcement_hits(self, memory: Dict[str, Any], answer_text: str) -> List[str]:
+        terms = self._reinforcement_terms(memory)
+        hits: List[str] = []
+        for term in terms:
+            normalized = str(term or "").strip().lower()
+            if not normalized or normalized in self.GENERIC_REINFORCEMENT_TERMS:
+                continue
+            if len(normalized) < 2:
+                continue
+            if normalized in answer_text:
+                hits.append(term)
+        hits = self._dedupe_terms(hits, 8)
+        long_phrase_hits = [term for term in hits if len(str(term)) >= 6]
+        if len(hits) >= 2 or long_phrase_hits:
+            return hits
+        return []
+
+    def _reinforcement_terms(self, memory: Dict[str, Any]) -> List[str]:
+        terms: List[str] = []
+        for value in memory.get("keywords") or []:
+            text = str(value or "").strip()
+            if len(text) >= 2:
+                terms.append(text)
+        for value in memory.get("tags") or []:
+            text = str(value or "").strip()
+            if len(text) >= 3:
+                terms.append(text)
+        key = str(memory.get("key") or "").replace("_", " ").strip()
+        if key:
+            terms.append(key)
+        value = str(memory.get("value") or "")
+        terms.extend(extract_keywords(value, limit=8))
+        return self._dedupe_terms(terms, 16)
 
     def generate_memory_summary(self, memories: List[Dict[str, Any]]) -> str:
         if not memories:
@@ -1286,7 +1841,30 @@ class MemoryService:
                 after=serialized,
                 commit=True,
             )
-            self._link_and_evolve_memory(user, item)
+            self._link_and_evolve_memory(user, item, allow_llm=not self.defer_external_ai)
+            self._sync_memory_vector_index(item)
+            if self.enable_external_ai and self.defer_external_ai:
+                metadata = dict(item.metadata_json or {})
+                metadata["link_evolution_pending"] = True
+                item.metadata_json = metadata
+                if metadata.get("contextual_description_pending"):
+                    self._enqueue_memory_job(
+                        user,
+                        job_type="memory_note_refine",
+                        target_type="memory",
+                        target_id=item.memory_id,
+                        payload={},
+                        priority=30,
+                    )
+                self._enqueue_memory_job(
+                    user,
+                    job_type="link_refine",
+                    target_type="memory",
+                    target_id=item.memory_id,
+                    payload={},
+                    priority=40,
+                )
+                self.db.commit()
             return serialized
 
         profile = safe_json_loads(user.career_profile_data, {})
@@ -1360,7 +1938,6 @@ class MemoryService:
                 memory.memory_type = patch["type"]
             if "value" in patch:
                 memory.value = str(patch["value"] or "")
-                memory.embedding = hash_embedding(memory.value)
                 memory.keywords = extract_keywords(memory.value, limit=12)
             if "applies_to_recommendations" in patch:
                 memory.applies_to_recommendations = bool(patch["applies_to_recommendations"])
@@ -1386,6 +1963,19 @@ class MemoryService:
                 memory.last_reinforced_at = self._parse_datetime(patch.get("last_reinforced_at"))
             if "embedding" in patch:
                 memory.embedding = patch.get("embedding")
+            semantic_refresh_needed = any(
+                key in patch
+                for key in ("value", "key", "type", "memory_type", "summary", "metadata", "metadata_json")
+            )
+            if semantic_refresh_needed and "embedding" not in patch:
+                supplied_metadata = patch.get("metadata") if isinstance(patch.get("metadata"), dict) else patch.get("metadata_json")
+                preserve_context = isinstance(supplied_metadata, dict) and bool(supplied_metadata.get("contextual_description"))
+                self._refresh_memory_semantics(
+                    memory,
+                    reason="user_edit",
+                    allow_llm=not self.defer_external_ai,
+                    preserve_contextual_description=preserve_context,
+                )
             memory.updated_at = datetime.utcnow()
             memory.lifecycle_state = self._default_lifecycle_state({
                 "status": memory.status,
@@ -1394,6 +1984,7 @@ class MemoryService:
             })
             self.db.commit()
             self.db.refresh(memory)
+            self._sync_memory_vector_index(memory)
             serialized = self._serialize_memory(memory)
             self._write_audit(
                 user,
@@ -1406,7 +1997,29 @@ class MemoryService:
                 commit=True,
             )
             if patch.get("status") == "active":
-                self._link_and_evolve_memory(user, memory)
+                self._link_and_evolve_memory(user, memory, allow_llm=not self.defer_external_ai)
+                if self.enable_external_ai and self.defer_external_ai:
+                    metadata = dict(memory.metadata_json or {})
+                    metadata["link_evolution_pending"] = True
+                    memory.metadata_json = metadata
+                    if metadata.get("contextual_description_pending"):
+                        self._enqueue_memory_job(
+                            user,
+                            job_type="memory_note_refine",
+                            target_type="memory",
+                            target_id=memory.memory_id,
+                            payload={},
+                            priority=30,
+                        )
+                    self._enqueue_memory_job(
+                        user,
+                        job_type="link_refine",
+                        target_type="memory",
+                        target_id=memory.memory_id,
+                        payload={},
+                        priority=40,
+                    )
+                    self.db.commit()
             return serialized
 
         profile = safe_json_loads(user.career_profile_data, {})
@@ -1440,6 +2053,177 @@ class MemoryService:
     def delete_memory(self, user: User, memory_id: str) -> bool:
         return self._set_memory_status(user, memory_id, "deleted")
 
+    def purge_memory(self, user: User, memory_id: str, include_source_events: bool = False) -> bool:
+        if not self.db:
+            return False
+        memory = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id == memory_id)
+            .first()
+        )
+        if not memory:
+            return False
+        source_event_ids = [str(item) for item in (memory.source_event_ids or []) if str(item or "").strip()]
+        self._purge_memory_graph_references(user, memory_id, source_event_ids)
+        self.db.query(AgentMemoryLink).filter(
+            AgentMemoryLink.user_id == user.id,
+            or_(
+                AgentMemoryLink.from_memory_id == memory_id,
+                AgentMemoryLink.to_memory_id == memory_id,
+            ),
+        ).delete(synchronize_session=False)
+        self.db.query(AgentMemoryAuditLog).filter(
+            AgentMemoryAuditLog.user_id == user.id,
+            AgentMemoryAuditLog.memory_id == memory_id,
+        ).delete(synchronize_session=False)
+        if source_event_ids:
+            if include_source_events:
+                self.db.query(AgentMemoryAuditLog).filter(
+                    AgentMemoryAuditLog.user_id == user.id,
+                    AgentMemoryAuditLog.event_id.in_(source_event_ids),
+                ).delete(synchronize_session=False)
+                self.db.query(AgentMemoryEvent).filter(
+                    AgentMemoryEvent.user_id == user.id,
+                    AgentMemoryEvent.event_id.in_(source_event_ids),
+                ).delete(synchronize_session=False)
+                episodes = (
+                    self.db.query(AgentMemoryEpisode)
+                    .filter(AgentMemoryEpisode.user_id == user.id)
+                    .all()
+                )
+                for episode in episodes:
+                    event_ids = [item for item in (episode.event_ids or []) if item not in source_event_ids]
+                    if len(event_ids) != len(episode.event_ids or []):
+                        episode.event_ids = event_ids
+                        episode.summary = "[purged_memory_source_removed]"
+                        metadata = dict(episode.metadata_json or {})
+                        metadata["source_event_purged_at"] = datetime.utcnow().isoformat()
+                        episode.metadata_json = metadata
+                        episode.updated_at = datetime.utcnow()
+            else:
+                self.db.query(AgentMemoryEvent).filter(
+                    AgentMemoryEvent.user_id == user.id,
+                    AgentMemoryEvent.event_id.in_(source_event_ids),
+                ).update({
+                    AgentMemoryEvent.text: "[purged_memory_source_redacted]",
+                    AgentMemoryEvent.payload_json: {"purged": True, "reason": "memory_hard_purge"},
+                    AgentMemoryEvent.embedding: None,
+                    AgentMemoryEvent.privacy_level: "redacted",
+                    AgentMemoryEvent.retention_policy: "purged",
+                }, synchronize_session=False)
+        self.db.delete(memory)
+        self._delete_memory_vector_index(memory_id)
+        self.db.commit()
+        return True
+
+    def _purge_memory_graph_references(
+        self,
+        user: User,
+        memory_id: str,
+        source_event_ids: Sequence[str],
+    ) -> None:
+        purged_memory_ids = {str(memory_id)}
+        purged_event_ids = {str(item) for item in source_event_ids or [] if str(item or "").strip()}
+        now = datetime.utcnow()
+        rows = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id != memory_id)
+            .all()
+        )
+        for row in rows:
+            changed = False
+            before_refs = list(row.source_refs or [])
+            row.source_refs = self._redact_purged_refs(row.source_refs or [], purged_memory_ids, purged_event_ids)
+            if row.source_refs != before_refs:
+                changed = True
+            before_events = list(row.source_event_ids or [])
+            row.source_event_ids = [event_id for event_id in before_events if str(event_id) not in purged_event_ids]
+            if row.source_event_ids != before_events:
+                changed = True
+            metadata = dict(row.metadata_json or {})
+            redacted_metadata = self._redact_purged_refs(metadata, purged_memory_ids, purged_event_ids)
+            if redacted_metadata != metadata:
+                redacted_metadata["purged_reference_removed_at"] = now.isoformat()
+                row.metadata_json = redacted_metadata
+                changed = True
+            parsed_value = safe_json_loads(row.value, None)
+            if isinstance(parsed_value, (dict, list)):
+                redacted_value = self._redact_purged_refs(parsed_value, purged_memory_ids, purged_event_ids)
+                if redacted_value != parsed_value:
+                    row.value = json.dumps(redacted_value, ensure_ascii=False, sort_keys=True)
+                    changed = True
+            if changed:
+                row.updated_at = now
+                self._sync_memory_vector_index(row)
+
+        episodes = self.db.query(AgentMemoryEpisode).filter(AgentMemoryEpisode.user_id == user.id).all()
+        for episode in episodes:
+            changed = False
+            before_event_ids = list(episode.event_ids or [])
+            episode.event_ids = [event_id for event_id in before_event_ids if str(event_id) not in purged_event_ids]
+            if episode.event_ids != before_event_ids:
+                changed = True
+            metadata = dict(episode.metadata_json or {})
+            redacted_metadata = self._redact_purged_refs(metadata, purged_memory_ids, purged_event_ids)
+            if redacted_metadata != metadata:
+                redacted_metadata["purged_reference_removed_at"] = now.isoformat()
+                episode.metadata_json = redacted_metadata
+                changed = True
+            if changed:
+                episode.summary = "[purged_reference_removed]"
+                episode.updated_at = now
+
+        audits = self.db.query(AgentMemoryAuditLog).filter(AgentMemoryAuditLog.user_id == user.id).all()
+        for audit in audits:
+            changed = False
+            before_json = audit.before_json
+            after_json = audit.after_json
+            redacted_before = self._redact_purged_refs(before_json, purged_memory_ids, purged_event_ids)
+            redacted_after = self._redact_purged_refs(after_json, purged_memory_ids, purged_event_ids)
+            if redacted_before != before_json:
+                audit.before_json = redacted_before
+                changed = True
+            if redacted_after != after_json:
+                audit.after_json = redacted_after
+                changed = True
+            if changed:
+                audit.reason = "[purged_reference_removed]"
+
+    def _redact_purged_refs(
+        self,
+        value: Any,
+        purged_memory_ids: set,
+        purged_event_ids: set,
+    ) -> Any:
+        if isinstance(value, list):
+            result = []
+            for item in value:
+                redacted = self._redact_purged_refs(item, purged_memory_ids, purged_event_ids)
+                if redacted == "__purged_ref_removed__":
+                    continue
+                result.append(redacted)
+            return result
+        if isinstance(value, dict):
+            for ref_key in ("memory_id", "source_id", "event_id"):
+                ref_value = str(value.get(ref_key) or "")
+                if ref_key in {"memory_id", "source_id"} and ref_value in purged_memory_ids:
+                    return "__purged_ref_removed__"
+                if ref_key == "event_id" and ref_value in purged_event_ids:
+                    return "__purged_ref_removed__"
+            result = {}
+            for key, item in value.items():
+                if key in {"source_event_ids", "event_ids"} and isinstance(item, list):
+                    result[key] = [event_id for event_id in item if str(event_id) not in purged_event_ids]
+                    continue
+                redacted = self._redact_purged_refs(item, purged_memory_ids, purged_event_ids)
+                if redacted != "__purged_ref_removed__":
+                    result[key] = redacted
+            return result
+        if isinstance(value, str):
+            if value in purged_memory_ids or value in purged_event_ids:
+                return "__purged_ref_removed__"
+        return value
+
     def _set_memory_status(self, user: User, memory_id: str, status: str) -> bool:
         if self.db:
             memory = (
@@ -1460,6 +2244,7 @@ class MemoryService:
             elif status == "candidate":
                 memory.lifecycle_state = "generated"
             memory.updated_at = datetime.utcnow()
+            self._sync_memory_vector_index(memory)
             self.db.commit()
             self._write_audit(
                 user,
@@ -1712,7 +2497,8 @@ class MemoryService:
         payload["retention_policy"] = payload.get("retention_policy") or ("temporary" if payload.get("status") == "candidate" else "standard")
         self._mark_superseded_if_needed(user, payload)
         metadata = dict(payload.get("metadata") or payload.get("metadata_json") or {})
-        llm_note = self._llm_memory_note(payload)
+        allow_llm_note = not self.defer_external_ai or payload.get("source") == "explicit_user_request"
+        llm_note = self._llm_memory_note(payload) if allow_llm_note else None
         if llm_note:
             if isinstance(llm_note.get("keywords"), list):
                 payload["keywords"] = self._merge_limited(payload.get("keywords") or [], llm_note.get("keywords") or [], 12)
@@ -1725,13 +2511,85 @@ class MemoryService:
         metadata.setdefault("applies_when", self._applies_when_for_memory(payload))
         metadata.setdefault("does_not_apply_when", self._does_not_apply_when_for_memory(payload))
         metadata.setdefault("contextual_description_source", "deterministic_fallback")
+        metadata.setdefault("contextual_description_pending", bool(self.enable_external_ai and not llm_note and not allow_llm_note))
         payload["metadata"] = metadata
         if not payload.get("embedding"):
-            payload["embedding"] = self._embed_text(
+            embedding, embedding_backend = self._embed_text(
                 f"{memory_type} {payload.get('key') or ''} {payload.get('summary') or ''} {value} {metadata.get('contextual_description') or ''}",
                 text_type="document",
-            )[0]
+            )
+            payload["embedding"] = embedding
+            metadata["embedding_backend"] = embedding_backend
+            metadata["embedding_dim"] = len(embedding)
+            metadata["embedding_version"] = self.EMBEDDING_VERSION
+            payload["metadata"] = metadata
         return payload
+
+    def _refresh_memory_semantics(
+        self,
+        memory: AgentMemory,
+        reason: str,
+        allow_llm: bool = True,
+        preserve_contextual_description: bool = False,
+    ) -> None:
+        payload = {
+            "memory_id": memory.memory_id,
+            "memory_type": memory.memory_type,
+            "type": memory.memory_type,
+            "key": memory.key,
+            "value": memory.value,
+            "source": memory.source,
+            "confidence": memory.confidence,
+            "priority": memory.priority,
+            "status": memory.status,
+            "scope": memory.scope,
+            "summary": memory.summary or truncate(memory.value, 220),
+            "keywords": memory.keywords or [],
+            "tags": memory.tags or [],
+            "canonical_field": memory.canonical_field,
+            "metadata": dict(memory.metadata_json or {}),
+        }
+        metadata = dict(memory.metadata_json or {})
+        llm_note = self._llm_memory_note(payload) if allow_llm else None
+        if llm_note:
+            if isinstance(llm_note.get("keywords"), list):
+                memory.keywords = self._merge_limited(memory.keywords or [], llm_note.get("keywords") or [], 12)
+            if isinstance(llm_note.get("tags"), list):
+                memory.tags = self._merge_limited(memory.tags or [], llm_note.get("tags") or [], 12)
+            if llm_note.get("contextual_description") and not preserve_contextual_description:
+                metadata["contextual_description"] = truncate(llm_note.get("contextual_description"), 520)
+                metadata["contextual_description_source"] = "qwen_llm"
+                metadata["contextual_description_pending"] = False
+        elif not preserve_contextual_description:
+            metadata["contextual_description"] = self._contextual_description_for_memory(payload)
+            metadata["contextual_description_source"] = "deterministic_fallback"
+            metadata["contextual_description_pending"] = bool(self.enable_external_ai and not allow_llm)
+        else:
+            metadata.setdefault("contextual_description_source", "user_supplied")
+            metadata["contextual_description_pending"] = False
+        if not memory.keywords:
+            memory.keywords = extract_keywords(str(memory.value or ""), limit=12)
+        if not memory.tags:
+            memory.tags = [memory.memory_type, memory.key or "note"]
+        metadata.setdefault("applies_when", self._applies_when_for_memory(payload))
+        metadata.setdefault("does_not_apply_when", self._does_not_apply_when_for_memory(payload))
+        embedding, embedding_backend = self._embed_text(
+            " ".join(str(part or "") for part in [
+                memory.memory_type,
+                memory.key,
+                memory.summary,
+                memory.value,
+                metadata.get("contextual_description"),
+            ]),
+            text_type="document",
+        )
+        memory.embedding = embedding
+        metadata["embedding_backend"] = embedding_backend
+        metadata["embedding_dim"] = len(embedding)
+        metadata["embedding_version"] = self.EMBEDDING_VERSION
+        metadata["semantic_refreshed_at"] = datetime.utcnow().isoformat()
+        metadata["semantic_refresh_reason"] = reason
+        memory.metadata_json = metadata
 
     def _scope_for_memory(self, payload: Dict[str, Any]) -> str:
         memory_type = payload.get("memory_type") or payload.get("type")
@@ -1876,20 +2734,10 @@ class MemoryService:
             commit=False,
         )
 
-    def _link_and_evolve_memory(self, user: User, new_memory: AgentMemory) -> None:
+    def _link_and_evolve_memory(self, user: User, new_memory: AgentMemory, allow_llm: bool = True) -> None:
         if not self.db:
             return
-        candidates = (
-            self.db.query(AgentMemory)
-            .filter(
-                AgentMemory.user_id == user.id,
-                AgentMemory.memory_id != new_memory.memory_id,
-                AgentMemory.status.in_(("active", "candidate", "superseded")),
-            )
-            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
-            .limit(80)
-            .all()
-        )
+        candidates = self._link_candidate_rows(user, new_memory)
         new_text = self._memory_row_text(new_memory)
         new_vector = new_memory.embedding or hash_embedding(new_text)
         scored: List[Tuple[float, AgentMemory]] = []
@@ -1907,7 +2755,7 @@ class MemoryService:
         for score, old in sorted(scored, key=lambda item: item[0], reverse=True)[:5]:
             if self._link_exists(user, new_memory.memory_id, old.memory_id):
                 continue
-            judgement = self._judge_memory_relation(new_memory, old, score)
+            judgement = self._judge_memory_relation(new_memory, old, score, allow_llm=allow_llm)
             relation = judgement["relation_type"]
             link = AgentMemoryLink(
                 link_id=f"link_{uuid4().hex[:16]}",
@@ -1917,6 +2765,7 @@ class MemoryService:
                 relation_type=relation,
                 weight=round(min(1.0, score), 3),
                 reason=judgement["reason"],
+                judge_source="qwen_llm" if allow_llm and self.enable_external_ai else "heuristic",
                 created_at=datetime.utcnow(),
             )
             self.db.add(link)
@@ -1934,6 +2783,56 @@ class MemoryService:
         if changed:
             self.db.commit()
 
+    def _link_candidate_rows(self, user: User, new_memory: AgentMemory) -> List[AgentMemory]:
+        """Build a broad first-stage candidate pool for memory evolution.
+
+        Until Jojo has a database-native vector index, this gives relation
+        judging a better candidate set than "latest N": exact canonical matches,
+        shared source events, and then a larger recent semantic pool.
+        """
+        base = self.db.query(AgentMemory).filter(
+            AgentMemory.user_id == user.id,
+            AgentMemory.memory_id != new_memory.memory_id,
+            AgentMemory.status.in_(("active", "candidate", "superseded")),
+        )
+        candidates: List[AgentMemory] = []
+        seen = set()
+
+        def add_rows(rows: Sequence[AgentMemory]) -> None:
+            for row in rows:
+                if row.memory_id in seen:
+                    continue
+                seen.add(row.memory_id)
+                candidates.append(row)
+
+        if new_memory.canonical_field:
+            add_rows(
+                base.filter(AgentMemory.canonical_field == new_memory.canonical_field)
+                .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+                .limit(40)
+                .all()
+            )
+
+        source_event_ids = [str(item) for item in (new_memory.source_event_ids or []) if str(item or "").strip()]
+        if source_event_ids:
+            source_rows = (
+                base.order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+                .limit(200)
+                .all()
+            )
+            add_rows([
+                row
+                for row in source_rows
+                if set(source_event_ids) & {str(item) for item in (row.source_event_ids or [])}
+            ])
+
+        add_rows(
+            base.order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(240)
+            .all()
+        )
+        return candidates[:260]
+
     def _link_exists(self, user: User, a: str, b: str) -> bool:
         return bool(
             self.db.query(AgentMemoryLink)
@@ -1947,6 +2846,102 @@ class MemoryService:
             .first()
         )
 
+    def _link_between(self, user: User, a: str, b: str) -> Optional[AgentMemoryLink]:
+        return (
+            self.db.query(AgentMemoryLink)
+            .filter(
+                AgentMemoryLink.user_id == user.id,
+                or_(
+                    (AgentMemoryLink.from_memory_id == a) & (AgentMemoryLink.to_memory_id == b),
+                    (AgentMemoryLink.from_memory_id == b) & (AgentMemoryLink.to_memory_id == a),
+                ),
+            )
+            .first()
+        )
+
+    def _refine_memory_links_with_llm(self, user: User, memory: AgentMemory, limit: int = 5) -> int:
+        if not self.db or not self.enable_external_ai:
+            return 0
+        candidates = self._link_candidate_rows(user, memory)
+        existing_links = (
+            self.db.query(AgentMemoryLink)
+            .filter(
+                AgentMemoryLink.user_id == user.id,
+                or_(
+                    AgentMemoryLink.from_memory_id == memory.memory_id,
+                    AgentMemoryLink.to_memory_id == memory.memory_id,
+                ),
+            )
+            .order_by(desc(AgentMemoryLink.weight), desc(AgentMemoryLink.created_at))
+            .limit(limit)
+            .all()
+        )
+        candidate_by_id = {row.memory_id: row for row in candidates}
+        for link in existing_links:
+            other_id = link.to_memory_id if link.from_memory_id == memory.memory_id else link.from_memory_id
+            if other_id not in candidate_by_id:
+                other = self.db.query(AgentMemory).filter(
+                    AgentMemory.user_id == user.id,
+                    AgentMemory.memory_id == other_id,
+                ).first()
+                if other:
+                    candidate_by_id[other.memory_id] = other
+
+        memory_text = self._memory_row_text(memory)
+        memory_vector = memory.embedding or hash_embedding(memory_text)
+        scored: List[Tuple[float, AgentMemory]] = []
+        for other in candidate_by_id.values():
+            other_text = self._memory_row_text(other)
+            other_vector = other.embedding or hash_embedding(other_text)
+            keyword_overlap = len(set(memory.keywords or []) & set(other.keywords or []))
+            score = max(0.0, cosine(memory_vector, other_vector)) + min(0.3, keyword_overlap * 0.06)
+            if memory.canonical_field and memory.canonical_field == other.canonical_field:
+                score += 0.35
+            scored.append((score, other))
+
+        refined = 0
+        for score, other in sorted(scored, key=lambda item: item[0], reverse=True)[:limit]:
+            judgement = self._judge_memory_relation(memory, other, score, allow_llm=True)
+            link = self._link_between(user, memory.memory_id, other.memory_id)
+            before = self._serialize_link(link) if link else None
+            if not link:
+                link = AgentMemoryLink(
+                    link_id=f"link_{uuid4().hex[:16]}",
+                    user_id=user.id,
+                    from_memory_id=memory.memory_id,
+                    to_memory_id=other.memory_id,
+                    created_at=datetime.utcnow(),
+                )
+                self.db.add(link)
+            link.relation_type = judgement["relation_type"]
+            link.weight = round(min(1.0, max(float(link.weight or 0.0), score)), 3)
+            link.reason = judgement["reason"]
+            link.judge_source = "qwen_llm"
+            metadata = self._evolve_memory_metadata(other, memory, link.relation_type, link.reason)
+            metadata["last_relation_judge_source"] = "qwen_llm"
+            other.metadata_json = metadata
+            other.updated_at = datetime.utcnow()
+            self._write_audit(
+                user,
+                operation="memory_link_llm_refined",
+                actor="memory_job",
+                memory_id=memory.memory_id,
+                reason=f"LLM relation judge refined link to {other.memory_id}.",
+                before=before,
+                after={
+                    "link_id": link.link_id,
+                    "from_memory_id": link.from_memory_id,
+                    "to_memory_id": link.to_memory_id,
+                    "relation_type": link.relation_type,
+                    "weight": link.weight,
+                    "reason": link.reason,
+                    "judge_source": "qwen_llm",
+                },
+                commit=False,
+            )
+            refined += 1
+        return refined
+
     def _memory_row_text(self, memory: AgentMemory) -> str:
         metadata = memory.metadata_json or {}
         return " ".join(str(part or "") for part in [
@@ -1959,8 +2954,14 @@ class MemoryService:
             " ".join(memory.tags or []),
         ])
 
-    def _judge_memory_relation(self, new_memory: AgentMemory, old_memory: AgentMemory, score: float) -> Dict[str, str]:
-        llm_judgement = self._llm_memory_relation_judge(new_memory, old_memory, score)
+    def _judge_memory_relation(
+        self,
+        new_memory: AgentMemory,
+        old_memory: AgentMemory,
+        score: float,
+        allow_llm: bool = True,
+    ) -> Dict[str, str]:
+        llm_judgement = self._llm_memory_relation_judge(new_memory, old_memory, score) if allow_llm else None
         if llm_judgement:
             return llm_judgement
         return self._heuristic_memory_relation(new_memory, old_memory, score)
@@ -2175,38 +3176,459 @@ class MemoryService:
             return False
         return memory.get("status", "active") != "deleted"
 
-    def run_maintenance(self, user: Optional[User] = None, now: Optional[datetime] = None) -> Dict[str, Any]:
+    def run_maintenance(
+        self,
+        user: Optional[User] = None,
+        now: Optional[datetime] = None,
+        batch_size: int = 100,
+        cursor_user_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """Run deterministic memory maintenance jobs.
 
         This is the app-level background job entrypoint: close stale episodes,
         decay stale memory, archive expired candidates, and refresh portraits.
         """
         if not self.db:
-            return {"episodes_closed": 0, "memories_archived": 0, "memories_decayed": 0, "portraits_updated": 0}
+            return {
+                "episodes_closed": 0,
+                "memories_archived": 0,
+                "memories_decayed": 0,
+                "portraits_updated": 0,
+                "deferred_ai_processed": {"episodes_refined": 0, "memory_notes_refined": 0, "links_refined": 0},
+                "failed_users": [],
+                "next_cursor_user_id": None,
+            }
         now = now or datetime.utcnow()
-        users = [user] if user else [
-            row[0]
-            for row in self.db.query(AgentMemory.user_id).distinct().all()
-        ]
+        if user:
+            users = [user]
+            next_cursor_user_id = None
+        else:
+            user_ids = self._maintenance_user_ids(batch_size=batch_size, cursor_user_id=cursor_user_id)
+            users = user_ids
+            next_cursor_user_id = user_ids[-1] if len(user_ids) >= max(1, min(int(batch_size or 100), 500)) else None
         episodes_closed = 0
         memories_archived = 0
         memories_decayed = 0
         portraits_updated = 0
+        deferred_ai_processed = {"episodes_refined": 0, "memory_notes_refined": 0, "links_refined": 0}
+        failed_users: List[Dict[str, Any]] = []
         for target in users:
             target_user = target if isinstance(target, User) else self.db.query(User).filter(User.id == target).first()
             if not target_user:
                 continue
-            episodes_closed += self.close_stale_episodes(target_user, now=now)
-            decay_result = self.decay_memories(target_user, now=now)
-            memories_archived += decay_result["archived"]
-            memories_decayed += decay_result["decayed"]
-            if self.consolidate_career_portrait(target_user):
-                portraits_updated += 1
+            try:
+                episodes_closed += self.close_stale_episodes(target_user, now=now)
+                deferred = self.process_deferred_memory_ai(target_user, limit=30)
+                for key in deferred_ai_processed:
+                    deferred_ai_processed[key] += int(deferred.get(key) or 0)
+                self._sync_missing_vector_indexes(target_user, limit=80)
+                decay_result = self.decay_memories(target_user, now=now)
+                memories_archived += decay_result["archived"]
+                memories_decayed += decay_result["decayed"]
+                if self.consolidate_career_portrait(target_user):
+                    portraits_updated += 1
+            except Exception as exc:
+                self.db.rollback()
+                failed_users.append({"user_id": getattr(target_user, "id", target), "error": truncate(str(exc), 240)})
         return {
             "episodes_closed": episodes_closed,
             "memories_archived": memories_archived,
             "memories_decayed": memories_decayed,
             "portraits_updated": portraits_updated,
+            "deferred_ai_processed": deferred_ai_processed,
+            "failed_users": failed_users,
+            "next_cursor_user_id": next_cursor_user_id,
+        }
+
+    def _maintenance_user_ids(self, batch_size: int = 100, cursor_user_id: Optional[int] = None) -> List[int]:
+        if not self.db:
+            return []
+        limit = max(1, min(int(batch_size or 100), 500))
+        user_ids = set()
+        for model in (AgentMemory, AgentMemoryEvent, AgentMemoryEpisode, AgentMemoryJob, AgentMemoryVectorIndex):
+            query = self.db.query(model.user_id).distinct()
+            if cursor_user_id is not None:
+                query = query.filter(model.user_id > int(cursor_user_id))
+            for row in query.order_by(model.user_id.asc()).limit(limit * 2).all():
+                if row[0] is not None:
+                    user_ids.add(int(row[0]))
+        return sorted(user_ids)[:limit]
+
+    def process_deferred_memory_ai(self, user: User, limit: int = 50) -> Dict[str, int]:
+        if not self.db:
+            return {"episodes_refined": 0, "memory_notes_refined": 0, "links_refined": 0}
+        self._enqueue_legacy_pending_memory_jobs(user, limit=limit)
+        if not self.enable_external_ai:
+            return {"episodes_refined": 0, "memory_notes_refined": 0, "links_refined": 0}
+        job_result = self.process_memory_jobs(user=user, limit=limit)
+        return {
+            "episodes_refined": int(job_result.get("episode_refine") or 0),
+            "memory_notes_refined": int(job_result.get("memory_note_refine") or 0),
+            "links_refined": int(job_result.get("link_refine") or 0),
+        }
+
+    def _enqueue_legacy_pending_memory_jobs(self, user: User, limit: int = 50) -> None:
+        if not self.db:
+            return
+        limit = max(1, min(int(limit or 50), 100))
+        episode_rows = (
+            self.db.query(AgentMemoryEpisode)
+            .filter(AgentMemoryEpisode.user_id == user.id)
+            .order_by(desc(AgentMemoryEpisode.updated_at), desc(AgentMemoryEpisode.id))
+            .limit(limit * 3)
+            .all()
+        )
+        for episode in episode_rows:
+            metadata = episode.metadata_json or {}
+            if metadata.get("llm_refinement_pending"):
+                self._enqueue_memory_job(
+                    user,
+                    job_type="episode_refine",
+                    target_type="episode",
+                    target_id=episode.episode_id,
+                    payload={},
+                    priority=35,
+                )
+
+        memory_rows = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.status.in_(("active", "candidate")))
+            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(limit * 4)
+            .all()
+        )
+        for memory in memory_rows:
+            metadata = memory.metadata_json or {}
+            if metadata.get("contextual_description_pending"):
+                self._enqueue_memory_job(
+                    user,
+                    job_type="memory_note_refine",
+                    target_type="memory",
+                    target_id=memory.memory_id,
+                    payload={},
+                    priority=30,
+                )
+            if metadata.get("link_evolution_pending"):
+                self._enqueue_memory_job(
+                    user,
+                    job_type="link_refine",
+                    target_type="memory",
+                    target_id=memory.memory_id,
+                    payload={},
+                    priority=40,
+                )
+
+    def process_memory_jobs(self, user: Optional[User] = None, limit: int = 50) -> Dict[str, Any]:
+        if not self.db:
+            return {"completed": 0, "failed": 0, "dead_lettered": 0}
+        now = datetime.utcnow()
+        limit = max(1, min(int(limit or 50), 200))
+        query = self.db.query(AgentMemoryJob).filter(
+            AgentMemoryJob.status.in_(("queued", "failed")),
+            AgentMemoryJob.run_after <= now,
+        )
+        if user:
+            query = query.filter(AgentMemoryJob.user_id == user.id)
+        jobs = (
+            query.order_by(AgentMemoryJob.priority.asc(), AgentMemoryJob.run_after.asc(), AgentMemoryJob.id.asc())
+            .limit(limit)
+            .all()
+        )
+        worker_id = f"worker_{uuid4().hex[:10]}"
+        counts: Dict[str, Any] = {"completed": 0, "failed": 0, "dead_lettered": 0}
+        for job in jobs:
+            job.status = "running"
+            job.locked_at = now
+            job.locked_by = worker_id
+            job.updated_at = now
+            self.db.commit()
+            job_user = self.db.query(User).filter(User.id == job.user_id).first()
+            if not job_user:
+                job.status = "dead_letter"
+                job.error = "user_not_found"
+                job.updated_at = datetime.utcnow()
+                counts["dead_lettered"] += 1
+                self.db.commit()
+                continue
+            try:
+                result = self._execute_memory_job(job_user, job)
+                job.status = "completed"
+                job.result_json = result or {}
+                job.error = None
+                job.locked_at = None
+                job.locked_by = None
+                job.updated_at = datetime.utcnow()
+                counts["completed"] += 1
+                counts[job.job_type] = int(counts.get(job.job_type) or 0) + 1
+                self.db.commit()
+            except Exception as exc:
+                self.db.rollback()
+                job = self.db.query(AgentMemoryJob).filter(AgentMemoryJob.id == job.id).first()
+                if not job:
+                    continue
+                attempts = int(job.attempt_count or 0) + 1
+                job.attempt_count = attempts
+                job.error = truncate(str(exc), 1200)
+                job.locked_at = None
+                job.locked_by = None
+                if attempts >= int(job.max_attempts or 5):
+                    job.status = "dead_letter"
+                    counts["dead_lettered"] += 1
+                else:
+                    job.status = "failed"
+                    delay_minutes = min(360, 2 ** max(0, attempts - 1))
+                    job.run_after = datetime.utcnow() + timedelta(minutes=delay_minutes)
+                    counts["failed"] += 1
+                job.updated_at = datetime.utcnow()
+                self.db.commit()
+        return counts
+
+    def _execute_memory_job(self, user: User, job: AgentMemoryJob) -> Dict[str, Any]:
+        if job.job_type == "episode_refine":
+            return self._execute_episode_refine_job(user, job)
+        if job.job_type == "memory_note_refine":
+            return self._execute_memory_note_refine_job(user, job)
+        if job.job_type == "link_refine":
+            return self._execute_link_refine_job(user, job)
+        if job.job_type == "portrait_canonicalize":
+            return self._execute_portrait_canonicalize_job(user, job)
+        if job.job_type == "vector_reindex":
+            memory = self._memory_row_by_id(user, job.target_id)
+            if memory:
+                self._sync_memory_vector_index(memory)
+            return {"indexed": bool(memory)}
+        return {"skipped": True, "reason": f"unknown_job_type:{job.job_type}"}
+
+    def _memory_row_by_id(self, user: User, memory_id: Optional[str]) -> Optional[AgentMemory]:
+        if not self.db or not memory_id:
+            return None
+        return (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.memory_id == str(memory_id))
+            .first()
+        )
+
+    def _execute_episode_refine_job(self, user: User, job: AgentMemoryJob) -> Dict[str, Any]:
+        episode = (
+            self.db.query(AgentMemoryEpisode)
+            .filter(AgentMemoryEpisode.user_id == user.id, AgentMemoryEpisode.episode_id == job.target_id)
+            .first()
+        )
+        if not episode:
+            return {"skipped": True, "reason": "episode_not_found"}
+        before = self._serialize_episode(episode)
+        metadata = dict(episode.metadata_json or {})
+        fields = metadata.get("episode_fields") or self._episode_fields(episode.episode_type, episode.signals_json or {})
+        llm_episode = self._llm_episode_builder(episode.episode_type, episode.signals_json or {}, fields)
+        if not llm_episode:
+            raise RuntimeError("llm_episode_builder_empty")
+        fields = {**fields, **(llm_episode.get("episode_fields") or {})}
+        episode.summary = truncate(llm_episode.get("summary") or self._episode_summary(episode.episode_type, episode.signals_json or {}, fields), 1200)
+        metadata["episode_fields"] = fields
+        metadata["episode_builder_source"] = "qwen_llm"
+        metadata["llm_refinement_pending"] = False
+        metadata["llm_refined_at"] = datetime.utcnow().isoformat()
+        episode.metadata_json = metadata
+        episode.updated_at = datetime.utcnow()
+        self._write_audit(
+            user,
+            operation="episode_llm_refined",
+            actor="memory_job",
+            event_id=(episode.event_ids or [None])[0],
+            reason="Queued LLM episode builder refined deterministic summary.",
+            before=before,
+            after=self._serialize_episode(episode),
+            commit=False,
+        )
+        return {"episode_id": episode.episode_id}
+
+    def _execute_memory_note_refine_job(self, user: User, job: AgentMemoryJob) -> Dict[str, Any]:
+        memory = self._memory_row_by_id(user, job.target_id)
+        if not memory:
+            return {"skipped": True, "reason": "memory_not_found"}
+        before = self._serialize_memory(memory)
+        self._refresh_memory_semantics(
+            memory,
+            reason="queued_llm_note_refinement",
+            allow_llm=True,
+            preserve_contextual_description=False,
+        )
+        self._sync_memory_vector_index(memory)
+        self._write_audit(
+            user,
+            operation="memory_note_llm_refined",
+            actor="memory_job",
+            memory_id=memory.memory_id,
+            reason="Queued LLM note builder refreshed contextual description and embedding.",
+            before=before,
+            after=self._serialize_memory(memory),
+            commit=False,
+        )
+        return {"memory_id": memory.memory_id}
+
+    def _execute_link_refine_job(self, user: User, job: AgentMemoryJob) -> Dict[str, Any]:
+        memory = self._memory_row_by_id(user, job.target_id)
+        if not memory:
+            return {"skipped": True, "reason": "memory_not_found"}
+        refined = self._refine_memory_links_with_llm(user, memory)
+        metadata = dict(memory.metadata_json or {})
+        metadata["link_evolution_pending"] = False
+        metadata["link_evolution_refined_at"] = datetime.utcnow().isoformat()
+        memory.metadata_json = metadata
+        return {"memory_id": memory.memory_id, "links_refined": refined}
+
+    def _execute_portrait_canonicalize_job(self, user: User, job: AgentMemoryJob) -> Dict[str, Any]:
+        portrait = self._active_career_portrait(user)
+        memory_id = portrait.get("memory_id") if portrait else job.target_id
+        memory = self._memory_row_by_id(user, memory_id)
+        if not memory:
+            return {"skipped": True, "reason": "portrait_not_found"}
+        profile = safe_json_loads(memory.value, {})
+        if not isinstance(profile, dict):
+            return {"skipped": True, "reason": "portrait_value_not_json"}
+        llm_profile = self._llm_career_portrait_canonicalizer(profile)
+        if not isinstance(llm_profile, dict):
+            raise RuntimeError("portrait_canonicalizer_empty")
+        before = self._serialize_memory(memory)
+        profile.update({key: value for key, value in llm_profile.items() if value is not None})
+        profile["canonicalizer_source"] = "qwen_llm"
+        profile["portrait_material_hash"] = self._portrait_material_hash(profile)
+        memory.value = json.dumps(profile, ensure_ascii=False, sort_keys=True)
+        memory.summary = profile.get("summary") or memory.summary
+        memory.keywords = profile.get("keywords") or memory.keywords
+        metadata = dict(memory.metadata_json or {})
+        metadata["portrait_canonicalized_at"] = datetime.utcnow().isoformat()
+        memory.metadata_json = metadata
+        memory.updated_at = datetime.utcnow()
+        self._refresh_memory_semantics(memory, reason="portrait_canonicalized", allow_llm=False)
+        self._sync_memory_vector_index(memory)
+        self._write_audit(
+            user,
+            operation="career_portrait_canonicalized",
+            actor="memory_job",
+            memory_id=memory.memory_id,
+            reason="Queued LLM canonicalizer normalized career portrait fields.",
+            before=before,
+            after=self._serialize_memory(memory),
+            commit=False,
+        )
+        return {"memory_id": memory.memory_id}
+
+    def _sync_missing_vector_indexes(self, user: User, limit: int = 100) -> int:
+        if not self.db:
+            return 0
+        indexed_ids = {
+            row[0]
+            for row in self.db.query(AgentMemoryVectorIndex.memory_id)
+            .filter(AgentMemoryVectorIndex.user_id == user.id)
+            .limit(5000)
+            .all()
+        }
+        rows = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.status != "deleted")
+            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(max(1, min(limit, 500)))
+            .all()
+        )
+        synced = 0
+        for memory in rows:
+            if memory.memory_id not in indexed_ids:
+                self._sync_memory_vector_index(memory)
+                synced += 1
+        if synced:
+            self.db.commit()
+        return synced
+
+    def _legacy_process_deferred_memory_ai(self, user: User, limit: int = 50) -> Dict[str, int]:
+        """Legacy inline processor retained for reference during queue migration."""
+        limit = max(1, min(int(limit or 50), 100))
+        episodes_refined = 0
+        memory_notes_refined = 0
+        links_refined = 0
+
+        episode_rows = (
+            self.db.query(AgentMemoryEpisode)
+            .filter(AgentMemoryEpisode.user_id == user.id)
+            .order_by(desc(AgentMemoryEpisode.updated_at), desc(AgentMemoryEpisode.id))
+            .limit(limit * 3)
+            .all()
+        )
+        for episode in episode_rows:
+            metadata = dict(episode.metadata_json or {})
+            if not metadata.get("llm_refinement_pending") or episodes_refined >= limit:
+                continue
+            before = self._serialize_episode(episode)
+            fields = metadata.get("episode_fields") or self._episode_fields(episode.episode_type, episode.signals_json or {})
+            llm_episode = self._llm_episode_builder(episode.episode_type, episode.signals_json or {}, fields)
+            if not llm_episode:
+                metadata["llm_refinement_last_attempt_at"] = datetime.utcnow().isoformat()
+                metadata["llm_refinement_attempts"] = int(metadata.get("llm_refinement_attempts") or 0) + 1
+                episode.metadata_json = metadata
+                continue
+            fields = {**fields, **(llm_episode.get("episode_fields") or {})}
+            episode.summary = truncate(llm_episode.get("summary") or self._episode_summary(episode.episode_type, episode.signals_json or {}, fields), 1200)
+            metadata["episode_fields"] = fields
+            metadata["episode_builder_source"] = "qwen_llm"
+            metadata["llm_refinement_pending"] = False
+            metadata["llm_refined_at"] = datetime.utcnow().isoformat()
+            episode.metadata_json = metadata
+            episode.updated_at = datetime.utcnow()
+            self._write_audit(
+                user,
+                operation="episode_llm_refined",
+                actor="maintenance",
+                event_id=(episode.event_ids or [None])[0],
+                reason="Deferred LLM episode builder refined the deterministic summary.",
+                before=before,
+                after=self._serialize_episode(episode),
+                commit=False,
+            )
+            episodes_refined += 1
+
+        memory_rows = (
+            self.db.query(AgentMemory)
+            .filter(AgentMemory.user_id == user.id, AgentMemory.status.in_(("active", "candidate")))
+            .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
+            .limit(limit * 4)
+            .all()
+        )
+        for memory in memory_rows:
+            metadata = dict(memory.metadata_json or {})
+            if metadata.get("contextual_description_pending") and memory_notes_refined < limit:
+                before = self._serialize_memory(memory)
+                self._refresh_memory_semantics(
+                    memory,
+                    reason="deferred_llm_note_refinement",
+                    allow_llm=True,
+                    preserve_contextual_description=False,
+                )
+                self._write_audit(
+                    user,
+                    operation="memory_note_llm_refined",
+                    actor="maintenance",
+                    memory_id=memory.memory_id,
+                    reason="Deferred LLM note builder refreshed contextual description and embedding.",
+                    before=before,
+                    after=self._serialize_memory(memory),
+                    commit=False,
+                )
+                memory_notes_refined += 1
+            metadata = dict(memory.metadata_json or {})
+            if metadata.get("link_evolution_pending") and links_refined < limit:
+                self._link_and_evolve_memory(user, memory, allow_llm=True)
+                metadata = dict(memory.metadata_json or {})
+                metadata["link_evolution_pending"] = False
+                metadata["link_evolution_refined_at"] = datetime.utcnow().isoformat()
+                memory.metadata_json = metadata
+                links_refined += 1
+
+        if episodes_refined or memory_notes_refined or links_refined:
+            self.db.commit()
+        return {
+            "episodes_refined": episodes_refined,
+            "memory_notes_refined": memory_notes_refined,
+            "links_refined": links_refined,
         }
 
     def close_stale_episodes(self, user: User, now: Optional[datetime] = None, stale_hours: int = 6) -> int:
@@ -2318,6 +3740,8 @@ class MemoryService:
         profile = self._build_career_portrait_payload(user, memories, episodes)
         if not profile:
             return None
+        material_hash = self._portrait_material_hash(profile)
+        profile["portrait_material_hash"] = material_hash
         existing = (
             self.db.query(AgentMemory)
             .filter(
@@ -2328,6 +3752,25 @@ class MemoryService:
             .order_by(desc(AgentMemory.updated_at), desc(AgentMemory.id))
             .first()
         )
+        if existing:
+            existing_profile = safe_json_loads(existing.value, {})
+            existing_hash = (
+                existing_profile.get("portrait_material_hash")
+                if isinstance(existing_profile, dict)
+                else None
+            )
+            if existing_hash == material_hash:
+                canonicalizer_source = existing_profile.get("canonicalizer_source") if isinstance(existing_profile, dict) else None
+                if self.enable_external_ai and self.defer_external_ai and canonicalizer_source != "qwen_llm":
+                    self._enqueue_memory_job(
+                        user,
+                        job_type="portrait_canonicalize",
+                        target_type="memory",
+                        target_id=existing.memory_id,
+                        payload={},
+                        priority=60,
+                    )
+                return self._serialize_memory(existing)
         value = json.dumps(profile, ensure_ascii=False, sort_keys=True)
         payload = {
             "type": "profile",
@@ -2352,11 +3795,40 @@ class MemoryService:
                 "contextual_description": "长期职业画像由 episodes 与 active 记忆合并生成，用于跨 iOS/Web 的 Jojo 个性化、推荐约束和阶段判断。",
                 "evidence_count": profile.get("evidence_count"),
                 "last_verified_at": profile.get("last_verified_at"),
+                "portrait_material_hash": material_hash,
             },
         }
         if existing:
-            return self.update_memory(user, existing.memory_id, {**payload, "actor": "career_portrait_consolidator"})
-        return self.create_memory(user, payload)
+            updated = self.update_memory(user, existing.memory_id, {**payload, "actor": "career_portrait_consolidator"})
+            if updated and self.enable_external_ai and self.defer_external_ai:
+                self._enqueue_memory_job(
+                    user,
+                    job_type="portrait_canonicalize",
+                    target_type="memory",
+                    target_id=existing.memory_id,
+                    payload={},
+                    priority=60,
+                )
+            return updated
+        created = self.create_memory(user, payload)
+        if created and self.enable_external_ai and self.defer_external_ai:
+            self._enqueue_memory_job(
+                user,
+                job_type="portrait_canonicalize",
+                target_type="memory",
+                target_id=created.get("memory_id"),
+                payload={},
+                priority=60,
+            )
+        return created
+
+    def _portrait_material_hash(self, profile: Dict[str, Any]) -> str:
+        stable = {
+            key: value
+            for key, value in (profile or {}).items()
+            if key not in {"last_verified_at", "updated_at", "portrait_material_hash"}
+        }
+        return hashlib.sha1(json.dumps(stable, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
     def _build_career_portrait_payload(
         self,
@@ -2386,7 +3858,7 @@ class MemoryService:
         for memory in active_without_portrait:
             text = str(memory.get("value") or "")
             if (memory.get("memory_type") or memory.get("type")) in {"goal", "target_job", "explicit"}:
-                extracted_roles = extract_keywords(text, limit=6)
+                extracted_roles = self._extract_role_terms_for_portrait(text, limit=6)
                 role_terms.extend(extracted_roles)
                 field_evidence["target_roles"].extend(
                     self._field_evidence_refs(extracted_roles, "memory", memory, confidence=float(memory.get("confidence") or 0.7))
@@ -2415,10 +3887,13 @@ class MemoryService:
             signals = episode.get("signals") or {}
             metadata = episode.get("metadata") or {}
             episode_fields = metadata.get("episode_fields") or {}
-            role_terms.extend(signals.get("queries") or [])
-            role_terms.extend(signals.get("titles") or [])
+            episode_roles = self._extract_role_terms_for_portrait(
+                " ".join((signals.get("queries") or []) + (signals.get("titles") or [])),
+                limit=8,
+            )
+            role_terms.extend(episode_roles)
             cities.extend(signals.get("cities") or [])
-            field_evidence["target_roles"].extend(self._field_evidence_refs((signals.get("queries") or []) + (signals.get("titles") or []), "episode", episode, confidence=0.72))
+            field_evidence["target_roles"].extend(self._field_evidence_refs(episode_roles, "episode", episode, confidence=0.72))
             field_evidence["target_cities"].extend(self._field_evidence_refs(signals.get("cities") or [], "episode", episode, confidence=0.72))
             if (signals.get("counts") or {}).get("job_saved") or (signals.get("counts") or {}).get("job_apply_clicked"):
                 positive_signals.append(truncate(episode.get("summary"), 120))
@@ -2452,7 +3927,7 @@ class MemoryService:
         evidence_count = len(source_refs)
         evidence_strength = min(1.0, round(0.35 + evidence_count * 0.06, 4))
         verified_at = datetime.utcnow().isoformat()
-        return {
+        profile = {
             "user_id": user.id,
             "stage": stage,
             "current_stage": stage,
@@ -2480,6 +3955,92 @@ class MemoryService:
             "source_event_ids": self._dedupe_terms(event_ids, 80),
             "updated_at": verified_at,
         }
+        return self._canonicalize_career_portrait_profile(profile)
+
+    def _extract_role_terms_for_portrait(self, text: str, limit: int = 8) -> List[str]:
+        raw_terms = extract_keywords(text, limit=limit * 3)
+        role_terms: List[str] = []
+        for term in raw_terms:
+            canonical = self._canonical_role_term(term)
+            if canonical:
+                role_terms.append(canonical)
+        direct_patterns = [
+            "AI 产品经理", "LLM Agent", "Agent 产品经理", "Agent 工程师",
+            "后端工程师", "前端工程师", "算法工程师", "数据分析师",
+            "机器学习工程师", "NLP 工程师", "产品经理",
+        ]
+        lower_text = str(text or "").lower()
+        for pattern in direct_patterns:
+            if pattern.lower() in lower_text:
+                role_terms.insert(0, pattern)
+        return self._dedupe_terms(role_terms, limit)
+
+    def _canonical_role_term(self, term: Any) -> Optional[str]:
+        text = str(term or "").strip()
+        if not text:
+            return None
+        lowered = text.lower()
+        if lowered in {item.lower() for item in self.ROLE_STOP_TERMS}:
+            return None
+        if len(text) < 2 or len(text) > 32:
+            return None
+        if not any(hint.lower() in lowered for hint in self.ROLE_HINT_TERMS):
+            return None
+        if text == "产品":
+            return "产品经理"
+        replacements = {
+            "大模型": "LLM",
+            "智能体": "Agent",
+            "人工智能": "AI",
+        }
+        canonical = text
+        for src, dst in replacements.items():
+            if src in canonical:
+                canonical = canonical.replace(src, dst)
+        return canonical.strip()
+
+    def _canonicalize_career_portrait_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
+        llm_profile = self._llm_career_portrait_canonicalizer(profile) if self.enable_external_ai and not self.defer_external_ai else None
+        if isinstance(llm_profile, dict):
+            profile.update({key: value for key, value in llm_profile.items() if value is not None})
+            profile["canonicalizer_source"] = "qwen_llm"
+            return profile
+
+        aliases: Dict[str, List[str]] = {}
+        canonical_roles: List[str] = []
+        for role in profile.get("target_roles") or []:
+            canonical = self._canonical_role_family(role)
+            aliases.setdefault(canonical, [])
+            if role != canonical:
+                aliases[canonical].append(str(role))
+            canonical_roles.append(canonical)
+        profile["target_roles"] = self._dedupe_terms(canonical_roles, 8)
+        profile["role_aliases"] = {key: self._dedupe_terms(value, 8) for key, value in aliases.items() if value}
+        profile["canonicalizer_source"] = "deterministic_role_family_v1"
+        profile["keywords"] = self._dedupe_terms((profile.get("target_roles") or []) + (profile.get("target_cities") or []) + ["求职画像", profile.get("current_stage")], 16)
+        return profile
+
+    def _canonical_role_family(self, role: Any) -> str:
+        text = str(role or "").strip()
+        if not text:
+            return text
+        key = re.sub(r"\s+", " ", text.lower()).replace(" ", "")
+        spaced_key = re.sub(r"\s+", " ", text.lower())
+        return self.ROLE_FAMILY_ALIASES.get(key) or self.ROLE_FAMILY_ALIASES.get(spaced_key) or text
+
+    def _llm_career_portrait_canonicalizer(self, profile: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        result = self._call_memory_llm_json(
+            system_prompt=(
+                "你是 JobPal 的职业画像 canonicalizer。"
+                "把同义 role/city/constraint 归并为稳定字段，只返回 JSON。"
+            ),
+            user_prompt=(
+                "请规范化 target_roles、target_cities、hard_constraints、soft_preferences、negative_constraints，"
+                "保留 role_aliases，并不要删除 evidence 字段。输入：\n"
+                f"{json.dumps(profile, ensure_ascii=False, default=str)}"
+            ),
+        )
+        return result if isinstance(result, dict) else None
 
     def _field_evidence_refs(
         self,
@@ -2750,11 +4311,15 @@ class MemoryService:
     def extract_memory_from_conversation(self, request: ChatRequest, intent: str) -> List[Dict[str, Any]]:
         text = request.message or ""
         suggestions = []
-        explicit = any(word in text for word in ["记住", "以后都", "请保存", "不要再推荐", "我主要想", "我更想"])
+        negative_explicit = any(word in text for word in ["不要再", "别再", "不想看", "不推荐", "排除"])
+        explicit = negative_explicit or any(word in text for word in ["记住", "以后都", "请保存", "不要再推荐", "我主要想", "我更想"])
         if explicit:
             key = "career_preference"
             memory_type = "explicit"
-            if any(word in text for word in ["目标", "方向", "岗位", "想找"]):
+            if negative_explicit:
+                key = "negative_job_preference"
+                memory_type = "explicit"
+            elif any(word in text for word in ["目标", "方向", "岗位", "想找"]):
                 key = "target_role"
                 memory_type = "goal"
             elif any(word in text for word in ["城市", "远程", "薪资", "大厂", "创业"]):

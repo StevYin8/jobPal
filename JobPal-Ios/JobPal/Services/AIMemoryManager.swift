@@ -392,6 +392,10 @@ final class AIMemoryManager {
         AIMemoryKey.allCases.forEach { defaults.removeObject(forKey: $0.rawValue) }
     }
 
+    func clearBackendAuthoritativeLocalMirrors() {
+        AIMemoryBoundaryPolicy.backendAuthoritativeKeys.forEach { defaults.removeObject(forKey: $0.rawValue) }
+    }
+
     func clearShortTermMemories() {
         defaults.removeObject(forKey: AIMemoryKey.sessionMessages.rawValue)
         defaults.removeObject(forKey: AIMemoryKey.currentSearchResults.rawValue)
@@ -770,6 +774,17 @@ final class AIMemoryManager {
     }
 
     private func setMemory<T: Codable>(key: AIMemoryKey, value: T?) {
+        if AIMemoryBoundaryPolicy.authority(for: key) == .backendAuthoritative {
+            if value == nil {
+                defaults.removeObject(forKey: key.rawValue)
+            }
+            #if DEBUG
+            if value != nil {
+                print("[AIMemoryManager] Ignored local write for backend-authoritative memory key: \(key.rawValue)")
+            }
+            #endif
+            return
+        }
         if let value, let data = try? encoder.encode(value) {
             defaults.set(data, forKey: key.rawValue)
         } else {

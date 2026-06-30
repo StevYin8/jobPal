@@ -88,6 +88,10 @@ async def lifespan(app: FastAPI):
     
     # Start scraper scheduler only when explicitly enabled in web process
     from app.services.scheduler import start_scheduler, shutdown_scheduler
+    from app.services.agent.memory_maintenance_scheduler import (
+        shutdown_memory_maintenance_scheduler,
+        start_memory_maintenance_scheduler,
+    )
     
     scheduler = start_scheduler(
         enabled=settings.scraper_scheduler_enabled and settings.scraper_run_in_web,
@@ -102,12 +106,21 @@ async def lifespan(app: FastAPI):
         logger.info("Scraper scheduler started inside web process")
     else:
         logger.info("Scraper scheduler not started in web process")
+
+    memory_scheduler = start_memory_maintenance_scheduler(
+        enabled=settings.memory_maintenance_enabled and settings.memory_maintenance_run_in_web,
+        hour=settings.memory_maintenance_hour,
+        minute=settings.memory_maintenance_minute,
+    )
+    if memory_scheduler:
+        logger.info("Jojo memory maintenance scheduler started inside web process")
     
     yield
     
     # Shutdown
     logger.info("Shutting down JobPal AI Backend...")
     shutdown_scheduler(wait=True)
+    shutdown_memory_maintenance_scheduler(wait=True)
 
 
 # Create FastAPI application

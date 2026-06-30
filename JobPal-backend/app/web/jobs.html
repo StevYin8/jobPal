@@ -635,6 +635,57 @@
       color: var(--danger);
     }
 
+    .jojo-message.thinking {
+      border-color: rgba(11, 92, 255, 0.12);
+      background: #fff;
+      color: #536176;
+    }
+
+    .jojo-thinking-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 22px;
+      color: #536176;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .jojo-thinking-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transform: translateY(1px);
+    }
+
+    .jojo-thinking-dots i {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #0b5cff;
+      opacity: 0.28;
+      animation: jojo-dot-breathe 1.18s ease-in-out infinite;
+    }
+
+    .jojo-thinking-dots i:nth-child(2) {
+      animation-delay: 0.16s;
+    }
+
+    .jojo-thinking-dots i:nth-child(3) {
+      animation-delay: 0.32s;
+    }
+
+    @keyframes jojo-dot-breathe {
+      0%, 78%, 100% {
+        opacity: 0.28;
+        transform: scale(0.72);
+      }
+      38% {
+        opacity: 0.95;
+        transform: scale(1);
+      }
+    }
+
     .jojo-memory-card {
       display: grid;
       gap: 8px;
@@ -2969,6 +3020,33 @@
       align-self: flex-start;
       padding: 0;
       background: transparent;
+    }
+
+    .ai-message.assistant.thinking {
+      color: #536176;
+    }
+
+    .ai-message.assistant.typing::after,
+    .jojo-message.assistant.typing::after {
+      content: "";
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      margin-left: 2px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.45;
+      transform: translateY(2px);
+      animation: jojo-caret-blink 0.92s steps(2, start) infinite;
+    }
+
+    @keyframes jojo-caret-blink {
+      0%, 45% {
+        opacity: 0.45;
+      }
+      46%, 100% {
+        opacity: 0;
+      }
     }
 
     .ai-message.user {
@@ -6714,9 +6792,7 @@
               </div>
             </div>
             <div class="memory-page-actions">
-              <a class="secondary" href="/jobs#ai">返回 JOJO AI</a>
               <button class="secondary" id="refreshMemoryGraphButton" type="button">刷新星图</button>
-              <button class="danger" id="clearMemoryGraphButton" type="button">清空记忆</button>
             </div>
           </header>
           <div class="memory-status-line" id="memoryGraphStatus">正在同步 Jojo 记忆。</div>
@@ -7352,6 +7428,9 @@
         roles: "适合关注车辆工程、三电系统、智能座舱、制造管理和供应链岗位的候选人。"
       }
     };
+    const JOJO_PENDING_TEXT = "jojo 正在想...";
+    const JOJO_THINKING_TEXT = "jojo 正在想";
+    const JOJO_TYPEWRITER_BASE_DELAY = 26;
     const authApiBases = Array.from(new Set([
       window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
       window.JOBPAL_AUTH_API_BASE || "/api",
@@ -7563,7 +7642,6 @@
       memoryGraphStatus: document.querySelector("#memoryGraphStatus"),
       memoryGraphEmpty: document.querySelector("#memoryGraphEmpty"),
       refreshMemoryGraphButton: document.querySelector("#refreshMemoryGraphButton"),
-      clearMemoryGraphButton: document.querySelector("#clearMemoryGraphButton"),
       calendarStatus: document.querySelector("#calendarStatus"),
       calendarBoard: document.querySelector("#calendarBoard"),
       calendarMonthNumber: document.querySelector("#calendarMonthNumber"),
@@ -8818,10 +8896,28 @@
       return headers;
     }
 
+    function getMemorySessionId() {
+      const key = "jobpal_memory_session_id";
+      let sessionId = sessionStorage.getItem(key);
+      if (!sessionId) {
+        const randomPart = crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        sessionId = `web-${randomPart}`;
+        sessionStorage.setItem(key, sessionId);
+      }
+      return sessionId;
+    }
+
+    function createMemoryClientEventId(eventType, subjectId = "") {
+      const randomPart = crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      return `${getMemorySessionId()}:${eventType}:${subjectId || "none"}:${randomPart}`;
+    }
+
     async function recordAgentMemoryEvent({
       eventType,
       subjectType = null,
       subjectId = null,
+      sessionId = null,
+      clientEventId = null,
       payload = {},
       text = null,
       importance = null,
@@ -8832,6 +8928,8 @@
 
       const body = {
         event_type: eventType,
+        client_event_id: clientEventId || createMemoryClientEventId(eventType, subjectId),
+        session_id: sessionId || getMemorySessionId(),
         source,
         payload,
         promote
@@ -8970,6 +9068,15 @@
       if (!message || typeof message !== "object") return null;
       const role = message.role === "user" ? "user" : "assistant";
       const content = String(message.content || "").slice(0, 12000);
+      const progressLines = content.split(/\n+/).map((line) => line.trim()).filter(Boolean);
+      const isTransientAssistantMessage = role === "assistant"
+        && !message.error
+        && (
+          message.pending
+          || content.trim() === JOJO_PENDING_TEXT
+          || (progressLines.length > 0 && progressLines.every((line) => line.startsWith("✓ ")))
+        );
+      if (isTransientAssistantMessage) return null;
       if (!content && !message.error) return null;
       return {
         id: message.id || createJojoSessionId(),
@@ -9119,7 +9226,10 @@
         "保持 jojo 人设：温暖但清醒，先接住焦虑，再给判断、理由和可执行动作。",
         "默认称呼用户为“你”，可低频使用“同学”；不要默认叫“宝”“姐”“姐妹”“宝宝”，自称用“我”或“jojo”。",
         "围绕求职、职位分析、简历、面试和投递节奏回答；能结合上下文时要主动结合。",
-        "回答尽量结构化、可执行，不编造用户没有提供的经历、学历、薪资或公司事实。"
+        "用户问到“我的简历”“已上传简历”“我的经历”时，先主动查看系统上下文里的默认简历、职业档案和长期记忆；不要先让用户重新发简历。",
+        "如果上下文里已经有项目或经历，要点名引用具体内容；如果没读到正文，要坦诚说没读到，而不是假装分析过。",
+        "回答尽量结构化、可执行，不编造用户没有提供的经历、学历、薪资或公司事实。",
+        "不要冷冰冰地只回一句问题；哪怕需要追问，也先说你看到的线索和初步判断。"
       ].join("\n");
     }
 
@@ -9343,7 +9453,12 @@
 
     function renderJojoMessageBubble(message, className) {
       const content = String(message.content || "");
-      const roleClass = `${className} ${escapeAttr(message.role)}${message.error ? " error" : ""}`;
+      const isThinking = message.role === "assistant" && message.thinking && !content;
+      const isTyping = message.role === "assistant" && Boolean(message.typingTimer);
+      const roleClass = `${className} ${escapeAttr(message.role)}${message.error ? " error" : ""}${isThinking ? " thinking" : ""}${isTyping ? " typing" : ""}`;
+      if (isThinking) {
+        return `<div class="${roleClass}" aria-label="${escapeAttr(JOJO_THINKING_TEXT)}"><span class="jojo-thinking-bubble"><span>${escapeHtml(JOJO_THINKING_TEXT)}</span><span class="jojo-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></div>`;
+      }
       if (message.role === "assistant" && content.startsWith("记忆更新：")) {
         return `
           <div class="${roleClass}">
@@ -9475,18 +9590,120 @@
         id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
         role,
         content,
-        error: Boolean(options.error)
+        error: Boolean(options.error),
+        pending: Boolean(options.pending),
+        thinking: Boolean(options.thinking),
+        typingTimer: null,
+        typingTarget: String(content || ""),
+        typingWaiters: []
       };
       state.jojoMessages.push(message);
       renderJojoMessages();
-      persistJojoChatState();
+      if (options.persist !== false) persistJojoChatState();
       return message;
     }
 
-    function updateJojoMessage(message, content) {
+    function updateJojoMessage(message, content, options = {}) {
       message.content = content;
+      if (options.thinking != null) message.thinking = Boolean(options.thinking);
       renderJojoMessages();
-      persistJojoChatState();
+      if (options.persist !== false) persistJojoChatState();
+    }
+
+    function clearJojoTypewriter(message) {
+      if (!message) return;
+      if (message.typingTimer) {
+        window.clearTimeout(message.typingTimer);
+      }
+      message.typingTimer = null;
+      message.typingTarget = String(message.content || "");
+      const waiters = Array.isArray(message.typingWaiters) ? message.typingWaiters.splice(0) : [];
+      waiters.forEach((resolve) => resolve());
+    }
+
+    function jojoTypewriterDelay(char) {
+      if (char === "\n") return 90;
+      if ("。！？!?".includes(char)) return 78;
+      if ("，、；;：:".includes(char)) return 42;
+      return JOJO_TYPEWRITER_BASE_DELAY;
+    }
+
+    function runJojoTypewriterStep(message) {
+      if (!message) return;
+      const targetChars = Array.from(String(message.typingTarget || ""));
+      const currentChars = Array.from(String(message.content || ""));
+      if (currentChars.length >= targetChars.length) {
+        message.typingTimer = null;
+        const waiters = Array.isArray(message.typingWaiters) ? message.typingWaiters.splice(0) : [];
+        waiters.forEach((resolve) => resolve());
+        renderJojoMessages();
+        return;
+      }
+      const nextChar = targetChars[currentChars.length] || "";
+      const nextContent = targetChars.slice(0, currentChars.length + 1).join("");
+      updateJojoMessage(message, nextContent, { persist: false, thinking: false });
+      message.typingTimer = window.setTimeout(() => runJojoTypewriterStep(message), jojoTypewriterDelay(nextChar));
+    }
+
+    function queueJojoTypewriter(message, targetContent) {
+      if (!message) return;
+      const nextTarget = String(targetContent || "");
+      message.pending = true;
+      message.thinking = false;
+      message.typingTarget = nextTarget;
+      if (!nextTarget.startsWith(String(message.content || ""))) {
+        message.content = "";
+      }
+      if (!message.typingTimer && String(message.content || "") !== nextTarget) {
+        runJojoTypewriterStep(message);
+      } else {
+        renderJojoMessages();
+      }
+    }
+
+    async function finishJojoTypewriter(message, signal = null) {
+      if (!message) return;
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (!message.typingTimer && String(message.content || "") === String(message.typingTarget || "")) return;
+      await new Promise((resolve, reject) => {
+        const waitForDone = () => {
+          if (signal?.aborted) {
+            reject(new DOMException("Aborted", "AbortError"));
+            return;
+          }
+          if (!message.typingTimer && String(message.content || "") === String(message.typingTarget || "")) {
+            resolve();
+            return;
+          }
+          window.setTimeout(waitForDone, 30);
+        };
+        waitForDone();
+      });
+    }
+
+    function finalizeJojoMessage(message, content, options = {}) {
+      clearJojoTypewriter(message);
+      message.pending = false;
+      message.thinking = false;
+      if (options.error) message.error = true;
+      updateJojoMessage(message, content);
+    }
+
+    function showJojoThinking(message) {
+      if (!message) return;
+      message.pending = true;
+      message.thinking = true;
+      updateJojoMessage(message, "", { persist: false, thinking: true });
+    }
+
+    function formatJojoProgressLine(event = {}) {
+      const action = event.agent_step?.action || "";
+      if (action === "start_agent_context") return "jojo 正在想";
+      if (action === "load_context") return "jojo 在看你的求职线索";
+      if (action === "execute_tools") return "jojo 在核对关键信息";
+      if (action === "compose_answer") return "jojo 在组织答案";
+      if (action === "update_memory") return "jojo 在整理记忆";
+      return "jojo 正在想";
     }
 
     function openJojoSession(sessionId) {
@@ -9715,29 +9932,30 @@
           if (!event) continue;
           if (event.error) throw new Error(event.error.message || "jojo 返回了错误");
           if (event.agent_step) {
-            const progressLine = `✓ ${event.agent_step.description}`;
+            const progressLine = formatJojoProgressLine(event);
             progressLines.push(progressLine);
             state.jojoTraceLines = progressLines.slice();
             renderAiTrace();
-            if (!answer) updateJojoMessage(assistantMessage, progressLines.join("\n"));
+            if (!answer) showJojoThinking(assistantMessage);
           }
           if (event.agent_evidence && !answer) {
             const count = Array.isArray(event.agent_evidence) ? event.agent_evidence.length : 0;
             if (count) {
-              progressLines.push(`✓ 已检索 ${count} 条岗位/知识依据`);
+              progressLines.push("jojo 在找可用依据");
               state.jojoTraceLines = progressLines.slice();
               renderAiTrace();
-              updateJojoMessage(assistantMessage, progressLines.join("\n"));
+              showJojoThinking(assistantMessage);
             }
           }
           if (typeof event.content === "string") {
             answer += event.content;
-            updateJojoMessage(assistantMessage, answer);
+            queueJojoTypewriter(assistantMessage, answer);
           }
           if (event.done) {
             structured = event.agent_trace?.structured_response || structured;
             state.jojoStructuredResponse = structured;
             renderAiResultCards(structured);
+            if (answer) await finishJojoTypewriter(assistantMessage, signal);
             return { answer, structured, trace: event.agent_trace || null };
           }
         }
@@ -9776,7 +9994,7 @@
       renderAiTrace();
       renderAiResultCards();
       appendJojoMessage("user", text);
-      const assistantMessage = appendJojoMessage("assistant", "jojo 正在想...");
+      const assistantMessage = appendJojoMessage("assistant", "", { pending: true, thinking: true, persist: false });
       setJojoSending(true);
 
       try {
@@ -9786,9 +10004,10 @@
         let lastError = null;
         for (const base of aiApiBases) {
           try {
-            updateJojoMessage(assistantMessage, "");
+            showJojoThinking(assistantMessage);
             const streamed = await requestJojoStream(base, payload, assistantMessage, abortController.signal);
             if (streamed.answer) {
+              finalizeJojoMessage(assistantMessage, streamed.answer);
               state.jojoStructuredResponse = streamed.structured || state.jojoStructuredResponse;
               renderAiResultCards(state.jojoStructuredResponse);
               renderJojoAgentActions(streamed.structured);
@@ -9796,7 +10015,7 @@
               return;
             }
             const synced = await requestJojoSync(base, payload, abortController.signal);
-            updateJojoMessage(assistantMessage, synced.answer);
+            finalizeJojoMessage(assistantMessage, synced.answer);
             state.jojoStructuredResponse = synced.structured || null;
             renderAiResultCards(state.jojoStructuredResponse);
             renderJojoAgentActions(synced.structured);
@@ -9807,7 +10026,7 @@
             lastError = error;
             try {
               const synced = await requestJojoSync(base, payload, abortController.signal);
-              updateJojoMessage(assistantMessage, synced.answer);
+              finalizeJojoMessage(assistantMessage, synced.answer);
               state.jojoStructuredResponse = synced.structured || null;
               renderAiResultCards(state.jojoStructuredResponse);
               renderJojoAgentActions(synced.structured);
@@ -9820,16 +10039,14 @@
           }
         }
 
-        assistantMessage.error = true;
-        updateJojoMessage(assistantMessage, lastError?.message || "jojo 暂时不可用，请稍后再试");
+        finalizeJojoMessage(assistantMessage, lastError?.message || "jojo 暂时不可用，请稍后再试", { error: true });
       } catch (error) {
         if (isJojoAbortError(error)) {
           const partial = String(assistantMessage.content || "").trim();
-          updateJojoMessage(assistantMessage, partial ? `${partial}\n\n已暂停生成。` : "已暂停生成。");
+          finalizeJojoMessage(assistantMessage, partial && partial !== JOJO_PENDING_TEXT ? `${partial}\n\n已暂停生成。` : "已暂停生成。");
           return;
         }
-        assistantMessage.error = true;
-        updateJojoMessage(assistantMessage, error?.message || "jojo 暂时不可用，请稍后再试");
+        finalizeJojoMessage(assistantMessage, error?.message || "jojo 暂时不可用，请稍后再试", { error: true });
       } finally {
         if (state.jojoAbortController === abortController) {
           state.jojoAbortController = null;
@@ -10453,6 +10670,7 @@
           <strong>${escapeHtml(memoryDisplayTitle(memory))}</strong>
           <div>${escapeHtml(memory.value || "")}</div>
           <small>${escapeHtml(memoryStatusLine(memory))}</small>
+          ${memoryImpactLine(memory) ? `<small>${escapeHtml(memoryImpactLine(memory))}</small>` : ""}
           <div class="agent-memory-actions">
             ${memory.status === "candidate" ? `<button class="panel-edit" type="button" data-approve-memory="${escapeAttr(getMemoryId(memory))}">保存</button>` : ""}
             <button class="panel-edit" type="button" data-edit-memory="${escapeAttr(getMemoryId(memory))}">编辑</button>
@@ -10511,6 +10729,17 @@
       if (memory?.applies_to_recommendations === false) parts.push("暂不用于推荐");
       if (memory?.use_count) parts.push(`调用 ${memory.use_count} 次`);
       return parts.filter(Boolean).join(" · ");
+    }
+
+    function memoryImpactLine(memory) {
+      const metadata = memory?.metadata || {};
+      const applies = metadata.applies_when || "";
+      const doesNotApply = metadata.does_not_apply_when || "";
+      if (!applies && !doesNotApply) return "";
+      return [
+        applies ? `适用：${applies}` : "",
+        doesNotApply ? `不适用：${doesNotApply}` : ""
+      ].filter(Boolean).join(" · ");
     }
 
     function memoryNodeColor(memory) {
@@ -11557,6 +11786,7 @@
         <div class="memory-detail-meta">${meta.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>
         <p>${escapeHtml(memory.value || "暂无内容")}</p>
         ${memory.decision_reason ? `<p>${escapeHtml(memory.decision_reason)}</p>` : ""}
+        ${memoryImpactLine(memory) ? `<div class="memory-detail-section"><strong>影响范围</strong><p>${escapeHtml(memoryImpactLine(memory))}</p></div>` : ""}
         ${childLabels.length ? `<div class="memory-detail-section"><strong>子节点</strong><div class="memory-detail-list">${childLabels.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
         ${related.length ? `<div class="memory-detail-section"><strong>关联模块</strong><div class="memory-detail-list">${related.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
         <div class="memory-detail-actions">
@@ -11695,7 +11925,13 @@
       }
     }
 
+    function findAgentRecommendation(jobId) {
+      return (state.agent?.recommendations || []).find((item) => String(item.job?.id) === String(jobId)) || null;
+    }
+
     async function sendRecommendationFeedback(jobId, reason, card, eventType = "not_interested") {
+      const recommendation = findAgentRecommendation(jobId);
+      const job = recommendation?.job || {};
       try {
         await requestProtectedJson("/agent/feedback", {
           method: "POST",
@@ -11703,7 +11939,13 @@
             event_type: eventType,
             job_id: Number(jobId),
             reason,
-            context: { surface: "web_agent_recommendation" }
+            context: {
+              surface: "web_agent_recommendation",
+              recommendation_score: recommendation?.score || null,
+              recommendation_reasons: recommendation?.reasons || [],
+              recommendation_risks: recommendation?.risks || [],
+              ...buildJobEventPayload(job, { job_id: Number(jobId), surface: "web_agent_recommendation" })
+            }
           }
         });
         if (["not_interested", "too_hard", "not_fit"].includes(eventType)) card?.remove();
@@ -14468,8 +14710,27 @@
       const applyLink = container.querySelector("[data-apply-job]");
       applyLink?.addEventListener("click", async (event) => {
         event.preventDefault();
+        const clientEventId = createMemoryClientEventId("job_apply_clicked", job.id);
+        const memorySessionId = getMemorySessionId();
+        void recordAgentMemoryEvent({
+          eventType: "job_apply_clicked",
+          subjectType: "job",
+          subjectId: job.id,
+          sessionId: memorySessionId,
+          clientEventId,
+          payload: buildJobEventPayload(job, { surface }),
+          importance: 0.65,
+          promote: true
+        }).catch(() => {});
         try {
-          const result = await getJson(`${apiBase}/${job.id}/apply-click`, { method: "POST" });
+          const result = await getJson(`${apiBase}/${job.id}/apply-click`, {
+            method: "POST",
+            headers: {
+              ...getEventAuthHeaders(),
+              "X-Client-Event-Id": clientEventId,
+              "X-Memory-Session-Id": memorySessionId
+            }
+          });
           window.open(result.redirect_url || job.url, "_blank", "noopener,noreferrer");
         } catch (_error) {
           window.open(job.url, "_blank", "noopener,noreferrer");
@@ -15143,7 +15404,6 @@
       }
     });
     el.refreshMemoryGraphButton?.addEventListener("click", () => loadMemoryGraphPage());
-    el.clearMemoryGraphButton?.addEventListener("click", clearAgentMemories);
     window.addEventListener("resize", () => {
       if (!el.memoryPage?.hidden) renderMemoryGraph();
     });

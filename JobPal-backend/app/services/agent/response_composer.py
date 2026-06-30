@@ -130,9 +130,37 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
     for step in trace.get("plan") or []:
         lines.append(f"{step.get('step')}. {step.get('description')}（{step.get('status')}）")
 
-    memory_summary = trace.get("memory_summary")
-    if memory_summary:
-        lines.append(memory_summary)
+    memory_plan = trace.get("memory_plan") or {}
+    prompt_sections = trace.get("memory_prompt_sections") or memory_plan.get("prompt_sections") or {}
+    if prompt_sections:
+        lines.append("【Jojo Memory Context】")
+        section_labels = {
+            "working_context": "短期工作上下文",
+            "confirmed_memories": "确认长期记忆",
+            "candidate_memories": "候选记忆（仅作参考，不作为硬约束）",
+        }
+        for section_key in memory_plan.get("injection_order") or ["working_context", "confirmed_memories", "candidate_memories"]:
+            content = prompt_sections.get(section_key)
+            if not content:
+                continue
+            lines.append(f"【{section_labels.get(section_key, section_key)}】")
+            lines.append(truncate(content, 1400))
+        warnings = memory_plan.get("warnings") or []
+        if warnings:
+            lines.append("【记忆预算提示】")
+            for item in warnings[:3]:
+                lines.append(f"- {item.get('code')}: {truncate(item.get('message'), 220)}")
+        selected_reason = memory_plan.get("selected_reason") or []
+        if selected_reason:
+            lines.append("【记忆选择依据】")
+            for item in selected_reason[:4]:
+                lines.append(
+                    f"- {item.get('memory_id')} score={item.get('score')} reason={item.get('reason')}"
+                )
+    else:
+        memory_summary = trace.get("memory_summary")
+        if memory_summary:
+            lines.append(memory_summary)
 
     user_model = trace.get("user_model") or {}
     if user_model:
@@ -147,6 +175,26 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
         negative = user_model.get("negative_preferences") or []
         if negative:
             lines.append("- negative_preferences=" + "；".join(item.get("label") or item.get("reason") or "" for item in negative[:6]))
+
+    resumes = trace.get("resume_context") or []
+    if resumes:
+        lines.append("【已上传简历】")
+        for item in resumes[:3]:
+            markers = []
+            if item.get("is_default"):
+                markers.append("默认")
+            if item.get("has_content"):
+                markers.append("已读取正文")
+            elif item.get("has_file"):
+                markers.append("有文件但正文读取失败")
+            label = f"（{'，'.join(markers)}）" if markers else ""
+            lines.append(
+                f"- {item.get('name') or item.get('file_name') or item.get('id')}{label} "
+                f"type={item.get('file_type') or item.get('content_type') or 'unknown'}"
+            )
+            content = item.get("content")
+            if content:
+                lines.append(f"  简历摘录：{truncate(content, 1400)}")
 
     evidence = trace.get("evidence") or []
     if evidence:
@@ -178,8 +226,10 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
         lines.append(truncate(json.dumps(structured, ensure_ascii=False), 1200))
 
     lines.append("【回答要求】")
-    lines.append("- 基于上述证据和工具结果回答，不要编造岗位、公司或用户经历。")
-    lines.append("- 输出包含：结论、关键理由、证据/依据、风险或不足、下一步行动。")
+    lines.append("- 基于上述证据、简历摘录和工具结果回答，不要编造岗位、公司或用户经历。")
+    lines.append("- 如果已读取到简历正文，主动引用具体经历/项目，不要要求用户重新发送简历。")
+    lines.append("- 先用一句自然、温暖、有判断的回应接住用户，再给关键理由和下一步行动。")
     lines.append("- 如果证据不足，明确说“不确定”，并只追问 1 个最关键问题。")
     lines.append("- 如果系统已更新记忆，可以轻描淡写提一句“我会记住这个偏好/目标”。")
+    lines.append("- 候选记忆只能作为弱线索；遇到候选与确认记忆冲突时，优先确认记忆并说明不确定。")
     return "\n".join(lines)

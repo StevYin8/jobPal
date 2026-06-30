@@ -2,6 +2,8 @@ import json
 import os
 import sys
 import unittest
+from datetime import datetime, timedelta
+from unittest.mock import patch
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -11,16 +13,29 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from app.database import Base  # noqa: E402
-from app.models.agent import AgentMemory, AgentMemoryAuditLog, AgentMemoryEpisode, AgentMemoryEvent, AgentMemoryLink  # noqa: E402
+from app.api.routes.agent_memory import MemoryContextPayload, MemorySearchPayload, router as agent_memory_router  # noqa: E402
+from app.models.agent import (  # noqa: E402
+    AgentMemory,
+    AgentMemoryAuditLog,
+    AgentMemoryEpisode,
+    AgentMemoryEvent,
+    AgentMemoryJob,
+    AgentMemoryLink,
+    AgentMemoryVectorIndex,
+)
 from app.models.user import User  # noqa: E402
+from app.models.user_sync import UserResume  # noqa: E402
 from app.schemas.chat import ChatRequest  # noqa: E402
+from app.services.agent.context_loader import AgentContextLoader  # noqa: E402
 from app.services.agent.memory_eval_service import MemoryEvalService  # noqa: E402
 from app.services.agent.memory_service import MemoryService  # noqa: E402
 from app.services.agent.orchestrator import (  # noqa: E402
     IntentRouter,
     render_agent_prompt_context,
 )
+from app.services.agent.utils import extract_primary_resume_text  # noqa: E402
 from app.services.agent.user_model_service import CareerUserModelService  # noqa: E402
+from app.services.prompts import build_persona_system_prompt  # noqa: E402
 
 
 class TestAgenticRAGMVP(unittest.TestCase):
@@ -65,13 +80,93 @@ class TestAgenticRAGMVP(unittest.TestCase):
                     "output": {"technical_questions": ["如何保证接口幂等？"]},
                 }
             ],
+            "memory_plan": {
+                "injection_order": ["working_context", "confirmed_memories", "candidate_memories"],
+                "warnings": [{"code": "memory_budget_truncated", "message": "已省略 2 条记忆。"}],
+                "selected_reason": [{"memory_id": "mem_1", "score": 1.23, "reason": "lexical"}],
+            },
+            "memory_prompt_sections": {
+                "working_context": "recent_events=job_search",
+                "confirmed_memories": "用户不想看外包岗位。",
+                "candidate_memories": "用户可能关注 AI 产品经理。",
+            },
         })
 
         self.assertIn("Agentic RAG 执行上下文", prompt)
         self.assertIn("intent=interview_prep", prompt)
         self.assertIn("[job_description:123]", prompt)
         self.assertIn("interview_question_generator", prompt)
+        self.assertIn("Jojo Memory Context", prompt)
+        self.assertIn("候选记忆", prompt)
+        self.assertIn("memory_budget_truncated", prompt)
         self.assertIn("不要编造岗位、公司或用户经历", prompt)
+
+    def test_memory_static_routes_precede_dynamic_routes_and_context_preview_default(self):
+        paths = [route.path for route in agent_memory_router.routes]
+        clear_path = next(path for path in paths if path.endswith("/clear"))
+        extract_path = next(path for path in paths if path.endswith("/extract"))
+        eval_path = next(path for path in paths if path.endswith("/eval/run"))
+        explain_path = next(path for path in paths if path.endswith("/{memory_id}/explain"))
+
+        self.assertLess(paths.index(clear_path), paths.index(explain_path))
+        self.assertLess(paths.index(extract_path), paths.index(explain_path))
+        self.assertLess(paths.index(eval_path), paths.index(explain_path))
+        self.assertFalse(MemoryContextPayload().reinforce)
+        self.assertFalse(MemorySearchPayload().reinforce)
+
+    def test_context_loader_attaches_default_resume_text_for_agent_tools(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.add(UserResume(
+            user_id=1,
+            client_id="resume-llm-gateway",
+            name="默认简历",
+            file_type="TXT",
+            original_file_name="resume.txt",
+            content_type="text/plain",
+            object_key="users/1/resumes/resume-llm-gateway/original.txt",
+            is_default=True,
+            is_deleted=False,
+            client_created_at=datetime.utcnow(),
+            client_updated_at=datetime.utcnow(),
+            last_updated=datetime.utcnow(),
+        ))
+        db.commit()
+
+        resume_text = "项目经历：网关大模型问答系统，使用 LangChain 和 Java 支撑支付网关契约问答。"
+        request = ChatRequest(
+            user_id="u1",
+            scene_type="resume_optimize",
+            message="你看我简历里有没有可以往 agent 相关靠的部分",
+            agent_mode=True,
+        )
+
+        with patch.object(AgentContextLoader, "_read_resume_text", return_value=resume_text):
+            context = AgentContextLoader(db).load(user, request)
+
+        self.assertIn("网关大模型", context["resumes"][0]["content"])
+        self.assertIn("网关大模型", extract_primary_resume_text(context))
+
+        prompt = render_agent_prompt_context({
+            "intent": {"intent": "resume_diagnosis", "confidence": 0.86, "required_context": ["resume"]},
+            "plan": [],
+            "resume_context": context["resumes"],
+        })
+        self.assertIn("已上传简历", prompt)
+        self.assertIn("网关大模型", prompt)
+        self.assertIn("不要要求用户重新发送简历", prompt)
+
+    def test_persona_prompt_is_appended_for_known_persona(self):
+        prompt = build_persona_system_prompt(
+            persona_type="bestie_big_sis",
+            persona_prompt="不要冷冰冰地只回一句问题。",
+        )
+
+        self.assertIn("人格稳定锚点 - jojo", prompt)
+        self.assertIn("不要冷冰冰地只回一句问题", prompt)
 
     def test_memory_extraction_flags_explicit_user_preference(self):
         request = ChatRequest(
@@ -182,9 +277,10 @@ class TestAgenticRAGMVP(unittest.TestCase):
             "payload": {"query": "AI Agent 产品经理", "keyword": "AI Agent 产品经理", "city": "杭州"},
         }
 
-        service.record_event(user, payload)
-        service.record_event(user, payload)
-        result = service.record_event(user, payload)
+        base_time = datetime.utcnow()
+        for index in range(2):
+            service.record_event(user, {**payload, "occurred_at": (base_time + timedelta(minutes=index * 2)).isoformat()})
+        result = service.record_event(user, {**payload, "occurred_at": (base_time + timedelta(minutes=4)).isoformat()})
 
         self.assertEqual(db.query(AgentMemoryEvent).count(), 3)
         self.assertEqual(len(result["memory_candidates"]), 2)
@@ -192,6 +288,48 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertTrue(any("AI Agent 产品经理" in value for value in candidate_values))
         self.assertTrue(any("杭州" in value for value in candidate_values))
         self.assertGreaterEqual(db.query(AgentMemoryAuditLog).count(), 3)
+
+    def test_memory_events_are_idempotent_only_with_client_event_id(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db)
+        occurred_at = datetime.utcnow().isoformat()
+        payload = {
+            "event_type": "job_viewed",
+            "client_event_id": "client-view-101",
+            "session_id": "s-idempotent",
+            "subject_type": "job",
+            "subject_id": "101",
+            "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"},
+            "occurred_at": occurred_at,
+        }
+
+        first = service.record_event(user, payload, promote=False)
+        second = service.record_event(user, payload, promote=False)
+
+        self.assertFalse(first["idempotent"])
+        self.assertTrue(second["idempotent"])
+        self.assertEqual(first["event"]["event_id"], second["event"]["event_id"])
+        self.assertEqual(db.query(AgentMemoryEvent).count(), 1)
+        episode = db.query(AgentMemoryEpisode).first()
+        self.assertEqual((episode.signals_json or {})["counts"]["job_viewed"], 1)
+
+        repeated_payload = {
+            "event_type": "job_viewed",
+            "session_id": "s-idempotent",
+            "subject_type": "job",
+            "subject_id": "101",
+            "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"},
+            "occurred_at": occurred_at,
+        }
+        service.record_event(user, repeated_payload, promote=False)
+        service.record_event(user, repeated_payload, promote=False)
+        self.assertEqual(db.query(AgentMemoryEvent).count(), 3)
 
     def test_explicit_memory_supersedes_old_note_and_creates_update_link(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -230,7 +368,125 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertIsNotNone(link)
         self.assertEqual(link.relation_type, "updates")
         self.assertIn("canonical field", link.reason)
+        self.assertEqual(link.judge_source, "heuristic")
         self.assertIn("last_evolution_relation", old_row.metadata_json or {})
+
+    def test_llm_link_refinement_updates_existing_heuristic_link(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db, enable_external_ai=False)
+        old = service.create_memory(user, {
+            "type": "preference",
+            "key": "job_preference",
+            "value": "用户主要看杭州 AI 产品经理岗位。",
+            "source": "explicit_user_request",
+            "confidence": 0.94,
+            "status": "active",
+        })
+        new = service.create_memory(user, {
+            "type": "preference",
+            "key": "job_preference",
+            "value": "用户现在只看上海 AI 产品经理岗位。",
+            "source": "explicit_user_request",
+            "confidence": 0.95,
+            "status": "active",
+        })
+        link = db.query(AgentMemoryLink).filter(
+            AgentMemoryLink.from_memory_id == new["memory_id"],
+            AgentMemoryLink.to_memory_id == old["memory_id"],
+        ).first()
+        self.assertIsNotNone(link)
+        self.assertEqual(link.judge_source, "heuristic")
+
+        service.enable_external_ai = True
+        new_row = db.query(AgentMemory).filter(AgentMemory.memory_id == new["memory_id"]).first()
+        with patch.object(service, "_llm_memory_relation_judge", return_value={
+            "relation_type": "supersedes",
+            "reason": "LLM 判断新偏好完全替代旧城市偏好。",
+        }):
+            refined = service._refine_memory_links_with_llm(user, new_row)
+            db.commit()
+
+        self.assertGreaterEqual(refined, 1)
+        db.refresh(link)
+        self.assertEqual(link.relation_type, "supersedes")
+        self.assertEqual(link.reason, "LLM 判断新偏好完全替代旧城市偏好。")
+        self.assertEqual(link.judge_source, "qwen_llm")
+
+    def test_update_memory_refreshes_semantics_after_user_edit(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db)
+        memory = service.create_memory(user, {
+            "type": "goal",
+            "key": "target_role",
+            "value": "用户想找北京 Java 后端。",
+            "source": "explicit_user_request",
+            "confidence": 0.93,
+            "status": "active",
+        })
+        before = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
+        before_embedding = list(before.embedding or [])
+
+        updated = service.update_memory(user, memory["memory_id"], {
+            "value": "用户现在想找上海 AI 产品经理。",
+            "summary": "目标转为上海 AI 产品经理",
+        })
+
+        self.assertIsNotNone(updated)
+        row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
+        metadata = row.metadata_json or {}
+        self.assertIn("上海 AI 产品经理", metadata.get("contextual_description", ""))
+        self.assertEqual(metadata.get("embedding_backend"), "hash_fallback")
+        self.assertEqual(metadata.get("embedding_version"), service.EMBEDDING_VERSION)
+        self.assertEqual(metadata.get("semantic_refresh_reason"), "user_edit")
+        self.assertIn("semantic_refreshed_at", metadata)
+        self.assertNotEqual(row.embedding, before_embedding)
+
+    def test_memory_jobs_queue_refines_note_and_vector_index(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db, enable_external_ai=True)
+        with patch.object(service, "_embed_text", return_value=([0.1, 0.2, 0.3], "test_embedding")):
+            memory = service.create_memory(user, {
+                "type": "preference",
+                "key": "candidate_role",
+                "value": "用户最近多次查看 AI 产品经理岗位。",
+                "source": "agent_inference",
+                "confidence": 0.78,
+                "status": "candidate",
+            })
+
+        self.assertGreaterEqual(db.query(AgentMemoryJob).count(), 1)
+        self.assertIsNotNone(db.query(AgentMemoryVectorIndex).filter_by(memory_id=memory["memory_id"]).first())
+
+        with patch.object(service, "_llm_memory_note", return_value={
+            "contextual_description": "这条候选记忆说明用户可能正在探索 AI 产品经理方向。",
+            "keywords": ["AI 产品经理"],
+            "tags": ["llm_refined"],
+        }), patch.object(service, "_embed_text", return_value=([0.4, 0.5, 0.6], "test_embedding")):
+            result = service.process_memory_jobs(user=user, limit=5)
+
+        self.assertGreaterEqual(result.get("completed", 0), 1)
+        row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
+        self.assertEqual((row.metadata_json or {}).get("contextual_description_source"), "qwen_llm")
+        index_row = db.query(AgentMemoryVectorIndex).filter_by(memory_id=memory["memory_id"]).first()
+        self.assertEqual(index_row.embedding_backend, "test_embedding")
 
     def test_hybrid_memory_search_uses_vector_keywords_and_reinforces_memory(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -254,13 +510,39 @@ class TestAgenticRAGMVP(unittest.TestCase):
 
         self.assertTrue(any(item["memory_id"] == memory["memory_id"] for item in results))
         row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
-        self.assertEqual(row.use_count, 1)
-        self.assertGreater(row.memory_strength, memory["memory_strength"])
+        self.assertEqual(row.use_count, 0)
+        self.assertEqual(row.memory_strength, memory["memory_strength"])
+        self.assertEqual((row.metadata_json or {}).get("embedding_backend"), "hash_fallback")
+        self.assertEqual((row.metadata_json or {}).get("embedding_version"), service.EMBEDDING_VERSION)
 
         preview_results = service.search_memory(user, "RAG Evaluation 面试准备", "interview_prep", limit=3, reinforce=False)
         self.assertTrue(preview_results)
         preview_row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
-        self.assertEqual(preview_row.use_count, 1)
+        self.assertEqual(preview_row.use_count, 0)
+
+        reinforced = service.reinforce_memories_from_answer(
+            user,
+            preview_results,
+            "我会结合你的 RAG Evaluation 和 LLM 评测能力来准备面试。",
+        )
+        self.assertTrue(reinforced)
+        answer_row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
+        self.assertEqual(answer_row.use_count, 1)
+        self.assertEqual((answer_row.metadata_json or {}).get("last_reinforcement_reason"), "model_answer_referenced")
+
+        trace = service.infer_memory_citation_trace(
+            preview_results,
+            "我会结合你的 RAG Evaluation 和 LLM 评测能力来准备面试。",
+        )
+        self.assertIn(memory["memory_id"], trace["used_memory_ids"])
+        strict = service.reinforce_memories_from_answer(
+            user,
+            preview_results,
+            "只是一句没有引用具体记忆的回答。",
+            cited_memory_ids=[],
+            require_citation_trace=True,
+        )
+        self.assertFalse(strict)
 
     def test_job_events_are_normalized_and_grouped_into_episode(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -439,7 +721,7 @@ class TestAgenticRAGMVP(unittest.TestCase):
             "status": "active",
         })
 
-        plan = service.plan_memory_context(user, "推荐上海 AI 产品岗位，排除外包", "job_recommendation")
+        plan = service.plan_memory_context(user, "推荐上海 AI 产品岗位，排除外包", "job_recommendation", reinforce=True)
 
         self.assertIn("job_recommendation", plan["scopes"])
         self.assertIn("budget_tokens", plan)
@@ -449,6 +731,23 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertTrue(plan["reinforced"])
         self.assertIn("working_context", plan["prompt_sections"])
         self.assertTrue(any("外包" in memory["value"] for memory in plan["retrieved_memories"]))
+
+        candidate = service.create_memory(user, {
+            "type": "preference",
+            "key": "candidate_city",
+            "value": "用户可能想看杭州岗位。",
+            "source": "agent_inference",
+            "confidence": 0.72,
+            "status": "candidate",
+        })
+        hidden_candidate_plan = service.plan_memory_context(
+            user,
+            "杭州岗位",
+            "job_recommendation",
+            include_candidates=False,
+            reinforce=False,
+        )
+        self.assertFalse(any(memory["memory_id"] == candidate["memory_id"] for memory in hidden_candidate_plan["candidate_memories"]))
 
     def test_memory_context_budget_paginates_and_eval_exposes_benchmark(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
@@ -542,6 +841,49 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertEqual(command["action"], "archive_matching")
         row = db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first()
         self.assertEqual(row.status, "archived")
+
+    def test_hard_purge_removes_memory_links_audit_and_source_event(self):
+        engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+        Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine)()
+        user = User(id=1, provider="phone", provider_user_id="u1", phone="13800000000")
+        db.add(user)
+        db.commit()
+
+        service = MemoryService(db=db)
+        event_result = service.record_event(user, {
+            "event_type": "job_saved",
+            "session_id": "purge-s1",
+            "payload": {"job_id": 101, "title": "AI 产品经理", "company": "字节"},
+        }, promote=False)
+        memory = service.create_memory(user, {
+            "type": "target_job",
+            "key": "positive_job_signal",
+            "value": "用户保存了字节 AI 产品经理职位。",
+            "source": "agent_inference",
+            "source_event_ids": [event_result["event"]["event_id"]],
+            "confidence": 0.83,
+            "status": "active",
+        })
+        service.create_memory(user, {
+            "type": "target_job",
+            "key": "positive_job_signal_other",
+            "value": "用户保存了另一个 AI 产品经理职位。",
+            "source": "agent_inference",
+            "confidence": 0.83,
+            "status": "active",
+        })
+        self.assertGreaterEqual(db.query(AgentMemoryAuditLog).filter(AgentMemoryAuditLog.memory_id == memory["memory_id"]).count(), 1)
+
+        ok = service.purge_memory(user, memory["memory_id"], include_source_events=True)
+
+        self.assertTrue(ok)
+        self.assertIsNone(db.query(AgentMemory).filter(AgentMemory.memory_id == memory["memory_id"]).first())
+        self.assertEqual(db.query(AgentMemoryLink).filter(
+            (AgentMemoryLink.from_memory_id == memory["memory_id"]) | (AgentMemoryLink.to_memory_id == memory["memory_id"])
+        ).count(), 0)
+        self.assertEqual(db.query(AgentMemoryAuditLog).filter(AgentMemoryAuditLog.memory_id == memory["memory_id"]).count(), 0)
+        self.assertEqual(db.query(AgentMemoryEvent).filter(AgentMemoryEvent.event_id == event_result["event"]["event_id"]).count(), 0)
 
     def test_anonymous_memory_merge_moves_events_episodes_and_memories(self):
         engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
