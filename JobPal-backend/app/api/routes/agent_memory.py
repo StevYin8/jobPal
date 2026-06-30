@@ -85,7 +85,7 @@ class MemorySearchPayload(BaseModel):
     limit: int = 8
     scopes: Optional[List[str]] = None
     include_candidates: bool = False
-    reinforce: bool = True
+    reinforce: bool = False
 
 
 class MemoryExtractPayload(BaseModel):
@@ -97,6 +97,9 @@ class MemoryExtractPayload(BaseModel):
 
 
 class MemoryEventPayload(BaseModel):
+    event_id: Optional[str] = None
+    idempotency_key: Optional[str] = None
+    client_event_id: Optional[str] = None
     event_type: str = Field(..., description="job_search/job_viewed/job_saved/job_not_interested/resume_optimized/etc")
     session_id: Optional[str] = None
     correlation_id: Optional[str] = None
@@ -121,7 +124,7 @@ class MemoryContextPayload(BaseModel):
     include_candidates: bool = True
     budget_tokens: Optional[int] = Field(None, description="Working-context memory token budget")
     page_cursor: Optional[str] = Field(None, description="Cursor returned by the previous memory context plan")
-    reinforce: bool = Field(True, description="Whether this read should reinforce selected memories")
+    reinforce: bool = Field(False, description="Whether this read should reinforce selected memories")
 
 
 class MemorySyncPayload(BaseModel):
@@ -145,6 +148,12 @@ class MemoryMergeAnonymousPayload(BaseModel):
 
 class MemoryMaintenancePayload(BaseModel):
     include_all_users: bool = False
+    batch_size: int = 100
+    cursor_user_id: Optional[int] = None
+
+
+class MemoryPurgePayload(BaseModel):
+    include_source_events: bool = False
 
 
 @router.get("/list")
@@ -308,8 +317,14 @@ async def sync_memory_authority(
             "web": "short_term_session_cache_only",
             "writes": "record events through /agent/memory/events; durable notes are owned by backend policy",
         },
+        "memory_control_schema": {
+            "fields": ["scope", "status", "applies_when", "does_not_apply_when", "source_refs", "last_used_at"],
+            "impact_scopes": ["job_recommendation", "resume", "interview", "chat_personalization", "career"],
+            "user_actions": ["confirm", "edit", "archive", "delete", "explain"],
+        },
         "memories": service.list_user_memories(user, statuses=statuses),
         "career_portrait": portrait,
+        "vector_index": service.vector_index_status(user),
         "context": context,
     })
 
@@ -331,7 +346,11 @@ async def run_memory_maintenance(
 ):
     service = MemoryService(db)
     payload = payload or MemoryMaintenancePayload()
-    result = service.run_maintenance(None if payload.include_all_users else user)
+    result = service.run_maintenance(
+        None if payload.include_all_users else user,
+        batch_size=payload.batch_size,
+        cursor_user_id=payload.cursor_user_id,
+    )
     return APIResponse.ok(result)
 
 
@@ -343,6 +362,53 @@ async def merge_anonymous_memory(
 ):
     counts = MemoryService(db).merge_anonymous_user(user, payload.anonymous_user_id)
     return APIResponse.ok({"merged": counts})
+
+
+@router.post("/clear")
+async def clear_memories(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    service = MemoryService(db)
+    memories = service.list_user_memories(user, statuses=("active", "candidate"))
+    for memory in memories:
+        memory_id = memory.get("memory_id")
+        if memory_id:
+            service.archive_memory(user, memory_id)
+    return APIResponse.ok({"cleared": True, "count": len(memories)})
+
+
+@router.post("/extract")
+async def extract_memory_from_conversation(
+    payload: MemoryExtractPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    latest = payload.latest_message or (payload.messages[-1].content if payload.messages else "")
+    request = ChatRequest(
+        user_id=payload.user_id or str(user.provider_user_id or user.id),
+        message=latest,
+        history=payload.messages[:-1] if payload.messages else None,
+        agent_mode=True,
+    )
+    intent = payload.intent or IntentRouter.route(request)["intent"]
+    service = MemoryService(db)
+    suggestions = service.extract_memory_from_conversation(request, intent)
+    written, candidates, blocked = service.persist_memory_decisions(user, suggestions)
+    return APIResponse.ok({
+        "memory_decisions": suggestions,
+        "written_memories": written,
+        "memory_candidates": candidates,
+        "blocked_memories": blocked,
+    })
+
+
+@router.post("/eval/run")
+async def run_memory_eval(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return APIResponse.ok(MemoryEvalService(db).run(user))
 
 
 @router.get("/{memory_id}/explain")
@@ -393,6 +459,20 @@ async def archive_memory(
     return APIResponse.ok({"archived": True})
 
 
+@router.delete("/{memory_id}/purge")
+async def purge_memory(
+    memory_id: str,
+    payload: Optional[MemoryPurgePayload] = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    payload = payload or MemoryPurgePayload()
+    ok = MemoryService(db).purge_memory(user, memory_id, include_source_events=payload.include_source_events)
+    if not ok:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="记忆不存在")
+    return APIResponse.ok({"purged": True})
+
+
 @router.delete("/{memory_id}")
 async def delete_memory(
     memory_id: str,
@@ -403,50 +483,3 @@ async def delete_memory(
     if not ok:
         return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="记忆不存在")
     return APIResponse.ok({"deleted": True})
-
-
-@router.post("/clear")
-async def clear_memories(
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    service = MemoryService(db)
-    memories = service.list_user_memories(user, statuses=("active", "candidate"))
-    for memory in memories:
-        memory_id = memory.get("memory_id")
-        if memory_id:
-            service.archive_memory(user, memory_id)
-    return APIResponse.ok({"cleared": True, "count": len(memories)})
-
-
-@router.post("/extract")
-async def extract_memory_from_conversation(
-    payload: MemoryExtractPayload,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    latest = payload.latest_message or (payload.messages[-1].content if payload.messages else "")
-    request = ChatRequest(
-        user_id=payload.user_id or str(user.provider_user_id or user.id),
-        message=latest,
-        history=payload.messages[:-1] if payload.messages else None,
-        agent_mode=True,
-    )
-    intent = payload.intent or IntentRouter.route(request)["intent"]
-    service = MemoryService(db)
-    suggestions = service.extract_memory_from_conversation(request, intent)
-    written, candidates, blocked = service.persist_memory_decisions(user, suggestions)
-    return APIResponse.ok({
-        "memory_decisions": suggestions,
-        "written_memories": written,
-        "memory_candidates": candidates,
-        "blocked_memories": blocked,
-    })
-
-
-@router.post("/eval/run")
-async def run_memory_eval(
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    return APIResponse.ok(MemoryEvalService(db).run(user))

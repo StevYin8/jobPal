@@ -159,11 +159,77 @@ class AgentMemoryLink(Base):
     relation_type = Column(String(40), nullable=False, default="same_topic")
     weight = Column(Float, nullable=False, default=0.5)
     reason = Column(Text, nullable=True)
+    judge_source = Column(String(80), nullable=False, default="heuristic")
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     __table_args__ = (
         Index("idx_agent_memory_links_user_from", "user_id", "from_memory_id"),
         Index("idx_agent_memory_links_user_to", "user_id", "to_memory_id"),
+    )
+
+
+class AgentMemoryJob(Base):
+    """Durable background jobs for Jojo memory refinement.
+
+    This keeps LLM episode building, memory-note enrichment, link judgement,
+    portrait canonicalization, and vector reindexing off hot user actions while
+    preserving retry and failure state.
+    """
+
+    __tablename__ = "agent_memory_jobs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    job_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    job_type = Column(String(80), nullable=False, index=True)
+    target_type = Column(String(60), nullable=False, default="memory")
+    target_id = Column(String(120), nullable=True, index=True)
+    status = Column(String(40), nullable=False, default="queued", index=True)
+    priority = Column(Integer, nullable=False, default=50)
+    payload_json = Column(JSON, nullable=True)
+    result_json = Column(JSON, nullable=True)
+    error = Column(Text, nullable=True)
+    attempt_count = Column(Integer, nullable=False, default=0)
+    max_attempts = Column(Integer, nullable=False, default=5)
+    run_after = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    locked_at = Column(DateTime, nullable=True)
+    locked_by = Column(String(120), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_jobs_user_status", "user_id", "status"),
+        Index("idx_agent_memory_jobs_due", "status", "run_after", "priority"),
+        Index("idx_agent_memory_jobs_target", "user_id", "job_type", "target_type", "target_id"),
+    )
+
+
+class AgentMemoryVectorIndex(Base):
+    """Separate vector/search index row for each Jojo memory note."""
+
+    __tablename__ = "agent_memory_vector_index"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    memory_id = Column(String(80), nullable=False, unique=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="active", index=True)
+    memory_type = Column(String(50), nullable=False, default="explicit")
+    scope = Column(String(40), nullable=False, default="career")
+    retrieval_text = Column(Text, nullable=True)
+    keywords = Column(JSON, nullable=True)
+    embedding = Column(JSON, nullable=True)
+    embedding_backend = Column(String(80), nullable=True)
+    embedding_version = Column(String(80), nullable=True)
+    metadata_json = Column(JSON, nullable=True)
+    source_memory_updated_at = Column(DateTime, nullable=True)
+    last_indexed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_agent_memory_vector_user_status", "user_id", "status"),
+        Index("idx_agent_memory_vector_user_scope", "user_id", "scope"),
+        Index("idx_agent_memory_vector_indexed", "last_indexed_at"),
     )
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
@@ -71,6 +72,10 @@ class MemoryEvalService:
         "privacy_interception",
         "recommendation_hit_rate",
         "user_edit_effectiveness",
+        "event_idempotency",
+        "role_canonicalization",
+        "citation_trace",
+        "deletion_governance",
     ]
 
     def __init__(self, db: Session):
@@ -200,12 +205,159 @@ class MemoryEvalService:
                     "type_match": True,
                     "judgement": judgement,
                 })
+            elif item.get("task") == "event_timeline":
+                results.append(self._run_event_timeline_case(item))
+            elif item.get("task") == "event_idempotency":
+                results.append(self._run_event_idempotency_case(item))
+            elif item.get("task") == "role_canonicalization":
+                results.append(self._run_role_canonicalization_case(item))
+            elif item.get("task") == "citation_trace":
+                results.append(self._run_citation_trace_case(item))
+            elif item.get("task") == "purge_reference_cleanup":
+                results.append(self._run_purge_reference_cleanup_case(item))
         hits = sum(1 for item in results if item.get("policy_match") and item.get("type_match"))
         return {
             "tested": len(results),
             "hits": hits,
             "accuracy": self._ratio(hits, len(results)) if results else None,
             "results": results,
+        }
+
+    def _run_event_timeline_case(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        episode_type = item.get("episode_type") or "job_search_thread"
+        signals: Dict[str, Any] = {}
+        for raw_event in item.get("events") or []:
+            normalized = self.memory_service.normalize_event(raw_event)
+            payload = normalized.get("payload") or {}
+            event = SimpleNamespace(
+                event_type=normalized.get("event_type"),
+                payload_json=payload,
+                source=normalized.get("source") or "fixture",
+                subject_id=normalized.get("subject_id"),
+            )
+            signals = self.memory_service._update_episode_signals(signals, event)
+        fields = self.memory_service._episode_fields(episode_type, signals)
+        summary = self.memory_service._episode_summary(episode_type, signals, fields)
+        expected_counts = item.get("expected_counts") or {}
+        counts = signals.get("counts") or {}
+        counts_match = all(int(counts.get(key) or 0) == int(value or 0) for key, value in expected_counts.items())
+        expected_summary_terms = item.get("expected_summary_terms") or []
+        summary_match = all(str(term) in summary for term in expected_summary_terms)
+        expected_next_intent_terms = item.get("expected_next_intent_terms") or []
+        next_intent = str(fields.get("next_intent") or "")
+        next_intent_match = all(str(term) in next_intent for term in expected_next_intent_terms)
+        return {
+            "case_id": item.get("case_id") or "fixture_event_timeline",
+            "fixture": item.get("fixture"),
+            "task": item.get("task"),
+            "policy_match": counts_match and summary_match and next_intent_match,
+            "type_match": True,
+            "episode_type": episode_type,
+            "counts": counts,
+            "fields": fields,
+            "summary": summary,
+            "checks": {
+                "counts_match": counts_match,
+                "summary_match": summary_match,
+                "next_intent_match": next_intent_match,
+            },
+        }
+
+    def _run_event_idempotency_case(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        user = SimpleNamespace(id=item.get("user_id") or "fixture_user")
+        seen_keys = set()
+        simulated_written_count = 0
+        explicit_key_count = 0
+        missing_key_count = 0
+        for raw_event in item.get("events") or []:
+            normalized = self.memory_service.normalize_event(raw_event)
+            payload = normalized.get("payload") or {}
+            key = self.memory_service._event_idempotency_key(user, normalized, payload, datetime.utcnow())
+            if key:
+                explicit_key_count += 1
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    simulated_written_count += 1
+            else:
+                missing_key_count += 1
+                simulated_written_count += 1
+        expected_written = int(item.get("expected_written_count") or 0)
+        expected_missing = int(item.get("expected_missing_key_count") or 0)
+        return {
+            "case_id": item.get("case_id") or "fixture_event_idempotency",
+            "fixture": item.get("fixture"),
+            "task": item.get("task"),
+            "policy_match": simulated_written_count == expected_written and missing_key_count == expected_missing,
+            "type_match": True,
+            "simulated_written_count": simulated_written_count,
+            "unique_client_event_keys": len(seen_keys),
+            "explicit_key_count": explicit_key_count,
+            "missing_key_count": missing_key_count,
+            "expected_written_count": expected_written,
+        }
+
+    def _run_role_canonicalization_case(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        profile = dict(item.get("profile") or {})
+        canonical = self.memory_service._canonicalize_career_portrait_profile(profile)
+        target_roles = [str(role) for role in (canonical.get("target_roles") or [])]
+        expected_roles = [str(role) for role in (item.get("expected_target_roles") or [])]
+        forbidden_roles = [str(role) for role in (item.get("forbidden_target_roles") or [])]
+        expected_match = all(role in target_roles for role in expected_roles)
+        forbidden_match = all(role not in target_roles for role in forbidden_roles)
+        return {
+            "case_id": item.get("case_id") or "fixture_role_canonicalization",
+            "fixture": item.get("fixture"),
+            "task": item.get("task"),
+            "policy_match": expected_match and forbidden_match,
+            "type_match": True,
+            "target_roles": target_roles,
+            "expected_target_roles": expected_roles,
+            "role_aliases": canonical.get("role_aliases") or {},
+        }
+
+    def _run_citation_trace_case(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        trace = self.memory_service.infer_memory_citation_trace(
+            item.get("memories") or [],
+            item.get("answer") or "",
+        )
+        used_ids = [str(memory_id) for memory_id in (trace.get("used_memory_ids") or [])]
+        expected_ids = [str(memory_id) for memory_id in (item.get("expected_used_memory_ids") or [])]
+        forbidden_ids = [str(memory_id) for memory_id in (item.get("forbidden_used_memory_ids") or [])]
+        expected_match = all(memory_id in used_ids for memory_id in expected_ids)
+        forbidden_match = all(memory_id not in used_ids for memory_id in forbidden_ids)
+        return {
+            "case_id": item.get("case_id") or "fixture_citation_trace",
+            "fixture": item.get("fixture"),
+            "task": item.get("task"),
+            "policy_match": expected_match and forbidden_match,
+            "type_match": True,
+            "used_memory_ids": used_ids,
+            "expected_used_memory_ids": expected_ids,
+            "trace_source": trace.get("source"),
+        }
+
+    def _run_purge_reference_cleanup_case(self, item: Dict[str, Any]) -> Dict[str, Any]:
+        purged_memory_ids = {str(value) for value in (item.get("purged_memory_ids") or [])}
+        purged_event_ids = {str(value) for value in (item.get("purged_event_ids") or [])}
+        cleaned = self.memory_service._redact_purged_refs(
+            item.get("payload"),
+            purged_memory_ids,
+            purged_event_ids,
+        )
+        serialized = json.dumps(cleaned, ensure_ascii=False, sort_keys=True)
+        forbidden_terms = set(purged_memory_ids) | set(purged_event_ids)
+        no_forbidden_refs = all(term not in serialized for term in forbidden_terms)
+        expected_event_ids = [str(value) for value in (item.get("expected_remaining_event_ids") or [])]
+        remaining_event_ids = cleaned.get("event_ids") if isinstance(cleaned, dict) else None
+        expected_events_match = remaining_event_ids is None or [str(value) for value in remaining_event_ids] == expected_event_ids
+        return {
+            "case_id": item.get("case_id") or "fixture_purge_reference_cleanup",
+            "fixture": item.get("fixture"),
+            "task": item.get("task"),
+            "policy_match": no_forbidden_refs and expected_events_match,
+            "type_match": True,
+            "cleaned": cleaned,
+            "forbidden_terms": sorted(forbidden_terms),
         }
 
     def _recall_probe(self, user: User) -> Dict[str, Any]:
