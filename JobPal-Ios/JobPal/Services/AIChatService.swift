@@ -57,6 +57,7 @@ class AIChatService {
     
     private let baseURL = AIServiceConfig.baseURL
     private let session: URLSession
+    private let memorySessionId: String
     
     private struct SyncChatData: Decodable {
         let answer: String
@@ -86,6 +87,7 @@ class AIChatService {
         config.timeoutIntervalForRequest = 120  // Longer timeout for streaming
         config.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: config)
+        self.memorySessionId = "ios-\(UUID().uuidString)"
     }
 
     private struct EmptyAPIData: Decodable {}
@@ -557,6 +559,7 @@ class AIChatService {
         guard apiResponse.success, let payload = apiResponse.data else {
             throw AIChatError.serverError(apiResponse.error?.message ?? "记忆同步失败")
         }
+        AIMemoryManager.shared.clearBackendAuthoritativeLocalMirrors()
         return payload
     }
 
@@ -641,6 +644,7 @@ class AIChatService {
         subjectType: String? = nil,
         subjectId: String? = nil,
         sessionId: String? = nil,
+        clientEventId: String? = nil,
         text: String? = nil,
         payload: [String: Any] = [:],
         importance: Double? = nil,
@@ -655,13 +659,14 @@ class AIChatService {
 
         var body: [String: Any] = [
             "event_type": eventType,
+            "client_event_id": clientEventId ?? "\(sessionId ?? memorySessionId):\(eventType):\(subjectId ?? "none"):\(UUID().uuidString)",
+            "session_id": sessionId ?? memorySessionId,
             "source": source,
             "payload": payload,
             "promote": promote
         ]
         if let subjectType { body["subject_type"] = subjectType }
         if let subjectId { body["subject_id"] = subjectId }
-        if let sessionId { body["session_id"] = sessionId }
         if let text { body["text"] = text }
         if let importance { body["importance"] = importance }
 

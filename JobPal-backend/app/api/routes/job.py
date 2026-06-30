@@ -10,11 +10,14 @@ Job API routes - endpoints for job listings.
 from typing import Optional, List
 from datetime import datetime, timedelta
 import time
-from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, Body
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, Body, Request
 from sqlalchemy.orm import Session
 from loguru import logger
 
 from app.database import get_db
+from app.api.dependencies import _verify_token
+from app.models.user import User
+from app.services.agent.memory_service import MemoryService
 from app.services.job_service import JobService, ScrapeLogService
 from app.services.job_link_health_service import JobLinkHealthService
 from app.services.job_ranking_service import job_ranking_service
@@ -34,6 +37,49 @@ from app.schemas.job import (
 )
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
+
+
+def _optional_memory_user(request: Request, db: Session) -> Optional[User]:
+    authorization = request.headers.get("Authorization", "")
+    if authorization.startswith("Bearer "):
+        payload = _verify_token(authorization.replace("Bearer ", ""))
+        if payload and payload.get("user_id"):
+            user = db.query(User).filter(User.id == payload["user_id"]).first()
+            if user:
+                return user
+    user_id = request.headers.get("X-User-Id")
+    if user_id:
+        try:
+            from app.services.user_service import UserService
+            return UserService(db).get_or_create_user(
+                provider_user_id=user_id,
+                provider="anonymous",
+                ip_address=request.client.host if request.client else None,
+                device_platform="web",
+                app_version=request.headers.get("X-App-Version"),
+            )
+        except Exception:
+            logger.debug("Could not resolve optional memory user for apply-click")
+    return None
+
+
+def _job_memory_snapshot(job) -> dict:
+    return {
+        "job_id": job.id,
+        "title": job.title,
+        "job_title": job.title,
+        "company": job.company,
+        "city": "/".join(job.city or []) if isinstance(job.city, list) else (job.city or ""),
+        "salary_raw": job.salary_raw,
+        "salary_min": job.salary_min,
+        "salary_max": job.salary_max,
+        "experience_required": job.experience_required,
+        "education_required": job.education_required,
+        "is_remote": bool(job.is_remote),
+        "source": job.source,
+        "url": job.url,
+        "surface": "backend_apply_click",
+    }
 
 
 @router.get("", response_model=JobListResponse)
@@ -374,6 +420,7 @@ async def get_job_detail(
 @router.post("/{job_id}/apply-click")
 async def track_apply_click(
     job_id: int,
+    request: Request,
     db: Session = Depends(get_db)
 ):
     """
@@ -389,6 +436,26 @@ async def track_apply_click(
         raise HTTPException(status_code=404, detail="职位已失效")
     
     JobService.increment_apply_count(db, job_id)
+    user = _optional_memory_user(request, db)
+    if user:
+        try:
+            client_event_id = request.headers.get("X-Client-Event-Id")
+            MemoryService(db).record_event(
+                user,
+                {
+                    "event_type": "job_apply_clicked",
+                    "client_event_id": client_event_id,
+                    "session_id": request.headers.get("X-Memory-Session-Id"),
+                    "subject_type": "job",
+                    "subject_id": str(job_id),
+                    "source": "backend_apply_click",
+                    "payload": _job_memory_snapshot(job),
+                    "importance": 0.65,
+                },
+                promote=True,
+            )
+        except Exception as exc:
+            logger.warning("Apply-click memory event failed | job_id={} error={}", job_id, exc)
     
     return {
         "success": True,

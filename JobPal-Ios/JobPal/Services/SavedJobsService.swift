@@ -212,12 +212,29 @@ class SavedJobsService: ObservableObject {
     }
 
     private func recordMemoryEvent(eventType: String, jobId: Int, importance: Double) {
+        var payload: [String: Any] = ["job_id": jobId]
+        if let job = savedJobs.first(where: { $0.jobId == jobId }) {
+            payload = [
+                "job_id": job.jobId,
+                "title": job.title,
+                "job_title": job.title,
+                "company": job.company,
+                "city": job.city?.joined(separator: "/") ?? "",
+                "salary_raw": job.salaryRaw ?? "",
+                "is_remote": job.isRemote,
+                "source": job.source,
+                "url": job.url,
+                "surface": "ios_saved_jobs"
+            ]
+            if let salaryMin = job.salaryMin { payload["salary_min"] = salaryMin }
+            if let salaryMax = job.salaryMax { payload["salary_max"] = salaryMax }
+        }
         Task {
             try? await AIChatService.shared.recordAgentMemoryEvent(
                 eventType: eventType,
                 subjectType: "job",
                 subjectId: String(jobId),
-                payload: ["job_id": jobId],
+                payload: payload,
                 importance: importance,
                 promote: true
             )
