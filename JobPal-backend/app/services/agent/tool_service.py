@@ -2,6 +2,7 @@
 from typing import Any, Dict, List, Optional
 
 from app.schemas.chat import ChatRequest
+from app.services.agent.rag_service import RAGService
 from app.services.agent.tool_calling.builtin_tools import build_default_registry
 from app.services.agent.tool_calling.router import ToolRouter
 from app.services.agent.tool_calling.schemas import ToolCallStatus, ToolExecutionContext, ToolExecutionResult
@@ -36,6 +37,45 @@ class ToolService:
         db: Any = None,
     ) -> List[Dict[str, Any]]:
         return self._run_tool_calling_engine(intent, request, context, evidence, user=user, db=db)
+
+    def run_plan_tools(
+        self,
+        execution_plan: Dict[str, Any],
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+        existing_results: Optional[List[Dict[str, Any]]] = None,
+        user: Any = None,
+        db: Any = None,
+    ) -> List[Dict[str, Any]]:
+        existing_results = existing_results or []
+        runtime_context = ToolExecutionContext(
+            user=user or self._FallbackUser(getattr(request, "user_id", None)),
+            db=db,
+            request=request,
+            agent_context=context,
+            evidence=evidence,
+            conversation_id=(request.agent_options or {}).get("conversation_id") if request.agent_options else None,
+            planner_run_id=(request.agent_options or {}).get("planner_run_id") if request.agent_options else None,
+            session_id=getattr(request, "user_id", None),
+        )
+        router = ToolRouter(registry=self.registry, trace_store=ToolTraceStore(db))
+        already_ran = self._canonical_names_from_results(existing_results)
+        results = []
+        for step in (execution_plan or {}).get("steps") or []:
+            tool_name = step.get("canonical_tool_name") or step.get("tool_name")
+            canonical_name = self._canonical_tool_name(tool_name)
+            if canonical_name in already_ran:
+                continue
+            arguments = self._arguments_for_tool(canonical_name, request, context, evidence, existing_results)
+            if arguments is None:
+                continue
+            result = router.handle_tool_call(runtime_context, {"tool_name": canonical_name, "arguments": arguments})
+            legacy = self._legacy_tool_result(result, {"arguments": arguments})
+            results.append(legacy)
+            already_ran.add(canonical_name)
+            existing_results.append(legacy)
+        return results
 
     def _run_tool_calling_engine(
         self,
@@ -75,11 +115,35 @@ class ToolService:
         evidence: List[Dict[str, Any]],
     ) -> List[Dict[str, Any]]:
         calls: List[Dict[str, Any]] = []
+        if intent in {
+            "career_planning",
+            "resume_diagnosis",
+            "jd_matching",
+            "interview_prep",
+            "job_recommendation",
+            "job_search",
+            "task_followup",
+            "offer_analysis",
+            "general_qa",
+        }:
+            calls.append({
+                "tool_name": "rag.retrieve",
+                "arguments": {
+                    "query": request.message or "",
+                    "intent": intent,
+                    "knowledge_types": RAGService.knowledge_types_for_intent(intent),
+                    "limit": 8,
+                },
+            })
+        if intent in {"jd_matching", "resume_diagnosis", "interview_prep", "star_answer"}:
+            calls.append({"tool_name": "resume.parse", "arguments": {"resume_file_id": "default"}})
         if intent in {"job_search", "job_recommendation", "career_planning", "jd_matching", "interview_prep"}:
             calls.append({
                 "tool_name": "job.search",
                 "arguments": {"query": request.message or "目标岗位", "limit": 6},
             })
+        if intent in {"job_recommendation", "career_planning", "job_search"}:
+            calls.append({"tool_name": "company.search", "arguments": {"query": request.message or "目标公司", "limit": 6}})
         if intent in {"jd_matching", "resume_diagnosis", "interview_prep"}:
             calls.append({"tool_name": "jd.parse", "arguments": {}})
         if intent in {"jd_matching", "resume_diagnosis"}:
@@ -106,7 +170,143 @@ class ToolService:
                 "tool_name": "offer.analyze",
                 "arguments": {"offer_text": request.message or ""},
             })
+        if intent == "task_followup":
+            calls.append({"tool_name": "application.record_list", "arguments": {"limit": 20}})
         return calls
+
+    def _canonical_names_from_results(self, results: List[Dict[str, Any]]) -> set:
+        names = set()
+        for item in results:
+            for key in [item.get("canonical_tool_name"), item.get("tool_name")]:
+                if key:
+                    names.add(self._canonical_tool_name(key))
+            payload = item.get("result") or {}
+            if payload.get("tool_name"):
+                names.add(self._canonical_tool_name(payload["tool_name"]))
+        return names
+
+    def _canonical_tool_name(self, tool_name: Optional[str]) -> str:
+        if not tool_name:
+            return ""
+        try:
+            return self.registry.canonical_name(tool_name)
+        except Exception:
+            return tool_name
+
+    def _arguments_for_tool(
+        self,
+        canonical_name: str,
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+        existing_results: List[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        selected_job = extract_selected_job(context)
+        evidence_job = self._first_evidence_job(evidence)
+        message = request.message or ""
+        if canonical_name == "memory.read":
+            return {"query": message, "limit": 8}
+        if canonical_name == "resume.parse":
+            return {"resume_file_id": "default"}
+        if canonical_name == "jd.parse":
+            return {}
+        if canonical_name == "job.search":
+            return {"query": message or "目标岗位", "limit": 6}
+        if canonical_name == "company.search":
+            return {"query": selected_job.get("company") or message or "目标公司", "limit": 8}
+        if canonical_name == "company.research":
+            return {"query": selected_job.get("company") or (evidence_job or {}).get("company") or message, "limit": 8}
+        if canonical_name == "job.match_score":
+            return {}
+        if canonical_name == "skill.gap_analyze":
+            return {"target_text": message}
+        if canonical_name == "resume.optimize_suggestions":
+            return {"instruction": message, "target_job_title": selected_job.get("title") or selected_job.get("position")}
+        if canonical_name == "resume.version_create":
+            optimized = self._tool_output(existing_results, "resume_rewriter").get("optimized_resume")
+            content = self._resume_version_content(optimized)
+            if not content:
+                return None
+            return {
+                "title": f"{selected_job.get('title') or selected_job.get('position') or '目标岗位'}简历版本",
+                "content": content,
+                "target_job_title": selected_job.get("title") or selected_job.get("position"),
+                "source_resume_id": "default",
+            }
+        if canonical_name == "interview.question_generate":
+            return {"target_role": selected_job.get("title") or selected_job.get("position") or message, "question_count": 8}
+        if canonical_name == "career.plan":
+            return {"candidate_roles": self._candidate_roles_from_evidence(evidence)}
+        if canonical_name == "offer.analyze":
+            return {"offer_text": message}
+        if canonical_name == "rag.retrieve":
+            return {
+                "query": message,
+                "intent": getattr(request, "scene_type", None) or "general_qa",
+                "knowledge_types": ["all"],
+                "limit": 8,
+            }
+        if canonical_name == "knowledge.retrieve":
+            return {"query": message}
+        if canonical_name == "reflection.write":
+            return {"topic": "求职进展", "facts": message}
+        if canonical_name == "application.record_list":
+            return {"limit": 20}
+        if canonical_name == "application.record_create":
+            job = selected_job or evidence_job or {}
+            company = job.get("company")
+            position = job.get("title") or job.get("position")
+            if not company or not position:
+                return None
+            return {
+                "company_name": company,
+                "position": position,
+                "status": "applied" if any(word in message for word in ["已投", "投递了", "记录投递", "帮我记录"]) else "wishlist",
+                "job_url": job.get("url"),
+                "location": str(job.get("city") or job.get("location") or ""),
+                "salary": job.get("salary"),
+                "notes": "由 Jojo 根据当前对话生成，请确认后保存。",
+            }
+        if canonical_name == "job.save":
+            job_id = selected_job.get("job_id") or selected_job.get("id") or (evidence_job or {}).get("job_id")
+            return {"job_id": str(job_id), "reason": "Jojo 短名单候选"} if job_id else None
+        if canonical_name == "job.application_link_extract":
+            job_id = selected_job.get("job_id") or selected_job.get("id") or (evidence_job or {}).get("job_id")
+            if job_id and (context.get("db_available") or not (evidence_job or {}).get("content")):
+                return {"job_id": str(job_id)}
+            jd_text = (evidence_job or {}).get("content") or message
+            return {"job_id": str(job_id), "jd_text": jd_text} if jd_text else None
+        if canonical_name in {"reminder.create_internal", "calendar.reminder_create"}:
+            return {"title": "跟进投递进展", "notes": message}
+        if canonical_name == "email.draft_create":
+            subject = f"关于{selected_job.get('title') or selected_job.get('position') or '求职机会'}的跟进"
+            body = "您好，\n\n我想礼貌跟进一下此前沟通的求职进展。如有需要补充的信息或材料，我可以及时提供。\n\n谢谢！"
+            return {"subject": subject, "body": body, "purpose": "job_followup"}
+        return None
+
+    def _first_evidence_job(self, evidence: List[Dict[str, Any]]) -> Dict[str, Any]:
+        for item in evidence:
+            if item.get("source_type") != "job_description":
+                continue
+            metadata = item.get("metadata") or {}
+            return {
+                "job_id": item.get("job_id") or metadata.get("job_id") or item.get("source_id"),
+                "title": item.get("title"),
+                "company": metadata.get("company"),
+                "city": metadata.get("location"),
+                "salary": metadata.get("salary"),
+                "url": metadata.get("url"),
+                "content": item.get("content"),
+            }
+        return {}
+
+    def _resume_version_content(self, optimized: Any) -> str:
+        if isinstance(optimized, dict):
+            for key in ["raw_markdown", "markdown", "content", "summary"]:
+                if optimized.get(key):
+                    return str(optimized[key])
+            return truncate(str(optimized), 18000)
+        return str(optimized or "")
 
     def _candidate_roles_from_evidence(self, evidence: List[Dict[str, Any]]) -> List[str]:
         roles = []
@@ -149,11 +349,25 @@ class ToolService:
             return result.result or {}
         if result.tool_name == "resume.optimize_suggestions":
             return result.result or {}
+        if result.tool_name == "resume.version_create":
+            return result.result or {}
         if result.tool_name == "interview.question_generate":
             return result.result or {}
         if result.tool_name == "career.plan":
             return result.result or {}
+        if result.tool_name in {"company.search", "company.research"}:
+            return result.result or {}
+        if result.tool_name in {"application.record_create", "application.record_list", "application.record_update"}:
+            return result.result or {}
+        if result.tool_name in {"job.save", "job.application_link_extract"}:
+            return result.result or {}
+        if result.tool_name in {"reminder.create_internal", "calendar.reminder_create"}:
+            return result.result or {}
+        if result.tool_name in {"email.draft_create", "interview.record_create", "interview.record_update"}:
+            return result.result or {}
         if result.tool_name == "offer.analyze":
+            return result.result or {}
+        if result.tool_name in {"rag.retrieve", "knowledge.retrieve"}:
             return result.result or {}
         return result.result or {}
 
@@ -177,14 +391,26 @@ class ToolService:
             "job.match_score": "resume_jd_matcher",
             "skill.gap_analyze": "skill_gap_analyzer",
             "resume.optimize_suggestions": "resume_rewriter",
+            "resume.version_create": "resume_version_create",
             "company.search": "company_search",
+            "company.research": "company_research",
             "interview.question_generate": "interview_question_generator",
             "career.plan": "career_path_planner",
+            "task.create": "task_create",
+            "task.update": "task_update",
             "application.record_create": "application_tracker",
+            "application.record_list": "application_record_list",
+            "application.record_update": "application_record_update",
+            "job.save": "job_save",
+            "job.application_link_extract": "application_link_extract",
+            "reminder.create_internal": "internal_reminder_create",
             "memory.candidate_create": "memory_writer",
             "email.draft_create": "email_draft",
             "calendar.reminder_create": "calendar_reminder",
+            "interview.record_create": "interview_record_create",
+            "interview.record_update": "interview_record_update",
             "offer.analyze": "offer_analyzer",
+            "rag.retrieve": "rag_retriever",
             "knowledge.retrieve": "rag_retriever",
             "reflection.write": "reflection_writer",
         }.get(canonical_name, canonical_name)

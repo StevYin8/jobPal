@@ -12,7 +12,7 @@ import time
 import json
 import httpx
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, Request, Header, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import Integer
 from pydantic import BaseModel, Field
@@ -25,6 +25,7 @@ from app.models.user import User
 from app.models.payment_order import PaymentOrder
 from app.models.membership_entitlement import MembershipEntitlement
 from app.config import get_settings
+from app.services.membership_policy import serialize_membership
 
 settings = get_settings()
 router = APIRouter(prefix="/payment", tags=["Payment"])
@@ -455,11 +456,61 @@ class OrderStatusResponse(BaseModel):
     paid_at: Optional[str] = None
 
 
+class AdminGrantMembershipRequest(BaseModel):
+    """后台 0 元开通会员请求。"""
+    identifier: str = Field(..., min_length=3, max_length=128, description="手机号、邮箱或 provider_user_id")
+    product_id: str = Field(default="yearly", description="monthly | quarterly | yearly | lifetime")
+    provider: Optional[str] = Field(default=None, description="可选，按登录 provider 精确查找")
+    remark: Optional[str] = Field(default=None, max_length=500)
+    operator: Optional[str] = Field(default=None, max_length=128)
+
+
+class AdminGrantMembershipResponse(BaseModel):
+    success: bool
+    message: str
+    user_id: int
+    order_no: str
+    payment_method: str
+    amount: str
+    membership: dict
+
+
 def generate_order_no() -> str:
     """Generate unique order number."""
     timestamp = int(time.time() * 1000)
     random_part = uuid.uuid4().hex[:8].upper()
     return f"JP{timestamp}{random_part}"
+
+
+def ensure_admin_access(req: Request):
+    configured_token = (settings.admin_api_token or "").strip()
+    if not configured_token:
+        raise HTTPException(status_code=503, detail="管理员接口未配置 admin_api_token")
+
+    authorization = req.headers.get("Authorization", "")
+    x_admin_token = req.headers.get("X-Admin-Token", "")
+    bearer_token = authorization.replace("Bearer ", "", 1).strip() if authorization.startswith("Bearer ") else ""
+    if bearer_token == configured_token or x_admin_token == configured_token:
+        return
+    raise HTTPException(status_code=401, detail="管理员认证失败")
+
+
+def _find_user_for_admin_grant(db: Session, identifier: str, provider: Optional[str] = None) -> Optional[User]:
+    normalized = (identifier or "").strip()
+    if not normalized:
+        return None
+    query = db.query(User)
+    if provider:
+        user = query.filter(User.provider == provider, User.provider_user_id == normalized).first()
+        if user:
+            return user
+    user = query.filter(User.phone == normalized).first()
+    if user:
+        return user
+    user = query.filter(User.email == normalized).first()
+    if user:
+        return user
+    return query.filter(User.provider_user_id == normalized).first()
 
 
 @router.get("/products")
@@ -475,6 +526,127 @@ async def get_products():
             }
             for p in PRODUCTS.values()
         ]
+    }
+
+
+@router.post("/admin/grant-membership", response_model=AdminGrantMembershipResponse)
+async def admin_grant_membership(
+    payload: AdminGrantMembershipRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Create a 0 CNY backend payment order and grant membership through the normal ledger."""
+    ensure_admin_access(req)
+    product_id = (payload.product_id or "").strip().lower()
+    if product_id not in PRODUCTS:
+        raise HTTPException(status_code=400, detail="无效的产品ID")
+
+    user = _find_user_for_admin_grant(db, payload.identifier, payload.provider)
+    if not user:
+        raise HTTPException(status_code=404, detail="未找到用户，请确认手机号或账号已注册")
+
+    now = datetime.utcnow()
+    product = PRODUCTS[product_id]
+    order_no = f"ADMIN_{now.strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:10].upper()}"
+    transaction_id = f"ADMIN_ZERO_{uuid.uuid4().hex[:16].upper()}"
+    subscription_end = None if product_id == "lifetime" else now + timedelta(days=product["duration_days"])
+    raw_data = {
+        "identifier": payload.identifier,
+        "provider": payload.provider,
+        "operator": payload.operator,
+        "remark": payload.remark,
+        "ip": req.client.host if req.client else None,
+    }
+
+    existing = db.query(PaymentOrder).filter(PaymentOrder.order_no == order_no).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="后台订单号冲突，请重试")
+
+    order = PaymentOrder(
+        order_no=order_no,
+        user_id=user.id,
+        product_id=product_id,
+        product_name=product["name"],
+        amount=Decimal("0.00"),
+        currency="CNY",
+        payment_method="admin_zero",
+        status="paid",
+        transaction_id=transaction_id,
+        subscription_start=now,
+        subscription_end=subscription_end,
+        environment="backend",
+        platform="admin_dashboard",
+        raw_data=_safe_json_dumps(raw_data),
+        paid_at=now,
+    )
+    db.add(order)
+    update_user_pro_status(
+        user,
+        product_id,
+        subscription_end=subscription_end,
+        db=db,
+        source="admin_zero",
+        source_ref_type="order_no",
+        source_ref_id=order_no,
+        start_at=now,
+        external_transaction_id=transaction_id,
+        meta={**raw_data, "order_no": order_no},
+    )
+    db.commit()
+    db.refresh(user)
+
+    logger.info(
+        "[ADMIN_MEMBERSHIP] granted | user_id={} | product={} | order_no={} | operator={}",
+        user.id,
+        product_id,
+        order_no,
+        payload.operator or "",
+    )
+    return AdminGrantMembershipResponse(
+        success=True,
+        message="后台支付已完成，会员已开通",
+        user_id=user.id,
+        order_no=order_no,
+        payment_method="admin_zero",
+        amount="0.00",
+        membership=serialize_membership(user),
+    )
+
+
+@router.get("/admin/users/search")
+async def admin_search_users(
+    req: Request,
+    q: str = Query(..., min_length=1, max_length=128),
+    db: Session = Depends(get_db),
+):
+    ensure_admin_access(req)
+    keyword = f"%{q.strip()}%"
+    rows = (
+        db.query(User)
+        .filter(
+            (User.phone.ilike(keyword))
+            | (User.email.ilike(keyword))
+            | (User.provider_user_id.ilike(keyword))
+            | (User.nickname.ilike(keyword))
+        )
+        .order_by(User.updated_at.desc())
+        .limit(20)
+        .all()
+    )
+    return {
+        "success": True,
+        "items": [
+            {
+                "id": user.id,
+                "provider": user.provider,
+                "provider_user_id": user.provider_user_id,
+                "phone": user.phone,
+                "email": user.email,
+                "nickname": user.nickname,
+                "membership": serialize_membership(user),
+            }
+            for user in rows
+        ],
     }
 
 
@@ -909,9 +1081,7 @@ async def get_apple_purchase_status(
     ).order_by(PaymentOrder.paid_at.desc()).limit(10).all()
 
     return {
-        "is_pro": user.is_pro,
-        "pro_type": user.pro_type,
-        "pro_expire_at": user.pro_expire_at.isoformat() if user.pro_expire_at else None,
+        **serialize_membership(user),
         "purchase_count": len(records),
         "recent_purchases": [
             {
@@ -950,11 +1120,7 @@ async def get_user_pro_status(
     if user.updated_at:
         db.commit()
 
-    return {
-        "is_pro": user.is_pro,
-        "pro_type": user.pro_type,
-        "pro_expire_at": user.pro_expire_at.isoformat() if user.pro_expire_at else None
-    }
+    return serialize_membership(user)
 
 
 # ================================

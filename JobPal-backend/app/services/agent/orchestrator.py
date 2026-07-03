@@ -73,10 +73,14 @@ class AgentOrchestrator:
         memories = memory_plan["retrieved_memories"]
         memory_summary = memory_plan["prompt_sections"]["confirmed_memories"]
 
-        evidence = []
-        if route["requires_retrieval"]:
-            evidence.extend(self.rag_service.retrieve_jobs(request.message, context))
-        evidence.extend(self.rag_service.retrieve_knowledge(route["intent"]))
+        rag_payload = self.rag_service.retrieve(
+            query_text=request.message,
+            intent=route["intent"],
+            context=context,
+            user=user,
+            limit=8,
+        )
+        evidence = rag_payload.get("items") or []
 
         tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence, user=user, db=self.db)
         career_plan = None
@@ -91,6 +95,27 @@ class AgentOrchestrator:
                 evidence=evidence,
                 tool_results=tool_results,
             )
+            plan_tool_results = self.tool_service.run_plan_tools(
+                (career_plan or {}).get("execution_plan") or {},
+                request,
+                context,
+                evidence,
+                existing_results=list(tool_results),
+                user=user,
+                db=self.db,
+            )
+            if plan_tool_results:
+                tool_results.extend(plan_tool_results)
+                career_plan = self.career_planning_engine.build(
+                    user=user,
+                    request=request,
+                    route=route,
+                    context=context,
+                    user_model=user_model,
+                    memories=memories,
+                    evidence=evidence,
+                    tool_results=tool_results,
+                )
         memory_suggestions = []
         if not memory_command or memory_command.get("action") in {"unknown", "explain"}:
             memory_suggestions = self.memory_service.extract_memory_from_conversation(request, route["intent"])
@@ -114,6 +139,7 @@ class AgentOrchestrator:
             "working_context": memory_plan.get("working_context"),
             "memory_prompt_sections": memory_plan.get("prompt_sections"),
             "memory_command": memory_command,
+            "rag_retrieval": rag_payload,
             "profile_context": self._profile_context(context),
             "resume_context": context.get("resumes") or [],
             "user_model": user_model,

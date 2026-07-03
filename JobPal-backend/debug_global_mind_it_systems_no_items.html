@@ -109,6 +109,34 @@
 			color: #02638e;
 			background: transparent;
 		}
+
+		/* Hero carousel: render the first slide at full size from the very first
+		   paint so there is no small->big jump while Owl JS lazy-loads. Higher
+		   specificity than Owl's base `.owl-carousel{display:none}` keeps the
+		   frame reserved before initialisation. */
+		.owl-carousel.career-slider:not(.owl-loaded) {
+			display: block;
+		}
+
+		.owl-carousel.career-slider:not(.owl-loaded)>.pb-1 {
+			display: none;
+		}
+
+		.owl-carousel.career-slider:not(.owl-loaded)>.pb-1:first-child {
+			display: block;
+		}
+
+		.career-slider .pb-1 img {
+			width: 100%;
+			height: auto;
+		}
+
+		.toggle>.toggle-title.our-culture:after {
+			background: #e65100 !important;
+			color: #fff !important;
+		}
+
+		
 	</style>
 </head>
 <body>
@@ -161,7 +189,7 @@
 <div class="header-logo" style="width: 213px; margin:0px;">
 <a aria-label="Know more about Mind IT Systems" href="/">
 <!-- <img alt="Mind IT Systems" width="126" height="53" src="https://d2yy18g2t0pghc.cloudfront.net/img/logos/logo-MindIT.webp" style="top: 0px; width: 126px;" fetchpriority="high" decoding="async">  -->
-<img alt="Mind IT Systems" decoding="async" fetchpriority="high" height="50" src="/img/logos/Mind-IT-26-logo.png" width="150"/>
+<img alt="Mind IT Systems" decoding="async" fetchpriority="high" height="50" src="https://d2yy18g2t0pghc.cloudfront.net/img/logos/Mind-IT-26-logo.webp" width="150"/>
 <!-- <img alt="Mind IT Systems" width="126px" height="53px" src="/img/logos/logo-new-year.png" style="top: 0px; width: 126px;">  -->
 </a>
 </div>
@@ -331,52 +359,22 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 </div>
 <div class="collapse show" data-bs-parent="#jobOpeningsAccordion" id="collapse11Five">
 <div class="card-body mt-0">
-<p class="text-3-5 pb-1 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
-												We are looking for a detail-oriented <b>QA Engineer</b> with experience in manual testing and strong knowledge of software quality assurance processes. The role involves designing and executing test plans, performing functional, regression, integration, API, UI/UX, performance, and UAT testing, and ensuring high-quality software delivery. Candidates should have experience with defect tracking tools such as JIRA or Azure DevOps, strong SQL skills, and preferably exposure to the healthcare industry. Knowledge of test automation tools such as Selenium, TestNG, or JUnit is an added advantage. Strong analytical, problem-solving, communication, and teamwork skills are essential, along with experience working in Agile/Scrum environments. </p>
-<p class="font-weight-light text-3-5 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="300" style="animation-delay: 300ms;">
-<span class="text-dark">Job Type:</span> Full Time<br>
-<span class="text-dark">Qualifications:</span> B.Tech-Computer Science, MCA <br/>
-<span class="text-dark">Experience:</span> 1 - 3 years <br/>
-<span class="text-dark">Location:</span> NSP, Delhi <br/>
+<p class="font-weight-light text-3 mb-2 pb-1 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
+												Job Type:<span class="text-dark"> Full Time</span> <br>
+												Qualifications:<span class="text-dark"> B.Tech (Computer Science), MCA </span> <br/>
+												Experience:<span class="text-dark"> 1 - 3 years</span> <br/>
+												Location:<span class="text-dark"> Pitampura, Delhi</span> <br/>
 </br></p>
-<p class="fs-6 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Mail your resume to <a href="mailto:careers@minditsystems.com">careers@minditsystems.com</a>
-												or call us at <a href="tel:9205856556">+91 920 585 6556</a>
-</p>
-<!-- <a href="#"
-                                                class="btn btn-primary font-weight-semibold px-3 py-2 text-3 mb-3">Apply</a> -->
-</div>
-</div>
-</div>
-<div class="card card-default mb-2">
-<div class="card-header">
-<h4 class="card-title m-0">
-<a aria-controls="collapse11Six" aria-expanded="true" class="accordion-toggle text-3 p-2" data-bs-target="#collapse11Six" data-bs-toggle="collapse" role="button" style="color: #000;">
-												Software Developer (Fresher)
-											</a>
-</h4>
-</div>
-<div class="collapse" data-bs-parent="#jobOpeningsAccordion" id="collapse11Six">
-<div class="card-body mt-0">
-<p class="text-3-5 pb-1 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
-												We are seeking enthusiastic and motivated <b>Software Developers</b> with a strong foundation in 
-												programming concepts, problem-solving skills, and a passion for learning new technologies. 
-												The role involves developing, testing, and maintaining software applications, collaborating with 
-												cross-functional teams, and participating in Agile development processes. Candidates should 
-												have knowledge of at least one programming language (Java, .NET, C#, Python, JavaScript, or 
-												C++), basic SQL and database concepts, and an understanding of object-oriented 
-												programming, data structures, and algorithms. Strong analytical, communication, and 
-												teamwork skills are essential for success in this role</p>
-<p class="font-weight-light text-3-5 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="300" style="animation-delay: 300ms;">
-<span class="text-dark">Job Type:</span> Full Time<br/>
-<span class="text-dark">Qualifications:</span> B.Tech-Computer Science, MCA												<br/>
-<span class="text-dark">Experience:</span> Fresher <br/>
-<span class="text-dark">Location:</span> NSP, Delhi <br/>
-</p>
-<p class="fs-6 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Mail your resume to <a href="mailto:careers@minditsystems.com">careers@minditsystems.com</a>
-												or call us at <a href="tel:9205856556">+91 920 585 6556</a>
-</p>
-<!-- <a href="#"
-                                                class="btn btn-primary font-weight-semibold px-3 py-2 text-3 mb-3">Apply</a> -->
+<h5 class="text-secondary text-uppercase mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Requirements:</h5>
+<ul class="list list-icons list-primary text-dark mb-4 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">
+<li><i class="fas fa-check text-secondary"></i> 1-3 years of QA experience with strong manual testing skills.</li>
+<li><i class="fas fa-check text-secondary"></i> Experience in Functional, Regression, Integration, API, UI/UX, Performance, and UAT testing.</li>
+<li><i class="fas fa-check text-secondary"></i> Strong SQL skills and experience with defect tracking tools (JIRA/Azure DevOps).</li>
+<li><i class="fas fa-check text-secondary"></i> Healthcare domain exposure preferred.</li>
+<li><i class="fas fa-check text-secondary"></i> Knowledge of Selenium, TestNG, or JUnit is an added advantage.</li>
+</ul>
+<p class="text-3 text-dark pb-0 mb-0 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="450" style="animation-delay: 450ms;">
+												Support high-quality software delivery through quality assurance best practices across the development lifecycle. The role requires strong analytical thinking, effective collaboration, and the ability to work in Agile/Scrum environments.</p>
 </div>
 </div>
 </div>
@@ -390,53 +388,22 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 </div>
 <div class="collapse" data-bs-parent="#jobOpeningsAccordion" id="collapse11Seven">
 <div class="card-body mt-0">
-<p class="text-3-5 pb-1 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
-												We are seeking a <b>hands-on Senior Data Engineer</b> with <b>7+ years of experience</b> to join our platform implementation team and lead the development of a production-grade healthcare 
-												data platform using <b>Snowflake on AWS</b>. The role involves designing and implementing 
-												scalable, secure, and high-performance data solutions, evaluating both <b>Snowflake-centric</b> and <b>Data Lakehouse (BYOS)</b> architectures, and enabling advanced analytics and reporting 
-												capabilities. The ideal candidate will drive architecture decisions, build end-to-end data 
-												pipelines, and ensure compliance with healthcare-grade security and governance standards.
-												The candidate should have proficiency in <b>SQL, Python/Java, dbt</b>, and data modeling 
-												techniques such as Medallion Architecture. </p>
-<p class="font-weight-light text-3-5 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="300" style="animation-delay: 300ms;">
-<span class="text-dark">Job Type:</span> Full Time<br/>
-<span class="text-dark">Qualifications:</span> B.Tech-Computer Science, MCA <br/>
-<span class="text-dark">Experience:</span> 7 - 10 years <br/>
-<span class="text-dark">Location:</span> NSP, Delhi <br/>
+<p class="font-weight-light text-3 mb-2 pb-1 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
+												Job Type:<span class="text-dark"> Full Time</span> <br/>
+												Qualifications:<span class="text-dark"> B.Tech (Computer Science), MCA </span> <br/>
+												Experience:<span class="text-dark"> 7 - 10 years</span> <br/>
+												Location:<span class="text-dark"> Pitampura, Delhi</span> <br/>
 </p>
-<p class="fs-6 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Mail your resume to <a href="mailto:careers@minditsystems.com">careers@minditsystems.com</a>
-												or call us at <a href="tel:9205856556">+91 920 585 6556</a>
-</p>
-<!-- <a href="#"
-                                                class="btn btn-primary font-weight-semibold px-3 py-2 text-3 mb-3">Apply</a> -->
-</div>
-</div>
-</div>
-<div class="card card-default mb-2">
-<div class="card-header">
-<h4 class="card-title m-0">
-<a aria-controls="collapse11Eight" aria-expanded="true" class="accordion-toggle text-3 p-2" data-bs-target="#collapse11Eight" data-bs-toggle="collapse" role="button" style="color: #000;">
-												Data Engineer
-											</a>
-</h4>
-</div>
-<div class="collapse" data-bs-parent="#jobOpeningsAccordion" id="collapse11Eight">
-<div class="card-body mt-0">
-<p class="text-3-5 pb-1 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="250" style="animation-delay: 250ms;">
-												We are seeking a motivated <b>Junior Data Engineer</b> with <b>1–2 years of experience</b> to join our Data Engineering team. The role involves supporting the development and maintenance of cloud-based data platforms, ETL/ELT pipelines, and analytics solutions using technologies such as 
-												<b>Snowflake</b> and <b>AWS</b>. The candidates should have basic knowledge of <b>SQL</b>, relational databases, and <b>Python</b> and familiarity with cloud platforms such as <b>AWS</b> or <b>Azure</b>. The candidate will work closely with senior engineers and cross-functional teams to ensure data quality, optimize reporting processes, and contribute to enterprise-level data engineering projects.</p>
-<p class="font-weight-light text-3-5 mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="300" style="animation-delay: 300ms;">
-<span class="text-dark">Job Type:</span> Full Time<br/>
-<span class="text-dark">Qualifications:</span> B.Tech-Computer Science, MCA
-												<br/>
-<span class="text-dark">Experience:</span> 1-2 years <br/>
-<span class="text-dark">Location:</span> NSP, Delhi <br/>
-</p>
-<p class="fs-6 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Mail your resume to <a href="mailto:careers@minditsystems.com">careers@minditsystems.com</a>
-												or call us at <a href="tel:9205856556">+91 920 585 6556</a>
-</p>
-<!-- <a href="#"
-                                                class="btn btn-primary font-weight-semibold px-3 py-2 text-3 mb-3">Apply</a> -->
+<h5 class="text-secondary text-uppercase mb-2 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">Requirements:</h5>
+<ul class="list list-icons list-primary text-dark mb-4 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="350" style="animation-delay: 350ms;">
+<li><i class="fas fa-check text-secondary"></i> 7+ years of experience in data engineering and platform development.</li>
+<li><i class="fas fa-check text-secondary"></i> 3+ years of hands-on experience with Snowflake and AWS.</li>
+<li><i class="fas fa-check text-secondary"></i> Proficiency in SQL, Python and/or Java, and dbt.</li>
+<li><i class="fas fa-check text-secondary"></i> Experience with data modeling, including Medallion Architecture.</li>
+<li><i class="fas fa-check text-secondary"></i> Experience building end-to-end data pipelines with healthcare data governance and security considerations.</li>
+</ul>
+<p class="text-3 text-dark pb-0 mb-0 appear-animation animated fadeInUpShorter appear-animation-visible" data-appear-animation="fadeInUpShorter" data-appear-animation-delay="450" style="animation-delay: 450ms;">
+												Lead the design and implementation of enterprise-scale data platforms for secure, reliable, and high-performance analytics. The role requires strong architectural expertise, cross-functional collaboration, and a focus on healthcare-grade data solutions.</p>
 </div>
 </div>
 </div>
@@ -445,101 +412,76 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 </div>
 <div class="col-md-4">
 <div class="appear-animation animated fadeIn appear-animation-visible" data-appear-animation="fadeIn" data-appear-animation-delay="400" style="animation-delay: 400ms;">
-<div class="owl-carousel owl-theme dots-inside mb-0 pb-0 owl-loaded owl-drag owl-carousel-init career-slider" data-plugin-options="{'items': 1, 'autoplay': true, 'autoplayTimeout': 4000, 'margin': 10, 'animateOut': 'fadeOut', 'dots': true}" style="height: auto;">
-<div class="owl-stage-outer">
-<div class="owl-stage" style="transform: translate3d(-1098px, 0px, 0px); transition: all 0s ease 0s; width: 2196px;">
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
+<div class="owl-carousel owl-theme dots-inside mb-0 pb-0 career-slider" data-plugin-options="{'items': 1, 'autoplay': true, 'autoplayTimeout': 4000, 'margin': 10, 'animateOut': 'fadeOut', 'dots': true}">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-21.webp">
+<img alt="Mind IT Systems team culture - collaborative workspace" class="img-fluid rounded" decoding="async" fetchpriority="high" loading="eager" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-21.webp">
 </img></div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-19.webp"/>
+<img alt="Mind IT Systems team culture - office environment" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-19.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-13.webp"/>
+<img alt="Mind IT Systems team culture - team collaboration" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-13.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-12.webp"/>
+<img alt="Mind IT Systems team culture - team at work" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-12.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-14.webp"/>
+<img alt="Mind IT Systems team culture - innovation and creativity" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-14.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-15.webp"/>
+<img alt="Mind IT Systems team culture - team bonding event" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-15.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-16.webp"/>
+<img alt="Mind IT Systems team culture - growth and learning" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-16.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-17.webp"/>
+<img alt="Mind IT Systems team culture - open communication" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-17.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-18.webp"/>
+<img alt="Mind IT Systems team culture - diverse and inclusive team" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-18.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-20.webp"/>
+<img alt="Mind IT Systems team culture - recognition and celebration" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-20.webp"/>
 </div>
-</div>
-<div class="owl-item" style="width: 356px; margin-right: 10px;">
 <div class="pb-1">
-<img alt="culture" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-22.webp"/>
+<img alt="Mind IT Systems team culture - people first workplace" class="img-fluid rounded" loading="lazy" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/culture/p-22.webp"/>
 </div>
-</div>
-<!-- <div class="owl-item" style="width: 356px; margin-right: 10px;">
-                                            <div class="pb-1">
-                                                <img alt="" class="img-fluid rounded"
-                                                    src="/img/aboutus/culture/p-11.jpg" loading=lazy alt=culture />
-                                            </div>
-                                        </div> -->
-</div>
-</div>
-<div class="owl-nav disabled"><button class="owl-prev" role="presentation" type="button"></button><button class="owl-next" role="presentation" type="button"></button>
-</div>
-<div class="owl-dots disabled"></div>
 </div>
 <div class="toggle toggle-primary toggle-simple" data-plugin-toggle="">
 <section class="toggle active">
-<a class="toggle-title our-culture">Our Culture</a>
+<a aria-label="Our Culture" class="toggle-title our-culture">Our Culture</a>
 <div class="toggle-content" style="display: block;">
 <p>
 										At Mind IT Systems, people are at the heart of everything we do. We foster a collaborative and growth-oriented environment where ideas are valued, innovation is encouraged, and every team member has the opportunity to make an impact. Through open communication and teamwork, we've built a workplace that feels less like an organization and more like a community.
 										</p>
 </div>
 </section>
-<!-- <section class="toggle">
-									<a class="toggle-title">Join Our Team</a>
-									<div class="toggle-content">
-									</div>
-								</section> -->
 </div>
-<div class="pt-3">
-<p>
-									For more information, you can email us at <span class="font-weight-bold"><a href="mailto:careers@minditsystems.com">careers@minditsystems.com</a></span>,<br/>
-									or call us at <span class="font-weight-bold"><a href="mailto:+91 920 585 6556">+91
+<div class="card border-1 bg-color-blue h-100 rounded-2">
+<div class="card-body">
+<p class="text-light fs-6 mb-0">
+									Mail your resume <br/> to <span class="font-weight-bold text-white"><a class="text-white" href="mailto:careers@minditsystems.com">careers@minditsystems.com</a></span>,<br/>
+									or call us at <span class="font-weight-bold text-white"><a aria-label="Call us at +91 920 585 6556" class="text-white" href="tel:+919205856556">+91
 											920 585 6556</a></span>
 </p>
-<hr/>
+<!-- <p class="card-text text-light">
+                                            <strong class="text-white d-block mb-2 text-uppercase">Collections</strong>
+                                            <span class="text-light">Proof-backed collection entries with approval and
+                                                reconciliation workflows.</span>
+                                        </p> -->
+</div>
+</div>
+<div class="pt-3">
+<!-- <p>
+									For more information, you can email us at <span class="font-weight-bold"><a
+											href="mailto:careers@minditsystems.com">careers@minditsystems.com</a></span>,<br />
+									or call us at <span class="font-weight-bold"><a href="tel:+919205856556" aria-label="Call us at +91 920 585 6556">+91
+											920 585 6556</a></span>
+								</p>
+								<hr> -->
 <p style="float: right;">
 <a href="https://www.glassdoor.co.in/Overview/Working-at-Mind-IT-Systems-EI_IE1393963.11,26.htm" rel="noopener" target="_blank">
-<img src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/glassdoor.png" style="width: 130px;" target="_blank"/>
+<img alt="Glassdoor" src="https://d2yy18g2t0pghc.cloudfront.net/img/aboutus/glassdoor.png" style="width: 130px;" target="_blank"/>
 </a>
 </p>
 </div>
@@ -708,8 +650,7 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 </footer>
 <script>
   document.getElementById("currentYear").textContent = new Date().getFullYear();
-</script>
-<link href="https://d2yy18g2t0pghc.cloudfront.net/new_updates/vendor/animate/animate.compat.css" media="print" onload="this.media='all'" rel="stylesheet"/>
+</script> <link href="https://d2yy18g2t0pghc.cloudfront.net/new_updates/vendor/animate/animate.compat.css" media="print" onload="this.media='all'" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/simple-line-icons/2.4.0/css/simple-line-icons.min.css" media="print" onload="this.media='all'" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css" media="print" onload="this.media='all'" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css" media="print" onload="this.media='all'" rel="stylesheet"/>
@@ -749,6 +690,7 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 
     function loadNext(i) {
         if (i >= scripts.length) { onAllLoaded(); return; }
+        if (!document.body) { setTimeout(function () { loadNext(i); }, 50); return; } // safety: body not parsed yet
         var s = document.createElement('script');
         s.src = scripts[i];
         s.async = false; // preserve execution order
@@ -773,10 +715,12 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
     events.forEach(function (e) { window.addEventListener(e, start, { passive: true }); });
 
     // Fallback so animations still load for users who never interact.
+    // Longer timeout than the original version -> lower Total Blocking Time / better INP
+    // for users who don't interact, at the cost of animations appearing later for them.
     if ('requestIdleCallback' in window) {
-        requestIdleCallback(start, { timeout: 4000 });
+        requestIdleCallback(start, { timeout: 10000 });
     } else {
-        window.addEventListener('load', function () { setTimeout(start, 2500); });
+        window.addEventListener('load', function () { setTimeout(start, 8000); });
     }
 })();
 </script>
@@ -844,9 +788,104 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 <script crossorigin="anonymous" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script crossorigin="anonymous" defer="" integrity="sha384-MrcW6ZMFYlzcLA8Nl+FtvtFZdFEjH0J+8w5cJ0QQJpc9veOYgP8I437qjkM4gxB0" src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 <!-- =========================
-     PLUGINS
+     PLUGINS — Owl Carousel lazy-loaded on scroll
 ========================== -->
-<script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
+<!-- Owl Carousel — lazy load on scroll + mobile autoplay disabled -->
+<script>
+	(function () {
+	    'use strict';
+
+	    var carouselEl = document.querySelector('.owl-carousel[data-plugin-options]');
+	    if (!carouselEl) return;
+
+	    // Keep data-plugin-options on the element. This page also loads the
+	    // head-new.php theme bundle which auto-initialises .owl-carousel; leaving
+	    // the attribute in place ensures it (or this script) uses items:1 instead
+	    // of the default multi-item layout. Owl's jQuery bridge no-ops on a second
+	    // init, so there is no conflict.
+	    var rawOpts = carouselEl.getAttribute('data-plugin-options');
+
+	    var owlLoaded    = false;
+	    var easingLoaded = false;
+
+	    function labelCareerCarouselDots() {
+	        var dots = carouselEl.querySelectorAll('.owl-dots button.owl-dot');
+	        dots.forEach(function (btn, i) {
+	            btn.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+	        });
+	    }
+
+	    function tryInit() {
+	        if (!owlLoaded || !easingLoaded) return;
+	        // Guard: wait for jQuery + $.fn.owlCarousel to be available
+	        if (typeof window.jQuery === 'undefined' || typeof window.jQuery.fn.owlCarousel !== 'function') {
+	            setTimeout(tryInit, 50);
+	            return;
+	        }
+	        var $ = window.jQuery;
+
+	        // Parse Porto-style single-quoted options safely
+	        var opts;
+	        try { opts = (new Function('return ' + rawOpts))(); }
+	        catch (e) { opts = {}; }
+
+	        // Stop the carousel auto-advancing on mobile (prevents continuous
+	        // main-thread churn and battery drain on phones)
+	        if (window.innerWidth < 768) {
+	            opts.autoplay = false;
+	        }
+
+	        // Label dots on init regardless of whether this script or theme.init.js
+	        // initialises the carousel (second init is a no-op, so we also observe DOM).
+	        var prevOnInitialized = opts.onInitialized;
+	        opts.onInitialized = function () {
+	            if (typeof prevOnInitialized === 'function') {
+	                prevOnInitialized.apply(this, arguments);
+	            }
+	            labelCareerCarouselDots();
+	        };
+
+	        $(carouselEl).on('initialized.owl.carousel refreshed.owl.carousel', labelCareerCarouselDots);
+
+	        $(carouselEl).owlCarousel(opts);
+	        setTimeout(labelCareerCarouselDots, 0);
+	        setTimeout(labelCareerCarouselDots, 500);
+	    }
+
+	    function loadScript(url, onDone) {
+	        var s  = document.createElement('script');
+	        s.src  = url;
+	        s.onload = onDone;
+	        s.onerror = onDone; // don't block on CDN failure
+	        document.body.appendChild(s);
+	    }
+
+	    function loadCarouselDeps() {
+	        loadScript(
+	            'https://cdnjs.cloudflare.com/ajax/libs/jquery-easing/1.4.1/jquery.easing.min.js',
+	            function () { easingLoaded = true; tryInit(); }
+	        );
+	        loadScript(
+	            'https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js',
+	            function () { owlLoaded = true; tryInit(); }
+	        );
+	    }
+
+	    // Start loading scripts 400px before the carousel enters the viewport —
+	    // well before it's visible, so there is no loading delay for the user.
+	    if ('IntersectionObserver' in window) {
+	        var observer = new IntersectionObserver(function (entries) {
+	            if (entries[0].isIntersecting) {
+	                loadCarouselDeps();
+	                observer.disconnect();
+	            }
+	        }, { rootMargin: '400px' });
+	        observer.observe(carouselEl);
+	    } else {
+	        loadCarouselDeps(); // old-browser fallback: load immediately
+	    }
+	}());
+	</script>
 <!-- =========================
      THEME SCRIPTS
 ========================== -->
@@ -856,18 +895,9 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
      CUSTOM JS
 ========================== -->
 <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.2/jquery.validate.min.js"></script>
-<script defer="" id="hs-script-loader" src="//js.hs-scripts.com/4755316.js" type="text/javascript"></script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&amp;render=explicit"></script>
 <script defer="" src="https://d2yy18g2t0pghc.cloudfront.net/js/include.js"></script>
 <script>
 		includeHTML(); // Ensure this function is defined if using HTML includes
-	</script>
-<!-- Update the path to consult-form.js if necessary -->
-<script src="/js/consult-form.js?v=1.0.0.0"></script>
-<script>
-		grecaptcha.ready(function () {
-			initConsultForms(); // Initializes the form functionality after reCAPTCHA loads
-		});
 	</script>
 <!-- =========================
      INLINE JS (SAFE EXECUTION)
@@ -877,6 +907,35 @@ We celebrate creativity, collaboration, and bold ideas that fuel growth. Step in
 
 			if (typeof includeHTML === "function") {
 				includeHTML();
+			}
+
+			// Fix scroll-to-top: Porto theme injects an icon-only anchor with no
+			// href or aria-label. Patch both so it passes accessibility + SEO audits.
+			setTimeout(function () {
+				var scrollTop = document.querySelector('a.scroll-to-top');
+				if (scrollTop) {
+					scrollTop.setAttribute('href', '#top');
+					scrollTop.setAttribute('aria-label', 'Scroll back to top of page');
+				}
+			}, 800);
+
+			// Owl dot buttons are injected after init; theme.init.js may initialise
+			// before our lazy script, so watch the carousel and label dots whenever
+			// they appear or change (fixes "Buttons do not have an accessible name").
+			var careerSlider = document.querySelector('.career-slider');
+			if (careerSlider) {
+				function labelDots() {
+					careerSlider.querySelectorAll('.owl-dots button.owl-dot').forEach(function (btn, i) {
+						btn.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+					});
+				}
+				labelDots();
+				if ('MutationObserver' in window) {
+					var dotObserver = new MutationObserver(labelDots);
+					dotObserver.observe(careerSlider, { childList: true, subtree: true });
+				}
+				setTimeout(labelDots, 1000);
+				setTimeout(labelDots, 3000);
 			}
 
 			const jobAccordion = document.getElementById("jobOpeningsAccordion");

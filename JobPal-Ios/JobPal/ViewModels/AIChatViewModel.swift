@@ -219,7 +219,7 @@ class AIChatViewModel: ObservableObject {
     
     // MARK: - Constants
     
-    private let freeMonthlyLimit = 15
+    private let freeMonthlyLimit = MembershipPolicy.freeMonthlyAICallLimit
     private let sessionsStorageKey = "ai_chat_sessions"
     private let currentSessionKey = "ai_chat_current_session"
     private let usageCountKey = "ai_chat_usage_count"

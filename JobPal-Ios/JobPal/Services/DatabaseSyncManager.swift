@@ -3,7 +3,7 @@
 //  JobPal
 //
 //  Manages synchronization of user data with the backend database.
-//  Pro feature only.
+//  Free users sync within the shared backend membership policy limits.
 //
 
 import Foundation
@@ -64,6 +64,7 @@ class DatabaseSyncManager: ObservableObject {
     enum SyncError: LocalizedError {
         case notLoggedIn
         case notProUser
+        case syncDisabled
         case networkError
         case serverError(String)
         case syncInProgress
@@ -75,7 +76,9 @@ class DatabaseSyncManager: ObservableObject {
             case .notLoggedIn:
                 return "请先登录"
             case .notProUser:
-                return "数据库同步为Pro用户专属功能"
+                return "已达到免费版同步额度，请归档部分数据或升级 Pro"
+            case .syncDisabled:
+                return "数据库同步未开启"
             case .networkError:
                 return "网络连接失败"
             case .serverError(let message):
@@ -120,12 +123,6 @@ class DatabaseSyncManager: ObservableObject {
         // Check login status
         guard AuthService.shared.isLoggedIn, let token = AuthService.shared.token else {
             completion(.failure(SyncError.notLoggedIn))
-            return
-        }
-        
-        // Check Pro status
-        guard AuthService.shared.isPro else {
-            completion(.failure(SyncError.notProUser))
             return
         }
         
@@ -255,6 +252,10 @@ class DatabaseSyncManager: ObservableObject {
         }
         
         if httpResponse.statusCode == 403 {
+            if let errorJson = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let detail = errorJson["detail"] as? String {
+                throw SyncError.serverError(detail)
+            }
             throw SyncError.notProUser
         }
         
@@ -365,6 +366,10 @@ class DatabaseSyncManager: ObservableObject {
         }
         
         if httpResponse.statusCode == 403 {
+            if let errorJson = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let detail = errorJson["detail"] as? String {
+                throw SyncError.serverError(detail)
+            }
             throw SyncError.notProUser
         }
         

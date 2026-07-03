@@ -134,7 +134,7 @@ struct AIParseForAddInterviewView: View {
             .alert("今日 AI 使用已达上限", isPresented: $viewModel.showRateLimitAlert) {
                 Button("知道了", role: .cancel) {}
             } message: {
-                Text("免费版每日可使用 20 次 AI 功能，明天再试或升级 Pro 版本。")
+                Text("免费版每月可使用 15 次基础 AI 对话；智能解析面试通知是 Pro 功能。")
             }
             .alert("错误", isPresented: $viewModel.showError) {
                 Button("确定", role: .cancel) {}

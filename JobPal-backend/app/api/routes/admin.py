@@ -8,6 +8,7 @@ from loguru import logger
 from pydantic import BaseModel, Field
 
 from app.database import get_db
+from app.services.agent.knowledge_base_service import KnowledgeBaseService
 from app.services.scraper.factory import ScraperFactory
 from app.services.job_link_health_service import JobLinkHealthService
 
@@ -42,6 +43,32 @@ class LinkHealthTriggerRequest(BaseModel):
     source: Optional[str] = Field(None, description="按来源筛选")
     company: Optional[str] = Field(None, description="按公司名称精确筛选")
     only_active: bool = Field(True, description="是否只检查仍在搜索池中的职位")
+
+
+@router.post("/rag/knowledge/seed")
+async def seed_rag_knowledge(db: Session = Depends(get_db)):
+    """初始化或更新 Jojo RAG 默认知识库。"""
+    result = KnowledgeBaseService(db).seed_default_knowledge()
+    if not result.get("ok"):
+        raise HTTPException(status_code=500, detail=result.get("message") or result.get("error") or "知识库初始化失败")
+    return result
+
+
+@router.get("/rag/knowledge/summary")
+async def get_rag_knowledge_summary(db: Session = Depends(get_db)):
+    """查看当前 RAG 知识库来源、文档、切片和类型分布。"""
+    return KnowledgeBaseService(db).summary()
+
+
+@router.get("/rag/knowledge/chunks")
+async def list_rag_knowledge_chunks(
+    knowledge_type: Optional[str] = Query(None, description="知识类型，如 resume_template / interview_experience"),
+    q: Optional[str] = Query(None, description="按标题或内容搜索"),
+    limit: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """查看可被 Jojo RAG 读取的知识切片。"""
+    return KnowledgeBaseService(db).list_chunks(knowledge_type=knowledge_type, query_text=q, limit=limit)
 
 
 async def _run_link_health_background(payload: LinkHealthTriggerRequest) -> None:
