@@ -244,13 +244,16 @@
 "subscription.feature" = "功能对比";
 "subscription.free" = "免费版";
 "subscription.pro" = "Pro版";
-"subscription.job.limit" = "最多3个";
+"subscription.job.limit" = "最多20个活跃职位";
 "subscription.job.unlimited" = "无限制";
 "subscription.interview.limit" = "每职位2个";
 "subscription.interview.unlimited" = "无限制";
 "subscription.resume.limit" = "1个简历";
 "subscription.resume.unlimited" = "无限制";
-"subscription.data.export" = "数据同步";
+"subscription.database.sync" = "数据库同步";
+"subscription.database.sync.free" = "按免费额度";
+"subscription.database.sync.pro" = "无限额度";
+"subscription.data.export" = "手动导入导出";
 "subscription.data.export.supported" = "支持";
 "subscription.data.export.not.supported" = "不支持";
 "subscription.ai.assistant" = "AI求职助手";
@@ -308,10 +311,11 @@
 
 /* Upgrade Prompt */
 "upgrade.prompt.title" = "升级到Pro版";
-"upgrade.prompt.message.job" = "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。";
+"upgrade.prompt.message.job" = "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
-"upgrade.prompt.message.ai" = "AI智能功能是Pro版专属功能。升级到Pro版即可无限使用AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能。";
-"upgrade.prompt.message.data" = "数据同步是Pro版专属功能。升级到Pro版即可同步、导出和导入您的求职数据，方便备份和迁移。";
+"upgrade.prompt.message.ai" = "免费版每月可使用15次基础AI对话。AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能为Pro版专属。";
+"upgrade.prompt.message.data" = "数据库同步会按免费版额度正常同步。手动导入导出是Pro版专属功能，升级后可解除额度限制并使用完整数据迁移能力。";
+"upgrade.prompt.message.resume" = "免费版最多保留1份简历。升级到Pro版即可管理多份简历，并使用更多简历智能能力。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
 

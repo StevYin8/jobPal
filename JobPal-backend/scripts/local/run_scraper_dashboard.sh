@@ -25,4 +25,23 @@ export JOBPAL_DB_POOL_TIMEOUT="${JOBPAL_DB_POOL_TIMEOUT:-30}"
 export JOBPAL_DB_CONNECT_TIMEOUT="${JOBPAL_DB_CONNECT_TIMEOUT:-10}"
 export JOBPAL_DB_READ_TIMEOUT="${JOBPAL_DB_READ_TIMEOUT:-30}"
 export JOBPAL_DB_WRITE_TIMEOUT="${JOBPAL_DB_WRITE_TIMEOUT:-30}"
+
+if command -v lsof >/dev/null 2>&1; then
+  existing_pid="$(
+    lsof -nP -iTCP:"$SCRAPER_DASHBOARD_PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true
+  )"
+  if [[ -n "$existing_pid" ]]; then
+    existing_command="$(ps -p "$existing_pid" -o command= 2>/dev/null || true)"
+    if [[ "$existing_command" == *"scripts/local/scraper_dashboard.py"* ]]; then
+      echo "Scraper dashboard is already running at http://127.0.0.1:$SCRAPER_DASHBOARD_PORT (PID $existing_pid)."
+      exit 0
+    fi
+
+    echo "Port $SCRAPER_DASHBOARD_PORT is already in use by PID $existing_pid:" >&2
+    echo "$existing_command" >&2
+    echo "Set SCRAPER_DASHBOARD_PORT to another port or stop that process first." >&2
+    exit 1
+  fi
+fi
+
 exec "$PYTHON_BIN" scripts/local/scraper_dashboard.py

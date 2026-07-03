@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.database import get_db
-from app.models.tool_calling import AiAgentTrace, AiToolCall
+from app.models.tool_calling import AiAgentTrace, AiGeneratedArtifact, AiToolCall
 from app.models.user import User
 from app.schemas.common import APIResponse, ErrorCode
 from app.services.agent.tool_calling.builtin_tools import build_default_registry
@@ -180,3 +180,48 @@ async def get_conversation_trace(
             for trace in traces
         ],
     })
+
+
+@router.get("/artifacts")
+async def list_generated_artifacts(
+    artifact_type: Optional[str] = None,
+    status: Optional[str] = None,
+    limit: int = 50,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(AiGeneratedArtifact).filter(AiGeneratedArtifact.user_id == user.id)
+    if artifact_type:
+        query = query.filter(AiGeneratedArtifact.artifact_type == artifact_type)
+    if status:
+        query = query.filter(AiGeneratedArtifact.status == status)
+    rows = query.order_by(AiGeneratedArtifact.created_at.desc()).limit(min(max(limit, 1), 100)).all()
+    return APIResponse.ok({
+        "artifacts": [_artifact_payload(row) for row in rows],
+    })
+
+
+@router.get("/artifacts/{artifact_id}")
+async def get_generated_artifact(
+    artifact_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    row = db.query(AiGeneratedArtifact).filter(AiGeneratedArtifact.id == artifact_id).first()
+    if not row or row.user_id != user.id:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="生成物不存在")
+    return APIResponse.ok(_artifact_payload(row))
+
+
+def _artifact_payload(row: AiGeneratedArtifact) -> Dict[str, Any]:
+    return {
+        "artifact_id": row.id,
+        "artifact_type": row.artifact_type,
+        "title": row.title,
+        "status": row.status,
+        "payload": row.payload,
+        "conversation_id": row.conversation_id,
+        "source_tool_call_id": row.source_tool_call_id,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+    }

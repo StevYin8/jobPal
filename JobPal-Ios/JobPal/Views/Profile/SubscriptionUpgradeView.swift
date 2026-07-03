@@ -185,6 +185,12 @@ struct SubscriptionUpgradeView: View {
                             freeValue: "subscription.resume.limit".localized,
                             proValue: "subscription.resume.unlimited".localized
                         )
+
+                        FeatureComparisonRow(
+                            feature: "subscription.database.sync".localized,
+                            freeValue: "subscription.database.sync.free".localized,
+                            proValue: "subscription.database.sync.pro".localized
+                        )
                         
                         FeatureComparisonRow(
                             feature: "subscription.data.export".localized,

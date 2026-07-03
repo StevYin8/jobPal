@@ -48,17 +48,17 @@ class IntentRouter:
             intent = "general_qa"
 
         tools_by_intent = {
-            "career_planning": ["memory_reader", "job_search", "skill_gap_analyzer", "career_path_planner"],
-            "resume_diagnosis": ["resume_parser", "jd_parser", "resume_jd_matcher", "resume_rewriter"],
-            "jd_matching": ["resume_parser", "jd_parser", "resume_jd_matcher", "skill_gap_analyzer"],
-            "interview_prep": ["resume_parser", "jd_parser", "interview_question_generator", "star_answer_generator"],
+            "career_planning": ["rag_retriever", "memory_reader", "job_search", "skill_gap_analyzer", "career_path_planner"],
+            "resume_diagnosis": ["rag_retriever", "resume_parser", "jd_parser", "resume_jd_matcher", "resume_rewriter"],
+            "jd_matching": ["rag_retriever", "resume_parser", "jd_parser", "resume_jd_matcher", "skill_gap_analyzer"],
+            "interview_prep": ["rag_retriever", "resume_parser", "jd_parser", "interview_question_generator", "star_answer_generator"],
             "star_answer": ["resume_parser", "star_answer_generator"],
             "offer_analysis": ["memory_reader", "offer_analyzer"],
-            "job_recommendation": ["memory_reader", "job_search", "skill_gap_analyzer"],
-            "job_search": ["job_search"],
+            "job_recommendation": ["rag_retriever", "memory_reader", "job_search", "skill_gap_analyzer"],
+            "job_search": ["rag_retriever", "job_search"],
             "memory_update": ["memory_reader", "memory_writer"],
-            "task_followup": ["memory_reader"],
-            "general_qa": ["memory_reader"],
+            "task_followup": ["rag_retriever", "memory_reader"],
+            "general_qa": ["rag_retriever", "memory_reader"],
         }
         required_context_by_intent = {
             "career_planning": ["profile", "resume", "preferences", "jobs", "memory"],

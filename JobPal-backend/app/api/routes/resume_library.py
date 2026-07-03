@@ -30,6 +30,7 @@ from app.schemas.resume_library import (
     ResumeUploadResponse,
 )
 from app.services.oss_storage import LocalObjectStorage, OSSConfigError, OSSObjectStorage, OSSStorageError
+from app.services.membership_policy import FREE_RESUME_LIMIT, free_limit_message, is_user_pro
 from app.services.resume_profile_sync import (
     build_resume_tags,
     detect_resume_language,
@@ -356,6 +357,14 @@ async def upload_resume(
             is_duplicate=True,
             message="这份简历已经上传过了",
         )
+
+    if not is_user_pro(user) and _active_resume_query(db, user.id).count() >= FREE_RESUME_LIMIT:
+        logger.info(
+            "[RESUME_LIBRARY] upload_rejected_free_limit | user_id={} | limit={}",
+            user.id,
+            FREE_RESUME_LIMIT,
+        )
+        raise HTTPException(status_code=403, detail=free_limit_message("resumes", FREE_RESUME_LIMIT))
 
     resume_id = uuid.uuid4().hex
     content_type = file.content_type or DEFAULT_CONTENT_TYPES.get(ext) or "application/octet-stream"

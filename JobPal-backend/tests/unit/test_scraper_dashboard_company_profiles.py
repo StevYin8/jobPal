@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
@@ -12,6 +13,8 @@ from scripts.local.scraper_dashboard import (
     _profile_text_is_recruiting_placeholder,
     _profile_title_is_rejected,
     _is_company_profile_candidate,
+    _read_json_file,
+    _read_runtime_status,
     _wikipedia_query_terms,
 )
 
@@ -280,3 +283,19 @@ def test_run_once_returns_json_when_subprocess_start_fails():
     payload = response.json()
     assert payload["status"] == "failed"
     assert "spawn failed" in payload["error"]
+
+
+def test_read_json_file_ignores_empty_path_and_directories(tmp_path):
+    assert _read_json_file("") == {}
+    assert _read_json_file(str(tmp_path)) == {}
+
+
+def test_read_runtime_status_ignores_blank_path():
+    with patch(
+        "scripts.local.scraper_dashboard.settings",
+        SimpleNamespace(scraper_runtime_status_file=""),
+    ):
+        payload = _read_runtime_status()
+
+    assert payload["phase"] == "idle"
+    assert payload["tasks"] == {}

@@ -115,3 +115,23 @@ class AiToolCache(Base):
         UniqueConstraint("tool_name", "input_hash", name="uq_ai_tool_cache_tool_input"),
         Index("idx_ai_tool_cache_expires", "expires_at"),
     )
+
+
+class AiGeneratedArtifact(Base):
+    __tablename__ = "ai_generated_artifacts"
+
+    id = Column(String(80), primary_key=True)
+    user_id = Column(BigInteger, ForeignKey("users.id"), nullable=False, index=True)
+    conversation_id = Column(String(120), nullable=True, index=True)
+    artifact_type = Column(String(64), nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    status = Column(String(32), nullable=False, default="draft")
+    payload = Column(JSON, nullable=False)
+    source_tool_call_id = Column(String(80), ForeignKey("ai_tool_calls.id"), nullable=True, index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index("idx_ai_generated_artifacts_user_type", "user_id", "artifact_type"),
+        Index("idx_ai_generated_artifacts_user_created", "user_id", "created_at"),
+    )

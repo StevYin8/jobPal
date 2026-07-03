@@ -11,12 +11,13 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from app.database import Base  # noqa: E402
-from app.models import AiToolApproval, AiToolCall, Job, User  # noqa: E402
+from app.models import AiGeneratedArtifact, AiToolApproval, AiToolCall, Job, User, UserJob  # noqa: E402
 from app.schemas.chat import ChatRequest  # noqa: E402
 from app.services.agent.tool_calling.builtin_tools import build_default_registry  # noqa: E402
 from app.services.agent.tool_calling.router import ToolRouter  # noqa: E402
 from app.services.agent.tool_calling.schemas import ApprovalStatus, ToolCallStatus, ToolExecutionContext  # noqa: E402
 from app.services.agent.tool_calling.tracing import ToolTraceStore  # noqa: E402
+from app.services.agent.rag_service import RAGService  # noqa: E402
 from app.services.agent.tool_service import ToolService  # noqa: E402
 
 
@@ -103,10 +104,18 @@ class TestJojoToolCallingEngine(unittest.TestCase):
         self.assertEqual(registry.get("job.match_score").spec.name, "job.match_score")
         tool_names = {tool["name"] for tool in registry.list_for_model()}
 
+        self.assertIn("rag.retrieve", tool_names)
+        self.assertEqual(registry.get("rag_retriever").spec.name, "rag.retrieve")
+        self.assertEqual(registry.get("knowledge_retriever").spec.name, "knowledge.retrieve")
+        self.assertEqual(registry.get("rag.search").spec.name, "rag.retrieve")
         self.assertIn("resume.parse", tool_names)
         self.assertIn("job.search", tool_names)
         self.assertIn("application.record_create", tool_names)
         self.assertIn("email.draft_create", tool_names)
+        self.assertIn("resume.version_create", tool_names)
+        self.assertIn("application.record_list", tool_names)
+        self.assertIn("job.save", tool_names)
+        self.assertNotIn("mcp.call_remote_tool", tool_names)
 
     def test_router_validates_arguments_and_persists_failed_call(self):
         db = make_db()
@@ -115,7 +124,7 @@ class TestJojoToolCallingEngine(unittest.TestCase):
 
         result = router.create_tool_call(
             ToolExecutionContext(user=user, db=db),
-            {"tool_name": "resume.parse", "arguments": {}},
+            {"tool_name": "task.create", "arguments": {}},
         )
 
         self.assertEqual(result.status, ToolCallStatus.VALIDATION_FAILED)
@@ -140,6 +149,70 @@ class TestJojoToolCallingEngine(unittest.TestCase):
         row = db.query(AiToolCall).filter_by(id=result.tool_call_id).first()
         self.assertEqual(row.status, ToolCallStatus.SUCCEEDED.value)
         self.assertEqual(row.conversation_id, "conv_1")
+
+    def test_router_executes_rag_retrieve_with_citations_and_acl(self):
+        db = make_db()
+        user = make_user(db)
+        make_job(db)
+        router = ToolRouter(build_default_registry(ai_service=FakeAIService()), trace_store=ToolTraceStore(db))
+        context = ToolExecutionContext(
+            user=user,
+            db=db,
+            conversation_id="conv_rag",
+            agent_context={
+                "account_profile": {
+                    "headline": "AI Agent Engineer",
+                    "skills": [{"name": "Python"}, {"name": "RAG"}],
+                    "projects": [{"name": "RAG Agent", "description": "检索增强和工具调用。"}],
+                }
+            },
+        )
+
+        result = router.handle_tool_call(
+            context,
+            {
+                "tool_name": "rag.retrieve",
+                "arguments": {
+                    "query": "AI Agent RAG 岗位怎么准备",
+                    "intent": "career_planning",
+                    "knowledge_types": ["job", "skill_knowledge", "user_private"],
+                    "limit": 6,
+                },
+            },
+        )
+
+        self.assertEqual(result.status, ToolCallStatus.SUCCEEDED)
+        source_types = {item["source_type"] for item in result.result["items"]}
+        self.assertIn("job_description", source_types)
+        self.assertIn("skill_knowledge", source_types)
+        self.assertIn("user_profile", source_types)
+        self.assertTrue(result.result["citations"])
+        self.assertEqual(result.result["metadata"]["acl"]["private_scope"], "current_user")
+
+    def test_rag_skips_private_sources_without_user_and_reports_budget(self):
+        db = make_db()
+        make_job(db)
+        payload = RAGService(db).retrieve(
+            query_text="AI Agent RAG 岗位怎么准备",
+            intent="career_planning",
+            context={
+                "account_profile": {
+                    "headline": "AI Agent Engineer",
+                    "skills": [{"name": "Python"}, {"name": "RAG"}],
+                }
+            },
+            user=None,
+            knowledge_types=["job", "user_private", "memory"],
+            limit=4,
+            context_budget_chars=1200,
+        )
+
+        source_types = {item["source_type"] for item in payload["items"]}
+        self.assertIn("job_description", source_types)
+        self.assertNotIn("user_profile", source_types)
+        self.assertEqual(payload["metadata"]["acl"]["private_scope"], "not_available")
+        self.assertGreaterEqual(payload["metadata"]["context_budget"]["selected_count"], 1)
+        self.assertTrue(any("已跳过用户私有知识检索" in warning for warning in payload["warnings"]))
 
     def test_approval_required_tool_waits_until_user_approves(self):
         db = make_db()
@@ -169,6 +242,40 @@ class TestJojoToolCallingEngine(unittest.TestCase):
         executed = router.execute_tool_call(context, created.tool_call_id)
         self.assertEqual(executed.status, ToolCallStatus.SUCCEEDED)
         self.assertEqual(executed.result["draft"]["send_status"], "not_sent")
+        artifact = db.query(AiGeneratedArtifact).filter_by(artifact_type="email_draft").first()
+        self.assertIsNotNone(artifact)
+        self.assertEqual(artifact.title, "跟进面试")
+
+    def test_application_record_requires_approval_and_is_idempotent(self):
+        db = make_db()
+        user = make_user(db)
+        router = ToolRouter(build_default_registry(ai_service=FakeAIService()), trace_store=ToolTraceStore(db))
+        context = ToolExecutionContext(user=user, db=db)
+        payload = {
+            "tool_name": "application.record_create",
+            "arguments": {
+                "company_name": "JobPal",
+                "position": "AI Agent Engineer",
+                "status": "applied",
+                "job_url": "https://example.com/jobs/1001",
+            },
+        }
+
+        created = router.create_tool_call(context, payload)
+        self.assertEqual(created.status, ToolCallStatus.PENDING_APPROVAL)
+        router.approve_tool_call(created.tool_call_id, approved=True)
+        executed = router.execute_tool_call(context, created.tool_call_id)
+
+        self.assertEqual(executed.status, ToolCallStatus.SUCCEEDED)
+        self.assertEqual(db.query(UserJob).count(), 1)
+
+        created_again = router.create_tool_call(context, payload)
+        router.approve_tool_call(created_again.tool_call_id, approved=True)
+        executed_again = router.execute_tool_call(context, created_again.tool_call_id)
+
+        self.assertEqual(executed_again.status, ToolCallStatus.SUCCEEDED)
+        self.assertEqual(db.query(UserJob).count(), 1)
+        self.assertEqual(executed_again.metadata["idempotent_replay_of"], created.tool_call_id)
 
     def test_tool_service_preserves_legacy_names_with_canonical_metadata(self):
         service = ToolService(ai_service=FakeAIService())
@@ -192,6 +299,32 @@ class TestJojoToolCallingEngine(unittest.TestCase):
         self.assertIn("career_path_planner", by_name)
         self.assertEqual(by_name["job_search"]["canonical_tool_name"], "job.search")
         self.assertEqual(by_name["skill_gap_analyzer"]["canonical_tool_name"], "skill.gap_analyze")
+
+    def test_tool_service_executes_plan_tools(self):
+        service = ToolService(ai_service=FakeAIService())
+        request = ChatRequest(user_id="u1", message="帮我研究 JobPal 这个公司", agent_mode=True)
+        execution_plan = {
+            "steps": [
+                {"tool_name": "company_research", "canonical_tool_name": "company.research"},
+                {"tool_name": "application_link_extract", "canonical_tool_name": "job.application_link_extract"},
+            ]
+        }
+        evidence = [
+            {
+                "source_type": "job_description",
+                "source_id": "1001",
+                "title": "AI Agent Engineer",
+                "content": "申请链接 https://example.com/apply/1001",
+                "metadata": {"company": "JobPal", "url": "https://example.com/jobs/1001", "job_id": 1001},
+            }
+        ]
+
+        results = service.run_plan_tools(execution_plan, request, {"account_profile": {}}, evidence)
+        by_name = {item["tool_name"]: item for item in results}
+
+        self.assertIn("company_research", by_name)
+        self.assertIn("application_link_extract", by_name)
+        self.assertEqual(by_name["company_research"]["canonical_tool_name"], "company.research")
 
 
 if __name__ == "__main__":
