@@ -78,7 +78,7 @@ class AgentOrchestrator:
             evidence.extend(self.rag_service.retrieve_jobs(request.message, context))
         evidence.extend(self.rag_service.retrieve_knowledge(route["intent"]))
 
-        tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence)
+        tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence, user=user, db=self.db)
         career_plan = None
         if CareerPlanningEngine.should_plan(route["intent"], request):
             career_plan = self.career_planning_engine.build(

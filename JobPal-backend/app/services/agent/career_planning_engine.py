@@ -31,6 +31,51 @@ CAREER_PLANNING_INTENTS = {
     "memory_update",
 }
 
+TOOL_NAME_ALIASES = {
+    "memory_reader": "memory.read",
+    "memory_writer": "memory.candidate_create",
+    "resume_parser": "resume.parse",
+    "jd_parser": "jd.parse",
+    "job_search": "job.search",
+    "match_engine": "job.match_score",
+    "resume_jd_matcher": "job.match_score",
+    "skill_gap_analyzer": "skill.gap_analyze",
+    "resume_optimizer": "resume.optimize_suggestions",
+    "resume_rewriter": "resume.optimize_suggestions",
+    "company_search": "company.search",
+    "interview_generator": "interview.question_generate",
+    "interview_question_generator": "interview.question_generate",
+    "star_answer_generator": "interview.question_generate",
+    "calendar_reminder": "calendar.reminder_create",
+    "email_draft": "email.draft_create",
+    "application_tracker": "application.record_create",
+    "offer_analyzer": "offer.analyze",
+    "rag_retriever": "knowledge.retrieve",
+    "reflection_writer": "reflection.write",
+    "career_path_planner": "career.plan",
+    "career_planning_engine": "career.plan",
+}
+
+TOOL_CONTRACTS = {
+    "memory.read": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "memory.candidate_create": {"risk_level": "L1", "side_effect_level": "internal_write", "requires_approval": False},
+    "resume.parse": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "jd.parse": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "job.search": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "job.match_score": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "skill.gap_analyze": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "resume.optimize_suggestions": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "company.search": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "interview.question_generate": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "career.plan": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "application.record_create": {"risk_level": "L1", "side_effect_level": "internal_write", "requires_approval": False},
+    "calendar.reminder_create": {"risk_level": "L3", "side_effect_level": "external_side_effect", "requires_approval": True},
+    "email.draft_create": {"risk_level": "L2", "side_effect_level": "user_visible_write", "requires_approval": True},
+    "offer.analyze": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "knowledge.retrieve": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "reflection.write": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+}
+
 
 class CareerPlanningEngine:
     """Build and persist Jojo's long-running career task graph."""
@@ -333,11 +378,17 @@ class CareerPlanningEngine:
         required_tools = current_task.get("required_tools") or []
         steps = []
         for index, tool in enumerate(required_tools, 1):
+            canonical_tool_name = self._canonical_tool_name(tool)
+            contract = TOOL_CONTRACTS.get(canonical_tool_name, {})
             steps.append({
                 "step": index,
                 "tool_name": tool,
+                "canonical_tool_name": canonical_tool_name,
                 "purpose": self._tool_purpose(tool),
                 "permission": self._tool_permission(tool),
+                "risk_level": contract.get("risk_level", "L0"),
+                "side_effect_level": contract.get("side_effect_level", "read_only"),
+                "requires_approval": bool(contract.get("requires_approval")),
             })
         user_confirmation_required = any(item["permission"] == "confirm_before_execute" for item in steps)
         if current_task.get("missing_inputs"):
@@ -932,12 +983,28 @@ class CareerPlanningEngine:
 
     def _tool_output(self, tool_results: List[Dict[str, Any]], tool_name: str) -> Dict[str, Any]:
         for item in tool_results:
-            if item.get("tool_name") == tool_name:
+            if self._tool_matches(item, tool_name):
                 return item.get("output") or {}
         return {}
 
     def _tool_succeeded(self, tool_results: List[Dict[str, Any]], tool_name: str) -> bool:
-        return any(item.get("tool_name") == tool_name and item.get("status") == "success" for item in tool_results)
+        return any(self._tool_matches(item, tool_name) and item.get("status") == "success" for item in tool_results)
+
+    def _tool_matches(self, item: Dict[str, Any], expected_tool_name: str) -> bool:
+        expected = self._canonical_tool_name(expected_tool_name)
+        candidates = [
+            item.get("tool_name"),
+            item.get("canonical_tool_name"),
+        ]
+        result_payload = item.get("result") or {}
+        if isinstance(result_payload, dict):
+            candidates.append(result_payload.get("tool_name"))
+        return any(self._canonical_tool_name(name) == expected for name in candidates if name)
+
+    def _canonical_tool_name(self, tool_name: Optional[str]) -> str:
+        if not tool_name:
+            return ""
+        return TOOL_NAME_ALIASES.get(tool_name, tool_name)
 
     def _progress_for_status(self, status: str) -> float:
         return {
@@ -979,5 +1046,9 @@ class CareerPlanningEngine:
         return purposes.get(tool_name, "执行当前任务所需工具")
 
     def _tool_permission(self, tool_name: str) -> str:
+        canonical_name = self._canonical_tool_name(tool_name)
+        contract = TOOL_CONTRACTS.get(canonical_name, {})
         confirm_tools = {"calendar_reminder", "email_draft", "application_tracker", "memory_writer"}
-        return "confirm_before_execute" if tool_name in confirm_tools else "auto_allowed"
+        if contract.get("requires_approval") or tool_name in confirm_tools:
+            return "confirm_before_execute"
+        return "auto_allowed"
