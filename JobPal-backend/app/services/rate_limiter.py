@@ -17,6 +17,7 @@ from loguru import logger
 from app.models.user import User
 from app.models.ai_usage import AILog, AIUsageMonthly
 from app.config import get_settings
+from app.services.membership_policy import is_user_pro
 
 settings = get_settings()
 
@@ -100,7 +101,7 @@ class RateLimiter:
         monthly_usage = self.get_monthly_usage(user.id)
         
         # 根据用户类型获取对应的限制
-        if user.is_pro:
+        if is_user_pro(user):
             call_limit = settings.ai_monthly_call_limit_pro
             cost_limit = settings.ai_monthly_cost_limit_pro
         else:
@@ -279,7 +280,8 @@ class RateLimiter:
         monthly_usage = self.get_monthly_usage(user.id)
         
         # 根据用户类型设置限制
-        if user.is_pro:
+        user_is_pro = is_user_pro(user)
+        if user_is_pro:
             call_limit = settings.ai_monthly_call_limit_pro
             cost_limit = settings.ai_monthly_cost_limit_pro
         else:
@@ -298,7 +300,7 @@ class RateLimiter:
             "cost_limit": cost_limit,
             "cost_used": round(current_cost, 4),
             "date": str(today),
-            "is_pro": user.is_pro or False
+            "is_pro": user_is_pro
         }
     
     def get_current_usage(self, user: User) -> Optional[dict]:
@@ -314,7 +316,7 @@ class RateLimiter:
         today = date.today()
         
         # Pro users have unlimited
-        if user.is_pro:
+        if is_user_pro(user):
             return {
                 "calls_used": 0,
                 "calls_limit": 999999,
@@ -416,7 +418,7 @@ class RateLimiter:
         4. 频率 > 30次/分 → 阻止（疑似攻击）
         """
         # 免费用户始终使用默认模型
-        if not user.is_pro:
+        if not is_user_pro(user):
             return settings.ai_model_name, False
 
         # 普通 AI Chat 优先低延迟：Pro 用户也使用 qwen3.6-plus，不走 max-preview。

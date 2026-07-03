@@ -243,13 +243,16 @@
 "subscription.feature" = "Features";
 "subscription.free" = "Free";
 "subscription.pro" = "Pro";
-"subscription.job.limit" = "Up to 3";
+"subscription.job.limit" = "Up to 20 active jobs";
 "subscription.job.unlimited" = "Unlimited";
 "subscription.interview.limit" = "2 per job";
 "subscription.interview.unlimited" = "Unlimited";
 "subscription.resume.limit" = "1 resume";
 "subscription.resume.unlimited" = "Unlimited";
-"subscription.data.export" = "Data Sync";
+"subscription.database.sync" = "Database Sync";
+"subscription.database.sync.free" = "Free limits";
+"subscription.database.sync.pro" = "Unlimited";
+"subscription.data.export" = "Manual Import/Export";
 "subscription.data.export.supported" = "Supported";
 "subscription.data.export.not.supported" = "Not supported";
 "subscription.ai.assistant" = "AI Job Assistant";
@@ -307,10 +310,11 @@
 
 /* Upgrade Prompt */
 "upgrade.prompt.title" = "Upgrade to Pro";
-"upgrade.prompt.message.job" = "Free version allows up to 3 job records. Upgrade to Pro for unlimited job records and more advanced features.";
+"upgrade.prompt.message.job" = "Free users can keep up to 20 active jobs. Archive some jobs or upgrade to Pro to keep adding more.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
-"upgrade.prompt.message.ai" = "AI features are Pro exclusive. Upgrade to Pro for unlimited access to AI resume matching, JD parsing, interview parsing and more.";
-"upgrade.prompt.message.data" = "Data Sync is a Pro exclusive feature. Upgrade to Pro to sync, export and import your job search data for backup and migration.";
+"upgrade.prompt.message.ai" = "Free users get 15 basic AI chats each month. AI resume matching, JD parsing, interview parsing and other advanced AI features are Pro exclusive.";
+"upgrade.prompt.message.data" = "Database sync works within the free plan limits. Manual import and export are Pro exclusive; upgrade for unlimited limits and full data migration tools.";
+"upgrade.prompt.message.resume" = "Free users can keep 1 resume. Upgrade to Pro to manage multiple resumes and use more resume intelligence features.";
 "upgrade.prompt.upgrade" = "Upgrade";
 "upgrade.prompt.cancel" = "Cancel";
 

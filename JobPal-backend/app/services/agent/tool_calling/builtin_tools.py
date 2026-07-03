@@ -5,12 +5,16 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import String, cast, desc, or_
 
 from app.models.agent import AgentTask
-from app.models.job import Job
-from app.models.user_sync import UserJob
+from app.models.job import CompanyProfile, Job
+from app.models.saved_job import SavedJob
+from app.models.tool_calling import AiGeneratedArtifact
+from app.models.user_sync import UserInterview, UserJob
+from app.services.application_link_extractor import get_application_link_extractor
 from app.services.agent.memory_service import MemoryService
+from app.services.agent.rag_service import RAGService
 from app.services.agent.tool_calling.errors import ToolExecutionError
 from app.services.agent.tool_calling.registry import BaseTool, ToolRegistry
-from app.services.agent.tool_calling.schemas import RiskLevel, SideEffectLevel, ToolExecutionContext, ToolSpec
+from app.services.agent.tool_calling.schemas import RiskLevel, SideEffectLevel, ToolExecutionContext, ToolSpec, ToolStatus
 from app.services.agent.tool_calling.tracing import new_id
 from app.services.agent.utils import (
     extract_keywords,
@@ -45,6 +49,49 @@ def string_prop(description: str = "", default: Optional[str] = None, max_length
 class JojoTool(BaseTool):
     def __init__(self, ai_service: Optional[AIService] = None):
         self.ai_service = ai_service or AIService()
+
+    def _create_artifact(
+        self,
+        context: ToolExecutionContext,
+        artifact_type: str,
+        title: str,
+        payload: Dict[str, Any],
+        status: str = "draft",
+    ) -> AiGeneratedArtifact:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to save generated artifacts.")
+        row = AiGeneratedArtifact(
+            id=new_id("artifact"),
+            user_id=context.user_id,
+            conversation_id=context.conversation_id,
+            artifact_type=artifact_type,
+            title=title,
+            status=status,
+            payload=payload,
+            source_tool_call_id=context.metadata.get("tool_call_id"),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        context.db.add(row)
+        context.db.commit()
+        return row
+
+    def _artifact_payload(self, row: AiGeneratedArtifact) -> Dict[str, Any]:
+        return {
+            "artifact_id": row.id,
+            "artifact_type": row.artifact_type,
+            "title": row.title,
+            "status": row.status,
+            "payload": row.payload,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+
+    def _assign_sqlite_pk(self, context: ToolExecutionContext, row: Any, model: Any) -> None:
+        bind = getattr(context.db, "bind", None) if context.db else None
+        if not bind or getattr(bind.dialect, "name", "") != "sqlite" or getattr(row, "id", None):
+            return
+        last = context.db.query(model.id).order_by(desc(model.id)).first()
+        row.id = int((last[0] if last else 0) or 0) + 1
 
 
 class MemoryReadTool(JojoTool):
@@ -90,8 +137,9 @@ class ResumeParseTool(JojoTool):
         risk_level=RiskLevel.L0,
         side_effect_level=SideEffectLevel.READ_ONLY,
         aliases=["resume_parser"],
-        input_schema=object_schema(required=["resume_file_id"], properties={
-            "resume_file_id": string_prop("用户上传简历文件 ID，default 表示当前默认简历"),
+        input_schema=object_schema(properties={
+            "resume_file_id": string_prop("用户上传简历文件 ID，default 表示当前默认简历", default="default"),
+            "resume_text": string_prop("简历正文；缺省时读取当前上下文里的默认简历", max_length=12000),
             "parse_mode": {"type": "string", "enum": ["basic", "detailed"], "default": "detailed"},
         }),
         output_schema=object_schema(required=["resume_id", "sections", "skills"], properties={
@@ -489,6 +537,50 @@ class ResumeOptimizeSuggestionsTool(JojoTool):
         }
 
 
+class ResumeVersionCreateTool(JojoTool):
+    spec = ToolSpec(
+        name="resume.version_create",
+        version="1.0.0",
+        display_name="保存简历版本",
+        description="把 Jojo 生成的目标岗位简历内容保存为可追踪的新版本；不会覆盖用户原始简历。",
+        category="resume",
+        risk_level=RiskLevel.L2,
+        side_effect_level=SideEffectLevel.USER_VISIBLE_WRITE,
+        requires_approval=True,
+        aliases=["resume_version_create"],
+        input_schema=object_schema(required=["title"], properties={
+            "title": string_prop("简历版本标题", max_length=255),
+            "content": string_prop("简历版本正文或 Markdown", max_length=20000),
+            "target_job_title": string_prop("目标岗位", max_length=255),
+            "source_resume_id": string_prop("来源简历 ID", max_length=80),
+            "notes": string_prop("版本备注", max_length=1000),
+        }),
+        output_schema=object_schema(properties={"resume_version": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        content = arguments.get("content") or extract_primary_resume_text(context.agent_context)
+        if len((content or "").strip()) < 80:
+            raise ToolExecutionError("缺少可保存的简历版本正文。", error_code="TOOL_VALIDATION_FAILED")
+        payload = {
+            "content": content,
+            "target_job_title": arguments.get("target_job_title"),
+            "source_resume_id": arguments.get("source_resume_id"),
+            "notes": arguments.get("notes"),
+            "created_by": "jojo_tool_call",
+        }
+        row = self._create_artifact(
+            context,
+            artifact_type="resume_version",
+            title=arguments["title"],
+            payload=payload,
+        )
+        return {
+            "result": {"resume_version": self._artifact_payload(row)},
+            "summary": f"已保存简历版本：{row.title}",
+        }
+
+
 class CompanySearchTool(JojoTool):
     spec = ToolSpec(
         name="company.search",
@@ -531,6 +623,163 @@ class CompanySearchTool(JojoTool):
                 "skills": job.skills or [],
             })
         return {"result": {"companies": companies}, "summary": f"找到 {len(companies)} 个相关公司。"}
+
+
+class CompanyResearchTool(JojoTool):
+    spec = ToolSpec(
+        name="company.research",
+        version="1.0.0",
+        display_name="公司研究",
+        description="汇总公司画像、在招岗位、技能栈、城市、风险提示和投递切入点。",
+        category="company",
+        risk_level=RiskLevel.L0,
+        side_effect_level=SideEffectLevel.READ_ONLY,
+        aliases=["company_research"],
+        input_schema=object_schema(required=["query"], properties={
+            "query": string_prop("公司名或关键词", max_length=255),
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 8},
+        }),
+        output_schema=object_schema(properties={"company_research": {"type": "object"}}),
+        cache_enabled=True,
+        cache_ttl_seconds=1800,
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            return {"result": {"company_research": None}, "summary": "未连接数据库，无法研究公司。"}
+        query_text = arguments.get("query") or ""
+        pattern = f"%{query_text}%"
+        profile = (
+            context.db.query(CompanyProfile)
+            .filter(or_(CompanyProfile.company_name.ilike(pattern), CompanyProfile.company_name_en.ilike(pattern)))
+            .first()
+        )
+        rows = (
+            context.db.query(Job)
+            .filter(Job.is_active == True, complete_job_filter(), Job.company.ilike(pattern))
+            .order_by(desc(Job.search_quality_score), desc(Job.pub_date))
+            .limit(arguments.get("limit") or 8)
+            .all()
+        )
+        skills = []
+        cities = []
+        roles = []
+        for job in rows:
+            roles.append({"job_id": job.id, "title": job.title, "url": job.url, "salary": job.salary_raw})
+            for skill in listify(job.skills):
+                if skill not in skills:
+                    skills.append(skill)
+            for city in listify(job.city):
+                if city not in cities:
+                    cities.append(city)
+        result = {
+            "company": profile.company_name if profile else (rows[0].company if rows else query_text),
+            "profile": {
+                "title": profile.title if profile else None,
+                "description": truncate(profile.description, 900) if profile else None,
+                "category": profile.category if profile else None,
+            },
+            "open_roles": roles,
+            "cities": cities[:8],
+            "skills": skills[:20],
+            "risk_notes": ["公司画像可能来自缓存或岗位库聚合，关键决策前建议二次核验。"] if not profile else [],
+        }
+        return {"result": {"company_research": result}, "summary": f"已完成 {result['company']} 的公司研究。"}
+
+
+class JobApplicationLinkExtractTool(JojoTool):
+    spec = ToolSpec(
+        name="job.application_link_extract",
+        version="1.0.0",
+        display_name="提取投递链接",
+        description="从岗位记录或 JD 文本中提取官方投递链接。",
+        category="job",
+        risk_level=RiskLevel.L0,
+        side_effect_level=SideEffectLevel.READ_ONLY,
+        aliases=["application_link_extract"],
+        input_schema=object_schema(properties={
+            "job_id": string_prop("JobPal 岗位 ID"),
+            "jd_text": string_prop("JD 原文", max_length=12000),
+        }),
+        output_schema=object_schema(properties={"application_link": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        jd_text = arguments.get("jd_text") or ""
+        job_payload = None
+        job_id = arguments.get("job_id")
+        if job_id and context.db:
+            try:
+                job = context.db.query(Job).filter(Job.id == int(job_id)).first()
+            except (TypeError, ValueError):
+                job = None
+            if job:
+                job_payload = {
+                    "job_id": job.id,
+                    "title": job.title,
+                    "company": job.company,
+                    "source_url": job.url,
+                }
+                if job.application_url:
+                    return {
+                        "result": {"application_link": {**job_payload, "url": job.application_url, "source": "job.application_url"}},
+                        "summary": "已找到岗位库中的官方投递链接。",
+                    }
+                jd_text = "\n".join(part for part in [job.description, job.job_requirements, job.url] if part)
+        url = get_application_link_extractor().extract_application_link(jd_text)
+        return {
+            "result": {"application_link": {**(job_payload or {}), "url": url, "source": "jd_text" if url else None}},
+            "summary": "已提取投递链接。" if url else "未在当前 JD 中找到明确投递链接。",
+            "warnings": [] if url else ["可以尝试提供更完整的 JD 或公司招聘页链接。"],
+        }
+
+
+class JobSaveTool(JojoTool):
+    spec = ToolSpec(
+        name="job.save",
+        version="1.0.0",
+        display_name="收藏岗位",
+        description="把岗位加入用户 JobPal 收藏/短名单。",
+        category="job",
+        risk_level=RiskLevel.L1,
+        side_effect_level=SideEffectLevel.INTERNAL_WRITE,
+        aliases=["job_shortlist_create", "job_save"],
+        input_schema=object_schema(required=["job_id"], properties={
+            "job_id": string_prop("JobPal 岗位 ID"),
+            "reason": string_prop("收藏原因", max_length=1000),
+        }),
+        output_schema=object_schema(properties={"saved_job": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to save jobs.")
+        try:
+            job_id = int(arguments["job_id"])
+        except (TypeError, ValueError):
+            raise ToolExecutionError("Invalid job_id.", error_code="TOOL_VALIDATION_FAILED")
+        job = context.db.query(Job).filter(Job.id == job_id, Job.is_active == True).first()
+        if not job:
+            raise ToolExecutionError("Job not found.", error_code="TOOL_RESULT_EMPTY")
+        row = context.db.query(SavedJob).filter(SavedJob.user_id == context.user_id, SavedJob.job_id == job_id).first()
+        created = row is None
+        if created:
+            row = SavedJob(user_id=context.user_id, job_id=job_id)
+            self._assign_sqlite_pk(context, row, SavedJob)
+            context.db.add(row)
+            context.db.commit()
+        return {
+            "result": {
+                "saved_job": {
+                    "job_id": job.id,
+                    "title": job.title,
+                    "company": job.company,
+                    "created": created,
+                    "reason": arguments.get("reason"),
+                }
+            },
+            "summary": f"{'已收藏' if created else '岗位已在收藏中'}：{job.company} / {job.title}",
+        }
 
 
 class InterviewQuestionGenerateTool(JojoTool):
@@ -699,6 +948,55 @@ class TaskUpdateTool(TaskCreateTool):
         return {"result": {"task": self._task(row)}, "summary": f"已更新任务状态：{row.status}"}
 
 
+class ReminderCreateInternalTool(TaskCreateTool):
+    spec = ToolSpec(
+        name="reminder.create_internal",
+        version="1.0.0",
+        display_name="创建内部提醒",
+        description="在 JobPal 内部创建求职跟进提醒，不写入外部日历。",
+        category="reminder",
+        risk_level=RiskLevel.L1,
+        side_effect_level=SideEffectLevel.INTERNAL_WRITE,
+        aliases=["internal_reminder_create"],
+        input_schema=object_schema(required=["title"], properties={
+            "title": string_prop("提醒标题", max_length=255),
+            "remind_at": {"type": "string", "format": "date-time"},
+            "notes": string_prop("提醒备注", max_length=1000),
+            "related_application_id": string_prop("关联投递记录 client_id", max_length=80),
+        }),
+        output_schema=object_schema(properties={"reminder": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to create reminders.")
+        remind_at = arguments.get("remind_at")
+        due_at = datetime.fromisoformat(remind_at.replace("Z", "+00:00")) if remind_at else datetime.utcnow() + timedelta(days=3)
+        row = AgentTask(
+            task_id=new_id("reminder"),
+            user_id=context.user_id,
+            task_type="reminder",
+            title=arguments["title"],
+            description=arguments.get("notes"),
+            status="open",
+            priority="medium",
+            due_at=due_at,
+            source="jojo_tool_call",
+            metadata_json={
+                "tool": "reminder.create_internal",
+                "related_application_id": arguments.get("related_application_id"),
+            },
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        context.db.add(row)
+        context.db.commit()
+        return {
+            "result": {"reminder": self._task(row)},
+            "summary": f"已创建内部提醒：{row.title}",
+        }
+
+
 class ApplicationRecordCreateTool(JojoTool):
     spec = ToolSpec(
         name="application.record_create",
@@ -706,8 +1004,9 @@ class ApplicationRecordCreateTool(JojoTool):
         display_name="创建投递记录",
         description="把用户确认的投递或目标岗位写入 JobPal 投递追踪表。",
         category="application",
-        risk_level=RiskLevel.L1,
-        side_effect_level=SideEffectLevel.INTERNAL_WRITE,
+        risk_level=RiskLevel.L2,
+        side_effect_level=SideEffectLevel.USER_VISIBLE_WRITE,
+        requires_approval=True,
         aliases=["application_tracker"],
         input_schema=object_schema(required=["company_name", "position"], properties={
             "company_name": string_prop("公司名称", max_length=255),
@@ -725,24 +1024,46 @@ class ApplicationRecordCreateTool(JojoTool):
         if not context.db:
             raise ToolExecutionError("Database session is required to create application records.")
         now = datetime.utcnow()
-        row = UserJob(
-            user_id=context.user_id,
-            client_id=new_id("app"),
-            company_name=arguments["company_name"],
-            position=arguments["position"],
-            status=arguments.get("status") or "applied",
-            salary=arguments.get("salary"),
-            location=arguments.get("location"),
-            notes=arguments.get("notes"),
-            job_url=arguments.get("job_url"),
-            application_date=now if (arguments.get("status") or "applied") == "applied" else None,
-            status_updated_at=now,
-            client_created_at=now,
-            client_updated_at=now,
-            created_at=now,
-            updated_at=now,
+        status = arguments.get("status") or "applied"
+        existing_query = context.db.query(UserJob).filter(
+            UserJob.user_id == context.user_id,
+            UserJob.is_deleted == False,
         )
-        context.db.add(row)
+        if arguments.get("job_url"):
+            existing_query = existing_query.filter(UserJob.job_url == arguments["job_url"])
+        else:
+            existing_query = existing_query.filter(
+                UserJob.company_name == arguments["company_name"],
+                UserJob.position == arguments["position"],
+            )
+        row = existing_query.order_by(desc(UserJob.updated_at)).first()
+        created = row is None
+        if created:
+            row = UserJob(
+                user_id=context.user_id,
+                client_id=new_id("app"),
+                company_name=arguments["company_name"],
+                position=arguments["position"],
+                status=status,
+                client_created_at=now,
+                client_updated_at=now,
+                created_at=now,
+                updated_at=now,
+            )
+            self._assign_sqlite_pk(context, row, UserJob)
+            context.db.add(row)
+        row.company_name = arguments["company_name"]
+        row.position = arguments["position"]
+        row.status = status
+        row.salary = arguments.get("salary") or row.salary
+        row.location = arguments.get("location") or row.location
+        row.notes = arguments.get("notes") or row.notes
+        row.job_url = arguments.get("job_url") or row.job_url
+        if status == "applied" and not row.application_date:
+            row.application_date = now
+        row.status_updated_at = now
+        row.client_updated_at = now
+        row.updated_at = now
         context.db.commit()
         return {
             "result": {
@@ -752,10 +1073,101 @@ class ApplicationRecordCreateTool(JojoTool):
                     "position": row.position,
                     "status": row.status,
                     "application_date": row.application_date.isoformat() if row.application_date else None,
+                    "created": created,
                 }
             },
-            "summary": f"已创建投递记录：{row.company_name} / {row.position}",
+            "summary": f"{'已创建' if created else '已更新'}投递记录：{row.company_name} / {row.position}",
         }
+
+
+class ApplicationRecordListTool(JojoTool):
+    spec = ToolSpec(
+        name="application.record_list",
+        version="1.0.0",
+        display_name="读取投递记录",
+        description="读取用户当前投递、收藏、面试和 Offer 状态记录。",
+        category="application",
+        risk_level=RiskLevel.L0,
+        side_effect_level=SideEffectLevel.READ_ONLY,
+        aliases=["application_record_list"],
+        input_schema=object_schema(properties={
+            "status": {"type": "string", "enum": ["wishlist", "applied", "interviewing", "offered", "rejected", "accepted", "withdrawn"]},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+        }),
+        output_schema=object_schema(properties={"applications": {"type": "array"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            return {"result": {"applications": []}, "summary": "未连接数据库，无法读取投递记录。"}
+        query = context.db.query(UserJob).filter(UserJob.user_id == context.user_id, UserJob.is_deleted == False)
+        if arguments.get("status"):
+            query = query.filter(UserJob.status == arguments["status"])
+        rows = query.order_by(desc(UserJob.status_updated_at), desc(UserJob.updated_at)).limit(arguments.get("limit") or 20).all()
+        return {
+            "result": {"applications": [self._application(row) for row in rows]},
+            "summary": f"读取到 {len(rows)} 条投递记录。",
+        }
+
+    def _application(self, row: UserJob) -> Dict[str, Any]:
+        return {
+            "client_id": row.client_id,
+            "company_name": row.company_name,
+            "position": row.position,
+            "status": row.status,
+            "salary": row.salary,
+            "location": row.location,
+            "job_url": row.job_url,
+            "notes": truncate(row.notes, 500),
+            "application_date": row.application_date.isoformat() if row.application_date else None,
+            "status_updated_at": row.status_updated_at.isoformat() if row.status_updated_at else None,
+        }
+
+
+class ApplicationRecordUpdateTool(ApplicationRecordListTool):
+    spec = ToolSpec(
+        name="application.record_update",
+        version="1.0.0",
+        display_name="更新投递记录",
+        description="更新用户已有投递记录的状态、备注或关联简历。",
+        category="application",
+        risk_level=RiskLevel.L2,
+        side_effect_level=SideEffectLevel.USER_VISIBLE_WRITE,
+        requires_approval=True,
+        aliases=["application_record_update"],
+        input_schema=object_schema(required=["client_id"], properties={
+            "client_id": string_prop("投递记录 client_id"),
+            "status": {"type": "string", "enum": ["wishlist", "applied", "interviewing", "offered", "rejected", "accepted", "withdrawn"]},
+            "notes": string_prop("备注", max_length=2000),
+            "selected_resume_id": string_prop("关联简历 ID", max_length=80),
+        }),
+        output_schema=object_schema(properties={"application": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to update application records.")
+        row = (
+            context.db.query(UserJob)
+            .filter(UserJob.user_id == context.user_id, UserJob.client_id == arguments["client_id"], UserJob.is_deleted == False)
+            .first()
+        )
+        if not row:
+            raise ToolExecutionError("Application record not found.", error_code="TOOL_RESULT_EMPTY")
+        now = datetime.utcnow()
+        if arguments.get("status"):
+            row.status = arguments["status"]
+            row.status_updated_at = now
+            if row.status == "applied" and not row.application_date:
+                row.application_date = now
+        if "notes" in arguments:
+            row.notes = arguments.get("notes")
+        if arguments.get("selected_resume_id"):
+            row.selected_resume_id = arguments["selected_resume_id"]
+        row.client_updated_at = now
+        row.updated_at = now
+        context.db.commit()
+        return {"result": {"application": self._application(row)}, "summary": f"已更新投递记录：{row.company_name} / {row.position}"}
 
 
 class MemoryCandidateCreateTool(JojoTool):
@@ -817,17 +1229,28 @@ class EmailDraftCreateTool(JojoTool):
     )
 
     def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        draft = {
+            "subject": arguments["subject"],
+            "body": arguments["body"],
+            "recipient": arguments.get("recipient"),
+            "purpose": arguments.get("purpose"),
+            "send_status": "not_sent",
+        }
+        artifact = None
+        if context.db:
+            row = self._create_artifact(
+                context,
+                artifact_type="email_draft",
+                title=arguments["subject"],
+                payload=draft,
+            )
+            artifact = self._artifact_payload(row)
         return {
             "result": {
-                "draft": {
-                    "subject": arguments["subject"],
-                    "body": arguments["body"],
-                    "recipient": arguments.get("recipient"),
-                    "purpose": arguments.get("purpose"),
-                    "send_status": "not_sent",
-                }
+                "draft": draft,
+                "artifact": artifact,
             },
-            "summary": "已生成邮件草稿，尚未发送。",
+            "summary": "已生成并保存邮件草稿，尚未发送。" if artifact else "已生成邮件草稿，尚未发送。",
         }
 
 
@@ -854,10 +1277,162 @@ class CalendarReminderCreateTool(JojoTool):
         remind_at = arguments.get("remind_at")
         if not remind_at:
             remind_at = (datetime.utcnow() + timedelta(days=3)).isoformat()
+        internal_reminder = None
+        if context.db:
+            row = AgentTask(
+                task_id=new_id("reminder"),
+                user_id=context.user_id,
+                task_type="reminder",
+                title=arguments["title"],
+                description=arguments.get("notes"),
+                status="open",
+                priority="medium",
+                due_at=datetime.fromisoformat(remind_at.replace("Z", "+00:00")),
+                source="jojo_tool_call",
+                metadata_json={"tool": "calendar.reminder_create", "external_calendar_written": False},
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow(),
+            )
+            context.db.add(row)
+            context.db.commit()
+            internal_reminder = {
+                "task_id": row.task_id,
+                "title": row.title,
+                "due_at": row.due_at.isoformat() if row.due_at else None,
+            }
         return {
-            "result": {"reminder": {"title": arguments["title"], "remind_at": remind_at, "notes": arguments.get("notes"), "external_calendar_written": False}},
-            "summary": "已生成提醒建议，第一版未写入外部日历。",
+            "result": {
+                "reminder": {
+                    "title": arguments["title"],
+                    "remind_at": remind_at,
+                    "notes": arguments.get("notes"),
+                    "external_calendar_written": False,
+                    "internal_reminder": internal_reminder,
+                }
+            },
+            "summary": "已保存内部提醒，第一版未写入外部日历。" if internal_reminder else "已生成提醒建议，第一版未写入外部日历。",
         }
+
+
+class InterviewRecordCreateTool(JojoTool):
+    spec = ToolSpec(
+        name="interview.record_create",
+        version="1.0.0",
+        display_name="创建面试记录",
+        description="记录用户确认的面试安排。",
+        category="interview",
+        risk_level=RiskLevel.L2,
+        side_effect_level=SideEffectLevel.USER_VISIBLE_WRITE,
+        requires_approval=True,
+        aliases=["interview_record_create"],
+        input_schema=object_schema(required=["company_name", "interview_type", "interview_date"], properties={
+            "company_name": string_prop("公司名称", max_length=255),
+            "job_title": string_prop("岗位名称", max_length=255),
+            "job_client_id": string_prop("关联投递记录 client_id", max_length=80),
+            "interview_type": {"type": "string", "enum": ["phone", "video", "onsite", "ability", "culture", "other"]},
+            "interview_date": {"type": "string", "format": "date-time"},
+            "start_time": string_prop("开始时间 HH:mm", max_length=20),
+            "end_time": string_prop("结束时间 HH:mm", max_length=20),
+            "location": string_prop("地点或会议链接", max_length=500),
+            "notes": string_prop("备注", max_length=2000),
+        }),
+        output_schema=object_schema(properties={"interview": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to create interview records.")
+        now = datetime.utcnow()
+        row = UserInterview(
+            user_id=context.user_id,
+            client_id=new_id("interview"),
+            job_client_id=arguments.get("job_client_id") or "jojo_manual",
+            company_name=arguments["company_name"],
+            job_title=arguments.get("job_title"),
+            interview_type="ability" if arguments.get("interview_type") == "other" else arguments["interview_type"],
+            custom_type_name="other" if arguments.get("interview_type") == "other" else None,
+            interview_date=datetime.fromisoformat(arguments["interview_date"].replace("Z", "+00:00")),
+            start_time=arguments.get("start_time"),
+            end_time=arguments.get("end_time"),
+            location=arguments.get("location"),
+            notes=arguments.get("notes"),
+            status="scheduled",
+            result="none",
+            is_added_to_calendar=False,
+            is_deleted=False,
+            client_created_at=now,
+            client_updated_at=now,
+            created_at=now,
+            updated_at=now,
+        )
+        self._assign_sqlite_pk(context, row, UserInterview)
+        context.db.add(row)
+        context.db.commit()
+        return {"result": {"interview": self._interview(row)}, "summary": f"已创建面试记录：{row.company_name}"}
+
+    def _interview(self, row: UserInterview) -> Dict[str, Any]:
+        return {
+            "client_id": row.client_id,
+            "job_client_id": row.job_client_id,
+            "company_name": row.company_name,
+            "job_title": row.job_title,
+            "interview_type": row.interview_type,
+            "interview_date": row.interview_date.isoformat() if row.interview_date else None,
+            "start_time": row.start_time,
+            "end_time": row.end_time,
+            "location": row.location,
+            "status": row.status,
+            "result": row.result,
+            "feedback": truncate(row.feedback, 500),
+        }
+
+
+class InterviewRecordUpdateTool(InterviewRecordCreateTool):
+    spec = ToolSpec(
+        name="interview.record_update",
+        version="1.0.0",
+        display_name="更新面试记录",
+        description="更新已有面试记录的时间、状态、结果或反馈。",
+        category="interview",
+        risk_level=RiskLevel.L2,
+        side_effect_level=SideEffectLevel.USER_VISIBLE_WRITE,
+        requires_approval=True,
+        aliases=["interview_record_update"],
+        input_schema=object_schema(required=["client_id"], properties={
+            "client_id": string_prop("面试记录 client_id"),
+            "interview_date": {"type": "string", "format": "date-time"},
+            "status": {"type": "string", "enum": ["scheduled", "completed", "canceled", "rescheduled"]},
+            "result": {"type": "string", "enum": ["none", "pending", "success", "failure"]},
+            "feedback": string_prop("面试反馈", max_length=4000),
+            "notes": string_prop("备注", max_length=2000),
+        }),
+        output_schema=object_schema(properties={"interview": {"type": "object"}}),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            raise ToolExecutionError("Database session is required to update interview records.")
+        row = (
+            context.db.query(UserInterview)
+            .filter(UserInterview.user_id == context.user_id, UserInterview.client_id == arguments["client_id"], UserInterview.is_deleted == False)
+            .first()
+        )
+        if not row:
+            raise ToolExecutionError("Interview record not found.", error_code="TOOL_RESULT_EMPTY")
+        if arguments.get("interview_date"):
+            row.interview_date = datetime.fromisoformat(arguments["interview_date"].replace("Z", "+00:00"))
+        if arguments.get("status"):
+            row.status = arguments["status"]
+        if arguments.get("result"):
+            row.result = arguments["result"]
+        if "feedback" in arguments:
+            row.feedback = arguments.get("feedback")
+        if "notes" in arguments:
+            row.notes = arguments.get("notes")
+        row.client_updated_at = datetime.utcnow()
+        row.updated_at = datetime.utcnow()
+        context.db.commit()
+        return {"result": {"interview": self._interview(row)}, "summary": f"已更新面试记录：{row.company_name}"}
 
 
 class OfferAnalyzeTool(JojoTool):
@@ -885,33 +1460,108 @@ class OfferAnalyzeTool(JojoTool):
         }
 
 
+class RAGRetrieveTool(JojoTool):
+    spec = ToolSpec(
+        name="rag.retrieve",
+        version="1.0.0",
+        display_name="Jojo RAG 检索",
+        description="按意图检索岗位库、公司库、校招时间线、面经、简历模板、行业知识、用户私有材料、Jojo 记忆和任务状态，并返回可引用证据。",
+        category="knowledge",
+        risk_level=RiskLevel.L0,
+        side_effect_level=SideEffectLevel.READ_ONLY,
+        aliases=["rag_retriever", "rag_retrieve", "rag.search", "rag_search"],
+        input_schema=object_schema(properties={
+            "query": string_prop("检索问题或用户目标", max_length=1000),
+            "intent": string_prop("Jojo 意图，例如 career_planning / jd_matching / interview_prep", default="general_qa"),
+            "knowledge_types": {
+                "type": "array",
+                "items": {
+                    "type": "string",
+                    "enum": RAGService.TOOL_KNOWLEDGE_TYPES,
+                },
+                "maxItems": 12,
+            },
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 8},
+            "context_budget_chars": {"type": "integer", "minimum": 1200, "maximum": 20000, "default": 6000},
+        }),
+        output_schema=object_schema(properties={
+            "items": {"type": "array"},
+            "citations": {"type": "array"},
+            "retrieval_plan": {"type": "array"},
+        }),
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if not context.db:
+            return {
+                "result": {
+                    "query": arguments.get("query") or "",
+                    "items": [],
+                    "citations": [],
+                    "retrieval_plan": [],
+                    "warnings": ["未连接数据库，无法执行 RAG 检索。"],
+                },
+                "summary": "未连接数据库，无法执行 RAG 检索。",
+                "warnings": ["未连接数据库，无法执行 RAG 检索。"],
+            }
+        query = arguments.get("query") or getattr(context.request, "message", "") or ""
+        intent = arguments.get("intent") or "general_qa"
+        payload = RAGService(context.db).retrieve(
+            query_text=query,
+            intent=intent,
+            context=context.agent_context,
+            user=context.user,
+            knowledge_types=arguments.get("knowledge_types"),
+            limit=arguments.get("limit") or 8,
+            context_budget_chars=arguments.get("context_budget_chars"),
+        )
+        return {
+            "result": payload,
+            "sources": payload.get("citations") or [],
+            "summary": f"RAG 检索到 {len(payload.get('items') or [])} 条证据，覆盖 {len(payload.get('knowledge_types') or [])} 类知识。",
+            "warnings": payload.get("warnings") or [],
+            "metadata": {
+                "knowledge_types": payload.get("knowledge_types"),
+                "acl": (payload.get("metadata") or {}).get("acl"),
+            },
+        }
+
+
 class KnowledgeRetrieveTool(JojoTool):
     spec = ToolSpec(
         name="knowledge.retrieve",
         version="1.0.0",
         display_name="知识检索",
-        description="检索 JobPal 求职方法论片段。",
+        description="兼容旧 Planner 的知识检索工具；内部复用 Jojo RAG 检索。",
         category="knowledge",
         risk_level=RiskLevel.L0,
         side_effect_level=SideEffectLevel.READ_ONLY,
-        aliases=["rag_retriever"],
-        input_schema=object_schema(properties={"query": string_prop("检索问题"), "intent": string_prop("意图", default="general")}),
+        aliases=["knowledge_retriever"],
+        input_schema=object_schema(properties={
+            "query": string_prop("检索问题"),
+            "intent": string_prop("意图", default="general_qa"),
+            "knowledge_types": {"type": "array", "items": {"type": "string", "enum": RAGService.TOOL_KNOWLEDGE_TYPES}, "maxItems": 12},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 8},
+            "context_budget_chars": {"type": "integer", "minimum": 1200, "maximum": 20000, "default": 6000},
+        }),
         output_schema=object_schema(properties={"items": {"type": "array"}}),
     )
 
     def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        if context.db:
+            return RAGRetrieveTool(ai_service=self.ai_service).execute(arguments, context)
         items = [
             item for item in context.evidence
-            if item.get("source_type") in {"career_knowledge", "knowledge"}
+            if item.get("source_type") in {"career_knowledge", "knowledge", "skill_knowledge", "interview_experience", "resume_template"}
         ]
         if not items:
             items = [{
                 "title": "JobPal 求职方法论",
                 "content": "求职建议必须具体、可执行，并标注不确定信息。",
                 "source_type": "career_knowledge",
-                "source_id": arguments.get("intent") or "general",
+                "source_id": arguments.get("intent") or "general_qa",
             }]
-        return {"result": {"items": items[:8]}, "summary": f"检索到 {len(items[:8])} 条知识片段。"}
+        return {"result": {"items": items[:8], "citations": []}, "summary": f"检索到 {len(items[:8])} 条知识片段。"}
 
 
 class ReflectionWriteTool(JojoTool):
@@ -944,6 +1594,30 @@ class ReflectionWriteTool(JojoTool):
         }
 
 
+class MCPCallRemoteTool(JojoTool):
+    spec = ToolSpec(
+        name="mcp.call_remote_tool",
+        version="0.1.0",
+        display_name="调用外部 MCP 工具",
+        description="预留的外部 MCP 工具调用入口；当前默认禁用。",
+        category="mcp",
+        status=ToolStatus.DISABLED,
+        risk_level=RiskLevel.L3,
+        side_effect_level=SideEffectLevel.EXTERNAL_SIDE_EFFECT,
+        requires_approval=True,
+        input_schema=object_schema(required=["server", "tool_name"], properties={
+            "server": string_prop("MCP server 名称", max_length=128),
+            "tool_name": string_prop("远程工具名", max_length=128),
+            "arguments": {"type": "object"},
+        }),
+        output_schema=object_schema(properties={"remote_result": {"type": "object"}}),
+        model_visible=False,
+    )
+
+    def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
+        raise ToolExecutionError("MCP remote tool calls are not enabled yet.", error_code="TOOL_DISABLED")
+
+
 def build_default_registry(ai_service: Optional[AIService] = None) -> ToolRegistry:
     tool_classes = [
         MemoryReadTool,
@@ -954,17 +1628,28 @@ def build_default_registry(ai_service: Optional[AIService] = None) -> ToolRegist
         SkillExtractTool,
         SkillGapAnalyzeTool,
         ResumeOptimizeSuggestionsTool,
+        ResumeVersionCreateTool,
         CompanySearchTool,
+        CompanyResearchTool,
         InterviewQuestionGenerateTool,
         CareerPlanTool,
         TaskCreateTool,
         TaskUpdateTool,
+        ReminderCreateInternalTool,
         ApplicationRecordCreateTool,
+        ApplicationRecordListTool,
+        ApplicationRecordUpdateTool,
         MemoryCandidateCreateTool,
         EmailDraftCreateTool,
         CalendarReminderCreateTool,
+        InterviewRecordCreateTool,
+        InterviewRecordUpdateTool,
         OfferAnalyzeTool,
+        RAGRetrieveTool,
         KnowledgeRetrieveTool,
         ReflectionWriteTool,
+        JobApplicationLinkExtractTool,
+        JobSaveTool,
+        MCPCallRemoteTool,
     ]
     return ToolRegistry(tool(ai_service=ai_service) for tool in tool_classes)

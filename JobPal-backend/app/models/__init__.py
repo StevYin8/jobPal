@@ -31,10 +31,16 @@ from app.models.agent import (
 )
 from app.models.tool_calling import (
     AiAgentTrace,
+    AiGeneratedArtifact,
     AiTool,
     AiToolApproval,
     AiToolCache,
     AiToolCall,
+)
+from app.models.knowledge import (
+    KnowledgeChunk,
+    KnowledgeDocument,
+    KnowledgeSource,
 )
 
 __all__ = [
@@ -70,8 +76,12 @@ __all__ = [
     "JobEmbedding",
     "JobIntelligence",
     "AiAgentTrace",
+    "AiGeneratedArtifact",
     "AiTool",
     "AiToolApproval",
     "AiToolCache",
     "AiToolCall",
+    "KnowledgeChunk",
+    "KnowledgeDocument",
+    "KnowledgeSource",
 ]

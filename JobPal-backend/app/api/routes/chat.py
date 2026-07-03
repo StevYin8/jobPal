@@ -29,6 +29,7 @@ from app.services.prompts import (
 )
 from app.services.agent.orchestrator import AgentOrchestrator, render_agent_prompt_context
 from app.services.agent.memory_service import MemoryService
+from app.services.membership_policy import is_user_pro
 
 from app.services.qwen_compatible_client import (
     QwenCompatibleClient,
@@ -505,6 +506,7 @@ async def stream_with_rate_limit(
     
     # 静默选择模型（Pro 用户根据成本/频率自动降级）
     model, is_blocked = rate_limiter.select_model_for_user(user, task_type=request.scene_type)
+    user_is_pro = is_user_pro(user)
     
     # 只有疑似攻击时才阻止
     if is_blocked:
@@ -517,7 +519,7 @@ async def stream_with_rate_limit(
         }, "error")
         return
     
-    log.info(f"Selected model: {model} for {'pro' if user.is_pro else 'free'} user")
+    log.info(f"Selected model: {model} for {'pro' if user_is_pro else 'free'} user")
     
     # Check rate limit first (for free users)
     try:
@@ -588,7 +590,7 @@ async def stream_with_rate_limit(
                 current_usage = rate_limiter.get_current_usage(user)
                 
                 # 计算剩余次数：Pro 用户返回 -1 表示无限
-                if user.is_pro:
+                if user_is_pro:
                     calls_remaining = -1
                 elif current_usage:
                     calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
@@ -626,7 +628,7 @@ async def stream_with_rate_limit(
             current_usage = rate_limiter.get_current_usage(user)
             
             # 计算剩余次数
-            if user.is_pro:
+            if user_is_pro:
                 calls_remaining = -1
             elif current_usage:
                 calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
@@ -721,7 +723,8 @@ async def run_chat_with_rate_limit_sync(
     _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
     current_usage = rate_limiter.get_current_usage(user)
     
-    if user.is_pro:
+    user_is_pro = is_user_pro(user)
+    if user_is_pro:
         calls_remaining = -1
     elif current_usage:
         calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
@@ -839,11 +842,6 @@ async def stream_chat(
         request.persona,
         request.is_pro,
     )
-    # Update user's Pro status if provided
-    if request.is_pro != user.is_pro:
-        user.is_pro = request.is_pro
-        db.commit()
-    
     return StreamingResponse(
         stream_chat_with_agent_setup(user_id, request, request_id=request_id),
         media_type="text/event-stream",
@@ -871,10 +869,6 @@ async def chat_sync(
         request.persona,
         request.is_pro,
     )
-    
-    if request.is_pro != user.is_pro:
-        user.is_pro = request.is_pro
-        db.commit()
     
     agent_trace = None
     if request.agent_mode:
@@ -909,7 +903,8 @@ async def get_chat_usage(
     usage = rate_limiter.get_current_usage(user)
     
     # Pro 用户显示无限次数，免费用户显示实际剩余
-    if user.is_pro:
+    user_is_pro = is_user_pro(user)
+    if user_is_pro:
         usage_info = UsageInfo(
             calls_used=usage["calls_used"] if usage else 0,
             calls_limit=-1,  # -1 表示无限

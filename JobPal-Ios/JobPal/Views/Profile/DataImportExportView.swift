@@ -409,14 +409,8 @@ struct DataImportExportView: View {
                         set: { newValue in
                             // 只有在打开同步时才检查
                             if newValue {
-                                // 检查会员状态
-                                if !dataManager.canUseDataImportExport() {
-                                    showingUpgradePrompt = true
-                                    return
-                                }
-                                
                                 // 检查登录状态
-                                if !AuthService.shared.isLoggedIn {
+                                if !dataManager.canUseDatabaseSync() {
                                     showAlert("data.sync.database.error".localized, "data.sync.database.login.required".localized)
                                     return
                                 }

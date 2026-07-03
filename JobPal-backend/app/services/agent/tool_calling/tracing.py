@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
 
-from app.models.tool_calling import AiAgentTrace, AiToolApproval, AiToolCall
+from app.models.tool_calling import AiAgentTrace, AiToolApproval, AiToolCache, AiToolCall
 from app.services.agent.tool_calling.schemas import ApprovalStatus, ToolCallStatus, ToolExecutionContext, ToolSpec
 from app.services.agent.utils import truncate
 
@@ -71,6 +71,79 @@ class ToolTraceStore:
         self.db.add(row)
         self.db.commit()
         return tool_call_id
+
+    def get_cached_result(self, spec: ToolSpec, context: ToolExecutionContext, arguments: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if not self.db or not spec.cache_enabled:
+            return None
+        input_hash = stable_hash({
+            "user_id": context.user_id,
+            "tool_name": spec.name,
+            "tool_version": spec.version,
+            "arguments": arguments,
+        })
+        row = (
+            self.db.query(AiToolCache)
+            .filter(AiToolCache.tool_name == spec.name, AiToolCache.input_hash == input_hash)
+            .first()
+        )
+        if not row:
+            return None
+        if row.expires_at < datetime.utcnow():
+            self.db.delete(row)
+            self.db.commit()
+            return None
+        return row.result
+
+    def set_cached_result(
+        self,
+        spec: ToolSpec,
+        context: ToolExecutionContext,
+        arguments: Dict[str, Any],
+        result: Dict[str, Any],
+    ) -> None:
+        if not self.db or not spec.cache_enabled or not spec.cache_ttl_seconds:
+            return
+        input_hash = stable_hash({
+            "user_id": context.user_id,
+            "tool_name": spec.name,
+            "tool_version": spec.version,
+            "arguments": arguments,
+        })
+        expires_at = datetime.utcnow() + timedelta(seconds=int(spec.cache_ttl_seconds))
+        row = (
+            self.db.query(AiToolCache)
+            .filter(AiToolCache.tool_name == spec.name, AiToolCache.input_hash == input_hash)
+            .first()
+        )
+        if row:
+            row.result = result
+            row.expires_at = expires_at
+        else:
+            self.db.add(AiToolCache(
+                id=new_id("cache"),
+                tool_name=spec.name,
+                input_hash=input_hash,
+                result=result,
+                expires_at=expires_at,
+                created_at=datetime.utcnow(),
+            ))
+        self.db.commit()
+
+    def find_succeeded_duplicate(self, call: AiToolCall) -> Optional[AiToolCall]:
+        if not self.db or not call.idempotency_key:
+            return None
+        return (
+            self.db.query(AiToolCall)
+            .filter(
+                AiToolCall.user_id == call.user_id,
+                AiToolCall.tool_name == call.tool_name,
+                AiToolCall.idempotency_key == call.idempotency_key,
+                AiToolCall.status == ToolCallStatus.SUCCEEDED.value,
+                AiToolCall.id != call.id,
+            )
+            .order_by(AiToolCall.created_at.desc())
+            .first()
+        )
 
     def update_call(
         self,

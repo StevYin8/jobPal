@@ -1,0 +1,321 @@
+{"kind":"deck","id":"pr/s9p1bw","name":"Deck"}
+{"kind":"layout","layoutId":"24a56de1-0079-40a5-b5c9-6434e4a0a7e0","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"a1ce849f-585b-4f33-8356-e2cbba54e272","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/fvif11","slide":1,"title":"JobPal / Jojo","textShapes":8}
+{"kind":"textbox","id":"sh/pg3ex0nu","slide":1,"text":"JobPal / Jojo","textPreview":"JobPal / Jojo","textChars":13,"textLines":1,"bbox":[42,36,360,32]}
+{"kind":"textbox","id":"sh/epkzupwb","slide":1,"text":"Jojo 记忆机制","textPreview":"Jojo 记忆机制","textChars":9,"textLines":1,"bbox":[42,146,740,84]}
+{"kind":"textbox","id":"sh/7adsji5s","slide":1,"text":"技术细节与流程设计","textPreview":"技术细节与流程设计","textChars":9,"textLines":1,"bbox":[42,236,720,54]}
+{"kind":"textbox","id":"sh/w7mp0bi9","slide":1,"text":"不是保存聊天记录，而是一个后端权威的 agent memory pipeline：行为证据 → 求职 episode → 长期记忆 → 关系演化 → 检索上下文 → 回答后强化。","textPreview":"不是保存聊天记录，而是一个后端权威的 agent memory pipeline：行为证据 → 求职 episode → 长期记忆 → 关系演化 → 检索上下文 → 回答后强化。","textChars":89,"textLines":1,"bbox":[42,356,760,116]}
+{"kind":"shape","id":"sh/psfil0rq","slide":1,"bbox":[864,112,374,430]}
+{"kind":"textbox","id":"sh/e1w7mp0b","slide":1,"text":"Event\n是证据","textPreview":"Event | 是证据","textChars":9,"textLines":2,"bbox":[902,160,300,98]}
+{"kind":"shape","id":"sh/7mp0bi9s","slide":1,"bbox":[902,285,260,1]}
+{"kind":"textbox","id":"sh/wfyxobm5","slide":1,"text":"Memory Note\n是经过策略判断后的结论","textPreview":"Memory Note | 是经过策略判断后的结论","textChars":23,"textLines":2,"bbox":[902,326,292,116]}
+{"kind":"textbox","id":"sh/l0rqd4vm","slide":1,"text":"Technical deck | Backend authoritative memory","textPreview":"Technical deck | Backend authoritative memory","textChars":45,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/hk3q5o7q","slide":1,"text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/fvif11","slide":1,"text":""}
+{"kind":"slide","id":"sl/6t9obc","slide":2,"title":"Jojo Memory System","textShapes":16}
+{"kind":"textbox","id":"sh/18jqh0fe","slide":2,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/qh0fepkz","slide":2,"text":"系统边界：四层记忆","textPreview":"系统边界：四层记忆","textChars":9,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/j2t83itg","slide":2,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/8bat47y1","slide":2,"bbox":[42,198,1196,88]}
+{"kind":"textbox","id":"sh/1w7mp0bi","slide":2,"text":"Working Context","textPreview":"Working Context","textChars":15,"textLines":1,"bbox":[70,216,260,36]}
+{"kind":"textbox","id":"sh/q5o7qpg3","slide":2,"text":"临时上下文","textPreview":"临时上下文","textChars":5,"textLines":1,"bbox":[366,216,210,34]}
+{"kind":"textbox","id":"sh/jqh0fepk","slide":2,"text":"服务当前回答；包含当前页面、当前问题、检索计划；不等于长期记忆。","textPreview":"服务当前回答；包含当前页面、当前问题、检索计划；不等于长期记忆。","textChars":32,"textLines":1,"bbox":[610,216,570,42]}
+{"kind":"shape","id":"sh/c3ylc7u5","slide":2,"bbox":[42,302,1196,88]}
+{"kind":"textbox","id":"sh/1kre1w7m","slide":2,"text":"AgentMemoryEvent","textPreview":"AgentMemoryEvent","textChars":16,"textLines":1,"bbox":[70,320,260,36]}
+{"kind":"textbox","id":"sh/5o7qpg3e","slide":2,"text":"原始行为证据","textPreview":"原始行为证据","textChars":6,"textLines":1,"bbox":[366,320,210,34]}
+{"kind":"textbox","id":"sh/g3ex0nux","slide":2,"text":"搜索、查看、收藏、忽略、投递、反馈、简历、面试；只是 evidence。","textPreview":"搜索、查看、收藏、忽略、投递、反馈、简历、面试；只是 evidence。","textChars":36,"textLines":1,"bbox":[610,320,570,42]}
+{"kind":"shape","id":"sh/nih4byhg","slide":2,"bbox":[42,406,1196,88]}
+{"kind":"textbox","id":"sh/yxobm58z","slide":2,"text":"AgentMemoryEpisode","textPreview":"AgentMemoryEpisode","textChars":18,"textLines":1,"bbox":[70,424,260,36]}
+{"kind":"textbox","id":"sh/9cvixcze","slide":2,"text":"求职片段","textPreview":"求职片段","textChars":4,"textLines":1,"bbox":[366,424,210,34]}
+{"kind":"textbox","id":"sh/gr2p8nqx","slide":2,"text":"按 session / day / job-search-thread 聚合行为，形成 when / why / result。","textPreview":"按 session / day / job-search-thread 聚合行为，形成 when / why / result。","textChars":64,"textLines":1,"bbox":[610,424,570,42]}
+{"kind":"shape","id":"sh/r65wjudg","slide":2,"bbox":[42,510,1196,88]}
+{"kind":"textbox","id":"sh/ylc7u54z","slide":2,"text":"AgentMemory","textPreview":"AgentMemory","textChars":11,"textLines":1,"bbox":[70,528,260,36]}
+{"kind":"textbox","id":"sh/90je9cvi","slide":2,"text":"长期语义记忆","textPreview":"长期语义记忆","textChars":6,"textLines":1,"bbox":[366,528,210,34]}
+{"kind":"textbox","id":"sh/gfmlkjm1","slide":2,"text":"经过抽取、策略、用户确认或重复证据晋升后的可检索结论。","textPreview":"经过抽取、策略、用户确认或重复证据晋升后的可检索结论。","textChars":27,"textLines":1,"bbox":[610,528,570,42]}
+{"kind":"textbox","id":"sh/gn29gr2p","slide":2,"text":"核心原则：Event 不是 Memory；长期权威记忆在 backend。","textPreview":"核心原则：Event 不是 Memory；长期权威记忆在 backend。","textChars":37,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/58z25kb6","slide":2,"text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/6t9obc","slide":2,"text":""}
+{"kind":"slide","id":"sl/tuk8yr","slide":3,"title":"Jojo Memory System","textShapes":32}
+{"kind":"textbox","id":"sh/zqtcj6to","slide":3,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/obm58z25","slide":3,"text":"核心数据模型","textPreview":"核心数据模型","textChars":6,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/hwfyxobm","slide":3,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/6xkf6dcb","slide":3,"bbox":[42,190,220,48]}
+{"kind":"textbox","id":"sh/zed8v6ps","slide":3,"text":"表 / 模型","textPreview":"表 / 模型","textChars":6,"textLines":1,"bbox":[56,202,192,24]}
+{"kind":"shape","id":"sh/oza1gvy9","slide":3,"bbox":[262,190,410,48]}
+{"kind":"textbox","id":"sh/hk3q5o7q","slide":3,"text":"它存什么","textPreview":"它存什么","textChars":4,"textLines":1,"bbox":[276,202,382,24]}
+{"kind":"shape","id":"sh/al87ed8b","slide":3,"bbox":[672,190,370,48]}
+{"kind":"textbox","id":"sh/z61032ls","slide":3,"text":"关键字段","textPreview":"关键字段","textChars":4,"textLines":1,"bbox":[686,202,342,24]}
+{"kind":"shape","id":"sh/za1gvy90","slide":3,"bbox":[1042,190,196,48]}
+{"kind":"textbox","id":"sh/ap4r65wj","slide":3,"text":"代码入口","textPreview":"代码入口","textChars":4,"textLines":1,"bbox":[1056,202,168,24]}
+{"kind":"shape","id":"sh/hgn29gr2","slide":3,"bbox":[42,238,220,58]}
+{"kind":"textbox","id":"sh/svu9knih","slide":3,"text":"AgentMemoryEvent","textPreview":"AgentMemoryEvent","textChars":16,"textLines":1,"bbox":[56,250,192,34]}
+{"kind":"shape","id":"sh/zidonyd0","slide":3,"bbox":[262,238,410,58]}
+{"kind":"textbox","id":"sh/a1gvy90j","slide":3,"text":"原始行为证据","textPreview":"原始行为证据","textChars":6,"textLines":1,"bbox":[276,250,382,34]}
+{"kind":"shape","id":"sh/hoza1gvy","slide":3,"bbox":[672,238,370,58]}
+{"kind":"textbox","id":"sh/s36hcrmh","slide":3,"text":"event_type, session_id, payload, privacy","textPreview":"event_type, session_id, payload, privacy","textChars":40,"textLines":1,"bbox":[686,250,342,34]}
+{"kind":"shape","id":"sh/3m94fu18","slide":3,"bbox":[1042,238,196,58]}
+{"kind":"textbox","id":"sh/a5gbq1or","slide":3,"text":"agent.py:78","textPreview":"agent.py:78","textChars":11,"textLines":1,"bbox":[1056,250,168,34]}
+{"kind":"shape","id":"sh/yxobm58z","slide":3,"bbox":[42,296,220,58]}
+{"kind":"textbox","id":"sh/nih4byhg","slide":3,"text":"AgentMemoryEpisode","textPreview":"AgentMemoryEpisode","textChars":18,"textLines":1,"bbox":[56,308,192,34]}
+{"kind":"shape","id":"sh/g3ex0nux","slide":3,"bbox":[262,296,410,58]}
+{"kind":"textbox","id":"sh/5o7qpg3e","slide":3,"text":"一段求职故事","textPreview":"一段求职故事","textChars":6,"textLines":1,"bbox":[276,308,382,34]}
+{"kind":"shape","id":"sh/ylc7u54z","slide":3,"bbox":[672,296,370,58]}
+{"kind":"textbox","id":"sh/r65wjudg","slide":3,"text":"event_ids, signals, summary, start/end","textPreview":"event_ids, signals, summary, start/end","textChars":38,"textLines":1,"bbox":[686,308,342,34]}
+{"kind":"shape","id":"sh/gr2p8nqx","slide":3,"bbox":[1042,296,196,58]}
+{"kind":"textbox","id":"sh/9cvixcze","slide":3,"text":"agent.py:115","textPreview":"agent.py:115","textChars":12,"textLines":1,"bbox":[1056,308,168,34]}
+{"kind":"shape","id":"sh/yd0z6103","slide":3,"bbox":[42,354,220,58]}
+{"kind":"textbox","id":"sh/rytsvu9k","slide":3,"text":"AgentMemory","textPreview":"AgentMemory","textChars":11,"textLines":1,"bbox":[56,366,192,34]}
+{"kind":"shape","id":"sh/d4vmtwra","slide":3,"bbox":[262,354,410,58]}
+{"kind":"textbox","id":"sh/oj2t83it","slide":3,"text":"长期记忆 note","textPreview":"长期记忆 note","textChars":9,"textLines":1,"bbox":[276,366,382,34]}
+{"kind":"shape","id":"sh/vy90je9c","slide":3,"bbox":[672,354,370,58]}
+{"kind":"textbox","id":"sh/6dcbulwv","slide":3,"text":"value, status, confidence, strength, refs","textPreview":"value, status, confidence, strength, refs","textChars":41,"textLines":1,"bbox":[686,366,342,34]}
+{"kind":"shape","id":"sh/dsji5sne","slide":3,"bbox":[1042,354,196,58]}
+{"kind":"textbox","id":"sh/o7qpg3ex","slide":3,"text":"agent.py:22","textPreview":"agent.py:22","textChars":11,"textLines":1,"bbox":[1056,366,168,34]}
+{"kind":"shape","id":"sh/vmtwra5g","slide":3,"bbox":[42,412,220,58]}
+{"kind":"textbox","id":"sh/61032lsz","slide":3,"text":"AgentMemoryLink","textPreview":"AgentMemoryLink","textChars":15,"textLines":1,"bbox":[56,424,192,34]}
+{"kind":"shape","id":"sh/dg7adsji","slide":3,"bbox":[262,412,410,58]}
+{"kind":"textbox","id":"sh/ovahoza1","slide":3,"text":"记忆关系演化","textPreview":"记忆关系演化","textChars":6,"textLines":1,"bbox":[276,424,382,34]}
+{"kind":"shape","id":"sh/8bat47y1","slide":3,"bbox":[672,412,370,58]}
+{"kind":"textbox","id":"sh/1w7mp0bi","slide":3,"text":"relation_type, reason, weight, judge_source","textPreview":"relation_type, reason, weight, judge_source","textChars":43,"textLines":1,"bbox":[686,424,342,34]}
+{"kind":"shape","id":"sh/q5o7qpg3","slide":3,"bbox":[1042,412,196,58]}
+{"kind":"textbox","id":"sh/jqh0fepk","slide":3,"text":"agent.py:149","textPreview":"agent.py:149","textChars":12,"textLines":1,"bbox":[1056,424,168,34]}
+{"kind":"shape","id":"sh/8nqxs72x","slide":3,"bbox":[42,470,220,58]}
+{"kind":"textbox","id":"sh/18jqh0fe","slide":3,"text":"AgentMemoryJob","textPreview":"AgentMemoryJob","textChars":14,"textLines":1,"bbox":[56,482,192,34]}
+{"kind":"shape","id":"sh/qh0fepkz","slide":3,"bbox":[262,470,410,58]}
+{"kind":"textbox","id":"sh/j2t83itg","slide":3,"text":"异步 AI 任务","textPreview":"异步 AI 任务","textChars":8,"textLines":1,"bbox":[276,482,382,34]}
+{"kind":"shape","id":"sh/crmhk3q5","slide":3,"bbox":[672,470,370,58]}
+{"kind":"textbox","id":"sh/1cfa9w3m","slide":3,"text":"job_type, attempt_count, pending_at, dead-letter","textPreview":"job_type, attempt_count, pending_at, dead-letter","textChars":48,"textLines":1,"bbox":[686,482,342,34]}
+{"kind":"shape","id":"sh/7y1kre1w","slide":3,"bbox":[1042,470,196,58]}
+{"kind":"textbox","id":"sh/ed8v6psf","slide":3,"text":"agent.py:171","textPreview":"agent.py:171","textChars":12,"textLines":1,"bbox":[1056,482,168,34]}
+{"kind":"shape","id":"sh/p4r65wju","slide":3,"bbox":[42,528,220,58]}
+{"kind":"textbox","id":"sh/wjudg7ad","slide":3,"text":"VectorIndex / Audit","textPreview":"VectorIndex / Audit","textChars":19,"textLines":1,"bbox":[56,540,192,34]}
+{"kind":"shape","id":"sh/7qpg3ex0","slide":3,"bbox":[262,528,410,58]}
+{"kind":"textbox","id":"sh/i5sneloj","slide":3,"text":"检索索引与审计","textPreview":"检索索引与审计","textChars":7,"textLines":1,"bbox":[276,540,382,34]}
+{"kind":"shape","id":"sh/pwb2hwfy","slide":3,"bbox":[672,528,370,58]}
+{"kind":"textbox","id":"sh/0bi9s36h","slide":3,"text":"embedding_vector, source, action, metadata","textPreview":"embedding_vector, source, action, metadata","textChars":42,"textLines":1,"bbox":[686,540,342,34]}
+{"kind":"shape","id":"sh/7ed8bat4","slide":3,"bbox":[1042,528,196,58]}
+{"kind":"textbox","id":"sh/itgfmlkj","slide":3,"text":"agent.py:207/236","textPreview":"agent.py:207/236","textChars":16,"textLines":1,"bbox":[1056,540,168,34]}
+{"kind":"textbox","id":"sh/qtcj6tov","slide":3,"text":"数据模型是整套记忆系统的骨架。","textPreview":"数据模型是整套记忆系统的骨架。","textChars":15,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/je9cvixc","slide":3,"text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/tuk8yr","slide":3,"text":""}
+{"kind":"slide","id":"sl/plg16c","slide":4,"title":"Jojo Memory System","textShapes":37}
+{"kind":"textbox","id":"sh/j2t83itg","slide":4,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/8nqxs72x","slide":4,"text":"端到端 Pipeline","textPreview":"端到端 Pipeline","textChars":12,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/18jqh0fe","slide":4,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/q5o7qpg3","slide":4,"bbox":[42,196,600,46]}
+{"kind":"textbox","id":"sh/jqh0fepk","slide":4,"text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[62,207,44,24]}
+{"kind":"textbox","id":"sh/8bat47y1","slide":4,"text":"行为采集","textPreview":"行为采集","textChars":4,"textLines":1,"bbox":[118,206,132,24]}
+{"kind":"textbox","id":"sh/1w7mp0bi","slide":4,"text":"iOS / Web / Backend 发送搜索、查看、收藏、投递等事件","textPreview":"iOS / Web / Backend 发送搜索、查看、收藏、投递等事件","textChars":36,"textLines":1,"bbox":[270,206,338,24]}
+{"kind":"textbox","id":"sh/uxc3ylc7","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,239,32,18]}
+{"kind":"shape","id":"sh/ji5snelo","slide":4,"bbox":[42,254,600,46]}
+{"kind":"textbox","id":"sh/vu9knih4","slide":4,"text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[62,265,44,24]}
+{"kind":"textbox","id":"sh/29gr2p8n","slide":4,"text":"Event 落库","textPreview":"Event 落库","textChars":8,"textLines":1,"bbox":[118,264,132,24]}
+{"kind":"textbox","id":"sh/d0z61032","slide":4,"text":"统一 schema、幂等、脱敏，写入 AgentMemoryEvent","textPreview":"统一 schema、幂等、脱敏，写入 AgentMemoryEvent","textChars":35,"textLines":1,"bbox":[270,264,338,24]}
+{"kind":"textbox","id":"sh/kf6dcbul","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,297,32,18]}
+{"kind":"shape","id":"sh/v6psfil0","slide":4,"bbox":[42,312,600,46]}
+{"kind":"textbox","id":"sh/2lszqtcj","slide":4,"text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[62,323,44,24]}
+{"kind":"textbox","id":"sh/d8bat47y","slide":4,"text":"Episode 聚合","textPreview":"Episode 聚合","textChars":10,"textLines":1,"bbox":[118,322,132,24]}
+{"kind":"textbox","id":"sh/knih4byh","slide":4,"text":"按 session / day / thread 聚合成求职片段","textPreview":"按 session / day / thread 聚合成求职片段","textChars":32,"textLines":1,"bbox":[270,322,338,24]}
+{"kind":"textbox","id":"sh/val87ed8","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,355,32,18]}
+{"kind":"shape","id":"sh/6psfil0r","slide":4,"bbox":[42,370,600,46]}
+{"kind":"textbox","id":"sh/a1gvy90j","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[62,381,44,24]}
+{"kind":"textbox","id":"sh/zidonyd0","slide":4,"text":"记忆抽取","textPreview":"记忆抽取","textChars":4,"textLines":1,"bbox":[118,380,132,24]}
+{"kind":"textbox","id":"sh/s36hcrmh","slide":4,"text":"从 episode 和对话中抽取候选记忆","textPreview":"从 episode 和对话中抽取候选记忆","textChars":20,"textLines":1,"bbox":[270,380,338,24]}
+{"kind":"textbox","id":"sh/hoza1gvy","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,413,32,18]}
+{"kind":"shape","id":"sh/ap4r65wj","slide":4,"bbox":[42,428,600,46]}
+{"kind":"textbox","id":"sh/za1gvy90","slide":4,"text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[62,439,44,24]}
+{"kind":"textbox","id":"sh/svu9knih","slide":4,"text":"策略判断","textPreview":"策略判断","textChars":4,"textLines":1,"bbox":[118,438,132,24]}
+{"kind":"textbox","id":"sh/hgn29gr2","slide":4,"text":"active / candidate / block / redact","textPreview":"active / candidate / block / redact","textChars":35,"textLines":1,"bbox":[270,438,338,24]}
+{"kind":"textbox","id":"sh/adsji5sn","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,471,32,18]}
+{"kind":"shape","id":"sh/3ylc7u54","slide":4,"bbox":[42,486,600,46]}
+{"kind":"textbox","id":"sh/5o7qpg3e","slide":4,"text":"06","textPreview":"06","textChars":2,"textLines":1,"bbox":[62,497,44,24]}
+{"kind":"textbox","id":"sh/g3ex0nux","slide":4,"text":"长期记忆","textPreview":"长期记忆","textChars":4,"textLines":1,"bbox":[118,496,132,24]}
+{"kind":"textbox","id":"sh/nih4byhg","slide":4,"text":"生成 memory note、上下文解释和 embedding","textPreview":"生成 memory note、上下文解释和 embedding","textChars":31,"textLines":1,"bbox":[270,496,338,24]}
+{"kind":"textbox","id":"sh/yxobm58z","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,529,32,18]}
+{"kind":"shape","id":"sh/9cvixcze","slide":4,"bbox":[42,544,600,46]}
+{"kind":"textbox","id":"sh/gr2p8nqx","slide":4,"text":"07","textPreview":"07","textChars":2,"textLines":1,"bbox":[62,555,44,24]}
+{"kind":"textbox","id":"sh/r65wjudg","slide":4,"text":"关系演化","textPreview":"关系演化","textChars":4,"textLines":1,"bbox":[118,554,132,24]}
+{"kind":"textbox","id":"sh/ylc7u54z","slide":4,"text":"supports / updates / supersedes / contradicts","textPreview":"supports / updates / supersedes / contradicts","textChars":45,"textLines":1,"bbox":[270,554,338,24]}
+{"kind":"textbox","id":"sh/90je9cvi","slide":4,"text":"↓","textPreview":"↓","textChars":1,"textLines":1,"bbox":[314,587,32,18]}
+{"kind":"shape","id":"sh/gfmlkjm1","slide":4,"bbox":[42,602,600,46]}
+{"kind":"textbox","id":"sh/4vmtwra5","slide":4,"text":"08","textPreview":"08","textChars":2,"textLines":1,"bbox":[62,613,44,24]}
+{"kind":"textbox","id":"sh/tgfmlkjm","slide":4,"text":"检索注入","textPreview":"检索注入","textChars":4,"textLines":1,"bbox":[118,612,132,24]}
+{"kind":"textbox","id":"sh/mp0bi9s3","slide":4,"text":"lexical + vector + graph + rerank + token budget","textPreview":"lexical + vector + graph + rerank + token budget","textChars":48,"textLines":1,"bbox":[270,612,338,24]}
+{"kind":"shape","id":"sh/bat47y1k","slide":4,"bbox":[736,202,502,364]}
+{"kind":"shape","id":"sh/47y1kre1","slide":4,"bbox":[758,224,18,18]}
+{"kind":"textbox","id":"sh/tsvu9kni","slide":4,"text":"回答后闭环","textPreview":"回答后闭环","textChars":5,"textLines":1,"bbox":[788,220,430,34]}
+{"kind":"textbox","id":"sh/m1cfa9w3","slide":4,"text":"Jojo 生成答案后，后端读取 hidden citation trace：只有真正被 used_memory_ids 引用的记忆才会强化。UI 预览、普通读取、泛词命中不会强化。","textPreview":"Jojo 生成答案后，后端读取 hidden citation trace：只有真正被 used_memory_ids 引用的记忆才会强化。UI 预览、普通读取、泛词命中不会强化。","textChars":90,"textLines":1,"bbox":[760,264,454,288]}
+{"kind":"textbox","id":"sh/bm58z25k","slide":4,"text":"关键：先记录证据，再生成结论，最后按真实使用强化。","textPreview":"关键：先记录证据，再生成结论，最后按真实使用强化。","textChars":25,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/4byhgn29","slide":4,"text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/plg16c","slide":4,"text":""}
+{"kind":"slide","id":"sl/26kawg","slide":5,"title":"Jojo Memory System","textShapes":10}
+{"kind":"textbox","id":"sh/onyd0z61","slide":5,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/z25kb6xk","slide":5,"text":"事件采集：所有端统一写 Backend","textPreview":"事件采集：所有端统一写 Backend","textChars":19,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/6hcrmhk3","slide":5,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/dg7adsji","slide":5,"bbox":[42,202,356,344]}
+{"kind":"shape","id":"sh/ovahoza1","slide":5,"bbox":[64,224,18,18]}
+{"kind":"textbox","id":"sh/vahoza1g","slide":5,"text":"客户端必须带什么","textPreview":"客户端必须带什么","textChars":8,"textLines":1,"bbox":[94,220,284,34]}
+{"kind":"textbox","id":"sh/6tovahoz","slide":5,"text":"client_event_id\nsession_id\nevent_type\nsubject_type / subject_id\npayload.job_snapshot\nsource: ios / web / backend","textPreview":"client_event_id | session_id | event_type | subject_type / subject_id | payload.job_snapshot | source: ios / web / backend","textChars":112,"textLines":6,"bbox":[66,264,308,268]}
+{"kind":"shape","id":"sh/dsji5sne","slide":5,"bbox":[462,202,356,344]}
+{"kind":"shape","id":"sh/o7qpg3ex","slide":5,"bbox":[484,224,18,18]}
+{"kind":"textbox","id":"sh/q5o7qpg3","slide":5,"text":"Backend 做什么","textPreview":"Backend 做什么","textChars":11,"textLines":1,"bbox":[514,220,284,34]}
+{"kind":"textbox","id":"sh/jqh0fepk","slide":5,"text":"规范化 event alias\n敏感信息 block / redact\n写 AgentMemoryEvent\nattach 到 episode\n必要时 enqueue async job","textPreview":"规范化 event alias | 敏感信息 block / redact | 写 AgentMemoryEvent | attach 到 episode | 必要时 enqueue async job","textChars":93,"textLines":5,"bbox":[486,264,308,268]}
+{"kind":"shape","id":"sh/8bat47y1","slide":5,"bbox":[882,202,356,344]}
+{"kind":"shape","id":"sh/1w7mp0bi","slide":5,"bbox":[904,224,18,18]}
+{"kind":"textbox","id":"sh/qh0fepkz","slide":5,"text":"为什么这样设计","textPreview":"为什么这样设计","textChars":7,"textLines":1,"bbox":[934,220,284,34]}
+{"kind":"textbox","id":"sh/j2t83itg","slide":5,"text":"iOS 和 Web 共用 Jojo\n重复行为保留为证据\n投递点击不依赖前端兜底\n长期画像不在端侧分叉","textPreview":"iOS 和 Web 共用 Jojo | 重复行为保留为证据 | 投递点击不依赖前端兜底 | 长期画像不在端侧分叉","textChars":50,"textLines":4,"bbox":[906,264,308,268]}
+{"kind":"textbox","id":"sh/8nqxs72x","slide":5,"text":"入口：/agent/memory/events；Web jobs.html；iOS AIChatService；backend apply-click 兜底。","textPreview":"入口：/agent/memory/events；Web jobs.html；iOS AIChatService；backend apply-click 兜底。","textChars":79,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/18jqh0fe","slide":5,"text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/26kawg","slide":5,"text":""}
+{"kind":"slide","id":"sl/3i13z0","slide":6,"title":"Jojo Memory System","textShapes":17}
+{"kind":"textbox","id":"sh/kb6xkf6d","slide":6,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/rqd4vmtw","slide":6,"text":"Episode Builder：从散点行为到求职故事","textPreview":"Episode Builder：从散点行为到求职故事","textChars":26,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/25kb6xkf","slide":6,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/9knih4by","slide":6,"bbox":[42,206,520,374]}
+{"kind":"textbox","id":"sh/kzupwb2h","slide":6,"text":"原始事件序列","textPreview":"原始事件序列","textChars":6,"textLines":1,"bbox":[70,232,360,32]}
+{"kind":"textbox","id":"sh/re1w7mp0","slide":6,"text":"• 09:12 搜索 AI Product Manager","textPreview":"• 09:12 搜索 AI Product Manager","textChars":29,"textLines":1,"bbox":[78,288,440,30]}
+{"kind":"textbox","id":"sh/2t83itgf","slide":6,"text":"• 09:18 查看 OpenAI / Anthropic 类职位","textPreview":"• 09:18 查看 OpenAI / Anthropic 类职位","textChars":33,"textLines":1,"bbox":[78,336,440,30]}
+{"kind":"textbox","id":"sh/9gr2p8nq","slide":6,"text":"• 09:27 收藏 AI Agent PM","textPreview":"• 09:27 收藏 AI Agent PM","textChars":22,"textLines":1,"bbox":[78,384,440,30]}
+{"kind":"textbox","id":"sh/gvy90je9","slide":6,"text":"• 09:31 忽略 Sales PM：不想做销售","textPreview":"• 09:31 忽略 Sales PM：不想做销售","textChars":25,"textLines":1,"bbox":[78,432,440,30]}
+{"kind":"textbox","id":"sh/yd0z6103","slide":6,"text":"• 09:42 点击投递 AI Platform PM","textPreview":"• 09:42 点击投递 AI Platform PM","textChars":27,"textLines":1,"bbox":[78,480,440,30]}
+{"kind":"textbox","id":"sh/rytsvu9k","slide":6,"text":"→","textPreview":"→","textChars":1,"textLines":1,"bbox":[598,366,34,28]}
+{"kind":"shape","id":"sh/gfmlkjm1","slide":6,"bbox":[682,206,556,374]}
+{"kind":"textbox","id":"sh/90je9cvi","slide":6,"text":"Episode Summary 应表达","textPreview":"Episode Summary 应表达","textChars":19,"textLines":1,"bbox":[714,232,450,32]}
+{"kind":"textbox","id":"sh/y1kre1w7","slide":6,"text":"• 用户目标：AI 产品经理 / Agent 平台方向","textPreview":"• 用户目标：AI 产品经理 / Agent 平台方向","textChars":27,"textLines":1,"bbox":[724,288,460,30]}
+{"kind":"textbox","id":"sh/rmhk3q5o","slide":6,"text":"• 搜索条件：role、city、remote、seniority","textPreview":"• 搜索条件：role、city、remote、seniority","textChars":33,"textLines":1,"bbox":[724,336,460,30]}
+{"kind":"textbox","id":"sh/g7adsji5","slide":6,"text":"• 行为结果：看过 / 收藏 / 忽略 / 投递","textPreview":"• 行为结果：看过 / 收藏 / 忽略 / 投递","textChars":24,"textLines":1,"bbox":[724,384,460,30]}
+{"kind":"textbox","id":"sh/9s36hcrm","slide":6,"text":"• 负反馈：sales-heavy 不匹配","textPreview":"• 负反馈：sales-heavy 不匹配","textChars":21,"textLines":1,"bbox":[724,432,460,30]}
+{"kind":"textbox","id":"sh/yxobm58z","slide":6,"text":"• 下一步：比较收藏岗位、优化简历、准备投递","textPreview":"• 下一步：比较收藏岗位、优化简历、准备投递","textChars":22,"textLines":1,"bbox":[724,480,460,30]}
+{"kind":"textbox","id":"sh/nih4byhg","slide":6,"text":"LLM episode builder 通过 AgentMemoryJob 异步 refinement；接口先落库，不同步等 LLM。","textPreview":"LLM episode builder 通过 AgentMemoryJob 异步 refinement；接口先落库，不同步等 LLM。","textChars":67,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/3m94fu18","slide":6,"text":"06","textPreview":"06","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/3i13z0","slide":6,"text":""}
+{"kind":"slide","id":"sl/xbef1n","slide":7,"title":"Jojo Memory System","textShapes":14}
+{"kind":"textbox","id":"sh/w3m94fu1","slide":7,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/3itgfmlk","slide":7,"text":"抽取与晋升：什么时候真的记住","textPreview":"抽取与晋升：什么时候真的记住","textChars":14,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/ex0nuxc3","slide":7,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/lwval87e","slide":7,"bbox":[42,206,356,330]}
+{"kind":"textbox","id":"sh/wb2hwfyx","slide":7,"text":"ACTIVE","textPreview":"ACTIVE","textChars":6,"textLines":1,"bbox":[70,234,280,70]}
+{"kind":"textbox","id":"sh/3q5o7qpg","slide":7,"text":"明确表达 / 用户确认","textPreview":"明确表达 / 用户确认","textChars":11,"textLines":1,"bbox":[70,314,300,34]}
+{"kind":"textbox","id":"sh/e9cvixcz","slide":7,"text":"“记住，我只看 AI PM”\n“不要再推荐销售岗”\n用户在记忆中心确认","textPreview":"“记住，我只看 AI PM” | “不要再推荐销售岗” | 用户在记忆中心确认","textChars":35,"textLines":3,"bbox":[70,374,300,120]}
+{"kind":"shape","id":"sh/l87ed8ba","slide":7,"bbox":[454,206,356,330]}
+{"kind":"textbox","id":"sh/sneloj2t","slide":7,"text":"CANDIDATE","textPreview":"CANDIDATE","textChars":9,"textLines":1,"bbox":[482,234,280,70]}
+{"kind":"textbox","id":"sh/qd4vmtwr","slide":7,"text":"重复行为 / 弱信号","textPreview":"重复行为 / 弱信号","textChars":10,"textLines":1,"bbox":[482,314,300,34]}
+{"kind":"textbox","id":"sh/fyxobm58","slide":7,"text":"连续搜索同类岗位\n多次收藏同类职位\n多次负反馈同一原因","textPreview":"连续搜索同类岗位 | 多次收藏同类职位 | 多次负反馈同一原因","textChars":27,"textLines":3,"bbox":[482,374,300,120]}
+{"kind":"shape","id":"sh/8jqh0fep","slide":7,"bbox":[866,206,356,330]}
+{"kind":"textbox","id":"sh/x4nap4r6","slide":7,"text":"BLOCK / REDACT","textPreview":"BLOCK / REDACT","textChars":14,"textLines":1,"bbox":[894,234,280,70]}
+{"kind":"textbox","id":"sh/qpg3ex0n","slide":7,"text":"敏感或不该长期记","textPreview":"敏感或不该长期记","textChars":8,"textLines":1,"bbox":[894,314,300,34]}
+{"kind":"textbox","id":"sh/fa9w3m94","slide":7,"text":"隐私敏感内容\n低置信、越界内容\n用户删除或撤回","textPreview":"隐私敏感内容 | 低置信、越界内容 | 用户删除或撤回","textChars":23,"textLines":3,"bbox":[894,374,300,120]}
+{"kind":"textbox","id":"sh/8v6psfil","slide":7,"text":"Create memory 时会刷新 embedding、summary、keywords、contextual_description，并进入 link / vector index 流程。","textPreview":"Create memory 时会刷新 embedding、summary、keywords、contextual_description，并进入 link / vector index 流程。","textChars":96,"textLines":1,"bbox":[86,574,1080,40]}
+{"kind":"textbox","id":"sh/xczed8v6","slide":7,"text":"原则：一次行为是证据；明确表达和重复证据才可能成为长期结论。","textPreview":"原则：一次行为是证据；明确表达和重复证据才可能成为长期结论。","textChars":30,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/qtcj6tov","slide":7,"text":"07","textPreview":"07","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/xbef1n","slide":7,"text":""}
+{"kind":"slide","id":"sl/qukw1t","slide":8,"title":"Jojo Memory System","textShapes":13}
+{"kind":"textbox","id":"sh/p0bi9s36","slide":8,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/i9s36hcr","slide":8,"text":"Link / Evolve：记忆不是孤立文本","textPreview":"Link / Evolve：记忆不是孤立文本","textChars":22,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/bulwval8","slide":8,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/032lszqt","slide":8,"bbox":[42,204,348,340]}
+{"kind":"shape","id":"sh/tovahoza","slide":8,"bbox":[64,226,18,18]}
+{"kind":"textbox","id":"sh/ixczed8v","slide":8,"text":"关系类型","textPreview":"关系类型","textChars":4,"textLines":1,"bbox":[94,222,276,34]}
+{"kind":"textbox","id":"sh/bi9s36hc","slide":8,"text":"supports\ncontradicts\nupdates\nsupersedes\ncaused_by\nsame_thread","textPreview":"supports | contradicts | updates | supersedes | caused_by | same_thread","textChars":61,"textLines":6,"bbox":[66,266,300,264]}
+{"kind":"shape","id":"sh/0rqd4vmt","slide":8,"bbox":[466,204,326,142]}
+{"kind":"textbox","id":"sh/tcj6tova","slide":8,"text":"旧记忆","textPreview":"旧记忆","textChars":3,"textLines":1,"bbox":[492,226,260,30]}
+{"kind":"textbox","id":"sh/hwfyxobm","slide":8,"text":"用户想找纽约 onsite PM","textPreview":"用户想找纽约 onsite PM","textChars":16,"textLines":1,"bbox":[492,282,250,42]}
+{"kind":"textbox","id":"sh/obm58z25","slide":8,"text":"↓ updates / supersedes","textPreview":"↓ updates / supersedes","textChars":22,"textLines":1,"bbox":[492,370,280,40]}
+{"kind":"shape","id":"sh/zqtcj6to","slide":8,"bbox":[466,448,326,142]}
+{"kind":"textbox","id":"sh/65wjudg7","slide":8,"text":"新记忆","textPreview":"新记忆","textChars":3,"textLines":1,"bbox":[492,470,260,30]}
+{"kind":"textbox","id":"sh/hk3q5o7q","slide":8,"text":"用户现在只看\nremote AI PM","textPreview":"用户现在只看 | remote AI PM","textChars":19,"textLines":2,"bbox":[492,526,250,42]}
+{"kind":"shape","id":"sh/oza1gvy9","slide":8,"bbox":[880,204,358,340]}
+{"kind":"shape","id":"sh/zed8v6ps","slide":8,"bbox":[902,226,18,18]}
+{"kind":"textbox","id":"sh/6xkf6dcb","slide":8,"text":"二阶段判断","textPreview":"二阶段判断","textChars":5,"textLines":1,"bbox":[932,222,286,34]}
+{"kind":"textbox","id":"sh/hcrmhk3q","slide":8,"text":"1. 先用启发式快速建 link\n2. 后台 LLM relation judge 修正 relation/reason/weight\n3. judge_source 标记为 qwen_llm\n4. 检索时新偏好优先","textPreview":"1. 先用启发式快速建 link | 2. 后台 LLM relation judge 修正 relation/reason/weight | 3. judge_source 标记为 qwen_llm | 4. 检索时新偏好优先","textChars":108,"textLines":4,"bbox":[904,266,310,264]}
+{"kind":"textbox","id":"sh/orytsvu9","slide":8,"text":"借鉴 A-MEM：记忆会演化，关系和 reason 与记忆本体同样重要。","textPreview":"借鉴 A-MEM：记忆会演化，关系和 reason 与记忆本体同样重要。","textChars":36,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/ovahoza1","slide":8,"text":"08","textPreview":"08","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/qukw1t","slide":8,"text":""}
+{"kind":"slide","id":"sl/tvl13z","slide":9,"title":"Jojo Memory System","textShapes":15}
+{"kind":"textbox","id":"sh/ap4r65wj","slide":9,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/hgn29gr2","slide":9,"text":"Retrieval：不是 top-k，而是 context plan","textPreview":"Retrieval：不是 top-k，而是 context plan","textChars":34,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/svu9knih","slide":9,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/zidonyd0","slide":9,"bbox":[42,204,256,136]}
+{"kind":"textbox","id":"sh/a1gvy90j","slide":9,"text":"Lexical","textPreview":"Lexical","textChars":7,"textLines":1,"bbox":[66,228,200,34]}
+{"kind":"textbox","id":"sh/hoza1gvy","slide":9,"text":"关键词、标签、正文匹配","textPreview":"关键词、标签、正文匹配","textChars":11,"textLines":1,"bbox":[66,286,204,50]}
+{"kind":"shape","id":"sh/s36hcrmh","slide":9,"bbox":[342,204,256,136]}
+{"kind":"textbox","id":"sh/3m94fu18","slide":9,"text":"Vector","textPreview":"Vector","textChars":6,"textLines":1,"bbox":[366,228,200,34]}
+{"kind":"textbox","id":"sh/a5gbq1or","slide":9,"text":"embedding / pgvector / bounded scan","textPreview":"embedding / pgvector / bounded scan","textChars":35,"textLines":1,"bbox":[366,286,204,50]}
+{"kind":"shape","id":"sh/kf6dcbul","slide":9,"bbox":[642,204,256,136]}
+{"kind":"textbox","id":"sh/d0z61032","slide":9,"text":"Graph","textPreview":"Graph","textChars":5,"textLines":1,"bbox":[666,228,200,34]}
+{"kind":"textbox","id":"sh/29gr2p8n","slide":9,"text":"沿 AgentMemoryLink 扩展相关记忆","textPreview":"沿 AgentMemoryLink 扩展相关记忆","textChars":24,"textLines":1,"bbox":[666,286,204,50]}
+{"kind":"shape","id":"sh/vu9knih4","slide":9,"bbox":[942,204,256,136]}
+{"kind":"textbox","id":"sh/knih4byh","slide":9,"text":"Rerank","textPreview":"Rerank","textChars":6,"textLines":1,"bbox":[966,228,200,34]}
+{"kind":"textbox","id":"sh/d8bat47y","slide":9,"text":"intent / scope\nconfidence / strength\nrecency / status","textPreview":"intent / scope | confidence / strength | recency / status","textChars":53,"textLines":3,"bbox":[966,286,204,50]}
+{"kind":"textbox","id":"sh/2lszqtcj","slide":9,"text":"→","textPreview":"→","textChars":1,"textLines":1,"bbox":[622,368,34,28]}
+{"kind":"shape","id":"sh/v6psfil0","slide":9,"bbox":[192,426,896,146]}
+{"kind":"textbox","id":"sh/kre1w7mp","slide":9,"text":"plan_memory_context 输出","textPreview":"plan_memory_context 输出","textChars":22,"textLines":1,"bbox":[226,450,380,34]}
+{"kind":"textbox","id":"sh/dcbulwva","slide":9,"text":"budget_tokens  |  selected_reason  |  warnings  |  omitted_count  |  next_page_cursor  |  active/candidate memories","textPreview":"budget_tokens  |  selected_reason  |  warnings  |  omitted_count  |  next_page_cursor  |  active/candidate memories","textChars":115,"textLines":1,"bbox":[226,512,800,32]}
+{"kind":"textbox","id":"sh/h0fepkzu","slide":9,"text":"MemGPT 启发：working context 是有限资源，需要预算、分页和 warning。","textPreview":"MemGPT 启发：working context 是有限资源，需要预算、分页和 warning。","textChars":49,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/sfil0rqd","slide":9,"text":"09","textPreview":"09","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/tvl13z","slide":9,"text":""}
+{"kind":"slide","id":"sl/4930tb","slide":10,"title":"Jojo Memory System","textShapes":8}
+{"kind":"textbox","id":"sh/83itgfml","slide":10,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/fil0rqd4","slide":10,"text":"回答后强化 + 遗忘机制","textPreview":"回答后强化 + 遗忘机制","textChars":12,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/qxs72x4n","slide":10,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/x0nuxc3y","slide":10,"bbox":[42,206,548,344]}
+{"kind":"shape","id":"sh/4fu18jqh","slide":10,"bbox":[64,228,18,18]}
+{"kind":"textbox","id":"sh/fu18jqh0","slide":10,"text":"强化只看 citation trace","textPreview":"强化只看 citation trace","textChars":19,"textLines":1,"bbox":[94,224,476,34]}
+{"kind":"textbox","id":"sh/m94fu18j","slide":10,"text":"Jojo 回答后产生隐藏 trace：\nused_memory_ids / reason / answer_span。\n\n后端只强化真正被引用的记忆，不靠“AI / 岗位 / 产品”这类泛词命中。","textPreview":"Jojo 回答后产生隐藏 trace： | used_memory_ids / reason / answer_span。 |  | 后端只强化真正被引用的记忆，不靠“AI / 岗位 / 产品”这类泛词命中。","textChars":98,"textLines":4,"bbox":[66,268,500,268]}
+{"kind":"shape","id":"sh/xc3ylc7u","slide":10,"bbox":[690,206,548,344]}
+{"kind":"shape","id":"sh/4r65wjud","slide":10,"bbox":[712,228,18,18]}
+{"kind":"textbox","id":"sh/ap4r65wj","slide":10,"text":"衰减看强度和热度","textPreview":"衰减看强度和热度","textChars":8,"textLines":1,"bbox":[742,224,476,34]}
+{"kind":"textbox","id":"sh/za1gvy90","slide":10,"text":"明确长期偏好更稳定；用户确认、真实引用、推荐命中会增强 strength；行为推断 candidate 衰减更快；被 supersede 的旧记忆降权或归档。","textPreview":"明确长期偏好更稳定；用户确认、真实引用、推荐命中会增强 strength；行为推断 candidate 衰减更快；被 supersede 的旧记忆降权或归档。","textChars":79,"textLines":1,"bbox":[714,268,500,268]}
+{"kind":"textbox","id":"sh/svu9knih","slide":10,"text":"Maintenance: run_maintenance + process_memory_jobs；Ebbinghaus / heat model。","textPreview":"Maintenance: run_maintenance + process_memory_jobs；Ebbinghaus / heat model。","textChars":75,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/hgn29gr2","slide":10,"text":"10","textPreview":"10","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/4930tb","slide":10,"text":""}
+{"kind":"slide","id":"sl/hzugby","slide":11,"title":"Jojo Memory System","textShapes":16}
+{"kind":"textbox","id":"sh/3ex0nuxc","slide":11,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/szqtcj6t","slide":11,"text":"Career Portrait：长期职业画像","textPreview":"Career Portrait：长期职业画像","textChars":22,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/lkjm1cfa","slide":11,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/ahoza1gv","slide":11,"bbox":[42,202,360,360]}
+{"kind":"textbox","id":"sh/32lszqtc","slide":11,"text":"它不是单条记忆","textPreview":"它不是单条记忆","textChars":7,"textLines":1,"bbox":[72,228,280,36]}
+{"kind":"textbox","id":"sh/sneloj2t","slide":11,"text":"Career Portrait 从 episodes 和 memory notes 汇总而来，用于推荐、对话和解释。","textPreview":"Career Portrait 从 episodes 和 memory notes 汇总而来，用于推荐、对话和解释。","textChars":58,"textLines":1,"bbox":[72,302,280,114]}
+{"kind":"textbox","id":"sh/l87ed8ba","slide":11,"text":"material_hash 防止无变化反复更新；同义角色合并可以把 AI PM / AI 产品经理 / Agent PM 归到同一族。","textPreview":"material_hash 防止无变化反复更新；同义角色合并可以把 AI PM / AI 产品经理 / Agent PM 归到同一族。","textChars":67,"textLines":1,"bbox":[72,444,280,96]}
+{"kind":"shape","id":"sh/e9cvixcz","slide":11,"bbox":[462,202,776,360]}
+{"kind":"textbox","id":"sh/3q5o7qpg","slide":11,"text":"画像字段","textPreview":"画像字段","textChars":4,"textLines":1,"bbox":[492,228,280,34]}
+{"kind":"shape","id":"sh/neloj2t8","slide":11,"bbox":[492,294,298,36]}
+{"kind":"textbox","id":"sh/ytsvu9kn","slide":11,"text":"target_roles","textPreview":"target_roles","textChars":12,"textLines":1,"bbox":[506,302,260,22]}
+{"kind":"shape","id":"sh/5kb6xkf6","slide":11,"bbox":[492,348,298,36]}
+{"kind":"textbox","id":"sh/czed8v6p","slide":11,"text":"target_cities","textPreview":"target_cities","textChars":13,"textLines":1,"bbox":[506,356,260,22]}
+{"kind":"shape","id":"sh/nqxs72x4","slide":11,"bbox":[492,402,298,36]}
+{"kind":"textbox","id":"sh/u54zidon","slide":11,"text":"hard_constraints","textPreview":"hard_constraints","textChars":16,"textLines":1,"bbox":[506,410,260,22]}
+{"kind":"shape","id":"sh/5sneloj2","slide":11,"bbox":[492,456,298,36]}
+{"kind":"textbox","id":"sh/cbulwval","slide":11,"text":"soft_preferences","textPreview":"soft_preferences","textChars":16,"textLines":1,"bbox":[506,464,260,22]}
+{"kind":"shape","id":"sh/nuxc3ylc","slide":11,"bbox":[860,294,298,36]}
+{"kind":"textbox","id":"sh/y90je9cv","slide":11,"text":"negative_constraints","textPreview":"negative_constraints","textChars":20,"textLines":1,"bbox":[874,302,260,22]}
+{"kind":"shape","id":"sh/2lszqtcj","slide":11,"bbox":[860,348,298,36]}
+{"kind":"textbox","id":"sh/v6psfil0","slide":11,"text":"current_stage","textPreview":"current_stage","textChars":13,"textLines":1,"bbox":[874,356,260,22]}
+{"kind":"shape","id":"sh/knih4byh","slide":11,"bbox":[860,402,298,36]}
+{"kind":"textbox","id":"sh/d8bat47y","slide":11,"text":"evidence_count / source_refs","textPreview":"evidence_count / source_refs","textChars":28,"textLines":1,"bbox":[874,410,260,22]}
+{"kind":"shape","id":"sh/29gr2p8n","slide":11,"bbox":[860,456,298,36]}
+{"kind":"textbox","id":"sh/vu9knih4","slide":11,"text":"last_verified_at","textPreview":"last_verified_at","textChars":16,"textLines":1,"bbox":[874,464,260,22]}
+{"kind":"textbox","id":"sh/kf6dcbul","slide":11,"text":"画像需要字段级 evidence，让用户能问：为什么 Jojo 这么认为？","textPreview":"画像需要字段级 evidence，让用户能问：为什么 Jojo 这么认为？","textChars":37,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/d0z61032","slide":11,"text":"11","textPreview":"11","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/hzugby","slide":11,"text":""}
+{"kind":"slide","id":"sl/eyb8u6","slide":12,"title":"Jojo Memory System","textShapes":11}
+{"kind":"textbox","id":"sh/7mp0bi9s","slide":12,"text":"Jojo Memory System","textPreview":"Jojo Memory System","textChars":18,"textLines":1,"bbox":[42,34,430,28]}
+{"kind":"textbox","id":"sh/w7mp0bi9","slide":12,"text":"治理、评估与端侧边界","textPreview":"治理、评估与端侧边界","textChars":10,"textLines":1,"bbox":[42,72,1040,78]}
+{"kind":"shape","id":"sh/psfil0rq","slide":12,"bbox":[42,156,1196,1]}
+{"kind":"shape","id":"sh/epkzupwb","slide":12,"bbox":[42,206,356,330]}
+{"kind":"shape","id":"sh/7adsji5s","slide":12,"bbox":[64,228,18,18]}
+{"kind":"textbox","id":"sh/wval87ed","slide":12,"text":"Backend 权威","textPreview":"Backend 权威","textChars":10,"textLines":1,"bbox":[94,224,284,34]}
+{"kind":"textbox","id":"sh/pg3ex0nu","slide":12,"text":"长期记忆、画像、关系演化、隐私策略、审计、删除都以后端为准。iOS / Web 只保留 session cache 和事件采集。","textPreview":"长期记忆、画像、关系演化、隐私策略、审计、删除都以后端为准。iOS / Web 只保留 session cache 和事件采集。","textChars":64,"textLines":1,"bbox":[66,268,308,254]}
+{"kind":"shape","id":"sh/eloj2t83","slide":12,"bbox":[462,206,356,330]}
+{"kind":"shape","id":"sh/36hcrmhk","slide":12,"bbox":[484,228,18,18]}
+{"kind":"textbox","id":"sh/fil0rqd4","slide":12,"text":"用户可控","textPreview":"用户可控","textChars":4,"textLines":1,"bbox":[514,224,284,34]}
+{"kind":"textbox","id":"sh/qxs72x4n","slide":12,"text":"记忆中心展示 active / candidate / archived。用户可以确认、编辑、删除，并查看“为什么 Jojo 记住了这个”。","textPreview":"记忆中心展示 active / candidate / archived。用户可以确认、编辑、删除，并查看“为什么 Jojo 记住了这个”。","textChars":70,"textLines":1,"bbox":[486,268,308,254]}
+{"kind":"shape","id":"sh/xobm58z2","slide":12,"bbox":[882,206,356,330]}
+{"kind":"shape","id":"sh/83itgfml","slide":12,"bbox":[904,228,18,18]}
+{"kind":"textbox","id":"sh/fu18jqh0","slide":12,"text":"Benchmark","textPreview":"Benchmark","textChars":9,"textLines":1,"bbox":[934,224,284,34]}
+{"kind":"textbox","id":"sh/m94fu18j","slide":12,"text":"跨会话召回、时间推理、偏好更新、冲突处理、隐私拦截、删除后不可召回、同义 role canonicalization。","textPreview":"跨会话召回、时间推理、偏好更新、冲突处理、隐私拦截、删除后不可召回、同义 role canonicalization。","textChars":59,"textLines":1,"bbox":[906,268,308,254]}
+{"kind":"textbox","id":"sh/x0nuxc3y","slide":12,"text":"最终心智模型：Event 是证据，Episode 是故事，Memory Note 是结论，Link 是演化关系，Portrait 是长期画像。","textPreview":"最终心智模型：Event 是证据，Episode 是故事，Memory Note 是结论，Link 是演化关系，Portrait 是长期画像。","textChars":71,"textLines":1,"bbox":[90,582,1060,42]}
+{"kind":"textbox","id":"sh/4fu18jqh","slide":12,"text":"Memory center + audit + hard purge 是产品可信度的一部分。","textPreview":"Memory center + audit + hard purge 是产品可信度的一部分。","textChars":46,"textLines":1,"bbox":[42,666,900,26]}
+{"kind":"textbox","id":"sh/f6dcbulw","slide":12,"text":"12","textPreview":"12","textChars":2,"textLines":1,"bbox":[1184,659,54,25]}
+{"kind":"notes","id":"nt/eyb8u6","slide":12,"text":""}
