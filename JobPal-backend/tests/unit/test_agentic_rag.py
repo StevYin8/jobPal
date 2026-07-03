@@ -30,10 +30,12 @@ from app.services.agent.context_loader import AgentContextLoader  # noqa: E402
 from app.services.agent.memory_eval_service import MemoryEvalService  # noqa: E402
 from app.services.agent.memory_service import MemoryService  # noqa: E402
 from app.services.agent.orchestrator import (  # noqa: E402
+    AgentOrchestrator,
     IntentRouter,
     render_agent_prompt_context,
 )
 from app.services.agent.utils import extract_primary_resume_text  # noqa: E402
+from app.services.agent.utils import extract_profile_text_from_context  # noqa: E402
 from app.services.agent.user_model_service import CareerUserModelService  # noqa: E402
 from app.services.prompts import build_persona_system_prompt  # noqa: E402
 
@@ -158,6 +160,61 @@ class TestAgenticRAGMVP(unittest.TestCase):
         self.assertIn("已上传简历", prompt)
         self.assertIn("网关大模型", prompt)
         self.assertIn("不要要求用户重新发送简历", prompt)
+
+    def test_profile_context_is_resume_fallback_and_prompt_context(self):
+        profile = {
+            "headline": "软件开发工程师",
+            "skills": [{"name": "Java"}, {"name": "LangChain"}, {"name": "Agent"}],
+            "experiences": [
+                {
+                    "company": "中科院软件研究所",
+                    "position": "软件开发工程师",
+                    "description": "完成制品仓库系统对 Debian 软件包的支持能力开发，涉及流程编排和状态管理。",
+                    "achievements": ["沉淀 local、remote、group 仓库能力"],
+                }
+            ],
+            "projects": [
+                {
+                    "name": "网关大模型问答系统",
+                    "description": "设计并开发支付网关大模型契约问答系统，支持快速定位契约字段和热线辅助。",
+                    "tech_stack": ["LangChain", "Java", "RAG"],
+                }
+            ],
+        }
+        context = {
+            "account_profile": profile,
+            "context_summary": {"profile": profile},
+            "resume_library": {"resumes": [{"id": "r1", "name": "默认简历", "is_default": True}]},
+        }
+
+        self.assertIn("中科院软件研究所", extract_profile_text_from_context(context))
+        self.assertIn("网关大模型问答系统", extract_primary_resume_text(context))
+
+        prompt = render_agent_prompt_context({
+            "intent": {"intent": "resume_diagnosis", "confidence": 0.86, "required_context": ["resume"]},
+            "plan": [],
+            "profile_context": profile,
+        })
+
+        self.assertIn("职业档案 / 简历档案", prompt)
+        self.assertIn("中科院软件研究所", prompt)
+        self.assertIn("网关大模型问答系统", prompt)
+        self.assertIn("不要要求用户重新发送简历或原始描述", prompt)
+
+    def test_orchestrator_merges_profile_context_from_frontend_summary(self):
+        profile = {
+            "headline": "软件开发工程师",
+            "experiences": [{"company": "中科院软件研究所", "description": "制品仓库流程编排"}],
+            "projects": [{"name": "网关大模型问答系统", "description": "支付网关契约问答"}],
+        }
+        merged = AgentOrchestrator._profile_context({
+            "account_profile": {},
+            "context_summary": {"profile": profile},
+        })
+
+        self.assertEqual(merged["headline"], "软件开发工程师")
+        self.assertEqual(merged["experiences"][0]["company"], "中科院软件研究所")
+        self.assertEqual(merged["projects"][0]["name"], "网关大模型问答系统")
 
     def test_persona_prompt_is_appended_for_known_persona(self):
         prompt = build_persona_system_prompt(

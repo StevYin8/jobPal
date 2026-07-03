@@ -2,7 +2,7 @@
 import json
 from typing import Any, Dict, List
 
-from app.services.agent.utils import truncate
+from app.services.agent.utils import extract_profile_text, truncate
 
 
 class ResponseComposer:
@@ -13,10 +13,29 @@ class ResponseComposer:
         tool_results: List[Dict[str, Any]],
         memory_suggestions: List[Dict[str, Any]],
         written_memories: List[Dict[str, Any]] = None,
+        career_plan: Dict[str, Any] = None,
     ) -> Dict[str, Any]:
         by_name = {item.get("tool_name"): item for item in tool_results}
         actions = []
         cards = []
+
+        career_plan = career_plan or {}
+        current_task = career_plan.get("current_task") or {}
+        if current_task:
+            cards.append({
+                "type": "career_task_graph",
+                "title": "Jojo 求职任务拆解",
+                "data": {
+                    "career_stage": (career_plan.get("career_state") or {}).get("career_stage"),
+                    "progress": (career_plan.get("career_state") or {}).get("progress"),
+                    "current_task": current_task,
+                    "phase_summary": ((career_plan.get("task_graph") or {}).get("phase_summary") or [])[:12],
+                    "execution_plan": career_plan.get("execution_plan") or {},
+                    "replan": career_plan.get("replan") or {},
+                },
+            })
+            if current_task.get("title"):
+                actions.append(current_task["title"])
 
         match_tool = by_name.get("resume_jd_matcher") or {}
         match = ((match_tool.get("output") or {}).get("match") or {}) if match_tool.get("status") == "success" else {}
@@ -110,7 +129,11 @@ class ResponseComposer:
 
         return {
             "intent": intent,
-            "summary": match.get("summary") or "已完成 Agentic RAG 分析，详见结论和依据。",
+            "summary": (
+                current_task.get("selection_reason")
+                or match.get("summary")
+                or "已完成 Agentic RAG 分析，详见结论和依据。"
+            ),
             "cards": cards,
             "suggested_next_actions": list(dict.fromkeys(actions))[:6],
         }
@@ -176,6 +199,11 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
         if negative:
             lines.append("- negative_preferences=" + "；".join(item.get("label") or item.get("reason") or "" for item in negative[:6]))
 
+    profile_text = extract_profile_text(trace.get("profile_context") or {})
+    if profile_text:
+        lines.append("【职业档案 / 简历档案】")
+        lines.append(truncate(profile_text, 3200))
+
     resumes = trace.get("resume_context") or []
     if resumes:
         lines.append("【已上传简历】")
@@ -214,6 +242,35 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
                 f"{truncate(json.dumps(item.get('output'), ensure_ascii=False), 520)}"
             )
 
+    career_plan = trace.get("career_plan") or {}
+    if career_plan:
+        state = career_plan.get("career_state") or {}
+        current_task = career_plan.get("current_task") or {}
+        execution_plan = career_plan.get("execution_plan") or {}
+        lines.append("【Career Planning Engine】")
+        lines.append(
+            f"- stage={state.get('career_stage')} progress={state.get('progress')} "
+            f"resume_ready={state.get('resume_ready')} applications={state.get('applications')} "
+            f"interviews={state.get('interviews')} offers={state.get('offers')}"
+        )
+        if current_task:
+            lines.append(
+                f"- current_task={current_task.get('task_id')} phase={current_task.get('phase')} "
+                f"status={current_task.get('status')} title={current_task.get('title')}"
+            )
+            if current_task.get("selection_reason"):
+                lines.append(f"- selection_reason={current_task.get('selection_reason')}")
+            if current_task.get("blocked_reason"):
+                lines.append(f"- blocked_reason={current_task.get('blocked_reason')}")
+        phase_summary = ((career_plan.get("task_graph") or {}).get("phase_summary") or [])[:12]
+        if phase_summary:
+            lines.append("- phase_progress=" + truncate(json.dumps(phase_summary, ensure_ascii=False), 900))
+        tool_steps = execution_plan.get("steps") or []
+        if tool_steps:
+            lines.append("- execution_tools=" + " -> ".join(item.get("tool_name") for item in tool_steps))
+        if execution_plan.get("missing_inputs"):
+            lines.append("- missing_inputs=" + ", ".join(execution_plan.get("missing_inputs") or []))
+
     written_memories = trace.get("written_memories") or []
     if written_memories:
         lines.append("【系统自动更新的记忆】")
@@ -226,8 +283,10 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
         lines.append(truncate(json.dumps(structured, ensure_ascii=False), 1200))
 
     lines.append("【回答要求】")
-    lines.append("- 基于上述证据、简历摘录和工具结果回答，不要编造岗位、公司或用户经历。")
-    lines.append("- 如果已读取到简历正文，主动引用具体经历/项目，不要要求用户重新发送简历。")
+    lines.append("- 基于上述证据、职业档案、简历摘录和工具结果回答，不要编造岗位、公司或用户经历。")
+    lines.append("- 如果已读取到职业档案或简历正文，主动引用具体经历/项目，不要要求用户重新发送简历或原始描述。")
+    lines.append("- 当用户问“中科院工作能不能往 Agent 靠”这类问题时，先分析档案里已有的中科院经历和相关项目，再说明还缺哪些细节。")
+    lines.append("- 如果 Career Planning Engine 提供了 current_task，回答要围绕这个下一步行动，不要把完整任务图一次性塞给用户。")
     lines.append("- 先用一句自然、温暖、有判断的回应接住用户，再给关键理由和下一步行动。")
     lines.append("- 如果证据不足，明确说“不确定”，并只追问 1 个最关键问题。")
     lines.append("- 如果系统已更新记忆，可以轻描淡写提一句“我会记住这个偏好/目标”。")

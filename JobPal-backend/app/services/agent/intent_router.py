@@ -28,6 +28,8 @@ class IntentRouter:
 
         if any(word in text for word in ["记住", "以后都", "不要再推荐", "忘记"]):
             intent = "memory_update"
+        elif any(word in text for word in ["下一步", "待办", "任务", "进度", "卡在哪", "继续推进"]):
+            intent = "task_followup"
         elif any(word in text for word in ["offer", "录用", "薪资包", "总包", "谈薪", "接不接"]):
             intent = "offer_analysis"
         elif request.scene_type == "interview_prep" or any(word in text for word in ["面试", "star", "行为题", "追问"]):
@@ -36,9 +38,9 @@ class IntentRouter:
             intent = "jd_matching"
         elif request.scene_type == "resume_optimize" or any(word in text for word in ["简历", "改写", "优化", "诊断"]):
             intent = "resume_diagnosis"
-        elif any(word in text for word in ["规划", "方向", "职业", "转 ai", "秋招方向", "主攻"]):
+        elif any(word in text for word in ["规划", "方向", "职业", "转 ai", "秋招方向", "主攻", "找工作", "求职"]):
             intent = "career_planning"
-        elif any(word in text for word in ["推荐岗位", "找岗位", "搜索", "投哪些", "有哪些岗位"]):
+        elif any(word in text for word in ["推荐岗位", "找岗位", "搜索", "投哪些", "有哪些岗位", "投递哪些"]):
             intent = "job_recommendation"
         elif request.scene_type == "job_analysis":
             intent = "jd_matching"
@@ -80,4 +82,3 @@ class IntentRouter:
             in {"career_planning", "resume_diagnosis", "jd_matching", "interview_prep", "job_recommendation", "job_search"},
             "requires_tools": tools_by_intent.get(intent, ["memory_reader"]),
         }
-

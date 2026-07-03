@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.schemas.chat import ChatRequest
+from app.services.agent.career_planning_engine import CareerPlanningEngine
 from app.services.agent.context_loader import AgentContextLoader
 from app.services.agent.intent_router import IntentRouter
 from app.services.agent.memory_service import MemoryService
@@ -23,6 +24,21 @@ class AgentOrchestrator:
         self.rag_service = RAGService(db)
         self.tool_service = ToolService()
         self.user_model_service = CareerUserModelService(db)
+        self.career_planning_engine = CareerPlanningEngine(db)
+
+    @staticmethod
+    def _profile_context(context: Dict[str, Any]) -> Dict[str, Any]:
+        summary_profile = (context.get("context_summary") or {}).get("profile") or {}
+        account_profile = context.get("account_profile") or {}
+        if not isinstance(summary_profile, dict):
+            summary_profile = {}
+        if not isinstance(account_profile, dict):
+            account_profile = {}
+        merged = {**summary_profile, **account_profile}
+        for key in ("skills", "experiences", "projects", "educations", "languages"):
+            if not merged.get(key) and summary_profile.get(key):
+                merged[key] = summary_profile[key]
+        return merged
 
     def run(self, user: User, request: ChatRequest) -> Dict[str, Any]:
         route = IntentRouter.route(request)
@@ -62,7 +78,19 @@ class AgentOrchestrator:
             evidence.extend(self.rag_service.retrieve_jobs(request.message, context))
         evidence.extend(self.rag_service.retrieve_knowledge(route["intent"]))
 
-        tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence)
+        tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence, user=user, db=self.db)
+        career_plan = None
+        if CareerPlanningEngine.should_plan(route["intent"], request):
+            career_plan = self.career_planning_engine.build(
+                user=user,
+                request=request,
+                route=route,
+                context=context,
+                user_model=user_model,
+                memories=memories,
+                evidence=evidence,
+                tool_results=tool_results,
+            )
         memory_suggestions = []
         if not memory_command or memory_command.get("action") in {"unknown", "explain"}:
             memory_suggestions = self.memory_service.extract_memory_from_conversation(request, route["intent"])
@@ -86,8 +114,10 @@ class AgentOrchestrator:
             "working_context": memory_plan.get("working_context"),
             "memory_prompt_sections": memory_plan.get("prompt_sections"),
             "memory_command": memory_command,
+            "profile_context": self._profile_context(context),
             "resume_context": context.get("resumes") or [],
             "user_model": user_model,
+            "career_plan": career_plan,
             "memory_suggestions": memory_suggestions,
             "written_memories": written_memories,
             "memory_candidates": memory_candidates,
@@ -99,6 +129,7 @@ class AgentOrchestrator:
             tool_results,
             memory_suggestions,
             written_memories,
+            career_plan=career_plan,
         )
         return trace
 

@@ -29,6 +29,13 @@ from app.models.agent import (
     JobEmbedding,
     JobIntelligence,
 )
+from app.models.tool_calling import (
+    AiAgentTrace,
+    AiTool,
+    AiToolApproval,
+    AiToolCache,
+    AiToolCall,
+)
 
 __all__ = [
     "User",
@@ -62,4 +69,9 @@ __all__ = [
     "AgentTask",
     "JobEmbedding",
     "JobIntelligence",
+    "AiAgentTrace",
+    "AiTool",
+    "AiToolApproval",
+    "AiToolCache",
+    "AiToolCall",
 ]
