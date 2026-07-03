@@ -22,6 +22,13 @@ from app.schemas.sync import (
     ResumeSyncSchema, MBTIResultSyncSchema, ChatMessageSchema
 )
 from app.services.agent.memory_service import MemoryService
+from app.services.membership_policy import (
+    FREE_ACTIVE_JOB_LIMIT,
+    FREE_INTERVIEWS_PER_JOB_LIMIT,
+    FREE_RESUME_LIMIT,
+    free_limit_message,
+    is_user_pro,
+)
 
 router = APIRouter(prefix="/sync", tags=["Sync"])
 
@@ -47,10 +54,6 @@ def get_user_from_token(authorization: str, db: Session) -> User:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
-        # Check Pro status for sync feature
-        if not user.is_pro:
-            raise HTTPException(status_code=403, detail="数据库同步为Pro用户专属功能")
         
         return user
     except jwt.ExpiredSignatureError:
@@ -144,6 +147,45 @@ def _resume_memory_event(event_type: str, data: ResumeSyncSchema, source: str) -
     }
 
 
+def _enforce_free_sync_limits(data: SyncUploadRequest, user: User) -> None:
+    if is_user_pro(user):
+        return
+
+    active_jobs = [
+        job for job in data.jobs
+        if not job.isDeleted and not job.isArchived
+    ]
+    if len(active_jobs) > FREE_ACTIVE_JOB_LIMIT:
+        raise HTTPException(
+            status_code=403,
+            detail=free_limit_message("active_jobs", FREE_ACTIVE_JOB_LIMIT),
+        )
+
+    interviews_by_job: dict[str, int] = {}
+    for interview in data.interviews:
+        if interview.isDeleted:
+            continue
+        interviews_by_job[interview.jobId] = interviews_by_job.get(interview.jobId, 0) + 1
+    for job_data in data.jobs:
+        if job_data.isDeleted:
+            continue
+        embedded = [interview for interview in (job_data.interviews or []) if not interview.isDeleted]
+        if embedded:
+            interviews_by_job[job_data.id] = max(interviews_by_job.get(job_data.id, 0), len(embedded))
+    if any(count > FREE_INTERVIEWS_PER_JOB_LIMIT for count in interviews_by_job.values()):
+        raise HTTPException(
+            status_code=403,
+            detail=free_limit_message("interviews_per_job", FREE_INTERVIEWS_PER_JOB_LIMIT),
+        )
+
+    active_resumes = [resume for resume in data.resumes if not resume.isDeleted]
+    if len(active_resumes) > FREE_RESUME_LIMIT:
+        raise HTTPException(
+            status_code=403,
+            detail=free_limit_message("resumes", FREE_RESUME_LIMIT),
+        )
+
+
 # ============== Upload API ==============
 
 @router.post("/upload", response_model=SyncUploadResponse)
@@ -157,6 +199,7 @@ async def upload_sync_data(
     Supports incremental sync - only updates changed data.
     """
     user = get_user_from_token(authorization, db)
+    _enforce_free_sync_limits(data, user)
     
     try:
         stats = {

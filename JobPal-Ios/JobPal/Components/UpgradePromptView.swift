@@ -95,7 +95,7 @@ struct UpgradePromptView_Previews: PreviewProvider {
         Group {
             UpgradePromptView(
                 title: "升级到Pro版",
-                message: "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。",
+                message: "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。",
                 onUpgrade: {},
                 onCancel: {}
             )
@@ -104,7 +104,7 @@ struct UpgradePromptView_Previews: PreviewProvider {
             
             UpgradePromptView(
                 title: "升级到Pro版",
-                message: "免费版最多添加3个求职记录。升级到Pro版即可无限制添加求职记录，并享受更多高级功能。",
+                message: "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。",
                 onUpgrade: {},
                 onCancel: {}
             )

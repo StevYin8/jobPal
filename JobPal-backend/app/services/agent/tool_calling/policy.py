@@ -58,6 +58,7 @@ class PolicyEngine:
             spec.requires_approval
             or spec.risk_level in self.APPROVAL_RISK_LEVELS
             or spec.side_effect_level in self.APPROVAL_SIDE_EFFECTS
+            or self._requires_contextual_approval(spec, arguments)
         )
         if requires_approval:
             return PolicyDecision(
@@ -68,3 +69,11 @@ class PolicyEngine:
             )
 
         return PolicyDecision(allowed=True, approval_status=ApprovalStatus.NOT_REQUIRED)
+
+    def _requires_contextual_approval(self, spec: ToolSpec, arguments: Dict[str, Any]) -> bool:
+        if spec.name == "application.record_create":
+            status = arguments.get("status") or "applied"
+            return status in {"applied", "interviewing", "offered", "accepted", "withdrawn"}
+        if spec.name in {"task.update", "application.record_update", "interview.record_update"}:
+            return bool(arguments.get("destructive") or arguments.get("status") in {"archived", "withdrawn", "canceled"})
+        return False

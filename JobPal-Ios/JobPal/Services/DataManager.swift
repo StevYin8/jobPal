@@ -96,13 +96,6 @@ class DataManager: ObservableObject {
         return formatter
     }()
     
-    // 免费版本的职位数量限制
-    private let freeJobLimit = 3
-    // 免费版面试数量限制（每个职位）
-    private let freeInterviewLimit = 2
-    // 免费版简历数量限制
-    private let freeResumeLimit = 1
-    
     private var cancellables = Set<AnyCancellable>()
     
     // MARK: - 防抖同步
@@ -206,19 +199,16 @@ class DataManager: ObservableObject {
     
     @MainActor
     private func setupStoreKitObserver() {
-        // 监听StoreKit的购买状态变化
-        storeKitManager.$purchasedProductIDs
-            .map { [weak self] productIDs in
-                // 如果后端已标记为 Pro，保持 Pro 状态
-                if AuthService.shared.isLoggedIn && AuthService.shared.isPro {
-                    return true
-                }
-                // 否则检查 StoreKit 购买记录
-                return productIDs.contains(StoreKitManager.lifetimeProProductID) ||
-                productIDs.contains(StoreKitManager.monthlyProProductID) ||
-                productIDs.contains(StoreKitManager.quarterlyProProductID) ||
-                productIDs.contains(StoreKitManager.yearlyProProductID)
+        // 监听 StoreKit 与后端会员状态；后台开通会员会通过 AuthService.refreshUserStatus 更新 isPro。
+        Publishers.CombineLatest(storeKitManager.$purchasedProductIDs, AuthService.shared.$isPro)
+            .map { productIDs, serverIsPro in
+                serverIsPro ||
+                    productIDs.contains(StoreKitManager.lifetimeProProductID) ||
+                    productIDs.contains(StoreKitManager.monthlyProProductID) ||
+                    productIDs.contains(StoreKitManager.quarterlyProProductID) ||
+                    productIDs.contains(StoreKitManager.yearlyProProductID)
             }
+            .receive(on: DispatchQueue.main)
             .assign(to: &$isSubscriptionActive)
     }
 
@@ -669,18 +659,12 @@ class DataManager: ObservableObject {
     
     // 检查是否可以添加新职位
     func canAddNewJob() -> Bool {
-        if isSubscriptionActive {
-            return true // 付费用户无限制
-        }
-        return jobs.count < freeJobLimit // 免费用户限制3个
+        MembershipPolicy.canAddJob(jobs: jobs, isSubscriptionActive: isSubscriptionActive)
     }
     
     // 获取剩余可创建的职位数量
     func getRemainingJobCount() -> Int {
-        if isSubscriptionActive {
-            return -1 // -1表示无限制
-        }
-        return max(0, freeJobLimit - jobs.count)
+        MembershipPolicy.remainingJobCount(jobs: jobs, isSubscriptionActive: isSubscriptionActive)
     }
     
     func addJob(_ job: Job) {
@@ -1023,12 +1007,11 @@ class DataManager: ObservableObject {
     
     // 检查是否可以为指定职位添加新面试
     func canAddInterview(forJobId jobId: UUID) -> Bool {
-        if isSubscriptionActive {
-            return true // 付费用户无限制
-        }
-        // 免费用户每个职位最多2个面试
-        let interviewsForJob = interviews.filter { $0.jobId == jobId }
-        return interviewsForJob.count < freeInterviewLimit
+        MembershipPolicy.canAddInterview(
+            interviews: interviews,
+            forJobId: jobId,
+            isSubscriptionActive: isSubscriptionActive
+        )
     }
     
     func addInterview(_ interview: Interview) {
@@ -1152,23 +1135,21 @@ class DataManager: ObservableObject {
     
     // 检查是否可以添加新简历
     func canAddNewResume() -> Bool {
-        if isSubscriptionActive {
-            return true // 付费用户无限制
-        }
-        return resumes.count < freeResumeLimit // 免费用户限制1个
+        MembershipPolicy.canAddResume(resumes: resumes, isSubscriptionActive: isSubscriptionActive)
     }
     
     // 获取剩余可创建的简历数量
     func getRemainingResumeCount() -> Int {
-        if isSubscriptionActive {
-            return -1 // -1表示无限制
-        }
-        return max(0, freeResumeLimit - resumes.count)
+        MembershipPolicy.remainingResumeCount(resumes: resumes, isSubscriptionActive: isSubscriptionActive)
     }
     
-    // 检查数据导入导出功能是否可用
+    // 手动导入导出仍是 Pro；数据库同步单独放开给免费用户，交由服务端额度兜底。
     func canUseDataImportExport() -> Bool {
-        return isSubscriptionActive // 仅Pro版可用
+        return MembershipPolicy.isPro(isSubscriptionActive: isSubscriptionActive)
+    }
+
+    func canUseDatabaseSync() -> Bool {
+        return AuthService.shared.isLoggedIn
     }
     
     func addResume(_ resume: Resume) {
@@ -1696,7 +1677,7 @@ class DataManager: ObservableObject {
     @MainActor
     func performDatabaseSync(completion: @escaping (Result<DatabaseSyncManager.SyncResult, Error>) -> Void) {
         guard databaseSyncEnabled else {
-            completion(.failure(DatabaseSyncManager.SyncError.notProUser))
+            completion(.failure(DatabaseSyncManager.SyncError.syncDisabled))
             return
         }
         
