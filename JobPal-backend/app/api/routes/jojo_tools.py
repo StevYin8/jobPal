@@ -1,0 +1,182 @@
+"""Jojo Tool Calling Engine APIs."""
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_current_user
+from app.database import get_db
+from app.models.tool_calling import AiAgentTrace, AiToolCall
+from app.models.user import User
+from app.schemas.common import APIResponse, ErrorCode
+from app.services.agent.tool_calling.builtin_tools import build_default_registry
+from app.services.agent.tool_calling.router import ToolRouter
+from app.services.agent.tool_calling.schemas import ToolExecutionContext
+from app.services.agent.tool_calling.tracing import ToolTraceStore
+
+
+router = APIRouter(prefix="/jojo", tags=["Jojo Tool Calling"])
+
+
+class ToolCallPayload(BaseModel):
+    conversation_id: Optional[str] = None
+    planner_run_id: Optional[str] = None
+    tool_name: str = Field(..., description="Tool name or legacy alias")
+    version: Optional[str] = None
+    arguments: Dict[str, Any] = Field(default_factory=dict)
+
+
+class ToolApprovalPayload(BaseModel):
+    approved: bool
+    user_note: Optional[str] = None
+
+
+def _router(db: Session) -> ToolRouter:
+    return ToolRouter(
+        registry=build_default_registry(),
+        trace_store=ToolTraceStore(db),
+    )
+
+
+def _context(user: User, db: Session, payload: Optional[ToolCallPayload] = None) -> ToolExecutionContext:
+    return ToolExecutionContext(
+        user=user,
+        db=db,
+        conversation_id=payload.conversation_id if payload else None,
+        planner_run_id=payload.planner_run_id if payload else None,
+    )
+
+
+@router.get("/tools")
+async def list_jojo_tools(
+    category: Optional[str] = None,
+    status: Optional[str] = "active",
+    model_visible_only: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    registry = build_default_registry()
+    return APIResponse.ok({
+        "tools": registry.list_tools(
+            category=category,
+            status=status,
+            model_visible_only=model_visible_only,
+        )
+    })
+
+
+@router.post("/tool-calls")
+async def create_tool_call(
+    payload: ToolCallPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    result = _router(db).create_tool_call(_context(user, db, payload), payload.model_dump())
+    return APIResponse.ok(result.to_dict())
+
+
+@router.post("/tool-calls/{tool_call_id}/execute")
+async def execute_tool_call(
+    tool_call_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    call = db.query(AiToolCall).filter(AiToolCall.id == tool_call_id).first()
+    if not call or call.user_id != user.id:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="工具调用不存在")
+    result = _router(db).execute_tool_call(_context(user, db), tool_call_id)
+    return APIResponse.ok(result.to_dict())
+
+
+@router.post("/tool-calls/{tool_call_id}/approve")
+async def approve_tool_call(
+    tool_call_id: str,
+    payload: ToolApprovalPayload,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    call = db.query(AiToolCall).filter(AiToolCall.id == tool_call_id).first()
+    if not call or call.user_id != user.id:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="工具调用不存在")
+    result = _router(db).approve_tool_call(tool_call_id, approved=payload.approved, user_note=payload.user_note)
+    if not result:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="审批记录不存在")
+    return APIResponse.ok(result)
+
+
+@router.get("/tool-calls/{tool_call_id}")
+async def get_tool_call(
+    tool_call_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    call = db.query(AiToolCall).filter(AiToolCall.id == tool_call_id).first()
+    if not call or call.user_id != user.id:
+        return APIResponse.fail(code=ErrorCode.INVALID_INPUT, message="工具调用不存在")
+    return APIResponse.ok({
+        "tool_call_id": call.id,
+        "conversation_id": call.conversation_id,
+        "planner_run_id": call.planner_run_id,
+        "tool_name": call.tool_name,
+        "tool_version": call.tool_version,
+        "arguments": call.sanitized_arguments,
+        "status": call.status,
+        "risk_level": call.risk_level,
+        "requires_approval": call.requires_approval,
+        "approval_status": call.approval_status,
+        "result": call.result,
+        "result_summary": call.result_summary,
+        "error_code": call.error_code,
+        "error_message": call.error_message,
+        "latency_ms": call.latency_ms,
+        "created_at": call.created_at.isoformat() if call.created_at else None,
+        "started_at": call.started_at.isoformat() if call.started_at else None,
+        "finished_at": call.finished_at.isoformat() if call.finished_at else None,
+    })
+
+
+@router.get("/conversations/{conversation_id}/trace")
+async def get_conversation_trace(
+    conversation_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    calls = (
+        db.query(AiToolCall)
+        .filter(AiToolCall.user_id == user.id, AiToolCall.conversation_id == conversation_id)
+        .order_by(AiToolCall.created_at.asc())
+        .all()
+    )
+    traces = (
+        db.query(AiAgentTrace)
+        .filter(AiAgentTrace.user_id == user.id, AiAgentTrace.conversation_id == conversation_id)
+        .order_by(AiAgentTrace.created_at.asc())
+        .all()
+    )
+    return APIResponse.ok({
+        "conversation_id": conversation_id,
+        "tool_calls": [
+            {
+                "tool_call_id": call.id,
+                "tool_name": call.tool_name,
+                "status": call.status,
+                "summary": call.result_summary,
+                "latency_ms": call.latency_ms,
+                "created_at": call.created_at.isoformat() if call.created_at else None,
+            }
+            for call in calls
+        ],
+        "agent_traces": [
+            {
+                "trace_id": trace.id,
+                "trace_type": trace.trace_type,
+                "step_name": trace.step_name,
+                "input": trace.input,
+                "output": trace.output,
+                "metadata": trace.metadata_json,
+                "created_at": trace.created_at.isoformat() if trace.created_at else None,
+            }
+            for trace in traces
+        ],
+    })

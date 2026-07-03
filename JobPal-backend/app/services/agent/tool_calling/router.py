@@ -1,0 +1,172 @@
+"""Tool router that validates, policy-checks, approves, and executes calls."""
+from typing import Any, Dict, Optional
+
+from app.services.agent.tool_calling.errors import ToolCallingError
+from app.services.agent.tool_calling.executor import ToolExecutor
+from app.services.agent.tool_calling.policy import PolicyEngine
+from app.services.agent.tool_calling.registry import ToolRegistry
+from app.services.agent.tool_calling.schemas import ApprovalStatus, ToolCallStatus, ToolExecutionContext, ToolExecutionResult
+from app.services.agent.tool_calling.tracing import ToolTraceStore, new_id
+from app.services.agent.tool_calling.validator import validate_json_schema
+
+
+class ToolRouter:
+    def __init__(
+        self,
+        registry: ToolRegistry,
+        policy_engine: Optional[PolicyEngine] = None,
+        trace_store: Optional[ToolTraceStore] = None,
+    ):
+        self.registry = registry
+        self.policy_engine = policy_engine or PolicyEngine()
+        self.trace_store = trace_store or ToolTraceStore()
+        self.executor = ToolExecutor(self.trace_store)
+
+    def create_tool_call(self, context: ToolExecutionContext, request: Dict[str, Any]) -> ToolExecutionResult:
+        tool_call_id = None
+        tool_name = request.get("tool_name") or request.get("name") or "unknown"
+        try:
+            arguments = request.get("arguments") or {}
+            version = request.get("version")
+            tool = self.registry.get(tool_name, version=version)
+            tool_call_id = self.trace_store.create_call(context, tool.spec, arguments, status=ToolCallStatus.CREATED)
+            self.trace_store.update_call(tool_call_id, ToolCallStatus.VALIDATING)
+            validated_args = validate_json_schema(tool.spec.input_schema, arguments)
+            self.trace_store.update_call(tool_call_id, ToolCallStatus.POLICY_CHECKING)
+            decision = self.policy_engine.check(tool.spec, validated_args, context)
+            if not decision.allowed:
+                self.trace_store.update_call(
+                    tool_call_id,
+                    ToolCallStatus.POLICY_DENIED,
+                    error_code=decision.error_code or "TOOL_POLICY_DENIED",
+                    error_message=decision.reason,
+                    finished=True,
+                )
+                return ToolExecutionResult(
+                    tool_call_id=tool_call_id,
+                    tool_name=tool.spec.name,
+                    status=ToolCallStatus.POLICY_DENIED,
+                    summary=decision.reason or "工具调用被策略拒绝",
+                    error={
+                        "error_code": decision.error_code or "TOOL_POLICY_DENIED",
+                        "message": decision.reason or "Tool call denied by policy.",
+                        "recoverable": False,
+                    },
+                )
+
+            if decision.requires_approval:
+                approval_message = self._approval_message(tool.spec.name, validated_args)
+                approval_id = self.trace_store.create_approval(context, tool_call_id, approval_message)
+                self.trace_store.update_call(
+                    tool_call_id,
+                    ToolCallStatus.PENDING_APPROVAL,
+                    result={"approval_id": approval_id, "approval_message": approval_message},
+                    result_summary=approval_message,
+                    approval_status=ApprovalStatus.PENDING_USER_APPROVAL,
+                    requires_approval=True,
+                )
+                return ToolExecutionResult(
+                    tool_call_id=tool_call_id,
+                    tool_name=tool.spec.name,
+                    status=ToolCallStatus.PENDING_APPROVAL,
+                    result={"approval_id": approval_id, "approval_message": approval_message},
+                    summary=approval_message,
+                    metadata={"model_visible": True},
+                )
+
+            self.trace_store.update_call(
+                tool_call_id,
+                ToolCallStatus.QUEUED,
+                result={"arguments": validated_args},
+                approval_status=ApprovalStatus.NOT_REQUIRED,
+            )
+            return ToolExecutionResult(
+                tool_call_id=tool_call_id,
+                tool_name=tool.spec.name,
+                status=ToolCallStatus.QUEUED,
+                result={"arguments": validated_args},
+                summary=f"{tool.spec.display_name} 已进入执行队列",
+                metadata={"model_visible": True},
+            )
+        except ToolCallingError as exc:
+            if tool_call_id:
+                self.trace_store.update_call(
+                    tool_call_id,
+                    ToolCallStatus.VALIDATION_FAILED,
+                    error_code=exc.error_code,
+                    error_message=exc.message,
+                    finished=True,
+                )
+            return self._error_result(
+                request.get("tool_name") or request.get("name") or "unknown",
+                ToolCallStatus.VALIDATION_FAILED,
+                exc,
+                tool_call_id=tool_call_id,
+            )
+
+    def execute_tool_call(self, context: ToolExecutionContext, tool_call_id: str) -> ToolExecutionResult:
+        row = self.trace_store.get_call(tool_call_id)
+        if not row:
+            return ToolExecutionResult(
+                tool_call_id=tool_call_id,
+                tool_name="unknown",
+                status=ToolCallStatus.FAILED,
+                summary="工具调用不存在",
+                error={
+                    "error_code": "TOOL_CALL_NOT_FOUND",
+                    "message": "Tool call not found.",
+                    "recoverable": False,
+                },
+            )
+        tool = self.registry.get(row.tool_name, version=row.tool_version)
+        if row.requires_approval:
+            approval_status = self.trace_store.get_approval_status(tool_call_id)
+            if approval_status != ApprovalStatus.APPROVED:
+                return ToolExecutionResult(
+                    tool_call_id=tool_call_id,
+                    tool_name=tool.spec.name,
+                    status=ToolCallStatus.PENDING_APPROVAL,
+                    summary="工具调用正在等待用户确认",
+                    result={"approval_status": approval_status.value},
+                    metadata={"model_visible": True},
+                )
+        arguments = (row.result or {}).get("arguments") or row.arguments or {}
+        return self.executor.execute(tool, arguments, context, tool_call_id)
+
+    def handle_tool_call(self, context: ToolExecutionContext, request: Dict[str, Any]) -> ToolExecutionResult:
+        created = self.create_tool_call(context, request)
+        if created.status != ToolCallStatus.QUEUED:
+            return created
+        if not self.trace_store.db:
+            tool = self.registry.get(created.tool_name)
+            arguments = (created.result or {}).get("arguments") or {}
+            return self.executor.execute(tool, arguments, context, created.tool_call_id)
+        return self.execute_tool_call(context, created.tool_call_id)
+
+    def approve_tool_call(self, tool_call_id: str, approved: bool, user_note: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        return self.trace_store.update_approval(tool_call_id, approved=approved, user_note=user_note)
+
+    def _error_result(
+        self,
+        tool_name: str,
+        status: ToolCallStatus,
+        exc: ToolCallingError,
+        tool_call_id: Optional[str] = None,
+    ) -> ToolExecutionResult:
+        return ToolExecutionResult(
+            tool_call_id=tool_call_id or new_id("tc"),
+            tool_name=tool_name,
+            status=status,
+            summary=exc.message,
+            error=exc.to_dict(),
+            metadata={"model_visible": True},
+        )
+
+    def _approval_message(self, tool_name: str, arguments: Dict[str, Any]) -> str:
+        if tool_name == "calendar.reminder_create":
+            return f"Jojo 想为你创建提醒：{arguments.get('title') or '求职提醒'}"
+        if tool_name == "email.draft_create":
+            return f"Jojo 想生成并保存邮件草稿：{arguments.get('subject') or '求职邮件'}"
+        if tool_name == "resume.version_create":
+            return f"Jojo 想保存一版新的简历版本：{arguments.get('title') or '目标岗位版本'}"
+        return f"Jojo 想执行 {tool_name}，需要你确认。"
