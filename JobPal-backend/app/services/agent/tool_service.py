@@ -2,6 +2,10 @@
 from typing import Any, Dict, List, Optional
 
 from app.schemas.chat import ChatRequest
+from app.services.agent.tool_calling.builtin_tools import build_default_registry
+from app.services.agent.tool_calling.router import ToolRouter
+from app.services.agent.tool_calling.schemas import ToolCallStatus, ToolExecutionContext, ToolExecutionResult
+from app.services.agent.tool_calling.tracing import ToolTraceStore
 from app.services.agent.utils import (
     extract_keywords,
     extract_primary_resume_text,
@@ -16,8 +20,176 @@ from app.services.ai_service import AIService, AIServiceError
 class ToolService:
     def __init__(self, ai_service: Optional[AIService] = None):
         self.ai_service = ai_service or AIService()
+        self.registry = build_default_registry(ai_service=self.ai_service)
 
-    def run_tools(self, intent: str, request: ChatRequest, context: Dict[str, Any], evidence: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    class _FallbackUser:
+        def __init__(self, user_id: Any):
+            self.id = user_id or "anonymous"
+
+    def run_tools(
+        self,
+        intent: str,
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+        user: Any = None,
+        db: Any = None,
+    ) -> List[Dict[str, Any]]:
+        return self._run_tool_calling_engine(intent, request, context, evidence, user=user, db=db)
+
+    def _run_tool_calling_engine(
+        self,
+        intent: str,
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+        user: Any = None,
+        db: Any = None,
+    ) -> List[Dict[str, Any]]:
+        runtime_context = ToolExecutionContext(
+            user=user or self._FallbackUser(getattr(request, "user_id", None)),
+            db=db,
+            request=request,
+            agent_context=context,
+            evidence=evidence,
+            conversation_id=(request.agent_options or {}).get("conversation_id") if request.agent_options else None,
+            planner_run_id=(request.agent_options or {}).get("planner_run_id") if request.agent_options else None,
+            session_id=getattr(request, "user_id", None),
+        )
+        router = ToolRouter(
+            registry=self.registry,
+            trace_store=ToolTraceStore(db),
+        )
+        tool_requests = self._tool_requests_for_intent(intent, request, context, evidence)
+        results = []
+        for tool_request in tool_requests:
+            result = router.handle_tool_call(runtime_context, tool_request)
+            results.append(self._legacy_tool_result(result, tool_request))
+        return results
+
+    def _tool_requests_for_intent(
+        self,
+        intent: str,
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        calls: List[Dict[str, Any]] = []
+        if intent in {"job_search", "job_recommendation", "career_planning", "jd_matching", "interview_prep"}:
+            calls.append({
+                "tool_name": "job.search",
+                "arguments": {"query": request.message or "目标岗位", "limit": 6},
+            })
+        if intent in {"jd_matching", "resume_diagnosis", "interview_prep"}:
+            calls.append({"tool_name": "jd.parse", "arguments": {}})
+        if intent in {"jd_matching", "resume_diagnosis"}:
+            calls.append({"tool_name": "job.match_score", "arguments": {}})
+        if intent in {"jd_matching", "resume_diagnosis", "career_planning"}:
+            calls.append({
+                "tool_name": "skill.gap_analyze",
+                "arguments": {"target_text": request.message or ""},
+            })
+        if intent == "resume_diagnosis":
+            calls.append({
+                "tool_name": "resume.optimize_suggestions",
+                "arguments": {"instruction": request.message or ""},
+            })
+        if intent in {"interview_prep", "star_answer"}:
+            calls.append({"tool_name": "interview.question_generate", "arguments": {}})
+        if intent == "career_planning":
+            calls.append({
+                "tool_name": "career.plan",
+                "arguments": {"candidate_roles": self._candidate_roles_from_evidence(evidence)},
+            })
+        if intent == "offer_analysis":
+            calls.append({
+                "tool_name": "offer.analyze",
+                "arguments": {"offer_text": request.message or ""},
+            })
+        return calls
+
+    def _candidate_roles_from_evidence(self, evidence: List[Dict[str, Any]]) -> List[str]:
+        roles = []
+        for item in evidence[:4]:
+            title = (item.get("title") or "").split(" - ", 1)[-1]
+            if title and title not in roles:
+                roles.append(title)
+        return roles
+
+    def _legacy_tool_result(self, result: ToolExecutionResult, request: Dict[str, Any]) -> Dict[str, Any]:
+        legacy_name = self._legacy_name(result.tool_name)
+        output = self._legacy_output(result)
+        status = self._legacy_status(result, output)
+        error = None
+        if result.error:
+            error = result.error.get("message") or result.error.get("error_code")
+        elif status == "skipped" and result.warnings:
+            error = "；".join(result.warnings)
+        return {
+            "tool_name": legacy_name,
+            "canonical_tool_name": result.tool_name,
+            "tool_call_id": result.tool_call_id,
+            "input": request.get("arguments") or {},
+            "output": output,
+            "status": status,
+            "error": error,
+            "summary": result.summary,
+            "warnings": result.warnings,
+            "result": result.to_dict(),
+        }
+
+    def _legacy_output(self, result: ToolExecutionResult) -> Dict[str, Any]:
+        if result.tool_name == "job.search":
+            return {"matched_jobs": (result.result or {}).get("matched_jobs") or []}
+        if result.tool_name == "jd.parse":
+            return result.result or {}
+        if result.tool_name == "job.match_score":
+            return result.result or {}
+        if result.tool_name == "skill.gap_analyze":
+            return result.result or {}
+        if result.tool_name == "resume.optimize_suggestions":
+            return result.result or {}
+        if result.tool_name == "interview.question_generate":
+            return result.result or {}
+        if result.tool_name == "career.plan":
+            return result.result or {}
+        if result.tool_name == "offer.analyze":
+            return result.result or {}
+        return result.result or {}
+
+    def _legacy_status(self, result: ToolExecutionResult, output: Dict[str, Any]) -> str:
+        if result.status == ToolCallStatus.SUCCEEDED:
+            if output.get("missing") or output.get("optimized_resume") is None and "optimized_resume" in output:
+                return "skipped"
+            return "success"
+        if result.status == ToolCallStatus.PENDING_APPROVAL:
+            return "pending_approval"
+        if result.status == ToolCallStatus.QUEUED:
+            return "queued"
+        return "failed"
+
+    def _legacy_name(self, canonical_name: str) -> str:
+        return {
+            "memory.read": "memory_reader",
+            "resume.parse": "resume_parser",
+            "jd.parse": "jd_parser",
+            "job.search": "job_search",
+            "job.match_score": "resume_jd_matcher",
+            "skill.gap_analyze": "skill_gap_analyzer",
+            "resume.optimize_suggestions": "resume_rewriter",
+            "company.search": "company_search",
+            "interview.question_generate": "interview_question_generator",
+            "career.plan": "career_path_planner",
+            "application.record_create": "application_tracker",
+            "memory.candidate_create": "memory_writer",
+            "email.draft_create": "email_draft",
+            "calendar.reminder_create": "calendar_reminder",
+            "offer.analyze": "offer_analyzer",
+            "knowledge.retrieve": "rag_retriever",
+            "reflection.write": "reflection_writer",
+        }.get(canonical_name, canonical_name)
+
+    def run_legacy_tools(self, intent: str, request: ChatRequest, context: Dict[str, Any], evidence: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         tools = []
         if intent in {"job_search", "job_recommendation", "career_planning", "jd_matching", "interview_prep"}:
             tools.append(self._job_search_tool(evidence))
@@ -259,4 +431,3 @@ class ToolService:
             "status": "success",
             "error": None,
         }
-

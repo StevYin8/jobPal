@@ -81,6 +81,96 @@ def extract_resume_text_from_blob(blob: Any) -> str:
     return max(candidates, key=len, default="")
 
 
+def _profile_scalar(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, dict):
+        return " ".join(_profile_scalar(item) for item in value.values() if item)
+    if isinstance(value, (list, tuple, set)):
+        return "；".join(_profile_scalar(item) for item in value if item)
+    return str(value).strip()
+
+
+def extract_profile_text(profile: Any) -> str:
+    """Render a structured career profile into resume-like text for Jojo."""
+    if not isinstance(profile, dict):
+        return ""
+    lines: List[str] = []
+    for label, key in [
+        ("职业定位", "headline"),
+        ("个人简介", "bio"),
+        ("所在地", "location"),
+        ("工作年限", "years_of_experience"),
+    ]:
+        value = _profile_scalar(profile.get(key))
+        if value:
+            lines.append(f"{label}：{value}")
+
+    skills = profile.get("skills") or []
+    skill_names = []
+    if isinstance(skills, list):
+        for item in skills:
+            if isinstance(item, dict):
+                name = item.get("name") or item.get("label") or item.get("title")
+            else:
+                name = item
+            if name:
+                skill_names.append(str(name))
+    if skill_names:
+        lines.append("技能：" + "、".join(skill_names[:40]))
+
+    for section_label, key, fields in [
+        ("工作经历", "experiences", ["company", "position", "start_date", "end_date", "description", "achievements"]),
+        ("项目经历", "projects", ["name", "role", "description", "highlights", "tech_stack", "link"]),
+        ("教育经历", "educations", ["school", "major", "degree", "start_date", "end_date", "description"]),
+    ]:
+        items = profile.get(key) or []
+        if not isinstance(items, list) or not items:
+            continue
+        lines.append(section_label + "：")
+        for item in items[:8]:
+            if not isinstance(item, dict):
+                text = _profile_scalar(item)
+                if text:
+                    lines.append(f"- {text}")
+                continue
+            parts = []
+            for field in fields:
+                value = _profile_scalar(item.get(field))
+                if value:
+                    parts.append(value)
+            if parts:
+                lines.append("- " + " | ".join(parts))
+    return "\n".join(lines).strip()
+
+
+def extract_profile_text_from_context(context: Dict[str, Any]) -> str:
+    profiles = []
+    account_profile = context.get("account_profile")
+    if isinstance(account_profile, dict):
+        profiles.append(account_profile)
+    context_summary = context.get("context_summary") or {}
+    summary_profile = context_summary.get("profile") if isinstance(context_summary, dict) else None
+    if isinstance(summary_profile, dict):
+        profiles.append(summary_profile)
+    profile_context = context.get("profile_context")
+    if isinstance(profile_context, dict):
+        profiles.append(profile_context)
+
+    chunks = []
+    seen = set()
+    for profile in profiles:
+        text = extract_profile_text(profile)
+        if text and text not in seen:
+            seen.add(text)
+            chunks.append(text)
+    return "\n\n".join(chunks).strip()
+
+
 def extract_primary_resume_text(context: Dict[str, Any]) -> str:
     context_summary = context.get("context_summary") or {}
     default_resume = context_summary.get("defaultResume") or context_summary.get("default_resume") or {}
@@ -109,7 +199,7 @@ def extract_primary_resume_text(context: Dict[str, Any]) -> str:
             text = extract_resume_text_from_blob(item)
             if text:
                 return text
-    return ""
+    return extract_profile_text_from_context(context)
 
 
 def extract_selected_job(context: Dict[str, Any]) -> Dict[str, Any]:

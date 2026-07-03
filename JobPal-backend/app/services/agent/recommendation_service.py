@@ -117,7 +117,10 @@ class RecommendationService:
         }
 
     def ensure_tasks(self, user: User, user_model: Dict[str, Any], recommendations: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        open_tasks = self.list_tasks(user)
+        open_tasks = [
+            task for task in self.list_tasks(user)
+            if task.get("source") != "jojo_career_planning_engine"
+        ]
         if open_tasks:
             return open_tasks[:8]
 
