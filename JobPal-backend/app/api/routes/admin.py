@@ -1,14 +1,14 @@
 """
 Admin API routes - endpoints for administrative tasks.
 """
-from typing import Optional
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from typing import Any, Dict, Optional
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 from loguru import logger
 from pydantic import BaseModel, Field
 
 from app.database import get_db
-from app.services.agent.knowledge_base_service import KnowledgeBaseService
+from app.services.agent.knowledge_base_service import KnowledgeBaseService, extract_uploaded_knowledge_text
 from app.services.scraper.factory import ScraperFactory
 from app.services.job_link_health_service import JobLinkHealthService
 
@@ -45,6 +45,25 @@ class LinkHealthTriggerRequest(BaseModel):
     only_active: bool = Field(True, description="是否只检查仍在搜索池中的职位")
 
 
+class RagKnowledgeDocumentPayload(BaseModel):
+    """Create or edit one RAG knowledge document and rebuild its chunks."""
+
+    title: str = Field(..., min_length=1, max_length=255)
+    content: str = Field("", description="完整文档内容；创建时必填，编辑时传入则重建切片")
+    knowledge_type: str = Field("career_knowledge", description="知识类型")
+    document_type: str = Field("uploaded", description="文档类型")
+    summary: Optional[str] = Field(None, description="文档摘要")
+    source_id: Optional[str] = Field(None, description="知识来源 ID")
+    source_name: Optional[str] = Field(None, description="知识来源名称")
+    source_category: Optional[str] = Field(None, description="知识来源分类")
+    source_url: Optional[str] = Field(None, description="公开来源 URL")
+    source_label: Optional[str] = Field(None, description="公开来源名称")
+    visibility: str = Field("internal", description="public/internal/private")
+    review_status: str = Field("approved", description="approved/auto/draft")
+    quality_score: Optional[float] = Field(None, ge=0, le=1)
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
 @router.post("/rag/knowledge/seed")
 async def seed_rag_knowledge(db: Session = Depends(get_db)):
     """初始化或更新 Jojo RAG 默认知识库。"""
@@ -58,6 +77,107 @@ async def seed_rag_knowledge(db: Session = Depends(get_db)):
 async def get_rag_knowledge_summary(db: Session = Depends(get_db)):
     """查看当前 RAG 知识库来源、文档、切片和类型分布。"""
     return KnowledgeBaseService(db).summary()
+
+
+@router.get("/rag/knowledge/documents")
+async def list_rag_knowledge_documents(
+    knowledge_type: Optional[str] = Query(None, description="知识类型，如 resume_template / interview_experience"),
+    source_id: Optional[str] = Query(None, description="知识来源 ID"),
+    q: Optional[str] = Query(None, description="按文档标题、摘要或 ID 搜索"),
+    limit: int = Query(80, ge=1, le=300),
+    db: Session = Depends(get_db),
+):
+    """查看 RAG 文档列表。"""
+    return KnowledgeBaseService(db).list_documents(
+        knowledge_type=knowledge_type,
+        source_id=source_id,
+        query_text=q,
+        limit=limit,
+    )
+
+
+@router.get("/rag/knowledge/documents/{document_id}")
+async def get_rag_knowledge_document(document_id: str, db: Session = Depends(get_db)):
+    """打开一个 RAG 文档及其切片。"""
+    result = KnowledgeBaseService(db).get_document(document_id)
+    if not result.get("ok"):
+        status_code = 404 if result.get("error") == "document_not_found" else 500
+        raise HTTPException(status_code=status_code, detail=result.get("error") or "文档加载失败")
+    return result
+
+
+@router.post("/rag/knowledge/documents")
+async def create_rag_knowledge_document(
+    payload: RagKnowledgeDocumentPayload,
+    db: Session = Depends(get_db),
+):
+    """新建 RAG 文档，并自动切片、生成 hash embedding。"""
+    result = KnowledgeBaseService(db).upsert_document(payload.dict())
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error") or "文档保存失败")
+    return result
+
+
+@router.put("/rag/knowledge/documents/{document_id}")
+async def update_rag_knowledge_document(
+    document_id: str,
+    payload: RagKnowledgeDocumentPayload,
+    db: Session = Depends(get_db),
+):
+    """编辑 RAG 文档；传入 content 时会重建切片和 embedding。"""
+    result = KnowledgeBaseService(db).upsert_document(payload.dict(), document_id=document_id)
+    if not result.get("ok"):
+        status_code = 404 if result.get("error") == "document_not_found" else 400
+        raise HTTPException(status_code=status_code, detail=result.get("error") or "文档保存失败")
+    return result
+
+
+@router.delete("/rag/knowledge/documents/{document_id}")
+async def delete_rag_knowledge_document(document_id: str, db: Session = Depends(get_db)):
+    """删除 RAG 文档及其全部切片。"""
+    result = KnowledgeBaseService(db).delete_document(document_id)
+    if not result.get("ok"):
+        status_code = 404 if result.get("error") == "document_not_found" else 400
+        raise HTTPException(status_code=status_code, detail=result.get("error") or "文档删除失败")
+    return result
+
+
+@router.post("/rag/knowledge/upload")
+async def upload_rag_knowledge_document(
+    file: UploadFile = File(...),
+    title: Optional[str] = Query(None, description="不填时使用文件名"),
+    knowledge_type: str = Query("career_knowledge"),
+    document_type: str = Query("uploaded"),
+    source_id: Optional[str] = Query(None),
+    source_name: Optional[str] = Query(None),
+    source_category: Optional[str] = Query(None),
+    source_url: Optional[str] = Query(None),
+    source_label: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    """上传 txt/md/docx/pdf 文档到 RAG 知识库。"""
+    raw = await file.read()
+    content = extract_uploaded_knowledge_text(file.filename or "", raw)
+    if not content:
+        raise HTTPException(status_code=400, detail="上传文件无法解析出文本内容")
+    inferred_title = title or (file.filename or "RAG 上传文档").rsplit(".", 1)[0]
+    result = KnowledgeBaseService(db).upsert_document(
+        {
+            "title": inferred_title,
+            "content": content,
+            "knowledge_type": knowledge_type,
+            "document_type": document_type,
+            "source_id": source_id,
+            "source_name": source_name,
+            "source_category": source_category,
+            "source_url": source_url,
+            "source_label": source_label,
+            "metadata": {"uploaded_filename": file.filename, "upload_content_type": file.content_type},
+        }
+    )
+    if not result.get("ok"):
+        raise HTTPException(status_code=400, detail=result.get("error") or "上传保存失败")
+    return result
 
 
 @router.get("/rag/knowledge/chunks")
