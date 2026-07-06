@@ -1569,10 +1569,10 @@ class ReflectionWriteTool(JojoTool):
         name="reflection.write",
         version="1.0.0",
         display_name="生成复盘",
-        description="生成投递、面试或求职策略复盘文本，不直接写长期记忆。",
+        description="生成并保存投递、面试或求职策略复盘事件；不直接写长期记忆。",
         category="reflection",
-        risk_level=RiskLevel.L0,
-        side_effect_level=SideEffectLevel.READ_ONLY,
+        risk_level=RiskLevel.L1,
+        side_effect_level=SideEffectLevel.INTERNAL_WRITE,
         aliases=["reflection_writer"],
         input_schema=object_schema(properties={"topic": string_prop("复盘主题"), "facts": string_prop("事实材料", max_length=6000)}),
         output_schema=object_schema(properties={"reflection": {"type": "object"}}),
@@ -1580,17 +1580,106 @@ class ReflectionWriteTool(JojoTool):
 
     def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
         topic = arguments.get("topic") or "求职进展"
+        facts = arguments.get("facts") or getattr(context.request, "message", "") or ""
+        reflection = self._build_reflection(topic, facts)
+        event_payload = None
+        next_task = None
+        if context.db and context.user_id:
+            event_result = MemoryService(context.db).record_event(
+                context.user,
+                {
+                    "event_type": "reflection_written",
+                    "session_id": context.session_id,
+                    "correlation_id": context.conversation_id or context.session_id,
+                    "subject_type": "reflection",
+                    "subject_id": new_id("reflection"),
+                    "source": "jojo_tool_call",
+                    "text": reflection["summary"],
+                    "payload": {
+                        "topic": topic,
+                        "facts_preview": truncate(facts, 800),
+                        "wins": reflection["wins"],
+                        "risks": reflection["risks"],
+                        "next_actions": reflection["next_actions"],
+                    },
+                    "importance": 0.78,
+                },
+                promote=False,
+            )
+            event_payload = event_result.get("event")
+            next_task = self._create_reflection_task(context, topic, reflection)
         return {
             "result": {
                 "reflection": {
-                    "topic": topic,
-                    "wins": [],
-                    "risks": ["需要继续补充真实反馈数据。"],
-                    "next_actions": ["更新岗位短名单", "复盘简历响应率", "准备下一轮面试材料"],
-                    "facts_preview": truncate(arguments.get("facts"), 500),
+                    **reflection,
+                    "event": event_payload,
+                    "next_task": next_task,
                 }
             },
-            "summary": f"已生成 {topic} 复盘草稿。",
+            "summary": f"已生成并保存 {topic} 复盘。" if event_payload else f"已生成 {topic} 复盘草稿。",
+        }
+
+    def _build_reflection(self, topic: str, facts: str) -> Dict[str, Any]:
+        text = facts or ""
+        wins = []
+        risks = []
+        next_actions = []
+        if any(word in text for word in ["面试", "interview"]):
+            wins.append("已经进入可验证能力的面试环节。")
+            next_actions.append("把面试问题按 JD 技能、项目深挖、行为题三类整理。")
+            next_actions.append("面试后 24 小时内记录被追问的问题和没答好的点。")
+        if any(word in text for word in ["投递", "已投", "申请", "applied"]):
+            wins.append("已经产生真实投递样本，可以开始看转化率。")
+            next_actions.append("按岗位类型统计投递后是否有回复，低回复方向先改简历再扩投。")
+        if any(word in text for word in ["拒", "失败", "没过", "挂", "failure", "rejected"]):
+            risks.append("已有负向结果，需要区分是岗位不匹配、简历表达不足还是面试表现问题。")
+            next_actions.append("把失败原因转成一条具体修改任务，而不是只扩大投递量。")
+        if any(word in text for word in ["简历", "resume"]):
+            next_actions.append("把本次反馈同步到目标岗位简历版本，保留原始简历不覆盖。")
+        if not wins:
+            wins.append("已有新的求职事实可用于校准 Jojo 的下一步建议。")
+        if not risks:
+            risks.append("需要继续补充真实反馈数据，避免只根据单次对话过度推断。")
+        if not next_actions:
+            next_actions = ["更新岗位短名单", "复盘简历响应率", "准备下一轮面试材料"]
+        return {
+            "topic": topic,
+            "summary": f"{topic}复盘：{truncate(text, 360) or '暂无事实材料，先生成轻量复盘框架。'}",
+            "wins": wins[:4],
+            "risks": risks[:4],
+            "next_actions": next_actions[:5],
+            "facts_preview": truncate(text, 500),
+        }
+
+    def _create_reflection_task(
+        self,
+        context: ToolExecutionContext,
+        topic: str,
+        reflection: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        action = (reflection.get("next_actions") or ["更新下一步求职计划"])[0]
+        row = AgentTask(
+            task_id=new_id("task"),
+            user_id=context.user_id,
+            task_type="reflection",
+            title=f"落实复盘动作：{topic}",
+            description=action,
+            status="open",
+            priority="medium",
+            due_at=datetime.utcnow() + timedelta(days=2),
+            source="jojo_reflection",
+            metadata_json={"tool": "reflection.write", "reflection": reflection},
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        context.db.add(row)
+        context.db.commit()
+        return {
+            "task_id": row.task_id,
+            "title": row.title,
+            "description": row.description,
+            "status": row.status,
+            "due_at": row.due_at.isoformat() if row.due_at else None,
         }
 
 

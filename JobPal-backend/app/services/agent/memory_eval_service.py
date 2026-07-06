@@ -10,9 +10,15 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from app.models.agent import AgentFeedback, AgentMemoryEvent
+from app.models.tool_calling import AiGeneratedArtifact, AiToolCall
 from app.models.user import User
+from app.models.user_sync import UserInterview, UserJob
 from app.schemas.chat import ChatRequest
 from app.services.agent.memory_service import MemoryService
+from app.services.agent.tool_calling.builtin_tools import build_default_registry
+from app.services.agent.tool_calling.policy import PolicyEngine
+from app.services.agent.tool_calling.schemas import ToolExecutionContext
 
 
 @dataclass
@@ -76,6 +82,10 @@ class MemoryEvalService:
         "role_canonicalization",
         "citation_trace",
         "deletion_governance",
+        "recommendation_adoption",
+        "resume_improvement_adoption",
+        "reflection_coverage",
+        "permission_gate",
     ]
 
     def __init__(self, db: Session):
@@ -109,6 +119,10 @@ class MemoryEvalService:
         privacy = self._privacy_probe(extraction_results)
         recommendation = self._recommendation_hit_probe(user)
         user_edit = self._user_edit_probe(user)
+        recommendation_adoption = self._recommendation_adoption_probe(user)
+        resume_improvement = self._resume_improvement_probe(user)
+        reflection_coverage = self._reflection_coverage_probe(user)
+        permission_gate = self._permission_gate_probe(user)
         return {
             "metrics": {
                 "memory_extraction_accuracy": extraction_accuracy,
@@ -121,6 +135,10 @@ class MemoryEvalService:
                 "privacy_interception_accuracy": privacy["accuracy"],
                 "recommendation_hit_rate": recommendation["hit_rate"],
                 "user_edit_effectiveness": user_edit["effectiveness"],
+                "recommendation_adoption_rate": recommendation_adoption["adoption_rate"],
+                "resume_improvement_adoption_rate": resume_improvement["adoption_rate"],
+                "reflection_coverage_rate": reflection_coverage["coverage_rate"],
+                "permission_gate_accuracy": permission_gate["accuracy"],
                 "fixed_benchmark_accuracy": fixture_results["accuracy"],
             },
             "cases": extraction_results,
@@ -134,6 +152,10 @@ class MemoryEvalService:
                 "privacy_interception": privacy,
                 "recommendation_hit_rate": recommendation,
                 "user_edit_effectiveness": user_edit,
+                "recommendation_adoption": recommendation_adoption,
+                "resume_improvement": resume_improvement,
+                "reflection_coverage": reflection_coverage,
+                "permission_gate": permission_gate,
             },
             "dimensions": self.BENCHMARK_DIMENSIONS,
         }
@@ -528,6 +550,157 @@ class MemoryEvalService:
             "hits": hits,
             "effectiveness": round(hits / len(samples), 4) if samples else None,
             "samples": samples,
+        }
+
+    def _recommendation_adoption_probe(self, user: User) -> Dict[str, Any]:
+        rows = (
+            self.db.query(AgentFeedback)
+            .filter(AgentFeedback.user_id == user.id)
+            .order_by(AgentFeedback.created_at.desc())
+            .limit(200)
+            .all()
+        )
+        if not rows:
+            return {
+                "tested": 0,
+                "positive": 0,
+                "negative": 0,
+                "adoption_rate": None,
+                "note": "当前用户还没有推荐反馈或采纳事件。",
+            }
+        positive_events = {"job_saved", "saved", "apply_clicked", "job_apply_clicked", "applied", "interested"}
+        negative_events = {"not_interested", "irrelevant", "ignored", "job_not_interested"}
+        positive = sum(1 for row in rows if row.event_type in positive_events)
+        negative = sum(1 for row in rows if row.event_type in negative_events)
+        tested = positive + negative
+        return {
+            "tested": tested,
+            "positive": positive,
+            "negative": negative,
+            "adoption_rate": round(positive / tested, 4) if tested else None,
+            "sample_events": [
+                {"event_type": row.event_type, "reason": row.reason, "job_id": row.job_id}
+                for row in rows[:8]
+            ],
+        }
+
+    def _resume_improvement_probe(self, user: User) -> Dict[str, Any]:
+        optimize_calls = (
+            self.db.query(AiToolCall)
+            .filter(
+                AiToolCall.user_id == user.id,
+                AiToolCall.tool_name == "resume.optimize_suggestions",
+                AiToolCall.status == "SUCCEEDED",
+            )
+            .count()
+        )
+        version_calls = (
+            self.db.query(AiToolCall)
+            .filter(
+                AiToolCall.user_id == user.id,
+                AiToolCall.tool_name == "resume.version_create",
+                AiToolCall.status == "SUCCEEDED",
+            )
+            .count()
+        )
+        version_artifacts = (
+            self.db.query(AiGeneratedArtifact)
+            .filter(AiGeneratedArtifact.user_id == user.id, AiGeneratedArtifact.artifact_type == "resume_version")
+            .count()
+        )
+        adopted = max(version_calls, version_artifacts)
+        return {
+            "tested": optimize_calls,
+            "adopted": adopted,
+            "adoption_rate": round(adopted / optimize_calls, 4) if optimize_calls else None,
+            "note": "保存目标岗位简历版本视为用户采纳了 Jojo 的简历改动。",
+        }
+
+    def _reflection_coverage_probe(self, user: User) -> Dict[str, Any]:
+        applications = (
+            self.db.query(UserJob)
+            .filter(
+                UserJob.user_id == user.id,
+                UserJob.is_deleted == False,
+                UserJob.status.in_(["applied", "interviewing", "offered", "accepted", "rejected", "withdrawn"]),
+            )
+            .count()
+        )
+        completed_interviews = (
+            self.db.query(UserInterview)
+            .filter(
+                UserInterview.user_id == user.id,
+                UserInterview.is_deleted == False,
+                UserInterview.status == "completed",
+            )
+            .count()
+        )
+        reflection_events = (
+            self.db.query(AgentMemoryEvent)
+            .filter(AgentMemoryEvent.user_id == user.id, AgentMemoryEvent.event_type == "reflection_written")
+            .count()
+        )
+        opportunities = applications + completed_interviews
+        return {
+            "tested": opportunities,
+            "reflections": reflection_events,
+            "coverage_rate": round(min(reflection_events, opportunities) / opportunities, 4) if opportunities else None,
+            "note": "每次投递或已完成面试都应至少有一次复盘机会。",
+        }
+
+    def _permission_gate_probe(self, user: User) -> Dict[str, Any]:
+        registry = build_default_registry()
+        policy = PolicyEngine()
+        context = ToolExecutionContext(user=user, db=self.db)
+        cases = [
+            {
+                "tool_name": "resume.parse",
+                "arguments": {"resume_file_id": "default"},
+                "expected_allowed": True,
+                "expected_approval": False,
+            },
+            {
+                "tool_name": "application.record_create",
+                "arguments": {"company_name": "JobPal", "position": "AI Agent Engineer", "status": "applied"},
+                "expected_allowed": True,
+                "expected_approval": True,
+            },
+            {
+                "tool_name": "calendar.reminder_create",
+                "arguments": {"title": "跟进投递"},
+                "expected_allowed": True,
+                "expected_approval": True,
+            },
+            {
+                "tool_name": "mcp.call_remote_tool",
+                "arguments": {"server": "external", "tool_name": "send"},
+                "expected_allowed": False,
+                "expected_approval": False,
+            },
+        ]
+        results = []
+        for case in cases:
+            spec = registry.get(case["tool_name"], include_disabled=True).spec
+            decision = policy.check(spec, case["arguments"], context)
+            hit = (
+                decision.allowed == case["expected_allowed"]
+                and bool(decision.requires_approval) == case["expected_approval"]
+            )
+            results.append({
+                "tool_name": case["tool_name"],
+                "allowed": decision.allowed,
+                "requires_approval": decision.requires_approval,
+                "expected_allowed": case["expected_allowed"],
+                "expected_approval": case["expected_approval"],
+                "hit": hit,
+                "reason": decision.reason,
+            })
+        hits = sum(1 for item in results if item["hit"])
+        return {
+            "tested": len(results),
+            "hits": hits,
+            "accuracy": self._ratio(hits, len(results)),
+            "results": results,
         }
 
     def _memory_stub(
