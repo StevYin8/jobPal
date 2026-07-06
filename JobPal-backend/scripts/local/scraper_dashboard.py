@@ -567,6 +567,13 @@ def _current_dashboard_user(request: Request, db, required: bool = True) -> Opti
     return user
 
 
+def _optional_dashboard_user(request: Request, db) -> Optional[User]:
+    try:
+        return _current_dashboard_user(request, db, required=False)
+    except HTTPException:
+        return None
+
+
 def _login_payload(user: User, message: str = "登录成功") -> Dict[str, Any]:
     return {
         "success": True,
@@ -5251,9 +5258,117 @@ def _dashboard_find_membership_user(db, identifier: str, provider: Optional[str]
     return None
 
 
+def _dashboard_plan_label(product_id: Optional[str], fallback: Optional[str] = None) -> str:
+    product_key = (product_id or "").strip()
+    if product_key in PRODUCTS:
+        return PRODUCTS[product_key]["name"]
+    labels = {
+        "monthly": "月度会员",
+        "quarterly": "季度会员",
+        "yearly": "年度会员",
+        "lifetime": "终身会员",
+    }
+    return labels.get(product_key, fallback or product_key or "Pro 会员")
+
+
+def _dashboard_source_label(source: Optional[str], platform: Optional[str] = None) -> str:
+    key = (source or platform or "").strip()
+    labels = {
+        "apple": "iOS App Store",
+        "huawei": "华为 IAP",
+        "admin_zero": "后台开通",
+        "scraper_dashboard": "后台开通",
+        "wechat": "微信支付",
+        "alipay": "支付宝",
+        "redeem": "兑换码",
+        "manual": "手工标记",
+        "legacy": "手工标记",
+    }
+    return labels.get(key, key or "手工标记")
+
+
+def _dashboard_is_lifetime_expire(value: Optional[datetime]) -> bool:
+    return bool(value and value.year >= 9000)
+
+
+def _dashboard_latest_membership_order(db, user_id: int) -> Optional[PaymentOrder]:
+    return (
+        db.query(PaymentOrder)
+        .filter(PaymentOrder.user_id == user_id, PaymentOrder.status.in_(["paid", "success", "completed"]))
+        .order_by(desc(PaymentOrder.paid_at), desc(PaymentOrder.created_at), desc(PaymentOrder.id))
+        .first()
+    )
+
+
+def _dashboard_latest_membership_entitlement(db, user_id: int) -> Optional[MembershipEntitlement]:
+    return (
+        db.query(MembershipEntitlement)
+        .filter(MembershipEntitlement.user_id == user_id)
+        .order_by(desc(MembershipEntitlement.updated_at), desc(MembershipEntitlement.created_at), desc(MembershipEntitlement.id))
+        .first()
+    )
+
+
+def _dashboard_subscription_summary(db, user: User) -> Dict[str, Any]:
+    latest_order = _dashboard_latest_membership_order(db, int(user.id))
+    latest_entitlement = _dashboard_latest_membership_entitlement(db, int(user.id))
+    if not user.is_pro and not latest_order and not latest_entitlement:
+        return {
+            "source": "free",
+            "source_label": "-",
+            "kind": "free",
+            "product_id": None,
+            "plan_label": "Free",
+            "expire_at": None,
+            "expire_text": "-",
+            "next_billing_at": None,
+            "next_billing_text": "-",
+            "latest_order_no": None,
+            "latest_order_payment_method": None,
+            "latest_order_platform": None,
+            "latest_order_paid_at": None,
+        }
+    product_id = user.pro_type or latest_entitlement.product_id if latest_entitlement else user.pro_type
+    if not product_id and latest_order:
+        product_id = latest_order.product_id
+    source = latest_entitlement.source if latest_entitlement else None
+    if not source and latest_order:
+        source = latest_order.payment_method or latest_order.platform
+    kind = latest_entitlement.kind if latest_entitlement else ("lifetime" if product_id == "lifetime" else "subscription")
+    expire_at = user.pro_expire_at or (latest_entitlement.end_at if latest_entitlement else None) or (latest_order.subscription_end if latest_order else None)
+    next_billing_at = latest_order.subscription_end if latest_order and latest_order.payment_method in {"apple", "huawei"} else None
+    if not next_billing_at and source in {"apple", "huawei"}:
+        next_billing_at = expire_at
+    if kind == "lifetime" or product_id == "lifetime" or _dashboard_is_lifetime_expire(expire_at):
+        expire_text = "长期有效"
+        next_billing_text = "无自动扣款"
+    elif expire_at:
+        expire_text = _iso(expire_at)
+        next_billing_text = _iso(next_billing_at) if next_billing_at else "-"
+    else:
+        expire_text = "未设置到期"
+        next_billing_text = "-"
+    return {
+        "source": source or "legacy",
+        "source_label": _dashboard_source_label(source, latest_order.platform if latest_order else None),
+        "kind": kind,
+        "product_id": product_id,
+        "plan_label": _dashboard_plan_label(product_id, latest_order.product_name if latest_order else None),
+        "expire_at": _iso(expire_at),
+        "expire_text": expire_text,
+        "next_billing_at": _iso(next_billing_at),
+        "next_billing_text": next_billing_text,
+        "latest_order_no": latest_order.order_no if latest_order else None,
+        "latest_order_payment_method": latest_order.payment_method if latest_order else None,
+        "latest_order_platform": latest_order.platform if latest_order else None,
+        "latest_order_paid_at": _iso(latest_order.paid_at) if latest_order else None,
+    }
+
+
 def _dashboard_user_membership_payload(db, user: User, include_orders: bool = True) -> Dict[str, Any]:
     orders = []
     entitlements = []
+    subscription_summary = _dashboard_subscription_summary(db, user)
     if include_orders:
         order_rows = (
             db.query(PaymentOrder)
@@ -5312,9 +5427,22 @@ def _dashboard_user_membership_payload(db, user: User, include_orders: bool = Tr
         "pro_expire_at": _iso(user.pro_expire_at),
         "created_at": _iso(user.created_at),
         "last_seen_at": _iso(user.last_seen_at),
+        "subscription_summary": subscription_summary,
         "orders": orders,
         "entitlements": entitlements,
     }
+
+
+def _dashboard_expire_stale_memberships(db) -> int:
+    now = datetime.utcnow()
+    updated = (
+        db.query(User)
+        .filter(User.is_pro == True, User.pro_expire_at.isnot(None), User.pro_expire_at <= now)
+        .update({User.is_pro: False, User.updated_at: now}, synchronize_session=False)
+    )
+    if updated:
+        db.commit()
+    return int(updated or 0)
 
 
 def _dashboard_create_admin_membership_order(
@@ -5372,7 +5500,7 @@ def _dashboard_create_admin_membership_order(
 def dashboard_subscription_members(request: Request, limit: Optional[int] = None):
     db = SessionLocal()
     try:
-        _current_dashboard_user(request, db, required=True)
+        _dashboard_expire_stale_memberships(db)
         query = (
             db.query(User)
             .filter(User.is_pro == True)
@@ -5402,7 +5530,7 @@ def dashboard_subscription_search(request: Request, q: str = "", provider: Optio
         return JSONResponse({"ok": True, "items": []})
     db = SessionLocal()
     try:
-        _current_dashboard_user(request, db, required=True)
+        _dashboard_expire_stale_memberships(db)
         like = f"%{keyword}%"
         rows = (
             db.query(User)
@@ -5429,7 +5557,7 @@ def dashboard_subscription_search(request: Request, q: str = "", provider: Optio
 def dashboard_subscription_user(request: Request, user_id: int):
     db = SessionLocal()
     try:
-        _current_dashboard_user(request, db, required=True)
+        _dashboard_expire_stale_memberships(db)
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=404, detail="用户不存在")
@@ -5449,7 +5577,7 @@ async def dashboard_subscription_grant(request: Request):
         raise HTTPException(status_code=400, detail="无效会员产品")
     db = SessionLocal()
     try:
-        operator = _current_dashboard_user(request, db, required=True)
+        operator = _optional_dashboard_user(request, db)
         user = _dashboard_find_membership_user(db, identifier, provider=provider)
         if not user:
             raise HTTPException(status_code=404, detail="未找到用户，请确认手机号或账号已注册")
@@ -6601,6 +6729,8 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     .member-card { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:12px; cursor:pointer; display:grid; gap:8px; }
     .member-card:hover { border-color:var(--blue); }
     .member-meta { display:flex; flex-wrap:wrap; gap:6px; color:var(--muted); font-size:12px; }
+    .member-subscription { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+    .member-subscription b { color:var(--text); font-weight:850; }
     section,.user-card { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:14px; }
     .form { display:grid; gap:12px; }
     label { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:760; }
@@ -6613,7 +6743,7 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     .row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .pill { display:inline-flex; align-items:center; min-height:22px; padding:2px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:12px; font-weight:800; white-space:nowrap; }
     .pill.ok { color:var(--green); border-color:color-mix(in srgb,var(--green) 35%,var(--border)); }
-    .detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .detail-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
     .metric { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:12px; }
     .metric span { display:block; color:var(--muted); font-size:12px; }
     .metric strong { display:block; margin-top:4px; font-size:20px; }
@@ -6701,7 +6831,16 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
     function showNotice(message,type){const el=document.getElementById("notice");el.textContent=message;el.className=`notice ${type||""}`;el.style.display=message?"block":"none"}
     function dateText(value){if(!value)return "-";const d=new Date(value);return Number.isNaN(d.getTime())?esc(value):d.toLocaleString("zh-CN",{hour12:false})}
-    function statusPill(user){return user?.is_pro?`<span class="pill ok">👑 ${esc(user.pro_type||"Pro")}</span>`:'<span class="pill">Free</span>'}
+    function subscriptionSummary(user){return user?.subscription_summary||{}}
+    function displayExpire(summary){
+      if(summary?.expire_text==="长期有效"||summary?.expire_text==="未设置到期")return summary.expire_text;
+      return summary?.expire_at?dateText(summary.expire_at):(summary?.expire_text||"-");
+    }
+    function displayBilling(summary){
+      if(summary?.next_billing_text==="无自动扣款")return summary.next_billing_text;
+      return summary?.next_billing_at?dateText(summary.next_billing_at):(summary?.next_billing_text||"-");
+    }
+    function statusPill(user){const summary=subscriptionSummary(user);return user?.is_pro?`<span class="pill ok">👑 ${esc(summary.plan_label||user.pro_type||"Pro")}</span>`:'<span class="pill">Free</span>'}
     async function api(path, options={}){const res=await fetch(path,options);const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.detail||data.error||data.message||"请求失败");return data}
     async function loadMembers(){
       const box=document.getElementById("memberList");
@@ -6716,16 +6855,24 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     function renderMemberList(items){
       const box=document.getElementById("memberList");
       if(!items.length){box.innerHTML='<div class="empty">暂无已开通会员用户</div>';return}
-      box.innerHTML=items.map(user=>`
-        <div class="member-card" data-member-id="${esc(user.id)}">
-          <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
-          <div class="member-meta">
-            <span>ID ${esc(user.id)}</span>
-            <span>${esc(user.provider||"-")}</span>
-            <span>${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")}</span>
-          </div>
-          <div class="muted">到期：${dateText(user.pro_expire_at)}</div>
-        </div>`).join("");
+      box.innerHTML=items.map(user=>{
+        const summary=subscriptionSummary(user);
+        return `
+          <div class="member-card" data-member-id="${esc(user.id)}">
+            <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
+            <div class="member-meta">
+              <span>ID ${esc(user.id)}</span>
+              <span>${esc(user.provider||"-")}</span>
+              <span>${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")}</span>
+            </div>
+            <div class="member-subscription">
+              <span>来源：<b>${esc(summary.source_label||"-")}</b></span>
+              <span>订阅：<b>${esc(summary.plan_label||user.pro_type||"Pro")}</b></span>
+              <span>到期：<b>${esc(displayExpire(summary))}</b></span>
+              ${summary.source==="apple"||summary.source==="huawei"||summary.latest_order_payment_method==="apple"||summary.latest_order_payment_method==="huawei"?`<span>下次扣款：<b>${esc(displayBilling(summary))}</b></span>`:""}
+            </div>
+          </div>`;
+      }).join("");
       box.querySelectorAll("[data-member-id]").forEach(card=>card.addEventListener("click",()=>loadUser(card.dataset.memberId)));
     }
     async function searchUsers(){
@@ -6744,11 +6891,14 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     function renderUserList(items){
       const box=document.getElementById("userList");
       if(!items.length){box.innerHTML='<div class="empty">暂无匹配用户</div>';return}
-      box.innerHTML=items.map(user=>`
-        <div class="user-card" data-user-id="${esc(user.id)}">
-          <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
-          <div class="muted">${esc(user.provider||"-")} · ${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")}</div>
-        </div>`).join("");
+      box.innerHTML=items.map(user=>{
+        const summary=subscriptionSummary(user);
+        return `
+          <div class="user-card" data-user-id="${esc(user.id)}">
+            <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
+            <div class="muted">${esc(user.provider||"-")} · ${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")} · ${esc(summary.plan_label||user.pro_type||"Free")} · 到期 ${esc(displayExpire(summary))}</div>
+          </div>`;
+      }).join("");
       box.querySelectorAll("[data-user-id]").forEach(card=>card.addEventListener("click",()=>loadUser(card.dataset.userId)));
     }
     async function loadUser(userId){
@@ -6767,12 +6917,15 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     }
     function renderSelectedUser(){
       const user=selectedUser;
+      const summary=subscriptionSummary(user);
       document.getElementById("selectedPanel").className="";
       document.getElementById("selectedPanel").innerHTML=`
         <div class="detail-grid">
           <div class="metric"><span>用户</span><strong>${esc(user.nickname||user.phone_masked||user.email_masked||`ID ${user.id}`)}</strong></div>
           <div class="metric"><span>会员状态</span><strong>${user.is_pro?"👑 Pro":"Free"}</strong></div>
-          <div class="metric"><span>到期时间</span><strong>${dateText(user.pro_expire_at)}</strong></div>
+          <div class="metric"><span>订阅类型</span><strong>${esc(summary.plan_label||user.pro_type||"-")}</strong></div>
+          <div class="metric"><span>来源 / 下次扣款</span><strong>${esc(summary.source_label||"-")} / ${esc(displayBilling(summary))}</strong></div>
+          <div class="metric"><span>到期时间</span><strong>${esc(displayExpire(summary))}</strong></div>
         </div>
         <div class="form" style="margin-bottom:16px;">
           <label>开通周期
@@ -6789,7 +6942,7 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
           <button class="primary" id="grantButton" onclick="grantMembership()">创建 0 元后台支付订单并开通</button>
         </div>
         <h2>最近支付记录</h2>
-        ${renderTable(["订单","商品","金额","方式","状态","支付时间","到期"],(user.orders||[]).map(o=>`<tr><td>${esc(o.order_no)}</td><td>${esc(o.product_name||o.product_id)}</td><td>${esc(o.currency||"CNY")} ${esc(o.amount)}</td><td>${esc(o.payment_method||o.platform||"-")}</td><td>${esc(o.status||"-")}</td><td>${dateText(o.paid_at)}</td><td>${dateText(o.subscription_end)}</td></tr>`))}
+        ${renderTable(["订单","商品","金额","方式","状态","支付时间","到期/下次扣款"],(user.orders||[]).map(o=>`<tr><td>${esc(o.order_no)}</td><td>${esc(o.product_name||o.product_id)}</td><td>${esc(o.currency||"CNY")} ${esc(o.amount)}</td><td>${esc(o.payment_method||o.platform||"-")}</td><td>${esc(o.status||"-")}</td><td>${dateText(o.paid_at)}</td><td>${dateText(o.subscription_end)}</td></tr>`))}
         <h2 style="margin-top:16px;">最近权益流水</h2>
         ${renderTable(["来源","类型","商品","状态","开始","结束","关联"],(user.entitlements||[]).map(e=>`<tr><td>${esc(e.source)}</td><td>${esc(e.kind)}</td><td>${esc(e.product_id||"-")}</td><td>${esc(e.status)}</td><td>${dateText(e.start_at)}</td><td>${dateText(e.end_at)}</td><td>${esc(e.source_ref_id||"-")}</td></tr>`))}
       `;
