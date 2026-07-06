@@ -163,7 +163,7 @@ const rows = [
   ["面试记录", "每个职位最多 2 条", "每个职位不限面试轮次"],
   ["简历管理", "最多 1 份简历", "多份简历，按岗位方向管理"],
   ["AI 助手", "月度调用限额", "无调用次数限制"],
-  ["AI 智能解析", "基础能力受限", "JD 解析 / 简历优化 / 匹配分析 / 面试通知解析"],
+  ["AI 智能解析", "基础能力受限", ["JD 解析 / 简历优化 / 匹配分析", "面试通知解析"]],
   ["数据导出", "不支持", "求职数据可导出 PDF"],
   ["对话历史", "记录能力受限", "保存所有 AI 对话记录"],
   ["服务支持", "普通支持", "优先客服响应"],
@@ -172,8 +172,8 @@ const rows = [
 function compareSvg() {
   const w = 1080;
   const h = 1440;
-  const startY = 355;
-  const rowH = 104;
+  const tableY = 330;
+  const rowH = 94;
   const tableX = 58;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   ${defs()}
@@ -182,29 +182,33 @@ function compareSvg() {
   <text x="58" y="220" font-family=${font} font-size="72" font-weight="950" fill="#101828">免费版 vs Pro 版</text>
   <text x="58" y="278" font-family=${font} font-size="30" font-weight="800" fill="#475467">求职越忙，越需要把记录、简历和 AI 都放开</text>
 
-  <g transform="translate(${tableX} ${startY - 86})" filter="url(#shadow)">
-    <rect x="0" y="0" width="964" height="${rowH * rows.length + 116}" rx="34" fill="#ffffff"/>
-    <rect x="0" y="0" width="964" height="96" rx="34" fill="#eaf5ff"/>
-    <text x="44" y="62" font-family=${font} font-size="28" font-weight="950" fill="#184e9f">功能</text>
-    <text x="260" y="62" font-family=${font} font-size="28" font-weight="950" fill="#667085">免费版</text>
-    <text x="520" y="62" font-family=${font} font-size="28" font-weight="950" fill="#1677ff">Pro 版</text>
+  <g transform="translate(${tableX} ${tableY})" filter="url(#shadow)">
+    <rect x="0" y="0" width="964" height="${rowH * rows.length + 104}" rx="34" fill="#ffffff"/>
+    <rect x="0" y="0" width="964" height="88" rx="34" fill="#eaf5ff"/>
+    <text x="44" y="57" font-family=${font} font-size="28" font-weight="950" fill="#184e9f">功能</text>
+    <text x="260" y="57" font-family=${font} font-size="28" font-weight="950" fill="#667085">免费版</text>
+    <text x="520" y="57" font-family=${font} font-size="28" font-weight="950" fill="#1677ff">Pro 版</text>
     ${rows
       .map((row, i) => {
-        const y = 96 + i * rowH;
+        const y = 88 + i * rowH;
         const line = i === rows.length - 1 ? "" : `<line x1="34" y1="${y + rowH}" x2="930" y2="${y + rowH}" stroke="#edf2f7" stroke-width="2"/>`;
+        const proText = Array.isArray(row[2])
+          ? `<text x="520" y="43" font-family=${font} font-size="22" font-weight="900" fill="#101828">${esc(row[2][0])}</text>
+          <text x="520" y="72" font-family=${font} font-size="22" font-weight="900" fill="#101828">${esc(row[2][1])}</text>`
+          : `<text x="520" y="55" font-family=${font} font-size="23" font-weight="900" fill="#101828">${esc(row[2])}</text>`;
         return `
         <g transform="translate(0 ${y})">
-          <rect x="22" y="16" width="172" height="64" rx="22" fill="${i % 2 === 0 ? "#f7fbff" : "#fff8ed"}"/>
-          <text x="44" y="57" font-family=${font} font-size="25" font-weight="900" fill="#101828">${esc(row[0])}</text>
-          <text x="260" y="57" font-family=${font} font-size="24" font-weight="760" fill="#667085">${esc(row[1])}</text>
-          <text x="520" y="57" font-family=${font} font-size="24" font-weight="900" fill="#101828">${esc(row[2])}</text>
+          <rect x="22" y="15" width="172" height="62" rx="22" fill="${i % 2 === 0 ? "#f7fbff" : "#fff8ed"}"/>
+          <text x="44" y="55" font-family=${font} font-size="24" font-weight="900" fill="#101828">${esc(row[0])}</text>
+          <text x="260" y="55" font-family=${font} font-size="23" font-weight="760" fill="#667085">${esc(row[1])}</text>
+          ${proText}
           ${line}
         </g>`;
       })
       .join("\n")}
   </g>
 
-  <g transform="translate(58 1288)">
+  <g transform="translate(58 1270)">
     <rect x="0" y="0" width="964" height="86" rx="28" fill="#101828"/>
     <text x="38" y="55" font-family=${font} font-size="27" font-weight="900" fill="#ffffff">Pro 适合：正在海投、多岗位面试、需要 AI 改简历和追踪进度的同学</text>
   </g>
