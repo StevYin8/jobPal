@@ -40,3 +40,13 @@ def test_dashboard_navigation_uses_public_home_and_active_crawler_title():
     assert "hero-metrics" not in source
     assert "<title>JobPal 爬虫看板</title>" in source
     assert "<h1>爬虫看板</h1>" in source
+
+
+def test_subscription_dashboard_endpoints_do_not_require_login():
+    source = SOURCE.read_text(encoding="utf-8")
+    start = source.index('@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)')
+    end = source.index('@app.get("/api/admin/scraper/dashboard/production/data", include_in_schema=False)')
+    subscription_api_source = source[start:end]
+
+    assert "_current_dashboard_user(request, db, required=True)" not in subscription_api_source
+    assert "operator = _optional_dashboard_user(request, db)" in subscription_api_source
