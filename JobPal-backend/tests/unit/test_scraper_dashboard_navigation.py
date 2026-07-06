@@ -22,7 +22,16 @@ def test_dashboard_navigation_uses_public_home_and_active_crawler_title():
     assert '<a class="nav" href="/api/admin/scraper/dashboard/rag-knowledge">RAG知识库</a>' in source
     assert '<a class="nav" href="/api/admin/scraper/dashboard/subscriptions">后台订阅</a>' in source
     assert '@app.get("/api/admin/scraper/dashboard/subscriptions", response_class=HTMLResponse, include_in_schema=False)' in source
+    assert '@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)' in source
+    assert "当前会员用户" in source
+    assert 'function loadMembers()' in source
+    assert '"/api/admin/scraper/dashboard/subscriptions/members"' in source
     assert '@app.get("/api/admin/scraper/dashboard/rag-knowledge", response_class=HTMLResponse, include_in_schema=False)' in source
+    assert '@app.get("/api/admin/scraper/dashboard/rag/knowledge/documents", include_in_schema=False)' in source
+    assert '@app.post("/api/admin/scraper/dashboard/rag/knowledge/upload", include_in_schema=False)' in source
+    assert "function openDocument" in source
+    assert "function saveDocument" in source
+    assert "function deleteCurrentDocument" in source
     assert '<header class="topbar">' in source
     assert '<div class="topbar-inner">' in source
     assert '<div class="metric-grid">' in source

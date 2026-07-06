@@ -62,6 +62,7 @@ class MemoryService:
         "resume_optimized": 0.70,
         "interview_scheduled": 0.75,
         "interview_completed": 0.85,
+        "reflection_written": 0.78,
         "memory_feedback": 0.80,
     }
     EVENT_ALIASES = {
@@ -92,6 +93,7 @@ class MemoryService:
     }
     RESUME_EVENT_TYPES = {"resume_uploaded", "resume_updated", "resume_optimized"}
     INTERVIEW_EVENT_TYPES = {"interview_scheduled", "interview_completed"}
+    REFLECTION_EVENT_TYPES = {"reflection_written"}
     MEMORY_SCOPES = {
         "career", "resume", "job_recommendation", "interview",
         "chat_personalization", "private", "system_only",
@@ -497,6 +499,8 @@ class MemoryService:
             return "resume_work"
         if event_type in self.INTERVIEW_EVENT_TYPES:
             return "interview_pipeline"
+        if event_type in self.REFLECTION_EVENT_TYPES:
+            return "reflection_loop"
         if event_type == "chat_user_message":
             return "jojo_conversation"
         if event_type == "memory_feedback":
@@ -695,6 +699,7 @@ class MemoryService:
             "job_search_thread": "职位探索",
             "resume_work": "简历更新",
             "interview_pipeline": "面试推进",
+            "reflection_loop": "求职复盘",
             "jojo_conversation": "Jojo 对话",
             "memory_governance": "记忆管理",
         }.get(episode_type, "求职活动")
@@ -714,6 +719,7 @@ class MemoryService:
         output["negative_reasons"] = self._merge_limited(output.get("negative_reasons") or [], [payload.get("reason") or payload.get("note")], 10)
         output["resume_ids"] = self._merge_limited(output.get("resume_ids") or [], [payload.get("resume_id")], 10)
         output["interview_ids"] = self._merge_limited(output.get("interview_ids") or [], [payload.get("interview_id")], 10)
+        output["topics"] = self._merge_limited(output.get("topics") or [], [payload.get("topic")], 10)
         output["last_payload"] = {k: v for k, v in payload.items() if k in {"query", "keyword", "city", "title", "job_title", "company", "reason", "status"}}
         return output
 
@@ -728,6 +734,9 @@ class MemoryService:
             company = (signals.get("companies") or [""])[0]
             title = (signals.get("titles") or [""])[0]
             return truncate(f"{company} {title} 面试推进".strip() or "面试推进", 120)
+        if episode_type == "reflection_loop":
+            topic = (signals.get("topics") or ["求职"])[0]
+            return truncate(f"{topic}复盘", 120)
         return self._episode_default_title(episode_type)
 
     def _episode_fields(self, episode_type: str, signals: Dict[str, Any]) -> Dict[str, Any]:
@@ -789,6 +798,19 @@ class MemoryService:
                 "negative_feedback_reasons": [],
                 "result": f"安排{counts.get('interview_scheduled', 0)}次，完成{counts.get('interview_completed', 0)}次",
                 "next_intent": "沉淀面试反馈，准备下一轮或复盘 offer 风险。",
+            }
+        if episode_type == "reflection_loop":
+            topics = (signals.get("topics") or [])[:5]
+            return {
+                "user_goal": f"复盘{topics[0] if topics else '求职进展'}",
+                "search_filters": {},
+                "viewed_jobs": {"count": 0},
+                "saved_jobs": {"count": 0},
+                "applied_jobs": {"count": 0},
+                "ignored_jobs": {"count": 0},
+                "negative_feedback_reasons": [],
+                "result": f"生成{counts.get('reflection_written', 0)}次复盘",
+                "next_intent": "把复盘结论转成下一轮简历、投递或面试改进任务。",
             }
         return {
             "user_goal": "与 Jojo 沟通求职问题",
@@ -872,6 +894,9 @@ class MemoryService:
             return f"用户进行了简历相关操作：上传{counts.get('resume_uploaded', 0)}次，优化{counts.get('resume_optimized', 0)}次。"
         if episode_type == "interview_pipeline":
             return f"用户推进了面试流程：安排{counts.get('interview_scheduled', 0)}次，完成{counts.get('interview_completed', 0)}次。"
+        if episode_type == "reflection_loop":
+            topic = ((signals.get("topics") or ["求职进展"])[0]) or "求职进展"
+            return f"用户完成了{topic}复盘：生成{counts.get('reflection_written', 0)}次复盘，并沉淀下一步改进动作。"
         if episode_type == "jojo_conversation":
             return f"用户与 Jojo 对话 {counts.get('chat_user_message', 0)} 次。"
         return "用户产生了一组求职相关行为。"

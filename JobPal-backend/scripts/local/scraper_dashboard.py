@@ -411,7 +411,7 @@ from app.models.payment_order import PaymentOrder  # noqa: E402
 from app.models.saved_job import SavedJob  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.models.user_sync import UserChatSession, UserInterview, UserJob, UserResume  # noqa: E402
-from app.services.agent.knowledge_base_service import KnowledgeBaseService  # noqa: E402
+from app.services.agent.knowledge_base_service import KnowledgeBaseService, extract_uploaded_knowledge_text  # noqa: E402
 from app.services.sms_service import SmsService  # noqa: E402
 from app.services.job_service import ScrapeLogService  # noqa: E402
 from app.services.scheduler import ALL_SUPPORTED_SOURCES, JobScrapeScheduler  # noqa: E402
@@ -4119,6 +4119,123 @@ def dashboard_rag_knowledge_chunks(
         return JSONResponse({"error": str(exc)}, status_code=500)
 
 
+@app.get("/api/admin/scraper/dashboard/rag/knowledge/documents", include_in_schema=False)
+def dashboard_rag_knowledge_documents(
+    knowledge_type: Optional[str] = None,
+    source_id: Optional[str] = None,
+    q: Optional[str] = None,
+    limit: int = 120,
+):
+    def _load(db):
+        return KnowledgeBaseService(db).list_documents(
+            knowledge_type=knowledge_type,
+            source_id=source_id,
+            query_text=q,
+            limit=limit,
+        )
+
+    try:
+        return JSONResponse(_with_db_retry(_load))
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.get("/api/admin/scraper/dashboard/rag/knowledge/documents/{document_id}", include_in_schema=False)
+def dashboard_rag_knowledge_document(document_id: str):
+    def _load(db):
+        return KnowledgeBaseService(db).get_document(document_id)
+
+    try:
+        payload = _with_db_retry(_load)
+        status_code = 200 if payload.get("ok") else (404 if payload.get("error") == "document_not_found" else 500)
+        return JSONResponse(payload, status_code=status_code)
+    except Exception as exc:
+        return JSONResponse({"error": str(exc)}, status_code=500)
+
+
+@app.post("/api/admin/scraper/dashboard/rag/knowledge/documents", include_in_schema=False)
+async def dashboard_rag_knowledge_create_document(request: Request):
+    payload = await request.json()
+
+    def _save(db):
+        return KnowledgeBaseService(db).upsert_document(payload)
+
+    try:
+        result = _with_db_retry(_save)
+        return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+@app.put("/api/admin/scraper/dashboard/rag/knowledge/documents/{document_id}", include_in_schema=False)
+async def dashboard_rag_knowledge_update_document(document_id: str, request: Request):
+    payload = await request.json()
+
+    def _save(db):
+        return KnowledgeBaseService(db).upsert_document(payload, document_id=document_id)
+
+    try:
+        result = _with_db_retry(_save)
+        status_code = 200 if result.get("ok") else (404 if result.get("error") == "document_not_found" else 400)
+        return JSONResponse(result, status_code=status_code)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+@app.delete("/api/admin/scraper/dashboard/rag/knowledge/documents/{document_id}", include_in_schema=False)
+def dashboard_rag_knowledge_delete_document(document_id: str):
+    def _delete(db):
+        return KnowledgeBaseService(db).delete_document(document_id)
+
+    try:
+        result = _with_db_retry(_delete)
+        status_code = 200 if result.get("ok") else (404 if result.get("error") == "document_not_found" else 400)
+        return JSONResponse(result, status_code=status_code)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
+@app.post("/api/admin/scraper/dashboard/rag/knowledge/upload", include_in_schema=False)
+async def dashboard_rag_knowledge_upload(
+    file: UploadFile = File(...),
+    title: Optional[str] = None,
+    knowledge_type: str = "career_knowledge",
+    document_type: str = "uploaded",
+    source_id: Optional[str] = None,
+    source_name: Optional[str] = None,
+    source_category: Optional[str] = None,
+    source_url: Optional[str] = None,
+    source_label: Optional[str] = None,
+):
+    raw = await file.read()
+    content = extract_uploaded_knowledge_text(file.filename or "", raw)
+    if not content:
+        return JSONResponse({"ok": False, "error": "上传文件无法解析出文本内容"}, status_code=400)
+    inferred_title = title or (file.filename or "RAG 上传文档").rsplit(".", 1)[0]
+
+    def _save(db):
+        return KnowledgeBaseService(db).upsert_document(
+            {
+                "title": inferred_title,
+                "content": content,
+                "knowledge_type": knowledge_type,
+                "document_type": document_type,
+                "source_id": source_id,
+                "source_name": source_name,
+                "source_category": source_category,
+                "source_url": source_url,
+                "source_label": source_label,
+                "metadata": {"uploaded_filename": file.filename, "upload_content_type": file.content_type},
+            }
+        )
+
+    try:
+        result = _with_db_retry(_save)
+        return JSONResponse(result, status_code=200 if result.get("ok") else 400)
+    except Exception as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=500)
+
+
 @app.get("/api/admin/scraper/dashboard/companies/{company_id}/detail", include_in_schema=False)
 async def dashboard_company_detail(company_id: str, refresh: bool = False):
     try:
@@ -5249,6 +5366,33 @@ def _dashboard_create_admin_membership_order(
         meta={**raw_data, "order_no": order_no},
     )
     return order
+
+
+@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)
+def dashboard_subscription_members(request: Request, limit: Optional[int] = None):
+    db = SessionLocal()
+    try:
+        _current_dashboard_user(request, db, required=True)
+        query = (
+            db.query(User)
+            .filter(User.is_pro == True)
+            .order_by(desc(User.pro_expire_at), desc(User.updated_at))
+        )
+        if limit:
+            query = query.limit(max(1, min(int(limit), 5000)))
+        rows = query.all()
+        return JSONResponse(
+            {
+                "ok": True,
+                "total": len(rows),
+                "items": [
+                    _dashboard_user_membership_payload(db, user, include_orders=False)
+                    for user in rows
+                ],
+            }
+        )
+    finally:
+        db.close()
 
 
 @app.get("/api/admin/scraper/dashboard/subscriptions/search", include_in_schema=False)
@@ -6451,6 +6595,12 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     h2 { margin:0 0 12px; font-size:18px; letter-spacing:0; }
     .muted { color:var(--muted); }
     .layout { display:grid; grid-template-columns:380px minmax(0,1fr); gap:14px; align-items:start; }
+    .member-section { margin-bottom:14px; }
+    .section-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .member-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .member-card { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:12px; cursor:pointer; display:grid; gap:8px; }
+    .member-card:hover { border-color:var(--blue); }
+    .member-meta { display:flex; flex-wrap:wrap; gap:6px; color:var(--muted); font-size:12px; }
     section,.user-card { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:14px; }
     .form { display:grid; gap:12px; }
     label { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:760; }
@@ -6472,7 +6622,8 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     th,td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
     th { color:var(--muted); font-size:12px; background:var(--soft); }
     .empty { border:1px dashed var(--border); border-radius:8px; padding:28px; text-align:center; color:var(--muted); background:var(--soft); }
-    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .layout,.detail-grid { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } }
+    @media (max-width:1100px) { .member-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .layout,.detail-grid,.member-grid { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } }
   </style>
   <script>
     (function(){try{const saved=localStorage.getItem("jobpal-dashboard-theme");const dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=saved||(dark?"dark":"light");}catch{document.documentElement.dataset.theme="light";}})();
@@ -6504,6 +6655,18 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       </div>
     </div>
     <div id="notice" class="notice"></div>
+    <section class="member-section">
+      <div class="section-head">
+        <div>
+          <h2>当前会员用户</h2>
+          <div class="muted">展示所有当前已开通 Pro 的用户。点击用户可查看支付记录、权益流水并继续续期。</div>
+        </div>
+        <button onclick="loadMembers()">刷新会员列表</button>
+      </div>
+      <div id="memberList" class="member-grid">
+        <div class="empty">正在读取会员用户...</div>
+      </div>
+    </section>
     <div class="layout">
       <section>
         <h2>搜索用户</h2>
@@ -6540,6 +6703,31 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     function dateText(value){if(!value)return "-";const d=new Date(value);return Number.isNaN(d.getTime())?esc(value):d.toLocaleString("zh-CN",{hour12:false})}
     function statusPill(user){return user?.is_pro?`<span class="pill ok">👑 ${esc(user.pro_type||"Pro")}</span>`:'<span class="pill">Free</span>'}
     async function api(path, options={}){const res=await fetch(path,options);const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.detail||data.error||data.message||"请求失败");return data}
+    async function loadMembers(){
+      const box=document.getElementById("memberList");
+      box.innerHTML='<div class="empty">正在读取会员用户...</div>';
+      try{
+        const data=await api("/api/admin/scraper/dashboard/subscriptions/members");
+        renderMemberList(data.items||[]);
+      }catch(error){
+        box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;
+      }
+    }
+    function renderMemberList(items){
+      const box=document.getElementById("memberList");
+      if(!items.length){box.innerHTML='<div class="empty">暂无已开通会员用户</div>';return}
+      box.innerHTML=items.map(user=>`
+        <div class="member-card" data-member-id="${esc(user.id)}">
+          <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
+          <div class="member-meta">
+            <span>ID ${esc(user.id)}</span>
+            <span>${esc(user.provider||"-")}</span>
+            <span>${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")}</span>
+          </div>
+          <div class="muted">到期：${dateText(user.pro_expire_at)}</div>
+        </div>`).join("");
+      box.querySelectorAll("[data-member-id]").forEach(card=>card.addEventListener("click",()=>loadUser(card.dataset.memberId)));
+    }
     async function searchUsers(){
       const q=document.getElementById("query").value.trim();
       const provider=document.getElementById("provider").value;
@@ -6626,9 +6814,11 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
         selectedUser=data.user;
         renderSelectedUser();
         showNotice(`${data.message}，订单号：${data.order_no}`,"ok");
+        loadMembers();
       }catch(error){showNotice(error.message,"error")}
       finally{button.disabled=false}
     }
+    loadMembers();
   </script>
 </body>
 </html>
@@ -6655,18 +6845,23 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
     .main-nav { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
     .nav { color:var(--muted); font-weight:760; padding:8px 0; border-bottom:2px solid transparent; white-space:nowrap; }
     .nav.active { color:var(--blue); border-bottom-color:var(--blue); }
-    button, input, select { font:inherit; }
+    button, input, select, textarea { font:inherit; }
     button { border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; padding:9px 12px; cursor:pointer; font-weight:780; }
     button.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+    button.danger { color:var(--red); border-color:color-mix(in srgb,var(--red) 45%,var(--border)); }
     button:disabled { opacity:.6; cursor:not-allowed; }
-    input, select { min-height:38px; border:1px solid var(--border); border-radius:8px; background:var(--input); color:var(--text); padding:8px 10px; }
+    input, select, textarea { width:100%; min-height:38px; border:1px solid var(--border); border-radius:8px; background:var(--input); color:var(--text); padding:8px 10px; }
+    textarea { min-height:260px; resize:vertical; line-height:1.55; }
     main { padding:24px 0 48px; }
     .page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .page-actions { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
     h1 { margin:0 0 6px; font-size:28px; letter-spacing:0; }
     h2 { margin:0 0 12px; font-size:18px; letter-spacing:0; }
+    h3 { margin:0 0 10px; font-size:16px; letter-spacing:0; }
     .muted { color:var(--muted); }
     .notice { display:none; margin:12px 0; padding:11px 12px; border:1px solid var(--border); border-radius:8px; background:var(--soft); color:var(--muted); }
     .notice.error { color:var(--red); border-color:color-mix(in srgb,var(--red) 35%,var(--border)); }
+    .quality-strip { display:flex; gap:8px; flex-wrap:wrap; margin:-6px 0 18px; color:var(--muted); }
     .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
     .metric, section { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:14px; }
     .metric-label { color:var(--muted); font-size:12px; font-weight:800; }
@@ -6674,17 +6869,33 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
     .layout { display:grid; grid-template-columns:360px minmax(0,1fr); gap:14px; align-items:start; }
     .source-list, .type-list { display:grid; gap:10px; }
     .source-item, .type-item { border:1px solid var(--border); border-radius:8px; padding:11px; background:var(--soft); }
+    .source-item { cursor:pointer; }
+    .source-item.active { border-color:var(--blue); box-shadow:0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent) inset; }
     .source-title, .type-title { display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:850; }
     .pill { display:inline-flex; align-items:center; min-height:22px; padding:2px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:12px; font-weight:800; white-space:nowrap; }
     .pill.ok { color:var(--green); border-color:color-mix(in srgb,var(--green) 35%,var(--border)); }
     .toolbar { display:grid; grid-template-columns:minmax(160px,220px) minmax(220px,1fr) auto auto; gap:10px; align-items:center; margin-bottom:12px; }
+    .upload-row { display:grid; grid-template-columns:minmax(220px,1fr) minmax(150px,220px) auto; gap:10px; margin-bottom:12px; align-items:center; }
     .table-wrap { overflow:auto; border:1px solid var(--border); border-radius:8px; }
     table { width:100%; border-collapse:collapse; min-width:840px; background:var(--surface); }
     th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
     th { color:var(--muted); font-size:12px; background:var(--soft); position:sticky; top:0; }
     td.content { max-width:560px; color:var(--text); }
+    tr.clickable { cursor:pointer; }
+    tr.clickable:hover td { background:color-mix(in srgb,var(--blue) 7%,transparent); }
+    .row-actions { display:flex; gap:8px; flex-wrap:wrap; }
     .empty { border:1px dashed var(--border); border-radius:8px; padding:28px; text-align:center; color:var(--muted); background:var(--soft); }
-    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .metric-grid,.layout,.toolbar { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } }
+    .drawer-backdrop { position:fixed; inset:0; z-index:60; display:none; background:rgba(15,23,42,.48); }
+    .drawer-backdrop.open { display:block; }
+    .drawer { position:absolute; top:0; right:0; width:min(860px,100%); min-height:100%; background:var(--surface); border-left:1px solid var(--border); padding:18px; overflow:auto; }
+    .drawer-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .field { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:800; }
+    .field.full { grid-column:1 / -1; }
+    .drawer-actions { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top:14px; }
+    .chunk-list { display:grid; gap:8px; margin-top:12px; }
+    .chunk-item { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:10px; }
+    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .metric-grid,.layout,.toolbar,.upload-row,.form-grid { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } .page-actions { justify-content:flex-start; } }
   </style>
   <script>
     (function(){try{const saved=localStorage.getItem("jobpal-dashboard-theme");const dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=saved||(dark?"dark":"light");}catch{document.documentElement.dataset.theme="light";}})();
@@ -6714,7 +6925,10 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
         <h1>RAG 知识库</h1>
         <div class="muted">查看 Jojo 当前可检索的求职方法论、简历模板、面试题库、面经总结和行业技能知识。</div>
       </div>
-      <button id="seedBtn" class="primary" onclick="seedKnowledge()">初始化默认库</button>
+      <div class="page-actions">
+        <button onclick="newDocument()">新建文档</button>
+        <button id="seedBtn" class="primary" onclick="seedKnowledge()">初始化默认库</button>
+      </div>
     </div>
     <div id="notice" class="notice"></div>
     <div class="metric-grid">
@@ -6723,6 +6937,7 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
       <div class="metric"><div class="metric-label">切片</div><div id="chunkCount" class="metric-value">-</div></div>
       <div class="metric"><div class="metric-label">活跃切片</div><div id="activeChunkCount" class="metric-value">-</div></div>
     </div>
+    <div id="qualityStrip" class="quality-strip"></div>
     <div class="layout">
       <div style="display:grid; gap:14px;">
         <section>
@@ -6735,19 +6950,63 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
         </section>
       </div>
       <section>
-        <h2>可检索切片</h2>
+        <h2>RAG 文档</h2>
+        <div class="upload-row">
+          <input id="uploadFile" type="file" accept=".txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+          <select id="uploadKnowledgeType">
+            <option value="career_knowledge">求职方法论</option>
+            <option value="resume_template">简历模板</option>
+            <option value="interview_experience">面试题库/面经</option>
+            <option value="skill_knowledge">技能知识</option>
+            <option value="industry_knowledge">行业知识</option>
+          </select>
+          <button onclick="uploadDocument()">上传文档</button>
+        </div>
         <div class="toolbar">
-          <select id="knowledgeType" onchange="loadChunks()"><option value="">全部类型</option></select>
-          <input id="query" placeholder="搜索 RAG、简历、面试、校招、offer..." onkeydown="if(event.key==='Enter') loadChunks()" />
-          <button onclick="loadChunks()">搜索</button>
+          <select id="knowledgeType" onchange="loadDocuments()"><option value="">全部类型</option></select>
+          <input id="query" placeholder="搜索 RAG、简历、面试、校招、offer..." onkeydown="if(event.key==='Enter') loadDocuments()" />
+          <button onclick="loadDocuments()">搜索</button>
           <button onclick="clearSearch()">清空</button>
         </div>
-        <div id="chunkPanel" class="table-wrap"></div>
+        <div id="documentPanel" class="table-wrap"></div>
       </section>
+    </div>
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer(event)">
+      <aside class="drawer" onclick="event.stopPropagation()">
+        <div class="drawer-head">
+          <div>
+            <h2 id="drawerTitle">RAG 文档</h2>
+            <div id="drawerSub" class="muted"></div>
+          </div>
+          <button onclick="closeDrawer()">关闭</button>
+        </div>
+        <div class="form-grid">
+          <label class="field full">标题<input id="docTitle" /></label>
+          <label class="field">知识类型<select id="docKnowledgeType"></select></label>
+          <label class="field">文档类型<input id="docDocumentType" placeholder="uploaded / methodology / research_summary" /></label>
+          <label class="field">来源名称<input id="docSourceName" /></label>
+          <label class="field">来源 URL<input id="docSourceUrl" /></label>
+          <label class="field">来源标签<input id="docSourceLabel" /></label>
+          <label class="field">质量分<input id="docQualityScore" type="number" min="0" max="1" step="0.01" /></label>
+          <label class="field full">摘要<textarea id="docSummary" style="min-height:84px;"></textarea></label>
+          <label class="field full">内容<textarea id="docContent"></textarea></label>
+        </div>
+        <div class="drawer-actions">
+          <button id="deleteDocBtn" class="danger" onclick="deleteCurrentDocument()">删除</button>
+          <button class="primary" onclick="saveDocument()">保存并重建切片</button>
+        </div>
+        <section style="margin-top:16px;">
+          <h3>当前切片</h3>
+          <div id="docChunks" class="chunk-list"></div>
+        </section>
+      </aside>
     </div>
   </main>
   <script>
     const fmt = new Intl.NumberFormat("zh-CN");
+    let selectedSourceId = "";
+    let currentDocumentId = null;
+    let availableTypes = [];
     const typeLabels = {
       career_knowledge: "求职方法论",
       resume_template: "简历模板",
@@ -6761,6 +7020,14 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
     function labelType(type){return typeLabels[type] || type || "-";}
     function setNotice(text, isError=false){const el=document.getElementById("notice");el.textContent=text||"";el.className=`notice${isError?" error":""}`;el.style.display=text?"block":"none";}
     function toggleTheme(){const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;try{localStorage.setItem("jobpal-dashboard-theme",next);}catch{}}
+    function qualityShort(score){
+      const value = Number(score || 0);
+      if(value >= .89) return "公开来源";
+      if(value >= .81) return "内部种子";
+      if(value >= .75) return "人工编辑";
+      if(value >= .70) return "用户上传";
+      return "低置信";
+    }
     async function seedKnowledge(){
       const btn=document.getElementById("seedBtn");
       btn.disabled=true;
@@ -6785,16 +7052,24 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
       renderSources(data.by_source||[]);
       renderTypes(data.by_type||{});
       populateTypes(data.by_type||{});
+      renderQuality(data.quality_score_rubric||{});
       if(!data.tables_ready){setNotice("知识库表还没有创建，请先运行迁移或启动后端自动建表。",true);}
       else if(!(data.chunks||0)){setNotice("当前还没有知识切片，可以点击初始化默认库。");}
       else {setNotice("");}
       return data;
     }
+    function renderQuality(rubric){
+      const labels={"0.90":"公开可信来源","0.82":"内部种子","0.76":"人工编辑","0.72":"用户上传"};
+      const entries=Object.entries(rubric);
+      document.getElementById("qualityStrip").innerHTML=entries.map(([score,text])=>`
+        <span class="pill" title="${esc(text)}">质量 ${esc(score)} · ${esc(labels[score]||"自定义")}</span>
+      `).join("");
+    }
     function renderSources(items){
       const box=document.getElementById("sourceList");
       if(!items.length){box.innerHTML='<div class="empty">暂无知识来源</div>';return;}
       box.innerHTML=items.map(item=>`
-        <div class="source-item">
+        <div class="source-item ${selectedSourceId===item.id?"active":""}" data-id="${esc(item.id)}" onclick="selectSource(this.dataset.id)">
           <div class="source-title"><span>${esc(item.name)}</span><span class="pill ok">${fmt.format(item.chunk_count||0)} 切片</span></div>
           <div class="muted" style="margin-top:6px;">${esc(item.description||"")}</div>
           <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
@@ -6810,45 +7085,174 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
       if(!entries.length){box.innerHTML='<div class="empty">暂无类型分布</div>';return;}
       box.innerHTML=entries.map(([type,count])=>`
         <div class="type-item">
-          <div class="type-title"><span>${esc(labelType(type))}</span><button onclick="selectType('${esc(type)}')">${fmt.format(count)}</button></div>
+          <div class="type-title"><span>${esc(labelType(type))}</span><button data-type="${esc(type)}" onclick="selectType(this.dataset.type)">${fmt.format(count)}</button></div>
           <div class="muted" style="margin-top:6px;">${esc(type)}</div>
         </div>`).join("");
     }
     function populateTypes(byType){
       const select=document.getElementById("knowledgeType");
       const current=select.value;
-      const options=['<option value="">全部类型</option>'].concat(Object.keys(byType).sort().map(type=>`<option value="${esc(type)}">${esc(labelType(type))} (${esc(type)})</option>`));
+      availableTypes=Array.from(new Set(Object.keys(typeLabels).concat(Object.keys(byType||{})))).sort();
+      const options=['<option value="">全部类型</option>'].concat(availableTypes.map(type=>`<option value="${esc(type)}">${esc(labelType(type))} (${esc(type)})</option>`));
       select.innerHTML=options.join("");
       select.value=current;
+      populateDocKnowledgeTypes();
     }
-    function selectType(type){document.getElementById("knowledgeType").value=type;loadChunks();}
-    function clearSearch(){document.getElementById("query").value="";document.getElementById("knowledgeType").value="";loadChunks();}
-    async function loadChunks(){
+    function populateDocKnowledgeTypes(value){
+      const select=document.getElementById("docKnowledgeType");
+      if(!select) return;
+      const current=value||select.value||document.getElementById("knowledgeType")?.value||"career_knowledge";
+      select.innerHTML=availableTypes.map(type=>`<option value="${esc(type)}">${esc(labelType(type))} (${esc(type)})</option>`).join("");
+      select.value=current;
+    }
+    function selectType(type){document.getElementById("knowledgeType").value=type;loadDocuments();}
+    function selectSource(sourceId){selectedSourceId=selectedSourceId===sourceId?"":sourceId;loadAll();}
+    function clearSearch(){document.getElementById("query").value="";document.getElementById("knowledgeType").value="";selectedSourceId="";loadAll();}
+    async function loadDocuments(){
       const params=new URLSearchParams();
       const type=document.getElementById("knowledgeType").value;
       const q=document.getElementById("query").value.trim();
       if(type)params.set("knowledge_type",type);
+      if(selectedSourceId)params.set("source_id",selectedSourceId);
       if(q)params.set("q",q);
-      params.set("limit","120");
-      const res=await fetch(`/api/admin/scraper/dashboard/rag/knowledge/chunks?${params.toString()}`,{cache:"no-store"});
+      params.set("limit","200");
+      const res=await fetch(`/api/admin/scraper/dashboard/rag/knowledge/documents?${params.toString()}`,{cache:"no-store"});
       const data=await res.json();
-      if(!res.ok||data.error){setNotice(data.error||"切片加载失败",true);return;}
-      renderChunks(data.items||[]);
+      if(!res.ok||data.error){setNotice(data.error||"文档加载失败",true);return;}
+      renderDocuments(data.items||[]);
     }
-    function renderChunks(items){
-      const box=document.getElementById("chunkPanel");
-      if(!items.length){box.className="";box.innerHTML='<div class="empty">没有匹配的知识切片</div>';return;}
+    function renderDocuments(items){
+      const box=document.getElementById("documentPanel");
+      if(!items.length){box.className="";box.innerHTML='<div class="empty">没有匹配的 RAG 文档</div>';return;}
       box.className="table-wrap";
-      box.innerHTML=`<table><thead><tr><th>类型</th><th>标题</th><th>内容</th><th>来源</th><th>状态</th></tr></thead><tbody>${items.map(item=>`
-        <tr>
-          <td><span class="pill">${esc(labelType(item.knowledge_type))}</span></td>
-          <td><strong>${esc(item.title)}</strong><div class="muted">${esc(item.document_id)}</div></td>
-          <td class="content">${esc(item.content)}</td>
-          <td>${esc(item.metadata?.source_name||item.source_id||"")}</td>
-          <td><span class="pill ok">${esc(item.review_status)}</span><div class="muted">质量 ${Number(item.quality_score||0).toFixed(2)}</div></td>
-        </tr>`).join("")}</tbody></table>`;
+      box.innerHTML=`<table><thead><tr><th>类型</th><th>文档</th><th>摘要</th><th>来源</th><th>状态</th><th>操作</th></tr></thead><tbody>${items.map(item=>{
+        const sourceName=item.source?.name||item.source_label||item.source_id||"";
+        const sourceUrl=item.source_url||item.source?.source_url||item.source?.source_uri||"";
+        const sourceHtml=sourceUrl?`<a href="${esc(sourceUrl)}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">${esc(item.source_label||sourceName)}</a>`:esc(sourceName);
+        return `<tr class="clickable" data-id="${esc(item.id)}" onclick="openDocument(this.dataset.id)">
+          <td><span class="pill">${esc(labelType(item.knowledge_type))}</span><div style="margin-top:6px;"><span class="pill">${esc(item.document_type)}</span></div></td>
+          <td><strong>${esc(item.title)}</strong><div class="muted">${esc(item.id)}</div></td>
+          <td class="content">${esc(item.summary||"")}</td>
+          <td>${sourceHtml}<div class="muted">${esc(item.source_id||"")}</div></td>
+          <td><span class="pill ok">${esc(item.review_status)}</span><div class="muted">${fmt.format(item.chunk_count||0)} 切片 · 质量 ${Number(item.quality_score||0).toFixed(2)} ${qualityShort(item.quality_score)}</div></td>
+          <td><div class="row-actions"><button data-id="${esc(item.id)}" onclick="event.stopPropagation();openDocument(this.dataset.id)">打开</button></div></td>
+        </tr>`;
+      }).join("")}</tbody></table>`;
     }
-    async function loadAll(){await loadSummary();await loadChunks();}
+    async function openDocument(documentId){
+      setNotice("");
+      const res=await fetch(`/api/admin/scraper/dashboard/rag/knowledge/documents/${encodeURIComponent(documentId)}`,{cache:"no-store"});
+      const data=await res.json();
+      if(!res.ok||data.error){setNotice(data.error||"文档打开失败",true);return;}
+      currentDocumentId=data.document.id;
+      fillDocumentForm(data.document);
+      renderDocumentChunks(data.chunks||[]);
+      document.getElementById("drawerBackdrop").classList.add("open");
+    }
+    function fillDocumentForm(doc){
+      document.getElementById("drawerTitle").textContent=doc.id?"编辑 RAG 文档":"新建 RAG 文档";
+      document.getElementById("drawerSub").textContent=doc.id||"";
+      document.getElementById("docTitle").value=doc.title||"";
+      populateDocKnowledgeTypes(doc.knowledge_type||"career_knowledge");
+      document.getElementById("docDocumentType").value=doc.document_type||"uploaded";
+      document.getElementById("docSourceName").value=doc.source?.name||"";
+      document.getElementById("docSourceUrl").value=doc.source_url||doc.source?.source_uri||"";
+      document.getElementById("docSourceLabel").value=doc.source_label||doc.source?.name||"";
+      document.getElementById("docQualityScore").value=Number(doc.quality_score ?? .72).toFixed(2);
+      document.getElementById("docSummary").value=doc.summary||"";
+      document.getElementById("docContent").value=doc.content||"";
+      document.getElementById("deleteDocBtn").style.display=doc.id?"inline-flex":"none";
+    }
+    function renderDocumentChunks(chunks){
+      const box=document.getElementById("docChunks");
+      if(!chunks.length){box.innerHTML='<div class="empty">保存后会自动生成可检索切片</div>';return;}
+      box.innerHTML=chunks.map(chunk=>`
+        <div class="chunk-item">
+          <strong>${esc(chunk.title)}</strong>
+          <div class="muted" style="margin:4px 0;">${esc(chunk.id)} · 质量 ${Number(chunk.quality_score||0).toFixed(2)}</div>
+          <div>${esc(chunk.content)}</div>
+        </div>`).join("");
+    }
+    function newDocument(){
+      currentDocumentId=null;
+      fillDocumentForm({
+        title:"",
+        knowledge_type:document.getElementById("knowledgeType").value||"career_knowledge",
+        document_type:"uploaded",
+        source:{name:"JobPal 用户上传知识库"},
+        source_label:"",
+        source_url:"",
+        quality_score:.72,
+        summary:"",
+        content:""
+      });
+      renderDocumentChunks([]);
+      document.getElementById("drawerBackdrop").classList.add("open");
+    }
+    function closeDrawer(event){
+      if(event&&event.target!==document.getElementById("drawerBackdrop")) return;
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    }
+    function documentPayload(){
+      const score=Number(document.getElementById("docQualityScore").value);
+      return {
+        title:document.getElementById("docTitle").value.trim(),
+        knowledge_type:document.getElementById("docKnowledgeType").value,
+        document_type:document.getElementById("docDocumentType").value.trim()||"uploaded",
+        source_name:document.getElementById("docSourceName").value.trim()||undefined,
+        source_url:document.getElementById("docSourceUrl").value.trim()||undefined,
+        source_label:document.getElementById("docSourceLabel").value.trim()||undefined,
+        quality_score:Number.isFinite(score)?score:undefined,
+        summary:document.getElementById("docSummary").value.trim()||undefined,
+        content:document.getElementById("docContent").value.trim(),
+        visibility:"internal",
+        review_status:"approved"
+      };
+    }
+    async function saveDocument(){
+      const payload=documentPayload();
+      if(!payload.title||!payload.content){setNotice("标题和内容都需要填写。",true);return;}
+      const url=currentDocumentId
+        ? `/api/admin/scraper/dashboard/rag/knowledge/documents/${encodeURIComponent(currentDocumentId)}`
+        : "/api/admin/scraper/dashboard/rag/knowledge/documents";
+      const res=await fetch(url,{method:currentDocumentId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const data=await res.json();
+      if(!res.ok||data.error||data.ok===false){setNotice(data.error||"保存失败",true);return;}
+      currentDocumentId=data.document.id;
+      fillDocumentForm(data.document);
+      renderDocumentChunks(data.chunks||[]);
+      setNotice("文档已保存，切片已重建。");
+      await loadAll();
+    }
+    async function deleteCurrentDocument(){
+      if(!currentDocumentId) return;
+      if(!confirm("确定删除这个 RAG 文档和它的所有切片吗？")) return;
+      const res=await fetch(`/api/admin/scraper/dashboard/rag/knowledge/documents/${encodeURIComponent(currentDocumentId)}`,{method:"DELETE"});
+      const data=await res.json();
+      if(!res.ok||data.error||data.ok===false){setNotice(data.error||"删除失败",true);return;}
+      currentDocumentId=null;
+      closeDrawer();
+      setNotice("文档已删除。");
+      await loadAll();
+    }
+    async function uploadDocument(){
+      const input=document.getElementById("uploadFile");
+      const file=input.files&&input.files[0];
+      if(!file){setNotice("请先选择要上传的文档。",true);return;}
+      const params=new URLSearchParams();
+      params.set("knowledge_type",document.getElementById("uploadKnowledgeType").value||"career_knowledge");
+      params.set("document_type","uploaded");
+      const form=new FormData();
+      form.append("file",file);
+      const res=await fetch(`/api/admin/scraper/dashboard/rag/knowledge/upload?${params.toString()}`,{method:"POST",body:form});
+      const data=await res.json();
+      if(!res.ok||data.error||data.ok===false){setNotice(data.error||"上传失败",true);return;}
+      input.value="";
+      setNotice("上传完成，已生成 RAG 切片。");
+      await loadAll();
+      await openDocument(data.document.id);
+    }
+    async function loadAll(){await loadSummary();await loadDocuments();}
     loadAll();
   </script>
 </body>
