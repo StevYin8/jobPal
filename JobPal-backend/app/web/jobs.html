@@ -170,7 +170,8 @@
     }
 
     .pro-nav-button,
-    .membership-badge {
+    .membership-badge,
+    .account-tier {
       min-height: 34px;
       display: inline-flex;
       align-items: center;
@@ -207,6 +208,36 @@
       border-color: #dbe5f2;
       background: #f8fafc;
       color: #64748b;
+    }
+
+    .account-tier {
+      min-height: 22px;
+      padding: 0 8px;
+      border-color: rgba(179, 139, 0, 0.38);
+      background: #fff3c4;
+      color: #8a5200;
+      font-size: 11px;
+      box-shadow: none;
+    }
+
+    .login-link.pro-account {
+      gap: 8px;
+      border: 1px solid rgba(179, 139, 0, 0.34);
+      background: linear-gradient(135deg, #1155f4 0%, #0a43c9 58%, #092f91 100%);
+      box-shadow: 0 10px 28px rgba(10, 67, 201, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .login-link.pro-account::before {
+      content: "👑";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      line-height: 1;
     }
 
     .login-link {
@@ -1976,84 +2007,219 @@
       text-decoration: none;
     }
 
+    .pro-page-shell {
+      display: grid;
+      gap: 18px;
+      padding: 24px 0 28px;
+    }
+
     .pro-hero {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+      grid-template-columns: minmax(0, 1.12fr) minmax(320px, 0.88fr);
       gap: 18px;
       align-items: stretch;
-      padding: 24px 0 18px;
     }
 
     .pro-hero-copy,
-    .pro-current-card {
-      border: 1px solid #dde6f2;
+    .pro-current-card,
+    .plan-card,
+    .pro-compare-panel,
+    .pro-upgrade-panel {
+      border: 1px solid #dbe5f2;
       border-radius: 8px;
       background: #fff;
-      padding: 22px;
+      box-shadow: 0 18px 48px rgba(15, 23, 42, 0.06);
+    }
+
+    .pro-hero-copy {
+      position: relative;
+      overflow: hidden;
+      min-height: 260px;
+      padding: 30px;
+      background:
+        linear-gradient(135deg, rgba(10, 86, 214, 0.08), rgba(255, 255, 255, 0) 46%),
+        #ffffff;
+    }
+
+    .pro-hero-copy::after {
+      content: "PRO";
+      position: absolute;
+      right: 22px;
+      bottom: -22px;
+      color: rgba(10, 86, 214, 0.06);
+      font-size: 118px;
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: 0;
+      pointer-events: none;
     }
 
     .pro-hero-copy h1 {
-      margin: 8px 0 10px;
-      color: #172033;
-      font-size: 36px;
-      line-height: 1.16;
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 12px 0 12px;
+      color: #101827;
+      font-size: 42px;
+      line-height: 1.12;
       letter-spacing: 0;
     }
 
     .pro-hero-copy p,
-    .pro-current-card p {
+    .pro-current-card p,
+    .plan-card p,
+    .pro-upgrade-panel p {
       margin: 0;
       color: #526073;
       line-height: 1.7;
     }
 
+    .pro-hero-kpis {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .pro-kpi {
+      min-height: 74px;
+      border: 1px solid #e3ebf6;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+      padding: 12px;
+    }
+
+    .pro-kpi strong {
+      display: block;
+      color: #0a56d6;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .pro-kpi span {
+      display: block;
+      margin-top: 8px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
     .pro-current-card {
       display: grid;
-      gap: 12px;
       align-content: start;
+      gap: 14px;
+      padding: 22px;
+    }
+
+    .pro-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
     .pro-current-card strong {
+      color: #101827;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .pro-current-card.is-pro {
+      border-color: rgba(179, 139, 0, 0.44);
+      background: linear-gradient(135deg, #fffaf0 0%, #ffffff 72%);
+    }
+
+    .pro-status-list {
+      display: grid;
+      gap: 8px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .pro-status-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 38px;
+      border: 1px solid #e7edf6;
+      border-radius: 8px;
+      background: #f9fbfe;
+      padding: 8px 10px;
+      color: #526073;
+      font-size: 13px;
+    }
+
+    .pro-status-list b {
       color: #172033;
-      font-size: 20px;
+      font-size: 14px;
     }
 
     .plan-compare {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
       gap: 16px;
-      margin: 8px 0 18px;
     }
 
     .plan-card {
-      border: 1px solid #dde6f2;
-      border-radius: 8px;
-      background: #fff;
-      padding: 18px;
+      overflow: hidden;
+    }
+
+    .plan-card-head {
+      display: grid;
+      gap: 8px;
+      min-height: 118px;
+      padding: 20px;
+      border-bottom: 1px solid #edf2f8;
+      background: #fbfdff;
     }
 
     .plan-card.pro {
-      border-color: rgba(179, 139, 0, 0.35);
-      background: #fffaf0;
+      border-color: rgba(179, 139, 0, 0.42);
+      background: #fff;
+    }
+
+    .plan-card.pro .plan-card-head {
+      border-bottom-color: rgba(179, 139, 0, 0.24);
+      background: linear-gradient(135deg, #fff6d7 0%, #fffdf7 100%);
     }
 
     .plan-card h2 {
-      margin: 0 0 6px;
-      color: #172033;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      color: #101827;
       font-size: 24px;
       letter-spacing: 0;
     }
 
-    .plan-card p {
-      min-height: 48px;
-      margin: 0 0 14px;
-      color: #526073;
-      line-height: 1.65;
+    .plan-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 24px;
+      border: 1px solid #dbe5f2;
+      border-radius: 999px;
+      color: #64748b;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .plan-card.pro .plan-pill {
+      border-color: rgba(179, 139, 0, 0.34);
+      background: #fff3c4;
+      color: #8a5200;
     }
 
     .plan-feature-list {
       display: grid;
-      gap: 10px;
+      gap: 0;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -2061,33 +2227,177 @@
 
     .plan-feature-list li {
       display: grid;
-      grid-template-columns: 20px minmax(0, 1fr);
-      gap: 8px;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      min-height: 50px;
+      align-items: center;
+      border-bottom: 1px solid #eef3f8;
+      color: #253044;
+      line-height: 1.45;
+      padding: 12px 20px;
+    }
+
+    .plan-feature-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .plan-feature-list b {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #eaf2ff;
+      color: #0a56d6;
+      font-size: 14px;
+    }
+
+    .plan-card.pro .plan-feature-list b {
+      background: #fff0b8;
+      color: #8a5200;
+    }
+
+    .pro-compare-panel {
+      overflow: hidden;
+    }
+
+    .pro-compare-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px;
+      border-bottom: 1px solid #edf2f8;
+    }
+
+    .pro-compare-head h2 {
+      margin: 0 0 6px;
+      color: #101827;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .pro-compare-head p {
+      margin: 0;
+      color: #526073;
+      line-height: 1.65;
+    }
+
+    .benefit-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .benefit-table th,
+    .benefit-table td {
+      border-bottom: 1px solid #edf2f8;
+      padding: 15px 18px;
+      text-align: left;
+      vertical-align: top;
       color: #253044;
       line-height: 1.5;
     }
 
-    .plan-feature-list b {
-      color: #0a56d6;
+    .benefit-table tr:last-child th,
+    .benefit-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .benefit-table th {
+      width: 24%;
+      color: #101827;
+      font-weight: 850;
+    }
+
+    .benefit-table td:nth-child(2) {
+      width: 34%;
+      color: #64748b;
+    }
+
+    .benefit-table td:nth-child(3) {
+      width: 42%;
+      background: #fffdf7;
+      color: #172033;
+      font-weight: 750;
     }
 
     .pro-upgrade-panel {
-      border: 1px solid #dbe5f2;
-      border-radius: 8px;
-      background: #fff;
-      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px;
     }
 
     .pro-upgrade-panel h2 {
       margin: 0 0 8px;
-      color: #172033;
+      color: #101827;
       font-size: 22px;
+      letter-spacing: 0;
     }
 
-    .pro-upgrade-panel p {
-      margin: 0 0 14px;
-      color: #526073;
-      line-height: 1.65;
+    @media (max-width: 980px) {
+      .pro-hero,
+      .plan-compare {
+        grid-template-columns: 1fr;
+      }
+
+      .pro-hero-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .pro-upgrade-panel,
+      .pro-compare-head {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .benefit-table,
+      .benefit-table tbody,
+      .benefit-table tr,
+      .benefit-table th,
+      .benefit-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .benefit-table th {
+        padding-bottom: 6px;
+        border-bottom: 0;
+      }
+
+      .benefit-table td {
+        padding-top: 6px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .account {
+        gap: 6px;
+      }
+
+      .membership-badge {
+        display: none;
+      }
+
+      .login-link.pro-account {
+        max-width: 150px;
+        padding: 0 12px;
+      }
+
+      .pro-hero-copy {
+        padding: 22px;
+      }
+
+      .pro-hero-copy h1 {
+        font-size: 32px;
+      }
+
+      .pro-hero-kpis {
+        grid-template-columns: 1fr;
+      }
     }
 
     .limit-hint {
@@ -8843,51 +9153,95 @@
       </section>
 
       <section class="page" id="proPage" hidden>
-        <div class="pro-hero">
-          <div class="pro-hero-copy">
-            <div class="eyebrow">JobPal Pro</div>
-            <h1>让 Jojo 帮你做更重的求职工作</h1>
-            <p>免费版保留完整求职闭环。Pro 面向高频求职和进阶用户，解锁更多记录、多简历版本、批量匹配、深度 AI 和数据导出。</p>
+        <div class="pro-page-shell">
+          <div class="pro-hero">
+            <div class="pro-hero-copy">
+              <div class="eyebrow">JobPal Pro</div>
+              <h1>把重复的求职工作交给 Jojo</h1>
+              <p>免费版适合完整记录一个正常求职周期。Pro 面向更高频、更复杂的求职场景：多方向投递、多版本简历、批量匹配、深度分析和长期记忆都集中在这里。</p>
+              <div class="pro-hero-kpis" aria-label="Pro 核心权益">
+                <div class="pro-kpi"><strong>不限</strong><span>活跃职位、面试和简历版本</span></div>
+                <div class="pro-kpi"><strong>批量</strong><span>JD 匹配、岗位排序和差距分析</span></div>
+                <div class="pro-kpi"><strong>深度</strong><span>Jojo AI、长期记忆和职业规划</span></div>
+                <div class="pro-kpi"><strong>导出</strong><span>求职漏斗、数据备份和迁移</span></div>
+              </div>
+            </div>
+            <aside class="pro-current-card" id="proCurrentCard">
+              <div class="pro-status-top">
+                <span class="membership-badge free" id="proPageBadge">Free</span>
+                <button class="secondary" id="proRefreshStatusButton" type="button">刷新状态</button>
+              </div>
+              <strong id="proCurrentTitle">当前为免费版</strong>
+              <p id="proCurrentDescription">登录后可以查看你的会员状态和额度。</p>
+              <ul class="pro-status-list" id="proStatusList">
+                <li><span>活跃职位</span><b>20 个</b></li>
+                <li><span>每职位面试</span><b>2 场</b></li>
+                <li><span>简历数量</span><b>1 份</b></li>
+                <li><span>基础 AI</span><b>15 次/月</b></li>
+              </ul>
+              <button class="primary" id="proPrimaryAction" type="button">查看升级方式</button>
+            </aside>
           </div>
-          <aside class="pro-current-card">
-            <span class="membership-badge free" id="proPageBadge">Free</span>
-            <strong id="proCurrentTitle">当前为免费版</strong>
-            <p id="proCurrentDescription">登录后可以查看你的会员状态和额度。</p>
-            <button class="primary" id="proPrimaryAction" type="button">登录后升级</button>
-          </aside>
-        </div>
-        <div class="plan-compare" aria-label="免费版和 Pro 版权益对比">
-          <article class="plan-card">
-            <h2>Free</h2>
-            <p>适合正常求职记录和轻量 AI 辅助，不打断基础使用。</p>
-            <ul class="plan-feature-list">
-              <li><b>✓</b><span>最多 20 个活跃职位记录，归档不限</span></li>
-              <li><b>✓</b><span>每个职位最多 2 场面试记录</span></li>
-              <li><b>✓</b><span>1 份主简历和职业档案</span></li>
-              <li><b>✓</b><span>每月 15 次 Jojo AI 对话</span></li>
-              <li><b>✓</b><span>基础统计、收藏职位和日历提醒</span></li>
-            </ul>
-          </article>
-          <article class="plan-card pro">
-            <h2>👑 Pro</h2>
-            <p>适合密集投递、多岗位方向、需要 Jojo 深度分析和批量处理的用户。</p>
-            <ul class="plan-feature-list">
-              <li><b>✓</b><span>活跃职位、面试记录和简历版本不限量</span></li>
-              <li><b>✓</b><span>批量 JD 匹配、岗位排序和差距分析</span></li>
-              <li><b>✓</b><span>针对不同岗位生成简历版本</span></li>
-              <li><b>✓</b><span>高额度 Jojo AI、长期记忆和职业规划</span></li>
-              <li><b>✓</b><span>高级求职漏斗分析和数据导出</span></li>
-            </ul>
-          </article>
-        </div>
-        <section class="pro-upgrade-panel">
-          <h2>升级入口</h2>
-          <p>网页版已预留 Pro 升级入口。当前支付仍以 App Store、华为 IAP 和后台授权记录为准，购买后 Web、iOS、鸿蒙共用同一个后端会员状态。</p>
-          <div class="workspace-actions">
-            <button class="primary" id="proRefreshStatusButton" type="button">刷新会员状态</button>
-            <a class="secondary" href="/jobs#profile">回到职业档案</a>
+
+          <div class="plan-compare" aria-label="免费版和 Pro 版权益概览">
+            <article class="plan-card">
+              <div class="plan-card-head">
+                <h2>Free <span class="plan-pill">正常使用</span></h2>
+                <p>保留完整求职闭环，适合低频记录和基础 Jojo 对话。</p>
+              </div>
+              <ul class="plan-feature-list">
+                <li><b>✓</b><span>20 个活跃职位记录，归档职位不限</span></li>
+                <li><b>✓</b><span>每个职位最多 2 场面试记录</span></li>
+                <li><b>✓</b><span>1 份简历和完整职业档案</span></li>
+                <li><b>✓</b><span>每月 15 次基础 Jojo AI 对话</span></li>
+                <li><b>✓</b><span>收藏职位、日历提醒和基础统计</span></li>
+              </ul>
+            </article>
+            <article class="plan-card pro">
+              <div class="plan-card-head">
+                <h2>👑 Pro <span class="plan-pill">进阶求职</span></h2>
+                <p>给密集投递、多方向探索、需要 Jojo 深度参与的用户。</p>
+              </div>
+              <ul class="plan-feature-list">
+                <li><b>✓</b><span>活跃职位、面试记录、简历版本全部不限量</span></li>
+                <li><b>✓</b><span>批量 JD 匹配、岗位排序、简历差距分析</span></li>
+                <li><b>✓</b><span>按岗位生成不同简历版本和面试准备材料</span></li>
+                <li><b>✓</b><span>更高额度 Jojo AI、长期记忆和职业规划</span></li>
+                <li><b>✓</b><span>高级求职漏斗、数据导出和跨端同步权益</span></li>
+              </ul>
+            </article>
           </div>
-        </section>
+
+          <section class="pro-compare-panel" aria-label="详细权益对比">
+            <div class="pro-compare-head">
+              <div>
+                <h2>权益差异一眼看清</h2>
+                <p>免费版保证正常使用，Pro 解锁高频、批量和深度 AI 工作流。</p>
+              </div>
+            </div>
+            <table class="benefit-table">
+              <tbody>
+                <tr><th>职位管理</th><td>20 个活跃职位，归档不限</td><td>活跃职位不限，适合同时跟进多批岗位</td></tr>
+                <tr><th>面试记录</th><td>每个职位 2 场面试</td><td>每个职位不限场次，完整记录多轮流程</td></tr>
+                <tr><th>简历能力</th><td>1 份简历和职业档案</td><td>多简历版本、岗位定制、AI 生成和优化</td></tr>
+                <tr><th>Jojo AI</th><td>每月 15 次基础对话</td><td>更高额度、长期记忆、职业规划和深度分析</td></tr>
+                <tr><th>批量工作</th><td>手动查看和记录</td><td>批量 JD 匹配、岗位排序、差距分析和导出</td></tr>
+                <tr><th>数据同步</th><td>按免费额度跨端同步</td><td>不限额度同步，支持导出备份和迁移</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="pro-upgrade-panel">
+            <div>
+              <h2>跨端共用同一套会员状态</h2>
+              <p>App Store、华为 IAP 和后台授权都会写入同一套后端会员权益。购买或后台开通后，Web、iOS、鸿蒙都会识别为 Pro。</p>
+            </div>
+            <div class="workspace-actions">
+              <button class="primary" id="proSecondaryRefreshButton" type="button">刷新会员状态</button>
+              <a class="secondary" href="/jobs#profile">回到职业档案</a>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section class="page" id="workspacePage" hidden>
@@ -9819,10 +10173,13 @@
       proNavButton: document.querySelector("#proNavButton"),
       membershipBadge: document.querySelector("#membershipBadge"),
       proPageBadge: document.querySelector("#proPageBadge"),
+      proCurrentCard: document.querySelector("#proCurrentCard"),
       proCurrentTitle: document.querySelector("#proCurrentTitle"),
       proCurrentDescription: document.querySelector("#proCurrentDescription"),
+      proStatusList: document.querySelector("#proStatusList"),
       proPrimaryAction: document.querySelector("#proPrimaryAction"),
       proRefreshStatusButton: document.querySelector("#proRefreshStatusButton"),
+      proSecondaryRefreshButton: document.querySelector("#proSecondaryRefreshButton"),
       addTrackedJobButton: document.querySelector("#addTrackedJobButton"),
       syncTrackedJobsButton: document.querySelector("#syncTrackedJobsButton"),
       clearArchivedJobsButton: document.querySelector("#clearArchivedJobsButton"),
@@ -11146,11 +11503,23 @@
           return null;
         }
       })();
+      const accountUser = state.account || savedUser || {};
+      const accountIsPro = Boolean(accountUser?.is_pro || accountUser?.isPro);
+      if (state.membership) {
+        const isPro = Boolean(state.membership.is_pro || accountIsPro);
+        return {
+          ...state.membership,
+          is_pro: isPro,
+          tier: isPro ? "pro" : "free",
+          pro_type: state.membership.pro_type || accountUser?.pro_type || null,
+          pro_expire_at: state.membership.pro_expire_at || accountUser?.pro_expire_at || null
+        };
+      }
       return state.membership || {
-        is_pro: Boolean(savedUser?.is_pro),
-        tier: savedUser?.is_pro ? "pro" : "free",
-        pro_type: savedUser?.pro_type || null,
-        pro_expire_at: savedUser?.pro_expire_at || null,
+        is_pro: accountIsPro,
+        tier: accountIsPro ? "pro" : "free",
+        pro_type: accountUser?.pro_type || null,
+        pro_expire_at: accountUser?.pro_expire_at || null,
         limits: {
           active_jobs: FREE_LIMITS.activeJobs,
           interviews_per_job: FREE_LIMITS.interviewsPerJob,
@@ -11248,27 +11617,57 @@
     function renderMembershipUi() {
       const membership = currentMembership();
       const isPro = Boolean(membership.is_pro);
-      const label = isPro ? "👑 Pro" : "Free";
+      const label = isPro ? "👑 JobPal Pro" : "Free";
       if (el.membershipBadge) {
         el.membershipBadge.hidden = false;
         el.membershipBadge.textContent = label;
         el.membershipBadge.classList.toggle("free", !isPro);
       }
+      if (el.openLoginButton) {
+        el.openLoginButton.classList.toggle("pro-account", isLoggedIn() && isPro);
+        if (isLoggedIn() && isPro) {
+          el.openLoginButton.title = `JobPal Pro${membership.pro_expire_at ? ` · 有效期至 ${formatDate(membership.pro_expire_at)}` : ""}`;
+        }
+      }
       if (el.proNavButton) {
-        el.proNavButton.textContent = isPro ? "👑 Pro" : "升级 Pro";
+        el.proNavButton.textContent = isPro ? "会员中心" : "升级 Pro";
         el.proNavButton.title = isPro ? "查看会员状态" : "查看 JobPal Pro 权益";
       }
       if (el.proPageBadge) {
         el.proPageBadge.textContent = label;
         el.proPageBadge.classList.toggle("free", !isPro);
       }
+      if (el.proCurrentCard) {
+        el.proCurrentCard.classList.toggle("is-pro", isPro);
+      }
       if (el.proCurrentTitle) {
-        el.proCurrentTitle.textContent = isPro ? "当前为 JobPal Pro" : "当前为免费版";
+        const accountName = state.account?.nickname || state.account?.phone || (() => {
+          try {
+            const savedUser = JSON.parse(localStorage.getItem("jobpal_user") || "{}");
+            return savedUser.nickname || savedUser.phone || "当前账号";
+          } catch (_error) {
+            return "当前账号";
+          }
+        })();
+        el.proCurrentTitle.textContent = isPro ? `${accountName} 已解锁 JobPal Pro` : "当前为免费版";
       }
       if (el.proCurrentDescription) {
         el.proCurrentDescription.textContent = isPro
-          ? `已解锁 Pro 权益${membership.pro_expire_at ? `，有效期至 ${formatDate(membership.pro_expire_at)}` : ""}。`
+          ? `你的账号已拥有会员权限${membership.pro_expire_at ? `，有效期至 ${formatDate(membership.pro_expire_at)}` : "，当前为长期有效或后台授权"}。`
           : `可使用 ${FREE_LIMITS.activeJobs} 个活跃职位、每职位 ${FREE_LIMITS.interviewsPerJob} 场面试、${FREE_LIMITS.resumes} 份主简历和每月 ${FREE_LIMITS.aiMonthlyCalls} 次 Jojo AI。`;
+      }
+      if (el.proStatusList) {
+        el.proStatusList.innerHTML = isPro ? `
+          <li><span>活跃职位</span><b>不限量</b></li>
+          <li><span>每职位面试</span><b>不限场次</b></li>
+          <li><span>简历版本</span><b>不限量</b></li>
+          <li><span>Jojo AI</span><b>高额度</b></li>
+        ` : `
+          <li><span>活跃职位</span><b>${FREE_LIMITS.activeJobs} 个</b></li>
+          <li><span>每职位面试</span><b>${FREE_LIMITS.interviewsPerJob} 场</b></li>
+          <li><span>简历数量</span><b>${FREE_LIMITS.resumes} 份</b></li>
+          <li><span>基础 AI</span><b>${FREE_LIMITS.aiMonthlyCalls} 次/月</b></li>
+        `;
       }
       if (el.proPrimaryAction) {
         el.proPrimaryAction.textContent = isLoggedIn() ? (isPro ? "刷新会员状态" : "查看升级方式") : "登录后查看";
@@ -12582,7 +12981,9 @@
         phone: result.phone,
         nickname: result.nickname,
         email: result.email,
-        is_pro: result.is_pro
+        is_pro: Boolean(result.is_pro),
+        pro_type: result.pro_type || null,
+        pro_expire_at: result.pro_expire_at || null
       }));
       localStorage.removeItem("jobpal_unauth_detail_open_count");
       updateAccountState(result);
@@ -12597,6 +12998,7 @@
         el.openLoginButton.textContent = "登录";
         el.openLoginButton.title = "登录 JobPal";
         el.openLoginButton.setAttribute("aria-expanded", "false");
+        el.openLoginButton.classList.remove("pro-account");
         el.openLoginButton.disabled = false;
         closeAccountMenu();
         return;
@@ -12606,6 +13008,7 @@
       el.openLoginButton.title = "打开账号菜单";
       el.openLoginButton.setAttribute("aria-expanded", "false");
       el.openLoginButton.disabled = false;
+      renderMembershipUi();
     }
 
     function hydrateLoginState() {
@@ -18967,6 +19370,18 @@
         state.career = career;
         state.syncData = syncData;
         state.resumeLibrary = resumeLibrary;
+        if (account) {
+          const savedUser = getSavedUser() || {};
+          localStorage.setItem("jobpal_user", JSON.stringify({
+            ...savedUser,
+            ...account,
+            is_pro: Boolean(account.is_pro || savedUser.is_pro),
+            pro_type: account.pro_type || savedUser.pro_type || null,
+            pro_expire_at: account.pro_expire_at || savedUser.pro_expire_at || null
+          }));
+          updateAccountState(account);
+          renderMembershipUi();
+        }
         mergeTrackedSyncData(syncData);
 
         const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
@@ -19596,6 +20011,7 @@
       refreshMembershipStatus();
     });
     el.proRefreshStatusButton?.addEventListener("click", () => refreshMembershipStatus());
+    el.proSecondaryRefreshButton?.addEventListener("click", () => refreshMembershipStatus());
     el.closeLoginButton.addEventListener("click", closeLoginModal);
     el.jojoLauncher.addEventListener("click", () => openJojoChat());
     window.addEventListener("mousemove", updateJojoLook);

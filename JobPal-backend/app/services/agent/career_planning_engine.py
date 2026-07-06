@@ -95,7 +95,7 @@ TOOL_CONTRACTS = {
     "offer.analyze": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
     "rag.retrieve": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
     "knowledge.retrieve": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
-    "reflection.write": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "reflection.write": {"risk_level": "L1", "side_effect_level": "internal_write", "requires_approval": False},
 }
 
 
@@ -250,6 +250,12 @@ class CareerPlanningEngine:
             item for item in interviews
             if item.get("status") in {None, "", "scheduled", "rescheduled", "completed"}
         ]
+        pending_interviews = [
+            item for item in interviews
+            if item.get("status") in {None, "", "scheduled", "rescheduled"}
+        ]
+        pending_written_tests = [item for item in pending_interviews if self._is_written_assessment(item)]
+        pending_non_written_interviews = [item for item in pending_interviews if item not in pending_written_tests]
         offers = [item for item in user_jobs if item.get("status") in {"offered", "accepted"}]
 
         matched_jobs = self._matched_jobs_from_tools(tool_results)
@@ -275,8 +281,16 @@ class CareerPlanningEngine:
             saved_jobs_count=len(saved_jobs) + len(wishlist_jobs),
             job_evidence_count=job_evidence_count + len(matched_jobs),
             applications_count=len(applications),
-            interviews_count=len(active_interviews),
+            interviews_count=len(pending_non_written_interviews),
+            written_tests_count=len(pending_written_tests),
             offers_count=len(offers),
+        )
+        workflow_state = self._workflow_state(
+            target_role_confirmed=target_role_confirmed,
+            resume_ready=resume_ready,
+            applications_count=len(applications),
+            written_tests_count=len(pending_written_tests),
+            interviews_count=len(pending_non_written_interviews),
         )
         progress = self._state_progress(
             target_role_confirmed=target_role_confirmed,
@@ -290,6 +304,7 @@ class CareerPlanningEngine:
 
         return {
             "career_stage": career_stage,
+            "workflow_state": workflow_state,
             "progress": progress,
             "target_role_confirmed": target_role_confirmed,
             "target_roles": target_roles,
@@ -306,6 +321,8 @@ class CareerPlanningEngine:
             "wishlist_jobs": len(wishlist_jobs),
             "applications": len(applications),
             "interviews": len(active_interviews),
+            "pending_written_tests": len(pending_written_tests),
+            "pending_interviews": len(pending_non_written_interviews),
             "offers": len(offers),
             "selected_job_ready": bool(selected_job),
             "target_job_ready": target_job_ready,
@@ -357,6 +374,8 @@ class CareerPlanningEngine:
             return self._with_reason(nodes, "offer.compare_options", "已经进入 offer 阶段，先比较选择和谈薪风险。")
         if intent == "offer_analysis":
             return self._with_reason(nodes, "offer.compare_options", "用户正在咨询 offer，当前任务切到 offer 决策。")
+        if state.get("pending_written_tests"):
+            return self._with_reason(nodes, "interview.written_assessment_prep", "当前处于待笔试/测评阶段，先准备笔试重点和限时练习。")
         if state.get("interviews"):
             return self._with_reason(nodes, "interview.jd_deep_dive", "已有面试记录，面试准备优先级最高。")
         if intent in {"interview_prep", "star_answer"}:
@@ -585,6 +604,7 @@ class CareerPlanningEngine:
             self._template("followup.email_draft", "followup.status_review", "Follow-up", "generation", "生成跟进邮件", "为沉默岗位生成轻量跟进邮件或内推追问。", ["application_record"], ["email_draft"], ["邮件有礼貌且具体", "发送前需用户确认"], "followup", user_confirmation_required=True),
             self._template("followup.next_batch", "followup.status_review", "Follow-up", "planning", "启动下一批投递", "根据反馈和沉默率调整下一批岗位策略。", ["application_outcomes"], ["job_search", "match_engine"], ["下一批岗位条件被更新", "避免重复低效投递"], "followup"),
             self._template("interview.jd_deep_dive", "application.record", "Interview", "diagnosis", "深挖面试 JD", "把面试岗位拆成技术点、项目点和行为题。", ["interview_job"], ["jd_parser", "interview_generator"], ["知道面试重点", "列出高频追问"], "interview"),
+            self._template("interview.written_assessment_prep", "application.record", "Interview", "practice", "准备笔试 / OA", "围绕待笔试岗位整理考点、题型和限时练习计划。", ["interview_job"], ["interview_generator", "skill_gap_analyzer"], ["知道笔试重点", "完成一轮限时练习清单"], "interview"),
             self._template("interview.project_drill", "interview.jd_deep_dive", "Interview", "generation", "打磨项目讲述", "把用户项目打磨成面试可讲的主线和追问答案。", ["project_experience", "target_jd"], ["interview_generator", "star_answer_generator"], ["核心项目有 3 分钟版本", "每个项目有技术追问答案"], "interview"),
             self._template("interview.star_stories", "interview.project_drill", "Interview", "generation", "准备 STAR 行为题", "准备冲突、失败、协作、owner 意识等行为题故事。", ["experience_events"], ["star_answer_generator"], ["至少 5 个 STAR 故事", "故事和岗位能力挂钩"], "interview"),
             self._template("interview.mock_loop", "interview.star_stories", "Interview", "practice", "模拟面试", "按岗位轮次做模拟追问和复盘。", ["question_bank"], ["interview_generator"], ["完成模拟问答", "输出改进清单"], "interview"),
@@ -671,6 +691,8 @@ class CareerPlanningEngine:
         if task_id.startswith("followup."):
             return "TODO" if state.get("applications") else "WAITING"
         if task_id.startswith("interview."):
+            if task_id == "interview.written_assessment_prep":
+                return "TODO" if state.get("pending_written_tests") else "WAITING"
             return "TODO" if state.get("interviews") else "WAITING"
         if task_id.startswith("offer."):
             return "TODO" if state.get("offers") else "WAITING"
@@ -727,6 +749,8 @@ class CareerPlanningEngine:
             score += 0.08
         if state.get("interviews") and template.get("phase") == "Interview":
             score += 0.18
+        if state.get("pending_written_tests") and template.get("task_id") == "interview.written_assessment_prep":
+            score += 0.2
         if state.get("offers") and template.get("phase") == "Offer":
             score += 0.2
         if template.get("required_inputs"):
@@ -946,10 +970,13 @@ class CareerPlanningEngine:
         job_evidence_count: int,
         applications_count: int,
         interviews_count: int,
+        written_tests_count: int,
         offers_count: int,
     ) -> str:
         if offers_count:
             return "Offer"
+        if written_tests_count:
+            return "Written Test"
         if interviews_count:
             return "Interview"
         if applications_count:
@@ -963,6 +990,62 @@ class CareerPlanningEngine:
         if not resume_ready:
             return "Resume"
         return "Resume"
+
+    def _workflow_state(
+        self,
+        target_role_confirmed: bool,
+        resume_ready: bool,
+        applications_count: int,
+        written_tests_count: int,
+        interviews_count: int,
+    ) -> Dict[str, Any]:
+        if written_tests_count:
+            state = "written_test_pending"
+            label = "待笔试"
+            next_gate = "prepare_written_assessment"
+        elif interviews_count:
+            state = "interview_pending"
+            label = "待面试"
+            next_gate = "prepare_interview"
+        elif applications_count:
+            state = "applied"
+            label = "已投递"
+            next_gate = "follow_up_or_prepare_assessment"
+        elif resume_ready:
+            state = "resume_uploaded"
+            label = "已上传简历"
+            next_gate = "match_resume_to_jobs"
+        elif target_role_confirmed:
+            state = "direction_confirmed"
+            label = "已定方向"
+            next_gate = "upload_or_parse_resume"
+        else:
+            state = "unpositioned"
+            label = "未定位"
+            next_gate = "confirm_target_role"
+        return {
+            "state": state,
+            "label": label,
+            "next_gate": next_gate,
+            "counts": {
+                "applications": applications_count,
+                "pending_written_tests": written_tests_count,
+                "pending_interviews": interviews_count,
+            },
+        }
+
+    def _is_written_assessment(self, interview: Dict[str, Any]) -> bool:
+        text = " ".join(
+            str(value or "")
+            for value in [
+                interview.get("type"),
+                interview.get("custom_type_name"),
+                interview.get("location"),
+                interview.get("feedback"),
+                interview.get("notes"),
+            ]
+        ).lower()
+        return any(term in text for term in ["笔试", "测评", "在线测试", "机试", "oa", "written", "assessment", "coding test"])
 
     def _state_progress(
         self,

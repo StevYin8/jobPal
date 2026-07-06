@@ -72,6 +72,7 @@ class CareerUserModelService:
         skills = self._skills(profile, resume_library, memories, jobs)
         negative_preferences = self._negative_preferences(memories, feedback_rows)
         stage = self._stage(jobs, interviews)
+        workflow_state = self._workflow_state(jobs, interviews, resumes, target_roles)
         career_portrait = self.memory_service._active_career_portrait(user) or {}
         target_roles = self._dedupe_short(target_roles + listify(career_portrait.get("target_roles")), limit=8)
         cities = self._dedupe_short(cities + listify(career_portrait.get("target_cities")), limit=6)
@@ -89,6 +90,7 @@ class CareerUserModelService:
             "user_id": user.id,
             "updated_at": datetime.utcnow().isoformat(),
             "stage": stage,
+            "workflow_state": workflow_state,
             "target_roles": target_roles,
             "target_cities": cities,
             "salary": {
@@ -215,6 +217,91 @@ class CareerUserModelService:
         if jobs:
             return "shortlisting"
         return "exploring"
+
+    def _workflow_state(
+        self,
+        jobs: List[UserJob],
+        interviews: List[UserInterview],
+        resumes: List[UserResume],
+        target_roles: List[str],
+    ) -> Dict[str, Any]:
+        """Return the explicit Jojo workflow state used by agent planning.
+
+        `stage` stays backward-compatible for existing clients. This field is
+        the stricter state machine Jojo uses to know where the user is stuck.
+        """
+        active_jobs = [job for job in jobs if not getattr(job, "is_archived", False)]
+        statuses = Counter(job.status for job in active_jobs if job.status)
+        active_interviews = [
+            interview
+            for interview in interviews
+            if interview.status in {"scheduled", "rescheduled"}
+        ]
+        pending_written = [interview for interview in active_interviews if self._is_written_assessment(interview)]
+        pending_interviews = [interview for interview in active_interviews if interview not in pending_written]
+        readable_resume_count = sum(1 for resume in resumes if not getattr(resume, "is_deleted", False))
+
+        if pending_written:
+            state = "written_test_pending"
+            label = "待笔试"
+            reason = "检测到待完成的笔试/OA/测评记录。"
+        elif pending_interviews or statuses.get("interviewing"):
+            state = "interview_pending"
+            label = "待面试"
+            reason = "检测到待面试记录或投递状态已进入面试。"
+        elif statuses.get("applied") or statuses.get("offered") or statuses.get("accepted") or statuses.get("rejected"):
+            state = "applied"
+            label = "已投递"
+            reason = "已有投递或投递结果记录。"
+        elif readable_resume_count:
+            state = "resume_uploaded"
+            label = "已上传简历"
+            reason = "已有可用简历记录，下一步应做目标岗位匹配。"
+        elif target_roles:
+            state = "direction_confirmed"
+            label = "已定方向"
+            reason = "已识别目标岗位方向，但还没有可用简历。"
+        else:
+            state = "unpositioned"
+            label = "未定位"
+            reason = "还缺目标岗位方向。"
+
+        return {
+            "state": state,
+            "label": label,
+            "reason": reason,
+            "counts": {
+                "target_roles": len(target_roles),
+                "resumes": readable_resume_count,
+                "applications": sum(statuses.get(status, 0) for status in {"applied", "interviewing", "offered", "accepted", "rejected"}),
+                "pending_written_tests": len(pending_written),
+                "pending_interviews": len(pending_interviews),
+            },
+            "next_gate": self._workflow_next_gate(state),
+        }
+
+    def _is_written_assessment(self, interview: UserInterview) -> bool:
+        text = " ".join(
+            str(value or "")
+            for value in [
+                interview.interview_type,
+                interview.custom_type_name,
+                interview.notes,
+                interview.location,
+            ]
+        ).lower()
+        return any(term in text for term in ["笔试", "测评", "在线测试", "机试", "oa", "written", "assessment", "coding test"])
+
+    def _workflow_next_gate(self, state: str) -> str:
+        gates = {
+            "unpositioned": "confirm_target_role",
+            "direction_confirmed": "upload_or_parse_resume",
+            "resume_uploaded": "match_resume_to_jobs",
+            "applied": "follow_up_or_prepare_assessment",
+            "written_test_pending": "prepare_written_assessment",
+            "interview_pending": "prepare_interview",
+        }
+        return gates.get(state, "review_progress")
 
     def _dedupe_short(self, values: List[Any], limit: int) -> List[str]:
         seen = set()

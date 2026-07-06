@@ -33,14 +33,35 @@ if command -v lsof >/dev/null 2>&1; then
   if [[ -n "$existing_pid" ]]; then
     existing_command="$(ps -p "$existing_pid" -o command= 2>/dev/null || true)"
     if [[ "$existing_command" == *"scripts/local/scraper_dashboard.py"* ]]; then
-      echo "Scraper dashboard is already running at http://127.0.0.1:$SCRAPER_DASHBOARD_PORT (PID $existing_pid)."
-      exit 0
+      wait_seconds="${SCRAPER_DASHBOARD_EXIT_WAIT_SECONDS:-2}"
+      if [[ "$wait_seconds" =~ ^[0-9]+$ ]] && (( wait_seconds > 0 )); then
+        still_pid="$existing_pid"
+        for ((i = 0; i < wait_seconds * 5; i++)); do
+          sleep 0.2
+          still_pid="$(
+            lsof -nP -iTCP:"$SCRAPER_DASHBOARD_PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1 || true
+          )"
+          if [[ -z "$still_pid" || "$still_pid" != "$existing_pid" ]]; then
+            break
+          fi
+        done
+        existing_pid="$still_pid"
+        existing_command="$(ps -p "$existing_pid" -o command= 2>/dev/null || true)"
+      fi
+
+      if [[ -n "$existing_pid" && "$existing_command" == *"scripts/local/scraper_dashboard.py"* ]]; then
+        echo "Scraper dashboard is already running at http://127.0.0.1:$SCRAPER_DASHBOARD_PORT (PID $existing_pid)."
+        echo "If you just stopped it, wait a moment or run: kill $existing_pid && sleep 2 && $0"
+        exit 0
+      fi
     fi
 
-    echo "Port $SCRAPER_DASHBOARD_PORT is already in use by PID $existing_pid:" >&2
-    echo "$existing_command" >&2
-    echo "Set SCRAPER_DASHBOARD_PORT to another port or stop that process first." >&2
-    exit 1
+    if [[ -n "$existing_pid" ]]; then
+      echo "Port $SCRAPER_DASHBOARD_PORT is already in use by PID $existing_pid:" >&2
+      echo "$existing_command" >&2
+      echo "Set SCRAPER_DASHBOARD_PORT to another port or stop that process first." >&2
+      exit 1
+    fi
   fi
 fi
 
