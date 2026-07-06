@@ -799,6 +799,19 @@ class MemoryService:
                 "result": f"安排{counts.get('interview_scheduled', 0)}次，完成{counts.get('interview_completed', 0)}次",
                 "next_intent": "沉淀面试反馈，准备下一轮或复盘 offer 风险。",
             }
+        if episode_type == "reflection_loop":
+            topics = (signals.get("topics") or [])[:5]
+            return {
+                "user_goal": f"复盘{topics[0] if topics else '求职进展'}",
+                "search_filters": {},
+                "viewed_jobs": {"count": 0},
+                "saved_jobs": {"count": 0},
+                "applied_jobs": {"count": 0},
+                "ignored_jobs": {"count": 0},
+                "negative_feedback_reasons": [],
+                "result": f"生成{counts.get('reflection_written', 0)}次复盘",
+                "next_intent": "把复盘结论转成下一轮简历、投递或面试改进任务。",
+            }
         return {
             "user_goal": "与 Jojo 沟通求职问题",
             "search_filters": {},
@@ -881,6 +894,9 @@ class MemoryService:
             return f"用户进行了简历相关操作：上传{counts.get('resume_uploaded', 0)}次，优化{counts.get('resume_optimized', 0)}次。"
         if episode_type == "interview_pipeline":
             return f"用户推进了面试流程：安排{counts.get('interview_scheduled', 0)}次，完成{counts.get('interview_completed', 0)}次。"
+        if episode_type == "reflection_loop":
+            topic = ((signals.get("topics") or ["求职进展"])[0]) or "求职进展"
+            return f"用户完成了{topic}复盘：生成{counts.get('reflection_written', 0)}次复盘，并沉淀下一步改进动作。"
         if episode_type == "jojo_conversation":
             return f"用户与 Jojo 对话 {counts.get('chat_user_message', 0)} 次。"
         return "用户产生了一组求职相关行为。"

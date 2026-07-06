@@ -95,7 +95,7 @@ TOOL_CONTRACTS = {
     "offer.analyze": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
     "rag.retrieve": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
     "knowledge.retrieve": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
-    "reflection.write": {"risk_level": "L0", "side_effect_level": "read_only", "requires_approval": False},
+    "reflection.write": {"risk_level": "L1", "side_effect_level": "internal_write", "requires_approval": False},
 }
 
 
