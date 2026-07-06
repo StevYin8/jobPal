@@ -181,8 +181,11 @@ class AgentContextLoader:
                     "company": item.company_name,
                     "position": item.job_title,
                     "type": item.interview_type,
+                    "custom_type_name": item.custom_type_name,
                     "date": item.interview_date.isoformat() if item.interview_date else None,
                     "status": item.status,
+                    "location": truncate(item.location, 300),
+                    "notes": truncate(item.notes, 600),
                     "feedback": truncate(item.feedback, 600),
                 }
                 for item in interviews
