@@ -13,7 +13,7 @@ from typing import Optional
 import time
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from loguru import logger
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -22,6 +22,12 @@ from app.api.routes.auth import (
     login_with_phone,
     login_with_phone_password,
     send_sms_code,
+)
+from app.api.routes.payment import get_user_pro_status
+from app.api.routes.redeem_code import (
+    RedeemCodeRequest,
+    RedeemCodeResponse,
+    redeem_code as redeem_membership_code,
 )
 from app.database import get_db
 from app.models.job import CompanyProfile
@@ -569,6 +575,26 @@ async def login_public_jobs_with_phone_password(
 ):
     """Compatibility auth endpoint for the public jobs page nginx allowlist."""
     return await login_with_phone_password(request, req, db)
+
+
+@router.get("/payment/user/pro-status")
+async def get_public_jobs_user_pro_status(
+    req: Request,
+    authorization: str = Header(None, alias="Authorization"),
+    db: Session = Depends(get_db),
+):
+    """Compatibility membership endpoint for the public jobs page nginx allowlist."""
+    return await get_user_pro_status(req, authorization, db)
+
+
+@router.post("/redeem-code/redeem", response_model=RedeemCodeResponse)
+async def redeem_public_jobs_membership_code(
+    payload: RedeemCodeRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Compatibility redeem endpoint for the public jobs page nginx allowlist."""
+    return await redeem_membership_code(payload, req, db)
 
 
 @router.get("/{job_id}", response_model=JobResponse)

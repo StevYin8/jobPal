@@ -22,3 +22,10 @@ def test_public_job_router_exposes_jobs_page_auth_compat_routes():
     assert "/public/jobs/auth/send-code" in paths
     assert "/public/jobs/auth/login" in paths
     assert "/public/jobs/auth/phone-login" in paths
+
+
+def test_public_job_router_exposes_jobs_page_membership_compat_routes():
+    paths = {route.path for route in router.routes}
+
+    assert "/public/jobs/payment/user/pro-status" in paths
+    assert "/public/jobs/redeem-code/redeem" in paths
