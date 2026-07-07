@@ -21,6 +21,7 @@ import threading
 import signal
 import time
 import uuid
+import secrets
 from decimal import Decimal
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -408,6 +409,7 @@ from app.models.ai_usage import AILog, AIUsageMonthly  # noqa: E402
 from app.models.job import CompanyProfile, Job, JobScrapeLog, SearchQueryLog  # noqa: E402
 from app.models.membership_entitlement import MembershipEntitlement  # noqa: E402
 from app.models.payment_order import PaymentOrder  # noqa: E402
+from app.models.redeem_code import RedeemCode  # noqa: E402
 from app.models.saved_job import SavedJob  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.models.user_sync import UserChatSession, UserInterview, UserJob, UserResume  # noqa: E402
@@ -415,9 +417,18 @@ from app.services.agent.knowledge_base_service import KnowledgeBaseService, extr
 from app.services.sms_service import SmsService  # noqa: E402
 from app.services.job_service import ScrapeLogService  # noqa: E402
 from app.services.scheduler import ALL_SUPPORTED_SOURCES, JobScrapeScheduler  # noqa: E402
+from app.api.routes.agent import router as agent_router  # noqa: E402
+from app.api.routes.agent_memory import router as agent_memory_router  # noqa: E402
+from app.api.routes.auth import router as auth_router  # noqa: E402
+from app.api.routes.career_profile import router as career_profile_router  # noqa: E402
 from app.api.routes.chat import router as chat_router  # noqa: E402
-from app.api.routes.payment import PRODUCTS, _safe_json_dumps, router as payment_router, update_user_pro_status  # noqa: E402
+from app.api.routes.jojo_tools import router as jojo_tools_router  # noqa: E402
+from app.api.routes.payment import PRODUCTS, _safe_json_dumps, recompute_user_membership, router as payment_router, update_user_pro_status  # noqa: E402
+from app.api.routes.redeem_code import create_custom_redeem_bonus_entitlement, is_lifetime_user, normalize_code_text, sync_expired_status_if_needed, write_redemption_log  # noqa: E402
 from app.api.routes.public_job import router as public_job_router  # noqa: E402
+from app.api.routes.resume_library import router as resume_library_router  # noqa: E402
+from app.api.routes.saved_jobs import router as saved_jobs_router  # noqa: E402
+from app.api.routes.sync import router as sync_router  # noqa: E402
 
 app = FastAPI(
     title="JobPal Local Scraper Dashboard",
@@ -433,6 +444,14 @@ app.mount(
 app.include_router(public_job_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(payment_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(career_profile_router, prefix="/api")
+app.include_router(resume_library_router, prefix="/api")
+app.include_router(saved_jobs_router, prefix="/api")
+app.include_router(sync_router, prefix="/api")
+app.include_router(agent_memory_router, prefix="/api")
+app.include_router(agent_router, prefix="/api")
+app.include_router(jojo_tools_router, prefix="/api")
 
 SCHEDULE_PRESETS = {
     "hourly": {"label": "每小时一次", "cron": "0 * * * *"},
@@ -5263,6 +5282,8 @@ def _dashboard_plan_label(product_id: Optional[str], fallback: Optional[str] = N
     if product_key in PRODUCTS:
         return PRODUCTS[product_key]["name"]
     labels = {
+        "weekly": "周会员",
+        "half_month": "半月会员",
         "monthly": "月度会员",
         "quarterly": "季度会员",
         "yearly": "年度会员",
@@ -5285,6 +5306,126 @@ def _dashboard_source_label(source: Optional[str], platform: Optional[str] = Non
         "legacy": "手工标记",
     }
     return labels.get(key, key or "手工标记")
+
+
+DASHBOARD_REDEEM_REWARD_TYPES = {
+    "weekly": {"label": "周兑换码", "duration_days": 7},
+    "half_month": {"label": "半月兑换码", "duration_days": 15},
+    "monthly": {"label": "月度兑换码", "duration_days": 30},
+    "quarterly": {"label": "季度兑换码", "duration_days": 90},
+    "yearly": {"label": "年度兑换码", "duration_days": 365},
+}
+DASHBOARD_REDEEM_CHANNELS = {
+    "xianyu": {"label": "闲鱼", "monetization": "paid", "monetization_label": "营收码"},
+    "xiaohongshu": {"label": "小红书", "monetization": "paid", "monetization_label": "营收码"},
+    "campaign": {"label": "活动发放", "monetization": "free", "monetization_label": "免费码"},
+}
+DASHBOARD_REDEEM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def _dashboard_user_display_name(user: User) -> str:
+    return (
+        (user.nickname or "").strip()
+        or (user.provider_user_id or "").strip()
+        or _mask_phone(user.phone)
+        or _mask_email(user.email)
+        or f"用户 {user.id}"
+    )
+
+
+def _dashboard_redeem_reward_label(reward_type: Optional[str]) -> str:
+    reward = DASHBOARD_REDEEM_REWARD_TYPES.get((reward_type or "").strip())
+    if reward:
+        return reward["label"]
+    return _dashboard_plan_label(reward_type)
+
+
+def _dashboard_redeem_channel_meta(channel: Optional[str]) -> Dict[str, str]:
+    key = (channel or "").strip()
+    return DASHBOARD_REDEEM_CHANNELS.get(
+        key,
+        {"label": key or "未标记渠道", "monetization": "unknown", "monetization_label": "未标记"},
+    )
+
+
+def _dashboard_parse_json(value: Optional[str]) -> Dict[str, Any]:
+    if not value:
+        return {}
+    try:
+        data = json.loads(value)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _dashboard_redeem_code_item(row: RedeemCode) -> Dict[str, Any]:
+    meta = _dashboard_parse_json(row.meta_json)
+    channel_meta = _dashboard_redeem_channel_meta(row.channel)
+    monetization = meta.get("monetization") or channel_meta["monetization"]
+    monetization_label = meta.get("monetization_label") or ("免费码" if monetization == "free" else "营收码" if monetization == "paid" else "未标记")
+    return {
+        "id": int(row.id),
+        "code_text": row.code_text,
+        "reward_type": row.reward_type,
+        "reward_label": _dashboard_redeem_reward_label(row.reward_type),
+        "status": row.status,
+        "batch_no": row.batch_no,
+        "channel": row.channel,
+        "channel_label": meta.get("channel_label") or channel_meta["label"],
+        "monetization": monetization,
+        "monetization_label": monetization_label,
+        "redeemed_by_user_id": int(row.redeemed_by_user_id) if row.redeemed_by_user_id else None,
+        "redeemed_at": _iso(row.redeemed_at),
+        "expires_at": _iso(row.expires_at),
+        "remark": row.remark,
+        "created_by": row.created_by,
+        "created_at": _iso(row.created_at),
+    }
+
+
+def _dashboard_generate_redeem_batch_no(now: Optional[datetime] = None) -> str:
+    current_time = now or datetime.utcnow()
+    return f"RC-DASH-{current_time.strftime('%Y%m%d%H%M%S')}-{secrets.token_hex(2).upper()}"
+
+
+def _dashboard_generate_redeem_code_text(db, used_codes: set[str]) -> str:
+    for _ in range(1000):
+        suffix = "".join(secrets.choice(DASHBOARD_REDEEM_CODE_ALPHABET) for _ in range(10))
+        code_text = f"JP{suffix}"
+        if code_text in used_codes:
+            continue
+        exists = db.query(RedeemCode.id).filter(RedeemCode.code_text == code_text).first()
+        if not exists:
+            used_codes.add(code_text)
+            return code_text
+    raise HTTPException(status_code=500, detail="兑换码生成失败，请重试")
+
+
+def _dashboard_sync_expired_redeem_codes(db) -> int:
+    now = datetime.utcnow()
+    updated = (
+        db.query(RedeemCode)
+        .filter(RedeemCode.status == "unused", RedeemCode.expires_at.isnot(None), RedeemCode.expires_at <= now)
+        .update({RedeemCode.status: "expired", RedeemCode.updated_at: now}, synchronize_session=False)
+    )
+    if updated:
+        db.commit()
+    return int(updated or 0)
+
+
+def _dashboard_parse_optional_datetime(raw_value: Any) -> Optional[datetime]:
+    if not raw_value:
+        return None
+    try:
+        value = str(raw_value).strip()
+        if not value:
+            return None
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo:
+            parsed = parsed.astimezone().replace(tzinfo=None)
+        return parsed
+    except Exception:
+        raise HTTPException(status_code=400, detail="兑换码有效期格式无效")
 
 
 def _dashboard_is_lifetime_expire(value: Optional[datetime]) -> bool:
@@ -5417,6 +5558,7 @@ def _dashboard_user_membership_payload(db, user: User, include_orders: bool = Tr
         "id": int(user.id),
         "provider": user.provider,
         "provider_user_id": user.provider_user_id,
+        "display_name": _dashboard_user_display_name(user),
         "phone": user.phone,
         "phone_masked": _mask_phone(user.phone),
         "email": user.email,
@@ -5504,7 +5646,7 @@ def dashboard_subscription_members(request: Request, limit: Optional[int] = None
         query = (
             db.query(User)
             .filter(User.is_pro == True)
-            .order_by(desc(User.pro_expire_at), desc(User.updated_at))
+            .order_by(User.id.asc())
         )
         if limit:
             query = query.limit(max(1, min(int(limit), 5000)))
@@ -5598,6 +5740,391 @@ async def dashboard_subscription_grant(request: Request):
                 "order_no": order.order_no,
                 "payment_method": order.payment_method,
                 "user": _dashboard_user_membership_payload(db, user, include_orders=True),
+            }
+        )
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+@app.post("/api/admin/scraper/dashboard/subscriptions/remove", include_in_schema=False)
+async def dashboard_subscription_remove(request: Request):
+    payload = await request.json()
+    try:
+        user_id = int(payload.get("user_id") or 0)
+    except Exception:
+        raise HTTPException(status_code=400, detail="用户 ID 无效")
+    remark = (payload.get("remark") or "").strip()
+    if not user_id:
+        raise HTTPException(status_code=400, detail="请先选择用户")
+
+    db = SessionLocal()
+    try:
+        operator = _optional_dashboard_user(request, db)
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="用户不存在")
+        now = datetime.utcnow()
+        active_rows = (
+            db.query(MembershipEntitlement)
+            .filter(MembershipEntitlement.user_id == user.id)
+            .filter(MembershipEntitlement.status == "active")
+            .all()
+        )
+        for entitlement in active_rows:
+            meta = _dashboard_parse_json(entitlement.meta_json)
+            meta.update(
+                {
+                    "revoked_by": "scraper_dashboard",
+                    "revoked_at": now.isoformat(),
+                    "operator_user_id": int(operator.id) if operator else None,
+                    "remark": remark or None,
+                }
+            )
+            entitlement.status = "revoked"
+            entitlement.updated_at = now
+            entitlement.meta_json = _safe_json_dumps(meta)
+
+        user.is_pro = False
+        user.pro_type = None
+        user.pro_expire_at = None
+        user.updated_at = now
+        recompute_user_membership(db, user, now)
+        db.commit()
+        db.refresh(user)
+        logger.info(
+            "[dashboard] membership removed | user_id={} | revoked_entitlements={} | operator={}",
+            user.id,
+            len(active_rows),
+            operator.id if operator else "",
+        )
+        return JSONResponse(
+            {
+                "ok": True,
+                "message": "已移出会员",
+                "revoked_entitlements": len(active_rows),
+                "user": _dashboard_user_membership_payload(db, user, include_orders=True),
+            }
+        )
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+@app.post("/api/admin/scraper/dashboard/subscriptions/redeem", include_in_schema=False)
+async def dashboard_subscription_redeem(request: Request):
+    payload = await request.json()
+    try:
+        user_id = int(payload.get("user_id") or 0)
+    except Exception:
+        raise HTTPException(status_code=400, detail="用户 ID 无效")
+    code_text = normalize_code_text(payload.get("code") or "")
+    if not user_id:
+        raise HTTPException(status_code=400, detail="请先选择用户")
+    if not code_text:
+        raise HTTPException(status_code=400, detail="请输入兑换码")
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="用户不存在")
+
+        before_type = user.pro_type
+        before_expire_at = user.pro_expire_at
+        client_ip = request.client.host if request.client else None
+        platform = "scraper_dashboard"
+
+        redeem_code = (
+            db.query(RedeemCode)
+            .filter(RedeemCode.code_text == code_text)
+            .with_for_update()
+            .first()
+        )
+        if not redeem_code:
+            write_redemption_log(
+                db,
+                redeem_code_id=None,
+                user_id=user.id,
+                input_code_text=code_text,
+                reward_type=None,
+                membership_before_type=before_type,
+                membership_before_expire_at=before_expire_at,
+                membership_after_type=user.pro_type,
+                membership_after_expire_at=user.pro_expire_at,
+                device_id=None,
+                ip_address=client_ip,
+                platform=platform,
+                idempotency_key=None,
+                result_status="invalid",
+                failure_reason="code_not_found",
+            )
+            db.commit()
+            raise HTTPException(status_code=400, detail="兑换码不存在")
+
+        now = datetime.utcnow()
+        sync_expired_status_if_needed(redeem_code, now)
+        if redeem_code.status == "redeemed":
+            failure_reason = "code_already_redeemed"
+            detail = "兑换码已使用"
+            result_status = "duplicate"
+        elif redeem_code.status == "revoked":
+            failure_reason = "code_revoked"
+            detail = "兑换码已作废"
+            result_status = "rejected"
+        elif redeem_code.status == "expired":
+            failure_reason = "code_expired"
+            detail = "兑换码已过期"
+            result_status = "expired"
+        elif redeem_code.assigned_user_id and redeem_code.assigned_user_id != user.id:
+            failure_reason = "assigned_user_mismatch"
+            detail = "该兑换码仅限指定账号使用"
+            result_status = "rejected"
+        else:
+            failure_reason = None
+            detail = ""
+            result_status = ""
+
+        if failure_reason:
+            write_redemption_log(
+                db,
+                redeem_code_id=redeem_code.id,
+                user_id=user.id,
+                input_code_text=code_text,
+                reward_type=redeem_code.reward_type,
+                membership_before_type=before_type,
+                membership_before_expire_at=before_expire_at,
+                membership_after_type=user.pro_type,
+                membership_after_expire_at=user.pro_expire_at,
+                device_id=None,
+                ip_address=client_ip,
+                platform=platform,
+                idempotency_key=None,
+                result_status=result_status,
+                failure_reason=failure_reason,
+            )
+            db.commit()
+            raise HTTPException(status_code=400, detail=detail)
+
+        redeem_meta = {
+            "redeem_code_id": redeem_code.id,
+            "code_text": redeem_code.code_text,
+            "platform": platform,
+            "channel": redeem_code.channel,
+            "source": "scraper_dashboard",
+        }
+        if redeem_code.reward_type == "lifetime":
+            update_user_pro_status(
+                user,
+                "lifetime",
+                db=db,
+                source="redeem",
+                source_ref_type="redeem_code",
+                source_ref_id=str(redeem_code.id),
+                start_at=now,
+                meta=redeem_meta,
+            )
+        else:
+            if is_lifetime_user(user):
+                write_redemption_log(
+                    db,
+                    redeem_code_id=redeem_code.id,
+                    user_id=user.id,
+                    input_code_text=code_text,
+                    reward_type=redeem_code.reward_type,
+                    membership_before_type=before_type,
+                    membership_before_expire_at=before_expire_at,
+                    membership_after_type=user.pro_type,
+                    membership_after_expire_at=user.pro_expire_at,
+                    device_id=None,
+                    ip_address=client_ip,
+                    platform=platform,
+                    idempotency_key=None,
+                    result_status="rejected",
+                    failure_reason="lifetime_user_cannot_redeem_term_code",
+                )
+                db.commit()
+                raise HTTPException(status_code=400, detail="当前账号已是终身会员，无需重复兑换")
+            if redeem_code.reward_type in PRODUCTS:
+                update_user_pro_status(
+                    user,
+                    redeem_code.reward_type,
+                    db=db,
+                    source="redeem",
+                    source_ref_type="redeem_code",
+                    source_ref_id=str(redeem_code.id),
+                    start_at=now,
+                    meta=redeem_meta,
+                )
+            else:
+                create_custom_redeem_bonus_entitlement(
+                    db,
+                    user=user,
+                    reward_type=redeem_code.reward_type,
+                    redeem_code=redeem_code,
+                    granted_at=now,
+                    meta=redeem_meta,
+                )
+
+        recompute_user_membership(db, user, now)
+        redeem_code.status = "redeemed"
+        redeem_code.redeemed_by_user_id = user.id
+        redeem_code.redeemed_at = now
+        redeem_code.updated_at = now
+        write_redemption_log(
+            db,
+            redeem_code_id=redeem_code.id,
+            user_id=user.id,
+            input_code_text=code_text,
+            reward_type=redeem_code.reward_type,
+            membership_before_type=before_type,
+            membership_before_expire_at=before_expire_at,
+            membership_after_type=user.pro_type,
+            membership_after_expire_at=user.pro_expire_at,
+            device_id=None,
+            ip_address=client_ip,
+            platform=platform,
+            idempotency_key=None,
+            result_status="success",
+        )
+        db.commit()
+        db.refresh(user)
+        db.refresh(redeem_code)
+        logger.info(
+            "[dashboard] redeem code used | user_id={} | code={} | reward_type={}",
+            user.id,
+            code_text,
+            redeem_code.reward_type,
+        )
+        return JSONResponse(
+            {
+                "ok": True,
+                "message": "兑换成功，会员已开通",
+                "reward_type": redeem_code.reward_type,
+                "reward_label": _dashboard_redeem_reward_label(redeem_code.reward_type),
+                "code": _dashboard_redeem_code_item(redeem_code),
+                "user": _dashboard_user_membership_payload(db, user, include_orders=True),
+            }
+        )
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+@app.get("/api/admin/scraper/dashboard/subscriptions/redeem-codes", include_in_schema=False)
+def dashboard_subscription_redeem_codes(request: Request, limit: Optional[int] = 60):
+    db = SessionLocal()
+    try:
+        _dashboard_sync_expired_redeem_codes(db)
+        rows = (
+            db.query(RedeemCode)
+            .order_by(desc(RedeemCode.id))
+            .limit(max(1, min(int(limit or 60), 500)))
+            .all()
+        )
+        return JSONResponse(
+            {
+                "ok": True,
+                "items": [_dashboard_redeem_code_item(row) for row in rows],
+            }
+        )
+    finally:
+        db.close()
+
+
+@app.post("/api/admin/scraper/dashboard/subscriptions/redeem-codes/generate", include_in_schema=False)
+async def dashboard_subscription_generate_redeem_codes(request: Request):
+    payload = await request.json()
+    reward_type = (payload.get("reward_type") or "monthly").strip().lower()
+    channel = (payload.get("channel") or "campaign").strip().lower()
+    remark = (payload.get("remark") or "").strip()
+    batch_no = (payload.get("batch_no") or "").strip()
+    expires_at = _dashboard_parse_optional_datetime(payload.get("expires_at"))
+    try:
+        quantity = int(payload.get("quantity") or 1)
+    except Exception:
+        raise HTTPException(status_code=400, detail="生成数量必须是数字")
+    if reward_type not in DASHBOARD_REDEEM_REWARD_TYPES:
+        raise HTTPException(status_code=400, detail="兑换码周期无效")
+    if channel not in DASHBOARD_REDEEM_CHANNELS:
+        raise HTTPException(status_code=400, detail="兑换码类型无效")
+    if quantity < 1 or quantity > 500:
+        raise HTTPException(status_code=400, detail="一次最多生成 500 个兑换码")
+    if expires_at and expires_at <= datetime.utcnow():
+        raise HTTPException(status_code=400, detail="兑换码有效期不能早于当前时间")
+
+    db = SessionLocal()
+    try:
+        operator = _optional_dashboard_user(request, db)
+        now = datetime.utcnow()
+        batch_no = batch_no or _dashboard_generate_redeem_batch_no(now)
+        channel_meta = DASHBOARD_REDEEM_CHANNELS[channel]
+        reward_meta = DASHBOARD_REDEEM_REWARD_TYPES[reward_type]
+        creator = (
+            _dashboard_user_display_name(operator)
+            if operator
+            else (payload.get("created_by") or "scraper_dashboard")
+        )
+        used_codes: set[str] = set()
+        created_rows = []
+        for _ in range(quantity):
+            code_text = _dashboard_generate_redeem_code_text(db, used_codes)
+            meta = {
+                "source": "scraper_dashboard",
+                "channel": channel,
+                "channel_label": channel_meta["label"],
+                "monetization": channel_meta["monetization"],
+                "monetization_label": channel_meta["monetization_label"],
+                "is_revenue_code": channel_meta["monetization"] == "paid",
+                "is_free_code": channel_meta["monetization"] == "free",
+                "reward_label": reward_meta["label"],
+                "duration_days": reward_meta["duration_days"],
+                "one_time": True,
+            }
+            row = RedeemCode(
+                code_text=code_text,
+                reward_type=reward_type,
+                status="unused",
+                batch_no=batch_no,
+                channel=channel,
+                expires_at=expires_at,
+                remark=remark or None,
+                meta_json=_safe_json_dumps(meta),
+                created_by=str(creator)[:64],
+                created_at=now,
+                updated_at=now,
+            )
+            db.add(row)
+            db.flush()
+            created_rows.append(row)
+        db.commit()
+        for row in created_rows:
+            db.refresh(row)
+        logger.info(
+            "[dashboard] redeem codes generated | count={} | reward={} | channel={} | batch={}",
+            len(created_rows),
+            reward_type,
+            channel,
+            batch_no,
+        )
+        return JSONResponse(
+            {
+                "ok": True,
+                "message": f"已生成 {len(created_rows)} 个{reward_meta['label']}",
+                "batch_no": batch_no,
+                "reward_type": reward_type,
+                "reward_label": reward_meta["label"],
+                "channel": channel,
+                "channel_label": channel_meta["label"],
+                "monetization": channel_meta["monetization"],
+                "monetization_label": channel_meta["monetization_label"],
+                "items": [_dashboard_redeem_code_item(row) for row in created_rows],
             }
         )
     except Exception:
@@ -6698,8 +7225,8 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>JobPal 后台订阅</title>
   <style>
-    :root { color-scheme:light; --bg:#f5f7fb; --surface:#fff; --soft:#f8fafc; --text:#18202d; --muted:#667085; --border:#dfe5ef; --blue:#0b63ce; --green:#0f7a43; --red:#b42318; --input:#fff; }
-    :root[data-theme="dark"] { color-scheme:dark; --bg:#0b111c; --surface:#111827; --soft:#0f172a; --text:#e5edf7; --muted:#97a6ba; --border:#253247; --blue:#86b7ff; --green:#6ee7a5; --red:#fb7185; --input:#0f172a; }
+    :root { color-scheme:light; --bg:#f5f7fb; --surface:#fff; --soft:#f8fafc; --text:#18202d; --muted:#667085; --border:#dfe5ef; --blue:#0b63ce; --green:#0f7a43; --amber:#9a6700; --red:#b42318; --input:#fff; }
+    :root[data-theme="dark"] { color-scheme:dark; --bg:#0b111c; --surface:#111827; --soft:#0f172a; --text:#e5edf7; --muted:#97a6ba; --border:#253247; --blue:#86b7ff; --green:#6ee7a5; --amber:#facc15; --red:#fb7185; --input:#0f172a; }
     * { box-sizing:border-box; }
     body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
     a { color:var(--blue); text-decoration:none; }
@@ -6716,23 +7243,52 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     textarea { min-height:82px; resize:vertical; }
     button { min-height:40px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); padding:0 14px; cursor:pointer; font-weight:780; }
     button.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+    button.danger { background:var(--red); border-color:var(--red); color:#fff; }
     button:disabled { opacity:.6; cursor:not-allowed; }
     main { padding:24px 0 48px; }
     .page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
     h1 { margin:0 0 6px; font-size:28px; letter-spacing:0; }
     h2 { margin:0 0 12px; font-size:18px; letter-spacing:0; }
+    h3 { margin:0; font-size:15px; letter-spacing:0; }
     .muted { color:var(--muted); }
-    .layout { display:grid; grid-template-columns:380px minmax(0,1fr); gap:14px; align-items:start; }
-    .member-section { margin-bottom:14px; }
+    .dashboard-stack { display:grid; gap:14px; }
+    .operations-layout { display:grid; grid-template-columns:360px minmax(0,1fr); gap:14px; align-items:start; }
+    .member-ops-panel { display:grid; gap:12px; }
+    #selectedPanel .empty { padding:16px; }
+    .member-section,.redeem-section { margin-bottom:0; }
     .section-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
-    .member-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-    .member-card { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:12px; cursor:pointer; display:grid; gap:8px; }
+    .member-scroll { max-height:430px; overflow:auto; padding-right:4px; }
+    .member-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+    .member-card { min-height:112px; border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:9px 10px; cursor:pointer; display:grid; gap:6px; }
     .member-card:hover { border-color:var(--blue); }
-    .member-meta { display:flex; flex-wrap:wrap; gap:6px; color:var(--muted); font-size:12px; }
-    .member-subscription { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+    .member-card strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+    .member-meta { display:flex; flex-wrap:wrap; gap:5px; color:var(--muted); font-size:11px; }
+    .member-subscription { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 8px; color:var(--muted); font-size:11px; }
+    .member-subscription span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .member-subscription b { color:var(--text); font-weight:850; }
     section,.user-card { border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:14px; }
+    .redeem-layout { display:grid; grid-template-columns:360px minmax(0,1fr); gap:14px; align-items:start; }
+    .redeem-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .helper { color:var(--muted); font-size:12px; line-height:1.55; }
+    .generated-box { display:none; margin-top:12px; }
+    .generated-box textarea { min-height:108px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+    .code-list { display:grid; gap:8px; max-height:328px; overflow:auto; padding-right:4px; }
+    .code-card { display:grid; grid-template-columns:minmax(140px,1.2fr) repeat(4,minmax(0,.7fr)); gap:8px; align-items:center; border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:9px 10px; font-size:12px; }
+    .code-card code { color:var(--text); font-weight:900; letter-spacing:.02em; }
+    .code-card span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); }
     .form { display:grid; gap:12px; }
+    .compact-summary { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+    .compact-metric { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:8px 10px; min-width:0; }
+    .compact-metric span { display:block; color:var(--muted); font-size:11px; }
+    .compact-metric strong { display:block; margin-top:2px; font-size:14px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .action-grid { display:grid; grid-template-columns:1.1fr 1fr .9fr; gap:10px; align-items:start; }
+    .action-block { display:grid; grid-template-columns:1fr; gap:8px; align-content:start; min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:10px; }
+    .action-block h3 { font-size:13px; }
+    .action-block textarea { min-height:44px; }
+    .action-block button { min-height:36px; }
+    .action-block .inline-fields { display:grid; grid-template-columns:minmax(120px,.75fr) minmax(0,1fr); gap:8px; }
+    .section-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .section-title-row h2 { margin:0; }
     label { display:grid; gap:6px; color:var(--muted); font-size:12px; font-weight:760; }
     .notice { display:none; margin:12px 0; padding:11px 12px; border:1px solid var(--border); border-radius:8px; background:var(--soft); color:var(--muted); }
     .notice.ok { color:var(--green); border-color:color-mix(in srgb,var(--green) 35%,var(--border)); }
@@ -6743,17 +7299,18 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     .row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .pill { display:inline-flex; align-items:center; min-height:22px; padding:2px 8px; border:1px solid var(--border); border-radius:999px; color:var(--muted); font-size:12px; font-weight:800; white-space:nowrap; }
     .pill.ok { color:var(--green); border-color:color-mix(in srgb,var(--green) 35%,var(--border)); }
-    .detail-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+    .pill.money { color:var(--amber); border-color:color-mix(in srgb,var(--amber) 38%,var(--border)); }
+    .pill.free { color:var(--blue); border-color:color-mix(in srgb,var(--blue) 35%,var(--border)); }
     .metric { border:1px solid var(--border); border-radius:8px; background:var(--soft); padding:12px; }
     .metric span { display:block; color:var(--muted); font-size:12px; }
     .metric strong { display:block; margin-top:4px; font-size:20px; }
     .table-wrap { overflow:auto; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
     table { width:100%; border-collapse:collapse; min-width:720px; }
-    th,td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+    th,td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
     th { color:var(--muted); font-size:12px; background:var(--soft); }
     .empty { border:1px dashed var(--border); border-radius:8px; padding:28px; text-align:center; color:var(--muted); background:var(--soft); }
-    @media (max-width:1100px) { .member-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .layout,.detail-grid,.member-grid { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } }
+    @media (max-width:1200px) { .member-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .code-card { grid-template-columns:repeat(2,minmax(0,1fr)); } .action-grid { grid-template-columns:1fr; } .compact-summary { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:900px) { .page-head,.topbar-inner,.brand { align-items:flex-start; flex-direction:column; } .operations-layout,.member-grid,.redeem-layout,.redeem-form-grid,.action-grid,.compact-summary,.action-block .inline-fields { grid-template-columns:1fr; } main,.topbar-inner { width:min(100% - 24px,1320px); } }
   </style>
   <script>
     (function(){try{const saved=localStorage.getItem("jobpal-dashboard-theme");const dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=saved||(dark?"dark":"light");}catch{document.documentElement.dataset.theme="light";}})();
@@ -6785,42 +7342,106 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       </div>
     </div>
     <div id="notice" class="notice"></div>
-    <section class="member-section">
-      <div class="section-head">
-        <div>
-          <h2>当前会员用户</h2>
-          <div class="muted">展示所有当前已开通 Pro 的用户。点击用户可查看支付记录、权益流水并继续续期。</div>
-        </div>
-        <button onclick="loadMembers()">刷新会员列表</button>
+    <div class="dashboard-stack">
+      <div class="operations-layout">
+        <section>
+          <h2>搜索用户</h2>
+          <div class="muted" style="margin-bottom:12px;">先定位账号，再在右侧开通、兑换或移出会员。</div>
+          <div class="form">
+            <label>手机号 / 邮箱 / 账号 ID
+              <input id="query" placeholder="例如 13800000000 或 provider_user_id" onkeydown="if(event.key==='Enter') searchUsers()" />
+            </label>
+            <label>登录来源（可选）
+              <select id="provider">
+                <option value="">不限制</option>
+                <option value="phone">phone</option>
+                <option value="apple">apple</option>
+                <option value="huawei">huawei</option>
+                <option value="wechat">wechat</option>
+                <option value="anonymous">anonymous</option>
+              </select>
+            </label>
+            <button class="primary" onclick="searchUsers()">搜索</button>
+          </div>
+          <div id="userList" class="user-list" style="margin-top:14px;"></div>
+        </section>
+        <section>
+          <div class="section-title-row">
+            <h2>开通会员</h2>
+            <span class="muted">开通 / 兑换 / 移出</span>
+          </div>
+          <div id="selectedPanel" class="empty">先搜索并选择一个用户。</div>
+        </section>
       </div>
-      <div id="memberList" class="member-grid">
-        <div class="empty">正在读取会员用户...</div>
-      </div>
-    </section>
-    <div class="layout">
-      <section>
-        <h2>搜索用户</h2>
-        <div class="form">
-          <label>手机号 / 邮箱 / 账号 ID
-            <input id="query" placeholder="例如 13800000000 或 provider_user_id" onkeydown="if(event.key==='Enter') searchUsers()" />
-          </label>
-          <label>登录来源（可选）
-            <select id="provider">
-              <option value="">不限制</option>
-              <option value="phone">phone</option>
-              <option value="apple">apple</option>
-              <option value="huawei">huawei</option>
-              <option value="wechat">wechat</option>
-              <option value="anonymous">anonymous</option>
-            </select>
-          </label>
-          <button class="primary" onclick="searchUsers()">搜索</button>
+      <section class="redeem-section">
+        <div class="section-head">
+          <div>
+            <h2>生成会员兑换码</h2>
+            <div class="muted">兑换码均为一次性，一次有效，用完作废。闲鱼 / 小红书为营收码，活动发放为免费码。</div>
+          </div>
+          <button onclick="loadRedeemCodes()">刷新兑换码</button>
         </div>
-        <div id="userList" class="user-list" style="margin-top:14px;"></div>
+        <div class="redeem-layout">
+          <div>
+            <div class="form">
+              <div class="redeem-form-grid">
+                <label>兑换码周期
+                  <select id="redeemRewardType">
+                    <option value="weekly">周兑换码</option>
+                    <option value="half_month">半月兑换码</option>
+                    <option value="monthly">月度兑换码</option>
+                    <option value="quarterly">季度兑换码</option>
+                    <option value="yearly">年度兑换码</option>
+                  </select>
+                </label>
+                <label>兑换码类型
+                  <select id="redeemChannel">
+                    <option value="xianyu">闲鱼 · 营收码</option>
+                    <option value="xiaohongshu">小红书 · 营收码</option>
+                    <option value="campaign">活动发放 · 免费码</option>
+                  </select>
+                </label>
+                <label>生成数量
+                  <input id="redeemQuantity" type="number" min="1" max="500" value="10" />
+                </label>
+                <label>兑换码有效期（可选）
+                  <input id="redeemExpiresAt" type="datetime-local" />
+                </label>
+              </div>
+              <label>备注
+                <textarea id="redeemRemark" placeholder="例如：闲鱼 7 月第一批、小红书评论抽奖、校园活动"></textarea>
+              </label>
+              <div class="helper">生成后会写入 redeem_codes。用户兑换成功后，兑换码状态变为 redeemed，并写入 redeem_code_redemptions 与 membership_entitlements。</div>
+              <button class="primary" id="generateRedeemButton" onclick="generateRedeemCodes()">生成一次性兑换码</button>
+            </div>
+            <div id="generatedBox" class="generated-box">
+              <label>本次生成
+                <textarea id="generatedCodes" readonly></textarea>
+              </label>
+              <button onclick="copyGeneratedCodes()">复制本次兑换码</button>
+            </div>
+          </div>
+          <div>
+            <h2>最近兑换码</h2>
+            <div id="redeemCodeList" class="code-list">
+              <div class="empty">正在读取兑换码...</div>
+            </div>
+          </div>
+        </div>
       </section>
-      <section>
-        <h2>开通会员</h2>
-        <div id="selectedPanel" class="empty">先搜索并选择一个用户。</div>
+      <section class="member-section">
+        <div class="section-head">
+          <div>
+            <h2>当前会员用户（<span id="memberTotal">0</span>）</h2>
+            <div class="muted">展示所有当前已开通 Pro 的用户。点击用户可查看支付记录、权益流水并继续续期。</div>
+          </div>
+          <button onclick="loadMembers()">刷新会员列表</button>
+        </div>
+        <div class="member-scroll">
+          <div id="memberList" class="member-grid">
+            <div class="empty">正在读取会员用户...</div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
@@ -6840,30 +7461,40 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       if(summary?.next_billing_text==="无自动扣款")return summary.next_billing_text;
       return summary?.next_billing_at?dateText(summary.next_billing_at):(summary?.next_billing_text||"-");
     }
+    function displayName(user){return user?.display_name||user?.nickname||user?.provider_user_id||`用户 ${user?.id||""}`}
+    function identityText(user){return user?.provider_user_id||user?.phone_masked||user?.email_masked||"-"}
     function statusPill(user){const summary=subscriptionSummary(user);return user?.is_pro?`<span class="pill ok">👑 ${esc(summary.plan_label||user.pro_type||"Pro")}</span>`:'<span class="pill">Free</span>'}
+    function codeStatusPill(code){
+      const cls=code.status==="unused"?"ok":code.status==="redeemed"?"free":code.status==="revoked"?"money":"";
+      const label={unused:"未使用",redeemed:"已兑换",expired:"已过期",revoked:"已作废"}[code.status]||code.status||"-";
+      return `<span class="pill ${cls}">${esc(label)}</span>`;
+    }
+    function moneyPill(code){return `<span class="pill ${code.monetization==="free"?"free":"money"}">${esc(code.monetization_label||"-")}</span>`}
     async function api(path, options={}){const res=await fetch(path,options);const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.detail||data.error||data.message||"请求失败");return data}
     async function loadMembers(){
       const box=document.getElementById("memberList");
       box.innerHTML='<div class="empty">正在读取会员用户...</div>';
       try{
         const data=await api("/api/admin/scraper/dashboard/subscriptions/members");
-        renderMemberList(data.items||[]);
+        renderMemberList(data.items||[],data.total);
       }catch(error){
         box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;
       }
     }
-    function renderMemberList(items){
+    function renderMemberList(items,total){
       const box=document.getElementById("memberList");
+      const totalEl=document.getElementById("memberTotal");
+      if(totalEl)totalEl.textContent=String(total??items.length??0);
       if(!items.length){box.innerHTML='<div class="empty">暂无已开通会员用户</div>';return}
       box.innerHTML=items.map(user=>{
         const summary=subscriptionSummary(user);
         return `
           <div class="member-card" data-member-id="${esc(user.id)}">
-            <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
+            <div class="row"><strong title="${esc(displayName(user))}">${esc(displayName(user))}</strong>${statusPill(user)}</div>
             <div class="member-meta">
               <span>ID ${esc(user.id)}</span>
               <span>${esc(user.provider||"-")}</span>
-              <span>${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")}</span>
+              <span title="${esc(identityText(user))}">${esc(identityText(user))}</span>
             </div>
             <div class="member-subscription">
               <span>来源：<b>${esc(summary.source_label||"-")}</b></span>
@@ -6874,6 +7505,69 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
           </div>`;
       }).join("");
       box.querySelectorAll("[data-member-id]").forEach(card=>card.addEventListener("click",()=>loadUser(card.dataset.memberId)));
+    }
+    function renderRedeemCodes(items){
+      const box=document.getElementById("redeemCodeList");
+      if(!items.length){box.innerHTML='<div class="empty">暂无兑换码</div>';return}
+      box.innerHTML=items.map(code=>`
+        <div class="code-card">
+          <span><code>${esc(code.code_text)}</code></span>
+          <span>${esc(code.reward_label||code.reward_type)}</span>
+          <span>${esc(code.channel_label||code.channel||"-")}</span>
+          <span>${moneyPill(code)}</span>
+          <span>${codeStatusPill(code)}</span>
+        </div>
+      `).join("");
+    }
+    async function loadRedeemCodes(){
+      const box=document.getElementById("redeemCodeList");
+      box.innerHTML='<div class="empty">正在读取兑换码...</div>';
+      try{
+        const data=await api("/api/admin/scraper/dashboard/subscriptions/redeem-codes?limit=80");
+        renderRedeemCodes(data.items||[]);
+      }catch(error){
+        box.innerHTML=`<div class="empty">${esc(error.message)}</div>`;
+      }
+    }
+    function renderGeneratedCodes(items){
+      const box=document.getElementById("generatedBox");
+      const textarea=document.getElementById("generatedCodes");
+      textarea.value=(items||[]).map(item=>item.code_text).join("\\n");
+      box.style.display=items?.length?"block":"none";
+    }
+    async function copyGeneratedCodes(){
+      const value=document.getElementById("generatedCodes").value;
+      if(!value){showNotice("没有可复制的兑换码。","error");return}
+      try{
+        await navigator.clipboard.writeText(value);
+        showNotice("本次生成的兑换码已复制。","ok");
+      }catch{
+        document.getElementById("generatedCodes").select();
+        showNotice("已选中兑换码，可以手动复制。","ok");
+      }
+    }
+    async function generateRedeemCodes(){
+      const button=document.getElementById("generateRedeemButton");
+      button.disabled=true;
+      showNotice("正在生成兑换码...");
+      try{
+        const data=await api("/api/admin/scraper/dashboard/subscriptions/redeem-codes/generate",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            reward_type:document.getElementById("redeemRewardType").value,
+            channel:document.getElementById("redeemChannel").value,
+            quantity:document.getElementById("redeemQuantity").value,
+            expires_at:document.getElementById("redeemExpiresAt").value||null,
+            remark:document.getElementById("redeemRemark").value
+          })
+        });
+        renderGeneratedCodes(data.items||[]);
+        renderRedeemCodes([...(data.items||[])]);
+        showNotice(`${data.message}，类型：${data.channel_label} / ${data.monetization_label}，批次：${data.batch_no}`,"ok");
+        loadRedeemCodes();
+      }catch(error){showNotice(error.message,"error")}
+      finally{button.disabled=false}
     }
     async function searchUsers(){
       const q=document.getElementById("query").value.trim();
@@ -6895,8 +7589,8 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
         const summary=subscriptionSummary(user);
         return `
           <div class="user-card" data-user-id="${esc(user.id)}">
-            <div class="row"><strong>${esc(user.nickname||user.phone_masked||user.email_masked||user.provider_user_id||`用户 ${user.id}`)}</strong>${statusPill(user)}</div>
-            <div class="muted">${esc(user.provider||"-")} · ${esc(user.phone_masked||user.email_masked||user.provider_user_id||"-")} · ${esc(summary.plan_label||user.pro_type||"Free")} · 到期 ${esc(displayExpire(summary))}</div>
+            <div class="row"><strong>${esc(displayName(user))}</strong>${statusPill(user)}</div>
+            <div class="muted">${esc(user.provider||"-")} · ${esc(identityText(user))} · ${esc(summary.plan_label||user.pro_type||"Free")} · 到期 ${esc(displayExpire(summary))}</div>
           </div>`;
       }).join("");
       box.querySelectorAll("[data-user-id]").forEach(card=>card.addEventListener("click",()=>loadUser(card.dataset.userId)));
@@ -6920,26 +7614,47 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       const summary=subscriptionSummary(user);
       document.getElementById("selectedPanel").className="";
       document.getElementById("selectedPanel").innerHTML=`
-        <div class="detail-grid">
-          <div class="metric"><span>用户</span><strong>${esc(user.nickname||user.phone_masked||user.email_masked||`ID ${user.id}`)}</strong></div>
-          <div class="metric"><span>会员状态</span><strong>${user.is_pro?"👑 Pro":"Free"}</strong></div>
-          <div class="metric"><span>订阅类型</span><strong>${esc(summary.plan_label||user.pro_type||"-")}</strong></div>
-          <div class="metric"><span>来源 / 下次扣款</span><strong>${esc(summary.source_label||"-")} / ${esc(displayBilling(summary))}</strong></div>
-          <div class="metric"><span>到期时间</span><strong>${esc(displayExpire(summary))}</strong></div>
+        <div class="member-ops-panel">
+        <div class="compact-summary">
+          <div class="compact-metric"><span>用户</span><strong title="${esc(displayName(user))}">${esc(displayName(user))}</strong></div>
+          <div class="compact-metric"><span>状态</span><strong>${user.is_pro?"👑 Pro":"Free"}</strong></div>
+          <div class="compact-metric"><span>类型</span><strong>${esc(summary.plan_label||user.pro_type||"-")}</strong></div>
+          <div class="compact-metric"><span>来源 / 扣款</span><strong title="${esc(summary.source_label||"-")} / ${esc(displayBilling(summary))}">${esc(summary.source_label||"-")} / ${esc(displayBilling(summary))}</strong></div>
+          <div class="compact-metric"><span>到期</span><strong title="${esc(displayExpire(summary))}">${esc(displayExpire(summary))}</strong></div>
         </div>
-        <div class="form" style="margin-bottom:16px;">
-          <label>开通周期
-            <select id="grantProduct">
-              <option value="yearly">年会员</option>
-              <option value="quarterly">季会员</option>
-              <option value="monthly">月会员</option>
-              <option value="lifetime">永久会员</option>
-            </select>
-          </label>
-          <label>备注
-            <textarea id="grantRemark" placeholder="例如：客服补偿、内部测试、合作开通"></textarea>
-          </label>
-          <button class="primary" id="grantButton" onclick="grantMembership()">创建 0 元后台支付订单并开通</button>
+        <div class="action-grid">
+          <div class="action-block">
+            <h3>0 元后台开通</h3>
+            <div class="inline-fields">
+              <label>周期
+                <select id="grantProduct">
+                  <option value="yearly">年会员</option>
+                  <option value="quarterly">季会员</option>
+                  <option value="monthly">月会员</option>
+                  <option value="lifetime">永久会员</option>
+                </select>
+              </label>
+              <label>备注
+                <textarea id="grantRemark" placeholder="客服补偿、内部测试"></textarea>
+              </label>
+            </div>
+            <button class="primary" id="grantButton" onclick="grantMembership()">创建 0 元订单并开通</button>
+          </div>
+          <div class="action-block">
+            <h3>兑换码开通</h3>
+            <label>会员兑换码
+              <input id="redeemCodeForUser" placeholder="输入一次性会员兑换码" autocomplete="one-time-code" />
+            </label>
+            <button class="primary" id="redeemForUserButton" onclick="redeemMembershipCode()">使用兑换码开通</button>
+          </div>
+          <div class="action-block">
+            <h3>移出会员</h3>
+            <label>移出备注
+              <textarea id="removeMembershipRemark" placeholder="例如：误开通、退款后关闭、测试账号清理"></textarea>
+            </label>
+            <button class="danger" id="removeMembershipButton" onclick="removeMembership()" ${user.is_pro?"":"disabled"}>移出当前会员</button>
+          </div>
+        </div>
         </div>
         <h2>最近支付记录</h2>
         ${renderTable(["订单","商品","金额","方式","状态","支付时间","到期/下次扣款"],(user.orders||[]).map(o=>`<tr><td>${esc(o.order_no)}</td><td>${esc(o.product_name||o.product_id)}</td><td>${esc(o.currency||"CNY")} ${esc(o.amount)}</td><td>${esc(o.payment_method||o.platform||"-")}</td><td>${esc(o.status||"-")}</td><td>${dateText(o.paid_at)}</td><td>${dateText(o.subscription_end)}</td></tr>`))}
@@ -6971,7 +7686,54 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       }catch(error){showNotice(error.message,"error")}
       finally{button.disabled=false}
     }
+    async function redeemMembershipCode(){
+      if(!selectedUser)return;
+      const input=document.getElementById("redeemCodeForUser");
+      const code=input.value.trim();
+      if(!code){showNotice("请输入兑换码。","error");input.focus();return}
+      if(!confirm("确认要为该用户使用此兑换码开通会员吗？"))return;
+      const button=document.getElementById("redeemForUserButton");
+      button.disabled=true;
+      showNotice("正在兑换会员码...");
+      try{
+        const data=await api("/api/admin/scraper/dashboard/subscriptions/redeem",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({user_id:selectedUser.id,code})
+        });
+        selectedUser=data.user;
+        renderSelectedUser();
+        showNotice(`${data.message}，类型：${data.reward_label||data.reward_type}`,"ok");
+        loadMembers();
+        loadRedeemCodes();
+      }catch(error){showNotice(error.message,"error")}
+      finally{button.disabled=false}
+    }
+    async function removeMembership(){
+      if(!selectedUser)return;
+      if(!selectedUser.is_pro){showNotice("该用户当前不是会员，无需移出。","error");return}
+      if(!confirm("确认要将该用户移出会员吗？当前有效权益会被标记为 revoked。"))return;
+      const button=document.getElementById("removeMembershipButton");
+      button.disabled=true;
+      showNotice("正在移出会员...");
+      try{
+        const data=await api("/api/admin/scraper/dashboard/subscriptions/remove",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            user_id:selectedUser.id,
+            remark:document.getElementById("removeMembershipRemark").value
+          })
+        });
+        selectedUser=data.user;
+        renderSelectedUser();
+        showNotice(`${data.message}，已停用 ${data.revoked_entitlements} 条有效权益。`,"ok");
+        loadMembers();
+      }catch(error){showNotice(error.message,"error")}
+      finally{button.disabled=false}
+    }
     loadMembers();
+    loadRedeemCodes();
   </script>
 </body>
 </html>

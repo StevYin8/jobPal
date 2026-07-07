@@ -62,6 +62,29 @@ class FakeAIService:
         )
 
 
+class CountingFakeAIService(FakeAIService):
+    def __init__(self):
+        self.match_calls = 0
+
+    def match_jd(self, resume_text, jd_text, job_title=None, output_language="zh"):
+        self.match_calls += 1
+        return super().match_jd(resume_text, jd_text, job_title=job_title, output_language=output_language)
+
+    def match_jd_infer(self, resume_text, job_title=None, company_name=None, location=None, salary=None, output_language="zh"):
+        self.match_calls += 1
+        return (
+            {
+                "score": 76,
+                "level": "medium",
+                "summary": "适合度中等",
+                "highlights": ["有 Agent 相关表达空间"],
+                "gaps": ["缺少目标岗位 JD"],
+                "suggestions_for_resume": ["补充项目指标"],
+            },
+            {"input_tokens": 18, "output_tokens": 10},
+        )
+
+
 def make_db():
     engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
@@ -299,6 +322,64 @@ class TestJojoToolCallingEngine(unittest.TestCase):
         self.assertIn("career_path_planner", by_name)
         self.assertEqual(by_name["job_search"]["canonical_tool_name"], "job.search")
         self.assertEqual(by_name["skill_gap_analyzer"]["canonical_tool_name"], "skill.gap_analyze")
+
+    def test_tool_service_reuses_orchestrator_rag_payload(self):
+        service = ToolService(ai_service=FakeAIService())
+        request = ChatRequest(user_id="u1", message="你觉得我的简历怎么样", agent_mode=True)
+        context = {
+            "rag_retrieval": {
+                "items": [{"source_type": "jojo_memory", "source_id": "mem_1", "title": "目标岗位"}],
+                "citations": [{"source_type": "jojo_memory", "source_id": "mem_1"}],
+                "knowledge_types": ["memory"],
+                "warnings": [],
+            }
+        }
+
+        results = service.run_tools("general_qa", request, context, [])
+        by_name = {item["tool_name"]: item for item in results}
+
+        self.assertEqual(by_name["rag_retriever"]["canonical_tool_name"], "rag.retrieve")
+        self.assertIn("复用已完成的 RAG 检索", by_name["rag_retriever"]["summary"])
+        self.assertEqual(by_name["rag_retriever"]["output"]["items"][0]["source_id"], "mem_1")
+
+    def test_tool_service_skips_match_model_for_generic_resume_review(self):
+        ai_service = CountingFakeAIService()
+        service = ToolService(ai_service=ai_service)
+        resume_text = "项目经历：网关大模型问答系统，使用 LangChain、RAG 和 Java 做支付网关契约问答，支持字段定位和热线辅助。" * 3
+        request = ChatRequest(
+            user_id="u1",
+            scene_type="resume_optimize",
+            message="你觉得我的简历怎么样",
+            agent_mode=True,
+        )
+        context = {"resumes": [{"content": resume_text, "has_content": True, "is_default": True}]}
+
+        results = service.run_tools("resume_diagnosis", request, context, [])
+        by_name = {item["tool_name"]: item for item in results}
+
+        self.assertIn("resume_parser", by_name)
+        self.assertIn("skill_gap_analyzer", by_name)
+        self.assertNotIn("resume_jd_matcher", by_name)
+        self.assertNotIn("resume_rewriter", by_name)
+        self.assertEqual(ai_service.match_calls, 0)
+
+    def test_tool_service_keeps_match_model_for_explicit_target_role(self):
+        ai_service = CountingFakeAIService()
+        service = ToolService(ai_service=ai_service)
+        resume_text = "项目经历：网关大模型问答系统，使用 LangChain、RAG 和 Java 做支付网关契约问答，支持字段定位和热线辅助。" * 3
+        request = ChatRequest(
+            user_id="u1",
+            scene_type="resume_optimize",
+            message="这份简历适合 AI Agent 工程师吗",
+            agent_mode=True,
+        )
+        context = {"resumes": [{"content": resume_text, "has_content": True, "is_default": True}]}
+
+        results = service.run_tools("resume_diagnosis", request, context, [])
+        by_name = {item["tool_name"]: item for item in results}
+
+        self.assertIn("resume_jd_matcher", by_name)
+        self.assertEqual(ai_service.match_calls, 1)
 
     def test_tool_service_executes_plan_tools(self):
         service = ToolService(ai_service=FakeAIService())

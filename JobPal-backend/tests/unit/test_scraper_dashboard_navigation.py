@@ -23,9 +23,28 @@ def test_dashboard_navigation_uses_public_home_and_active_crawler_title():
     assert '<a class="nav" href="/api/admin/scraper/dashboard/subscriptions">后台订阅</a>' in source
     assert '@app.get("/api/admin/scraper/dashboard/subscriptions", response_class=HTMLResponse, include_in_schema=False)' in source
     assert '@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)' in source
+    assert '@app.post("/api/admin/scraper/dashboard/subscriptions/redeem-codes/generate", include_in_schema=False)' in source
+    assert '@app.get("/api/admin/scraper/dashboard/subscriptions/redeem-codes", include_in_schema=False)' in source
+    assert '@app.post("/api/admin/scraper/dashboard/subscriptions/redeem", include_in_schema=False)' in source
+    assert '@app.post("/api/admin/scraper/dashboard/subscriptions/remove", include_in_schema=False)' in source
     assert "当前会员用户" in source
+    assert 'id="memberTotal"' in source
+    assert "生成会员兑换码" in source
+    assert "兑换码开通" in source
+    assert "移出会员" in source
+    assert "活动发放 · 免费码" in source
+    assert "闲鱼 · 营收码" in source
+    assert "小红书 · 营收码" in source
+    assert 'class="operations-layout"' in source
+    assert 'class="dashboard-stack"' in source
     assert 'function loadMembers()' in source
+    assert 'function generateRedeemCodes()' in source
+    assert 'function redeemMembershipCode()' in source
+    assert 'function removeMembership()' in source
     assert '"/api/admin/scraper/dashboard/subscriptions/members"' in source
+    assert '"/api/admin/scraper/dashboard/subscriptions/redeem"' in source
+    assert '"/api/admin/scraper/dashboard/subscriptions/remove"' in source
+    assert '"/api/admin/scraper/dashboard/subscriptions/redeem-codes/generate"' in source
     assert '@app.get("/api/admin/scraper/dashboard/rag-knowledge", response_class=HTMLResponse, include_in_schema=False)' in source
     assert '@app.get("/api/admin/scraper/dashboard/rag/knowledge/documents", include_in_schema=False)' in source
     assert '@app.post("/api/admin/scraper/dashboard/rag/knowledge/upload", include_in_schema=False)' in source
