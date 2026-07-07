@@ -103,6 +103,10 @@ class ToolService:
         tool_requests = self._tool_requests_for_intent(intent, request, context, evidence)
         results = []
         for tool_request in tool_requests:
+            canonical_name = self._canonical_tool_name(tool_request.get("tool_name"))
+            if canonical_name == "rag.retrieve" and context.get("rag_retrieval"):
+                results.append(self._reused_rag_tool_result(context["rag_retrieval"], tool_request))
+                continue
             result = router.handle_tool_call(runtime_context, tool_request)
             results.append(self._legacy_tool_result(result, tool_request))
         return results
@@ -144,16 +148,16 @@ class ToolService:
             })
         if intent in {"job_recommendation", "career_planning", "job_search"}:
             calls.append({"tool_name": "company.search", "arguments": {"query": request.message or "目标公司", "limit": 6}})
-        if intent in {"jd_matching", "resume_diagnosis", "interview_prep"}:
+        if intent in {"jd_matching", "resume_diagnosis", "interview_prep"} and self._should_parse_jd(request, context, evidence):
             calls.append({"tool_name": "jd.parse", "arguments": {}})
-        if intent in {"jd_matching", "resume_diagnosis"}:
+        if intent in {"jd_matching", "resume_diagnosis"} and self._should_run_match_score(intent, request, context, evidence):
             calls.append({"tool_name": "job.match_score", "arguments": {}})
         if intent in {"jd_matching", "resume_diagnosis", "career_planning"}:
             calls.append({
                 "tool_name": "skill.gap_analyze",
                 "arguments": {"target_text": request.message or ""},
             })
-        if intent == "resume_diagnosis":
+        if intent == "resume_diagnosis" and self._wants_resume_rewrite(request):
             calls.append({
                 "tool_name": "resume.optimize_suggestions",
                 "arguments": {"instruction": request.message or ""},
@@ -173,6 +177,79 @@ class ToolService:
         if intent == "task_followup":
             calls.append({"tool_name": "application.record_list", "arguments": {"limit": 20}})
         return calls
+
+    def _reused_rag_tool_result(self, rag_payload: Dict[str, Any], request: Dict[str, Any]) -> Dict[str, Any]:
+        items = rag_payload.get("items") or []
+        knowledge_types = rag_payload.get("knowledge_types") or []
+        return {
+            "tool_name": "rag_retriever",
+            "canonical_tool_name": "rag.retrieve",
+            "tool_call_id": None,
+            "input": request.get("arguments") or {},
+            "output": rag_payload,
+            "status": "success",
+            "error": None,
+            "summary": f"复用已完成的 RAG 检索：{len(items)} 条证据，覆盖 {len(knowledge_types)} 类知识。",
+            "warnings": rag_payload.get("warnings") or [],
+            "result": {
+                "tool_name": "rag.retrieve",
+                "status": "succeeded",
+                "result": rag_payload,
+                "summary": "reused_orchestrator_rag",
+                "metadata": {"reused": True},
+            },
+        }
+
+    def _has_jd_context(self, context: Dict[str, Any], evidence: List[Dict[str, Any]]) -> bool:
+        selected_job = extract_selected_job(context)
+        if job_to_jd_text(selected_job):
+            return True
+        return bool(self._first_evidence_job(evidence).get("content"))
+
+    def _message_has_target_signal(self, request: ChatRequest) -> bool:
+        text = f"{request.scene_type or ''} {request.message or ''}".lower()
+        direct_markers = ["jd", "岗位", "职位", "目标", "公司", "投递", "值得投"]
+        if any(marker in text for marker in direct_markers):
+            return True
+        role_markers = [
+            "ai",
+            "agent",
+            "llm",
+            "工程师",
+            "产品",
+            "算法",
+            "后端",
+            "前端",
+            "数据",
+            "运营",
+            "设计",
+            "实习",
+        ]
+        if any(word in text for word in ["适合", "匹配"]) and any(role in text for role in role_markers):
+            return True
+        return False
+
+    def _should_parse_jd(self, request: ChatRequest, context: Dict[str, Any], evidence: List[Dict[str, Any]]) -> bool:
+        if self._has_jd_context(context, evidence):
+            return True
+        return "jd" in f"{request.scene_type or ''} {request.message or ''}".lower()
+
+    def _should_run_match_score(
+        self,
+        intent: str,
+        request: ChatRequest,
+        context: Dict[str, Any],
+        evidence: List[Dict[str, Any]],
+    ) -> bool:
+        if self._has_jd_context(context, evidence):
+            return True
+        if intent in {"jd_matching", "resume_diagnosis"}:
+            return self._message_has_target_signal(request)
+        return False
+
+    def _wants_resume_rewrite(self, request: ChatRequest) -> bool:
+        message = request.message or ""
+        return any(word in message for word in ["改写", "优化", "重写", "生成版本", "直接改"])
 
     def _canonical_names_from_results(self, results: List[Dict[str, Any]]) -> set:
         names = set()
