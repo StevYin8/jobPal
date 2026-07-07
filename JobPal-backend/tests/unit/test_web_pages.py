@@ -1,6 +1,10 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.main import app
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_root_homepage_serves_content_without_jobs_redirect():
@@ -76,3 +80,24 @@ def test_jobs_auth_expiry_detection_does_not_match_generic_login_copy():
     assert "Token已过期|无效的Token|未提供有效的认证信息|认证失败" in response.text
     assert "Token|认证|登录|用户不存在" not in response.text
     assert "isAuthSessionErrorMessage(message, error?.status)" in response.text
+
+
+def test_jobs_route_not_found_copy_is_endpoint_specific():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "兑换接口暂不可用，请确认后端和 nginx 已部署最新版本" in response.text
+    assert "会员状态接口暂不可用，请确认后端和 nginx 已部署最新版本" in response.text
+    assert "登录接口暂不可用，请确认后端和 nginx 已部署最新版本" in response.text
+    assert "登录接口暂不可用，请确认后端已部署最新版本" not in response.text
+
+
+def test_public_nginx_config_exposes_web_membership_endpoints_narrowly():
+    config = (REPO_ROOT / "deploy/nginx/jobpal.dev.conf.example").read_text(encoding="utf-8")
+
+    assert "location = /api/payment/user/pro-status" in config
+    assert "location = /api/redeem-code/redeem" in config
+    assert "location /api/ {\n        return 404;\n    }" in config
+    assert "location ^~ /api/ {" not in config
