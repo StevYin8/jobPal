@@ -11497,9 +11497,22 @@
       return String(value);
     }
 
+    function getRouteNotFoundMessage(response) {
+      let pathname = "";
+      try {
+        pathname = new URL(response.url).pathname;
+      } catch (_error) {
+        pathname = "";
+      }
+      if (pathname.includes("/redeem-code/")) return "兑换接口暂不可用，请确认后端和 nginx 已部署最新版本";
+      if (pathname.includes("/payment/user/pro-status")) return "会员状态接口暂不可用，请确认后端和 nginx 已部署最新版本";
+      if (pathname.includes("/auth/")) return "登录接口暂不可用，请确认后端和 nginx 已部署最新版本";
+      return "服务接口暂不可用，请确认后端和 nginx 已部署最新版本";
+    }
+
     function getAuthErrorMessage(response, data) {
       if (isRouteNotFound(response, data)) {
-        return "登录接口暂不可用，请确认后端已部署最新版本";
+        return getRouteNotFoundMessage(response);
       }
       return formatApiErrorDetail(data.detail) || formatApiErrorDetail(data.message) || "请求失败，请稍后重试";
     }
