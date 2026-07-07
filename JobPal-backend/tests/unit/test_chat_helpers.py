@@ -15,6 +15,7 @@ assert _spec and _spec.loader
 _spec.loader.exec_module(chat_route_module)
 
 create_sse_message = chat_route_module.create_sse_message
+create_agent_progress_message = chat_route_module.create_agent_progress_message
 extract_job_urls = chat_route_module.extract_job_urls
 get_system_prompt_with_persona = chat_route_module.get_system_prompt_with_persona
 render_context_summary = chat_route_module.render_context_summary
@@ -31,6 +32,19 @@ class TestChatHelpers(unittest.TestCase):
         self.assertTrue(message.startswith("event: done\n"))
         self.assertIn('data: {"ok": true, "count": 2}', message)
         self.assertTrue(message.endswith("\n\n"))
+
+    def test_create_agent_progress_message_includes_specific_stage(self):
+        message = create_agent_progress_message(
+            "load_context",
+            "jojo 正在获取简历和职业档案",
+            step=1,
+            intent="resume_diagnosis",
+        )
+
+        self.assertTrue(message.startswith("event: agent_progress\n"))
+        self.assertIn('"action": "load_context"', message)
+        self.assertIn('"description": "jojo 正在获取简历和职业档案"', message)
+        self.assertIn('"intent": "resume_diagnosis"', message)
 
     def test_extract_job_urls_only_returns_supported_job_sites(self):
         text = (
@@ -134,12 +148,12 @@ class TestPhaseOneRequirements(unittest.TestCase):
         """FR-1: 验证短回复约束存在于 Prompt 中"""
         system_prompt = get_system_prompt_with_persona(None)
         
-        # 验证引导类回复约束
-        self.assertIn("引导类回复默认尽量控制在 15 字以内", system_prompt)
-        # 验证确认类回复约束
-        self.assertIn("确认类回复尽量控制在 30 字以内", system_prompt)
+        # 验证引导类/确认类回复约束
+        self.assertIn("引导类/确认类回复控制在 1-3 句", system_prompt)
+        # 验证结果类回复约束
+        self.assertIn("结果类回复默认 3-6 句", system_prompt)
         # 验证结果优先原则
-        self.assertIn("结果类优先给简短结论", system_prompt)
+        self.assertIn("用户在下达任务时，优先给结果", system_prompt)
 
     def test_single_question_constraint_in_prompt(self):
         """FR-3: 验证单轮追问约束存在于 Prompt 中"""

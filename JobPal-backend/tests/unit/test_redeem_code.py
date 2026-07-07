@@ -134,6 +134,33 @@ def test_redeem_code_success_updates_membership_and_log():
     assert logs[0].result_status == "success"
 
 
+def test_redeem_weekly_code_updates_membership_and_entitlement_duration():
+    db = _make_session()
+    _seed_user(db, user_id=2)
+    _seed_code(db, code_text="JPWEEK0001", reward_type="weekly", batch_no="BATCH-WEEK-001")
+
+    response = __import__("asyncio").run(
+        redeem_code(
+            payload=RedeemCodeRequest(code="JPWEEK0001", platform="web", device_id="dev-week", idempotency_key="idem-week"),
+            req=_FakeRequest(authorization="Bearer token-2"),
+            db=db,
+        )
+    )
+
+    user = db.query(User).filter(User.id == 2).first()
+    entitlement = db.query(MembershipEntitlement).filter(MembershipEntitlement.user_id == 2).one()
+    code = db.query(RedeemCode).filter(RedeemCode.code_text == "JPWEEK0001").first()
+
+    assert response.success is True
+    assert response.reward_type == "weekly"
+    assert user.is_pro is True
+    assert user.pro_type == "weekly"
+    assert entitlement.product_id == "weekly"
+    assert entitlement.duration_days == 7
+    assert entitlement.kind == "bonus"
+    assert code.status == "redeemed"
+
+
 def test_redeem_code_on_top_of_active_subscription_extends_effective_expiry():
     db = _make_session()
     subscription_end = datetime.utcnow() + timedelta(days=90)
@@ -222,6 +249,26 @@ def test_admin_generate_redeem_codes_with_quantity():
     assert len(rows) == 3
     assert all(row.code_text.startswith("JP") for row in rows)
     assert len({row.code_text for row in rows}) == 3
+
+
+def test_admin_generate_weekly_redeem_codes_with_paid_channel():
+    db = _make_session()
+
+    response = __import__("asyncio").run(
+        create_redeem_codes(
+            payload=CreateRedeemCodesRequest(reward_type="weekly", quantity=2, batch_no="BATCH-WEEK-ADMIN", channel="xianyu"),
+            req=_FakeRequest(admin_token="admin-secret"),
+            db=db,
+        )
+    )
+
+    rows = db.query(RedeemCode).order_by(RedeemCode.id.asc()).all()
+
+    assert response.success is True
+    assert response.reward_type == "weekly"
+    assert response.quantity == 2
+    assert all(row.reward_type == "weekly" for row in rows)
+    assert all(row.channel == "xianyu" for row in rows)
 
 
 def test_admin_list_redeem_codes_and_redemptions():

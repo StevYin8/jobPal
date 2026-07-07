@@ -171,7 +171,8 @@
 
     .pro-nav-button,
     .membership-badge,
-    .account-tier {
+    .account-tier,
+    .api-env-button {
       min-height: 34px;
       display: inline-flex;
       align-items: center;
@@ -210,6 +211,22 @@
       color: #64748b;
     }
 
+    .api-env-button {
+      min-height: 28px;
+      padding: 0 10px;
+      border-color: #dbe5f2;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+      box-shadow: none;
+    }
+
+    .api-env-button.online {
+      border-color: rgba(22, 163, 74, 0.28);
+      background: #ecfdf3;
+      color: #147a3d;
+    }
+
     .account-tier {
       min-height: 22px;
       padding: 0 8px;
@@ -221,23 +238,25 @@
     }
 
     .login-link.pro-account {
-      gap: 8px;
-      border: 1px solid rgba(179, 139, 0, 0.34);
-      background: linear-gradient(135deg, #1155f4 0%, #0a43c9 58%, #092f91 100%);
-      box-shadow: 0 10px 28px rgba(10, 67, 201, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      gap: 7px;
+      border: 1px solid rgba(29, 78, 216, 0.22);
+      background: linear-gradient(180deg, #2f7af7 0%, #1d63e9 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(29, 99, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     }
 
     .login-link.pro-account::before {
-      content: "👑";
+      content: "";
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      width: 15px;
+      height: 15px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
-      font-size: 12px;
-      line-height: 1;
+      background:
+        url("data:image/svg+xml,%3Csvg width='15' height='15' viewBox='0 0 15 15' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.6 5.15L5.05 7.1L7.5 2.85L9.95 7.1L12.4 5.15L11.55 11.55H3.45L2.6 5.15Z' fill='%23FDE68A' stroke='%23F59E0B' stroke-width='1.05' stroke-linejoin='round'/%3E%3Cpath d='M4.15 12.25H10.85' stroke='%23FEF3C7' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+      box-shadow: none;
+      flex: 0 0 auto;
     }
 
     .login-link {
@@ -8824,6 +8843,7 @@
           </a>
           <a class="pro-nav-button" id="proNavButton" data-nav="pro" href="/jobs#pro">升级 Pro</a>
           <span class="membership-badge free" id="membershipBadge" hidden>Free</span>
+          <button class="api-env-button" id="apiEnvButton" type="button" title="切换本地 / 线上后端">后端：本地</button>
           <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="pro">会员中心</button>
@@ -9291,7 +9311,7 @@
                   <span><b>¥398</b>终身 Pro</span>
                 </div>
                 <div class="pro-action-row">
-                  <a class="primary" id="proBuyLink" href="https://www.goofish.com/search?q=JobPal%20Pro" target="_blank" rel="noopener">去闲鱼购买会员码</a>
+                  <a class="primary" id="proBuyLink" href="https://m.tb.cn/h.RyXdtyW?tk=UU4Igmz3CcQ" target="_blank" rel="noopener">去闲鱼购买会员码</a>
                   <button class="secondary" id="proRedeemFocusButton" type="button">我已有会员码</button>
                 </div>
               </div>
@@ -9481,7 +9501,7 @@
                   <p>管理不同岗位方向的简历版本。</p>
                 </div>
                 <div class="panel-tools">
-                  <span class="panel-badge" id="resumeBadge">0 份</span>
+                  <span class="panel-badge" id="resumeBadge">0/1</span>
                   <button class="panel-edit" id="uploadResumeButton" type="button">上传简历</button>
                   <input id="resumeFileInput" type="file" accept=".pdf,.doc,.docx,.txt,.md" hidden>
                 </div>
@@ -10129,20 +10149,26 @@
     };
     const JOJO_PENDING_TEXT = "jojo 正在想...";
     const JOJO_THINKING_TEXT = "jojo 正在想";
+    const JOJO_PROGRESS_FALLBACKS = [
+      { delay: 0, label: "jojo 正在读取你的求职资料" },
+      { delay: 1600, label: "jojo 正在获取简历和职业档案" },
+      { delay: 3800, label: "jojo 正在检索长期记忆和岗位线索" },
+      { delay: 6500, label: "jojo 正在核对简历亮点和短板" },
+      { delay: 9000, label: "jojo 正在生成答案" }
+    ];
     const JOJO_TYPEWRITER_BASE_DELAY = 26;
-    const authApiBases = Array.from(new Set([
-      window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
-      window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
-    const protectedApiBases = Array.from(new Set([
-      window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
-    const aiApiBases = Array.from(new Set([
-      window.JOBPAL_AI_API_BASE || window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
+    const API_MODE_STORAGE_KEY = "jobpal_api_mode";
+    const LOCAL_API_BASE = "/api";
+    const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api").replace(/\/+$/, "");
+    function getApiMode() {
+      const requested = String(window.JOBPAL_API_MODE || localStorage.getItem(API_MODE_STORAGE_KEY) || "local").toLowerCase();
+      return requested === "online" ? "online" : "local";
+    }
+    let apiMode = getApiMode();
+    let selectedApiBase = apiMode === "online" ? ONLINE_API_BASE : LOCAL_API_BASE;
+    const authApiBases = [selectedApiBase];
+    const protectedApiBases = [selectedApiBase];
+    const aiApiBases = [selectedApiBase];
     const FREE_LIMITS = {
       activeJobs: 20,
       interviewsPerJob: 2,
@@ -10327,6 +10353,7 @@
       savedJobs: document.querySelector("#savedJobs"),
       clearSavedButton: document.querySelector("#clearSavedButton"),
       refreshSavedButton: document.querySelector("#refreshSavedButton"),
+      apiEnvButton: document.querySelector("#apiEnvButton"),
       proNavButton: document.querySelector("#proNavButton"),
       membershipBadge: document.querySelector("#membershipBadge"),
       proPageBadge: document.querySelector("#proPageBadge"),
@@ -11575,6 +11602,7 @@
 
       let lastRouteNotFound = null;
       let lastNetworkError = null;
+      let lastAuthError = null;
 
       for (const authApiBase of protectedApiBases) {
         let response;
@@ -11601,9 +11629,18 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        const message = getAuthErrorMessage(response, data);
+        if (isAuthSessionErrorMessage(message)) {
+          lastAuthError = new Error(message);
+          continue;
+        }
+
+        throw new Error(message);
       }
 
+      if (lastAuthError) {
+        throw lastAuthError;
+      }
       if (lastRouteNotFound) {
         throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
       }
@@ -11619,6 +11656,7 @@
 
       let lastRouteNotFound = null;
       let lastNetworkError = null;
+      let lastAuthError = null;
 
       for (const authApiBase of protectedApiBases) {
         let response;
@@ -11645,9 +11683,18 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        const message = getAuthErrorMessage(response, data);
+        if (isAuthSessionErrorMessage(message)) {
+          lastAuthError = new Error(message);
+          continue;
+        }
+
+        throw new Error(message);
       }
 
+      if (lastAuthError) {
+        throw lastAuthError;
+      }
       if (lastRouteNotFound) {
         throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
       }
@@ -11708,6 +11755,26 @@
       state.membershipError = message;
       closeAccountMenu();
       updateAccountState(null);
+    }
+
+    function updateApiEnvButton() {
+      if (!el.apiEnvButton) return;
+      const isOnline = apiMode === "online";
+      el.apiEnvButton.textContent = isOnline ? "后端：线上" : "后端：本地";
+      el.apiEnvButton.classList.toggle("online", isOnline);
+      el.apiEnvButton.title = isOnline
+        ? `当前后端：线上 ${selectedApiBase}。点击切换到本地 /api。`
+        : "当前后端：本地 /api。点击切换到线上 HTTPS API。";
+    }
+
+    function switchApiMode() {
+      const nextMode = apiMode === "online" ? "local" : "online";
+      const nextLabel = nextMode === "online" ? "线上后端" : "本地后端";
+      if (!confirm(`切换到${nextLabel}会清除当前登录态并刷新页面。继续吗？`)) return;
+      localStorage.setItem(API_MODE_STORAGE_KEY, nextMode);
+      localStorage.removeItem("jobpal_auth_token");
+      localStorage.removeItem("jobpal_user");
+      window.location.reload();
     }
 
     function activeTrackedJobCount() {
@@ -11873,7 +11940,16 @@
         if (el.proRedeemCodeInput) el.proRedeemCodeInput.value = "";
         refreshMembershipStatus({ silent: true });
       } catch (error) {
-        setProRedeemStatus(error?.message || "兑换失败，请检查会员码后重试。", "error");
+        const message = error?.message || "兑换失败，请检查会员码后重试。";
+        if (isAuthSessionErrorMessage(message)) {
+          const loginMessage = "登录状态已失效，请重新登录后兑换会员码。";
+          markAuthSessionExpired(loginMessage);
+          renderMembershipUi();
+          setProRedeemStatus(loginMessage, "error");
+          openLoginModal({ title: "登录后兑换会员码", intro: "会员权益会绑定到当前登录的 JobPal 账号。" });
+        } else {
+          setProRedeemStatus(message, "error");
+        }
       } finally {
         state.redeemingCode = false;
         if (el.proRedeemButton) el.proRedeemButton.disabled = false;
@@ -11884,10 +11960,10 @@
       const membership = currentMembership();
       const membershipError = state.membershipError;
       const isPro = Boolean(membership.is_pro);
-      const label = membershipError ? "未验证" : isPro ? "👑 JobPal Pro" : "Free";
+      const label = membershipError ? "未验证" : isPro ? "JobPal Pro" : "Free";
       if (el.membershipBadge) {
-        el.membershipBadge.hidden = !isPro || Boolean(membershipError);
-        el.membershipBadge.textContent = isPro && !membershipError ? label : "";
+        el.membershipBadge.hidden = true;
+        el.membershipBadge.textContent = "";
         el.membershipBadge.classList.toggle("free", false);
       }
       if (el.openLoginButton) {
@@ -11897,6 +11973,7 @@
         }
       }
       if (el.proNavButton) {
+        el.proNavButton.hidden = isPro && !membershipError;
         el.proNavButton.textContent = isPro && !membershipError ? "会员中心" : "升级 Pro";
         el.proNavButton.title = membershipError ? "重新登录后查看会员状态" : isPro ? "查看会员状态" : "查看 JobPal Pro 权益";
       }
@@ -12519,11 +12596,12 @@
 
     function renderJojoMessageBubble(message, className) {
       const content = String(message.content || "");
-      const isThinking = message.role === "assistant" && message.thinking && !content;
+      const isThinking = message.role === "assistant" && message.thinking;
       const isTyping = message.role === "assistant" && Boolean(message.typingTimer);
       const roleClass = `${className} ${escapeAttr(message.role)}${message.error ? " error" : ""}${isThinking ? " thinking" : ""}${isTyping ? " typing" : ""}`;
       if (isThinking) {
-        return `<div class="${roleClass}" aria-label="${escapeAttr(JOJO_THINKING_TEXT)}"><span class="jojo-thinking-bubble"><span>${escapeHtml(JOJO_THINKING_TEXT)}</span><span class="jojo-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></div>`;
+        const label = content || JOJO_THINKING_TEXT;
+        return `<div class="${roleClass}" aria-label="${escapeAttr(label)}"><span class="jojo-thinking-bubble"><span>${escapeHtml(label)}</span><span class="jojo-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></div>`;
       }
       if (message.role === "assistant" && content.startsWith("记忆更新：")) {
         return `
@@ -12677,6 +12755,7 @@
         error: Boolean(options.error),
         pending: Boolean(options.pending),
         thinking: Boolean(options.thinking),
+        progressOnly: Boolean(options.progressOnly || options.thinking),
         typingTimer: null,
         typingTarget: String(content || ""),
         typingWaiters: []
@@ -12690,6 +12769,7 @@
     function updateJojoMessage(message, content, options = {}) {
       message.content = content;
       if (options.thinking != null) message.thinking = Boolean(options.thinking);
+      if (options.progressOnly != null) message.progressOnly = Boolean(options.progressOnly);
       renderJojoMessages();
       if (options.persist !== false) persistJojoChatState();
     }
@@ -12734,6 +12814,7 @@
       const nextTarget = String(targetContent || "");
       message.pending = true;
       message.thinking = false;
+      message.progressOnly = false;
       message.typingTarget = nextTarget;
       if (!nextTarget.startsWith(String(message.content || ""))) {
         message.content = "";
@@ -12769,24 +12850,39 @@
       clearJojoTypewriter(message);
       message.pending = false;
       message.thinking = false;
+      message.progressOnly = false;
       if (options.error) message.error = true;
       updateJojoMessage(message, content);
     }
 
-    function showJojoThinking(message) {
+    function showJojoThinking(message, label = JOJO_THINKING_TEXT) {
       if (!message) return;
       message.pending = true;
       message.thinking = true;
-      updateJojoMessage(message, "", { persist: false, thinking: true });
+      updateJojoMessage(message, label || JOJO_THINKING_TEXT, { persist: false, thinking: true, progressOnly: true });
+    }
+
+    function startJojoProgressTicker(message) {
+      if (!message) return () => {};
+      const timers = JOJO_PROGRESS_FALLBACKS.map((item) => window.setTimeout(() => {
+        if (!state.jojoSending || !message.pending || message.progressOnly === false) return;
+        showJojoThinking(message, item.label);
+      }, item.delay));
+      return () => timers.forEach((timer) => window.clearTimeout(timer));
     }
 
     function formatJojoProgressLine(event = {}) {
       const action = event.agent_step?.action || "";
-      if (action === "start_agent_context") return "jojo 正在想";
-      if (action === "load_context") return "jojo 在看你的求职线索";
-      if (action === "execute_tools") return "jojo 在核对关键信息";
-      if (action === "compose_answer") return "jojo 在组织答案";
-      if (action === "update_memory") return "jojo 在整理记忆";
+      const description = String(event.agent_step?.description || "").trim();
+      if (description) return description;
+      if (action === "start_agent_context") return "jojo 正在准备上下文";
+      if (action === "understand_task") return "jojo 正在理解你的问题";
+      if (action === "load_context") return "jojo 正在读取简历和职业档案";
+      if (action === "plan_career_tasks") return "jojo 正在判断下一步任务";
+      if (action === "retrieve_evidence") return "jojo 正在检索记忆和岗位依据";
+      if (action === "execute_tools") return "jojo 正在核对关键信息";
+      if (action === "compose_answer") return "jojo 正在生成答案";
+      if (action === "update_memory") return "jojo 正在整理记忆";
       return "jojo 正在想";
     }
 
@@ -12869,6 +12965,47 @@
       el.jojoLauncher.style.setProperty("--jojo-look-x", "0");
       el.jojoLauncher.style.setProperty("--jojo-look-y", "0");
       el.jojoLauncher.style.setProperty("--jojo-tilt", "0deg");
+    }
+
+    function isImeComposing(event) {
+      const target = event?.target;
+      return Boolean(
+        event?.isComposing ||
+        event?.keyCode === 229 ||
+        event?.which === 229 ||
+        target?.dataset?.imeComposing === "true" ||
+        target?.dataset?.imeJustCommitted === "true"
+      );
+    }
+
+    function bindJojoEnterToSend(input, form, maxHeight) {
+      if (!input || !form) return;
+      input.addEventListener("compositionstart", () => {
+        input.dataset.imeComposing = "true";
+        delete input.dataset.imeJustCommitted;
+      });
+      input.addEventListener("compositionend", () => {
+        delete input.dataset.imeComposing;
+        input.dataset.imeJustCommitted = "true";
+        window.setTimeout(() => {
+          delete input.dataset.imeJustCommitted;
+        }, 50);
+      });
+      input.addEventListener("input", () => {
+        input.style.height = "auto";
+        input.style.height = `${Math.min(input.scrollHeight, maxHeight)}px`;
+      });
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          if (isImeComposing(event)) {
+            if (input.dataset.imeJustCommitted === "true") event.preventDefault();
+            return;
+          }
+          event.preventDefault();
+          if (state.jojoSending) return;
+          form.requestSubmit();
+        }
+      });
     }
 
     function setJojoScene(scene) {
@@ -13021,18 +13158,23 @@
           if (event.error) throw new Error(event.error.message || "jojo 返回了错误");
           if (event.agent_step) {
             const progressLine = formatJojoProgressLine(event);
-            progressLines.push(progressLine);
+            if (progressLine && progressLines[progressLines.length - 1] !== progressLine) {
+              progressLines.push(progressLine);
+            }
             state.jojoTraceLines = progressLines.slice();
             renderAiTrace();
-            if (!answer) showJojoThinking(assistantMessage);
+            if (!answer) showJojoThinking(assistantMessage, progressLine);
           }
           if (event.agent_evidence && !answer) {
             const count = Array.isArray(event.agent_evidence) ? event.agent_evidence.length : 0;
             if (count) {
-              progressLines.push("jojo 在找可用依据");
+              const evidenceLine = "jojo 正在整理可用依据";
+              if (progressLines[progressLines.length - 1] !== evidenceLine) {
+                progressLines.push(evidenceLine);
+              }
               state.jojoTraceLines = progressLines.slice();
               renderAiTrace();
-              showJojoThinking(assistantMessage);
+              showJojoThinking(assistantMessage, evidenceLine);
             }
           }
           if (typeof event.content === "string") {
@@ -13084,6 +13226,7 @@
       appendJojoMessage("user", text);
       const assistantMessage = appendJojoMessage("assistant", "", { pending: true, thinking: true, persist: false });
       setJojoSending(true);
+      const stopProgressTicker = startJojoProgressTicker(assistantMessage);
 
       try {
         await ensureJojoContextReady();
@@ -13092,7 +13235,7 @@
         let lastError = null;
         for (const base of aiApiBases) {
           try {
-            showJojoThinking(assistantMessage);
+            showJojoThinking(assistantMessage, "jojo 正在连接模型服务");
             const streamed = await requestJojoStream(base, payload, assistantMessage, abortController.signal);
             if (streamed.answer) {
               finalizeJojoMessage(assistantMessage, streamed.answer);
@@ -13130,12 +13273,13 @@
         finalizeJojoMessage(assistantMessage, lastError?.message || "jojo 暂时不可用，请稍后再试", { error: true });
       } catch (error) {
         if (isJojoAbortError(error)) {
-          const partial = String(assistantMessage.content || "").trim();
+          const partial = assistantMessage.progressOnly ? "" : String(assistantMessage.content || "").trim();
           finalizeJojoMessage(assistantMessage, partial && partial !== JOJO_PENDING_TEXT ? `${partial}\n\n已暂停生成。` : "已暂停生成。");
           return;
         }
         finalizeJojoMessage(assistantMessage, error?.message || "jojo 暂时不可用，请稍后再试", { error: true });
       } finally {
+        stopProgressTicker();
         if (state.jojoAbortController === abortController) {
           state.jojoAbortController = null;
           state.jojoStopRequested = false;
@@ -13274,6 +13418,7 @@
         el.openLoginButton.setAttribute("aria-expanded", "false");
         el.openLoginButton.classList.remove("pro-account");
         el.openLoginButton.disabled = false;
+        if (el.proNavButton) el.proNavButton.hidden = false;
         closeAccountMenu();
         return;
       }
@@ -16075,6 +16220,26 @@
     function setWorkspaceStatus(message) {
       if (el.workspaceStatus) el.workspaceStatus.textContent = message;
       if (el.profileStatus) el.profileStatus.textContent = message;
+    }
+
+    function renderLoggedOutWorkspace(message = "登录后自动加载你的求职资料。") {
+      state.workspaceLoading = false;
+      state.workspaceHasLoaded = false;
+      state.account = null;
+      state.career = null;
+      state.syncData = null;
+      state.resumeLibrary = null;
+      setWorkspaceEmptyMode(true);
+      renderWorkspaceOnboarding(true, false);
+      renderWorkspaceSummary(null, null, null);
+      renderCalendar(null);
+      setWorkspaceStatus(message);
+      el.calendarStatus.textContent = "登录后自动加载面试安排。";
+      renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
+      renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
+      renderWorkspaceEmpty(el.resumePanel, "请先登录。");
+      renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
+      renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
     }
 
     function renderWorkspaceActionEmpty(container, title, message, actionLabel, action) {
@@ -19097,9 +19262,9 @@
       const resumes = getActiveResumes(account, syncData, resumeLibrary);
       const failedAttempts = state.resumeUploadAttempts.filter((attempt) => attempt.status === "failed" || attempt.status === "uploading");
       const resumeCount = resumes.length + failedAttempts.length;
-      el.resumeBadge.textContent = `${resumeCount} 份`;
-      const quotaText = isProUser() ? "Pro 可维护多份简历版本" : `免费版 ${resumes.length}/${FREE_LIMITS.resumes} 份简历`;
-      const uploadNote = `<div class="resume-upload-note">支持 PDF、DOC、DOCX、TXT、Markdown。原文件会保存到私有存储，下载时生成短期链接。<span class="limit-hint">${escapeHtml(quotaText)}</span></div>`;
+      const resumeLimit = FREE_LIMITS.resumes;
+      el.resumeBadge.textContent = isProUser() ? `${resumeCount} 份` : `${resumeCount}/${resumeLimit}`;
+      const uploadNote = `<div class="resume-upload-note">支持 PDF、DOC、DOCX、TXT、Markdown。原文件会保存到私有存储，下载时生成短期链接。</div>`;
       const uploadSteps = [
         ["prepare", "准备文件"],
         ["upload", "上传到服务器"],
@@ -19605,20 +19770,7 @@
         const token = localStorage.getItem("jobpal_auth_token");
         const savedUser = getSavedUser();
         if (!token || !savedUser) {
-          state.workspaceLoading = false;
-          state.workspaceHasLoaded = false;
-          setWorkspaceEmptyMode(true);
-          renderWorkspaceOnboarding(true, false);
-          renderWorkspaceSummary(null, null, null);
-          renderCalendar(null);
-          state.resumeLibrary = null;
-          setWorkspaceStatus("登录后自动加载你的求职资料。");
-          el.calendarStatus.textContent = "登录后自动加载面试安排。";
-          renderWorkspaceEmpty(el.jobIntentionPanel, "请先登录。");
-          renderWorkspaceEmpty(el.careerProfilePanel, "请先登录。");
-          renderWorkspaceEmpty(el.resumePanel, "请先登录。");
-          renderWorkspaceEmpty(el.interviewPanel, "请先登录。");
-          renderAgentEmpty("登录后 jojo 会基于你的资料、收藏和反馈生成个性化推荐。");
+          renderLoggedOutWorkspace();
           return;
         }
 
@@ -19635,6 +19787,14 @@
           requestAuthGet("/sync/download", token),
           requestProtectedJson("/resume-library")
         ]);
+
+        const accountAuthFailed = accountResult[0].status === "rejected"
+          && isAuthSessionErrorMessage(accountResult[0].reason?.message);
+        if (accountAuthFailed) {
+          markAuthSessionExpired("登录状态已失效，请重新登录后同步求职资料。");
+          renderLoggedOutWorkspace("登录状态已失效，请重新登录后同步求职资料。");
+          return;
+        }
 
         const account = accountResult[0].status === "fulfilled" ? unwrapApiData(accountResult[0].value) : savedUser;
         const career = accountResult[1].status === "fulfilled" ? unwrapApiData(accountResult[1].value) : null;
@@ -20188,6 +20348,7 @@
     });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.companyLoadMoreButton.addEventListener("click", () => loadCompanyJobs(state.company.page + 1));
+    el.apiEnvButton?.addEventListener("click", switchApiMode);
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
       setSelectedCity("", false);
@@ -20952,17 +21113,7 @@
       if (event.key === "Escape" && !el.jobRecordDetailModal?.hidden) closeTrackedJobDetail();
       if (event.key === "Escape" && !el.interviewRecordModal?.hidden) closeInterviewRecordModal();
     });
-    el.jojoInput.addEventListener("input", () => {
-      el.jojoInput.style.height = "auto";
-      el.jojoInput.style.height = `${Math.min(el.jojoInput.scrollHeight, 110)}px`;
-    });
-    el.jojoInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        if (state.jojoSending) return;
-        el.jojoForm.requestSubmit();
-      }
-    });
+    bindJojoEnterToSend(el.jojoInput, el.jojoForm, 110);
     el.jojoSendButton.addEventListener("click", (event) => {
       if (!state.jojoSending) return;
       event.preventDefault();
@@ -20973,17 +21124,7 @@
       if (state.jojoSending) return;
       sendJojoMessage(el.jojoInput.value);
     });
-    el.aiInput?.addEventListener("input", () => {
-      el.aiInput.style.height = "auto";
-      el.aiInput.style.height = `${Math.min(el.aiInput.scrollHeight, 150)}px`;
-    });
-    el.aiInput?.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        if (state.jojoSending) return;
-        el.aiForm.requestSubmit();
-      }
-    });
+    bindJojoEnterToSend(el.aiInput, el.aiForm, 150);
     el.aiSendButton?.addEventListener("click", (event) => {
       if (!state.jojoSending) return;
       event.preventDefault();
@@ -21060,6 +21201,7 @@
     renderIntentionChoices();
     setupTrackedJobSelectOptions();
     renderTrackedJobs();
+    updateApiEnvButton();
     if (!hasInitialWorkspaceAuth) {
       renderWorkspaceSummary(null, null, null);
       renderCalendar(null);

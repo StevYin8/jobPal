@@ -162,6 +162,25 @@ def create_sse_message(data: dict, event: str = "message") -> str:
     return f"event: {event}\ndata: {json.dumps(jsonable_encoder(data), ensure_ascii=False)}\n\n"
 
 
+def create_agent_progress_message(
+    action: str,
+    description: str,
+    step: int = 0,
+    status: str = "running",
+    intent: Optional[str] = None,
+) -> str:
+    """Create a Jojo agent progress SSE message."""
+    return create_sse_message({
+        "agent_step": {
+            "step": step,
+            "action": action,
+            "description": description,
+            "status": status,
+        },
+        "intent": intent,
+    }, "agent_progress")
+
+
 def extract_job_urls(text: str) -> list:
     """从文本中提取职位链接"""
     full_urls = []
@@ -551,6 +570,15 @@ async def stream_with_rate_limit(
                     "agent_evidence": agent_trace.get("evidence", [])[:6],
                 }, "agent_evidence")
 
+        if request.agent_mode:
+            yield create_agent_progress_message(
+                "compose_answer",
+                "jojo 正在生成答案",
+                step=98,
+                status="running",
+                intent=(agent_trace.get("intent") or {}).get("intent") if agent_trace else None,
+            )
+
         for chunk in stream_chat_response(messages, model, request_id=request_id):
             if chunk.get("error"):
                 log.error("AI stream returned error | error={}", chunk.get("error"))
@@ -772,15 +800,23 @@ async def stream_chat_with_agent_setup(
                 return
 
             if request.agent_mode:
-                yield create_sse_message({
-                    "agent_step": {
-                        "step": 0,
-                        "action": "start_agent_context",
-                        "description": "jojo 正在想",
-                        "status": "completed",
-                    },
-                    "intent": None,
-                }, "agent_progress")
+                yield create_agent_progress_message(
+                    "load_context",
+                    "jojo 正在获取简历、职业档案和投递记录",
+                    step=1,
+                )
+                await asyncio.sleep(0.01)
+                yield create_agent_progress_message(
+                    "retrieve_evidence",
+                    "jojo 正在检索长期记忆和岗位依据",
+                    step=2,
+                )
+                await asyncio.sleep(0.01)
+                yield create_agent_progress_message(
+                    "execute_tools",
+                    "jojo 正在核对简历亮点、技能差距和岗位信息",
+                    step=3,
+                )
                 await asyncio.sleep(0.01)
                 agent_trace = AgentOrchestrator(db).run(user, request)
 
