@@ -63,8 +63,9 @@ def test_jobs_uses_single_explicit_api_backend_mode():
     assert 'const API_MODE_STORAGE_KEY = "jobpal_api_mode";' in response.text
     assert 'const LOCAL_API_BASE = "/api";' in response.text
     assert 'const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api")' in response.text
-    assert "const authApiBases = [selectedApiBase];" in response.text
-    assert "const protectedApiBases = [selectedApiBase];" in response.text
+    assert 'const PUBLIC_WEB_API_BASE = String(window.JOBPAL_PUBLIC_WEB_API_BASE || "/api/public/jobs")' in response.text
+    assert "const authApiBases = uniqueApiBases([PUBLIC_WEB_API_BASE, selectedApiBase]);" in response.text
+    assert "const protectedApiBases = uniqueApiBases([PUBLIC_WEB_API_BASE, selectedApiBase]);" in response.text
     assert "const aiApiBases = [selectedApiBase];" in response.text
     assert "http://120.55.96.42:8000/api" not in response.text
 
