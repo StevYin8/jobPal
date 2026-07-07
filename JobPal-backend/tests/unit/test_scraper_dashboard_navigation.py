@@ -69,3 +69,19 @@ def test_subscription_dashboard_endpoints_do_not_require_login():
 
     assert "_current_dashboard_user(request, db, required=True)" not in subscription_api_source
     assert "operator = _optional_dashboard_user(request, db)" in subscription_api_source
+
+
+def test_subscription_dashboard_surfaces_and_logs_request_failures():
+    source = SOURCE.read_text(encoding="utf-8")
+    start = source.index('SUBSCRIPTIONS_ADMIN_HTML = r"""')
+    end = source.index('RAG_KNOWLEDGE_HTML = r"""')
+    subscription_html = source[start:end]
+
+    assert '@app.exception_handler(HTTPException)' in source
+    assert '@app.exception_handler(Exception)' in source
+    assert "[dashboard] unhandled request error" in source
+    assert "[dashboard] grant membership failed" in source
+    assert "_configure_dashboard_file_logging()" in source
+    assert "网络请求失败" in subscription_html
+    assert "HTTP ${res.status}" in subscription_html
+    assert "服务返回非 JSON 响应" in subscription_html

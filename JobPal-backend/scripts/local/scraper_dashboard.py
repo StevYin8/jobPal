@@ -453,6 +453,32 @@ app.include_router(agent_memory_router, prefix="/api")
 app.include_router(agent_router, prefix="/api")
 app.include_router(jojo_tools_router, prefix="/api")
 
+
+@app.exception_handler(HTTPException)
+async def dashboard_http_exception_handler(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/api/admin/scraper/dashboard/subscriptions"):
+        _configure_dashboard_file_logging()
+        logger.warning(
+            "[dashboard] subscription request rejected | method={} | path={} | status={} | detail={}",
+            request.method,
+            request.url.path,
+            exc.status_code,
+            exc.detail,
+        )
+    return JSONResponse(status_code=exc.status_code, content={"ok": False, "detail": exc.detail})
+
+
+@app.exception_handler(Exception)
+async def dashboard_unhandled_exception_handler(request: Request, exc: Exception):
+    _configure_dashboard_file_logging()
+    logger.exception(
+        "[dashboard] unhandled request error | method={} | path={} | error={}",
+        request.method,
+        request.url.path,
+        exc,
+    )
+    return JSONResponse(status_code=500, content={"ok": False, "detail": "服务暂不可用，请查看 dashboard 日志"})
+
 SCHEDULE_PRESETS = {
     "hourly": {"label": "每小时一次", "cron": "0 * * * *"},
     "every_2_hours": {"label": "每 2 小时一次", "cron": "0 */2 * * *"},
@@ -5450,25 +5476,88 @@ def _dashboard_latest_membership_entitlement(db, user_id: int) -> Optional[Membe
     )
 
 
+def _dashboard_free_subscription_summary() -> Dict[str, Any]:
+    return {
+        "source": "free",
+        "source_label": "-",
+        "kind": "free",
+        "product_id": None,
+        "plan_label": "Free",
+        "expire_at": None,
+        "expire_text": "-",
+        "next_billing_at": None,
+        "next_billing_text": "-",
+        "latest_order_no": None,
+        "latest_order_payment_method": None,
+        "latest_order_platform": None,
+        "latest_order_paid_at": None,
+    }
+
+
+def _dashboard_parse_meta_datetime(value: Optional[str]) -> Optional[datetime]:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo:
+            parsed = parsed.astimezone().replace(tzinfo=None)
+        return parsed
+    except Exception:
+        return None
+
+
+def _dashboard_entitlement_event_payload(item: MembershipEntitlement) -> list[Dict[str, Any]]:
+    meta = _dashboard_parse_json(item.meta_json)
+    source_ref_id = item.source_ref_id
+    base = {
+        "source": item.source,
+        "kind": item.kind,
+        "product_id": item.product_id,
+        "source_ref_type": item.source_ref_type,
+        "source_ref_id": source_ref_id,
+    }
+    events: list[Dict[str, Any]] = []
+    started_at = item.start_at or item.created_at
+    if started_at:
+        events.append(
+            {
+                **base,
+                "status": "started",
+                "status_label": "开始",
+                "start_at": _iso(started_at),
+                "end_at": None,
+                "event_at": _iso(started_at),
+            }
+        )
+
+    ended_at: Optional[datetime] = None
+    ended_label = ""
+    if item.status == "revoked":
+        ended_at = _dashboard_parse_meta_datetime(meta.get("revoked_at")) or item.updated_at
+        ended_label = "移出"
+    elif item.status == "expired":
+        ended_at = item.end_at or item.updated_at
+        ended_label = "到期"
+
+    if ended_at:
+        events.append(
+            {
+                **base,
+                "status": item.status,
+                "status_label": ended_label,
+                "start_at": None,
+                "end_at": _iso(ended_at),
+                "event_at": _iso(ended_at),
+            }
+        )
+    return events
+
+
 def _dashboard_subscription_summary(db, user: User) -> Dict[str, Any]:
     latest_order = _dashboard_latest_membership_order(db, int(user.id))
     latest_entitlement = _dashboard_latest_membership_entitlement(db, int(user.id))
-    if not user.is_pro and not latest_order and not latest_entitlement:
-        return {
-            "source": "free",
-            "source_label": "-",
-            "kind": "free",
-            "product_id": None,
-            "plan_label": "Free",
-            "expire_at": None,
-            "expire_text": "-",
-            "next_billing_at": None,
-            "next_billing_text": "-",
-            "latest_order_no": None,
-            "latest_order_payment_method": None,
-            "latest_order_platform": None,
-            "latest_order_paid_at": None,
-        }
+    if not user.is_pro:
+        return _dashboard_free_subscription_summary()
     product_id = user.pro_type or latest_entitlement.product_id if latest_entitlement else user.pro_type
     if not product_id and latest_order:
         product_id = latest_order.product_id
@@ -5541,19 +5630,14 @@ def _dashboard_user_membership_payload(db, user: User, include_orders: bool = Tr
             .limit(12)
             .all()
         )
-        entitlements = [
-            {
-                "source": item.source,
-                "kind": item.kind,
-                "product_id": item.product_id,
-                "status": item.status,
-                "start_at": _iso(item.start_at),
-                "end_at": _iso(item.end_at),
-                "source_ref_type": item.source_ref_type,
-                "source_ref_id": item.source_ref_id,
-            }
-            for item in entitlement_rows
-        ]
+        entitlement_events = []
+        for item in entitlement_rows:
+            entitlement_events.extend(_dashboard_entitlement_event_payload(item))
+        entitlements = sorted(
+            entitlement_events,
+            key=lambda item: item.get("event_at") or "",
+            reverse=True,
+        )[:24]
     return {
         "id": int(user.id),
         "provider": user.provider,
@@ -5742,8 +5826,18 @@ async def dashboard_subscription_grant(request: Request):
                 "user": _dashboard_user_membership_payload(db, user, include_orders=True),
             }
         )
-    except Exception:
+    except HTTPException:
         db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "[dashboard] grant membership failed | identifier={} | provider={} | product={} | error={}",
+            identifier,
+            provider or "",
+            product_id,
+            exc,
+        )
         raise
     finally:
         db.close()
@@ -5808,8 +5902,16 @@ async def dashboard_subscription_remove(request: Request):
                 "user": _dashboard_user_membership_payload(db, user, include_orders=True),
             }
         )
-    except Exception:
+    except HTTPException:
         db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "[dashboard] remove membership failed | user_id={} | error={}",
+            user_id,
+            exc,
+        )
         raise
     finally:
         db.close()
@@ -6010,8 +6112,17 @@ async def dashboard_subscription_redeem(request: Request):
                 "user": _dashboard_user_membership_payload(db, user, include_orders=True),
             }
         )
-    except Exception:
+    except HTTPException:
         db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "[dashboard] redeem membership code failed | user_id={} | code={} | error={}",
+            user_id,
+            code_text,
+            exc,
+        )
         raise
     finally:
         db.close()
@@ -6127,8 +6238,18 @@ async def dashboard_subscription_generate_redeem_codes(request: Request):
                 "items": [_dashboard_redeem_code_item(row) for row in created_rows],
             }
         )
-    except Exception:
+    except HTTPException:
         db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception(
+            "[dashboard] generate redeem codes failed | reward={} | channel={} | quantity={} | error={}",
+            reward_type,
+            channel,
+            quantity,
+            exc,
+        )
         raise
     finally:
         db.close()
@@ -7464,13 +7585,34 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
     function displayName(user){return user?.display_name||user?.nickname||user?.provider_user_id||`用户 ${user?.id||""}`}
     function identityText(user){return user?.provider_user_id||user?.phone_masked||user?.email_masked||"-"}
     function statusPill(user){const summary=subscriptionSummary(user);return user?.is_pro?`<span class="pill ok">👑 ${esc(summary.plan_label||user.pro_type||"Pro")}</span>`:'<span class="pill">Free</span>'}
+    function entitlementStatusText(item){return item?.status_label||({started:"开始",revoked:"移出",expired:"到期"}[item?.status]||item?.status||"-")}
     function codeStatusPill(code){
       const cls=code.status==="unused"?"ok":code.status==="redeemed"?"free":code.status==="revoked"?"money":"";
       const label={unused:"未使用",redeemed:"已兑换",expired:"已过期",revoked:"已作废"}[code.status]||code.status||"-";
       return `<span class="pill ${cls}">${esc(label)}</span>`;
     }
     function moneyPill(code){return `<span class="pill ${code.monetization==="free"?"free":"money"}">${esc(code.monetization_label||"-")}</span>`}
-    async function api(path, options={}){const res=await fetch(path,options);const data=await res.json().catch(()=>({}));if(!res.ok||data.ok===false)throw new Error(data.detail||data.error||data.message||"请求失败");return data}
+    async function api(path, options={}){
+      let res;
+      try{
+        res=await fetch(path,{cache:"no-store",...options});
+      }catch(error){
+        throw new Error(`网络请求失败：${error?.message||"无法连接 dashboard 服务"}`);
+      }
+      const text=await res.text();
+      const contentType=res.headers.get("content-type")||"";
+      let data={};
+      if(text&&contentType.includes("application/json")){
+        try{data=JSON.parse(text)}catch{data={detail:"服务返回了无法解析的 JSON"}}
+      }else if(text){
+        data={detail:`服务返回非 JSON 响应：${text.slice(0,180)}`};
+      }
+      if(!res.ok||data.ok===false){
+        const detail=data.detail||data.error||data.message||res.statusText||"请求失败";
+        throw new Error(`HTTP ${res.status}：${detail}`);
+      }
+      return data;
+    }
     async function loadMembers(){
       const box=document.getElementById("memberList");
       box.innerHTML='<div class="empty">正在读取会员用户...</div>';
@@ -7659,7 +7801,7 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
         <h2>最近支付记录</h2>
         ${renderTable(["订单","商品","金额","方式","状态","支付时间","到期/下次扣款"],(user.orders||[]).map(o=>`<tr><td>${esc(o.order_no)}</td><td>${esc(o.product_name||o.product_id)}</td><td>${esc(o.currency||"CNY")} ${esc(o.amount)}</td><td>${esc(o.payment_method||o.platform||"-")}</td><td>${esc(o.status||"-")}</td><td>${dateText(o.paid_at)}</td><td>${dateText(o.subscription_end)}</td></tr>`))}
         <h2 style="margin-top:16px;">最近权益流水</h2>
-        ${renderTable(["来源","类型","商品","状态","开始","结束","关联"],(user.entitlements||[]).map(e=>`<tr><td>${esc(e.source)}</td><td>${esc(e.kind)}</td><td>${esc(e.product_id||"-")}</td><td>${esc(e.status)}</td><td>${dateText(e.start_at)}</td><td>${dateText(e.end_at)}</td><td>${esc(e.source_ref_id||"-")}</td></tr>`))}
+        ${renderTable(["来源","类型","商品","状态","开始","结束","关联"],(user.entitlements||[]).map(e=>`<tr><td>${esc(e.source)}</td><td>${esc(e.kind)}</td><td>${esc(e.product_id||"-")}</td><td>${esc(entitlementStatusText(e))}</td><td>${dateText(e.start_at)}</td><td>${dateText(e.end_at)}</td><td>${esc(e.source_ref_id||"-")}</td></tr>`))}
       `;
     }
     async function grantMembership(){
