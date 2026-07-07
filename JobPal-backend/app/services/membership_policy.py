@@ -18,11 +18,24 @@ def is_user_pro(user: Optional[User]) -> bool:
         return False
     if not user.is_pro:
         return False
+    if user.pro_expire_at and user.pro_expire_at <= datetime.utcnow():
+        return False
     if user.pro_type == "lifetime":
         return True
     if not user.pro_expire_at:
         return True
-    return user.pro_expire_at > datetime.utcnow()
+    return True
+
+
+def expire_user_membership_if_needed(user: Optional[User], now: Optional[datetime] = None) -> bool:
+    if not user or not user.is_pro or not user.pro_expire_at:
+        return False
+    current_time = now or datetime.utcnow()
+    if user.pro_expire_at > current_time:
+        return False
+    user.is_pro = False
+    user.updated_at = current_time
+    return True
 
 
 def membership_tier(user: Optional[User]) -> str:
