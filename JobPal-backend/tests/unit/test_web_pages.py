@@ -54,7 +54,8 @@ def test_jobs_uses_single_explicit_api_backend_mode():
     response = client.get("/jobs")
 
     assert response.status_code == 200
-    assert 'id="apiEnvButton"' in response.text
+    assert 'id="apiEnvButton" type="button" title="切换本地 / 线上后端" hidden' in response.text
+    assert 'window.JOBPAL_SHOW_API_SWITCHER === true || localStorage.getItem("jobpal_show_api_switcher") === "1"' in response.text
     assert 'const API_MODE_STORAGE_KEY = "jobpal_api_mode";' in response.text
     assert 'const LOCAL_API_BASE = "/api";' in response.text
     assert 'const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api")' in response.text
@@ -62,3 +63,16 @@ def test_jobs_uses_single_explicit_api_backend_mode():
     assert "const protectedApiBases = [selectedApiBase];" in response.text
     assert "const aiApiBases = [selectedApiBase];" in response.text
     assert "http://120.55.96.42:8000/api" not in response.text
+
+
+def test_jobs_auth_expiry_detection_does_not_match_generic_login_copy():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "if (status === 401 || status === 403) return true;" in response.text
+    assert "if (status === 404 && /用户不存在/i.test(String(message || \"\"))) return true;" in response.text
+    assert "Token已过期|无效的Token|未提供有效的认证信息|认证失败" in response.text
+    assert "Token|认证|登录|用户不存在" not in response.text
+    assert "isAuthSessionErrorMessage(message, error?.status)" in response.text
