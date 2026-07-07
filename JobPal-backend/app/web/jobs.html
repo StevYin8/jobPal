@@ -8843,7 +8843,7 @@
           </a>
           <a class="pro-nav-button" id="proNavButton" data-nav="pro" href="/jobs#pro">升级 Pro</a>
           <span class="membership-badge free" id="membershipBadge" hidden>Free</span>
-          <button class="api-env-button" id="apiEnvButton" type="button" title="切换本地 / 线上后端">后端：本地</button>
+          <button class="api-env-button" id="apiEnvButton" type="button" title="切换本地 / 线上后端" hidden>后端：本地</button>
           <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="pro">会员中心</button>
@@ -11547,16 +11547,16 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        throw createApiError(getAuthErrorMessage(response, data), response);
       }
 
       if (lastRouteNotFound) {
-        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+        throw createApiError(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data), lastRouteNotFound.response);
       }
       if (lastNetworkError) {
-        throw new Error("登录服务连接失败，请稍后重试");
+        throw createApiError("登录服务连接失败，请稍后重试");
       }
-      throw new Error("请求失败，请稍后重试");
+      throw createApiError("请求失败，请稍后重试");
     }
 
     async function requestAuthGet(path, token) {
@@ -11584,16 +11584,16 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        throw createApiError(getAuthErrorMessage(response, data), response);
       }
 
       if (lastRouteNotFound) {
-        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+        throw createApiError(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data), lastRouteNotFound.response);
       }
       if (lastNetworkError) {
-        throw new Error("账号数据连接失败，请稍后重试");
+        throw createApiError("账号数据连接失败，请稍后重试");
       }
-      throw new Error("请求失败，请稍后重试");
+      throw createApiError("请求失败，请稍后重试");
     }
 
     async function requestProtectedJson(path, { method = "GET", body = null } = {}) {
@@ -11630,24 +11630,24 @@
         }
 
         const message = getAuthErrorMessage(response, data);
-        if (isAuthSessionErrorMessage(message)) {
-          lastAuthError = new Error(message);
+        if (isAuthSessionErrorMessage(message, response.status)) {
+          lastAuthError = createApiError(message, response);
           continue;
         }
 
-        throw new Error(message);
+        throw createApiError(message, response);
       }
 
       if (lastAuthError) {
         throw lastAuthError;
       }
       if (lastRouteNotFound) {
-        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+        throw createApiError(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data), lastRouteNotFound.response);
       }
       if (lastNetworkError) {
-        throw new Error("服务连接失败，请稍后重试");
+        throw createApiError("服务连接失败，请稍后重试");
       }
-      throw new Error("请求失败，请稍后重试");
+      throw createApiError("请求失败，请稍后重试");
     }
 
     async function requestProtectedForm(path, formData, { method = "POST", requestId = "" } = {}) {
@@ -11684,24 +11684,24 @@
         }
 
         const message = getAuthErrorMessage(response, data);
-        if (isAuthSessionErrorMessage(message)) {
-          lastAuthError = new Error(message);
+        if (isAuthSessionErrorMessage(message, response.status)) {
+          lastAuthError = createApiError(message, response);
           continue;
         }
 
-        throw new Error(message);
+        throw createApiError(message, response);
       }
 
       if (lastAuthError) {
         throw lastAuthError;
       }
       if (lastRouteNotFound) {
-        throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
+        throw createApiError(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data), lastRouteNotFound.response);
       }
       if (lastNetworkError) {
-        throw new Error("服务连接失败，请稍后重试");
+        throw createApiError("服务连接失败，请稍后重试");
       }
-      throw new Error("请求失败，请稍后重试");
+      throw createApiError("请求失败，请稍后重试");
     }
 
     function currentMembership() {
@@ -11743,8 +11743,19 @@
       return Boolean(currentMembership().is_pro);
     }
 
-    function isAuthSessionErrorMessage(message) {
-      return /Token|认证|登录|用户不存在/i.test(String(message || ""));
+    function createApiError(message, response = null) {
+      const error = new Error(message);
+      if (response) {
+        error.status = response.status;
+        error.statusText = response.statusText;
+      }
+      return error;
+    }
+
+    function isAuthSessionErrorMessage(message, status = 0) {
+      if (status === 401 || status === 403) return true;
+      if (status === 404 && /用户不存在/i.test(String(message || ""))) return true;
+      return /Token已过期|无效的Token|未提供有效的认证信息|认证失败/i.test(String(message || ""));
     }
 
     function markAuthSessionExpired(message = "登录已过期，请重新登录后读取会员状态。") {
@@ -11759,6 +11770,9 @@
 
     function updateApiEnvButton() {
       if (!el.apiEnvButton) return;
+      const shouldShowSwitcher = window.JOBPAL_SHOW_API_SWITCHER === true || localStorage.getItem("jobpal_show_api_switcher") === "1";
+      el.apiEnvButton.hidden = !shouldShowSwitcher;
+      if (!shouldShowSwitcher) return;
       const isOnline = apiMode === "online";
       el.apiEnvButton.textContent = isOnline ? "后端：线上" : "后端：本地";
       el.apiEnvButton.classList.toggle("online", isOnline);
@@ -11768,6 +11782,7 @@
     }
 
     function switchApiMode() {
+      if (!el.apiEnvButton || el.apiEnvButton.hidden) return;
       const nextMode = apiMode === "online" ? "local" : "online";
       const nextLabel = nextMode === "online" ? "线上后端" : "本地后端";
       if (!confirm(`切换到${nextLabel}会清除当前登录态并刷新页面。继续吗？`)) return;
@@ -11854,7 +11869,7 @@
         return membership;
       } catch (error) {
         const message = error?.message || "会员状态读取失败，请稍后重试。";
-        if (isAuthSessionErrorMessage(message)) {
+        if (isAuthSessionErrorMessage(message, error?.status)) {
           markAuthSessionExpired("登录状态已失效，请重新登录后读取会员状态。");
         } else {
           state.membershipError = message;
@@ -11941,7 +11956,7 @@
         refreshMembershipStatus({ silent: true });
       } catch (error) {
         const message = error?.message || "兑换失败，请检查会员码后重试。";
-        if (isAuthSessionErrorMessage(message)) {
+        if (isAuthSessionErrorMessage(message, error?.status)) {
           const loginMessage = "登录状态已失效，请重新登录后兑换会员码。";
           markAuthSessionExpired(loginMessage);
           renderMembershipUi();
@@ -19789,7 +19804,7 @@
         ]);
 
         const accountAuthFailed = accountResult[0].status === "rejected"
-          && isAuthSessionErrorMessage(accountResult[0].reason?.message);
+          && isAuthSessionErrorMessage(accountResult[0].reason?.message, accountResult[0].reason?.status);
         if (accountAuthFailed) {
           markAuthSessionExpired("登录状态已失效，请重新登录后同步求职资料。");
           renderLoggedOutWorkspace("登录状态已失效，请重新登录后同步求职资料。");
