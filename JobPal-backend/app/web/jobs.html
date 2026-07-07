@@ -10160,14 +10160,18 @@
     const API_MODE_STORAGE_KEY = "jobpal_api_mode";
     const LOCAL_API_BASE = "/api";
     const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api").replace(/\/+$/, "");
+    const PUBLIC_WEB_API_BASE = String(window.JOBPAL_PUBLIC_WEB_API_BASE || "/api/public/jobs").replace(/\/+$/, "");
+    function uniqueApiBases(bases) {
+      return Array.from(new Set(bases.filter(Boolean)));
+    }
     function getApiMode() {
       const requested = String(window.JOBPAL_API_MODE || localStorage.getItem(API_MODE_STORAGE_KEY) || "local").toLowerCase();
       return requested === "online" ? "online" : "local";
     }
     let apiMode = getApiMode();
     let selectedApiBase = apiMode === "online" ? ONLINE_API_BASE : LOCAL_API_BASE;
-    const authApiBases = [selectedApiBase];
-    const protectedApiBases = [selectedApiBase];
+    const authApiBases = uniqueApiBases([PUBLIC_WEB_API_BASE, selectedApiBase]);
+    const protectedApiBases = uniqueApiBases([PUBLIC_WEB_API_BASE, selectedApiBase]);
     const aiApiBases = [selectedApiBase];
     const FREE_LIMITS = {
       activeJobs: 20,
