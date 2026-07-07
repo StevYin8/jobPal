@@ -250,6 +250,58 @@ def test_apple_subscription_plus_redeem_bonus_extends_effective_expiry(monkeypat
     assert abs((user.pro_expire_at - expected_expire_at).total_seconds()) < 5
 
 
+def test_recompute_preserves_legacy_manual_pro_without_entitlements():
+    db = _make_session()
+    now = datetime.utcnow()
+    user = User(
+        id=21,
+        provider="huawei",
+        provider_user_id="legacy-huawei-user",
+        phone="19821191299",
+        nickname="StevYin8",
+        is_pro=True,
+        pro_type="lifetime",
+        pro_expire_at=datetime(9999, 12, 31),
+    )
+    db.add(user)
+    db.commit()
+
+    recompute_user_membership = _payment_module.recompute_user_membership
+    recompute_user_membership(db, user, now)
+    db.commit()
+    db.refresh(user)
+
+    assert user.is_pro is True
+    assert user.pro_type == "lifetime"
+    assert user.pro_expire_at == datetime(9999, 12, 31)
+
+
+def test_recompute_expires_legacy_manual_pro_when_expire_at_passed():
+    db = _make_session()
+    now = datetime.utcnow()
+    expired_at = now - timedelta(days=1)
+    user = User(
+        id=22,
+        provider="huawei",
+        provider_user_id="legacy-expired-user",
+        phone="19821191300",
+        is_pro=True,
+        pro_type="yearly",
+        pro_expire_at=expired_at,
+    )
+    db.add(user)
+    db.commit()
+
+    recompute_user_membership = _payment_module.recompute_user_membership
+    recompute_user_membership(db, user, now)
+    db.commit()
+    db.refresh(user)
+
+    assert user.is_pro is False
+    assert user.pro_type == "yearly"
+    assert user.pro_expire_at == expired_at
+
+
 def test_apple_renewal_does_not_wipe_existing_bonus(monkeypatch):
     db = _make_session()
     _seed_user(db, user_id=5)
@@ -320,4 +372,3 @@ def test_apple_renewal_does_not_wipe_existing_bonus(monkeypatch):
     assert user.pro_expire_at is not None
     expected_expire_at = datetime.utcfromtimestamp(int((now + timedelta(days=210)).timestamp() * 1000) / 1000)
     assert abs((user.pro_expire_at - expected_expire_at).total_seconds()) < 5
-

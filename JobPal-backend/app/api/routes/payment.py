@@ -25,7 +25,7 @@ from app.models.user import User
 from app.models.payment_order import PaymentOrder
 from app.models.membership_entitlement import MembershipEntitlement
 from app.config import get_settings
-from app.services.membership_policy import serialize_membership
+from app.services.membership_policy import expire_user_membership_if_needed, serialize_membership
 
 settings = get_settings()
 router = APIRouter(prefix="/payment", tags=["Payment"])
@@ -256,6 +256,9 @@ def sync_subscription_entitlement(
 
 def recompute_user_membership(db: Session, user: User, now: Optional[datetime] = None):
     current_time = now or datetime.utcnow()
+    legacy_manual_pro = bool(user.is_pro)
+    legacy_pro_type = user.pro_type
+    legacy_pro_expire_at = user.pro_expire_at
     entitlements = (
         db.query(MembershipEntitlement)
         .filter(MembershipEntitlement.user_id == user.id)
@@ -341,6 +344,14 @@ def recompute_user_membership(db: Session, user: User, now: Optional[datetime] =
                 anchor = bonus_cursor
             bonus_cursor = anchor + timedelta(days=bonus_days)
         effective_expire_at = bonus_cursor
+
+    if legacy_manual_pro and (not effective_expire_at or effective_expire_at <= current_time):
+        if expire_user_membership_if_needed(user, current_time):
+            return
+        user.is_pro = True
+        user.pro_type = legacy_pro_type
+        user.pro_expire_at = legacy_pro_expire_at
+        return
 
     user.is_pro = bool(effective_expire_at and effective_expire_at > current_time)
     if latest_subscription_product:
@@ -1117,8 +1128,7 @@ async def get_user_pro_status(
 
     # 检查订阅是否过期（自动更新状态）
     recompute_user_membership(db, user)
-    if user.updated_at:
-        db.commit()
+    db.commit()
 
     return serialize_membership(user)
 
