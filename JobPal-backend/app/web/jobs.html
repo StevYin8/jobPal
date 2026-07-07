@@ -171,7 +171,8 @@
 
     .pro-nav-button,
     .membership-badge,
-    .account-tier {
+    .account-tier,
+    .api-env-button {
       min-height: 34px;
       display: inline-flex;
       align-items: center;
@@ -208,6 +209,22 @@
       border-color: #dbe5f2;
       background: #f8fafc;
       color: #64748b;
+    }
+
+    .api-env-button {
+      min-height: 28px;
+      padding: 0 10px;
+      border-color: #dbe5f2;
+      background: #f8fafc;
+      color: #64748b;
+      font-size: 12px;
+      box-shadow: none;
+    }
+
+    .api-env-button.online {
+      border-color: rgba(22, 163, 74, 0.28);
+      background: #ecfdf3;
+      color: #147a3d;
     }
 
     .account-tier {
@@ -8826,6 +8843,7 @@
           </a>
           <a class="pro-nav-button" id="proNavButton" data-nav="pro" href="/jobs#pro">升级 Pro</a>
           <span class="membership-badge free" id="membershipBadge" hidden>Free</span>
+          <button class="api-env-button" id="apiEnvButton" type="button" title="切换本地 / 线上后端">后端：本地</button>
           <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="pro">会员中心</button>
@@ -10139,19 +10157,18 @@
       { delay: 9000, label: "jojo 正在生成答案" }
     ];
     const JOJO_TYPEWRITER_BASE_DELAY = 26;
-    const authApiBases = Array.from(new Set([
-      window.JOBPAL_PUBLIC_AUTH_API_BASE || "/api/public/jobs",
-      window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
-    const protectedApiBases = Array.from(new Set([
-      window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
-    const aiApiBases = Array.from(new Set([
-      window.JOBPAL_AI_API_BASE || window.JOBPAL_AUTH_API_BASE || "/api",
-      "http://120.55.96.42:8000/api"
-    ]));
+    const API_MODE_STORAGE_KEY = "jobpal_api_mode";
+    const LOCAL_API_BASE = "/api";
+    const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api").replace(/\/+$/, "");
+    function getApiMode() {
+      const requested = String(window.JOBPAL_API_MODE || localStorage.getItem(API_MODE_STORAGE_KEY) || "local").toLowerCase();
+      return requested === "online" ? "online" : "local";
+    }
+    let apiMode = getApiMode();
+    let selectedApiBase = apiMode === "online" ? ONLINE_API_BASE : LOCAL_API_BASE;
+    const authApiBases = [selectedApiBase];
+    const protectedApiBases = [selectedApiBase];
+    const aiApiBases = [selectedApiBase];
     const FREE_LIMITS = {
       activeJobs: 20,
       interviewsPerJob: 2,
@@ -10336,6 +10353,7 @@
       savedJobs: document.querySelector("#savedJobs"),
       clearSavedButton: document.querySelector("#clearSavedButton"),
       refreshSavedButton: document.querySelector("#refreshSavedButton"),
+      apiEnvButton: document.querySelector("#apiEnvButton"),
       proNavButton: document.querySelector("#proNavButton"),
       membershipBadge: document.querySelector("#membershipBadge"),
       proPageBadge: document.querySelector("#proPageBadge"),
@@ -11584,6 +11602,7 @@
 
       let lastRouteNotFound = null;
       let lastNetworkError = null;
+      let lastAuthError = null;
 
       for (const authApiBase of protectedApiBases) {
         let response;
@@ -11610,9 +11629,18 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        const message = getAuthErrorMessage(response, data);
+        if (isAuthSessionErrorMessage(message)) {
+          lastAuthError = new Error(message);
+          continue;
+        }
+
+        throw new Error(message);
       }
 
+      if (lastAuthError) {
+        throw lastAuthError;
+      }
       if (lastRouteNotFound) {
         throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
       }
@@ -11628,6 +11656,7 @@
 
       let lastRouteNotFound = null;
       let lastNetworkError = null;
+      let lastAuthError = null;
 
       for (const authApiBase of protectedApiBases) {
         let response;
@@ -11654,9 +11683,18 @@
           continue;
         }
 
-        throw new Error(getAuthErrorMessage(response, data));
+        const message = getAuthErrorMessage(response, data);
+        if (isAuthSessionErrorMessage(message)) {
+          lastAuthError = new Error(message);
+          continue;
+        }
+
+        throw new Error(message);
       }
 
+      if (lastAuthError) {
+        throw lastAuthError;
+      }
       if (lastRouteNotFound) {
         throw new Error(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data));
       }
@@ -11717,6 +11755,26 @@
       state.membershipError = message;
       closeAccountMenu();
       updateAccountState(null);
+    }
+
+    function updateApiEnvButton() {
+      if (!el.apiEnvButton) return;
+      const isOnline = apiMode === "online";
+      el.apiEnvButton.textContent = isOnline ? "后端：线上" : "后端：本地";
+      el.apiEnvButton.classList.toggle("online", isOnline);
+      el.apiEnvButton.title = isOnline
+        ? `当前后端：线上 ${selectedApiBase}。点击切换到本地 /api。`
+        : "当前后端：本地 /api。点击切换到线上 HTTPS API。";
+    }
+
+    function switchApiMode() {
+      const nextMode = apiMode === "online" ? "local" : "online";
+      const nextLabel = nextMode === "online" ? "线上后端" : "本地后端";
+      if (!confirm(`切换到${nextLabel}会清除当前登录态并刷新页面。继续吗？`)) return;
+      localStorage.setItem(API_MODE_STORAGE_KEY, nextMode);
+      localStorage.removeItem("jobpal_auth_token");
+      localStorage.removeItem("jobpal_user");
+      window.location.reload();
     }
 
     function activeTrackedJobCount() {
@@ -11882,7 +11940,16 @@
         if (el.proRedeemCodeInput) el.proRedeemCodeInput.value = "";
         refreshMembershipStatus({ silent: true });
       } catch (error) {
-        setProRedeemStatus(error?.message || "兑换失败，请检查会员码后重试。", "error");
+        const message = error?.message || "兑换失败，请检查会员码后重试。";
+        if (isAuthSessionErrorMessage(message)) {
+          const loginMessage = "登录状态已失效，请重新登录后兑换会员码。";
+          markAuthSessionExpired(loginMessage);
+          renderMembershipUi();
+          setProRedeemStatus(loginMessage, "error");
+          openLoginModal({ title: "登录后兑换会员码", intro: "会员权益会绑定到当前登录的 JobPal 账号。" });
+        } else {
+          setProRedeemStatus(message, "error");
+        }
       } finally {
         state.redeemingCode = false;
         if (el.proRedeemButton) el.proRedeemButton.disabled = false;
@@ -20281,6 +20348,7 @@
     });
     el.loadMoreButton.addEventListener("click", () => search(state.page + 1));
     el.companyLoadMoreButton.addEventListener("click", () => loadCompanyJobs(state.company.page + 1));
+    el.apiEnvButton?.addEventListener("click", switchApiMode);
     el.resetButton.addEventListener("click", () => {
       el.keywordInput.value = "";
       setSelectedCity("", false);
@@ -21133,6 +21201,7 @@
     renderIntentionChoices();
     setupTrackedJobSelectOptions();
     renderTrackedJobs();
+    updateApiEnvButton();
     if (!hasInitialWorkspaceAuth) {
       renderWorkspaceSummary(null, null, null);
       renderCalendar(null);

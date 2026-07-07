@@ -34,3 +34,31 @@ def test_jobs_workspace_job_intention_editor_is_wired_to_api():
     assert 'method: "PUT"' in response.text
     assert "求职意愿编辑入口已预留" not in response.text
     assert "编辑入口已预留" not in response.text
+
+
+def test_jobs_pro_redeem_expired_token_prompts_relogin():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'requestProtectedJson("/redeem-code/redeem", {' in response.text
+    assert "登录状态已失效，请重新登录后兑换会员码。" in response.text
+    assert "markAuthSessionExpired(loginMessage);" in response.text
+    assert 'openLoginModal({ title: "登录后兑换会员码"' in response.text
+
+
+def test_jobs_uses_single_explicit_api_backend_mode():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="apiEnvButton"' in response.text
+    assert 'const API_MODE_STORAGE_KEY = "jobpal_api_mode";' in response.text
+    assert 'const LOCAL_API_BASE = "/api";' in response.text
+    assert 'const ONLINE_API_BASE = String(window.JOBPAL_ONLINE_API_BASE || "https://jobpal.dev/api")' in response.text
+    assert "const authApiBases = [selectedApiBase];" in response.text
+    assert "const protectedApiBases = [selectedApiBase];" in response.text
+    assert "const aiApiBases = [selectedApiBase];" in response.text
+    assert "http://120.55.96.42:8000/api" not in response.text
