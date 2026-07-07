@@ -2,7 +2,7 @@
 import json
 import random
 import string
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -15,12 +15,18 @@ from app.api.dependencies import get_db
 from app.api.routes.auth import get_current_user_from_token
 from app.api.routes.payment import PRODUCTS, recompute_user_membership, update_user_pro_status
 from app.config import get_settings
+from app.models.membership_entitlement import MembershipEntitlement
 from app.models.redeem_code import RedeemCode, RedeemCodeRedemption
 
 router = APIRouter(tags=["RedeemCode"])
 settings = get_settings()
 
-VALID_REWARD_TYPES = set(PRODUCTS.keys())
+EXTRA_REDEEM_REWARDS = {
+    "weekly": {"id": "weekly", "name": "周会员", "duration_days": 7},
+    "half_month": {"id": "half_month", "name": "半月会员", "duration_days": 15},
+}
+REDEEM_REWARD_PRODUCTS = {**EXTRA_REDEEM_REWARDS, **PRODUCTS}
+VALID_REWARD_TYPES = set(REDEEM_REWARD_PRODUCTS.keys())
 VALID_CODE_STATUSES = {"unused", "redeemed", "expired", "revoked"}
 VALID_RESULT_STATUSES = {"success", "duplicate", "rejected", "expired", "invalid", "failed"}
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -46,7 +52,7 @@ class RedeemCodeResponse(BaseModel):
 
 
 class CreateRedeemCodesRequest(BaseModel):
-    reward_type: str = Field(..., description="monthly | quarterly | yearly | lifetime")
+    reward_type: str = Field(..., description="weekly | half_month | monthly | quarterly | yearly | lifetime")
     quantity: Optional[int] = Field(default=None, ge=1, le=MAX_BATCH_GENERATE_QUANTITY)
     codes: Optional[list[str]] = Field(default=None, min_length=1, max_length=500)
     batch_no: Optional[str] = None
@@ -234,6 +240,43 @@ def ensure_valid_reward_type(reward_type: str) -> str:
     return normalized
 
 
+def get_redeem_reward_duration_days(reward_type: str) -> Optional[int]:
+    reward = REDEEM_REWARD_PRODUCTS.get(reward_type)
+    return None if not reward else reward.get("duration_days")
+
+
+def create_custom_redeem_bonus_entitlement(
+    db: Session,
+    *,
+    user,
+    reward_type: str,
+    redeem_code: RedeemCode,
+    granted_at: datetime,
+    meta: dict,
+) -> MembershipEntitlement:
+    duration_days = get_redeem_reward_duration_days(reward_type)
+    if not duration_days:
+        raise HTTPException(status_code=400, detail="reward_type 无效")
+    record = MembershipEntitlement(
+        user_id=user.id,
+        source="redeem",
+        kind="bonus",
+        product_id=reward_type,
+        status="active",
+        start_at=granted_at,
+        end_at=granted_at + timedelta(days=duration_days),
+        duration_days=duration_days,
+        source_ref_type="redeem_code",
+        source_ref_id=str(redeem_code.id),
+        meta_json=json.dumps(meta, ensure_ascii=False),
+        created_at=granted_at,
+        updated_at=granted_at,
+    )
+    db.add(record)
+    db.flush()
+    return record
+
+
 def ensure_valid_future_expiration(expires_at: Optional[datetime]):
     if expires_at and expires_at <= datetime.utcnow():
         raise HTTPException(status_code=400, detail="expires_at 不能早于当前时间")
@@ -401,6 +444,13 @@ async def redeem_code(
         db.commit()
         raise HTTPException(status_code=400, detail="该兑换码仅限指定账号使用")
 
+    redeem_meta = {
+        "redeem_code_id": redeem_code.id,
+        "code_text": redeem_code.code_text,
+        "platform": payload.platform,
+        "channel": redeem_code.channel,
+    }
+
     if redeem_code.reward_type == "lifetime":
         update_user_pro_status(
             user,
@@ -410,11 +460,7 @@ async def redeem_code(
             source_ref_type="redeem_code",
             source_ref_id=str(redeem_code.id),
             start_at=now,
-            meta={
-                "redeem_code_id": redeem_code.id,
-                "code_text": redeem_code.code_text,
-                "platform": payload.platform,
-            },
+            meta=redeem_meta,
         )
     else:
         if is_lifetime_user(user):
@@ -437,20 +483,26 @@ async def redeem_code(
             )
             db.commit()
             raise HTTPException(status_code=400, detail="当前账号已是终身会员，无需重复兑换")
-        update_user_pro_status(
-            user,
-            redeem_code.reward_type,
-            db=db,
-            source="redeem",
-            source_ref_type="redeem_code",
-            source_ref_id=str(redeem_code.id),
-            start_at=now,
-            meta={
-                "redeem_code_id": redeem_code.id,
-                "code_text": redeem_code.code_text,
-                "platform": payload.platform,
-            },
-        )
+        if redeem_code.reward_type in PRODUCTS:
+            update_user_pro_status(
+                user,
+                redeem_code.reward_type,
+                db=db,
+                source="redeem",
+                source_ref_type="redeem_code",
+                source_ref_id=str(redeem_code.id),
+                start_at=now,
+                meta=redeem_meta,
+            )
+        else:
+            create_custom_redeem_bonus_entitlement(
+                db,
+                user=user,
+                reward_type=redeem_code.reward_type,
+                redeem_code=redeem_code,
+                granted_at=now,
+                meta=redeem_meta,
+            )
 
     recompute_user_membership(db, user, now)
 

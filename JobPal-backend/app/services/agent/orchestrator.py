@@ -80,6 +80,7 @@ class AgentOrchestrator:
             user=user,
             limit=8,
         )
+        context["rag_retrieval"] = rag_payload
         evidence = rag_payload.get("items") or []
 
         tool_results = self.tool_service.run_tools(route["intent"], request, context, evidence, user=user, db=self.db)
