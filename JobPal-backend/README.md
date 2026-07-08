@@ -176,6 +176,22 @@ jobpal.dev 域名 nginx 示例见：
 deploy/nginx/jobpal.dev.conf.example
 ```
 
+生产环境要求 `https://jobpal.dev/` 直接返回首页，不能重定向到 `/jobs`。如果线上出现输入 `jobpal.dev` 后地址栏变成 `https://jobpal.dev/jobs`，通常是 nginx 或 Cloudflare 规则在 FastAPI 前面做了 301/302。先在服务器上检查：
+
+```bash
+curl -I https://jobpal.dev/
+sudo nginx -T | grep -nE 'server_name jobpal.dev|return 30[12].*/jobs|location = /'
+```
+
+`location = /` 应代理到 `http://127.0.0.1:8000/`，不要写 `return 301 /jobs` 或 `return 302 /jobs`。改完后执行：
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+curl -I https://jobpal.dev/
+```
+
+期望结果：`https://jobpal.dev/` 返回 `200` 且没有 `Location: .../jobs`。
+
 ### 5.2 ECS + Supervisor 自动部署说明（当前生效）
 
 当前仓库已提供：

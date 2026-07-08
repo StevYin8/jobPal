@@ -8,12 +8,14 @@ from app.schemas.chat import ChatRequest
 from app.services.agent.career_planning_engine import CareerPlanningEngine
 from app.services.agent.context_loader import AgentContextLoader
 from app.services.agent.intent_router import IntentRouter
+from app.services.agent.llm_job_recommendation_service import LLMJobRecommendationService
 from app.services.agent.memory_service import MemoryService
 from app.services.agent.planner import AgentPlanner
 from app.services.agent.rag_service import RAGService
 from app.services.agent.user_model_service import CareerUserModelService
 from app.services.agent.response_composer import ResponseComposer, render_agent_prompt_context
 from app.services.agent.tool_service import ToolService
+from app.services.agent.utils import requested_recommendation_count
 
 
 class AgentOrchestrator:
@@ -23,6 +25,7 @@ class AgentOrchestrator:
         self.memory_service = MemoryService(db)
         self.rag_service = RAGService(db)
         self.tool_service = ToolService()
+        self.job_recommendation_service = LLMJobRecommendationService(ai_service=self.tool_service.ai_service)
         self.user_model_service = CareerUserModelService(db)
         self.career_planning_engine = CareerPlanningEngine(db)
 
@@ -42,6 +45,7 @@ class AgentOrchestrator:
 
     def run(self, user: User, request: ChatRequest) -> Dict[str, Any]:
         route = IntentRouter.route(request)
+        requested_job_count = requested_recommendation_count(request, default=3, max_count=5)
         context = self.context_loader.load(user, request)
         user_model = self.user_model_service.build(user)
         context["career_user_model"] = user_model
@@ -129,6 +133,18 @@ class AgentOrchestrator:
         written_memories, memory_candidates, blocked_memories = self.memory_service.persist_memory_decisions(user, memory_suggestions)
 
         plan = AgentPlanner.plan(route["intent"], route["requires_tools"])
+        profile_context = self._profile_context(context)
+        resume_context = context.get("resumes") or []
+        job_recommendation_result = self.job_recommendation_service.recommend(
+            intent=route["intent"],
+            request=request,
+            tool_results=tool_results,
+            profile_context=profile_context,
+            resume_context=resume_context,
+            user_model=user_model,
+            memory_plan=memory_plan,
+            requested_count=requested_job_count,
+        )
         trace = {
             "intent": route,
             "plan": plan,
@@ -141,14 +157,19 @@ class AgentOrchestrator:
             "memory_prompt_sections": memory_plan.get("prompt_sections"),
             "memory_command": memory_command,
             "rag_retrieval": rag_payload,
-            "profile_context": self._profile_context(context),
-            "resume_context": context.get("resumes") or [],
+            "profile_context": profile_context,
+            "resume_context": resume_context,
             "user_model": user_model,
             "career_plan": career_plan,
+            "job_recommendation_result": job_recommendation_result,
             "memory_suggestions": memory_suggestions,
             "written_memories": written_memories,
             "memory_candidates": memory_candidates,
             "blocked_memories": blocked_memories,
+            "recommendation_constraints": {
+                "requested_job_count": requested_job_count,
+                "source": "user_message_or_agent_options",
+            },
         }
         trace["structured_response"] = ResponseComposer.compose(
             route["intent"],
@@ -157,6 +178,8 @@ class AgentOrchestrator:
             memory_suggestions,
             written_memories,
             career_plan=career_plan,
+            requested_job_count=requested_job_count,
+            job_recommendation_result=job_recommendation_result,
         )
         return trace
 

@@ -589,6 +589,7 @@ async def admin_grant_membership(
         platform="admin_dashboard",
         raw_data=_safe_json_dumps(raw_data),
         paid_at=now,
+        expire_at=now,
     )
     db.add(order)
     update_user_pro_status(
