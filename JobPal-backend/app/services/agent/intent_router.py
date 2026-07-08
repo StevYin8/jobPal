@@ -25,6 +25,8 @@ class IntentRouter:
     @staticmethod
     def route(request: ChatRequest) -> Dict[str, Any]:
         text = f"{request.scene_type or ''} {request.message or ''}".lower()
+        has_job_term = any(word in text for word in ["岗位", "职位", "job", "jd", "机会", "招聘"])
+        has_recommend_term = any(word in text for word in ["推荐", "找", "搜索", "有哪些", "投哪些", "投递哪些", "看看"])
 
         if any(word in text for word in ["记住", "以后都", "不要再推荐", "忘记"]):
             intent = "memory_update"
@@ -34,6 +36,8 @@ class IntentRouter:
             intent = "offer_analysis"
         elif request.scene_type == "interview_prep" or any(word in text for word in ["面试", "star", "行为题", "追问"]):
             intent = "star_answer" if "star" in text else "interview_prep"
+        elif has_job_term and has_recommend_term:
+            intent = "job_recommendation"
         elif any(word in text for word in ["匹配", "适不适合", "jd", "这个岗位", "值得投"]):
             intent = "jd_matching"
         elif request.scene_type == "resume_optimize" or any(word in text for word in ["简历", "改写", "优化", "诊断"]):

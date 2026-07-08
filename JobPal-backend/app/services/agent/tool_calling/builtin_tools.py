@@ -28,6 +28,9 @@ from app.services.ai_service import AIService, AIServiceError
 from app.services.job_quality import complete_job_filter
 
 
+MIN_RECOMMENDED_JOB_QUALITY_SCORE = 20
+
+
 def object_schema(required: Optional[List[str]] = None, properties: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     return {
         "type": "object",
@@ -272,24 +275,33 @@ class JobSearchTool(JojoTool):
     )
 
     def execute(self, arguments: Dict[str, Any], context: ToolExecutionContext) -> Dict[str, Any]:
-        limit = arguments.get("limit") or 10
-        evidence_jobs = [
-            self._job_from_evidence(item)
-            for item in context.evidence
-            if item.get("source_type") == "job_description"
-        ][:limit]
-        if evidence_jobs:
-            return {
-                "result": {"matched_jobs": evidence_jobs},
-                "sources": [{"type": "rag_evidence", "count": len(evidence_jobs)}],
-                "summary": f"已从当前检索证据中找到 {len(evidence_jobs)} 个候选岗位。",
-            }
+        try:
+            limit = int(arguments.get("limit") or 10)
+        except (TypeError, ValueError):
+            limit = 10
+        limit = max(1, min(limit, 50))
         if not context.db:
             return {"result": {"matched_jobs": []}, "summary": "未连接岗位库，未找到候选岗位。"}
 
         query_text = arguments.get("query") or ""
+        requested_city = arguments.get("city")
+        evidence_ids = self._evidence_job_ids(context.evidence)
+        if evidence_ids:
+            evidence_query = self._base_query(context.db, requested_city).filter(Job.id.in_(evidence_ids))
+            evidence_rows = evidence_query.all()
+            order = {job_id: index for index, job_id in enumerate(evidence_ids)}
+            evidence_rows.sort(key=lambda row: order.get(int(row.id), len(order)))
+            evidence_jobs = [self._job_from_model(row) for row in self._unique_company_rows(evidence_rows, limit)]
+            if evidence_jobs:
+                return {
+                    "result": {"matched_jobs": evidence_jobs},
+                    "sources": [{"type": "rag_evidence_job_ids", "count": len(evidence_jobs)}],
+                    "summary": f"已从 JobPal 职位库证据中找到 {len(evidence_jobs)} 个候选岗位。",
+                }
+
         filters = []
-        for keyword in extract_keywords(query_text, 8) or [query_text]:
+        keywords = self._search_keywords(query_text, requested_city)
+        for keyword in keywords:
             pattern = f"%{keyword}%"
             filters.extend([
                 Job.title.ilike(pattern),
@@ -297,13 +309,24 @@ class JobSearchTool(JojoTool):
                 Job.description.ilike(pattern),
                 Job.search_text.ilike(pattern),
             ])
-        query = context.db.query(Job).filter(Job.is_active == True, complete_job_filter())
+        query = self._base_query(context.db, requested_city)
         if filters:
             query = query.filter(or_(*filters))
-        if arguments.get("city"):
-            pattern = f"%{arguments['city']}%"
-            query = query.filter(cast(Job.city, String).ilike(pattern))
-        rows = query.order_by(desc(Job.search_quality_score), desc(Job.pub_date), desc(Job.created_at)).limit(limit).all()
+        rows = (
+            query.order_by(desc(Job.search_quality_score), desc(Job.pub_date), desc(Job.created_at))
+            .limit(max(limit * 20, 80))
+            .all()
+        )
+        rows.sort(
+            key=lambda row: (
+                self._query_relevance_score(row, keywords),
+                float(row.search_quality_score or 0),
+                self._timestamp_sort_value(row.pub_date),
+                self._timestamp_sort_value(row.created_at),
+            ),
+            reverse=True,
+        )
+        rows = self._unique_company_rows(rows, limit)
         jobs = [self._job_from_model(row) for row in rows]
         return {
             "result": {"matched_jobs": jobs},
@@ -311,29 +334,119 @@ class JobSearchTool(JojoTool):
             "summary": f"已搜索到 {len(jobs)} 个候选岗位。",
         }
 
-    def _job_from_evidence(self, item: Dict[str, Any]) -> Dict[str, Any]:
-        metadata = item.get("metadata") or {}
-        return {
-            "source_id": item.get("source_id"),
-            "title": item.get("title"),
-            "score": item.get("relevance_score"),
-            "company": metadata.get("company"),
-            "city": metadata.get("location"),
-            "salary": metadata.get("salary"),
-            "skills": metadata.get("skills") or [],
-            "url": metadata.get("url"),
-        }
+    def _base_query(self, db: Any, city: Optional[str] = None):
+        query = db.query(Job).filter(
+            Job.is_active == True,
+            complete_job_filter(),
+            Job.search_quality_score >= MIN_RECOMMENDED_JOB_QUALITY_SCORE,
+        )
+        if city:
+            query = query.filter(cast(Job.city, String).ilike(f"%{city}%"))
+        return query
+
+    def _evidence_job_ids(self, evidence: List[Dict[str, Any]]) -> List[int]:
+        job_ids: List[int] = []
+        for item in evidence:
+            if item.get("source_type") != "job_description":
+                continue
+            metadata = item.get("metadata") or {}
+            raw_id = item.get("job_id") or metadata.get("job_id") or item.get("source_id")
+            try:
+                job_id = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            if job_id not in job_ids:
+                job_ids.append(job_id)
+        return job_ids
+
+    def _unique_company_rows(self, rows: List[Job], limit: int) -> List[Job]:
+        selected: List[Job] = []
+        seen_companies = set()
+        for row in rows:
+            company_key = str(row.company or "").strip().lower()
+            if not company_key or company_key in seen_companies:
+                continue
+            seen_companies.add(company_key)
+            selected.append(row)
+            if len(selected) >= limit:
+                break
+        return selected
+
+    def _search_keywords(self, query_text: str, requested_city: Optional[str] = None) -> List[str]:
+        raw_keywords = extract_keywords(query_text, 12)
+        noisy_fragments = ("推荐", "真实", "相关岗位", "几个", "岗位", "职位")
+        keywords = [
+            keyword for keyword in raw_keywords
+            if keyword != requested_city and not any(fragment in keyword for fragment in noisy_fragments)
+        ]
+        query_lower = str(query_text or "").lower()
+        priority_terms = [
+            ("ai", "ai"),
+            ("大模型", "大模型"),
+            ("llm", "llm"),
+            ("agent", "agent"),
+            ("rag", "rag"),
+            ("后端", "后端"),
+            ("应用", "应用"),
+            ("工程", "工程"),
+            ("平台", "平台"),
+        ]
+        for needle, term in priority_terms:
+            if needle in query_lower and term not in keywords:
+                keywords.append(term)
+        return keywords[:10] or [str(query_text or "目标岗位").strip()]
+
+    def _query_relevance_score(self, job: Job, keywords: List[str]) -> float:
+        company = str(job.company or "").lower()
+        title = str(job.title or "").lower()
+        search_text = str(job.search_text or "").lower()
+        description = str(job.description or "").lower()
+        skills = " ".join(listify(job.skills)).lower()
+        tags = " ".join(listify(job.tags)).lower()
+        score = 0.0
+        for keyword in keywords:
+            term = str(keyword or "").strip().lower()
+            if not term:
+                continue
+            if term in company:
+                score += 12
+            if term in title:
+                score += 8
+            if term in skills or term in tags:
+                score += 4
+            if term in search_text:
+                score += 2
+            if term in description:
+                score += 1
+        return score
+
+    def _timestamp_sort_value(self, value: Any) -> float:
+        if not value:
+            return 0.0
+        try:
+            return float(value.timestamp())
+        except Exception:
+            return 0.0
 
     def _job_from_model(self, job: Job) -> Dict[str, Any]:
         return {
             "source_id": str(job.id),
             "job_id": job.id,
+            "id": job.id,
             "title": job.title,
             "company": job.company,
             "city": job.city,
             "salary": job.salary_raw,
+            "salary_raw": job.salary_raw,
+            "salary_min": job.salary_min,
+            "salary_max": job.salary_max,
+            "experience_required": job.experience_required,
+            "education_required": job.education_required,
+            "is_remote": job.is_remote,
+            "tags": job.tags or [],
             "skills": job.skills or [],
             "url": job.url,
+            "application_url": job.application_url,
             "score": float(job.search_quality_score or 0),
         }
 

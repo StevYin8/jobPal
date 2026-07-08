@@ -372,6 +372,67 @@ def _truncate_text(text: Optional[str], limit: int = 2000) -> Optional[str]:
     return text[:limit] + f"... [truncated, len={len(text)}]"
 
 
+ACTION_BLOCK_START = "<<<ACTION:"
+ACTION_BLOCK_END = "<<<END_ACTION>>>"
+
+
+def strip_agent_action_blocks(text: str) -> str:
+    if not text:
+        return text
+    cleaned = re.sub(r"<<<ACTION:[\s\S]*?<<<END_ACTION>>>", "", text)
+    cleaned = re.sub(r"<<<ACTION:[\s\S]*$", "", cleaned)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+class AgentActionBlockFilter:
+    """Incrementally remove internal action blocks from streamed model output."""
+
+    def __init__(self) -> None:
+        self.buffer = ""
+        self.inside_action = False
+
+    def feed(self, chunk: str) -> str:
+        if not chunk:
+            return ""
+        self.buffer += chunk
+        output = []
+        start_keep = len(ACTION_BLOCK_START) - 1
+        end_keep = len(ACTION_BLOCK_END) - 1
+
+        while self.buffer:
+            if self.inside_action:
+                end_index = self.buffer.find(ACTION_BLOCK_END)
+                if end_index < 0:
+                    self.buffer = self.buffer[-end_keep:] if len(self.buffer) > end_keep else self.buffer
+                    return "".join(output)
+                self.buffer = self.buffer[end_index + len(ACTION_BLOCK_END):]
+                self.inside_action = False
+                continue
+
+            start_index = self.buffer.find(ACTION_BLOCK_START)
+            if start_index < 0:
+                if len(self.buffer) <= start_keep:
+                    return "".join(output)
+                output.append(self.buffer[:-start_keep])
+                self.buffer = self.buffer[-start_keep:]
+                return "".join(output)
+
+            output.append(self.buffer[:start_index])
+            self.buffer = self.buffer[start_index + len(ACTION_BLOCK_START):]
+            self.inside_action = True
+
+        return "".join(output)
+
+    def flush(self) -> str:
+        if self.inside_action:
+            self.buffer = ""
+            self.inside_action = False
+            return ""
+        tail = self.buffer
+        self.buffer = ""
+        return tail
+
+
 def _messages_for_log(messages: list, content_limit: int = 2000) -> list:
     result = []
     for m in messages or []:
@@ -557,6 +618,7 @@ async def stream_with_rate_limit(
     total_output_tokens = 0
     done_sent = False  # 确保只发送一次 done 事件
     full_content_parts = []
+    action_filter = AgentActionBlockFilter()
     
     try:
         if agent_trace:
@@ -589,12 +651,14 @@ async def stream_with_rate_limit(
             # 直接发送原始内容（AI 已被告知使用纯文本格式，无需转换）
             if chunk.get("content"):
                 if isinstance(chunk.get("content"), str):
-                    full_content_parts.append(chunk["content"])
-                yield create_sse_message({
-                    "content": chunk["content"],
-                    "done": False,
-                    "truncated": chunk.get("truncated", False)  # 传递截断标志
-                })
+                    cleaned_content = action_filter.feed(chunk["content"])
+                    if cleaned_content:
+                        full_content_parts.append(cleaned_content)
+                        yield create_sse_message({
+                            "content": cleaned_content,
+                            "done": False,
+                            "truncated": chunk.get("truncated", False)  # 传递截断标志
+                        })
             
             # Track usage from final chunk
             if chunk.get("done"):
@@ -614,6 +678,15 @@ async def stream_with_rate_limit(
                         persona_type=request.persona
                     )
                 
+                trailing_content = action_filter.flush()
+                if trailing_content:
+                    full_content_parts.append(trailing_content)
+                    yield create_sse_message({
+                        "content": trailing_content,
+                        "done": False,
+                        "truncated": False
+                    })
+
                 # Get updated usage count
                 current_usage = rate_limiter.get_current_usage(user)
                 
@@ -626,7 +699,7 @@ async def stream_with_rate_limit(
                     calls_remaining = settings.ai_monthly_call_limit_free
                 
                 # Send done event with usage info
-                full_content = "".join(full_content_parts)
+                full_content = strip_agent_action_blocks("".join(full_content_parts))
                 _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
                 log.info(
                     "AI chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
@@ -651,7 +724,15 @@ async def stream_with_rate_limit(
         # 如果循环结束但没发送 done，补发一个
         if not done_sent:
             logger.warning("Stream ended without done signal, sending done event")
-            full_content = "".join(full_content_parts)
+            trailing_content = action_filter.flush()
+            if trailing_content:
+                full_content_parts.append(trailing_content)
+                yield create_sse_message({
+                    "content": trailing_content,
+                    "done": False,
+                    "truncated": False
+                })
+            full_content = strip_agent_action_blocks("".join(full_content_parts))
             _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
             current_usage = rate_limiter.get_current_usage(user)
             
@@ -719,6 +800,7 @@ async def run_chat_with_rate_limit_sync(
     total_input_tokens = 0
     total_output_tokens = 0
     full_content_parts = []
+    action_filter = AgentActionBlockFilter()
     
     for chunk in stream_chat_response(messages, model, request_id=request_id):
         if chunk.get("error"):
@@ -729,7 +811,9 @@ async def run_chat_with_rate_limit_sync(
             }
         
         if isinstance(chunk.get("content"), str):
-            full_content_parts.append(chunk["content"])
+            cleaned_content = action_filter.feed(chunk["content"])
+            if cleaned_content:
+                full_content_parts.append(cleaned_content)
         
         if chunk.get("done"):
             if chunk.get("usage"):
@@ -747,7 +831,10 @@ async def run_chat_with_rate_limit_sync(
                 )
             break
     
-    full_content = "".join(full_content_parts)
+    trailing_content = action_filter.flush()
+    if trailing_content:
+        full_content_parts.append(trailing_content)
+    full_content = strip_agent_action_blocks("".join(full_content_parts))
     _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
     current_usage = rate_limiter.get_current_usage(user)
     

@@ -11,6 +11,28 @@ from app.models.job import Job
 
 
 JD_MIN_LENGTH = 20
+UNKNOWN_COMPANY_NAMES = {
+    "",
+    "unknown",
+    "unknown company",
+    "n/a",
+    "na",
+    "none",
+    "null",
+    "tbd",
+    "待确认",
+    "公司待确认",
+    "公司未显示",
+    "未填写",
+    "未知",
+    "未知公司",
+    "未知企业",
+    "外企",
+    "某公司",
+    "某大厂",
+    "未透露公司",
+    "保密公司",
+}
 
 
 def _clean_text(value: Any) -> str:
@@ -19,6 +41,42 @@ def _clean_text(value: Any) -> str:
 
 def _has_text(value: Any) -> bool:
     return bool(_clean_text(value))
+
+
+def is_unknown_company(value: Any) -> bool:
+    text = _clean_text(value)
+    if not text:
+        return True
+    normalized = text.lower()
+    if normalized in UNKNOWN_COMPANY_NAMES:
+        return True
+    return text.startswith((
+        "未知公司",
+        "未知企业",
+        "未知 -",
+        "未知-",
+        "外企-",
+        "某公司",
+        "某大厂",
+    )) or normalized.startswith("unknown")
+
+
+def known_company_filter():
+    """SQLAlchemy filter excluding placeholder company names."""
+    company_text = func.trim(func.coalesce(Job.company, ""))
+    company_lower = func.lower(company_text)
+    return and_(
+        company_text != "",
+        ~company_lower.in_(tuple(UNKNOWN_COMPANY_NAMES)),
+        ~Job.company.ilike("未知公司%"),
+        ~Job.company.ilike("未知企业%"),
+        ~Job.company.ilike("未知 -%"),
+        ~Job.company.ilike("未知-%"),
+        ~Job.company.ilike("外企-%"),
+        ~Job.company.ilike("某公司%"),
+        ~Job.company.ilike("某大厂%"),
+        ~Job.company.ilike("unknown%"),
+    )
 
 
 def _city_has_value(value: Any) -> bool:
@@ -50,9 +108,10 @@ def _is_real_url(value: Any) -> bool:
 def job_payload_quality_flags(payload: Dict[str, Any]) -> Dict[str, bool]:
     """Return the five required public-job completeness flags."""
     description = _clean_text(payload.get("description"))
+    company = payload.get("company")
     return {
         "title": _has_text(payload.get("title")),
-        "company": _has_text(payload.get("company")),
+        "company": _has_text(company) and not is_unknown_company(company),
         "url": _is_real_url(payload.get("url")),
         "location": _city_has_value(payload.get("city")) or _has_text(payload.get("company_address")),
         "description": len(description) > JD_MIN_LENGTH,
@@ -81,7 +140,7 @@ def complete_job_filter():
     address_text = func.trim(func.coalesce(Job.company_address, ""))
     return and_(
         func.trim(func.coalesce(Job.title, "")) != "",
-        func.trim(func.coalesce(Job.company, "")) != "",
+        known_company_filter(),
         or_(Job.url.ilike("http://%"), Job.url.ilike("https://%")),
         or_(
             and_(
