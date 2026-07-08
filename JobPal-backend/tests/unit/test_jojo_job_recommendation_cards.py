@@ -2,7 +2,11 @@ from types import SimpleNamespace
 
 from app.schemas.chat import ChatRequest
 from app.services.agent.llm_job_recommendation_service import LLMJobRecommendationService
-from app.services.agent.response_composer import ResponseComposer, render_agent_prompt_context
+from app.services.agent.response_composer import (
+    ResponseComposer,
+    deterministic_job_recommendation_answer,
+    render_agent_prompt_context,
+)
 from app.services.agent.tool_calling.builtin_tools import JobSearchTool
 from app.services.agent.tool_service import ToolService
 from app.services.agent.utils import requested_recommendation_count
@@ -187,6 +191,38 @@ def test_agent_prompt_for_job_cards_requires_fixed_count_and_no_action_blocks():
     assert "已校验岗位推荐 JSON" in prompt
     assert "不要重新生成岗位列表" in prompt
     assert "不要输出 <<<ACTION:ADD_JOB>>>" in prompt
+
+
+def test_deterministic_job_recommendation_answer_uses_structured_card_count():
+    answer = deterministic_job_recommendation_answer({
+        "structured_response": {
+            "cards": [
+                {
+                    "type": "job_recommendations",
+                    "data": {
+                        "returned_count": 3,
+                        "matched_jobs": [
+                            {
+                                "job_id": "1",
+                                "company": "高德地图",
+                                "title": "AI Agent 应用后端工程师",
+                                "city": ["北京"],
+                                "reason": "Java/Python 和 RAG 工程经验匹配。",
+                                "risk": "需要确认分布式系统深度。",
+                            },
+                            {"job_id": "2", "company": "Atlas Cloud", "title": "大模型推理框架工程师"},
+                            {"job_id": "3", "company": "通义实验室", "title": "Post-training 算法工程师"},
+                        ],
+                    },
+                }
+            ]
+        }
+    })
+
+    assert answer is not None
+    assert "筛出 3 个真实岗位" in answer
+    assert "首推：高德地图 - AI Agent 应用后端工程师 · 北京" in answer
+    assert "筛选了 1 个" not in answer
 
 
 def test_job_search_ranking_prioritizes_explicit_company_keyword_and_dedupes_companies():

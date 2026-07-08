@@ -28,6 +28,7 @@ from app.services.prompts import (
     stage_strategy_hint as persona_stage_strategy_hint,
 )
 from app.services.agent.orchestrator import AgentOrchestrator, render_agent_prompt_context
+from app.services.agent.response_composer import deterministic_job_recommendation_answer
 from app.services.agent.memory_service import MemoryService
 from app.services.membership_policy import is_user_pro
 
@@ -384,6 +385,15 @@ def strip_agent_action_blocks(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
+def _usage_remaining(rate_limiter: RateLimiter, user: User) -> int:
+    current_usage = rate_limiter.get_current_usage(user)
+    if is_user_pro(user):
+        return -1
+    if current_usage:
+        return max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
+    return settings.ai_monthly_call_limit_free
+
+
 class AgentActionBlockFilter:
     """Incrementally remove internal action blocks from streamed model output."""
 
@@ -641,6 +651,31 @@ async def stream_with_rate_limit(
                 intent=(agent_trace.get("intent") or {}).get("intent") if agent_trace else None,
             )
 
+        deterministic_answer = deterministic_job_recommendation_answer(agent_trace or {})
+        if deterministic_answer:
+            _reinforce_agent_memories_from_answer(db, user, agent_trace, deterministic_answer, request_id=request_id)
+            log.info(
+                "AI chat deterministic job recommendation answer | output_len={} output_preview={}",
+                len(deterministic_answer),
+                _truncate_text(deterministic_answer, 800),
+            )
+            yield create_sse_message({
+                "content": deterministic_answer,
+                "done": False,
+                "truncated": False,
+            })
+            yield create_sse_message({
+                "done": True,
+                "usage_count": _usage_remaining(rate_limiter, user),
+                "agent_trace": agent_trace,
+                "usage": {
+                    "input_tokens": 0,
+                    "output_tokens": 0,
+                },
+            }, "done")
+            done_sent = True
+            return
+
         for chunk in stream_chat_response(messages, model, request_id=request_id):
             if chunk.get("error"):
                 log.error("AI stream returned error | error={}", chunk.get("error"))
@@ -687,17 +722,6 @@ async def stream_with_rate_limit(
                         "truncated": False
                     })
 
-                # Get updated usage count
-                current_usage = rate_limiter.get_current_usage(user)
-                
-                # 计算剩余次数：Pro 用户返回 -1 表示无限
-                if user_is_pro:
-                    calls_remaining = -1
-                elif current_usage:
-                    calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
-                else:
-                    calls_remaining = settings.ai_monthly_call_limit_free
-                
                 # Send done event with usage info
                 full_content = strip_agent_action_blocks("".join(full_content_parts))
                 _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
@@ -711,7 +735,7 @@ async def stream_with_rate_limit(
                 )
                 yield create_sse_message({
                     "done": True,
-                    "usage_count": calls_remaining,  # 返回剩余次数，不是已使用次数
+                    "usage_count": _usage_remaining(rate_limiter, user),  # 返回剩余次数，不是已使用次数
                     "agent_trace": agent_trace,
                     "usage": {
                         "input_tokens": total_input_tokens,
@@ -734,19 +758,10 @@ async def stream_with_rate_limit(
                 })
             full_content = strip_agent_action_blocks("".join(full_content_parts))
             _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
-            current_usage = rate_limiter.get_current_usage(user)
-            
-            # 计算剩余次数
-            if user_is_pro:
-                calls_remaining = -1
-            elif current_usage:
-                calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
-            else:
-                calls_remaining = settings.ai_monthly_call_limit_free
             
             yield create_sse_message({
                 "done": True,
-                "usage_count": calls_remaining,  # 返回剩余次数
+                "usage_count": _usage_remaining(rate_limiter, user),  # 返回剩余次数
                 "agent_trace": agent_trace,
                 "usage": {
                     "input_tokens": total_input_tokens,
@@ -801,6 +816,23 @@ async def run_chat_with_rate_limit_sync(
     total_output_tokens = 0
     full_content_parts = []
     action_filter = AgentActionBlockFilter()
+
+    deterministic_answer = deterministic_job_recommendation_answer(agent_trace or {})
+    if deterministic_answer:
+        _reinforce_agent_memories_from_answer(db, user, agent_trace, deterministic_answer, request_id=request_id)
+        log.info(
+            "AI sync deterministic job recommendation answer | output_len={} output_preview={}",
+            len(deterministic_answer),
+            _truncate_text(deterministic_answer, 800),
+        )
+        return {
+            "success": True,
+            "data": ChatResponse(
+                answer=deterministic_answer,
+                usage_count=_usage_remaining(rate_limiter, user),
+                agent_trace=agent_trace,
+            ).dict()
+        }
     
     for chunk in stream_chat_response(messages, model, request_id=request_id):
         if chunk.get("error"):
@@ -836,15 +868,6 @@ async def run_chat_with_rate_limit_sync(
         full_content_parts.append(trailing_content)
     full_content = strip_agent_action_blocks("".join(full_content_parts))
     _reinforce_agent_memories_from_answer(db, user, agent_trace, full_content, request_id=request_id)
-    current_usage = rate_limiter.get_current_usage(user)
-    
-    user_is_pro = is_user_pro(user)
-    if user_is_pro:
-        calls_remaining = -1
-    elif current_usage:
-        calls_remaining = max(0, settings.ai_monthly_call_limit_free - current_usage["calls_used"])
-    else:
-        calls_remaining = settings.ai_monthly_call_limit_free
     
     log.info(
         "AI sync chat done | model={} input_tokens={} output_tokens={} output_len={} output_preview={}",
@@ -859,7 +882,7 @@ async def run_chat_with_rate_limit_sync(
         "success": True,
         "data": ChatResponse(
             answer=full_content,
-            usage_count=calls_remaining,
+            usage_count=_usage_remaining(rate_limiter, user),
             agent_trace=agent_trace,
         ).dict()
     }
