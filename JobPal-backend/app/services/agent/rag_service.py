@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import desc, or_
+from sqlalchemy import String, cast, desc, or_
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -10,6 +10,21 @@ from app.models.agent import AgentTask
 from app.models.job import CompanyProfile, Job
 from app.services.agent.knowledge_base_service import KnowledgeBaseService
 from app.services.agent.utils import cosine, extract_keywords, hash_embedding, listify, truncate
+from app.services.job_quality import complete_job_filter
+
+
+CITY_KEYWORDS = (
+    "北京", "上海", "深圳", "广州", "杭州", "成都", "南京", "苏州",
+    "武汉", "西安", "重庆", "天津", "长沙", "郑州", "青岛", "厦门",
+    "旧金山", "纽约", "伦敦", "新加坡", "香港",
+)
+
+
+def _city_from_query(text: str) -> Optional[str]:
+    for city in CITY_KEYWORDS:
+        if city in text:
+            return city
+    return None
 
 
 class EmbeddingService:
@@ -237,9 +252,12 @@ class RAGService:
             filters.append(Job.description.ilike(pattern))
             filters.append(Job.search_text.ilike(pattern))
 
-        query = self.db.query(Job).filter(Job.is_active == True)
+        query = self.db.query(Job).filter(Job.is_active == True, complete_job_filter())
         if filters:
             query = query.filter(or_(*filters))
+        city = _city_from_query(query_text or "")
+        if city:
+            query = query.filter(cast(Job.city, String).ilike(f"%{city}%"))
         jobs = query.order_by(desc(Job.search_quality_score), desc(Job.pub_date)).limit(max(limit * 4, limit)).all()
 
         job_texts = []

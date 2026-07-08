@@ -253,6 +253,12 @@ async def public_jobs_page():
     return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
 
 
+@app.head("/jobs", include_in_schema=False)
+async def public_jobs_head():
+    """Confirm the public jobs page exists for HEAD checks."""
+    return Response(status_code=200)
+
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     """Serve the JobPal favicon at the browser default path."""

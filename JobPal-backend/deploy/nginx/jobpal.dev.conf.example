@@ -4,6 +4,8 @@ server {
 
     # Put HTTPS/certbot settings here in production, then redirect 80 -> 443.
 
+    # Do not redirect / to /jobs. The public homepage is served at the root
+    # URL so users who type jobpal.dev stay on https://jobpal.dev/.
     location = / {
         proxy_pass http://127.0.0.1:8000/;
         proxy_set_header Host $host;
