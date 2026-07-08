@@ -26,6 +26,15 @@ def test_root_head_check_does_not_redirect_to_jobs():
     assert "location" not in response.headers
 
 
+def test_jobs_head_check_succeeds_without_redirect():
+    client = TestClient(app)
+
+    response = client.head("/jobs", follow_redirects=False)
+
+    assert response.status_code == 200
+    assert "location" not in response.headers
+
+
 def test_jobs_workspace_job_intention_editor_is_wired_to_api():
     client = TestClient(app)
 
@@ -83,6 +92,43 @@ def test_jobs_auth_expiry_detection_does_not_match_generic_login_copy():
     assert "isAuthSessionErrorMessage(message, error?.status)" in response.text
 
 
+def test_jobs_jojo_recommendations_render_cards_inline_with_stable_numbering():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "ai-job-recommendation-list" in response.text
+    assert "ai-job-recommendation-index" in response.text
+    assert "ai-job-recommendation-reason" in response.text
+    assert "下面每个推荐项都对应一张可操作职位卡片" in response.text
+    assert "renderJojoAnswerWithInlineJobCards(content, message.structured)" in response.text
+    assert "renderJojoRecommendationDetail(job)" in response.text
+    assert "job.reason" in response.text
+    assert "job.risk" in response.text
+    assert "job.next_action" in response.text
+    assert "splitJojoRecommendationText(content, jobs)" not in response.text
+    assert "fallbackJojoRecommendationReason" not in response.text
+    assert "startAttr = list.type === \"ol\"" in response.text
+
+
+def test_jobs_jojo_ai_sidebar_loads_user_model_and_memory_signals():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'requestProtectedJson("/agent/user-model")' in response.text
+    assert "function loadAiSignals(options = {})" in response.text
+    assert "inferAiSignalRoles(userModel = {})" in response.text
+    assert "normalizeJobIntentionDetail(state.account?.job_intention_detail || {})" in response.text
+    assert "state.agent = { ...(state.agent || {}), user_model: userModel }" in response.text
+    assert "state.agentMemoriesLoaded = true" in response.text
+    assert 'state.aiSignalsLoading ? "同步中" : "待同步"' in response.text
+    assert "loadWorkspaceData({ skipAgentWorkspace: true })" in response.text
+    assert "if (!options.skipAgentWorkspace) loadAgentWorkspace();" in response.text
+
+
 def test_jobs_route_not_found_copy_is_endpoint_specific():
     client = TestClient(app)
 
@@ -98,6 +144,9 @@ def test_jobs_route_not_found_copy_is_endpoint_specific():
 def test_public_nginx_config_exposes_web_membership_endpoints_narrowly():
     config = (REPO_ROOT / "deploy/nginx/jobpal.dev.conf.example").read_text(encoding="utf-8")
 
+    assert "location = / {\n        proxy_pass http://127.0.0.1:8000/;" in config
+    assert "location = / {\n        return 302" not in config
+    assert "location = / {\n        return 301" not in config
     assert "location = /api/payment/user/pro-status" in config
     assert "location = /api/redeem-code/redeem" in config
     assert "location /api/ {\n        return 404;\n    }" in config

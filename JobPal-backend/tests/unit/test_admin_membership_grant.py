@@ -52,7 +52,7 @@ def _make_session():
                     created_at DATETIME,
                     updated_at DATETIME,
                     paid_at DATETIME,
-                    expire_at DATETIME
+                    expire_at DATETIME NOT NULL
                 )
                 """
             )
@@ -105,6 +105,7 @@ def test_admin_grant_membership_creates_zero_amount_order_and_entitlement():
     assert order.payment_method == "admin_zero"
     assert order.status == "paid"
     assert order.platform == "admin_dashboard"
+    assert order.expire_at is not None
     assert entitlement.source == "admin_zero"
     assert entitlement.source_ref_id == order.order_no
     assert refreshed_user.is_pro is True

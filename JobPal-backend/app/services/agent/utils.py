@@ -54,6 +54,80 @@ def extract_keywords(text: str, limit: int = 8) -> List[str]:
     return result
 
 
+CHINESE_COUNT_VALUES = {
+    "一": 1,
+    "两": 2,
+    "二": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "十": 10,
+}
+
+
+def _parse_count_token(value: Any) -> Optional[int]:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = int(value)
+        return number if number > 0 else None
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.isdigit():
+        number = int(text)
+        return number if number > 0 else None
+    if text in CHINESE_COUNT_VALUES:
+        return CHINESE_COUNT_VALUES[text]
+    if len(text) == 2 and text.startswith("十") and text[1] in CHINESE_COUNT_VALUES:
+        return 10 + CHINESE_COUNT_VALUES[text[1]]
+    if len(text) == 2 and text.endswith("十") and text[0] in CHINESE_COUNT_VALUES:
+        return CHINESE_COUNT_VALUES[text[0]] * 10
+    if len(text) == 3 and text[1] == "十" and text[0] in CHINESE_COUNT_VALUES and text[2] in CHINESE_COUNT_VALUES:
+        return CHINESE_COUNT_VALUES[text[0]] * 10 + CHINESE_COUNT_VALUES[text[2]]
+    return None
+
+
+def requested_recommendation_count(request_or_text: Any, default: int = 3, max_count: int = 5) -> int:
+    """Extract how many job recommendations the user asked for.
+
+    Ambiguous wording like "推荐几个岗位" keeps the product default. Explicit
+    wording like "推荐一个" or agent_options values becomes a hard count.
+    """
+    options = getattr(request_or_text, "agent_options", None) or {}
+    for key in ("recommendation_count", "job_recommendation_count", "job_count", "limit", "count"):
+        count = _parse_count_token(options.get(key))
+        if count:
+            return max(1, min(count, max_count))
+
+    text = getattr(request_or_text, "message", request_or_text)
+    text = str(text or "")
+    if not text:
+        return default
+
+    if re.search(r"(只|仅|就|最|唯一|一个最|1\s*个最).{0,8}(推荐|岗位|职位|机会)", text):
+        return 1
+
+    patterns = [
+        r"(?:推荐|找|搜索|筛选|返回|给我|展示|显示|挑|选|投递|看看|看下).{0,12}?([一二两三四五六七八九十]|\d{1,2})\s*(?:个|条|份|家).{0,40}?(?:岗位|职位|机会|公司)",
+        r"([一二两三四五六七八九十]|\d{1,2})\s*(?:个|条|份|家).{0,40}?(?:岗位|职位|机会|公司)",
+        r"(?:岗位|职位|机会|公司).{0,12}?([一二两三四五六七八九十]|\d{1,2})\s*(?:个|条|份|家)",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if not match:
+            continue
+        count = _parse_count_token(match.group(1))
+        if count:
+            return max(1, min(count, max_count))
+
+    return max(1, min(default, max_count))
+
+
 def decode_maybe_text_base64(value: Optional[str]) -> str:
     if not value:
         return ""

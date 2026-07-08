@@ -36,9 +36,10 @@ import httpx
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import String, cast, desc, func, inspect, or_, text
+from sqlalchemy.exc import SQLAlchemyError
 from loguru import logger
 
 from app.config import get_settings
@@ -518,6 +519,51 @@ def _ensure_dashboard_database_connection() -> None:
     engine.dispose()
     if not _dashboard_tunnel_is_active():
         raise RuntimeError(f"SSH tunnel is inactive: {TUNNEL_INFO.get('error')}")
+
+
+def _dashboard_safe_error_text(exc: Exception, max_length: int = 360) -> str:
+    text_value = " ".join(str(exc).split())
+    text_value = re.sub(r"://([^:/@]+):([^@]+)@", r"://\1:***@", text_value)
+    return text_value[:max_length]
+
+
+def _dashboard_database_failure_detail(operation: str, exc: Exception) -> Dict[str, Any]:
+    raw = str(exc)
+    lower = raw.lower()
+    if "can't connect" in lower or "connection refused" in lower or "lost connection" in lower:
+        reason = "数据库连接失败或 SSH tunnel 已断开"
+        suggestion = "请重试一次；如果仍失败，请重启本地 scraper dashboard，确认 MySQL/SSH tunnel 正常。"
+    elif "unknown column" in lower or "doesn't exist" in lower or "data truncated" in lower:
+        reason = "数据库表结构与当前代码不一致"
+        suggestion = "请执行会员/支付相关迁移，重点检查 payment_orders 与 membership_entitlements。"
+    else:
+        reason = "数据库写入失败"
+        suggestion = "订单和权益写入已回滚，请查看 dashboard 日志里的完整异常。"
+    return {
+        "message": "0 元开通会员失败",
+        "operation": operation,
+        "reason": reason,
+        "suggestion": suggestion,
+        "tables": "payment_orders, membership_entitlements, users",
+        "log_hint": "JobPal-backend/logs/jobpal-scraper-dashboard.log",
+        "technical_detail": _dashboard_safe_error_text(exc),
+    }
+
+
+def _dashboard_open_subscription_db(operation: str):
+    try:
+        _ensure_dashboard_database_connection()
+        return SessionLocal()
+    except Exception as exc:
+        logger.exception(
+            "[dashboard] subscription database unavailable | operation={} | error={}",
+            operation,
+            exc,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=_dashboard_database_failure_detail(operation, exc),
+        )
 
 
 def _now() -> datetime:
@@ -4101,7 +4147,7 @@ def build_dashboard_status() -> Dict[str, Any]:
 
 @app.get("/", include_in_schema=False)
 def root():
-    return HTMLResponse((APP_DIR / "app" / "web" / "jobs.html").read_text(encoding="utf-8"))
+    return HTMLResponse(DASHBOARD_HOME_HTML)
 
 
 @app.head("/", include_in_schema=False)
@@ -4631,6 +4677,13 @@ def _float_value(value: Any) -> float:
         return 0.0
 
 
+def _dashboard_estimate_ai_cost(model_name: Optional[str], input_tokens: int, output_tokens: int) -> float:
+    pricing_cfg = settings.ai_model_pricing.get(model_name or "") or settings.ai_model_pricing.get(settings.ai_model_name)
+    input_price = float((pricing_cfg or {}).get("input", 1.0))
+    output_price = float((pricing_cfg or {}).get("output", 3.0))
+    return (int(input_tokens or 0) / 1_000_000) * input_price + (int(output_tokens or 0) / 1_000_000) * output_price
+
+
 def _active_pro_user_query(db, now: datetime):
     return (
         db.query(User)
@@ -5119,23 +5172,103 @@ def _load_production_dashboard_data(db) -> Dict[str, Any]:
         return payload
 
     def load_ai_usage() -> Dict[str, Any]:
+        month_start = datetime(now.year, now.month, 1)
+
+        def log_window_summary(cutoff: datetime) -> Dict[str, Any]:
+            totals = (
+                db.query(
+                    func.count(AILog.id),
+                    func.coalesce(func.sum(AILog.prompt_tokens), 0),
+                    func.coalesce(func.sum(AILog.completion_tokens), 0),
+                    func.coalesce(func.sum(AILog.total_tokens), 0),
+                )
+                .filter(AILog.created_at >= cutoff)
+                .one()
+            )
+            successful_model_rows = (
+                db.query(
+                    AILog.model_name,
+                    func.count(AILog.id),
+                    func.coalesce(func.sum(AILog.prompt_tokens), 0),
+                    func.coalesce(func.sum(AILog.completion_tokens), 0),
+                    func.coalesce(func.sum(AILog.total_tokens), 0),
+                )
+                .filter(AILog.created_at >= cutoff)
+                .filter(AILog.status == "success")
+                .group_by(AILog.model_name)
+                .all()
+            )
+            estimated_cost = sum(
+                _dashboard_estimate_ai_cost(model_name, int(input_tokens or 0), int(output_tokens or 0))
+                for model_name, _count, input_tokens, output_tokens, _total_tokens in successful_model_rows
+            )
+            calls, input_tokens, output_tokens, total_tokens = totals
+            return {
+                "calls": int(calls or 0),
+                "input_tokens": int(input_tokens or 0),
+                "output_tokens": int(output_tokens or 0),
+                "tokens": int(total_tokens or 0),
+                "estimated_cost": round(float(estimated_cost), 6),
+            }
+
         payload: Dict[str, Any] = {
             "available": bool(table_status.get("ai_logs") or table_status.get("ai_usage_monthly")),
             "calls_24h": 0,
             "calls_7d": 0,
             "calls_30d": 0,
             "active_ai_users_30d": 0,
+            "input_tokens_24h": 0,
+            "output_tokens_24h": 0,
+            "tokens_24h": 0,
+            "estimated_cost_24h": 0.0,
+            "input_tokens_7d": 0,
+            "output_tokens_7d": 0,
+            "tokens_7d": 0,
+            "estimated_cost_7d": 0.0,
+            "input_tokens_30d": 0,
+            "output_tokens_30d": 0,
             "tokens_30d": 0,
-            "current_month": {"year_month": current_month, "calls": 0, "tokens": 0, "cost": 0.0},
+            "estimated_cost_30d": 0.0,
+            "current_month": {
+                "year_month": current_month,
+                "calls": 0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "tokens": 0,
+                "cost": 0.0,
+                "estimated_cost": 0.0,
+            },
             "by_task": [],
+            "by_model": [],
             "recent_errors": [],
         }
         if table_status.get("ai_logs"):
             task_rows = (
-                db.query(AILog.task_type, func.count(AILog.id), func.coalesce(func.sum(AILog.total_tokens), 0))
+                db.query(
+                    AILog.task_type,
+                    func.count(AILog.id),
+                    func.coalesce(func.sum(AILog.prompt_tokens), 0),
+                    func.coalesce(func.sum(AILog.completion_tokens), 0),
+                    func.coalesce(func.sum(AILog.total_tokens), 0),
+                )
                 .filter(AILog.created_at >= cutoff_30d)
                 .group_by(AILog.task_type)
                 .order_by(desc(func.count(AILog.id)))
+                .limit(12)
+                .all()
+            )
+            model_rows = (
+                db.query(
+                    AILog.model_name,
+                    func.count(AILog.id),
+                    func.coalesce(func.sum(AILog.prompt_tokens), 0),
+                    func.coalesce(func.sum(AILog.completion_tokens), 0),
+                    func.coalesce(func.sum(AILog.total_tokens), 0),
+                )
+                .filter(AILog.created_at >= cutoff_30d)
+                .filter(AILog.status == "success")
+                .group_by(AILog.model_name)
+                .order_by(desc(func.coalesce(func.sum(AILog.total_tokens), 0)))
                 .limit(12)
                 .all()
             )
@@ -5146,23 +5279,61 @@ def _load_production_dashboard_data(db) -> Dict[str, Any]:
                 .limit(10)
                 .all()
             )
+            summary_24h = log_window_summary(cutoff_24h)
+            summary_7d = log_window_summary(cutoff_7d)
+            summary_30d = log_window_summary(cutoff_30d)
+            summary_month = log_window_summary(month_start)
             payload.update(
                 {
-                    "calls_24h": count_or_zero(db.query(func.count(AILog.id)).filter(AILog.created_at >= cutoff_24h)),
-                    "calls_7d": count_or_zero(db.query(func.count(AILog.id)).filter(AILog.created_at >= cutoff_7d)),
-                    "calls_30d": count_or_zero(db.query(func.count(AILog.id)).filter(AILog.created_at >= cutoff_30d)),
+                    "calls_24h": summary_24h["calls"],
+                    "calls_7d": summary_7d["calls"],
+                    "calls_30d": summary_30d["calls"],
                     "active_ai_users_30d": count_or_zero(
                         db.query(func.count(func.distinct(AILog.user_id))).filter(AILog.created_at >= cutoff_30d)
                     ),
-                    "tokens_30d": int(
-                        db.query(func.coalesce(func.sum(AILog.total_tokens), 0))
-                        .filter(AILog.created_at >= cutoff_30d)
-                        .scalar()
-                        or 0
-                    ),
+                    "input_tokens_24h": summary_24h["input_tokens"],
+                    "output_tokens_24h": summary_24h["output_tokens"],
+                    "tokens_24h": summary_24h["tokens"],
+                    "estimated_cost_24h": summary_24h["estimated_cost"],
+                    "input_tokens_7d": summary_7d["input_tokens"],
+                    "output_tokens_7d": summary_7d["output_tokens"],
+                    "tokens_7d": summary_7d["tokens"],
+                    "estimated_cost_7d": summary_7d["estimated_cost"],
+                    "input_tokens_30d": summary_30d["input_tokens"],
+                    "output_tokens_30d": summary_30d["output_tokens"],
+                    "tokens_30d": summary_30d["tokens"],
+                    "estimated_cost_30d": summary_30d["estimated_cost"],
+                    "current_month": {
+                        **payload["current_month"],
+                        "calls": summary_month["calls"],
+                        "input_tokens": summary_month["input_tokens"],
+                        "output_tokens": summary_month["output_tokens"],
+                        "tokens": summary_month["tokens"],
+                        "estimated_cost": summary_month["estimated_cost"],
+                    },
                     "by_task": [
-                        {"task_type": task_type or "unknown", "calls": int(count or 0), "tokens": int(tokens or 0)}
-                        for task_type, count, tokens in task_rows
+                        {
+                            "task_type": task_type or "unknown",
+                            "calls": int(count or 0),
+                            "input_tokens": int(input_tokens or 0),
+                            "output_tokens": int(output_tokens or 0),
+                            "tokens": int(tokens or 0),
+                        }
+                        for task_type, count, input_tokens, output_tokens, tokens in task_rows
+                    ],
+                    "by_model": [
+                        {
+                            "model_name": model_name or "unknown",
+                            "calls": int(count or 0),
+                            "input_tokens": int(input_tokens or 0),
+                            "output_tokens": int(output_tokens or 0),
+                            "tokens": int(tokens or 0),
+                            "estimated_cost": round(
+                                _dashboard_estimate_ai_cost(model_name, int(input_tokens or 0), int(output_tokens or 0)),
+                                6,
+                            ),
+                        }
+                        for model_name, count, input_tokens, output_tokens, tokens in model_rows
                     ],
                     "recent_errors": [
                         {
@@ -5193,8 +5364,11 @@ def _load_production_dashboard_data(db) -> Dict[str, Any]:
             payload["current_month"] = {
                 "year_month": current_month,
                 "calls": int(calls or 0),
+                "input_tokens": int(tokens_input or 0),
+                "output_tokens": int(tokens_output or 0),
                 "tokens": int(tokens_input or 0) + int(tokens_output or 0),
                 "cost": _float_value(cost),
+                "estimated_cost": _float_value(cost),
             }
         return payload
 
@@ -5705,6 +5879,7 @@ def _dashboard_create_admin_membership_order(
         platform="scraper_dashboard",
         raw_data=_safe_json_dumps(raw_data),
         paid_at=now,
+        expire_at=now,
     )
     db.add(order)
     update_user_pro_status(
@@ -5724,7 +5899,7 @@ def _dashboard_create_admin_membership_order(
 
 @app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)
 def dashboard_subscription_members(request: Request, limit: Optional[int] = None):
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("list_members")
     try:
         _dashboard_expire_stale_memberships(db)
         query = (
@@ -5754,7 +5929,7 @@ def dashboard_subscription_search(request: Request, q: str = "", provider: Optio
     keyword = (q or "").strip()
     if not keyword:
         return JSONResponse({"ok": True, "items": []})
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("search_users")
     try:
         _dashboard_expire_stale_memberships(db)
         like = f"%{keyword}%"
@@ -5781,7 +5956,7 @@ def dashboard_subscription_search(request: Request, q: str = "", provider: Optio
 
 @app.get("/api/admin/scraper/dashboard/subscriptions/user/{user_id}", include_in_schema=False)
 def dashboard_subscription_user(request: Request, user_id: int):
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("load_user")
     try:
         _dashboard_expire_stale_memberships(db)
         user = db.query(User).filter(User.id == user_id).first()
@@ -5801,7 +5976,7 @@ async def dashboard_subscription_grant(request: Request):
     remark = (payload.get("remark") or "").strip()
     if product_id not in PRODUCTS:
         raise HTTPException(status_code=400, detail="无效会员产品")
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("grant_membership")
     try:
         operator = _optional_dashboard_user(request, db)
         user = _dashboard_find_membership_user(db, identifier, provider=provider)
@@ -5829,6 +6004,19 @@ async def dashboard_subscription_grant(request: Request):
     except HTTPException:
         db.rollback()
         raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception(
+            "[dashboard] grant membership failed | identifier={} | provider={} | product={} | error={}",
+            identifier,
+            provider or "",
+            product_id,
+            exc,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail=_dashboard_database_failure_detail("grant_membership", exc),
+        )
     except Exception as exc:
         db.rollback()
         logger.exception(
@@ -5838,7 +6026,17 @@ async def dashboard_subscription_grant(request: Request):
             product_id,
             exc,
         )
-        raise
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "message": "0 元开通会员失败",
+                "operation": "grant_membership",
+                "reason": "服务端处理异常",
+                "suggestion": "订单和权益写入已回滚，请查看 dashboard 日志里的完整异常。",
+                "log_hint": "JobPal-backend/logs/jobpal-scraper-dashboard.log",
+                "technical_detail": _dashboard_safe_error_text(exc),
+            },
+        )
     finally:
         db.close()
 
@@ -5854,7 +6052,7 @@ async def dashboard_subscription_remove(request: Request):
     if not user_id:
         raise HTTPException(status_code=400, detail="请先选择用户")
 
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("remove_membership")
     try:
         operator = _optional_dashboard_user(request, db)
         user = db.query(User).filter(User.id == user_id).first()
@@ -5930,7 +6128,7 @@ async def dashboard_subscription_redeem(request: Request):
     if not code_text:
         raise HTTPException(status_code=400, detail="请输入兑换码")
 
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("redeem_membership_code")
     try:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
@@ -6130,7 +6328,7 @@ async def dashboard_subscription_redeem(request: Request):
 
 @app.get("/api/admin/scraper/dashboard/subscriptions/redeem-codes", include_in_schema=False)
 def dashboard_subscription_redeem_codes(request: Request, limit: Optional[int] = 60):
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("list_redeem_codes")
     try:
         _dashboard_sync_expired_redeem_codes(db)
         rows = (
@@ -6170,7 +6368,7 @@ async def dashboard_subscription_generate_redeem_codes(request: Request):
     if expires_at and expires_at <= datetime.utcnow():
         raise HTTPException(status_code=400, detail="兑换码有效期不能早于当前时间")
 
-    db = SessionLocal()
+    db = _dashboard_open_subscription_db("generate_redeem_codes")
     try:
         operator = _optional_dashboard_user(request, db)
         now = datetime.utcnow()
@@ -7321,7 +7519,7 @@ def companies_page():
 
 @app.get("/api/admin/scraper/dashboard/home", include_in_schema=False)
 def home_page():
-    return RedirectResponse("/", status_code=302)
+    return HTMLResponse(DASHBOARD_HOME_HTML)
 
 
 @app.get("/api/admin/scraper/dashboard/production", response_class=HTMLResponse, include_in_schema=False)
@@ -7443,7 +7641,7 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       <div class="brand">
         <a class="logo" href="/">JobPal</a>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -7592,6 +7790,25 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
       return `<span class="pill ${cls}">${esc(label)}</span>`;
     }
     function moneyPill(code){return `<span class="pill ${code.monetization==="free"?"free":"money"}">${esc(code.monetization_label||"-")}</span>`}
+    function errorDetailText(value){
+      if(!value)return "";
+      if(typeof value==="string")return value;
+      if(Array.isArray(value)){
+        return value.map(item=>errorDetailText(item)).filter(Boolean).join("；");
+      }
+      if(typeof value==="object"){
+        const parts=[];
+        if(value.message)parts.push(value.message);
+        if(value.reason)parts.push(`原因：${value.reason}`);
+        if(value.suggestion)parts.push(`处理建议：${value.suggestion}`);
+        if(value.operation)parts.push(`操作：${value.operation}`);
+        if(value.tables)parts.push(`相关表：${value.tables}`);
+        if(value.log_hint)parts.push(`日志：${value.log_hint}`);
+        if(value.technical_detail)parts.push(`技术细节：${value.technical_detail}`);
+        return parts.length?parts.join("；"):JSON.stringify(value);
+      }
+      return String(value);
+    }
     async function api(path, options={}){
       let res;
       try{
@@ -7608,7 +7825,7 @@ SUBSCRIPTIONS_ADMIN_HTML = r"""<!doctype html>
         data={detail:`服务返回非 JSON 响应：${text.slice(0,180)}`};
       }
       if(!res.ok||data.ok===false){
-        const detail=data.detail||data.error||data.message||res.statusText||"请求失败";
+        const detail=errorDetailText(data.detail)||errorDetailText(data.error)||errorDetailText(data.message)||res.statusText||"请求失败";
         throw new Error(`HTTP ${res.status}：${detail}`);
       }
       return data;
@@ -7964,7 +8181,7 @@ RAG_KNOWLEDGE_HTML = r"""<!doctype html>
       <div class="brand">
         <a class="logo" href="/">JobPal</a>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -8382,7 +8599,7 @@ JOBS_ADMIN_HTML = r"""<!doctype html>
       <div class="brand">
         <a class="logo" href="/">JobPal</a>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav active" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -8552,7 +8769,7 @@ COMPANIES_ADMIN_HTML = r"""<!doctype html>
       <div class="brand">
         <a class="logo" href="/">JobPal</a>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav active" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -9090,7 +9307,7 @@ PRODUCTION_HTML = r"""<!doctype html>
       <div class="brand">
         <div class="logo">JobPal</div>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -9208,6 +9425,10 @@ PRODUCTION_HTML = r"""<!doctype html>
           <div id="aiTaskTable" class="table-wrap"></div>
         </div>
         <div class="table-box">
+          <div class="table-title"><span>AI 模型成本</span><span class="muted small">近30天估算</span></div>
+          <div id="aiModelTable" class="table-wrap"></div>
+        </div>
+        <div class="table-box">
           <div class="table-title"><span>用户求职状态</span><span class="muted small">同步数据</span></div>
           <div id="workspaceTable" class="table-wrap"></div>
         </div>
@@ -9269,6 +9490,11 @@ PRODUCTION_HTML = r"""<!doctype html>
       return `${prefix}${moneyFmt.format(n)}`;
     }
 
+    function costMoney(value) {
+      const n = Number(value || 0);
+      return `¥${n.toFixed(n >= 1 ? 2 : 4)}`;
+    }
+
     function percent(value) {
       if (value === null || value === undefined) return "-";
       return `${(Number(value) * 100).toFixed(1)}%`;
@@ -9315,6 +9541,7 @@ PRODUCTION_HTML = r"""<!doctype html>
         metric("7天网页活跃量", num(web.web_activity_7d ?? web.searches_7d), `搜索 ${num(web.searches_7d)} · 收藏 ${num(web.saved_jobs_7d)}`, "amber"),
         metric("活跃职位", num(jobs.active_jobs), `30天新增 ${num(jobs.created_30d)}`, "blue"),
         metric("30天 CNY 收入", money(paid.cny_paid_amount_30d || 0, "CNY"), `付费订单 ${num(paid.paid_orders_30d || 0)}`, "green"),
+        metric("30天 AI 花费", costMoney((data.ai_usage || {}).estimated_cost_30d || 0), `Token ${num((data.ai_usage || {}).tokens_30d || 0)}`, "rose"),
       ].join("");
       document.getElementById("metrics").style.display = "grid";
     }
@@ -9405,13 +9632,18 @@ PRODUCTION_HTML = r"""<!doctype html>
       const workspace = data.user_workspace || {};
       document.getElementById("aiMini").innerHTML = [
         mini("AI 调用 24h", num(ai.calls_24h), `7天 ${num(ai.calls_7d)} / 30天 ${num(ai.calls_30d)}`),
-        mini("AI 活跃用户 30天", num(ai.active_ai_users_30d), `Token ${num(ai.tokens_30d)}`),
-        mini("本月 AI 成本", money(ai.current_month?.cost || 0, "CNY"), `${esc(ai.current_month?.year_month || "")} · ${num(ai.current_month?.calls || 0)} 次`),
+        mini("30天 Token", num(ai.tokens_30d), `输入 ${num(ai.input_tokens_30d)} / 输出 ${num(ai.output_tokens_30d)}`),
+        mini("30天预计花费", costMoney(ai.estimated_cost_30d || 0), `24h ${costMoney(ai.estimated_cost_24h || 0)} / 7天 ${costMoney(ai.estimated_cost_7d || 0)}`),
+        mini("本月 AI 成本", costMoney(ai.current_month?.estimated_cost ?? ai.current_month?.cost ?? 0), `${esc(ai.current_month?.year_month || "")} · Token ${num(ai.current_month?.tokens || 0)}`),
         mini("用户求职资产", num(workspace.active_tracked_jobs), `面试 ${num(workspace.interviews)} · 简历 ${num(workspace.resumes)}`),
       ].join("");
       document.getElementById("aiTaskTable").innerHTML = ai.available ? table(
-        ["任务", "调用", "Token"],
-        (ai.by_task || []).map(row => `<tr>${td(badge(row.task_type, "ok"))}${td(num(row.calls))}${td(num(row.tokens))}</tr>`)
+        ["任务", "调用", "输入Token", "输出Token", "总Token"],
+        (ai.by_task || []).map(row => `<tr>${td(badge(row.task_type, "ok"))}${td(num(row.calls))}${td(num(row.input_tokens))}${td(num(row.output_tokens))}${td(num(row.tokens))}</tr>`)
+      ) : '<div class="empty">AI 使用表不可用</div>';
+      document.getElementById("aiModelTable").innerHTML = ai.available ? table(
+        ["模型", "调用", "输入Token", "输出Token", "总Token", "预计花费"],
+        (ai.by_model || []).map(row => `<tr>${td(badge(row.model_name, "ok"))}${td(num(row.calls))}${td(num(row.input_tokens))}${td(num(row.output_tokens))}${td(num(row.tokens))}${td(costMoney(row.estimated_cost))}</tr>`)
       ) : '<div class="empty">AI 使用表不可用</div>';
       document.getElementById("workspaceTable").innerHTML = workspace.available ? table(
         ["求职状态", "数量"],
@@ -9427,7 +9659,7 @@ PRODUCTION_HTML = r"""<!doctype html>
         ["网页活跃量", "近7天 search_query_logs 搜索次数 + saved_jobs 收藏次数"],
         ["职位浏览/投递点击", "jobs.view_count / jobs.apply_count 的累计计数"],
         ["收入", "payment_orders 中 status=paid/success/completed 或 paid_at 非空的订单；货币不混算"],
-        ["AI 使用", "ai_logs 近30天调用与 token，ai_usage_monthly 为本月聚合成本"],
+        ["AI 使用", "ai_logs 近30天调用、输入/输出 token 与按模型单价估算成本；ai_usage_monthly 为本月聚合成本"],
       ];
       document.getElementById("definitionTable").innerHTML = table(
         ["指标", "口径"],
@@ -10390,7 +10622,7 @@ DASHBOARD_HTML = r"""<!doctype html>
       <div class="brand">
         <a class="logo" href="/">JobPal</a>
         <nav class="main-nav">
-          <a class="nav" href="/">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>
           <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
           <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
           <a class="nav active" href="/api/admin/scraper/dashboard">爬虫看板</a>
@@ -11741,6 +11973,354 @@ DASHBOARD_HTML = r"""<!doctype html>
 </html>"""
 
 
+DASHBOARD_HOME_HTML = r"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobPal 看板首页</title>
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("jobpal-dashboard-theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? "dark" : "light");
+      } catch {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#f5f7fb; --surface:#fff; --surface-soft:#f8fafc; --text:#18202d; --muted:#667085;
+      --border:#dfe5ef; --border-strong:#c7d1df; --blue:#0b63ce; --blue-soft:#eaf3ff;
+      --green:#0f7a43; --green-soft:#e9f7ef; --amber:#9a6700; --amber-soft:#fff4d6;
+      --rose:#b42318; --rose-soft:#fff0ef; --violet:#6d38b3; --violet-soft:#f3eefe;
+      --shadow:0 14px 38px rgba(15,23,42,.08);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg:#0b111c; --surface:#111827; --surface-soft:#0f172a; --text:#e5edf7; --muted:#97a6ba;
+      --border:#253247; --border-strong:#3a4a62; --blue:#86b7ff; --blue-soft:rgba(59,130,246,.16);
+      --green:#6ee7a5; --green-soft:rgba(34,197,94,.14); --amber:#facc15; --amber-soft:rgba(250,204,21,.14);
+      --rose:#fb7185; --rose-soft:rgba(244,63,94,.14); --violet:#c4b5fd; --violet-soft:rgba(139,92,246,.15);
+      --shadow:0 20px 55px rgba(0,0,0,.32);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    a { color:var(--blue); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    button { font:inherit; cursor:pointer; }
+    .topbar { position:sticky; top:0; z-index:20; border-bottom:1px solid var(--border); background:color-mix(in srgb,var(--surface) 92%,transparent); backdrop-filter:blur(14px); box-shadow:var(--shadow); }
+    .topbar-inner, main { width:min(1440px,calc(100% - 32px)); margin:0 auto; }
+    .topbar-inner { min-height:66px; display:flex; align-items:center; justify-content:space-between; gap:18px; }
+    .brand { display:flex; align-items:center; gap:22px; min-width:0; }
+    .logo { color:var(--blue); font-weight:850; font-size:26px; white-space:nowrap; }
+    .main-nav { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+    .nav { color:var(--muted); font-weight:700; padding:22px 0 20px; border-bottom:2px solid transparent; white-space:nowrap; }
+    .nav.active { color:var(--text); border-color:var(--blue); }
+    .actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+    .pill, .theme-toggle { min-height:34px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--text); padding:0 12px; font-weight:750; display:inline-flex; align-items:center; justify-content:center; }
+    .theme-toggle { gap:8px; padding:4px 6px 4px 11px; user-select:none; }
+    .theme-toggle input { position:absolute; opacity:0; pointer-events:none; }
+    .switch-track { position:relative; width:42px; height:24px; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface-soft); flex:0 0 auto; }
+    .switch-track::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:999px; background:var(--muted); transition:transform .16s ease,background .16s ease; }
+    .theme-toggle input:checked + .switch-track { background:var(--blue); border-color:var(--blue); }
+    .theme-toggle input:checked + .switch-track::after { transform:translateX(18px); background:#fff; }
+    main { padding:22px 0 48px; }
+    .page-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:18px; padding:8px 0 18px; border-bottom:1px solid var(--border); }
+    h1 { margin:0; font-size:30px; line-height:1.18; letter-spacing:0; }
+    h2 { margin:0; font-size:18px; letter-spacing:0; }
+    .subline { margin-top:8px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .refresh { min-height:38px; border:1px solid var(--blue); border-radius:8px; background:var(--blue); color:#fff; font-weight:800; padding:0 14px; }
+    .notice { margin-top:14px; border:1px solid var(--border); border-left:4px solid var(--amber); background:var(--amber-soft); color:var(--text); padding:10px 12px; border-radius:6px; display:none; }
+    .notice.error { border-left-color:var(--rose); background:var(--rose-soft); }
+    .metric-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-top:18px; }
+    .metric { min-height:118px; border:1px solid var(--border); border-radius:8px; background:var(--surface); padding:14px; display:grid; align-content:space-between; box-shadow:0 8px 24px rgba(15,23,42,.05); }
+    .metric-label { color:var(--muted); font-size:12px; font-weight:760; }
+    .metric-value { margin-top:6px; font-size:30px; line-height:1.05; font-weight:850; letter-spacing:0; overflow-wrap:anywhere; }
+    .metric-foot { margin-top:8px; color:var(--muted); font-size:12px; min-height:18px; }
+    .metric.blue { background:linear-gradient(180deg,var(--surface),var(--blue-soft)); }
+    .metric.green { background:linear-gradient(180deg,var(--surface),var(--green-soft)); }
+    .metric.amber { background:linear-gradient(180deg,var(--surface),var(--amber-soft)); }
+    .metric.rose { background:linear-gradient(180deg,var(--surface),var(--rose-soft)); }
+    .metric.violet { background:linear-gradient(180deg,var(--surface),var(--violet-soft)); }
+    .band { padding:24px 0 4px; border-bottom:1px solid var(--border); }
+    .band-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .muted { color:var(--muted); }
+    .small { font-size:12px; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr); gap:14px; align-items:start; }
+    .panel { border:1px solid var(--border); border-radius:8px; background:var(--surface); overflow:hidden; min-width:0; }
+    .panel-title { min-height:42px; padding:0 12px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:820; }
+    .quick-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:12px; }
+    .quick { min-height:74px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); padding:11px 12px; color:var(--text); display:grid; align-content:space-between; }
+    .quick strong { font-size:15px; }
+    .quick span { color:var(--muted); font-size:12px; }
+    .mini-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:12px; }
+    .mini { min-height:74px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); padding:11px 12px; }
+    .mini .label { color:var(--muted); font-size:12px; font-weight:750; }
+    .mini .value { margin-top:5px; font-size:22px; font-weight:850; overflow-wrap:anywhere; }
+    .table-wrap { overflow:auto; max-height:430px; }
+    table { width:100%; border-collapse:collapse; min-width:560px; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; white-space:nowrap; }
+    th { position:sticky; top:0; z-index:1; background:var(--surface-soft); color:var(--muted); font-size:12px; font-weight:820; }
+    tr:last-child td { border-bottom:0; }
+    td.wrap { white-space:normal; min-width:190px; overflow-wrap:anywhere; }
+    .badge { display:inline-flex; align-items:center; min-height:22px; border-radius:999px; padding:2px 8px; font-size:12px; font-weight:760; border:1px solid var(--border); background:var(--surface-soft); color:var(--text); }
+    .badge.ok { color:var(--green); background:var(--green-soft); border-color:color-mix(in srgb,var(--green) 35%,var(--border)); }
+    .badge.warn { color:var(--amber); background:var(--amber-soft); border-color:color-mix(in srgb,var(--amber) 35%,var(--border)); }
+    .badge.bad { color:var(--rose); background:var(--rose-soft); border-color:color-mix(in srgb,var(--rose) 35%,var(--border)); }
+    .empty, .loading { padding:28px 12px; text-align:center; color:var(--muted); }
+    .loading { min-height:180px; display:grid; place-items:center; border:1px dashed var(--border); border-radius:8px; background:var(--surface); margin-top:18px; }
+    @media (max-width:1180px) { .metric-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .layout { grid-template-columns:1fr; } }
+    @media (max-width:760px) {
+      .topbar { position:static; } .topbar-inner,.page-head { grid-template-columns:1fr; }
+      .topbar-inner { align-items:flex-start; padding:12px 0; flex-direction:column; }
+      .brand { width:100%; flex-direction:column; align-items:flex-start; gap:10px; }
+      .main-nav { width:100%; gap:14px; } .nav { padding:6px 0 8px; }
+      .actions { justify-content:flex-start; width:100%; } .metric-grid,.mini-grid,.quick-grid { grid-template-columns:1fr; }
+      h1 { font-size:25px; } .metric-value { font-size:27px; }
+      main,.topbar-inner { width:min(100% - 24px,1440px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">JobPal</div>
+        <nav class="main-nav">
+          <a class="nav active" href="/api/admin/scraper/dashboard/home">首页</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
+          <a class="nav" href="/api/admin/scraper/dashboard">爬虫看板</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/rag-knowledge">RAG知识库</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/subscriptions">后台订阅</a>
+          <a class="nav" href="/api/admin/scraper/dashboard/production">生产数据</a>
+        </nav>
+      </div>
+      <div class="actions">
+        <span id="dbChip" class="pill">数据库连接中</span>
+        <label class="theme-toggle" title="切换黑白模式">
+          <span id="themeLabel">白色模式</span>
+          <input id="themeSwitch" type="checkbox" onchange="toggleTheme(this.checked)" />
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>看板首页</h1>
+        <div class="subline">
+          <span id="generated">加载中</span>
+          <span id="runtimeSummary"></span>
+        </div>
+      </div>
+      <button id="refreshButton" class="refresh" onclick="loadHome()">刷新数据</button>
+    </div>
+    <div id="notice" class="notice"></div>
+    <section id="loading" class="loading">正在读取看板关键数据。</section>
+    <section id="metrics" class="metric-grid" style="display:none;"></section>
+
+    <section class="band">
+      <div class="band-head">
+        <h2>快速入口</h2>
+        <span class="muted small">JobPal dashboard</span>
+      </div>
+      <div class="panel">
+        <div class="quick-grid">
+          <a class="quick" href="/api/admin/scraper/dashboard"><strong>爬虫看板</strong><span>运行状态、来源开关、日志</span></a>
+          <a class="quick" href="/api/admin/scraper/dashboard/jobs"><strong>职位信息</strong><span>检索、编辑、上下架</span></a>
+          <a class="quick" href="/api/admin/scraper/dashboard/companies"><strong>公司信息</strong><span>画像、Logo、白名单</span></a>
+          <a class="quick" href="/api/admin/scraper/dashboard/subscriptions"><strong>后台订阅</strong><span>会员、兑换码、订单</span></a>
+          <a class="quick" href="/api/admin/scraper/dashboard/production"><strong>生产数据</strong><span>用户、收入、AI 成本</span></a>
+          <a class="quick" href="/api/admin/scraper/dashboard/rag-knowledge"><strong>RAG知识库</strong><span>文档、切片、质量</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="layout">
+        <div class="panel">
+          <div class="panel-title"><span>最近爬虫运行</span><span class="muted small">recent logs</span></div>
+          <div id="recentRuns" class="table-wrap"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>爬虫来源</span><span class="muted small">enabled sources</span></div>
+          <div id="sourceSummary" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="layout">
+        <div class="panel">
+          <div class="panel-title"><span>生产健康</span><span class="muted small">users / jobs / revenue</span></div>
+          <div id="productionMini" class="mini-grid"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><span>AI 成本</span><span class="muted small">tokens / estimated cost</span></div>
+          <div id="aiMini" class="mini-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const fmt = new Intl.NumberFormat("zh-CN");
+    const moneyFmt = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+    function applyTheme(theme) {
+      const nextTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = nextTheme;
+      const switchEl = document.getElementById("themeSwitch");
+      const labelEl = document.getElementById("themeLabel");
+      if (switchEl) switchEl.checked = nextTheme === "dark";
+      if (labelEl) labelEl.textContent = nextTheme === "dark" ? "黑色模式" : "白色模式";
+    }
+    function toggleTheme(checked) {
+      const theme = checked ? "dark" : "light";
+      applyTheme(theme);
+      try { localStorage.setItem("jobpal-dashboard-theme", theme); } catch {}
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
+      }[c]));
+    }
+    function num(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const n = Number(value);
+      return Number.isFinite(n) ? fmt.format(n) : esc(value);
+    }
+    function money(value) {
+      const n = Number(value || 0);
+      return `¥${moneyFmt.format(n)}`;
+    }
+    function percent(value) {
+      if (value === null || value === undefined) return "-";
+      return `${(Number(value) * 100).toFixed(1)}%`;
+    }
+    function dateText(value) {
+      if (!value) return "-";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return esc(value);
+      return date.toLocaleString("zh-CN", { hour12:false });
+    }
+    function metric(label, value, foot, color) {
+      return `<div class="metric ${color || ""}"><div><div class="metric-label">${esc(label)}</div><div class="metric-value">${value}</div></div><div class="metric-foot">${esc(foot || "")}</div></div>`;
+    }
+    function mini(label, value, foot) {
+      return `<div class="mini"><div class="label">${esc(label)}</div><div class="value">${value}</div><div class="muted small">${esc(foot || "")}</div></div>`;
+    }
+    function badge(value, type) {
+      return `<span class="badge ${type || ""}">${esc(value)}</span>`;
+    }
+    function td(value, cls) {
+      return `<td${cls ? ` class="${cls}"` : ""}>${value}</td>`;
+    }
+    function table(headers, rows) {
+      if (!rows || rows.length === 0) return '<div class="empty">暂无数据</div>';
+      return `<table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+    }
+    function runtimeBadge(status) {
+      const phase = status?.runtime?.phase || "idle";
+      if (phase === "running") return badge("运行中", "ok");
+      if (status?.database?.ok === false) return badge("数据库异常", "bad");
+      return badge("空闲", "warn");
+    }
+    function renderHome(status, production) {
+      const stats = status.stats || {};
+      const jobsStatus = stats.jobs || {};
+      const users = production.users || {};
+      const membership = production.membership || {};
+      const paid = membership.paid_orders || {};
+      const ai = production.ai_usage || {};
+      const aiMonth = ai.current_month || {};
+      const dbOk = status.database?.ok !== false && production.ok !== false;
+
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("metrics").style.display = "grid";
+      document.getElementById("generated").textContent = `生成时间：${dateText(production.generated_at || status.generated_at)}`;
+      document.getElementById("runtimeSummary").innerHTML = runtimeBadge(status);
+      document.getElementById("dbChip").textContent = production.database?.db_url || status.database?.db_url || "数据库";
+
+      const notice = document.getElementById("notice");
+      if (!dbOk || (production.partial_errors || []).length) {
+        notice.style.display = "block";
+        notice.className = "notice error";
+        notice.textContent = (production.partial_errors || []).join("；") || status.database?.error || "部分看板数据读取失败";
+      } else {
+        notice.style.display = "block";
+        notice.className = "notice";
+        notice.textContent = "关键数据已从当前看板连接读取。";
+      }
+
+      document.getElementById("metrics").innerHTML = [
+        metric("爬虫状态", (status.runtime?.phase === "running" ? "运行中" : "空闲"), `任务 ${num(Object.keys(status.runtime?.tasks || {}).length)}`, status.runtime?.phase === "running" ? "green" : "amber"),
+        metric("活跃职位", num(production.jobs?.active_jobs ?? jobsStatus.active), `24h新增 ${num(production.jobs?.created_24h ?? jobsStatus.created_last_24h)}`, "blue"),
+        metric("24h活跃用户", num(users.active_users_24h), `7天 ${num(users.active_users_7d)} / 30天 ${num(users.active_users_30d)}`, "green"),
+        metric("当前 Pro 用户", num(membership.active_pro_users), `转化率 ${percent(membership.pro_conversion_rate)}`, "violet"),
+        metric("30天收入", money(paid.cny_paid_amount_30d || 0), `累计 ${money(paid.cny_paid_amount || 0)}`, "green"),
+        metric("本月 AI 花费", money(aiMonth.estimated_cost ?? aiMonth.cost ?? 0), `Token ${num(aiMonth.tokens || 0)}`, "rose"),
+      ].join("");
+
+      document.getElementById("recentRuns").innerHTML = table(
+        ["来源", "状态", "新增", "更新", "失败", "结束时间"],
+        (status.recent_logs || []).slice(0, 10).map(row => `<tr>${td(esc(row.source || "-"))}${td(badge(row.status || "-", row.status === "success" ? "ok" : row.status === "failed" ? "bad" : "warn"))}${td(num(row.new_added))}${td(num(row.updated))}${td(num(row.failed))}${td(dateText(row.finished_at || row.started_at))}</tr>`)
+      );
+      document.getElementById("sourceSummary").innerHTML = table(
+        ["来源", "运行", "频率", "最近结果"],
+        (status.stats?.crawler_types || []).map(row => `<tr>${td(esc(row.label || row.source || "-"))}${td(row.enabled ? badge("启用", "ok") : badge("关闭"))}${td(esc(row.frequency_label || "-"))}${td(esc(row.last_status || "-"))}</tr>`)
+      );
+      document.getElementById("productionMini").innerHTML = [
+        mini("注册用户", num(users.registered_users), `总账号 ${num(users.total_accounts)}`),
+        mini("网页活跃 7天", num(production.web_activity?.web_activity_7d ?? production.web_activity?.searches_7d), `搜索 ${num(production.web_activity?.searches_7d)}`),
+        mini("职位浏览/投递", `${num(production.jobs?.total_views)} / ${num(production.jobs?.total_apply_clicks)}`, `转化 ${percent(production.jobs?.view_to_apply_rate)}`),
+      ].join("");
+      document.getElementById("aiMini").innerHTML = [
+        mini("AI 调用", num(ai.calls_30d), `24h ${num(ai.calls_24h)} / 7天 ${num(ai.calls_7d)}`),
+        mini("30天 Token", num(ai.tokens_30d), `输入 ${num(ai.input_tokens_30d)} / 输出 ${num(ai.output_tokens_30d)}`),
+        mini("30天预计花费", money(ai.estimated_cost_30d || 0), `本月 ${money(aiMonth.estimated_cost ?? aiMonth.cost ?? 0)}`),
+      ].join("");
+    }
+    async function fetchJson(url) {
+      const res = await fetch(url, { cache:"no-store" });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+    async function loadHome() {
+      const button = document.getElementById("refreshButton");
+      button.disabled = true;
+      button.textContent = "读取中";
+      try {
+        const [status, production] = await Promise.all([
+          fetchJson("/api/admin/scraper/dashboard/status"),
+          fetchJson("/api/admin/scraper/dashboard/production/data"),
+        ]);
+        renderHome(status, production);
+      } catch (err) {
+        document.getElementById("loading").style.display = "grid";
+        document.getElementById("loading").innerHTML = `<span style="color:var(--rose);">加载失败：${esc(err.message)}</span>`;
+        const notice = document.getElementById("notice");
+        notice.style.display = "block";
+        notice.className = "notice error";
+        notice.textContent = err.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = "刷新数据";
+      }
+    }
+    applyTheme(document.documentElement.dataset.theme);
+    loadHome();
+  </script>
+</body>
+</html>"""
+
+
 HOME_HTML = r"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -11802,7 +12382,7 @@ HOME_HTML = r"""<!doctype html>
     <div class="brand">
       <div class="logo">JobPal</div>
       <nav class="main-nav">
-        <a class="nav active" href="/">首页</a>
+        <a class="nav active" href="/api/admin/scraper/dashboard/home">首页</a>
         <a class="nav" href="/api/admin/scraper/dashboard/jobs">职位信息</a>
         <a class="nav" href="/api/admin/scraper/dashboard/companies">公司信息</a>
         <button class="nav" style="border:0;background:transparent;cursor:pointer;" onclick="scrollSaved()">收藏</button>

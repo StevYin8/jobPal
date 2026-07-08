@@ -4,20 +4,31 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[2] / "scripts" / "local" / "scraper_dashboard.py"
 
 
-def test_legacy_dashboard_home_redirects_to_public_root():
+def test_dashboard_home_renders_operations_overview():
     source = SOURCE.read_text(encoding="utf-8")
 
     assert '@app.get("/api/admin/scraper/dashboard/home", include_in_schema=False)' in source
-    assert 'return RedirectResponse("/", status_code=302)' in source
+    assert "return HTMLResponse(DASHBOARD_HOME_HTML)" in source
+    assert 'DASHBOARD_HOME_HTML = r"""' in source
+    assert "<title>JobPal 看板首页</title>" in source
+    assert "<h1>看板首页</h1>" in source
+    assert "最近爬虫运行" in source
+    assert "生产健康" in source
+    assert "AI 成本" in source
+    assert 'fetchJson("/api/admin/scraper/dashboard/status")' in source
+    assert 'fetchJson("/api/admin/scraper/dashboard/production/data")' in source
+    assert 'return RedirectResponse("/", status_code=302)' not in source
+    assert "RedirectResponse" not in source
     assert '@app.head("/", include_in_schema=False)' in source
     assert "return Response(status_code=200)" in source
 
 
-def test_dashboard_navigation_uses_public_home_and_active_crawler_title():
+def test_dashboard_navigation_uses_dashboard_home_and_active_crawler_title():
     source = SOURCE.read_text(encoding="utf-8")
 
-    assert 'href="/api/admin/scraper/dashboard/home"' not in source
-    assert '<a class="nav" href="/">首页</a>' in source
+    assert '<a class="nav" href="/api/admin/scraper/dashboard/home">首页</a>' in source
+    assert '<a class="nav active" href="/api/admin/scraper/dashboard/home">首页</a>' in source
+    assert '<a class="nav" href="/">首页</a>' not in source
     assert '<a class="nav active" href="/api/admin/scraper/dashboard">爬虫看板</a>' in source
     assert '<a class="nav" href="/api/admin/scraper/dashboard/rag-knowledge">RAG知识库</a>' in source
     assert '<a class="nav" href="/api/admin/scraper/dashboard/subscriptions">后台订阅</a>' in source
@@ -61,6 +72,25 @@ def test_dashboard_navigation_uses_public_home_and_active_crawler_title():
     assert "<h1>爬虫看板</h1>" in source
 
 
+def test_production_dashboard_surfaces_ai_token_and_cost_metrics():
+    source = SOURCE.read_text(encoding="utf-8")
+    start = source.index("PRODUCTION_HTML = r\"\"\"")
+    end = source.index("DASHBOARD_HTML = r\"\"\"")
+    production_html = source[start:end]
+
+    assert "_dashboard_estimate_ai_cost" in source
+    assert '"input_tokens_30d": 0' in source
+    assert '"output_tokens_30d": 0' in source
+    assert '"estimated_cost_30d": 0.0' in source
+    assert '"by_model": []' in source
+    assert "30天 Token" in production_html
+    assert "30天预计花费" in production_html
+    assert "AI 模型成本" in production_html
+    assert "输入Token" in production_html
+    assert "输出Token" in production_html
+    assert "预计花费" in production_html
+
+
 def test_subscription_dashboard_endpoints_do_not_require_login():
     source = SOURCE.read_text(encoding="utf-8")
     start = source.index('@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)')
@@ -85,3 +115,25 @@ def test_subscription_dashboard_surfaces_and_logs_request_failures():
     assert "网络请求失败" in subscription_html
     assert "HTTP ${res.status}" in subscription_html
     assert "服务返回非 JSON 响应" in subscription_html
+    assert "function errorDetailText(value)" in subscription_html
+    assert "技术细节：" in subscription_html
+    assert "处理建议：" in subscription_html
+
+
+def test_subscription_dashboard_uses_database_preflight_for_all_endpoints():
+    source = SOURCE.read_text(encoding="utf-8")
+    start = source.index('@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)')
+    end = source.index('@app.get("/api/admin/scraper/dashboard/production/data", include_in_schema=False)')
+    subscription_api_source = source[start:end]
+
+    assert "_dashboard_open_subscription_db" in source
+    assert "_dashboard_database_failure_detail" in source
+    assert 'db = _dashboard_open_subscription_db("list_members")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("search_users")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("load_user")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("grant_membership")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("remove_membership")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("redeem_membership_code")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("list_redeem_codes")' in subscription_api_source
+    assert 'db = _dashboard_open_subscription_db("generate_redeem_codes")' in subscription_api_source
+    assert "SessionLocal()" not in subscription_api_source

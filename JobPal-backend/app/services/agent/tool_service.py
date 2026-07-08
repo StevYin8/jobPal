@@ -13,9 +13,11 @@ from app.services.agent.utils import (
     extract_selected_job,
     job_to_jd_text,
     listify,
+    requested_recommendation_count,
     truncate,
 )
 from app.services.ai_service import AIService, AIServiceError
+from app.services.job_quality import is_unknown_company
 
 
 class ToolService:
@@ -142,9 +144,14 @@ class ToolService:
         if intent in {"jd_matching", "resume_diagnosis", "interview_prep", "star_answer"}:
             calls.append({"tool_name": "resume.parse", "arguments": {"resume_file_id": "default"}})
         if intent in {"job_search", "job_recommendation", "career_planning", "jd_matching", "interview_prep"}:
+            job_limit = self._job_candidate_pool_limit(request)
+            job_search_arguments = {"query": request.message or "目标岗位", "limit": job_limit}
+            city = self._city_from_message(request.message or "")
+            if city:
+                job_search_arguments["city"] = city
             calls.append({
                 "tool_name": "job.search",
-                "arguments": {"query": request.message or "目标岗位", "limit": 6},
+                "arguments": job_search_arguments,
             })
         if intent in {"job_recommendation", "career_planning", "job_search"}:
             calls.append({"tool_name": "company.search", "arguments": {"query": request.message or "目标公司", "limit": 6}})
@@ -288,7 +295,14 @@ class ToolService:
         if canonical_name == "jd.parse":
             return {}
         if canonical_name == "job.search":
-            return {"query": message or "目标岗位", "limit": 6}
+            payload = {
+                "query": message or "目标岗位",
+                "limit": self._job_candidate_pool_limit(request),
+            }
+            city = self._city_from_message(message)
+            if city:
+                payload["city"] = city
+            return payload
         if canonical_name == "company.search":
             return {"query": selected_job.get("company") or message or "目标公司", "limit": 8}
         if canonical_name == "company.research":
@@ -392,6 +406,20 @@ class ToolService:
             if title and title not in roles:
                 roles.append(title)
         return roles
+
+    def _city_from_message(self, message: str) -> Optional[str]:
+        text = str(message or "")
+        for city in [
+            "北京", "上海", "深圳", "广州", "杭州", "成都", "南京", "苏州",
+            "武汉", "西安", "厦门", "长沙", "郑州", "重庆", "天津", "远程"
+        ]:
+            if city in text:
+                return city
+        return None
+
+    def _job_candidate_pool_limit(self, request: ChatRequest) -> int:
+        requested = requested_recommendation_count(request, default=3, max_count=5)
+        return max(8, min(12, requested * 4))
 
     def _legacy_tool_result(self, result: ToolExecutionResult, request: Dict[str, Any]) -> Dict[str, Any]:
         legacy_name = self._legacy_name(result.tool_name)
@@ -515,7 +543,7 @@ class ToolService:
     def _job_search_tool(self, evidence: List[Dict[str, Any]]) -> Dict[str, Any]:
         return {
             "tool_name": "job_search",
-            "input": {"source": "jobs + saved_jobs", "limit": 6},
+            "input": {"source": "jobs + saved_jobs", "limit": 3},
             "output": {
                 "matched_jobs": [
                     {
@@ -525,8 +553,8 @@ class ToolService:
                         "company": item["metadata"].get("company"),
                     }
                     for item in evidence
-                    if item["source_type"] == "job_description"
-                ]
+                    if item["source_type"] == "job_description" and not is_unknown_company((item.get("metadata") or {}).get("company"))
+                ][:3]
             },
             "status": "success",
             "error": None,

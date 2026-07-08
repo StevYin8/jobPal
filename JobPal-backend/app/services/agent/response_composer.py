@@ -1,6 +1,6 @@
 """Structured response composition for jojo agent."""
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from app.services.agent.utils import extract_profile_text, truncate
 
@@ -14,6 +14,8 @@ class ResponseComposer:
         memory_suggestions: List[Dict[str, Any]],
         written_memories: List[Dict[str, Any]] = None,
         career_plan: Dict[str, Any] = None,
+        requested_job_count: int = 3,
+        job_recommendation_result: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         by_name = {item.get("tool_name"): item for item in tool_results}
         actions = []
@@ -77,6 +79,51 @@ class ResponseComposer:
                 "title": "技能差距",
                 "data": skill_output,
             })
+
+        job_recommendation_result = job_recommendation_result or {}
+        recommendation_jobs = job_recommendation_result.get("recommendations") or []
+        if recommendation_jobs:
+            cards.append({
+                "type": "job_recommendations",
+                "title": "JobPal 职位库推荐",
+                "data": {
+                    "source": "jobpal_jobs",
+                    "requested_count": job_recommendation_result.get("requested_count") or requested_job_count,
+                    "returned_count": len(recommendation_jobs),
+                    "candidate_count": job_recommendation_result.get("candidate_count"),
+                    "requested_city": job_recommendation_result.get("requested_city"),
+                    "ranking_status": job_recommendation_result.get("status"),
+                    "validation_warnings": job_recommendation_result.get("warnings") or [],
+                    "matched_jobs": [
+                        {
+                            "job_id": job.get("job_id") or job.get("id") or job.get("source_id"),
+                            "source_id": job.get("source_id"),
+                            "title": job.get("title"),
+                            "company": job.get("company"),
+                            "city": job.get("city") or job.get("location"),
+                            "salary": job.get("salary") or job.get("salary_raw"),
+                            "salary_raw": job.get("salary_raw") or job.get("salary"),
+                            "salary_min": job.get("salary_min"),
+                            "salary_max": job.get("salary_max"),
+                            "experience_required": job.get("experience_required"),
+                            "education_required": job.get("education_required"),
+                            "is_remote": job.get("is_remote"),
+                            "tags": job.get("tags") or [],
+                            "skills": job.get("skills") or [],
+                            "url": job.get("url"),
+                            "application_url": job.get("application_url"),
+                            "score": job.get("score"),
+                            "rank": job.get("rank"),
+                            "reason": job.get("reason"),
+                            "risk": job.get("risk"),
+                            "next_action": job.get("next_action"),
+                            "evidence": job.get("evidence") or [],
+                        }
+                        for job in recommendation_jobs
+                    ],
+                },
+            })
+            actions.extend(["查看推荐岗位详情", "收藏高匹配岗位", "加入求职跟进清单"])
 
         interview_tool = by_name.get("interview_question_generator") or {}
         if interview_tool.get("status") == "success":
@@ -242,6 +289,23 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
                 f"{truncate(json.dumps(item.get('output'), ensure_ascii=False), 520)}"
             )
 
+    recommendation_result = trace.get("job_recommendation_result") or {}
+    if recommendation_result and (
+        recommendation_result.get("candidate_count")
+        or recommendation_result.get("status") in {"success", "partial", "failed"}
+    ):
+        lines.append("【岗位推荐排序状态】")
+        lines.append(
+            f"- status={recommendation_result.get('status')} requested={recommendation_result.get('requested_count')} "
+            f"returned={recommendation_result.get('returned_count')} candidates={recommendation_result.get('candidate_count')} "
+            f"city={recommendation_result.get('requested_city') or ''}"
+        )
+        warnings = recommendation_result.get("warnings") or []
+        if warnings:
+            lines.append("- validation_warnings=" + "；".join(str(item) for item in warnings[:6]))
+        if not recommendation_result.get("recommendations"):
+            lines.append("- 没有通过后端校验的推荐 JSON；正文不得自行输出具体岗位推荐，也不得从候选池改写出文字推荐。")
+
     career_plan = trace.get("career_plan") or {}
     if career_plan:
         state = career_plan.get("career_state") or {}
@@ -281,9 +345,26 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
     if structured:
         lines.append("【结构化输出草案】")
         lines.append(truncate(json.dumps(structured, ensure_ascii=False), 1200))
+        recommendation_cards = [
+            card for card in (structured.get("cards") or [])
+            if card.get("type") == "job_recommendations"
+        ]
+        for card in recommendation_cards[:1]:
+            data = card.get("data") or {}
+            jobs = data.get("matched_jobs") or []
+            if not jobs:
+                continue
+            lines.append("【已校验岗位推荐 JSON】")
+            lines.append(f"- 排序模型已返回并通过后端校验 {len(jobs)} 个职位；正文不能新增、替换或删除推荐对象。")
+            lines.append("- reason/risk/next_action/evidence 已写入结构化卡片，Web 端会逐条渲染；正文只需要一句简短总述或必要说明。")
+            lines.append("- 不要重新生成岗位列表，不要输出 JSON，不要输出 <<<ACTION:ADD_JOB>>> 或 <<<END_ACTION>>>。")
 
     lines.append("【回答要求】")
     lines.append("- 基于上述证据、职业档案、简历摘录和工具结果回答，不要编造岗位、公司或用户经历。")
+    lines.append("- 推荐具体岗位时，只能使用工具结果或检索证据中的真实岗位；不要凭常识编写公司/岗位名称。")
+    lines.append("- 如果结构化输出包含 job_recommendations，最终推荐已经由 JSON 卡片承载；正文不要逐条重复推荐理由、风险点和下一步动作。")
+    lines.append("- 如果用户在要岗位推荐但结构化输出没有 job_recommendations，说明当前没有通过校验的推荐结果，不要用自然语言兜底推荐岗位。")
+    lines.append("- 不要在回答中输出内部动作协议或控制标记，例如 <<<ACTION:...>>>、<<<END_ACTION>>>。")
     lines.append("- 如果已读取到职业档案或简历正文，主动引用具体经历/项目，不要要求用户重新发送简历或原始描述。")
     lines.append("- 当用户问“中科院工作能不能往 Agent 靠”这类问题时，先分析档案里已有的中科院经历和相关项目，再说明还缺哪些细节。")
     lines.append("- 如果 Career Planning Engine 提供了 current_task，回答要围绕这个下一步行动，不要把完整任务图一次性塞给用户。")
