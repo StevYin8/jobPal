@@ -373,3 +373,68 @@ def render_agent_prompt_context(trace: Dict[str, Any]) -> str:
     lines.append("- 如果系统已更新记忆，可以轻描淡写提一句“我会记住这个偏好/目标”。")
     lines.append("- 候选记忆只能作为弱线索；遇到候选与确认记忆冲突时，优先确认记忆并说明不确定。")
     return "\n".join(lines)
+
+
+def _format_job_location(value: Any) -> str:
+    if isinstance(value, (list, tuple, set)):
+        parts = [str(item).strip() for item in value if str(item).strip()]
+        return "、".join(parts)
+    return str(value or "").strip()
+
+
+def _job_recommendation_jobs(trace: Dict[str, Any]) -> List[Dict[str, Any]]:
+    structured = (trace or {}).get("structured_response") or {}
+    cards = structured.get("cards") or []
+    jobs: List[Dict[str, Any]] = []
+    seen = set()
+    for card in cards:
+        if card.get("type") != "job_recommendations":
+            continue
+        data = card.get("data") or {}
+        matched = data.get("matched_jobs") or data.get("jobs") or []
+        if not isinstance(matched, list):
+            continue
+        max_jobs = data.get("returned_count") or data.get("requested_count") or len(matched)
+        try:
+            max_jobs = int(max_jobs)
+        except (TypeError, ValueError):
+            max_jobs = len(matched)
+        for job in matched:
+            if len(jobs) >= max_jobs:
+                return jobs
+            if not isinstance(job, dict):
+                continue
+            job_id = job.get("job_id") or job.get("id") or job.get("source_id")
+            if not job_id or str(job_id) in seen:
+                continue
+            seen.add(str(job_id))
+            jobs.append(job)
+    return jobs
+
+
+def deterministic_job_recommendation_answer(trace: Dict[str, Any]) -> Optional[str]:
+    jobs = _job_recommendation_jobs(trace)
+    if not jobs:
+        return None
+
+    top = jobs[0]
+    company = top.get("company") or "公司待确认"
+    title = top.get("title") or "职位待确认"
+    city = _format_job_location(top.get("city") or top.get("location"))
+    reason = truncate(top.get("reason"), 180)
+    risk = truncate(top.get("risk"), 140)
+
+    lines = [
+        f"我从 JobPal 职位库筛出 {len(jobs)} 个真实岗位，下面卡片是最终推荐清单。",
+        "",
+        f"首推：{company} - {title}" + (f" · {city}" if city else "") + "。",
+    ]
+    if reason:
+        lines.append(f"理由：{reason}")
+    if risk:
+        lines.append(f"需要确认：{risk}")
+    lines.extend([
+        "",
+        "你可以直接从卡片查看详情、去投递、收藏或加入跟进。",
+    ])
+    return "\n".join(lines)
