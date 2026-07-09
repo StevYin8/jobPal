@@ -13,6 +13,7 @@ import re
 import sys
 import asyncio
 import base64
+import html
 import hmac
 import hashlib
 import shutil
@@ -420,7 +421,11 @@ from app.services.job_service import ScrapeLogService  # noqa: E402
 from app.services.scheduler import ALL_SUPPORTED_SOURCES, JobScrapeScheduler  # noqa: E402
 from app.api.routes.agent import router as agent_router  # noqa: E402
 from app.api.routes.agent_memory import router as agent_memory_router  # noqa: E402
-from app.api.routes.auth import router as auth_router  # noqa: E402
+from app.api.routes.auth import (  # noqa: E402
+    hash_password as account_hash_password,
+    router as auth_router,
+    verify_password as verify_account_password,
+)
 from app.api.routes.career_profile import router as career_profile_router  # noqa: E402
 from app.api.routes.chat import router as chat_router  # noqa: E402
 from app.api.routes.jojo_tools import router as jojo_tools_router  # noqa: E402
@@ -453,6 +458,23 @@ app.include_router(sync_router, prefix="/api")
 app.include_router(agent_memory_router, prefix="/api")
 app.include_router(agent_router, prefix="/api")
 app.include_router(jojo_tools_router, prefix="/api")
+
+DASHBOARD_ADMIN_USER_ID = 21
+DASHBOARD_ADMIN_PHONE = "19821191299"
+DASHBOARD_PROTECTED_PREFIX = "/api/admin/scraper/dashboard"
+DASHBOARD_AUTH_PREFIX = f"{DASHBOARD_PROTECTED_PREFIX}/auth"
+DASHBOARD_LOGIN_PATH = f"{DASHBOARD_PROTECTED_PREFIX}/login"
+DASHBOARD_PAGE_PATHS = frozenset(
+    {
+        DASHBOARD_PROTECTED_PREFIX,
+        f"{DASHBOARD_PROTECTED_PREFIX}/jobs",
+        f"{DASHBOARD_PROTECTED_PREFIX}/companies",
+        f"{DASHBOARD_PROTECTED_PREFIX}/home",
+        f"{DASHBOARD_PROTECTED_PREFIX}/production",
+        f"{DASHBOARD_PROTECTED_PREFIX}/rag-knowledge",
+        f"{DASHBOARD_PROTECTED_PREFIX}/subscriptions",
+    }
+)
 
 
 @app.exception_handler(HTTPException)
@@ -586,13 +608,11 @@ def _b64url_decode(data: str) -> bytes:
 
 
 def _dashboard_hash_password(password: str) -> str:
-    return hashlib.sha256(f"{password}{settings.secret_key}".encode()).hexdigest()
+    return account_hash_password(password)
 
 
 def _dashboard_verify_password(password: str, password_hash: str) -> bool:
-    current_hash = _dashboard_hash_password(password)
-    legacy_hash = hashlib.sha256(password.encode()).hexdigest()
-    return hmac.compare_digest(current_hash, password_hash) or hmac.compare_digest(legacy_hash, password_hash)
+    return verify_account_password(password, password_hash)
 
 
 def _dashboard_create_access_token(user_id: int, provider_user_id: str) -> str:
@@ -665,6 +685,216 @@ def _optional_dashboard_user(request: Request, db) -> Optional[User]:
         return None
 
 
+def _dashboard_user_phone(user: Optional[User]) -> str:
+    if not user:
+        return ""
+    return str(user.phone or user.provider_user_id or "").strip()
+
+
+def _is_dashboard_admin_user(user: Optional[User]) -> bool:
+    if not user:
+        return False
+    try:
+        user_id = int(user.id)
+    except (TypeError, ValueError):
+        return False
+    return user_id == DASHBOARD_ADMIN_USER_ID and _dashboard_user_phone(user) == DASHBOARD_ADMIN_PHONE
+
+
+def _dashboard_user_public_payload(user: User) -> Dict[str, Any]:
+    return {
+        "user_id": int(user.id),
+        "phone": user.phone,
+        "phone_masked": _mask_phone(user.phone),
+        "nickname": user.nickname,
+        "email": user.email,
+        "job_intention": user.job_intention,
+        "is_pro": bool(user.is_pro),
+        "pro_type": user.pro_type,
+        "is_dashboard_admin": _is_dashboard_admin_user(user),
+    }
+
+
+def _load_dashboard_gate_user(request: Request) -> User:
+    if not _auth_header_from_request(request):
+        raise HTTPException(status_code=401, detail="未登录")
+    _ensure_dashboard_database_connection()
+    db = SessionLocal()
+    try:
+        return _current_dashboard_user(request, db, required=True)
+    finally:
+        db.close()
+
+
+def _dashboard_page_request(request: Request) -> bool:
+    normalized_path = request.url.path.rstrip("/") or "/"
+    dashboard_pages = frozenset(path.rstrip("/") or "/" for path in DASHBOARD_PAGE_PATHS)
+    return request.method in {"GET", "HEAD"} and normalized_path in dashboard_pages
+
+
+def _dashboard_login_page_html(
+    message: str = "请先登录 JobPal 看板。",
+    next_path: str = f"{DASHBOARD_PROTECTED_PREFIX}/home",
+) -> str:
+    safe_message = html.escape(message or "请先登录 JobPal 看板。")
+    safe_admin = html.escape(_mask_phone(DASHBOARD_ADMIN_PHONE))
+    next_json = json.dumps(next_path or f"{DASHBOARD_PROTECTED_PREFIX}/home", ensure_ascii=False)
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobPal 看板登录</title>
+  <style>
+    :root {{ color-scheme: dark; --bg:#080e18; --panel:#101928; --soft:#0d1524; --text:#eef5ff; --muted:#9eabc0; --border:#26354c; --blue:#80b4ff; --red:#fb7185; }}
+    * {{ box-sizing:border-box; }}
+    body {{ min-height:100vh; margin:0; display:grid; place-items:center; background:var(--bg); color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; padding:24px; }}
+    main {{ width:min(420px,100%); border:1px solid var(--border); border-radius:8px; background:var(--panel); padding:24px; box-shadow:0 24px 80px rgba(0,0,0,.28); }}
+    .brand {{ color:var(--blue); font-size:28px; font-weight:850; margin-bottom:20px; }}
+    h1 {{ margin:0 0 8px; font-size:24px; line-height:1.2; letter-spacing:0; }}
+    p {{ margin:0 0 20px; color:var(--muted); }}
+    [hidden] {{ display:none !important; }}
+    .mode-tabs {{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0 4px; padding:4px; border:1px solid var(--border); border-radius:8px; background:var(--soft); }}
+    .mode-tab {{ min-height:34px; border:0; border-radius:6px; background:transparent; color:var(--muted); }}
+    .mode-tab.active {{ background:var(--panel); color:var(--blue); box-shadow:0 0 0 1px var(--border); }}
+    label {{ display:grid; gap:6px; margin-top:12px; color:var(--muted); font-size:12px; font-weight:760; }}
+    input {{ width:100%; min-height:42px; border:1px solid var(--border); border-radius:8px; background:var(--soft); color:var(--text); padding:0 12px; font:inherit; }}
+    .actions {{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }}
+    .actions.password-mode {{ grid-template-columns:1fr; }}
+    button {{ min-height:42px; border:1px solid var(--border); border-radius:8px; background:var(--soft); color:var(--text); font:inherit; font-weight:800; cursor:pointer; }}
+    button.primary {{ border-color:var(--blue); background:var(--blue); color:#071120; }}
+    .status {{ min-height:20px; margin-top:12px; color:var(--muted); }}
+    .status.error {{ color:var(--red); }}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">JobPal</div>
+    <h1>看板登录</h1>
+    <p>{safe_message} 仅管理员账号 {safe_admin} 可访问。</p>
+    <label>手机号<input id="phone" inputmode="tel" maxlength="11" autocomplete="tel" placeholder="管理员手机号" /></label>
+    <div class="mode-tabs" role="tablist" aria-label="登录方式">
+      <button id="passwordModeButton" class="mode-tab active" type="button" role="tab" aria-selected="true" onclick="setLoginMode('password')">密码登录</button>
+      <button id="codeModeButton" class="mode-tab" type="button" role="tab" aria-selected="false" onclick="setLoginMode('code')">验证码登录</button>
+    </div>
+    <label id="passwordField">密码<input id="password" type="password" autocomplete="current-password" placeholder="管理员密码" /></label>
+    <label id="codeField" hidden>验证码<input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" /></label>
+    <div id="actions" class="actions password-mode">
+      <button id="sendCodeButton" type="button" onclick="sendCode()" hidden>发送验证码</button>
+      <button class="primary" type="button" onclick="login()">登录</button>
+    </div>
+    <div id="status" class="status"></div>
+  </main>
+  <script>
+    const nextPath = {next_json};
+    let loginMode = "password";
+    function setStatus(text, isError=false) {{
+      const el = document.getElementById("status");
+      el.textContent = text || "";
+      el.className = `status${{isError ? " error" : ""}}`;
+    }}
+    function setLoginMode(mode) {{
+      loginMode = mode === "code" ? "code" : "password";
+      document.getElementById("passwordField").hidden = loginMode !== "password";
+      document.getElementById("codeField").hidden = loginMode !== "code";
+      document.getElementById("sendCodeButton").hidden = loginMode !== "code";
+      document.getElementById("actions").classList.toggle("password-mode", loginMode === "password");
+      document.getElementById("passwordModeButton").classList.toggle("active", loginMode === "password");
+      document.getElementById("codeModeButton").classList.toggle("active", loginMode === "code");
+      document.getElementById("passwordModeButton").setAttribute("aria-selected", String(loginMode === "password"));
+      document.getElementById("codeModeButton").setAttribute("aria-selected", String(loginMode === "code"));
+      setStatus("");
+      window.setTimeout(() => {{
+        document.getElementById(loginMode === "password" ? "password" : "code")?.focus();
+      }}, 0);
+    }}
+    async function readJson(res) {{
+      try {{ return await res.json(); }} catch {{ return {{ detail: `HTTP ${{res.status}}` }}; }}
+    }}
+    async function sendCode() {{
+      const phone = document.getElementById("phone").value.trim();
+      setStatus("正在发送验证码...");
+      const res = await fetch("{DASHBOARD_AUTH_PREFIX}/send-code", {{
+        method: "POST",
+        headers: {{"Content-Type": "application/json"}},
+        body: JSON.stringify({{ phone }})
+      }});
+      const data = await readJson(res);
+      setStatus(data.message || data.detail || data.error || (res.ok ? "验证码已发送" : "发送失败"), !res.ok);
+    }}
+    async function login() {{
+      const phone = document.getElementById("phone").value.trim();
+      const code = document.getElementById("code").value.trim();
+      const password = document.getElementById("password").value;
+      const payload = loginMode === "password"
+        ? {{ mode: "password", phone, password }}
+        : {{ mode: "code", phone, code }};
+      setStatus("正在登录...");
+      const res = await fetch("{DASHBOARD_AUTH_PREFIX}/login", {{
+        method: "POST",
+        headers: {{"Content-Type": "application/json"}},
+        body: JSON.stringify(payload)
+      }});
+      const data = await readJson(res);
+      if (!res.ok || !data.success) {{
+        setStatus(data.detail || data.error || "登录失败", true);
+        return;
+      }}
+      const target = String(nextPath || "{DASHBOARD_PROTECTED_PREFIX}/home");
+      location.href = target.startsWith("{DASHBOARD_PROTECTED_PREFIX}") ? target : "{DASHBOARD_PROTECTED_PREFIX}/home";
+    }}
+    document.getElementById("code").addEventListener("keydown", event => {{ if (event.key === "Enter") login(); }});
+    document.getElementById("password").addEventListener("keydown", event => {{ if (event.key === "Enter") login(); }});
+    document.getElementById("phone").addEventListener("keydown", event => {{ if (event.key === "Enter") document.getElementById(loginMode === "password" ? "password" : "code").focus(); }});
+    setLoginMode("password");
+  </script>
+</body>
+</html>"""
+
+
+def _dashboard_auth_block_response(request: Request, message: str, status_code: int) -> Response:
+    if _dashboard_page_request(request):
+        next_path = request.url.path
+        if request.url.query:
+            next_path = f"{next_path}?{request.url.query}"
+        response = HTMLResponse(_dashboard_login_page_html(message, next_path), status_code=status_code)
+    else:
+        response = JSONResponse({"ok": False, "error": message, "detail": message}, status_code=status_code)
+    response.delete_cookie("jobpal_dashboard_token")
+    return response
+
+
+@app.middleware("http")
+async def dashboard_admin_gate_middleware(request: Request, call_next):
+    path = request.url.path
+    if (
+        not path.startswith(DASHBOARD_PROTECTED_PREFIX)
+        or path == DASHBOARD_LOGIN_PATH
+        or path == DASHBOARD_AUTH_PREFIX
+        or path.startswith(f"{DASHBOARD_AUTH_PREFIX}/")
+        or request.method == "OPTIONS"
+    ):
+        return await call_next(request)
+
+    try:
+        user = _load_dashboard_gate_user(request)
+    except HTTPException as exc:
+        return _dashboard_auth_block_response(request, str(exc.detail or "请先登录 JobPal 看板。"), exc.status_code)
+    except Exception as exc:
+        logger.exception("[dashboard] admin gate failed | path={} | error={}", path, exc)
+        return _dashboard_auth_block_response(request, "管理员校验失败，请稍后重试。", 503)
+
+    if not _is_dashboard_admin_user(user):
+        return _dashboard_auth_block_response(
+            request,
+            f"当前账号没有 JobPal 看板管理员权限，仅允许 {DASHBOARD_ADMIN_PHONE}（用户 ID {DASHBOARD_ADMIN_USER_ID}）访问。",
+            403,
+        )
+
+    request.state.dashboard_user_id = int(user.id)
+    return await call_next(request)
+
+
 def _login_payload(user: User, message: str = "登录成功") -> Dict[str, Any]:
     return {
         "success": True,
@@ -681,6 +911,7 @@ def _login_payload(user: User, message: str = "登录成功") -> Dict[str, Any]:
         "is_pro": bool(user.is_pro),
         "pro_type": user.pro_type,
         "pro_expire_at": _iso(user.pro_expire_at),
+        "is_dashboard_admin": _is_dashboard_admin_user(user),
         "token": _dashboard_create_access_token(user.id, user.provider_user_id),
     }
 
@@ -4407,6 +4638,14 @@ async def dashboard_rebuild_whitelist_companies():
         return JSONResponse({"error": str(exc)}, status_code=500)
 
 
+@app.get("/api/admin/scraper/dashboard/login", response_class=HTMLResponse, include_in_schema=False)
+def dashboard_login_page(request: Request):
+    next_path = str(request.query_params.get("next") or f"{DASHBOARD_PROTECTED_PREFIX}/home")
+    if not next_path.startswith(DASHBOARD_PROTECTED_PREFIX):
+        next_path = f"{DASHBOARD_PROTECTED_PREFIX}/home"
+    return HTMLResponse(_dashboard_login_page_html("请先登录 JobPal 看板。", next_path))
+
+
 @app.get("/api/admin/scraper/dashboard/auth/me", include_in_schema=False)
 def dashboard_auth_me(request: Request):
     if not _auth_header_from_request(request):
@@ -4418,16 +4657,8 @@ def dashboard_auth_me(request: Request):
             return {"logged_in": False, "user": None}
         return {
             "logged_in": True,
-            "user": {
-                "user_id": int(user.id),
-                "phone": user.phone,
-                "phone_masked": _mask_phone(user.phone),
-                "nickname": user.nickname,
-                "email": user.email,
-                "job_intention": user.job_intention,
-                "is_pro": bool(user.is_pro),
-                "pro_type": user.pro_type,
-            },
+            "is_dashboard_admin": _is_dashboard_admin_user(user),
+            "user": _dashboard_user_public_payload(user),
         }
 
     try:
@@ -4447,8 +4678,16 @@ async def dashboard_auth_send_code(request: Request):
     phone = str(body.get("phone") or "").strip()
     if not re.match(r"^1[3-9]\d{9}$", phone):
         return JSONResponse({"success": False, "detail": "手机号格式不正确"}, status_code=400)
+    if phone != DASHBOARD_ADMIN_PHONE:
+        return JSONResponse(
+            {"success": False, "detail": "该手机号没有 JobPal 看板管理员权限"},
+            status_code=403,
+        )
 
     async def _send(db):
+        user = db.query(User).filter(or_(User.phone == phone, User.provider_user_id == phone)).first()
+        if not _is_dashboard_admin_user(user):
+            raise HTTPException(status_code=403, detail="该账号没有 JobPal 看板管理员权限")
         service = SmsService(db)
         success, message, _code = await service.send_code(phone, request.client.host if request.client else "local")
         if not success:
@@ -4478,17 +4717,25 @@ async def dashboard_auth_login(request: Request):
     password = str(body.get("password") or "")
     if not re.match(r"^(1[3-9]\d{9}|12312341234)$", phone):
         return JSONResponse({"success": False, "detail": "手机号格式不正确"}, status_code=400)
+    if phone != DASHBOARD_ADMIN_PHONE:
+        return JSONResponse(
+            {"success": False, "detail": "该手机号没有 JobPal 看板管理员权限"},
+            status_code=403,
+        )
 
     db = SessionLocal()
     try:
-        user = db.query(User).filter(User.phone == phone).first()
+        user = db.query(User).filter(or_(User.phone == phone, User.provider_user_id == phone)).first()
+        if not _is_dashboard_admin_user(user):
+            raise HTTPException(status_code=403, detail="该账号没有 JobPal 看板管理员权限")
         if mode == "password":
-            if not user:
-                raise HTTPException(status_code=400, detail="手机号未注册，请先注册")
             if not user.password_hash:
                 raise HTTPException(status_code=400, detail="该账号未设置密码，请使用验证码登录")
             if not _dashboard_verify_password(password, user.password_hash):
                 raise HTTPException(status_code=400, detail="密码错误")
+            legacy_hash = hashlib.sha256(password.encode()).hexdigest()
+            if user.password_hash == legacy_hash:
+                user.password_hash = _dashboard_hash_password(password)
             user.last_seen_at = datetime.utcnow()
             user.last_ip = request.client.host if request.client else "local"
             user.device_platform = "web_local_dashboard"
@@ -4503,27 +4750,12 @@ async def dashboard_auth_login(request: Request):
             is_valid, message = sms_service.verify_code(phone, code)
             if not is_valid:
                 raise HTTPException(status_code=400, detail=message)
-            if user:
-                user.last_seen_at = datetime.utcnow()
-                user.last_ip = request.client.host if request.client else "local"
-                user.device_platform = "web_local_dashboard"
-                user.app_version = "local-dashboard"
-                db.commit()
-                db.refresh(user)
-            else:
-                user = User(
-                    provider="phone",
-                    provider_user_id=phone,
-                    phone=phone,
-                    phone_verified=True,
-                    device_platform="web_local_dashboard",
-                    app_version="local-dashboard",
-                    last_seen_at=datetime.utcnow(),
-                    last_ip=request.client.host if request.client else "local",
-                )
-                db.add(user)
-                db.commit()
-                db.refresh(user)
+            user.last_seen_at = datetime.utcnow()
+            user.last_ip = request.client.host if request.client else "local"
+            user.device_platform = "web_local_dashboard"
+            user.app_version = "local-dashboard"
+            db.commit()
+            db.refresh(user)
             payload = _login_payload(user)
         response = JSONResponse(payload)
         response.set_cookie(

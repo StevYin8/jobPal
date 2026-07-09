@@ -265,8 +265,11 @@ def test_crawler_last_run_summary_counts_company_result():
 
 def test_run_once_returns_json_when_subprocess_start_fails():
     client = TestClient(app)
+    admin_user = SimpleNamespace(id=21, phone="19821191299", provider_user_id="19821191299")
 
-    with patch("scripts.local.scraper_dashboard._read_enabled_sources", return_value={"companies_batch_a"}), patch(
+    with patch("scripts.local.scraper_dashboard._load_dashboard_gate_user", return_value=admin_user), patch(
+        "scripts.local.scraper_dashboard._read_enabled_sources", return_value={"companies_batch_a"}
+    ), patch(
         "scripts.local.scraper_dashboard._read_runtime_status",
         return_value={"phase": "idle", "tasks": {}},
     ), patch("scripts.local.scraper_dashboard._read_source_lock", return_value={"exists": False}), patch(

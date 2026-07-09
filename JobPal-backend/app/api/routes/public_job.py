@@ -445,6 +445,7 @@ async def list_public_jobs(
     days: int = Query(30, description="最近N天发布", ge=1, le=90),
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=50, description="每页数量"),
+    include_total: bool = Query(True, description="是否计算精确总数；网页首屏可关闭以降低延迟"),
     db: Session = Depends(get_db),
 ):
     """Public read-only job search."""
@@ -465,6 +466,7 @@ async def list_public_jobs(
         days=days,
         page=page,
         page_size=page_size,
+        include_total=include_total,
     )
     query_log = None
     if keyword or city:

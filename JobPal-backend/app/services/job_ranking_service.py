@@ -20,7 +20,7 @@
 from datetime import datetime, timedelta
 import re
 from typing import Optional, List, Dict, Any, Tuple, Set
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from sqlalchemy import func, desc, or_, and_, cast, String
 from loguru import logger
 
@@ -416,6 +416,135 @@ class JobRankingService:
                 query = query.filter(or_(*city_conditions, Job.is_remote == True))
         return query.order_by(desc(Job.search_quality_score), desc(Job.apply_count), desc(Job.pub_date), desc(Job.created_at)).limit(limit).all()
 
+    def _should_use_recent_feed(
+        self,
+        search_term: str,
+        user_intention: Dict,
+        target_cities: List[str],
+        source: Optional[str],
+        salary_min: Optional[int],
+        salary_max: Optional[int],
+        is_remote: Optional[bool],
+        education: Optional[str],
+        experience: Optional[str],
+        company: Optional[str],
+        exclude_ids: Optional[List[int]],
+    ) -> bool:
+        """Default empty search should be a lightweight feed, not full smart ranking."""
+        return (
+            not search_term
+            and not user_intention
+            and not target_cities
+            and not source
+            and salary_min is None
+            and salary_max is None
+            and is_remote is None
+            and not normalize_education(education)
+            and not normalize_experience(experience)
+            and not normalize_company(company)
+            and not exclude_ids
+        )
+
+    def _recent_feed_item_to_dict(self, job: Job) -> Dict[str, Any]:
+        return {
+            "id": job.id,
+            "title": job.title,
+            "company": job.company,
+            "city": flatten_city_values(job.city),
+            "salary_min": job.salary_min,
+            "salary_max": job.salary_max,
+            "salary_raw": job.salary_raw,
+            "company_size": job.company_size,
+            "experience_required": normalize_experience(job.experience_required) or job.experience_required,
+            "education_required": normalize_education(job.education_required) or job.education_required,
+            "job_type": job.job_type,
+            "is_remote": job.is_remote,
+            "tags": job.tags,
+            "skills": job.skills,
+            "source": job.source,
+            "url": job.url,
+            "publisher_name": job.publisher_name,
+            "pub_date": job.pub_date.isoformat() if job.pub_date else None,
+            "created_at": job.created_at.isoformat() if job.created_at else None,
+            "search_quality_score": job.search_quality_score,
+        }
+
+    def _recent_jobs_feed(
+        self,
+        db: Session,
+        days: int,
+        page: int,
+        page_size: int,
+        query_info: Dict[str, Any],
+        include_total: bool = True,
+    ) -> Dict[str, Any]:
+        query = db.query(Job).options(
+            load_only(
+                Job.id,
+                Job.title,
+                Job.company,
+                Job.city,
+                Job.salary_min,
+                Job.salary_max,
+                Job.salary_raw,
+                Job.company_size,
+                Job.experience_required,
+                Job.education_required,
+                Job.job_type,
+                Job.is_remote,
+                Job.tags,
+                Job.skills,
+                Job.source,
+                Job.url,
+                Job.publisher_name,
+                Job.pub_date,
+                Job.created_at,
+                Job.search_quality_score,
+            )
+        ).filter(Job.is_active == True, complete_job_filter())
+
+        if days:
+            cutoff_date = datetime.utcnow() - timedelta(days=days)
+            query = query.filter(
+                or_(
+                    Job.pub_date >= cutoff_date,
+                    and_(Job.pub_date.is_(None), Job.created_at >= cutoff_date)
+                )
+            )
+
+        offset = (page - 1) * page_size
+        jobs = (
+            query.order_by(
+                desc(Job.search_quality_score),
+                desc(Job.apply_count),
+                desc(Job.pub_date),
+                desc(Job.created_at),
+            )
+            .offset(offset)
+            .limit(page_size if include_total else page_size + 1)
+            .all()
+        )
+        has_more = False
+        if include_total:
+            total = query.count()
+        else:
+            has_more = len(jobs) > page_size
+            jobs = jobs[:page_size]
+            total = offset + len(jobs) + (1 if has_more else 0)
+
+        return {
+            "total": total or 0,
+            "page": page,
+            "page_size": page_size,
+            "items": [self._recent_feed_item_to_dict(job) for job in jobs],
+            "has_more_in_city": False,
+            "other_city_count": 0,
+            "suggestions": [],
+            "corrected_query": None,
+            "fallback_reason": None,
+            "query_info": query_info,
+        }
+
     
     def search_and_rank(
         self,
@@ -434,6 +563,7 @@ class JobRankingService:
         page: int = 1,
         page_size: int = 20,
         exclude_ids: Optional[List[int]] = None,
+        include_total: bool = True,
     ) -> Dict[str, Any]:
         """
         智能搜索并排序职位
@@ -489,6 +619,30 @@ class JobRankingService:
             target_cities = query_info['city_terms']
         
         logger.info(f"[JobRanking] 开始搜索: keyword={search_term}, query_type={query_info.get('query_type')}, cities={target_cities}")
+
+        if self._should_use_recent_feed(
+            search_term=search_term,
+            user_intention=user_intention,
+            target_cities=target_cities,
+            source=source,
+            salary_min=salary_min,
+            salary_max=salary_max,
+            is_remote=is_remote,
+            education=education,
+            experience=experience,
+            company=company,
+            exclude_ids=exclude_ids,
+        ):
+            result = self._recent_jobs_feed(
+                db=db,
+                days=days,
+                page=page,
+                page_size=page_size,
+                query_info=query_info,
+                include_total=include_total,
+            )
+            logger.info(f"[JobRanking] recent feed 返回数量: {len(result['items'])}, 总数: {result['total']}")
+            return result
 
         suggestions = [item['text'] for item in JobService.get_search_suggestions(db, search_term, limit=6)] if search_term else []
         corrected_query = None
