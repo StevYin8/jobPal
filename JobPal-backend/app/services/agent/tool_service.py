@@ -14,6 +14,7 @@ from app.services.agent.utils import (
     job_to_jd_text,
     listify,
     requested_excluded_job_ids,
+    requested_excluded_job_signatures,
     requested_recommendation_count,
     truncate,
 )
@@ -153,6 +154,9 @@ class ToolService:
             exclude_ids = requested_excluded_job_ids(request)
             if exclude_ids:
                 job_search_arguments["exclude_job_ids"] = exclude_ids
+            exclude_signatures = requested_excluded_job_signatures(request)
+            if exclude_signatures:
+                job_search_arguments["exclude_job_signatures"] = exclude_signatures
             calls.append({
                 "tool_name": "job.search",
                 "arguments": job_search_arguments,
@@ -309,6 +313,9 @@ class ToolService:
             exclude_ids = requested_excluded_job_ids(request)
             if exclude_ids:
                 payload["exclude_job_ids"] = exclude_ids
+            exclude_signatures = requested_excluded_job_signatures(request)
+            if exclude_signatures:
+                payload["exclude_job_signatures"] = exclude_signatures
             return payload
         if canonical_name == "company.search":
             return {"query": selected_job.get("company") or message or "目标公司", "limit": 8}

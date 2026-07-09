@@ -52,6 +52,74 @@ def normalize_job_id_list(value: Any, limit: int = 50) -> List[str]:
     return result
 
 
+def normalize_job_signature(company: Any = "", title: Any = "") -> str:
+    """Build a stable comparison key for a job when the numeric id is unavailable."""
+    company_text = re.sub(r"\s+", "", str(company or "").strip().lower())
+    title_text = re.sub(r"\s+", "", str(title or "").strip().lower())
+    if not company_text or not title_text:
+        return ""
+    return f"{company_text}::{title_text}"
+
+
+def normalize_job_signature_list(value: Any, limit: int = 50) -> List[str]:
+    """Normalize company/title pairs supplied by the web client or parsed from history."""
+    if value is None:
+        return []
+    raw_items = value if isinstance(value, (list, tuple, set)) else [value]
+    seen = set()
+    result: List[str] = []
+    for item in raw_items:
+        signature = ""
+        if isinstance(item, dict):
+            signature = (
+                item.get("signature")
+                or normalize_job_signature(item.get("company"), item.get("title") or item.get("job_title"))
+            )
+        else:
+            signature = str(item or "").strip()
+        signature = re.sub(r"\s+", "", str(signature or "").strip().lower())
+        if not signature or "::" not in signature or signature in seen:
+            continue
+        seen.add(signature)
+        result.append(signature)
+        if len(result) >= limit:
+            break
+    return result
+
+
+def is_more_job_recommendation_request(text: Any) -> bool:
+    """Return true when the user is asking for another batch of job recommendations."""
+    value = str(text or "").lower()
+    if not re.search(r"(推荐|岗位|职位|机会|agent|大模型|ai)", value, re.I):
+        return False
+    return bool(re.search(r"(再|继续|还有|更多|换一批|下一批|另一批|另外|其他|别的|新的)", value))
+
+
+def extract_job_signatures_from_text(text: Any, limit: int = 50) -> List[str]:
+    """Best-effort extraction of previously shown job company/title pairs from chat history."""
+    value = str(text or "")
+    if not value.strip():
+        return []
+    seen = set()
+    result: List[str] = []
+    patterns = [
+        r"(?:首推[:：]\s*)?([A-Za-z0-9\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5&（）()·.\s]{1,60}?)\s*[-－]\s*([^\n。；;，,]{2,100})",
+        r"(?:公司|企业)[:：]\s*([^\n，,；;。]{2,60}).{0,24}?(?:岗位|职位)[:：]\s*([^\n，,；;。]{2,100})",
+    ]
+    for pattern in patterns:
+        for match in re.finditer(pattern, value):
+            company = re.sub(r"^\s*\d+[.、)]?\s*", "", match.group(1) or "").strip()
+            title = re.split(r"\s*[·|]\s*|查看详情|推荐理由|风险点|下一步动作", match.group(2) or "")[0].strip()
+            signature = normalize_job_signature(company, title)
+            if not signature or signature in seen:
+                continue
+            seen.add(signature)
+            result.append(signature)
+            if len(result) >= limit:
+                return result
+    return result
+
+
 def requested_excluded_job_ids(request_or_options: Any, limit: int = 50) -> List[str]:
     """Extract job ids that should not be recommended again in this turn."""
     options = getattr(request_or_options, "agent_options", request_or_options) or {}
@@ -63,6 +131,37 @@ def requested_excluded_job_ids(request_or_options: Any, limit: int = 50) -> List
         if len(ids) >= limit:
             break
     return normalize_job_id_list(ids, limit=limit)
+
+
+def requested_excluded_job_signatures(request_or_options: Any, limit: int = 50) -> List[str]:
+    """Extract company/title signatures that should not be recommended again."""
+    options = getattr(request_or_options, "agent_options", request_or_options) or {}
+    signatures: List[str] = []
+    if isinstance(options, dict):
+        for key in (
+            "exclude_job_signatures",
+            "excluded_job_signatures",
+            "previous_recommended_job_signatures",
+            "seen_job_signatures",
+            "previous_recommended_jobs",
+            "seen_jobs",
+        ):
+            signatures.extend(normalize_job_signature_list(options.get(key), limit=limit))
+            if len(signatures) >= limit:
+                break
+
+    request_message = getattr(request_or_options, "message", "")
+    history = getattr(request_or_options, "history", None) or []
+    if is_more_job_recommendation_request(request_message):
+        for item in history:
+            role = getattr(item, "role", None)
+            content = getattr(item, "content", None)
+            if role != "assistant" or not content:
+                continue
+            signatures.extend(extract_job_signatures_from_text(content, limit=limit))
+            if len(signatures) >= limit:
+                break
+    return normalize_job_signature_list(signatures, limit=limit)
 
 
 def extract_keywords(text: str, limit: int = 8) -> List[str]:

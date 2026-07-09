@@ -9,7 +9,7 @@ from app.services.agent.response_composer import (
 )
 from app.services.agent.tool_calling.builtin_tools import JobSearchTool
 from app.services.agent.tool_service import ToolService
-from app.services.agent.utils import requested_recommendation_count
+from app.services.agent.utils import requested_excluded_job_signatures, requested_recommendation_count
 from app.services.job_quality import is_unknown_company
 
 
@@ -138,6 +138,34 @@ def test_tool_service_passes_excluded_job_ids_to_job_search():
     assert job_search["arguments"]["exclude_job_ids"] == ["1", "2"]
 
 
+def test_tool_service_extracts_previous_job_signatures_from_history_for_more_requests():
+    request = ChatRequest(
+        user_id="u1",
+        message="再推荐几个北京的 AI Agent 相关岗位",
+        agent_mode=True,
+        history=[
+            {
+                "role": "assistant",
+                "content": (
+                    "我从 JobPal 职位库筛出 3 个真实岗位。\n\n"
+                    "【已推荐职位清单】\n"
+                    "1. 高德地图 - 高德-AI AGENT 应用后端工程师-AI 专项 · 北京\n"
+                    "2. 通义实验室 - 通义实验室-大模型Post-training算法工程师-通义千问 · 北京, 杭州, 上海\n"
+                ),
+            }
+        ],
+    )
+    service = ToolService(ai_service=object())
+    calls = service._tool_requests_for_intent("job_recommendation", request, {}, [])
+    job_search = next(call for call in calls if call["tool_name"] == "job.search")
+
+    assert requested_excluded_job_signatures(request) == [
+        "高德地图::高德-aiagent应用后端工程师-ai专项",
+        "通义实验室::通义实验室-大模型post-training算法工程师-通义千问",
+    ]
+    assert job_search["arguments"]["exclude_job_signatures"] == requested_excluded_job_signatures(request)
+
+
 class FakeRecommendationAI:
     def _call_model(self, system_prompt, user_prompt, temperature=0.7, model=None):
         return (
@@ -236,6 +264,45 @@ def test_llm_job_recommendation_service_excludes_previously_recommended_jobs():
     assert result["excluded_job_ids"] == ["1"]
 
 
+def test_llm_job_recommendation_service_excludes_previously_recommended_signature_without_id():
+    request = ChatRequest(
+        user_id="u1",
+        message="再推荐几个北京的 AI Agent 相关岗位",
+        agent_mode=True,
+        agent_options={
+            "exclude_job_signatures": [
+                {"company": "高德地图", "title": "AI Agent 后端工程师"},
+            ],
+        },
+    )
+    service = LLMJobRecommendationService(ai_service=FakeExcludedThenFreshRecommendationAI())
+    result = service.recommend(
+        intent="job_recommendation",
+        request=request,
+        tool_results=[
+            {
+                "tool_name": "job_search",
+                "status": "success",
+                "output": {
+                    "matched_jobs": [
+                        {"id": 1, "company": "高德地图", "title": "AI Agent 后端工程师", "city": ["北京"]},
+                        {"id": 2, "company": "Atlas Cloud", "title": "推理框架工程师", "city": ["北京"]},
+                    ]
+                },
+            }
+        ],
+        profile_context={},
+        resume_context=[],
+        user_model={},
+        memory_plan={},
+        requested_count=1,
+    )
+
+    assert result["returned_count"] == 1
+    assert result["recommendations"][0]["job_id"] == "2"
+    assert result["excluded_job_signatures"] == ["高德地图::aiagent后端工程师"]
+
+
 def test_agent_prompt_for_job_cards_requires_fixed_count_and_no_action_blocks():
     prompt = render_agent_prompt_context({
         "intent": {"intent": "job_recommendation", "confidence": 0.9, "required_context": []},
@@ -311,6 +378,18 @@ def test_job_search_ranking_prioritizes_explicit_company_keyword_and_dedupes_com
     assert selected[0].company == "阿里云"
     assert [row.company for row in selected].count("阿里云") == 1
     assert len(selected) == 3
+
+
+def test_job_search_filters_excluded_company_title_signatures():
+    tool = JobSearchTool(ai_service=object())
+    rows = [
+        SimpleNamespace(id=1, company="高德地图", title="AI Agent 后端工程师"),
+        SimpleNamespace(id=2, company="Atlas Cloud", title="大模型推理框架工程师"),
+    ]
+
+    filtered = tool._filter_excluded_rows(rows, set(), {"高德地图::aiagent后端工程师"})
+
+    assert [row.id for row in filtered] == [2]
 
 
 def test_job_search_keywords_drop_prompt_noise_but_keep_ai_terms():
