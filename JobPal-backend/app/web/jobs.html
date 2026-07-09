@@ -425,7 +425,7 @@
 
     .login-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
       padding: 4px;
       margin: 6px 0 14px;
@@ -3374,6 +3374,128 @@
 
     .workspace-page-empty .workspace-layout {
       grid-template-columns: minmax(0, 1fr) minmax(320px, 0.72fr);
+    }
+
+    .account-settings-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(320px, 1.05fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .account-summary-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .account-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #edf1f7;
+    }
+
+    .account-summary-row:last-child {
+      border-bottom: 0;
+    }
+
+    .account-summary-row span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .account-summary-row strong {
+      min-width: 0;
+      color: #172033;
+      font-size: 15px;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .account-settings-forms {
+      display: grid;
+      gap: 16px;
+    }
+
+    .account-form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .account-form label {
+      display: grid;
+      gap: 6px;
+      color: #343946;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .account-form input {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 0 12px;
+      color: var(--text);
+      font: inherit;
+    }
+
+    .account-form input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 92, 255, 0.12);
+      background: #fff;
+      outline: none;
+    }
+
+    .account-form input[readonly] {
+      color: #64748b;
+      background: #f8fafc;
+    }
+
+    .account-code-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .account-code-row label {
+      min-width: 0;
+    }
+
+    .account-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .account-form-status {
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .account-form-status.error {
+      color: var(--danger);
+    }
+
+    .account-form-status.success {
+      color: var(--success);
+    }
+
+    .account-help {
+      margin: -4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
     }
 
     .workspace-panel {
@@ -8900,6 +9022,7 @@
       .workspace-summary,
       .workspace-onboarding,
       .workspace-layout,
+      .account-settings-layout,
       .agent-grid,
       .loading-grid,
       .calendar-layout {
@@ -9327,7 +9450,7 @@
           <button class="login-link" id="openLoginButton" type="button" aria-haspopup="menu" aria-expanded="false">登录</button>
           <div class="account-menu" id="accountMenu" role="menu" hidden>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="pro">会员中心</button>
-            <button class="account-menu-item" type="button" role="menuitem" data-account-action="profile">查看资料</button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="account">查看资料</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="tracker">求职记录</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="workspace">职业档案</button>
             <button class="account-menu-item" type="button" role="menuitem" data-account-action="calendar">日历</button>
@@ -9909,6 +10032,84 @@
         </div>
       </section>
 
+      <section class="page" id="accountPage" hidden>
+        <div class="workspace-hero">
+          <div>
+            <div class="eyebrow">个人账户信息</div>
+            <h1>管理你的登录资料</h1>
+            <p>这里用于修改账户名、邮箱和登录密码。职业背景、简历和求职意愿仍然放在职业档案里。</p>
+          </div>
+          <div class="workspace-actions">
+            <a class="secondary" href="/jobs#profile">职业档案</a>
+            <a class="primary" href="/jobs#pro">会员中心</a>
+          </div>
+        </div>
+        <div class="workspace-status" id="accountStatus">登录后可查看并修改账户信息。</div>
+        <div class="account-settings-layout">
+          <section class="workspace-panel">
+            <div class="workspace-panel-head">
+              <div>
+                <h2>账户概览</h2>
+                <p>用于登录和识别当前账号。</p>
+              </div>
+            </div>
+            <div class="account-summary-list" id="accountSummary"></div>
+          </section>
+          <div class="account-settings-forms">
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>基础信息</h2>
+                  <p>账户名会显示在右上角账号菜单。</p>
+                </div>
+              </div>
+              <form class="account-form" id="accountProfileForm" novalidate>
+                <label for="accountNickname">账户名
+                  <input id="accountNickname" name="nickname" autocomplete="nickname" maxlength="64" placeholder="例如 StevYin8">
+                </label>
+                <label for="accountEmail">邮箱
+                  <input id="accountEmail" name="email" type="email" autocomplete="email" maxlength="128" placeholder="name@example.com">
+                </label>
+                <div class="account-form-actions">
+                  <button class="primary" id="saveAccountProfileButton" type="submit">保存资料</button>
+                </div>
+                <div class="account-form-status" id="accountProfileStatus" aria-live="polite"></div>
+              </form>
+            </section>
+            <section class="workspace-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>修改密码</h2>
+                  <p>验证码会发送到当前绑定手机号。</p>
+                </div>
+              </div>
+              <form class="account-form" id="accountPasswordForm" novalidate>
+                <label for="accountPhone">绑定手机号
+                  <input id="accountPhone" name="phone" inputmode="numeric" autocomplete="tel" readonly>
+                </label>
+                <div class="account-code-row">
+                  <label for="accountPasswordCode">验证码
+                    <input id="accountPasswordCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码">
+                  </label>
+                  <button class="secondary" id="sendAccountPasswordCodeButton" type="button">发送验证码</button>
+                </div>
+                <label for="accountNewPassword">新密码
+                  <input id="accountNewPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="32" placeholder="设置新密码">
+                </label>
+                <label for="accountNewPasswordConfirm">确认新密码
+                  <input id="accountNewPasswordConfirm" name="newPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="32" placeholder="请再次输入新密码">
+                </label>
+                <p class="account-help">密码至少 8 位，并包含大写字母、数字和特殊字符。</p>
+                <div class="account-form-actions">
+                  <button class="primary" id="saveAccountPasswordButton" type="submit">保存新密码</button>
+                </div>
+                <div class="account-form-status" id="accountPasswordStatus" aria-live="polite"></div>
+              </form>
+            </section>
+          </div>
+        </div>
+      </section>
+
       <section class="page" id="workspacePage" hidden>
         <div class="workspace-hero">
           <div>
@@ -10349,6 +10550,7 @@
           <div class="login-tabs" role="tablist" aria-label="登录方式">
             <button class="login-tab" id="codeTab" type="button" role="tab" aria-selected="true" aria-controls="codePanel">验证码登录</button>
             <button class="login-tab" id="passwordTab" type="button" role="tab" aria-selected="false" aria-controls="passwordPanel">密码登录</button>
+            <button class="login-tab" id="registerTab" type="button" role="tab" aria-selected="false" aria-controls="registerPanel">密码注册</button>
           </div>
 
           <label for="loginPhone">手机号</label>
@@ -10365,6 +10567,13 @@
           <section id="passwordPanel" class="hidden" role="tabpanel" aria-labelledby="passwordTab">
             <label for="loginPassword">密码</label>
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="32" placeholder="请输入密码">
+          </section>
+
+          <section id="registerPanel" class="hidden" role="tabpanel" aria-labelledby="registerTab">
+            <label for="registerPassword">设置密码</label>
+            <input id="registerPassword" name="registerPassword" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="设置 6-32 位密码">
+            <label for="registerPasswordConfirm">确认密码</label>
+            <input id="registerPasswordConfirm" name="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="请再次输入密码">
           </section>
 
           <button class="primary login-submit" id="submitLoginButton" type="submit">登录</button>
@@ -10685,6 +10894,8 @@
       resumes: 1,
       aiMonthlyCalls: 15
     };
+    const AI_USAGE_REFRESH_TTL_MS = 30 * 1000;
+    const AI_USAGE_REQUEST_TIMEOUT_MS = 4000;
 
     function staticCompanyLogoSrc(company) {
       return `/web-assets/company-logos/${company.file || `${company.slug}.png`}`;
@@ -10708,6 +10919,7 @@
     renderCompanyLogos();
 
     const initialJojoChat = loadJojoChatState();
+    const initialAiUsage = loadCachedAiUsage();
 
     const state = {
       page: 1,
@@ -10782,10 +10994,12 @@
       jojoTraceLines: [],
       jojoStructuredResponse: null,
       jojoResultJobs: [],
-      aiUsage: null,
+      aiUsage: initialAiUsage,
       aiUsageLoading: false,
-      aiUsageLoaded: false,
+      aiUsageLoaded: Boolean(initialAiUsage),
       aiUsageError: "",
+      aiUsageFetchedAt: 0,
+      aiUsagePromise: null,
       searchMode: "jobs",
       searchCompanies: [],
       companyDirectory: [],
@@ -10805,6 +11019,7 @@
     };
     let loginMode = "code";
     let loginCountdownTimer = null;
+    let accountPasswordCountdownTimer = null;
 
     const el = {
       homePage: document.querySelector("#homePage"),
@@ -10814,6 +11029,7 @@
       memoryPage: document.querySelector("#memoryPage"),
       savedPage: document.querySelector("#savedPage"),
       proPage: document.querySelector("#proPage"),
+      accountPage: document.querySelector("#accountPage"),
       workspacePage: document.querySelector("#workspacePage"),
       profilePage: document.querySelector("#profilePage"),
       resumeBuilderPage: document.querySelector("#resumeBuilderPage"),
@@ -10906,6 +11122,21 @@
       trackedJobStatusTabs: document.querySelector("#trackedJobStatusTabs"),
       trackingStatus: document.querySelector("#trackingStatus"),
       trackedJobsList: document.querySelector("#trackedJobsList"),
+      accountStatus: document.querySelector("#accountStatus"),
+      accountSummary: document.querySelector("#accountSummary"),
+      accountProfileForm: document.querySelector("#accountProfileForm"),
+      accountNickname: document.querySelector("#accountNickname"),
+      accountEmail: document.querySelector("#accountEmail"),
+      saveAccountProfileButton: document.querySelector("#saveAccountProfileButton"),
+      accountProfileStatus: document.querySelector("#accountProfileStatus"),
+      accountPasswordForm: document.querySelector("#accountPasswordForm"),
+      accountPhone: document.querySelector("#accountPhone"),
+      accountPasswordCode: document.querySelector("#accountPasswordCode"),
+      sendAccountPasswordCodeButton: document.querySelector("#sendAccountPasswordCodeButton"),
+      accountNewPassword: document.querySelector("#accountNewPassword"),
+      accountNewPasswordConfirm: document.querySelector("#accountNewPasswordConfirm"),
+      saveAccountPasswordButton: document.querySelector("#saveAccountPasswordButton"),
+      accountPasswordStatus: document.querySelector("#accountPasswordStatus"),
       workspaceStatus: document.querySelector("#workspaceStatus"),
       profileStatus: document.querySelector("#profileStatus"),
       workspaceOnboarding: document.querySelector("#workspaceOnboarding"),
@@ -11007,6 +11238,8 @@
       loginPhone: document.querySelector("#loginPhone"),
       loginCode: document.querySelector("#loginCode"),
       loginPassword: document.querySelector("#loginPassword"),
+      registerPassword: document.querySelector("#registerPassword"),
+      registerPasswordConfirm: document.querySelector("#registerPasswordConfirm"),
       recommendationDetailModal: document.querySelector("#recommendationDetailModal"),
       recommendationDetailBody: document.querySelector("#recommendationDetailBody"),
       closeRecommendationDetailButton: document.querySelector("#closeRecommendationDetailButton"),
@@ -11079,8 +11312,10 @@
       intentionSalaryMax: document.querySelector("#intentionSalaryMax"),
       codeTab: document.querySelector("#codeTab"),
       passwordTab: document.querySelector("#passwordTab"),
+      registerTab: document.querySelector("#registerTab"),
       codePanel: document.querySelector("#codePanel"),
       passwordPanel: document.querySelector("#passwordPanel"),
+      registerPanel: document.querySelector("#registerPanel"),
       sendCodeButton: document.querySelector("#sendCodeButton"),
       submitLoginButton: document.querySelector("#submitLoginButton"),
       loginStatus: document.querySelector("#loginStatus"),
@@ -11305,7 +11540,13 @@
     function setSelectedCity(city, shouldSearch = false) {
       const requested = String(city || "");
       const hasOption = requested === "" || Array.from(el.areaSelect.options).some((option) => option.value === requested);
-      const selectedCity = hasOption ? requested : "";
+      if (requested && !hasOption) {
+        const option = document.createElement("option");
+        option.value = requested;
+        option.textContent = cityDisplayName(requested);
+        el.areaSelect.appendChild(option);
+      }
+      const selectedCity = requested;
       el.areaSelect.value = selectedCity;
       el.cityPickerLabel.textContent = selectedCity ? cityDisplayName(selectedCity) : "城市，例如 上海 / 远程";
       el.cityPickerPanel.querySelectorAll("[data-city-value]").forEach((button) => {
@@ -12052,7 +12293,11 @@
       if (isRouteNotFound(response, data)) {
         return getRouteNotFoundMessage(response);
       }
-      return formatApiErrorDetail(data.detail) || formatApiErrorDetail(data.message) || "请求失败，请稍后重试";
+      return formatApiErrorDetail(data?.error?.message) || formatApiErrorDetail(data?.detail) || formatApiErrorDetail(data?.message) || "请求失败，请稍后重试";
+    }
+
+    function getApiErrorCode(data) {
+      return data?.error?.code || data?.code || "";
     }
 
     async function parseApiResponse(response, fallbackDetail = "服务暂不可用，请稍后重试") {
@@ -12310,6 +12555,87 @@
       };
     }
 
+    function currentAiUsageMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getAiUsageUserKey() {
+      const user = getSavedUser?.();
+      return user?.user_id || user?.id || user?.phone || user?.anonymous_id || getDeviceId();
+    }
+
+    function getAiUsageStorageKey() {
+      return `jobpal_ai_usage_${getAiUsageUserKey()}_${currentAiUsageMonth()}`;
+    }
+
+    function loadCachedAiUsage() {
+      if (!localStorage.getItem("jobpal_auth_token")) return null;
+      try {
+        const raw = localStorage.getItem(getAiUsageStorageKey());
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.month !== currentAiUsageMonth() || !parsed.usage) return null;
+        return parsed.usage;
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function saveCachedAiUsage(usage) {
+      if (!usage) return;
+      if (!localStorage.getItem("jobpal_auth_token")) return;
+      try {
+        localStorage.setItem(getAiUsageStorageKey(), JSON.stringify({
+          month: currentAiUsageMonth(),
+          fetched_at: new Date().toISOString(),
+          usage: normalizeAiUsage(usage)
+        }));
+      } catch (_error) {
+        // localStorage may be full or disabled; the live API value still rendered.
+      }
+    }
+
+    function hydrateAiUsageFromCache() {
+      if (state.aiUsage) return false;
+      const cached = loadCachedAiUsage();
+      if (!cached) return false;
+      state.aiUsage = normalizeAiUsage(cached);
+      state.aiUsageLoaded = true;
+      state.aiUsageError = "";
+      renderAiUsageBadge();
+      return true;
+    }
+
+    function isAiUsageFresh() {
+      return Boolean(
+        state.aiUsage
+        && state.aiUsageFetchedAt
+        && Date.now() - state.aiUsageFetchedAt < AI_USAGE_REFRESH_TTL_MS
+      );
+    }
+
+    async function fetchAiUsageWithTimeout(base) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), AI_USAGE_REQUEST_TIMEOUT_MS);
+      try {
+        const response = await fetch(`${base}/ai/chat/usage`, {
+          method: "GET",
+          headers: getJojoAuthHeaders("application/json"),
+          signal: controller.signal
+        });
+        const data = await parseApiResponse(response, "AI 次数读取失败");
+        return { response, data };
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          throw new Error("AI 次数读取超时，已先显示本地缓存");
+        }
+        throw error;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }
+
     function normalizeAiUsage(rawUsage = null) {
       const fallback = fallbackAiUsage();
       const usage = rawUsage || fallback;
@@ -12394,6 +12720,8 @@
         state.aiUsage = normalizeAiUsage({ is_pro: true, calls_limit: -1, calls_remaining: -1 });
         state.aiUsageLoaded = true;
         state.aiUsageError = "";
+        state.aiUsageFetchedAt = Date.now();
+        saveCachedAiUsage(state.aiUsage);
         renderAiUsageBadge();
         return;
       }
@@ -12402,6 +12730,8 @@
         state.aiUsage = normalizeAiUsage({ is_pro: true });
         state.aiUsageLoaded = true;
         state.aiUsageError = "";
+        state.aiUsageFetchedAt = Date.now();
+        saveCachedAiUsage(state.aiUsage);
         renderAiUsageBadge();
         return;
       }
@@ -12415,32 +12745,49 @@
       });
       state.aiUsageLoaded = true;
       state.aiUsageError = "";
+      state.aiUsageFetchedAt = Date.now();
+      saveCachedAiUsage(state.aiUsage);
       renderAiUsageBadge();
     }
 
-    async function refreshAiUsage({ silent = true } = {}) {
-      if (state.aiUsageLoading) return state.aiUsage;
+    async function refreshAiUsage({ silent = true, force = false } = {}) {
+      if (state.aiUsagePromise) return state.aiUsagePromise;
+      const token = localStorage.getItem("jobpal_auth_token");
+      if (!token) {
+        state.aiUsage = null;
+        state.aiUsageLoaded = false;
+        state.aiUsageError = "";
+        state.aiUsageFetchedAt = 0;
+        renderAiUsageBadge();
+        return state.aiUsage;
+      }
+      hydrateAiUsageFromCache();
+      if (!force && isAiUsageFresh()) return state.aiUsage;
       state.aiUsageLoading = true;
       state.aiUsageError = "";
       renderAiUsageBadge();
-      let lastError = null;
-      try {
+      state.aiUsagePromise = (async () => {
+        let lastError = null;
         for (const base of aiApiBases) {
           try {
-            const response = await fetch(`${base}/ai/chat/usage`, {
-              method: "GET",
-              headers: getJojoAuthHeaders("application/json")
-            });
-            const data = await parseApiResponse(response, "AI 次数读取失败");
+            const { response, data } = await fetchAiUsageWithTimeout(base);
+            if (localStorage.getItem("jobpal_auth_token") !== token) {
+              throw new Error("登录状态已变化，已跳过旧的 AI 次数响应");
+            }
             if (!response.ok) throw createApiError(getAuthErrorMessage(response, data), response);
             state.aiUsage = normalizeAiUsage(unwrapApiData(data));
             state.aiUsageLoaded = true;
             state.aiUsageError = "";
+            state.aiUsageFetchedAt = Date.now();
+            saveCachedAiUsage(state.aiUsage);
             renderAiUsageBadge();
             return state.aiUsage;
           } catch (error) {
             lastError = error;
           }
+        }
+        if (localStorage.getItem("jobpal_auth_token") !== token) {
+          return state.aiUsage;
         }
         state.aiUsageError = lastError?.message || "AI 次数暂未读取到";
         if (!silent && el.aiUsageMeta) {
@@ -12448,10 +12795,53 @@
         }
         renderAiUsageBadge();
         return state.aiUsage;
+      })();
+      try {
+        return await state.aiUsagePromise;
       } finally {
+        state.aiUsagePromise = null;
         state.aiUsageLoading = false;
         renderAiUsageBadge();
       }
+    }
+
+    function jojoLimitReachedMessage() {
+      return "本月免费 JOJO AI 额度已用完，升级 Pro 后可继续使用。";
+    }
+
+    function isJojoRateLimitError(error) {
+      return (
+        error?.code === "RATE_LIMIT_EXCEEDED"
+        || /额度已用完|call limit|Rate limit|RATE_LIMIT_EXCEEDED|Monthly AI call limit/i.test(String(error?.message || ""))
+      );
+    }
+
+    function isAiUsageExhausted() {
+      if (isProUser()) return false;
+      if (!state.aiUsage) return false;
+      const usage = normalizeAiUsage(state.aiUsage);
+      return !usage.is_pro && usage.calls_remaining <= 0;
+    }
+
+    function showJojoLimitReached(message = jojoLimitReachedMessage()) {
+      setAiUsageFromRemaining(0);
+      showUpgradePrompt(message || jojoLimitReachedMessage());
+    }
+
+    async function ensureJojoAiUsageAvailable() {
+      if (isProUser()) return true;
+      if (isAiUsageExhausted()) {
+        showJojoLimitReached();
+        return false;
+      }
+      if (!state.aiUsageLoaded || !isAiUsageFresh()) {
+        await refreshAiUsage({ silent: true, force: true });
+      }
+      if (isAiUsageExhausted()) {
+        showJojoLimitReached();
+        return false;
+      }
+      return true;
     }
 
     function openAiUsageMembershipPage() {
@@ -12459,8 +12849,9 @@
       showPage("pro");
     }
 
-    function createApiError(message, response = null) {
+    function createApiError(message, response = null, code = "") {
       const error = new Error(message);
+      if (code) error.code = code;
       if (response) {
         error.status = response.status;
         error.statusText = response.statusText;
@@ -13529,6 +13920,26 @@
       return jobs;
     }
 
+    function collectJojoRecommendedJobIds(limit = 50) {
+      const seen = new Set();
+      const ids = [];
+      (state.jojoMessages || []).forEach((message) => {
+        extractJojoRecommendedJobs(message.structured).forEach((job) => {
+          const id = String(job.id || job.job_id || "").trim();
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          ids.push(id);
+        });
+      });
+      return ids.slice(-limit);
+    }
+
+    function isMoreJobRecommendationRequest(message = "") {
+      const text = String(message || "").toLowerCase();
+      if (!/(推荐|岗位|职位|机会|agent|大模型|ai)/i.test(text)) return false;
+      return /(再|继续|还有|更多|换一批|下一批|另一批|另外|其他|别的|新的)/.test(text);
+    }
+
     function renderJojoJobCard(job) {
       const tags = [
         ...(job.experience_required ? [job.experience_required] : []),
@@ -13573,11 +13984,31 @@
       `;
     }
 
+    function buildJojoRecommendationAnswer(structured = null) {
+      const jobs = extractJojoRecommendedJobs(structured);
+      if (!jobs.length) return "";
+      const top = jobs[0];
+      const lines = [
+        `我从 JobPal 职位库筛出 ${jobs.length} 个真实岗位，下面卡片是最终推荐清单。`,
+        "",
+        `首推：${top.company} - ${top.title}${formatCity(top.city) ? ` · ${formatCity(top.city)}` : ""}。`
+      ];
+      if (top.reason) lines.push(`理由：${top.reason}`);
+      if (top.risk) lines.push(`需要确认：${top.risk}`);
+      lines.push("", "你可以直接从卡片查看详情、去投递、收藏或加入跟进。");
+      return lines.join("\n");
+    }
+
+    function normalizeJojoAnswerForStructuredJobs(content, structured = null) {
+      return buildJojoRecommendationAnswer(structured) || String(content || "");
+    }
+
     function renderJojoAnswerWithInlineJobCards(content, structured = null) {
       const jobs = extractJojoRecommendedJobs(structured);
       if (!jobs.length) return renderSafeMarkdown(content);
+      const answer = normalizeJojoAnswerForStructuredJobs(content, structured);
       return `
-        ${renderSafeMarkdown(content)}
+        ${renderSafeMarkdown(answer)}
         ${renderJojoStructuredInline(structured)}
       `;
     }
@@ -14013,7 +14444,12 @@
       const history = state.jojoMessages
         .filter((item) => !item.error && (item.role === "user" || item.role === "assistant") && item.content)
         .slice(-8)
-        .map((item) => ({ role: item.role, content: item.content }));
+        .map((item) => ({
+          role: item.role,
+          content: item.role === "assistant"
+            ? normalizeJojoAnswerForStructuredJobs(item.content, item.structured)
+            : item.content
+        }));
       if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === message) {
         history.pop();
       }
@@ -14029,7 +14465,9 @@
         agent_mode: true,
         agent_options: {
           surface: getRoute() === "ai" ? "web_jojo_ai_page" : "web_jojo_floating",
-          show_steps: true
+          show_steps: true,
+          previous_recommended_job_ids: collectJojoRecommendedJobIds(),
+          exclude_job_ids: isMoreJobRecommendationRequest(message) ? collectJojoRecommendedJobIds() : []
         }
       };
     }
@@ -14113,12 +14551,15 @@
         signal
       });
       const data = await parseApiResponse(response, "jojo 暂时没接上，请稍后再试");
-      if (!response.ok) throw new Error(getAuthErrorMessage(response, data));
-      const answer = extractJojoSyncAnswer(data);
+      if (!response.ok || data?.success === false) {
+        throw createApiError(getAuthErrorMessage(response, data), response, getApiErrorCode(data));
+      }
+      const structured = extractJojoStructuredResponse(data);
+      const answer = normalizeJojoAnswerForStructuredJobs(extractJojoSyncAnswer(data), structured);
       if (!answer) throw new Error("jojo 没有返回内容，请稍后重试");
       return {
         answer,
-        structured: extractJojoStructuredResponse(data),
+        structured,
         trace: extractJojoAgentTrace(data),
         usageCount: extractJojoUsageCount(data)
       };
@@ -14144,7 +14585,7 @@
       });
       if (!response.ok || !response.body) {
         const data = await parseApiResponse(response, "jojo 暂时没接上，请稍后再试");
-        throw new Error(getAuthErrorMessage(response, data));
+        throw createApiError(getAuthErrorMessage(response, data), response, getApiErrorCode(data));
       }
 
       const reader = response.body.getReader();
@@ -14162,7 +14603,7 @@
         for (const line of lines) {
           const event = parseJojoSSELine(line);
           if (!event) continue;
-          if (event.error) throw new Error(event.error.message || "jojo 返回了错误");
+          if (event.error) throw createApiError(event.error.message || "jojo 返回了错误", null, event.error.code || "");
           if (event.agent_step) {
             const progressLine = formatJojoProgressLine(event);
             if (progressLine && progressLines[progressLines.length - 1] !== progressLine) {
@@ -14193,7 +14634,14 @@
             state.jojoStructuredResponse = structured;
             renderAiResultCards(structured);
             if (Number.isFinite(Number(event.usage_count))) setAiUsageFromRemaining(Number(event.usage_count));
-            if (answer) await finishJojoTypewriter(assistantMessage, signal);
+            const structuredAnswer = buildJojoRecommendationAnswer(structured);
+            if (structuredAnswer) {
+              answer = structuredAnswer;
+              clearJojoTypewriter(assistantMessage);
+              updateJojoMessage(assistantMessage, answer, { persist: false, structured });
+            } else if (answer) {
+              await finishJojoTypewriter(assistantMessage, signal);
+            }
             return { answer, structured, trace: event.agent_trace || null };
           }
         }
@@ -14215,6 +14663,7 @@
     async function sendJojoMessage(rawText) {
       const text = String(rawText || "").trim();
       if (!text || state.jojoSending) return;
+      if (!(await ensureJojoAiUsageAvailable())) return;
       const abortController = new AbortController();
       state.jojoAbortController = abortController;
       state.jojoStopRequested = false;
@@ -14264,6 +14713,7 @@
             return;
           } catch (error) {
             if (isJojoAbortError(error)) throw error;
+            if (isJojoRateLimitError(error)) throw error;
             lastError = error;
             try {
               const synced = await requestJojoSync(base, payload, abortController.signal);
@@ -14276,6 +14726,7 @@
               return;
             } catch (syncError) {
               if (isJojoAbortError(syncError)) throw syncError;
+              if (isJojoRateLimitError(syncError)) throw syncError;
               lastError = syncError;
             }
           }
@@ -14286,6 +14737,12 @@
         if (isJojoAbortError(error)) {
           const partial = assistantMessage.progressOnly ? "" : String(assistantMessage.content || "").trim();
           finalizeJojoMessage(assistantMessage, partial && partial !== JOJO_PENDING_TEXT ? `${partial}\n\n已暂停生成。` : "已暂停生成。");
+          return;
+        }
+        if (isJojoRateLimitError(error)) {
+          const message = error?.message || jojoLimitReachedMessage();
+          showJojoLimitReached(message);
+          finalizeJojoMessage(assistantMessage, message, { error: true });
           return;
         }
         finalizeJojoMessage(assistantMessage, error?.message || "jojo 暂时不可用，请稍后再试", { error: true });
@@ -14308,15 +14765,31 @@
       el.loginStatus.className = `login-status ${type}`.trim();
     }
 
-    function setLoginMode(nextMode) {
+    function setLoginMode(nextMode, options = {}) {
       loginMode = nextMode;
       const isCode = loginMode === "code";
+      const isPassword = loginMode === "password";
+      const isRegister = loginMode === "register";
       el.codeTab.setAttribute("aria-selected", String(isCode));
-      el.passwordTab.setAttribute("aria-selected", String(!isCode));
+      el.passwordTab.setAttribute("aria-selected", String(isPassword));
+      el.registerTab.setAttribute("aria-selected", String(isRegister));
       el.codePanel.classList.toggle("hidden", !isCode);
-      el.passwordPanel.classList.toggle("hidden", isCode);
+      el.passwordPanel.classList.toggle("hidden", !isPassword);
+      el.registerPanel.classList.toggle("hidden", !isRegister);
       el.loginCode.required = isCode;
-      el.loginPassword.required = !isCode;
+      el.loginPassword.required = isPassword;
+      el.registerPassword.required = isRegister;
+      el.registerPasswordConfirm.required = isRegister;
+      el.submitLoginButton.textContent = isRegister ? "注册并登录" : "登录";
+      if (options.keepIntro) {
+        // Keep contextual copy from the caller, such as usage-limit prompts.
+      } else if (isCode) {
+        el.loginIntro.textContent = "用手机号验证码登录；未注册手机号会自动创建账号。";
+      } else if (isPassword) {
+        el.loginIntro.textContent = "输入已注册手机号和密码登录。";
+      } else {
+        el.loginIntro.textContent = "使用手机号和密码创建账号，注册成功后自动登录。";
+      }
       setLoginStatus("");
     }
 
@@ -14324,6 +14797,7 @@
       el.loginTitle.textContent = options.title || "登录 JobPal";
       el.loginIntro.textContent = options.intro || "用手机号验证码登录；未注册手机号会自动创建账号。";
       el.loginModal.hidden = false;
+      setLoginMode(options.mode || "code", { keepIntro: Boolean(options.intro) });
       setLoginStatus("");
       setTimeout(() => el.loginPhone.focus(), 0);
     }
@@ -14374,7 +14848,7 @@
       renderMembershipUi();
       refreshAiUsage({ silent: true });
       fetchSavedJobs();
-      if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "calendar" || getRoute() === "ai" || getRoute() === "memory") {
+      if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "account" || getRoute() === "calendar" || getRoute() === "ai" || getRoute() === "memory") {
         history.pushState(null, "", "/jobs");
         showPage("jobs");
       }
@@ -14382,6 +14856,11 @@
 
     function goToAccountSection(section) {
       closeAccountMenu();
+      if (section === "account") {
+        history.pushState(null, "", "/jobs#account");
+        showPage("account");
+        return;
+      }
       if (section === "profile") {
         history.pushState(null, "", "/jobs#profile");
         showPage("profile");
@@ -14402,8 +14881,8 @@
         showPage("pro");
         return;
       }
-      history.pushState(null, "", "/jobs#profile");
-      showPage("profile");
+      history.pushState(null, "", "/jobs#account");
+      showPage("account");
     }
 
     function persistLogin(result) {
@@ -14465,6 +14944,7 @@
     }
 
     function getRoute() {
+      if (window.location.pathname === "/") return "home";
       if (window.location.hash === "#home") return "home";
       if ((window.location.hash || "").startsWith("#company")) return "company";
       if (window.location.hash === "#companies") return "jobs";
@@ -14473,11 +14953,11 @@
       if (window.location.hash === "#tracker") return "workspace";
       if (window.location.hash === "#saved") return "saved";
       if (window.location.hash === "#pro") return "pro";
+      if (window.location.hash === "#account") return "account";
       if (window.location.hash === "#workspace") return "workspace";
       if (window.location.hash === "#profile") return "profile";
       if (window.location.hash === "#resume-builder") return "resume-builder";
       if (window.location.hash === "#calendar") return "calendar";
-      if (window.location.pathname === "/") return "home";
       return "jobs";
     }
 
@@ -14493,6 +14973,7 @@
       if (el.memoryPage) el.memoryPage.hidden = route !== "memory";
       el.savedPage.hidden = route !== "saved";
       if (el.proPage) el.proPage.hidden = route !== "pro";
+      if (el.accountPage) el.accountPage.hidden = route !== "account";
       el.workspacePage.hidden = route !== "workspace";
       el.profilePage.hidden = route !== "profile";
       if (el.resumeBuilderPage) el.resumeBuilderPage.hidden = route !== "resume-builder";
@@ -14514,6 +14995,10 @@
         refreshMembershipStatus({ silent: true });
       }
       if (route === "home") renderHomeFeatured();
+      if (route === "account") {
+        renderAccountPage();
+        loadWorkspaceData({ skipAgentWorkspace: true }).finally(() => renderAccountPage());
+      }
       if (route === "workspace") {
         loadWorkspaceData();
         if (window.location.hash === "#tracker") {
@@ -16553,6 +17038,218 @@
         return JSON.parse(localStorage.getItem("jobpal_user") || "null");
       } catch (_error) {
         return null;
+      }
+    }
+
+    function setAccountProfileStatus(message = "", tone = "") {
+      if (!el.accountProfileStatus) return;
+      el.accountProfileStatus.textContent = message;
+      el.accountProfileStatus.classList.toggle("success", tone === "success");
+      el.accountProfileStatus.classList.toggle("error", tone === "error");
+    }
+
+    function setAccountPasswordStatus(message = "", tone = "") {
+      if (!el.accountPasswordStatus) return;
+      el.accountPasswordStatus.textContent = message;
+      el.accountPasswordStatus.classList.toggle("success", tone === "success");
+      el.accountPasswordStatus.classList.toggle("error", tone === "error");
+    }
+
+    function currentAccount() {
+      return state.account || getSavedUser() || {};
+    }
+
+    function maskPhone(phone = "") {
+      const value = String(phone || "");
+      if (value.length < 7) return value || "未绑定";
+      return `${value.slice(0, 3)}****${value.slice(-4)}`;
+    }
+
+    function renderAccountPage() {
+      if (!el.accountPage) return;
+      const account = currentAccount();
+      const loggedIn = isLoggedIn();
+      const phone = account.phone || "";
+      if (el.accountStatus) {
+        el.accountStatus.textContent = loggedIn ? "可修改账户名、邮箱和登录密码。" : "请先登录后查看并修改账户信息。";
+      }
+      if (el.accountSummary) {
+        const proText = account.is_pro ? "JobPal Pro" : "Free";
+        el.accountSummary.innerHTML = `
+          <div class="account-summary-row"><span>账户名</span><strong>${escapeHtml(account.nickname || "未设置")}</strong></div>
+          <div class="account-summary-row"><span>手机号</span><strong>${escapeHtml(maskPhone(phone))}</strong></div>
+          <div class="account-summary-row"><span>邮箱</span><strong>${escapeHtml(account.email || "未绑定")}</strong></div>
+          <div class="account-summary-row"><span>会员状态</span><strong>${escapeHtml(proText)}</strong></div>
+        `;
+      }
+      if (el.accountNickname) el.accountNickname.value = account.nickname || "";
+      if (el.accountEmail) el.accountEmail.value = account.email || "";
+      if (el.accountPhone) el.accountPhone.value = phone || "";
+      const canEdit = loggedIn;
+      [
+        el.accountNickname,
+        el.accountEmail,
+        el.saveAccountProfileButton,
+        el.accountPasswordCode,
+        el.sendAccountPasswordCodeButton,
+        el.accountNewPassword,
+        el.accountNewPasswordConfirm,
+        el.saveAccountPasswordButton
+      ].forEach((node) => {
+        if (node) node.disabled = !canEdit;
+      });
+      if (!phone && loggedIn) {
+        if (el.sendAccountPasswordCodeButton) el.sendAccountPasswordCodeButton.disabled = true;
+        if (el.saveAccountPasswordButton) el.saveAccountPasswordButton.disabled = true;
+        setAccountPasswordStatus("当前账号未绑定手机号，暂时无法在网页版修改密码。", "error");
+      }
+    }
+
+    function persistAccountProfilePatch(patch = {}) {
+      const savedUser = getSavedUser() || {};
+      const nextUser = {
+        ...savedUser,
+        ...(state.account || {}),
+        ...patch
+      };
+      state.account = nextUser;
+      localStorage.setItem("jobpal_user", JSON.stringify(nextUser));
+      updateAccountState(nextUser);
+      renderAccountPage();
+    }
+
+    async function submitAccountProfile(event) {
+      event.preventDefault();
+      if (!isLoggedIn()) {
+        openLoginModal({ title: "登录后修改账户资料", intro: "登录后可以修改账户名、邮箱和密码。" });
+        return;
+      }
+      const nickname = el.accountNickname?.value.trim() || "";
+      const email = el.accountEmail?.value.trim() || "";
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setAccountProfileStatus("请输入正确的邮箱地址", "error");
+        el.accountEmail?.focus();
+        return;
+      }
+      if (el.saveAccountProfileButton) el.saveAccountProfileButton.disabled = true;
+      setAccountProfileStatus("正在保存账户资料...");
+      try {
+        await requestProtectedJson("/auth/user/profile", {
+          method: "PUT",
+          body: {
+            nickname: nickname || null,
+            email: email || null
+          }
+        });
+        persistAccountProfilePatch({ nickname: nickname || null, email: email || null });
+        setAccountProfileStatus("账户资料已保存", "success");
+      } catch (error) {
+        if (isAuthSessionErrorMessage(error?.message, error?.status)) {
+          markAuthSessionExpired("登录状态已失效，请重新登录后修改账户资料。");
+        }
+        setAccountProfileStatus(error.message || "账户资料保存失败", "error");
+      } finally {
+        if (el.saveAccountProfileButton) el.saveAccountProfileButton.disabled = !isLoggedIn();
+      }
+    }
+
+    function startAccountPasswordCountdown(seconds = 60) {
+      if (!el.sendAccountPasswordCodeButton) return;
+      let left = seconds;
+      el.sendAccountPasswordCodeButton.disabled = true;
+      el.sendAccountPasswordCodeButton.textContent = `${left}s 后重试`;
+      clearInterval(accountPasswordCountdownTimer);
+      accountPasswordCountdownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(accountPasswordCountdownTimer);
+          el.sendAccountPasswordCodeButton.disabled = !isLoggedIn() || !currentAccount().phone;
+          el.sendAccountPasswordCodeButton.textContent = "发送验证码";
+          return;
+        }
+        el.sendAccountPasswordCodeButton.textContent = `${left}s 后重试`;
+      }, 1000);
+    }
+
+    async function sendAccountPasswordCode() {
+      const phone = currentAccount().phone || "";
+      if (!isLoggedIn()) {
+        openLoginModal({ title: "登录后修改密码", intro: "登录后可以通过绑定手机号验证码修改密码。" });
+        return;
+      }
+      if (!isValidPhone(phone)) {
+        setAccountPasswordStatus("当前账号没有可用的绑定手机号", "error");
+        return;
+      }
+      if (el.sendAccountPasswordCodeButton) el.sendAccountPasswordCodeButton.disabled = true;
+      setAccountPasswordStatus("正在发送验证码...");
+      try {
+        const result = await requestAuthJson("/auth/send-code", { phone });
+        setAccountPasswordStatus(result.message || "验证码已发送", "success");
+        startAccountPasswordCountdown(result.expires_in ? Math.min(result.expires_in, 60) : 60);
+      } catch (error) {
+        if (el.sendAccountPasswordCodeButton) el.sendAccountPasswordCodeButton.disabled = false;
+        setAccountPasswordStatus(error.message || "验证码发送失败", "error");
+      }
+    }
+
+    function isStrongAccountPassword(password = "") {
+      return password.length >= 8
+        && /[A-Z]/.test(password)
+        && /[0-9]/.test(password)
+        && /[!@#$%^&*(),.?":{}|<>\[\]\-_=+;'\\`~]/.test(password);
+    }
+
+    async function submitAccountPassword(event) {
+      event.preventDefault();
+      if (!isLoggedIn()) {
+        openLoginModal({ title: "登录后修改密码", intro: "登录后可以通过绑定手机号验证码修改密码。" });
+        return;
+      }
+      const phone = currentAccount().phone || "";
+      const code = el.accountPasswordCode?.value.trim() || "";
+      const newPassword = el.accountNewPassword?.value || "";
+      const confirmPassword = el.accountNewPasswordConfirm?.value || "";
+      if (!isValidPhone(phone)) {
+        setAccountPasswordStatus("当前账号没有可用的绑定手机号", "error");
+        return;
+      }
+      if (!/^\d{6}$/.test(code)) {
+        setAccountPasswordStatus("请输入 6 位验证码", "error");
+        el.accountPasswordCode?.focus();
+        return;
+      }
+      if (!isStrongAccountPassword(newPassword)) {
+        setAccountPasswordStatus("密码至少 8 位，并包含大写字母、数字和特殊字符", "error");
+        el.accountNewPassword?.focus();
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setAccountPasswordStatus("两次输入的新密码不一致", "error");
+        el.accountNewPasswordConfirm?.focus();
+        return;
+      }
+      if (el.saveAccountPasswordButton) el.saveAccountPasswordButton.disabled = true;
+      setAccountPasswordStatus("正在保存新密码...");
+      try {
+        const result = await requestProtectedJson("/auth/change-password", {
+          method: "POST",
+          body: {
+            phone,
+            code,
+            new_password: newPassword
+          }
+        });
+        setAccountPasswordStatus(result.message || "密码修改成功", "success");
+        if (el.accountPasswordForm) el.accountPasswordForm.reset();
+        renderAccountPage();
+      } catch (error) {
+        if (isAuthSessionErrorMessage(error?.message, error?.status)) {
+          markAuthSessionExpired("登录状态已失效，请重新登录后修改密码。");
+        }
+        setAccountPasswordStatus(error.message || "密码修改失败", "error");
+      } finally {
+        if (el.saveAccountPasswordButton) el.saveAccountPasswordButton.disabled = !isLoggedIn() || !currentAccount().phone;
       }
     }
 
@@ -21008,7 +21705,7 @@
           return;
         }
         payload.code = code;
-      } else {
+      } else if (loginMode === "password") {
         const password = el.loginPassword.value;
         if (password.length < 6) {
           setLoginStatus("密码至少 6 位", "error");
@@ -21017,14 +21714,29 @@
         }
         payload.password = password;
         path = "/auth/phone-login";
+      } else {
+        const password = el.registerPassword.value;
+        const passwordConfirm = el.registerPasswordConfirm.value;
+        if (password.length < 6) {
+          setLoginStatus("密码至少 6 位", "error");
+          el.registerPassword.focus();
+          return;
+        }
+        if (password !== passwordConfirm) {
+          setLoginStatus("两次输入的密码不一致", "error");
+          el.registerPasswordConfirm.focus();
+          return;
+        }
+        payload.password = password;
+        path = "/auth/phone-register";
       }
 
       el.submitLoginButton.disabled = true;
-      setLoginStatus("正在登录...");
+      setLoginStatus(loginMode === "register" ? "正在注册..." : "正在登录...");
       try {
         const result = await requestAuthJson(path, payload);
         persistLogin(result);
-        setLoginStatus(result.message || "登录成功", "success");
+        setLoginStatus(result.message || (loginMode === "register" ? "注册成功" : "登录成功"), "success");
         setTimeout(closeLoginModal, 450);
       } catch (error) {
         setLoginStatus(error.message, "error");
@@ -21076,6 +21788,14 @@
       state.page = nextPage;
       setStatus("正在搜索...");
       el.loadMoreButton.disabled = true;
+      if (nextPage === 1) {
+        state.selectedId = null;
+        state.selectedJob = null;
+        el.jobsList.innerHTML = '<div class="empty">正在加载职位...</div>';
+        el.detailEmpty.hidden = false;
+        el.detailBody.hidden = true;
+        el.detailBody.innerHTML = "";
+      }
 
       try {
         const data = await getJson(`${apiBase}?${buildParams(nextPage)}`);
@@ -21703,6 +22423,9 @@
       setProRedeemStatus(isLoggedIn() ? "把闲鱼自动发货的会员码粘贴到输入框即可兑换。" : "请先登录要开通 Pro 的账号，然后再兑换会员码。", isLoggedIn() ? "" : "error");
       if (!isLoggedIn()) openLoginModal({ title: "登录后兑换会员码", intro: "会员权益会绑定到当前登录的 JobPal 账号。" });
     });
+    el.accountProfileForm?.addEventListener("submit", submitAccountProfile);
+    el.sendAccountPasswordCodeButton?.addEventListener("click", sendAccountPasswordCode);
+    el.accountPasswordForm?.addEventListener("submit", submitAccountPassword);
     el.proRedeemForm?.addEventListener("submit", (event) => {
       event.preventDefault();
       redeemProCode();
@@ -21850,7 +22573,7 @@
         }
         if (action === "search-jobs") {
           history.pushState(null, "", "/jobs");
-          showPage("home");
+          showPage("jobs");
           return;
         }
         if (!localStorage.getItem("jobpal_auth_token")) {
@@ -22429,6 +23152,7 @@
     });
     el.codeTab.addEventListener("click", () => setLoginMode("code"));
     el.passwordTab.addEventListener("click", () => setLoginMode("password"));
+    el.registerTab.addEventListener("click", () => setLoginMode("register"));
     el.sendCodeButton.addEventListener("click", sendLoginCode);
     el.loginForm.addEventListener("submit", submitLogin);
     el.clearSavedButton.addEventListener("click", () => {
@@ -22479,16 +23203,15 @@
     renderJojoMessages();
     renderJojoHistory();
     showPage();
+    applyJobSearchParams();
     updateSavedStats();
-    loadOptions()
-      .catch((error) => setStatus(error.message, "error"))
-      .finally(() => {
-        if (state.searchMode === "companies") {
-          setStatus("");
-          return;
-        }
-        search(1);
-      });
+    const searchOptionsPromise = loadOptions()
+      .catch((error) => setStatus(error.message, "error"));
+    if (state.searchMode === "companies") {
+      searchOptionsPromise.finally(() => setStatus(""));
+    } else {
+      search(1);
+    }
   </script>
 </body>
 </html>

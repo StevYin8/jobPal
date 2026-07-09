@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.api.routes.auth import (
     login_with_phone,
     login_with_phone_password,
+    register_with_phone_password,
     send_sms_code,
 )
 from app.api.routes.payment import get_user_pro_status
@@ -34,6 +35,7 @@ from app.models.job import CompanyProfile
 from app.schemas.auth import (
     LoginResponse,
     PhonePasswordLoginRequest,
+    PhonePasswordRegisterRequest,
     SendSmsCodeRequest,
     SendSmsCodeResponse,
     VerifySmsCodeRequest,
@@ -575,6 +577,16 @@ async def login_public_jobs_with_phone_password(
 ):
     """Compatibility auth endpoint for the public jobs page nginx allowlist."""
     return await login_with_phone_password(request, req, db)
+
+
+@router.post("/auth/phone-register", response_model=LoginResponse)
+async def register_public_jobs_with_phone_password(
+    request: PhonePasswordRegisterRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Compatibility auth endpoint for the public jobs page nginx allowlist."""
+    return await register_with_phone_password(request, req, db)
 
 
 @router.get("/payment/user/pro-status")
