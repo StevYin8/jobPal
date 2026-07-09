@@ -94,14 +94,21 @@ def test_production_dashboard_surfaces_ai_token_and_cost_metrics():
     assert "预计花费" in production_html
 
 
-def test_subscription_dashboard_endpoints_do_not_require_login():
+def test_dashboard_area_requires_single_admin_account():
     source = SOURCE.read_text(encoding="utf-8")
-    start = source.index('@app.get("/api/admin/scraper/dashboard/subscriptions/members", include_in_schema=False)')
-    end = source.index('@app.get("/api/admin/scraper/dashboard/production/data", include_in_schema=False)')
-    subscription_api_source = source[start:end]
 
-    assert "_current_dashboard_user(request, db, required=True)" not in subscription_api_source
-    assert "operator = _optional_dashboard_user(request, db)" in subscription_api_source
+    assert 'DASHBOARD_ADMIN_USER_ID = 21' in source
+    assert 'DASHBOARD_ADMIN_PHONE = "19821191299"' in source
+    assert 'DASHBOARD_PROTECTED_PREFIX = "/api/admin/scraper/dashboard"' in source
+    assert '@app.middleware("http")' in source
+    assert "async def dashboard_admin_gate_middleware" in source
+    assert "path.startswith(DASHBOARD_PROTECTED_PREFIX)" in source
+    assert "path.startswith(f\"{DASHBOARD_AUTH_PREFIX}/\")" in source
+    assert "_is_dashboard_admin_user(user)" in source
+    assert "response.delete_cookie(\"jobpal_dashboard_token\")" in source
+    assert '@app.get("/api/admin/scraper/dashboard/login", response_class=HTMLResponse, include_in_schema=False)' in source
+    assert "当前账号没有 JobPal 看板管理员权限" in source
+    assert "该手机号没有 JobPal 看板管理员权限" in source
 
 
 def test_subscription_dashboard_surfaces_and_logs_request_failures():

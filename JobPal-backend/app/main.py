@@ -196,6 +196,14 @@ async def public_jobs_rate_limit_middleware(request: Request, call_next):
         )
     return await call_next(request)
 
+
+@app.middleware("http")
+async def web_static_cache_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/web-assets/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
+    return response
+
 # Add Request ID middleware (must be after CORS)
 app.add_middleware(RequestIDMiddleware)
 

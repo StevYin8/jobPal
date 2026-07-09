@@ -9426,7 +9426,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="/">
-          <img src="/web-assets/jobpal-logo.png" alt="JobPal">
+          <img src="/web-assets/jobpal-logo-128.webp?v=20260709" alt="JobPal" width="32" height="32" decoding="async">
           <span>JobPal</span>
         </a>
         <nav class="nav" aria-label="主导航">
@@ -9580,7 +9580,7 @@
         <section class="app-download" aria-label="下载 JobPal iOS App">
           <div class="app-download-copy">
             <div class="app-icon" aria-hidden="true">
-              <img src="/web-assets/jobpal-logo.png" alt="">
+              <img src="/web-assets/jobpal-logo-128.webp?v=20260709" alt="" width="64" height="64" loading="lazy" decoding="async">
             </div>
             <div>
               <h2>在 iPhone 上继续管理求职进展</h2>
@@ -9875,7 +9875,7 @@
           <div>
             <div class="eyebrow">收藏夹</div>
             <h1>我的收藏职位</h1>
-            <p>这里展示账号收藏的职位，登录后会自动同步线上收藏。未登录时会临时展示当前浏览器保存的收藏。</p>
+            <p>这里展示账号收藏的职位，登录后会自动同步线上收藏。退出登录会清除当前浏览器的本地求职缓存。</p>
           </div>
           <div class="workspace-actions">
             <a class="secondary" href="/jobs">继续找职位</a>
@@ -10141,7 +10141,7 @@
             <button class="secondary" id="clearArchivedJobsButton" type="button">清除筛选</button>
           </div>
           <div class="status-tabs" id="trackedJobStatusTabs" role="tablist" aria-label="求职状态筛选"></div>
-          <div class="workspace-status" id="trackingStatus">当前浏览器本地保存，后续可接入账号同步。</div>
+          <div class="workspace-status" id="trackingStatus">登录后会同步账号求职记录；退出登录会清除本地缓存。</div>
           <div class="job-record-list" id="trackedJobsList"></div>
         </section>
       </section>
@@ -10830,6 +10830,8 @@
       { slug: 'citic', name: '中信集团' },
       { slug: 'china_mobile', name: '中国移动' }
     ];
+    const COMPANY_LOGO_CACHE_VERSION = "20260709";
+    const localCompanyLogoSlugs = new Set(companyLogos.map((company) => company.slug));
     const companyProfiles = {
       "阿里巴巴": {
         industry: "互联网 / 云计算 / 电商",
@@ -10897,15 +10899,20 @@
     const AI_USAGE_REFRESH_TTL_MS = 30 * 1000;
     const AI_USAGE_REQUEST_TIMEOUT_MS = 4000;
 
-    function staticCompanyLogoSrc(company) {
-      return `/web-assets/company-logos/${company.file || `${company.slug}.png`}`;
+    function staticCompanyLogoSrc(company = {}) {
+      const slug = String(company.slug || company.company_id || "").trim();
+      if (slug && localCompanyLogoSlugs.has(slug)) {
+        return `/web-assets/company-logos/cache/${slug}.webp?v=${COMPANY_LOGO_CACHE_VERSION}`;
+      }
+      if (company.file) return `/web-assets/company-logos/${company.file}`;
+      return slug ? `/web-assets/company-logos/${slug}.png` : "";
     }
 
     function renderCompanyLogos() {
       if (!companyLogoTrack) return;
-      const cards = companyLogos.map((company) => `
+      const cards = companyLogos.map((company, index) => `
         <a class="company-card" href="/jobs#company?name=${encodeURIComponent(company.name)}" data-company-name="${escapeAttr(company.name)}" aria-label="查看${escapeAttr(company.name)}的企业详情和职位">
-          <img class="company-logo" src="${escapeAttr(staticCompanyLogoSrc(company))}" alt="${escapeAttr(company.name)} logo" loading="lazy" decoding="async">
+          <img class="company-logo" src="${escapeAttr(staticCompanyLogoSrc(company))}" alt="${escapeAttr(company.name)} logo" loading="${index < 8 ? "eager" : "lazy"}" decoding="async" ${index < 8 ? 'fetchpriority="high"' : ""} onerror="this.hidden=true">
           <span>${escapeHtml(company.name)}</span>
         </a>
       `).join("");
@@ -10913,7 +10920,7 @@
     }
 
     companyLogoTrack?.addEventListener("error", (event) => {
-      event.target?.closest?.(".company-card")?.remove();
+      if (event.target?.matches?.("img")) event.target.hidden = true;
     }, true);
 
     renderCompanyLogos();
@@ -11001,6 +11008,10 @@
       aiUsageFetchedAt: 0,
       aiUsagePromise: null,
       searchMode: "jobs",
+      searchOptionsLoaded: false,
+      searchOptionsPromise: null,
+      initialSearchLoaded: false,
+      homeWarmupStarted: false,
       searchCompanies: [],
       companyDirectory: [],
       companyCategory: "all",
@@ -11670,6 +11681,7 @@
       params.set("days", el.daysSelect.value || "30");
       params.set("page", String(nextPage));
       params.set("page_size", String(state.pageSize));
+      params.set("include_total", "false");
       return params;
     }
 
@@ -11683,11 +11695,11 @@
 
     function getCompanyLogoSource(company) {
       const profileImageUrl = String(company.profile_image_url || company.profile?.image_url || "").trim();
-      if (profileImageUrl) return profileImageUrl;
       const logo = getSearchCompanyLogo(company.name, company.company_id);
       if (logo) return staticCompanyLogoSrc(logo);
-      if (company.company_id) return staticCompanyLogoSrc({ slug: company.company_id });
-      return "";
+      const companyId = String(company.company_id || "").trim();
+      if (companyId && localCompanyLogoSlugs.has(companyId)) return staticCompanyLogoSrc({ slug: companyId });
+      return profileImageUrl || "";
     }
 
     function fallbackCompanySummary(companyName) {
@@ -12865,17 +12877,69 @@
       return /Token已过期|无效的Token|未提供有效的认证信息|认证失败/i.test(String(message || ""));
     }
 
-    function markAuthSessionExpired(message = "登录已过期，请重新登录后读取会员状态。") {
-      localStorage.removeItem("jobpal_auth_token");
-      localStorage.removeItem("jobpal_user");
+    function clearAccountLocalData({ keepAuth = false } = {}) {
+      const keys = [
+        "jobpal_unauth_detail_open_count",
+        "jobpal_saved_jobs",
+        "jobpal_tracked_jobs",
+        "jobpal_tracked_interviews"
+      ];
+      if (!keepAuth) keys.push("jobpal_auth_token", "jobpal_user");
+      keys.forEach((key) => localStorage.removeItem(key));
+      for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+        const key = localStorage.key(index) || "";
+        if (key.startsWith("jobpal_ai_usage_") || key.startsWith("jobpal_jojo_chat_")) {
+          localStorage.removeItem(key);
+        }
+      }
+      sessionStorage.removeItem("jobpal_memory_session_id");
+    }
+
+    function resetAccountScopedState() {
       state.account = null;
       state.membership = null;
-      state.membershipError = message;
+      state.career = null;
+      state.syncData = null;
+      state.resumeLibrary = null;
+      state.savedJobs = [];
+      state.trackedJobs = [];
+      state.trackedInterviews = [];
+      state.trackedJobFilter = "all";
+      state.trackedJobSearch = "";
+      state.editingTrackedJobId = null;
+      state.selectedTrackedJobId = null;
+      state.editingInterviewId = null;
+      state.workspaceLoading = false;
+      state.workspaceHasLoaded = false;
+      state.workspaceLoadPromise = null;
+      state.agent = null;
+      state.agentMemories = [];
+      state.agentMemoriesLoaded = false;
+      state.agentTasks = [];
+      state.aiSignalsLoading = false;
+      state.aiSignalsLoaded = false;
+      state.aiSignalsPromise = null;
+      state.aiSignalsError = "";
       state.aiUsage = null;
       state.aiUsageLoaded = false;
       state.aiUsageError = "";
+      state.aiUsageFetchedAt = 0;
+      state.jojoSessionId = createJojoSessionId();
+      state.jojoSessions = [];
+      state.jojoMessages = [];
+      state.jojoResultJobs = [];
+    }
+
+    function markAuthSessionExpired(message = "登录已过期，请重新登录后读取会员状态。") {
+      clearAccountLocalData();
+      resetAccountScopedState();
+      state.membershipError = message;
       closeAccountMenu();
       updateAccountState(null);
+      renderMembershipUi();
+      renderJojoMessages();
+      renderJojoHistory();
+      fetchSavedJobs();
     }
 
     function updateApiEnvButton() {
@@ -12897,8 +12961,7 @@
       const nextLabel = nextMode === "online" ? "线上后端" : "本地后端";
       if (!confirm(`切换到${nextLabel}会清除当前登录态并刷新页面。继续吗？`)) return;
       localStorage.setItem(API_MODE_STORAGE_KEY, nextMode);
-      localStorage.removeItem("jobpal_auth_token");
-      localStorage.removeItem("jobpal_user");
+      clearAccountLocalData();
       window.location.reload();
     }
 
@@ -14887,25 +14950,16 @@
     }
 
     function logoutAccount() {
-      localStorage.removeItem("jobpal_auth_token");
-      localStorage.removeItem("jobpal_user");
-      localStorage.removeItem("jobpal_unauth_detail_open_count");
-      state.account = null;
-      state.membership = null;
-      state.career = null;
-      state.syncData = null;
-      state.resumeLibrary = null;
-      state.aiUsage = null;
-      state.aiUsageLoaded = false;
-      state.aiUsageError = "";
-      state.workspaceLoading = false;
-      state.workspaceHasLoaded = false;
-      state.workspaceLoadPromise = null;
+      clearAccountLocalData();
+      resetAccountScopedState();
       closeAccountMenu();
       updateAccountState(null);
       renderMembershipUi();
+      renderLoggedOutWorkspace("已退出登录，本地求职记录和收藏缓存已清除。");
+      renderSavedJobs("local");
+      renderJojoMessages();
+      renderJojoHistory();
       refreshAiUsage({ silent: true });
-      fetchSavedJobs();
       if (getRoute() === "workspace" || getRoute() === "profile" || getRoute() === "account" || getRoute() === "calendar" || getRoute() === "ai" || getRoute() === "memory") {
         history.pushState(null, "", "/jobs");
         showPage("jobs");
@@ -14944,6 +14998,8 @@
     }
 
     function persistLogin(result) {
+      clearAccountLocalData();
+      resetAccountScopedState();
       localStorage.setItem("jobpal_auth_token", result.token);
       localStorage.setItem("jobpal_user", JSON.stringify({
         user_id: result.user_id,
@@ -15052,7 +15108,10 @@
         renderMembershipUi();
         refreshMembershipStatus({ silent: true });
       }
-      if (route === "home") renderHomeFeatured();
+      if (route === "home") {
+        renderHomeFeatured();
+        scheduleHomeWarmup();
+      }
       if (route === "account") {
         renderAccountPage();
         loadWorkspaceData({ skipAgentWorkspace: true }).finally(() => renderAccountPage());
@@ -15084,7 +15143,10 @@
         window.setTimeout(restoreResumeBuilderEditorWidth, 0);
       }
       if (route === "calendar") loadWorkspaceData();
-      if (route === "jobs") setSearchMode(isCompanySearchRoute() ? "companies" : "jobs", { syncUrl: false });
+      if (route === "jobs") {
+        setSearchMode(isCompanySearchRoute() ? "companies" : "jobs", { syncUrl: false });
+        bootstrapSearchPage();
+      }
     }
 
     function openHomeStatTarget(target) {
@@ -15104,6 +15166,16 @@
       showPage("jobs");
       setSearchMode("jobs", { syncUrl: false });
       search(1);
+    }
+
+    function navigateWithinApp(url) {
+      const target = new URL(url, window.location.origin);
+      if (target.origin !== window.location.origin) return false;
+      const nextPath = `${target.pathname}${target.search}${target.hash}`;
+      const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextPath !== currentPath) history.pushState(null, "", nextPath);
+      showPage(getRoute());
+      return true;
     }
 
     function applyJobSearchParams() {
@@ -15267,7 +15339,7 @@
           ? "已同步账号收藏"
           : source === "fallback"
             ? "账号收藏读取失败，显示本地临时收藏"
-            : "当前浏览器临时收藏";
+            : "登录后同步账号收藏";
       }
       if (el.savedLatest) {
         const latest = state.savedJobs[0];
@@ -18086,6 +18158,7 @@
       setWorkspaceEmptyMode(true);
       renderWorkspaceOnboarding(true, false);
       renderWorkspaceSummary(null, null, null);
+      renderTrackedJobs();
       renderCalendar(null);
       setWorkspaceStatus(message);
       el.calendarStatus.textContent = "登录后自动加载面试安排。";
@@ -21843,6 +21916,7 @@
     async function search(nextPage = 1) {
       if (state.loading) return;
       state.loading = true;
+      state.initialSearchLoaded = true;
       state.page = nextPage;
       setStatus("正在搜索...");
       el.loadMoreButton.disabled = true;
@@ -22164,6 +22238,72 @@
       updateSavedStats();
     }
 
+    function ensureSearchOptionsLoaded({ silent = false } = {}) {
+      if (state.searchOptionsLoaded) return Promise.resolve();
+      if (state.searchOptionsPromise) return state.searchOptionsPromise;
+      state.searchOptionsPromise = loadOptions()
+        .then(() => {
+          state.searchOptionsLoaded = true;
+        })
+        .catch((error) => {
+          if (!silent) setStatus(error.message, "error");
+          return null;
+        })
+        .finally(() => {
+          state.searchOptionsPromise = null;
+        });
+      return state.searchOptionsPromise;
+    }
+
+    function scheduleSearchOptionsLoad() {
+      if (state.searchOptionsLoaded || state.searchOptionsPromise) return;
+      const run = () => {
+        if (state.searchMode !== "jobs") return;
+        void ensureSearchOptionsLoaded({ silent: true });
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(run, { timeout: 1200 });
+      } else {
+        window.setTimeout(run, 250);
+      }
+    }
+
+    function bootstrapSearchPage() {
+      if (state.searchMode === "companies") {
+        const optionsPromise = ensureSearchOptionsLoaded();
+        optionsPromise.finally(() => setStatus(""));
+        return;
+      }
+      if (!state.initialSearchLoaded && !state.loading) {
+        search(1).finally(scheduleSearchOptionsLoad);
+        return;
+      }
+      scheduleSearchOptionsLoad();
+    }
+
+    function scheduleHomeWarmup() {
+      if (state.homeWarmupStarted) return;
+      state.homeWarmupStarted = true;
+      const run = () => {
+        if (getRoute() !== "home") return;
+        getJson(`${apiBase}?days=30&page=1&page_size=6`)
+          .then((data) => {
+            state.items = data.items || [];
+            state.total = data.total || state.items.length;
+            const total = state.total || 0;
+            el.homeTotalStat.textContent = total ? total.toLocaleString("zh-CN") : "--";
+            if (el.searchHeroTotal) el.searchHeroTotal.textContent = total ? total.toLocaleString("zh-CN") : "--";
+            renderHomeFeatured();
+          })
+          .catch(() => {});
+      };
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(run, { timeout: 1800 });
+      } else {
+        window.setTimeout(run, 900);
+      }
+    }
+
     function renderCityChips(cities) {
       el.cityChips.innerHTML = "";
       cities.slice(0, 12).forEach((city) => {
@@ -22334,6 +22474,16 @@
       return escapeHtml(value ?? "");
     }
 
+    document.querySelector(".topbar")?.addEventListener("click", (event) => {
+      const link = event.target.closest?.("a[href]");
+      if (!link) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      if (link.target && link.target !== "_self") return;
+      const href = link.getAttribute("href") || "";
+      if (!href || href.startsWith("mailto:") || href.startsWith("tel:")) return;
+      if (navigateWithinApp(link.href)) event.preventDefault();
+    });
+
     el.searchForm.addEventListener("submit", (event) => {
       event.preventDefault();
       el.suggestions.classList.remove("show");
@@ -22419,7 +22569,10 @@
       });
     });
     el.searchModeButtons.forEach((button) => {
-      button.addEventListener("click", () => setSearchMode(button.dataset.searchMode, { syncUrl: true }));
+      button.addEventListener("click", () => {
+        setSearchMode(button.dataset.searchMode, { syncUrl: true });
+        bootstrapSearchPage();
+      });
     });
     el.companySearchGrid?.addEventListener("click", (event) => {
       const card = event.target.closest("[data-search-company]");
@@ -23246,6 +23399,8 @@
     if (hasInitialWorkspaceAuth) {
       renderWorkspaceLoading();
     } else {
+      clearAccountLocalData();
+      resetAccountScopedState();
       setWorkspaceEmptyMode(true);
       renderWorkspaceOnboarding(true, false);
     }
@@ -23263,13 +23418,6 @@
     showPage();
     applyJobSearchParams();
     updateSavedStats();
-    const searchOptionsPromise = loadOptions()
-      .catch((error) => setStatus(error.message, "error"));
-    if (state.searchMode === "companies") {
-      searchOptionsPromise.finally(() => setStatus(""));
-    } else {
-      search(1);
-    }
   </script>
 </body>
 </html>
