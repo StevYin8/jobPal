@@ -34,6 +34,37 @@ def listify(value: Any) -> List[str]:
     return [str(value)]
 
 
+def normalize_job_id_list(value: Any, limit: int = 50) -> List[str]:
+    """Normalize job id values from agent options or payloads."""
+    if value is None:
+        return []
+    raw_items = value if isinstance(value, (list, tuple, set)) else [value]
+    seen = set()
+    result: List[str] = []
+    for item in raw_items:
+        text = str(item or "").strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        result.append(text)
+        if len(result) >= limit:
+            break
+    return result
+
+
+def requested_excluded_job_ids(request_or_options: Any, limit: int = 50) -> List[str]:
+    """Extract job ids that should not be recommended again in this turn."""
+    options = getattr(request_or_options, "agent_options", request_or_options) or {}
+    if not isinstance(options, dict):
+        return []
+    ids: List[str] = []
+    for key in ("exclude_job_ids", "excluded_job_ids", "previous_recommended_job_ids", "seen_job_ids"):
+        ids.extend(normalize_job_id_list(options.get(key), limit=limit))
+        if len(ids) >= limit:
+            break
+    return normalize_job_id_list(ids, limit=limit)
+
+
 def extract_keywords(text: str, limit: int = 8) -> List[str]:
     text = (text or "").lower()
     tokens = re.findall(r"[a-zA-Z][a-zA-Z0-9+#.-]{1,}|[\u4e00-\u9fa5]{2,}", text)

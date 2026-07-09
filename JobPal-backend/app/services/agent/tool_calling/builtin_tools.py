@@ -267,6 +267,7 @@ class JobSearchTool(JojoTool):
             "query": string_prop("搜索关键词", max_length=200),
             "city": string_prop("城市"),
             "company_type": {"type": "array", "items": {"type": "string"}},
+            "exclude_job_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
             "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10},
         }),
         output_schema=object_schema(properties={"matched_jobs": {"type": "array"}}),
@@ -285,7 +286,10 @@ class JobSearchTool(JojoTool):
 
         query_text = arguments.get("query") or ""
         requested_city = arguments.get("city")
+        excluded_ids = self._excluded_job_ids(arguments)
         evidence_ids = self._evidence_job_ids(context.evidence)
+        if excluded_ids:
+            evidence_ids = [job_id for job_id in evidence_ids if str(job_id) not in excluded_ids]
         if evidence_ids:
             evidence_query = self._base_query(context.db, requested_city).filter(Job.id.in_(evidence_ids))
             evidence_rows = evidence_query.all()
@@ -310,6 +314,8 @@ class JobSearchTool(JojoTool):
                 Job.search_text.ilike(pattern),
             ])
         query = self._base_query(context.db, requested_city)
+        if excluded_ids:
+            query = query.filter(~Job.id.in_([int(job_id) for job_id in excluded_ids if job_id.isdigit()]))
         if filters:
             query = query.filter(or_(*filters))
         rows = (
@@ -330,7 +336,7 @@ class JobSearchTool(JojoTool):
         jobs = [self._job_from_model(row) for row in rows]
         return {
             "result": {"matched_jobs": jobs},
-            "sources": [{"type": "jobpal_jobs", "count": len(jobs)}],
+            "sources": [{"type": "jobpal_jobs", "count": len(jobs), "excluded_count": len(excluded_ids)}],
             "summary": f"已搜索到 {len(jobs)} 个候选岗位。",
         }
 
@@ -358,6 +364,14 @@ class JobSearchTool(JojoTool):
             if job_id not in job_ids:
                 job_ids.append(job_id)
         return job_ids
+
+    def _excluded_job_ids(self, arguments: Dict[str, Any]) -> set:
+        excluded = set()
+        for value in listify(arguments.get("exclude_job_ids")):
+            text = str(value or "").strip()
+            if text:
+                excluded.add(text)
+        return excluded
 
     def _unique_company_rows(self, rows: List[Job], limit: int) -> List[Job]:
         selected: List[Job] = []

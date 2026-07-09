@@ -7,6 +7,9 @@ SOURCE = Path(__file__).resolve().parents[2] / "scripts" / "local" / "scraper_da
 def test_dashboard_home_renders_operations_overview():
     source = SOURCE.read_text(encoding="utf-8")
 
+    assert '@app.get("/", include_in_schema=False)' in source
+    assert 'return HTMLResponse(render_public_web_page("home"))' in source
+    assert 'return HTMLResponse(render_public_web_page("jobs"))' in source
     assert '@app.get("/api/admin/scraper/dashboard/home", include_in_schema=False)' in source
     assert "return HTMLResponse(DASHBOARD_HOME_HTML)" in source
     assert 'DASHBOARD_HOME_HTML = r"""' in source

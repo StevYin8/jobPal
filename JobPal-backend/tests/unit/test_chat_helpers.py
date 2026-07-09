@@ -2,6 +2,9 @@ import os
 import sys
 import unittest
 import importlib.util
+import asyncio
+import json
+from types import SimpleNamespace
 from unittest.mock import patch
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -22,6 +25,8 @@ render_context_summary = chat_route_module.render_context_summary
 build_scene_context = chat_route_module.build_scene_context
 stage_strategy_hint = chat_route_module.stage_strategy_hint
 stream_chat_response = chat_route_module.stream_chat_response
+ChatRequest = chat_route_module.ChatRequest
+RateLimitExceeded = chat_route_module.RateLimitExceeded
 
 
 class TestChatHelpers(unittest.TestCase):
@@ -139,6 +144,113 @@ class TestChatHelpers(unittest.TestCase):
         self.assertIs(captured_kwargs["enable_thinking"], False)
         self.assertEqual(chunks[0]["content"], "好的")
         self.assertTrue(chunks[-1]["done"])
+
+    def test_chat_limit_error_message_is_user_facing(self):
+        error = RateLimitExceeded(
+            "Monthly AI call limit reached",
+            limit_type="calls",
+            current=15,
+            limit=15,
+        )
+
+        message = chat_route_module._friendly_rate_limit_message(error)
+
+        self.assertIn("本月免费 JOJO AI 额度已用完", message)
+        self.assertNotIn("Monthly AI call limit", message)
+
+    def test_chat_limit_is_checked_before_agent_setup(self):
+        class FakeRateLimiter:
+            def __init__(self, _db):
+                pass
+
+            def select_model_for_user(self, _user, task_type="chat"):
+                return "qwen3.6-plus", False
+
+            def check_limit(self, _user):
+                raise RateLimitExceeded(
+                    "Monthly AI call limit reached",
+                    limit_type="calls",
+                    current=15,
+                    limit=15,
+                )
+
+        request = ChatRequest(user_id="device-1", message="你好", agent_mode=True)
+        user = SimpleNamespace(id=1, is_pro=False)
+
+        with patch.object(chat_route_module, "RateLimiter", FakeRateLimiter):
+            error = chat_route_module._check_chat_limit_before_setup(user, object(), request)
+
+        self.assertEqual(error["code"], "RATE_LIMIT_EXCEEDED")
+        self.assertIn("本月免费 JOJO AI 额度已用完", error["message"])
+
+    def test_stream_chat_stops_before_agent_when_limit_exhausted(self):
+        class FakeQuery:
+            def __init__(self, user):
+                self.user = user
+
+            def filter(self, *_args, **_kwargs):
+                return self
+
+            def first(self):
+                return self.user
+
+        class FakeDb:
+            def __init__(self, user):
+                self.user = user
+                self.closed = False
+
+            def query(self, *_args, **_kwargs):
+                return FakeQuery(self.user)
+
+            def close(self):
+                self.closed = True
+
+        class FakeRateLimiter:
+            def __init__(self, _db):
+                pass
+
+            def select_model_for_user(self, _user, task_type="chat"):
+                return "qwen3.6-plus", False
+
+            def check_limit(self, _user):
+                raise RateLimitExceeded(
+                    "Monthly AI call limit reached",
+                    limit_type="calls",
+                    current=15,
+                    limit=15,
+                )
+
+        class AgentShouldNotRun:
+            def __init__(self, _db):
+                pass
+
+            def run(self, *_args, **_kwargs):
+                raise AssertionError("AgentOrchestrator should not run after quota is exhausted")
+
+        user = SimpleNamespace(id=1, is_pro=False)
+        db = FakeDb(user)
+        request = ChatRequest(user_id="device-1", message="你好", agent_mode=True)
+
+        with patch.object(chat_route_module, "SessionLocal", return_value=db), \
+             patch.object(chat_route_module, "RateLimiter", FakeRateLimiter), \
+             patch.object(chat_route_module, "AgentOrchestrator", AgentShouldNotRun):
+            async def collect_events():
+                return [
+                    event async for event in chat_route_module.stream_chat_with_agent_setup(
+                        user_id=1,
+                        request=request,
+                        request_id="test-quota",
+                    )
+                ]
+
+            events = asyncio.run(collect_events())
+
+        self.assertTrue(db.closed)
+        self.assertEqual(len(events), 1)
+        self.assertTrue(events[0].startswith("event: error\n"))
+        payload = json.loads(events[0].split("data: ", 1)[1])
+        self.assertEqual(payload["error"]["code"], "RATE_LIMIT_EXCEEDED")
+        self.assertIn("本月免费 JOJO AI 额度已用完", payload["error"]["message"])
 
 
 class TestPhaseOneRequirements(unittest.TestCase):
