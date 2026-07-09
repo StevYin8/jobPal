@@ -54,6 +54,15 @@ def test_jobs_head_check_succeeds_without_redirect():
     assert "location" not in response.headers
 
 
+def test_web_assets_are_long_cached():
+    client = TestClient(app)
+
+    response = client.get("/web-assets/company-logos/cache/alibaba.webp")
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
 def test_jobs_workspace_job_intention_editor_is_wired_to_api():
     client = TestClient(app)
 
@@ -134,9 +143,68 @@ def test_jobs_initial_search_does_not_wait_for_filter_options():
     assert 'el.jobsList.innerHTML = \'<div class="empty">正在加载职位...</div>\';' in response.text
     assert 'const option = document.createElement("option");' in response.text
     assert "option.value = requested;" in response.text
-    assert "const searchOptionsPromise = loadOptions()" in response.text
-    assert "if (state.searchMode === \"companies\") {\n      searchOptionsPromise.finally(() => setStatus(\"\"));\n    } else {\n      search(1);\n    }" in response.text
+    assert "function ensureSearchOptionsLoaded({ silent = false } = {})" in response.text
+    assert "function bootstrapSearchPage()" in response.text
+    assert "function scheduleSearchOptionsLoad()" in response.text
+    assert "search(1).finally(scheduleSearchOptionsLoad);" in response.text
+    assert "void ensureSearchOptionsLoaded({ silent: true });" in response.text
+    assert 'params.set("include_total", "false");' in response.text
+    assert 'if (route === "jobs") {\n        setSearchMode(isCompanySearchRoute() ? "companies" : "jobs", { syncUrl: false });\n        bootstrapSearchPage();\n      }' in response.text
     assert "loadOptions()\n      .catch((error) => setStatus(error.message, \"error\"))\n      .finally(() => {" not in response.text
+    assert "const searchOptionsPromise = loadOptions()" not in response.text
+    assert "const optionsPromise = ensureSearchOptionsLoaded();\n      if (state.searchMode === \"companies\")" not in response.text
+
+
+def test_web_home_defers_search_page_bootstrap():
+    client = TestClient(app)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "function scheduleHomeWarmup()" in response.text
+    assert 'if (route === "home") {\n        renderHomeFeatured();\n        scheduleHomeWarmup();\n      }' in response.text
+    assert "getJson(`${apiBase}?days=30&page=1&page_size=6`)" in response.text
+
+
+def test_web_topbar_navigation_uses_client_side_route_switching():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "function navigateWithinApp(url)" in response.text
+    assert 'if (nextPath !== currentPath) history.pushState(null, "", nextPath);' in response.text
+    assert 'showPage(getRoute());' in response.text
+    assert 'document.querySelector(".topbar")?.addEventListener("click", (event) => {' in response.text
+    assert 'const link = event.target.closest?.("a[href]");' in response.text
+    assert "if (navigateWithinApp(link.href)) event.preventDefault();" in response.text
+
+
+def test_jobs_logout_clears_account_scoped_local_data():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "function clearAccountLocalData({ keepAuth = false } = {})" in response.text
+    assert '"jobpal_saved_jobs"' in response.text
+    assert '"jobpal_tracked_jobs"' in response.text
+    assert '"jobpal_tracked_interviews"' in response.text
+    assert 'key.startsWith("jobpal_ai_usage_") || key.startsWith("jobpal_jojo_chat_")' in response.text
+    assert 'renderLoggedOutWorkspace("已退出登录，本地求职记录和收藏缓存已清除。");' in response.text
+
+
+def test_jobs_company_logos_use_local_optimized_cache():
+    client = TestClient(app)
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "/web-assets/jobpal-logo-128.webp?v=20260709" in response.text
+    assert '<img src="/web-assets/jobpal-logo.png" alt="JobPal">' not in response.text
+    assert 'const COMPANY_LOGO_CACHE_VERSION = "20260709";' in response.text
+    assert "/web-assets/company-logos/cache/${slug}.webp?v=${COMPANY_LOGO_CACHE_VERSION}" in response.text
+    assert "if (profileImageUrl) return profileImageUrl;" not in response.text
 
 
 def test_jobs_auth_expiry_detection_does_not_match_generic_login_copy():
