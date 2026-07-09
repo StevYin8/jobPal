@@ -13934,6 +13934,46 @@
       return ids.slice(-limit);
     }
 
+    function jojoJobSignature(job = {}) {
+      const company = String(job.company || "").trim().toLowerCase().replace(/\s+/g, "");
+      const title = String(job.title || job.job_title || "").trim().toLowerCase().replace(/\s+/g, "");
+      return company && title ? `${company}::${title}` : "";
+    }
+
+    function collectJojoRecommendedJobs(limit = 50) {
+      const seen = new Set();
+      const jobs = [];
+      (state.jojoMessages || []).forEach((message) => {
+        extractJojoRecommendedJobs(message.structured).forEach((job) => {
+          const id = String(job.id || job.job_id || "").trim();
+          const signature = jojoJobSignature(job);
+          const key = id || signature;
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+          jobs.push({
+            id,
+            job_id: id,
+            company: job.company || "",
+            title: job.title || "",
+            signature
+          });
+        });
+      });
+      return jobs.slice(-limit);
+    }
+
+    function collectJojoRecommendedJobSignatures(limit = 50) {
+      const seen = new Set();
+      const signatures = [];
+      collectJojoRecommendedJobs(limit).forEach((job) => {
+        const signature = job.signature || jojoJobSignature(job);
+        if (!signature || seen.has(signature)) return;
+        seen.add(signature);
+        signatures.push(signature);
+      });
+      return signatures.slice(-limit);
+    }
+
     function isMoreJobRecommendationRequest(message = "") {
       const text = String(message || "").toLowerCase();
       if (!/(推荐|岗位|职位|机会|agent|大模型|ai)/i.test(text)) return false;
@@ -13997,6 +14037,17 @@
       if (top.risk) lines.push(`需要确认：${top.risk}`);
       lines.push("", "你可以直接从卡片查看详情、去投递、收藏或加入跟进。");
       return lines.join("\n");
+    }
+
+    function buildJojoRecommendationHistoryText(content, structured = null) {
+      const jobs = extractJojoRecommendedJobs(structured);
+      const answer = normalizeJojoAnswerForStructuredJobs(content, structured);
+      if (!jobs.length) return answer;
+      const list = jobs.map((job, index) => {
+        const city = formatCity(job.city);
+        return `${index + 1}. ${job.company} - ${job.title}${city ? ` · ${city}` : ""}`;
+      }).join("\n");
+      return `${answer}\n\n【已推荐职位清单】\n${list}`;
     }
 
     function normalizeJojoAnswerForStructuredJobs(content, structured = null) {
@@ -14447,12 +14498,16 @@
         .map((item) => ({
           role: item.role,
           content: item.role === "assistant"
-            ? normalizeJojoAnswerForStructuredJobs(item.content, item.structured)
+            ? buildJojoRecommendationHistoryText(item.content, item.structured)
             : item.content
         }));
       if (history.length && history[history.length - 1].role === "user" && history[history.length - 1].content === message) {
         history.pop();
       }
+      const previousRecommendedJobs = collectJojoRecommendedJobs();
+      const previousRecommendedJobIds = previousRecommendedJobs.map((job) => job.id).filter(Boolean);
+      const previousRecommendedJobSignatures = collectJojoRecommendedJobSignatures();
+      const shouldExcludePreviousJobs = isMoreJobRecommendationRequest(message);
       return {
         user_id: getDeviceId(),
         is_pro: isProUser(),
@@ -14466,8 +14521,11 @@
         agent_options: {
           surface: getRoute() === "ai" ? "web_jojo_ai_page" : "web_jojo_floating",
           show_steps: true,
-          previous_recommended_job_ids: collectJojoRecommendedJobIds(),
-          exclude_job_ids: isMoreJobRecommendationRequest(message) ? collectJojoRecommendedJobIds() : []
+          previous_recommended_jobs: previousRecommendedJobs,
+          previous_recommended_job_ids: previousRecommendedJobIds,
+          previous_recommended_job_signatures: previousRecommendedJobSignatures,
+          exclude_job_ids: shouldExcludePreviousJobs ? previousRecommendedJobIds : [],
+          exclude_job_signatures: shouldExcludePreviousJobs ? previousRecommendedJobSignatures : []
         }
       };
     }

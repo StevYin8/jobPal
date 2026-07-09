@@ -5,7 +5,14 @@ from typing import Any, Dict, List, Optional, Tuple
 from loguru import logger
 
 from app.schemas.chat import ChatRequest
-from app.services.agent.utils import extract_profile_text, listify, requested_excluded_job_ids, truncate
+from app.services.agent.utils import (
+    extract_profile_text,
+    listify,
+    normalize_job_signature,
+    requested_excluded_job_ids,
+    requested_excluded_job_signatures,
+    truncate,
+)
 from app.services.ai_service import AIService, AIServiceError
 from app.services.job_quality import is_unknown_company
 
@@ -44,7 +51,12 @@ class LLMJobRecommendationService:
     ) -> Dict[str, Any]:
         requested_count = max(1, min(int(requested_count or 3), 5))
         excluded_job_ids = set(requested_excluded_job_ids(request))
-        candidate_jobs = self._candidate_jobs_from_tools(tool_results, excluded_job_ids=excluded_job_ids)
+        excluded_job_signatures = set(requested_excluded_job_signatures(request))
+        candidate_jobs = self._candidate_jobs_from_tools(
+            tool_results,
+            excluded_job_ids=excluded_job_ids,
+            excluded_job_signatures=excluded_job_signatures,
+        )
         requested_city = self._requested_city(request, user_model)
 
         result = {
@@ -55,6 +67,7 @@ class LLMJobRecommendationService:
             "candidate_count": len(candidate_jobs),
             "requested_city": requested_city,
             "excluded_job_ids": list(excluded_job_ids),
+            "excluded_job_signatures": list(excluded_job_signatures),
             "recommendations": [],
             "warnings": [],
             "usage": {},
@@ -76,6 +89,7 @@ class LLMJobRecommendationService:
             requested_count=requested_count,
             requested_city=requested_city,
             excluded_job_ids=excluded_job_ids,
+            excluded_job_signatures=excluded_job_signatures,
         )
 
         try:
@@ -97,6 +111,7 @@ class LLMJobRecommendationService:
             requested_count=requested_count,
             requested_city=requested_city,
             excluded_job_ids=excluded_job_ids,
+            excluded_job_signatures=excluded_job_signatures,
         )
         result.update({
             "status": "success" if recommendations else "failed",
@@ -150,6 +165,7 @@ class LLMJobRecommendationService:
         requested_count: int,
         requested_city: Optional[str],
         excluded_job_ids: set,
+        excluded_job_signatures: set,
     ) -> Dict[str, Any]:
         prompt_sections = memory_plan.get("prompt_sections") or {}
         resume_summaries = []
@@ -164,6 +180,7 @@ class LLMJobRecommendationService:
             "requested_count": requested_count,
             "requested_city": requested_city,
             "excluded_job_ids": sorted(excluded_job_ids),
+            "excluded_job_signatures": sorted(excluded_job_signatures),
             "career_profile_text": truncate(extract_profile_text(profile_context), 3200),
             "resume_context": resume_summaries,
             "user_model": {
@@ -180,16 +197,24 @@ class LLMJobRecommendationService:
             "candidate_jobs": [self._job_for_prompt(job) for job in candidate_jobs[:12]],
         }
 
-    def _candidate_jobs_from_tools(self, tool_results: List[Dict[str, Any]], excluded_job_ids: Optional[set] = None) -> List[Dict[str, Any]]:
+    def _candidate_jobs_from_tools(
+        self,
+        tool_results: List[Dict[str, Any]],
+        excluded_job_ids: Optional[set] = None,
+        excluded_job_signatures: Optional[set] = None,
+    ) -> List[Dict[str, Any]]:
         jobs = []
         seen_ids = set()
         excluded_job_ids = excluded_job_ids or set()
+        excluded_job_signatures = excluded_job_signatures or set()
         for result in tool_results or []:
             if result.get("tool_name") != "job_search" or result.get("status") != "success":
                 continue
             for raw_job in ((result.get("output") or {}).get("matched_jobs") or []):
                 job_id = self._job_id(raw_job)
                 if not job_id or job_id in seen_ids or job_id in excluded_job_ids:
+                    continue
+                if self._job_signature(raw_job) in excluded_job_signatures:
                     continue
                 if is_unknown_company(raw_job.get("company")):
                     continue
@@ -205,9 +230,11 @@ class LLMJobRecommendationService:
         requested_count: int,
         requested_city: Optional[str],
         excluded_job_ids: Optional[set] = None,
+        excluded_job_signatures: Optional[set] = None,
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
         warnings = []
         excluded_job_ids = excluded_job_ids or set()
+        excluded_job_signatures = excluded_job_signatures or set()
         raw_items = parsed.get("recommendations")
         if not isinstance(raw_items, list):
             raw_items = []
@@ -234,6 +261,9 @@ class LLMJobRecommendationService:
                 continue
             if job_id in excluded_job_ids:
                 warnings.append(f"excluded_job_id:{job_id}")
+                continue
+            if self._job_signature(job) in excluded_job_signatures:
+                warnings.append(f"excluded_job_signature:{job_id}")
                 continue
             if is_unknown_company(job.get("company")):
                 warnings.append(f"unknown_company:{job_id}")
@@ -289,6 +319,9 @@ class LLMJobRecommendationService:
     def _job_id(self, job: Dict[str, Any]) -> str:
         value = job.get("job_id") or job.get("id") or job.get("source_id")
         return str(value).strip() if value is not None else ""
+
+    def _job_signature(self, job: Dict[str, Any]) -> str:
+        return normalize_job_signature(job.get("company"), job.get("title"))
 
     def _requested_city(self, request: ChatRequest, user_model: Dict[str, Any]) -> Optional[str]:
         text = str(getattr(request, "message", "") or "")
