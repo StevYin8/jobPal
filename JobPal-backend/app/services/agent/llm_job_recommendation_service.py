@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from loguru import logger
 
 from app.schemas.chat import ChatRequest
-from app.services.agent.utils import extract_profile_text, listify, truncate
+from app.services.agent.utils import extract_profile_text, listify, requested_excluded_job_ids, truncate
 from app.services.ai_service import AIService, AIServiceError
 from app.services.job_quality import is_unknown_company
 
@@ -43,7 +43,8 @@ class LLMJobRecommendationService:
         requested_count: int,
     ) -> Dict[str, Any]:
         requested_count = max(1, min(int(requested_count or 3), 5))
-        candidate_jobs = self._candidate_jobs_from_tools(tool_results)
+        excluded_job_ids = set(requested_excluded_job_ids(request))
+        candidate_jobs = self._candidate_jobs_from_tools(tool_results, excluded_job_ids=excluded_job_ids)
         requested_city = self._requested_city(request, user_model)
 
         result = {
@@ -53,6 +54,7 @@ class LLMJobRecommendationService:
             "returned_count": 0,
             "candidate_count": len(candidate_jobs),
             "requested_city": requested_city,
+            "excluded_job_ids": list(excluded_job_ids),
             "recommendations": [],
             "warnings": [],
             "usage": {},
@@ -73,6 +75,7 @@ class LLMJobRecommendationService:
             memory_plan=memory_plan,
             requested_count=requested_count,
             requested_city=requested_city,
+            excluded_job_ids=excluded_job_ids,
         )
 
         try:
@@ -93,6 +96,7 @@ class LLMJobRecommendationService:
             candidate_jobs=candidate_jobs,
             requested_count=requested_count,
             requested_city=requested_city,
+            excluded_job_ids=excluded_job_ids,
         )
         result.update({
             "status": "success" if recommendations else "failed",
@@ -145,6 +149,7 @@ class LLMJobRecommendationService:
         memory_plan: Dict[str, Any],
         requested_count: int,
         requested_city: Optional[str],
+        excluded_job_ids: set,
     ) -> Dict[str, Any]:
         prompt_sections = memory_plan.get("prompt_sections") or {}
         resume_summaries = []
@@ -158,6 +163,7 @@ class LLMJobRecommendationService:
             "user_request": request.message,
             "requested_count": requested_count,
             "requested_city": requested_city,
+            "excluded_job_ids": sorted(excluded_job_ids),
             "career_profile_text": truncate(extract_profile_text(profile_context), 3200),
             "resume_context": resume_summaries,
             "user_model": {
@@ -174,15 +180,16 @@ class LLMJobRecommendationService:
             "candidate_jobs": [self._job_for_prompt(job) for job in candidate_jobs[:12]],
         }
 
-    def _candidate_jobs_from_tools(self, tool_results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _candidate_jobs_from_tools(self, tool_results: List[Dict[str, Any]], excluded_job_ids: Optional[set] = None) -> List[Dict[str, Any]]:
         jobs = []
         seen_ids = set()
+        excluded_job_ids = excluded_job_ids or set()
         for result in tool_results or []:
             if result.get("tool_name") != "job_search" or result.get("status") != "success":
                 continue
             for raw_job in ((result.get("output") or {}).get("matched_jobs") or []):
                 job_id = self._job_id(raw_job)
-                if not job_id or job_id in seen_ids:
+                if not job_id or job_id in seen_ids or job_id in excluded_job_ids:
                     continue
                 if is_unknown_company(raw_job.get("company")):
                     continue
@@ -197,8 +204,10 @@ class LLMJobRecommendationService:
         candidate_jobs: List[Dict[str, Any]],
         requested_count: int,
         requested_city: Optional[str],
+        excluded_job_ids: Optional[set] = None,
     ) -> Tuple[List[Dict[str, Any]], List[str]]:
         warnings = []
+        excluded_job_ids = excluded_job_ids or set()
         raw_items = parsed.get("recommendations")
         if not isinstance(raw_items, list):
             raw_items = []
@@ -222,6 +231,9 @@ class LLMJobRecommendationService:
                 continue
             if job_id in seen_ids:
                 warnings.append(f"duplicate_job_id:{job_id}")
+                continue
+            if job_id in excluded_job_ids:
+                warnings.append(f"excluded_job_id:{job_id}")
                 continue
             if is_unknown_company(job.get("company")):
                 warnings.append(f"unknown_company:{job_id}")

@@ -15,6 +15,25 @@ def test_root_homepage_serves_content_without_jobs_redirect():
     assert response.status_code == 200
     assert "location" not in response.headers
     assert "JobPal" in response.text
+    assert "<title>JobPal 首页</title>" in response.text
+    assert '<a data-nav="home" class="active" href="/">首页</a>' in response.text
+    assert '<a data-nav="jobs" href="/jobs">搜索</a>' in response.text
+    assert '<section class="page" id="homePage">' in response.text
+    assert '<section class="page" id="jobsPage" hidden>' in response.text
+
+
+def test_jobs_page_serves_search_home_separately_from_web_homepage():
+    client = TestClient(app)
+
+    response = client.get("/jobs", follow_redirects=False)
+
+    assert response.status_code == 200
+    assert "<title>JobPal 搜索</title>" in response.text
+    assert '<a data-nav="home" href="/">首页</a>' in response.text
+    assert '<a data-nav="jobs" class="active" href="/jobs">搜索</a>' in response.text
+    assert '<section class="page" id="homePage" hidden>' in response.text
+    assert '<section class="page" id="jobsPage">' in response.text
+    assert '<section class="page" id="jobsPage" hidden>' not in response.text
 
 
 def test_root_head_check_does_not_redirect_to_jobs():
@@ -49,6 +68,33 @@ def test_jobs_workspace_job_intention_editor_is_wired_to_api():
     assert "编辑入口已预留" not in response.text
 
 
+def test_jobs_account_menu_view_profile_opens_account_settings():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'data-account-action="account">查看资料</button>' in response.text
+    assert '<section class="page" id="accountPage" hidden>' in response.text
+    assert 'if (window.location.hash === "#account") return "account";' in response.text
+    assert 'history.pushState(null, "", "/jobs#account");\n        showPage("account");' in response.text
+    assert 'requestProtectedJson("/auth/user/profile", {' in response.text
+    assert 'requestProtectedJson("/auth/change-password", {' in response.text
+    assert 'data-account-action="profile">查看资料</button>' not in response.text
+
+
+def test_web_home_route_is_not_the_workspace_route():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'if (window.location.pathname === "/") return "home";' in response.text
+    assert 'if (window.location.hash === "#workspace") return "workspace";' in response.text
+    assert 'history.pushState(null, "", "/jobs");\n          showPage("jobs");' in response.text
+    assert 'history.pushState(null, "", "/jobs");\n          showPage("home");' not in response.text
+
+
 def test_jobs_pro_redeem_expired_token_prompts_relogin():
     client = TestClient(app)
 
@@ -77,6 +123,20 @@ def test_jobs_uses_single_explicit_api_backend_mode():
     assert "const protectedApiBases = uniqueApiBases([PUBLIC_WEB_API_BASE, selectedApiBase]);" in response.text
     assert "const aiApiBases = [selectedApiBase];" in response.text
     assert "http://120.55.96.42:8000/api" not in response.text
+
+
+def test_jobs_initial_search_does_not_wait_for_filter_options():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'el.jobsList.innerHTML = \'<div class="empty">正在加载职位...</div>\';' in response.text
+    assert 'const option = document.createElement("option");' in response.text
+    assert "option.value = requested;" in response.text
+    assert "const searchOptionsPromise = loadOptions()" in response.text
+    assert "if (state.searchMode === \"companies\") {\n      searchOptionsPromise.finally(() => setStatus(\"\"));\n    } else {\n      search(1);\n    }" in response.text
+    assert "loadOptions()\n      .catch((error) => setStatus(error.message, \"error\"))\n      .finally(() => {" not in response.text
 
 
 def test_jobs_auth_expiry_detection_does_not_match_generic_login_copy():

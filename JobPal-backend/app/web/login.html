@@ -62,7 +62,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
       padding: 4px;
       margin: 0 0 14px;
@@ -214,6 +214,7 @@
     <div class="tabs" role="tablist" aria-label="登录方式">
       <button class="tab" id="codeTab" type="button" role="tab" aria-selected="true" aria-controls="codePanel">验证码登录</button>
       <button class="tab" id="passwordTab" type="button" role="tab" aria-selected="false" aria-controls="passwordPanel">密码登录</button>
+      <button class="tab" id="registerTab" type="button" role="tab" aria-selected="false" aria-controls="registerPanel">密码注册</button>
     </div>
 
     <form id="loginForm" novalidate>
@@ -233,6 +234,13 @@
         <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="32" placeholder="请输入密码">
       </section>
 
+      <section id="registerPanel" class="hidden" role="tabpanel" aria-labelledby="registerTab">
+        <label for="registerPassword">设置密码</label>
+        <input id="registerPassword" name="registerPassword" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="设置 6-32 位密码">
+        <label for="registerPasswordConfirm">确认密码</label>
+        <input id="registerPasswordConfirm" name="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="32" placeholder="请再次输入密码">
+      </section>
+
       <button class="primary" id="submitButton" type="submit">登录</button>
     </form>
 
@@ -245,10 +253,14 @@
     const phoneInput = document.querySelector("#phone");
     const codeInput = document.querySelector("#code");
     const passwordInput = document.querySelector("#password");
+    const registerPasswordInput = document.querySelector("#registerPassword");
+    const registerPasswordConfirmInput = document.querySelector("#registerPasswordConfirm");
     const codeTab = document.querySelector("#codeTab");
     const passwordTab = document.querySelector("#passwordTab");
+    const registerTab = document.querySelector("#registerTab");
     const codePanel = document.querySelector("#codePanel");
     const passwordPanel = document.querySelector("#passwordPanel");
+    const registerPanel = document.querySelector("#registerPanel");
     const sendCodeButton = document.querySelector("#sendCode");
     const submitButton = document.querySelector("#submitButton");
     const statusBox = document.querySelector("#status");
@@ -264,12 +276,26 @@
     function setMode(nextMode) {
       mode = nextMode;
       const isCode = mode === "code";
+      const isPassword = mode === "password";
+      const isRegister = mode === "register";
       codeTab.setAttribute("aria-selected", String(isCode));
-      passwordTab.setAttribute("aria-selected", String(!isCode));
+      passwordTab.setAttribute("aria-selected", String(isPassword));
+      registerTab.setAttribute("aria-selected", String(isRegister));
       codePanel.classList.toggle("hidden", !isCode);
-      passwordPanel.classList.toggle("hidden", isCode);
+      passwordPanel.classList.toggle("hidden", !isPassword);
+      registerPanel.classList.toggle("hidden", !isRegister);
       codeInput.required = isCode;
-      passwordInput.required = !isCode;
+      passwordInput.required = isPassword;
+      registerPasswordInput.required = isRegister;
+      registerPasswordConfirmInput.required = isRegister;
+      submitButton.textContent = isRegister ? "注册并登录" : "登录";
+      if (isCode) {
+        document.querySelector("#intro").textContent = "可使用手机验证码登录，未注册手机号会自动创建账号。";
+      } else if (isPassword) {
+        document.querySelector("#intro").textContent = "输入已注册手机号和密码登录，登录后账号数据会同步到当前浏览器。";
+      } else {
+        document.querySelector("#intro").textContent = "使用手机号和密码创建账号，注册成功后会自动登录。";
+      }
       setStatus("");
     }
 
@@ -398,7 +424,7 @@
           return;
         }
         payload.code = code;
-      } else {
+      } else if (mode === "password") {
         const password = passwordInput.value;
         if (password.length < 6) {
           setStatus("密码至少 6 位", "error");
@@ -407,14 +433,29 @@
         }
         payload.password = password;
         path = "/auth/phone-login";
+      } else {
+        const password = registerPasswordInput.value;
+        const passwordConfirm = registerPasswordConfirmInput.value;
+        if (password.length < 6) {
+          setStatus("密码至少 6 位", "error");
+          registerPasswordInput.focus();
+          return;
+        }
+        if (password !== passwordConfirm) {
+          setStatus("两次输入的密码不一致", "error");
+          registerPasswordConfirmInput.focus();
+          return;
+        }
+        payload.password = password;
+        path = "/auth/phone-register";
       }
 
       submitButton.disabled = true;
-      setStatus("正在登录...");
+      setStatus(mode === "register" ? "正在注册..." : "正在登录...");
       try {
         const result = await requestJson(path, payload);
         persistLogin(result);
-        setStatus(result.message || "登录成功", "success");
+        setStatus(result.message || (mode === "register" ? "注册成功" : "登录成功"), "success");
       } catch (error) {
         setStatus(error.message, "error");
       } finally {
@@ -424,6 +465,7 @@
 
     codeTab.addEventListener("click", () => setMode("code"));
     passwordTab.addEventListener("click", () => setMode("password"));
+    registerTab.addEventListener("click", () => setMode("register"));
     sendCodeButton.addEventListener("click", sendCode);
     document.querySelector("#loginForm").addEventListener("submit", login);
 

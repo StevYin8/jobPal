@@ -124,6 +124,20 @@ def test_tool_service_passes_requested_recommendation_count_to_job_search():
     assert job_search["arguments"]["city"] == "北京"
 
 
+def test_tool_service_passes_excluded_job_ids_to_job_search():
+    request = ChatRequest(
+        user_id="u1",
+        message="再推荐几个北京的 AI Agent 相关岗位",
+        agent_mode=True,
+        agent_options={"exclude_job_ids": ["1", 2, "2", ""]},
+    )
+    service = ToolService(ai_service=object())
+    calls = service._tool_requests_for_intent("job_recommendation", request, {}, [])
+    job_search = next(call for call in calls if call["tool_name"] == "job.search")
+
+    assert job_search["arguments"]["exclude_job_ids"] == ["1", "2"]
+
+
 class FakeRecommendationAI:
     def _call_model(self, system_prompt, user_prompt, temperature=0.7, model=None):
         return (
@@ -169,6 +183,57 @@ def test_llm_job_recommendation_service_validates_candidate_pool_city_and_count(
     assert result["returned_count"] == 1
     assert result["recommendations"][0]["company"] == "高德地图"
     assert result["recommendations"][0]["reason"] == "Agent 场景匹配。"
+
+
+class FakeExcludedThenFreshRecommendationAI:
+    def _call_model(self, system_prompt, user_prompt, temperature=0.7, model=None):
+        return (
+            '{"recommendations":['
+            '{"job_id":"1","rank":1,"reason":"旧岗位。","risk":"","next_action":"","evidence":[]},'
+            '{"job_id":"2","rank":2,"reason":"新岗位。","risk":"确认方向。","next_action":"查看详情。","evidence":["续推排除已展示岗位"]}'
+            '],"warnings":[]}',
+            {"total_tokens": 42},
+        )
+
+    def _parse_json_response(self, text):
+        import json
+        return json.loads(text)
+
+
+def test_llm_job_recommendation_service_excludes_previously_recommended_jobs():
+    request = ChatRequest(
+        user_id="u1",
+        message="再推荐几个北京的 AI Agent 相关岗位",
+        agent_mode=True,
+        agent_options={"exclude_job_ids": ["1"]},
+    )
+    service = LLMJobRecommendationService(ai_service=FakeExcludedThenFreshRecommendationAI())
+    result = service.recommend(
+        intent="job_recommendation",
+        request=request,
+        tool_results=[
+            {
+                "tool_name": "job_search",
+                "status": "success",
+                "output": {
+                    "matched_jobs": [
+                        {"id": 1, "company": "高德地图", "title": "AI Agent 后端工程师", "city": ["北京"]},
+                        {"id": 2, "company": "Atlas Cloud", "title": "推理框架工程师", "city": ["北京"]},
+                    ]
+                },
+            }
+        ],
+        profile_context={},
+        resume_context=[],
+        user_model={},
+        memory_plan={},
+        requested_count=1,
+    )
+
+    assert result["returned_count"] == 1
+    assert result["recommendations"][0]["job_id"] == "2"
+    assert result["recommendations"][0]["company"] == "Atlas Cloud"
+    assert result["excluded_job_ids"] == ["1"]
 
 
 def test_agent_prompt_for_job_cards_requires_fixed_count_and_no_action_blocks():
