@@ -394,6 +394,36 @@ def _usage_remaining(rate_limiter: RateLimiter, user: User) -> int:
     return settings.ai_monthly_call_limit_free
 
 
+def _friendly_rate_limit_message(exc: RateLimitExceeded) -> str:
+    if exc.limit_type == "calls":
+        return "本月免费 JOJO AI 额度已用完，升级 Pro 后可继续使用。"
+    if exc.limit_type == "cost":
+        return "本月 AI 使用额度已达上限，请稍后再试或升级 Pro。"
+    return exc.message or "请求过于频繁，请稍后再试。"
+
+
+def _check_chat_limit_before_setup(
+    user: User,
+    db: Session,
+    request: ChatRequest,
+) -> Optional[dict]:
+    rate_limiter = RateLimiter(db)
+    _model, is_blocked = rate_limiter.select_model_for_user(user, task_type=request.scene_type)
+    if is_blocked:
+        return {
+            "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+            "message": "请求被风控，请稍后再试",
+        }
+    try:
+        rate_limiter.check_limit(user)
+    except RateLimitExceeded as exc:
+        return {
+            "code": ErrorCode.RATE_LIMIT_EXCEEDED,
+            "message": _friendly_rate_limit_message(exc),
+        }
+    return None
+
+
 class AgentActionBlockFilter:
     """Incrementally remove internal action blocks from streamed model output."""
 
@@ -618,7 +648,7 @@ async def stream_with_rate_limit(
         yield create_sse_message({
             "error": {
                 "code": ErrorCode.RATE_LIMIT_EXCEEDED,
-                "message": e.message
+                "message": _friendly_rate_limit_message(e)
             }
         }, "error")
         return
@@ -808,7 +838,7 @@ async def run_chat_with_rate_limit_sync(
             "success": False,
             "error": {
                 "code": ErrorCode.RATE_LIMIT_EXCEEDED,
-                "message": e.message
+                "message": _friendly_rate_limit_message(e)
             }
         }
     
@@ -907,6 +937,11 @@ async def stream_chat_with_agent_setup(
                         "message": "用户不存在，请重新登录",
                     }
                 }, "error")
+                return
+
+            limit_error = _check_chat_limit_before_setup(user, db, request)
+            if limit_error:
+                yield create_sse_message({"error": limit_error}, "error")
                 return
 
             if request.agent_mode:
@@ -1016,6 +1051,13 @@ async def chat_sync(
         request.is_pro,
     )
     
+    limit_error = _check_chat_limit_before_setup(user, db, request)
+    if limit_error:
+        return APIResponse.fail(
+            code=limit_error["code"],
+            message=limit_error["message"],
+        )
+
     agent_trace = None
     if request.agent_mode:
         agent_trace = AgentOrchestrator(db).run(user, request)

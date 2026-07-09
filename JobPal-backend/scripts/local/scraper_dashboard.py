@@ -4145,9 +4145,23 @@ def build_dashboard_status() -> Dict[str, Any]:
     return status
 
 
+def render_public_web_page(initial_route: str = "jobs") -> str:
+    html = (APP_DIR / "app" / "web" / "jobs.html").read_text(encoding="utf-8")
+    if initial_route == "home":
+        return (
+            html
+            .replace("<title>JobPal 搜索</title>", "<title>JobPal 首页</title>")
+            .replace('<a data-nav="home" href="/">首页</a>', '<a data-nav="home" class="active" href="/">首页</a>')
+            .replace('<a data-nav="jobs" class="active" href="/jobs">搜索</a>', '<a data-nav="jobs" href="/jobs">搜索</a>')
+            .replace('<section class="page" id="homePage" hidden>', '<section class="page" id="homePage">')
+            .replace('<section class="page" id="jobsPage">', '<section class="page" id="jobsPage" hidden>')
+        )
+    return html
+
+
 @app.get("/", include_in_schema=False)
 def root():
-    return HTMLResponse(DASHBOARD_HOME_HTML)
+    return HTMLResponse(render_public_web_page("home"))
 
 
 @app.head("/", include_in_schema=False)
@@ -4157,7 +4171,7 @@ def root_head():
 
 @app.get("/jobs", response_class=HTMLResponse, include_in_schema=False)
 def public_jobs_page():
-    return HTMLResponse((APP_DIR / "app" / "web" / "jobs.html").read_text(encoding="utf-8"))
+    return HTMLResponse(render_public_web_page("jobs"))
 
 
 @app.get("/favicon.ico", include_in_schema=False)

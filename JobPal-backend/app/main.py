@@ -229,10 +229,25 @@ app.include_router(agent_router, prefix="/api")
 app.include_router(jojo_tools_router, prefix="/api")
 
 
+def render_web_page(initial_route: str = "jobs") -> str:
+    """Render the shared web shell with the correct first paint route."""
+    html = (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
+    if initial_route == "home":
+        return (
+            html
+            .replace("<title>JobPal 搜索</title>", "<title>JobPal 首页</title>")
+            .replace('<a data-nav="home" href="/">首页</a>', '<a data-nav="home" class="active" href="/">首页</a>')
+            .replace('<a data-nav="jobs" class="active" href="/jobs">搜索</a>', '<a data-nav="jobs" href="/jobs">搜索</a>')
+            .replace('<section class="page" id="homePage" hidden>', '<section class="page" id="homePage">')
+            .replace('<section class="page" id="jobsPage">', '<section class="page" id="jobsPage" hidden>')
+        )
+    return html
+
+
 @app.get("/", response_class=HTMLResponse)
 async def root():
     """Serve the public JobPal web homepage."""
-    return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
+    return render_web_page("home")
 
 
 @app.head("/", include_in_schema=False)
@@ -250,7 +265,7 @@ async def login_page():
 @app.get("/jobs", response_class=HTMLResponse)
 async def public_jobs_page():
     """Serve the public JobPal jobs search page."""
-    return (APP_DIR / "web" / "jobs.html").read_text(encoding="utf-8")
+    return render_web_page("jobs")
 
 
 @app.head("/jobs", include_in_schema=False)
