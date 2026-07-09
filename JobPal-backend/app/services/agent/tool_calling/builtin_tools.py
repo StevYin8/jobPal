@@ -22,6 +22,8 @@ from app.services.agent.utils import (
     extract_selected_job,
     job_to_jd_text,
     listify,
+    normalize_job_signature,
+    normalize_job_signature_list,
     truncate,
 )
 from app.services.ai_service import AIService, AIServiceError
@@ -268,6 +270,7 @@ class JobSearchTool(JojoTool):
             "city": string_prop("城市"),
             "company_type": {"type": "array", "items": {"type": "string"}},
             "exclude_job_ids": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
+            "exclude_job_signatures": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
             "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10},
         }),
         output_schema=object_schema(properties={"matched_jobs": {"type": "array"}}),
@@ -287,12 +290,14 @@ class JobSearchTool(JojoTool):
         query_text = arguments.get("query") or ""
         requested_city = arguments.get("city")
         excluded_ids = self._excluded_job_ids(arguments)
+        excluded_signatures = self._excluded_job_signatures(arguments)
         evidence_ids = self._evidence_job_ids(context.evidence)
         if excluded_ids:
             evidence_ids = [job_id for job_id in evidence_ids if str(job_id) not in excluded_ids]
         if evidence_ids:
             evidence_query = self._base_query(context.db, requested_city).filter(Job.id.in_(evidence_ids))
             evidence_rows = evidence_query.all()
+            evidence_rows = self._filter_excluded_rows(evidence_rows, excluded_ids, excluded_signatures)
             order = {job_id: index for index, job_id in enumerate(evidence_ids)}
             evidence_rows.sort(key=lambda row: order.get(int(row.id), len(order)))
             evidence_jobs = [self._job_from_model(row) for row in self._unique_company_rows(evidence_rows, limit)]
@@ -320,9 +325,10 @@ class JobSearchTool(JojoTool):
             query = query.filter(or_(*filters))
         rows = (
             query.order_by(desc(Job.search_quality_score), desc(Job.pub_date), desc(Job.created_at))
-            .limit(max(limit * 20, 80))
+            .limit(max(limit * 30, 100) + len(excluded_ids) + len(excluded_signatures) * 2)
             .all()
         )
+        rows = self._filter_excluded_rows(rows, excluded_ids, excluded_signatures)
         rows.sort(
             key=lambda row: (
                 self._query_relevance_score(row, keywords),
@@ -336,7 +342,12 @@ class JobSearchTool(JojoTool):
         jobs = [self._job_from_model(row) for row in rows]
         return {
             "result": {"matched_jobs": jobs},
-            "sources": [{"type": "jobpal_jobs", "count": len(jobs), "excluded_count": len(excluded_ids)}],
+            "sources": [{
+                "type": "jobpal_jobs",
+                "count": len(jobs),
+                "excluded_count": len(excluded_ids),
+                "excluded_signature_count": len(excluded_signatures),
+            }],
             "summary": f"已搜索到 {len(jobs)} 个候选岗位。",
         }
 
@@ -372,6 +383,24 @@ class JobSearchTool(JojoTool):
             if text:
                 excluded.add(text)
         return excluded
+
+    def _excluded_job_signatures(self, arguments: Dict[str, Any]) -> set:
+        return set(normalize_job_signature_list(arguments.get("exclude_job_signatures")))
+
+    def _row_signature(self, row: Job) -> str:
+        return normalize_job_signature(row.company, row.title)
+
+    def _filter_excluded_rows(self, rows: List[Job], excluded_ids: set, excluded_signatures: set) -> List[Job]:
+        if not excluded_ids and not excluded_signatures:
+            return rows
+        filtered = []
+        for row in rows:
+            if str(row.id) in excluded_ids:
+                continue
+            if self._row_signature(row) in excluded_signatures:
+                continue
+            filtered.append(row)
+        return filtered
 
     def _unique_company_rows(self, rows: List[Job], limit: int) -> List[Job]:
         selected: List[Job] = []
