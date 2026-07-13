@@ -27,6 +27,7 @@ stage_strategy_hint = chat_route_module.stage_strategy_hint
 stream_chat_response = chat_route_module.stream_chat_response
 ChatRequest = chat_route_module.ChatRequest
 RateLimitExceeded = chat_route_module.RateLimitExceeded
+IntentRouter = chat_route_module.IntentRouter
 
 
 class TestChatHelpers(unittest.TestCase):
@@ -182,6 +183,25 @@ class TestChatHelpers(unittest.TestCase):
 
         self.assertEqual(error["code"], "RATE_LIMIT_EXCEEDED")
         self.assertIn("本月免费 JOJO AI 额度已用完", error["message"])
+
+    def test_lightweight_greeting_routes_to_small_talk(self):
+        request = ChatRequest(user_id="device-1", message="你好", agent_mode=True)
+
+        route = IntentRouter.route(request)
+
+        self.assertTrue(IntentRouter.is_lightweight_chat(request))
+        self.assertEqual(route["intent"], "small_talk")
+        self.assertEqual(route["required_context"], [])
+        self.assertEqual(route["requires_tools"], [])
+        self.assertFalse(route["requires_retrieval"])
+
+    def test_task_message_with_greeting_is_not_lightweight(self):
+        request = ChatRequest(user_id="device-1", message="你好，帮我分析一下简历", agent_mode=True)
+
+        route = IntentRouter.route(request)
+
+        self.assertFalse(IntentRouter.is_lightweight_chat(request))
+        self.assertEqual(route["intent"], "resume_diagnosis")
 
     def test_stream_chat_stops_before_agent_when_limit_exhausted(self):
         class FakeQuery:

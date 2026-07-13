@@ -5,6 +5,7 @@ from app.schemas.chat import ChatRequest
 
 
 AGENT_INTENTS = {
+    "small_talk",
     "career_planning",
     "resume_diagnosis",
     "jd_matching",
@@ -18,9 +19,49 @@ AGENT_INTENTS = {
     "task_followup",
 }
 
+LIGHTWEIGHT_CHAT_NORMALIZED = {
+    "hi",
+    "hello",
+    "hey",
+    "你好",
+    "您好",
+    "哈喽",
+    "嗨",
+    "在吗",
+    "在不在",
+    "早",
+    "早上好",
+    "上午好",
+    "中午好",
+    "下午好",
+    "晚上好",
+    "谢谢",
+    "谢谢你",
+    "感谢",
+    "多谢",
+    "好的",
+    "好",
+    "ok",
+    "okay",
+    "收到",
+    "明白",
+    "懂了",
+}
+
+
+def _normalize_lightweight_text(value: str) -> str:
+    return "".join(ch for ch in (value or "").strip().lower() if ch.isalnum() or "\u4e00" <= ch <= "\u9fff")
+
 
 class IntentRouter:
     """Rule-first intent router for low-latency agent setup."""
+
+    @staticmethod
+    def is_lightweight_chat(request: ChatRequest) -> bool:
+        normalized = _normalize_lightweight_text(request.message or "")
+        if not normalized or len(normalized) > 12:
+            return False
+        return normalized in LIGHTWEIGHT_CHAT_NORMALIZED
 
     @staticmethod
     def route(request: ChatRequest) -> Dict[str, Any]:
@@ -28,7 +69,9 @@ class IntentRouter:
         has_job_term = any(word in text for word in ["岗位", "职位", "job", "jd", "机会", "招聘"])
         has_recommend_term = any(word in text for word in ["推荐", "找", "搜索", "有哪些", "投哪些", "投递哪些", "看看"])
 
-        if any(word in text for word in ["记住", "以后都", "不要再推荐", "忘记"]):
+        if IntentRouter.is_lightweight_chat(request):
+            intent = "small_talk"
+        elif any(word in text for word in ["记住", "以后都", "不要再推荐", "忘记"]):
             intent = "memory_update"
         elif any(word in text for word in ["下一步", "待办", "任务", "进度", "卡在哪", "继续推进"]):
             intent = "task_followup"
@@ -52,6 +95,7 @@ class IntentRouter:
             intent = "general_qa"
 
         tools_by_intent = {
+            "small_talk": [],
             "career_planning": ["rag_retriever", "memory_reader", "job_search", "skill_gap_analyzer", "career_path_planner"],
             "resume_diagnosis": ["rag_retriever", "resume_parser", "jd_parser", "resume_jd_matcher", "resume_rewriter"],
             "jd_matching": ["rag_retriever", "resume_parser", "jd_parser", "resume_jd_matcher", "skill_gap_analyzer"],
@@ -65,6 +109,7 @@ class IntentRouter:
             "general_qa": ["rag_retriever", "memory_reader"],
         }
         required_context_by_intent = {
+            "small_talk": [],
             "career_planning": ["profile", "resume", "preferences", "jobs", "memory"],
             "resume_diagnosis": ["resume", "target_job", "memory"],
             "jd_matching": ["resume", "target_job", "jobs", "memory"],
@@ -80,7 +125,7 @@ class IntentRouter:
 
         return {
             "intent": intent,
-            "confidence": 0.86 if intent != "general_qa" else 0.62,
+            "confidence": 0.96 if intent == "small_talk" else (0.86 if intent != "general_qa" else 0.62),
             "required_context": required_context_by_intent.get(intent, ["memory"]),
             "requires_retrieval": intent
             in {"career_planning", "resume_diagnosis", "jd_matching", "interview_prep", "job_recommendation", "job_search"},
