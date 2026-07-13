@@ -10898,6 +10898,7 @@
     };
     const AI_USAGE_REFRESH_TTL_MS = 30 * 1000;
     const AI_USAGE_REQUEST_TIMEOUT_MS = 4000;
+    const JOJO_CHAT_SYNC_DEBOUNCE_MS = 1200;
 
     function staticCompanyLogoSrc(company = {}) {
       const slug = String(company.slug || company.company_id || "").trim();
@@ -11001,6 +11002,10 @@
       jojoTraceLines: [],
       jojoStructuredResponse: null,
       jojoResultJobs: [],
+      jojoChatSyncTimer: null,
+      jojoChatSyncInFlight: null,
+      jojoChatSyncQueued: false,
+      jojoChatSyncError: "",
       aiUsage: initialAiUsage,
       aiUsageLoading: false,
       aiUsageLoaded: Boolean(initialAiUsage),
@@ -12877,7 +12882,7 @@
       return /Token已过期|无效的Token|未提供有效的认证信息|认证失败/i.test(String(message || ""));
     }
 
-    function clearAccountLocalData({ keepAuth = false } = {}) {
+    function clearAccountLocalData({ keepAuth = false, keepJojo = false } = {}) {
       const keys = [
         "jobpal_unauth_detail_open_count",
         "jobpal_saved_jobs",
@@ -12888,14 +12893,15 @@
       keys.forEach((key) => localStorage.removeItem(key));
       for (let index = localStorage.length - 1; index >= 0; index -= 1) {
         const key = localStorage.key(index) || "";
-        if (key.startsWith("jobpal_ai_usage_") || key.startsWith("jobpal_jojo_chat_")) {
+        if (key.startsWith("jobpal_ai_usage_") || (!keepJojo && key.startsWith("jobpal_jojo_chat_"))) {
           localStorage.removeItem(key);
         }
       }
       sessionStorage.removeItem("jobpal_memory_session_id");
     }
 
-    function resetAccountScopedState() {
+    function resetAccountScopedState(options = {}) {
+      const keepJojo = options.keepJojo === true;
       state.account = null;
       state.membership = null;
       state.career = null;
@@ -12924,15 +12930,24 @@
       state.aiUsageLoaded = false;
       state.aiUsageError = "";
       state.aiUsageFetchedAt = 0;
-      state.jojoSessionId = createJojoSessionId();
-      state.jojoSessions = [];
-      state.jojoMessages = [];
-      state.jojoResultJobs = [];
+      if (state.jojoChatSyncTimer) window.clearTimeout(state.jojoChatSyncTimer);
+      state.jojoChatSyncTimer = null;
+      state.jojoChatSyncInFlight = null;
+      state.jojoChatSyncQueued = false;
+      state.jojoChatSyncError = "";
+      if (!keepJojo) {
+        state.jojoSessionId = createJojoSessionId();
+        state.jojoSessions = [];
+        state.jojoMessages = [];
+        state.jojoResultJobs = [];
+      }
     }
 
     function markAuthSessionExpired(message = "登录已过期，请重新登录后读取会员状态。") {
-      clearAccountLocalData();
-      resetAccountScopedState();
+      const jojoSnapshot = snapshotJojoChatState();
+      clearAccountLocalData({ keepJojo: true });
+      resetAccountScopedState({ keepJojo: true });
+      restoreJojoChatSnapshot(jojoSnapshot);
       state.membershipError = message;
       closeAccountMenu();
       updateAccountState(null);
@@ -13409,6 +13424,13 @@
       return window.crypto?.randomUUID ? window.crypto.randomUUID() : `jojo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     }
 
+    function normalizeJojoTimestamp(value, fallback = null) {
+      const fallbackValue = fallback || new Date().toISOString();
+      if (!value) return fallbackValue;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? fallbackValue : date.toISOString();
+    }
+
     function getJojoStorageKey() {
       const user = getSavedUser?.();
       const userKey = user?.user_id || user?.id || user?.phone || user?.anonymous_id || getDeviceId();
@@ -13433,9 +13455,51 @@
         id: message.id || createJojoSessionId(),
         role,
         content,
+        timestamp: normalizeJojoTimestamp(message.timestamp || message.createdAt || message.created_at || message.updatedAt || message.updated_at),
+        sceneType: message.sceneType || message.scene_type || "general",
         error: Boolean(message.error),
         structured: message.structured && typeof message.structured === "object" ? message.structured : null
       };
+    }
+
+    function normalizeJojoSession(session = {}) {
+      if (!session || typeof session !== "object") return null;
+      const fallbackTime = normalizeJojoTimestamp(session.updatedAt || session.updated_at || session.createdAt || session.created_at);
+      const messages = Array.isArray(session.messages)
+        ? session.messages
+          .map((message) => normalizeStoredJojoMessage({ ...message, timestamp: message.timestamp || fallbackTime }))
+          .filter(Boolean)
+        : [];
+      const createdAt = normalizeJojoTimestamp(session.createdAt || session.created_at || messages[0]?.timestamp || fallbackTime, fallbackTime);
+      const updatedAt = normalizeJojoTimestamp(
+        session.updatedAt || session.updated_at || messages[messages.length - 1]?.timestamp || createdAt,
+        createdAt
+      );
+      return {
+        id: String(session.id || session.client_id || createJojoSessionId()),
+        title: session.title || getJojoSessionTitle(messages),
+        created_at: createdAt,
+        updated_at: updatedAt,
+        messages
+      };
+    }
+
+    function normalizeJojoSyncSession(session = {}) {
+      return normalizeJojoSession({
+        id: session.id,
+        title: session.title,
+        createdAt: session.createdAt || session.created_at,
+        updatedAt: session.updatedAt || session.updated_at,
+        messages: Array.isArray(session.messages)
+          ? session.messages.map((message) => ({
+            id: message.id,
+            role: message.role,
+            content: message.content,
+            timestamp: message.timestamp,
+            sceneType: message.sceneType || message.scene_type
+          }))
+          : []
+      });
     }
 
     function isJojoIntroMessage(message) {
@@ -13487,13 +13551,14 @@
       `).join("");
     }
 
-    function saveJojoChatStore() {
+    function saveJojoChatStore(options = {}) {
       if (!state) return;
       localStorage.setItem(getJojoStorageKey(), JSON.stringify({
         currentSessionId: state.jojoSessionId,
         sessions: state.jojoSessions || []
       }));
       renderJojoHistory();
+      if (options.sync !== false) scheduleJojoChatCloudSync();
     }
 
     function loadJojoChatState() {
@@ -13509,6 +13574,7 @@
             ? [{
               id: sessionId,
               title: getJojoSessionTitle(messages),
+              created_at: messages[0]?.timestamp || new Date().toISOString(),
               updated_at: new Date().toISOString(),
               messages
             }]
@@ -13520,12 +13586,7 @@
           };
         }
         const sessions = Array.isArray(parsed.sessions)
-          ? parsed.sessions.map((session) => ({
-            id: session.id || createJojoSessionId(),
-            title: session.title || "JOJO AI",
-            updated_at: session.updated_at || new Date().toISOString(),
-            messages: Array.isArray(session.messages) ? session.messages.map(normalizeStoredJojoMessage).filter(Boolean) : []
-          })).filter((session) => hasJojoHistoryMessages(session.messages))
+          ? parsed.sessions.map(normalizeJojoSession).filter((session) => session && hasJojoHistoryMessages(session.messages))
           : [];
         const current = sessions.find((session) => session.id === parsed.currentSessionId) || sessions[0];
         return {
@@ -13538,13 +13599,15 @@
       }
     }
 
-    function persistJojoChatState() {
+    function persistJojoChatState(options = {}) {
       if (!state) return;
       const now = new Date().toISOString();
       const messages = (state.jojoMessages || []).map(normalizeStoredJojoMessage).filter(Boolean).slice(-80);
+      const existingSession = (state.jojoSessions || []).find((session) => session?.id === state.jojoSessionId);
       const currentSession = {
         id: state.jojoSessionId || createJojoSessionId(),
         title: getJojoSessionTitle(messages),
+        created_at: existingSession?.created_at || messages[0]?.timestamp || now,
         updated_at: now,
         messages
       };
@@ -13555,7 +13618,155 @@
       state.jojoSessions = hasJojoHistoryMessages(messages)
         ? [currentSession, ...previousSessions].slice(0, 20)
         : previousSessions.slice(0, 20);
-      saveJojoChatStore();
+      saveJojoChatStore(options);
+    }
+
+    function jojoSessionUpdatedMs(session = {}) {
+      const value = session.updated_at || session.updatedAt || session.created_at || session.createdAt;
+      const date = value ? new Date(value) : null;
+      return date && !Number.isNaN(date.getTime()) ? date.getTime() : 0;
+    }
+
+    function mergeJojoSessions(localSessions = [], incomingSessions = []) {
+      const byId = new Map();
+      const applySession = (session) => {
+        const normalized = normalizeJojoSession(session);
+        if (!normalized || !hasJojoHistoryMessages(normalized.messages)) return;
+        const existing = byId.get(normalized.id);
+        if (!existing || jojoSessionUpdatedMs(normalized) >= jojoSessionUpdatedMs(existing)) {
+          byId.set(normalized.id, normalized);
+        }
+      };
+      incomingSessions.forEach(applySession);
+      localSessions.forEach(applySession);
+      return Array.from(byId.values())
+        .sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a))
+        .slice(0, 20);
+    }
+
+    function buildJojoSyncMessage(message) {
+      const normalized = normalizeStoredJojoMessage(message);
+      if (!normalized || normalized.error) return null;
+      return {
+        id: String(normalized.id || createJojoSessionId()),
+        role: normalized.role,
+        content: normalized.content,
+        timestamp: normalizeJojoTimestamp(normalized.timestamp),
+        sceneType: normalized.sceneType || "general"
+      };
+    }
+
+    function buildJojoSyncSession(session) {
+      const normalized = normalizeJojoSession(session);
+      if (!normalized || !hasJojoHistoryMessages(normalized.messages)) return null;
+      const messages = normalized.messages
+        .map(buildJojoSyncMessage)
+        .filter(Boolean)
+        .slice(-80);
+      if (!messages.length) return null;
+      const createdAt = normalizeJojoTimestamp(normalized.created_at || messages[0]?.timestamp);
+      const updatedAt = normalizeJojoTimestamp(normalized.updated_at || messages[messages.length - 1]?.timestamp, createdAt);
+      return {
+        id: normalized.id,
+        title: normalized.title || getJojoSessionTitle(normalized.messages),
+        personaType: "bestie_big_sis",
+        messages,
+        isDeleted: false,
+        createdAt,
+        updatedAt
+      };
+    }
+
+    function mergeJojoSyncData(syncData, options = {}) {
+      if (!state || !syncData) return false;
+      const remoteSessions = Array.isArray(syncData.chatSessions)
+        ? syncData.chatSessions.map(normalizeJojoSyncSession).filter(Boolean)
+        : [];
+      if (!remoteSessions.length) return false;
+      const before = JSON.stringify(state.jojoSessions || []);
+      const merged = mergeJojoSessions(state.jojoSessions || [], remoteSessions);
+      state.jojoSessions = merged;
+      const current = merged.find((session) => session.id === state.jojoSessionId) || merged[0];
+      if (current && !state.jojoSending && (!state.jojoMessages.length || state.jojoSessionId === current.id)) {
+        state.jojoSessionId = current.id;
+        state.jojoMessages = (current.messages || []).map(normalizeStoredJojoMessage).filter(Boolean);
+        renderJojoMessages();
+      }
+      const changed = before !== JSON.stringify(state.jojoSessions || []);
+      if (changed) saveJojoChatStore({ sync: false });
+      if (options.uploadAfterMerge && (state.jojoSessions || []).length) scheduleJojoChatCloudSync();
+      return changed;
+    }
+
+    function snapshotJojoChatState() {
+      if (!state) return null;
+      if (state.jojoMessages?.length) persistJojoChatState({ sync: false });
+      return {
+        sessionId: state.jojoSessionId,
+        sessions: (state.jojoSessions || []).map(normalizeJojoSession).filter(Boolean)
+      };
+    }
+
+    function restoreJojoChatSnapshot(snapshot = null) {
+      if (!state) return;
+      const stored = loadJojoChatState();
+      const merged = mergeJojoSessions(stored.sessions || [], snapshot?.sessions || []);
+      const current = merged.find((session) => session.id === snapshot?.sessionId)
+        || merged.find((session) => session.id === stored.sessionId)
+        || merged[0];
+      state.jojoSessions = merged;
+      state.jojoSessionId = current?.id || stored.sessionId || createJojoSessionId();
+      state.jojoMessages = current?.messages || stored.messages || [];
+      saveJojoChatStore({ sync: false });
+    }
+
+    async function uploadJojoChatSessionsNow() {
+      if (!state || !localStorage.getItem("jobpal_auth_token")) return null;
+      const chatSessions = (state.jojoSessions || [])
+        .map(buildJojoSyncSession)
+        .filter(Boolean)
+        .slice(0, 20);
+      if (!chatSessions.length) return null;
+      if (state.jojoChatSyncInFlight) {
+        state.jojoChatSyncQueued = true;
+        return state.jojoChatSyncInFlight;
+      }
+      state.jojoChatSyncInFlight = requestProtectedJson("/sync/upload", {
+        method: "POST",
+        body: {
+          jobs: [],
+          interviews: [],
+          chatSessions,
+          resumes: [],
+          mbtiResults: [],
+          fullSync: false
+        }
+      })
+        .then((result) => {
+          state.jojoChatSyncError = "";
+          return result;
+        })
+        .catch((error) => {
+          state.jojoChatSyncError = error?.message || "JOJO 历史同步失败";
+          return null;
+        })
+        .finally(() => {
+          state.jojoChatSyncInFlight = null;
+          if (state.jojoChatSyncQueued) {
+            state.jojoChatSyncQueued = false;
+            scheduleJojoChatCloudSync();
+          }
+        });
+      return state.jojoChatSyncInFlight;
+    }
+
+    function scheduleJojoChatCloudSync() {
+      if (!state || !localStorage.getItem("jobpal_auth_token")) return;
+      if (state.jojoChatSyncTimer) window.clearTimeout(state.jojoChatSyncTimer);
+      state.jojoChatSyncTimer = window.setTimeout(() => {
+        state.jojoChatSyncTimer = null;
+        uploadJojoChatSessionsNow();
+      }, JOJO_CHAT_SYNC_DEBOUNCE_MS);
     }
 
     function getJojoAuthHeaders(accept = "application/json") {
@@ -14284,6 +14495,8 @@
         id: window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
         role,
         content,
+        timestamp: new Date().toISOString(),
+        sceneType: state.jojoScene || "general",
         error: Boolean(options.error),
         pending: Boolean(options.pending),
         thinking: Boolean(options.thinking),
@@ -14998,7 +15211,8 @@
     }
 
     function persistLogin(result) {
-      clearAccountLocalData();
+      const jojoSnapshot = snapshotJojoChatState();
+      clearAccountLocalData({ keepJojo: true });
       resetAccountScopedState();
       localStorage.setItem("jobpal_auth_token", result.token);
       localStorage.setItem("jobpal_user", JSON.stringify({
@@ -15011,6 +15225,8 @@
         pro_type: result.pro_type || null,
         pro_expire_at: result.pro_expire_at || null
       }));
+      restoreJojoChatSnapshot(jojoSnapshot);
+      scheduleJojoChatCloudSync();
       localStorage.removeItem("jobpal_unauth_detail_open_count");
       state.aiUsage = null;
       state.aiUsageLoaded = false;
@@ -17492,7 +17708,7 @@
               createdAt: interview.createdAt || new Date().toISOString(),
               updatedAt: interview.updatedAt || new Date().toISOString()
             })),
-            chatSessions: [],
+            chatSessions: (state.jojoSessions || []).map(buildJojoSyncSession).filter(Boolean),
             resumes: [],
             mbtiResults: [],
             fullSync: false
@@ -21744,6 +21960,8 @@
           renderMembershipUi();
         }
         mergeTrackedSyncData(syncData);
+        mergeJojoSyncData(syncData, { uploadAfterMerge: true });
+        if ((state.jojoSessions || []).length) scheduleJojoChatCloudSync();
 
         const emptyWorkspace = isWorkspaceEmpty(account, career, syncData, resumeLibrary);
         setWorkspaceEmptyMode(emptyWorkspace);
@@ -23399,8 +23617,8 @@
     if (hasInitialWorkspaceAuth) {
       renderWorkspaceLoading();
     } else {
-      clearAccountLocalData();
-      resetAccountScopedState();
+      clearAccountLocalData({ keepJojo: true });
+      resetAccountScopedState({ keepJojo: true });
       setWorkspaceEmptyMode(true);
       renderWorkspaceOnboarding(true, false);
     }
