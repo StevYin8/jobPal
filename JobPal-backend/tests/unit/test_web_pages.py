@@ -186,12 +186,31 @@ def test_jobs_logout_clears_account_scoped_local_data():
     response = client.get("/jobs")
 
     assert response.status_code == 200
-    assert "function clearAccountLocalData({ keepAuth = false } = {})" in response.text
+    assert "function clearAccountLocalData({ keepAuth = false, keepJojo = false } = {})" in response.text
     assert '"jobpal_saved_jobs"' in response.text
     assert '"jobpal_tracked_jobs"' in response.text
     assert '"jobpal_tracked_interviews"' in response.text
-    assert 'key.startsWith("jobpal_ai_usage_") || key.startsWith("jobpal_jojo_chat_")' in response.text
+    assert 'key.startsWith("jobpal_ai_usage_") || (!keepJojo && key.startsWith("jobpal_jojo_chat_"))' in response.text
+    assert "clearAccountLocalData({ keepJojo: true });" in response.text
     assert 'renderLoggedOutWorkspace("已退出登录，本地求职记录和收藏缓存已清除。");' in response.text
+
+
+def test_jobs_jojo_history_syncs_with_account_cloud_cache():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "const JOJO_CHAT_SYNC_DEBOUNCE_MS = 1200;" in response.text
+    assert "function buildJojoSyncSession(session)" in response.text
+    assert "function mergeJojoSyncData(syncData, options = {})" in response.text
+    assert 'requestProtectedJson("/sync/upload", {' in response.text
+    assert "chatSessions," in response.text
+    assert "mergeJojoSyncData(syncData, { uploadAfterMerge: true });" in response.text
+    assert "const jojoSnapshot = snapshotJojoChatState();" in response.text
+    assert "restoreJojoChatSnapshot(jojoSnapshot);" in response.text
+    assert "resetAccountScopedState({ keepJojo: true });" in response.text
+    assert "chatSessions: (state.jojoSessions || []).map(buildJojoSyncSession).filter(Boolean)" in response.text
 
 
 def test_jobs_company_logos_use_local_optimized_cache():
