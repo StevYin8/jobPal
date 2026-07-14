@@ -136,6 +136,7 @@ class MemorySyncPayload(BaseModel):
     include_candidates: bool = True
     refresh_portrait: bool = False
     reinforce: bool = False
+    lightweight: bool = Field(False, description="Skip vector/ranking work for UI-only sync previews")
 
 
 class MemoryCommandPayload(BaseModel):
@@ -298,15 +299,38 @@ async def sync_memory_authority(
 ):
     service = MemoryService(db)
     portrait = service.consolidate_career_portrait(user) if payload.refresh_portrait else service._active_career_portrait(user)
-    context = service.plan_memory_context(
-        user,
-        payload.query,
-        payload.intent,
-        limit=payload.limit,
-        include_candidates=payload.include_candidates,
-        budget_tokens=payload.budget_tokens,
-        page_cursor=payload.page_cursor,
-        reinforce=payload.reinforce,
+    context = (
+        {
+            "intent": payload.intent,
+            "scopes": service._intent_scopes(payload.intent),
+            "budget_tokens": payload.budget_tokens,
+            "used_tokens": 0,
+            "selected_reason": [],
+            "omitted_count": 0,
+            "next_page_cursor": None,
+            "warnings": [{
+                "code": "lightweight_sync",
+                "message": "UI preview skipped vector ranking and prompt assembly.",
+            }],
+            "reinforced": False,
+            "retrieval_page": {"cursor": payload.page_cursor, "offset": 0, "limit": payload.limit},
+            "working_context": service.build_working_context(user, query=payload.query, intent=payload.intent),
+            "retrieved_memories": [],
+            "candidate_memories": [],
+            "prompt_sections": {},
+            "injection_order": [],
+        }
+        if payload.lightweight
+        else service.plan_memory_context(
+            user,
+            payload.query,
+            payload.intent,
+            limit=payload.limit,
+            include_candidates=payload.include_candidates,
+            budget_tokens=payload.budget_tokens,
+            page_cursor=payload.page_cursor,
+            reinforce=payload.reinforce,
+        )
     )
     statuses = ("active", "candidate") if payload.include_candidates else ("active",)
     return APIResponse.ok({

@@ -45,6 +45,30 @@ class AgentOrchestrator:
 
     def run(self, user: User, request: ChatRequest) -> Dict[str, Any]:
         route = IntentRouter.route(request)
+        if route["intent"] == "small_talk":
+            return {
+                "intent": route,
+                "plan": [],
+                "evidence": [],
+                "tool_results": [],
+                "memory_summary": "",
+                "retrieved_memories": [],
+                "memory_plan": None,
+                "working_context": None,
+                "memory_prompt_sections": {},
+                "memory_command": None,
+                "rag_retrieval": {"items": []},
+                "profile_context": {},
+                "resume_context": [],
+                "user_model": {},
+                "career_plan": None,
+                "job_recommendation_result": None,
+                "memory_suggestions": [],
+                "written_memories": [],
+                "memory_candidates": [],
+                "blocked_memories": [],
+                "structured_response": None,
+            }
         requested_job_count = requested_recommendation_count(request, default=3, max_count=5)
         context = self.context_loader.load(user, request)
         user_model = self.user_model_service.build(user)

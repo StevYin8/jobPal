@@ -6,6 +6,8 @@ public jobs page. Scraper logs, scheduler controls, and admin routes stay out of
 this router so nginx can safely allowlist /api/public/jobs for the public
 subdomain.
 """
+import copy
+import os
 from functools import wraps
 import inspect
 import re
@@ -13,7 +15,7 @@ from typing import Optional
 import time
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from loguru import logger
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -132,6 +134,50 @@ PROFILE_PLATFORM_MARKERS = (
     "访问验证",
     "安全验证",
 )
+
+_PUBLIC_METADATA_CACHE: dict[tuple, tuple[float, dict]] = {}
+_PUBLIC_METADATA_CACHE_MAX_ITEMS = 32
+_PUBLIC_METADATA_CACHE_TTL_SECONDS = int(os.environ.get("JOBPAL_PUBLIC_METADATA_CACHE_TTL_SECONDS", "300"))
+_PUBLIC_COMPANIES_CACHE_TTL_SECONDS = int(os.environ.get("JOBPAL_PUBLIC_COMPANIES_CACHE_TTL_SECONDS", "600"))
+
+
+def _public_metadata_cache_enabled() -> bool:
+    disabled = os.environ.get("JOBPAL_PUBLIC_METADATA_CACHE_DISABLED", "").strip().lower()
+    if disabled in {"1", "true", "yes", "on"}:
+        return False
+    return not bool(os.environ.get("PYTEST_CURRENT_TEST"))
+
+
+def _metadata_cache_get(key: tuple) -> Optional[dict]:
+    if not _public_metadata_cache_enabled():
+        return None
+    entry = _PUBLIC_METADATA_CACHE.get(key)
+    if not entry:
+        return None
+    expires_at, payload = entry
+    if expires_at <= time.time():
+        _PUBLIC_METADATA_CACHE.pop(key, None)
+        return None
+    return copy.deepcopy(payload)
+
+
+def _metadata_cache_set(key: tuple, payload: dict, ttl_seconds: int) -> None:
+    if not _public_metadata_cache_enabled() or ttl_seconds <= 0:
+        return
+    if len(_PUBLIC_METADATA_CACHE) >= _PUBLIC_METADATA_CACHE_MAX_ITEMS:
+        now = time.time()
+        expired_keys = [cache_key for cache_key, (expires_at, _) in _PUBLIC_METADATA_CACHE.items() if expires_at <= now]
+        for cache_key in expired_keys:
+            _PUBLIC_METADATA_CACHE.pop(cache_key, None)
+        if len(_PUBLIC_METADATA_CACHE) >= _PUBLIC_METADATA_CACHE_MAX_ITEMS:
+            oldest_key = min(_PUBLIC_METADATA_CACHE, key=lambda cache_key: _PUBLIC_METADATA_CACHE[cache_key][0])
+            _PUBLIC_METADATA_CACHE.pop(oldest_key, None)
+    _PUBLIC_METADATA_CACHE[key] = (time.time() + ttl_seconds, copy.deepcopy(payload))
+
+
+def _set_public_cache_headers(response: Response, max_age_seconds: int, cache_status: str) -> None:
+    response.headers["Cache-Control"] = f"public, max-age={max_age_seconds}, stale-while-revalidate={max_age_seconds * 2}"
+    response.headers["X-JobPal-Cache"] = cache_status
 PROFILE_RECRUITING_PLACEHOLDER_PATTERNS = (
     r"^(?:加入|到).{2,80}(?:开启|开始)你的新工作$",
     r"^加入.{2,80}$",
@@ -396,8 +442,14 @@ def _company_directory_item(company_id: str, stage: str, config_group: str = "",
 
 
 @router.get("/companies")
-async def get_public_companies(db: Session = Depends(get_db)):
+async def get_public_companies(response: Response, db: Session = Depends(get_db)):
     """Public company directory built from the verified company whitelist."""
+    cache_key = ("companies",)
+    cached = _metadata_cache_get(cache_key)
+    if cached is not None:
+        _set_public_cache_headers(response, _PUBLIC_COMPANIES_CACHE_TTL_SECONDS, "hit")
+        return cached
+
     stages = {
         **{company_id: "P0" for company_id in COMPANY_P0_IDS},
         **{company_id: "P1" for company_id in COMPANY_P1_IDS},
@@ -422,11 +474,14 @@ async def get_public_companies(db: Session = Depends(get_db)):
     items.sort(key=lambda item: item["name"])
     _sync_company_profile_categories(db, items, profiles)
     categories = company_category_options(item.get("category") for item in items)
-    return {
+    payload = {
         "total": len(items),
         "categories": categories,
         "items": items,
     }
+    _metadata_cache_set(cache_key, payload, _PUBLIC_COMPANIES_CACHE_TTL_SECONDS)
+    _set_public_cache_headers(response, _PUBLIC_COMPANIES_CACHE_TTL_SECONDS, "miss")
+    return payload
 
 
 @router.get("", response_model=JobListResponse)
@@ -500,38 +555,66 @@ async def list_public_jobs(
 
 @router.get("/stats", response_model=JobStatsResponse)
 @public_api_guard("stats")
-async def get_public_job_stats(db: Session = Depends(get_db)):
+async def get_public_job_stats(response: Response, db: Session = Depends(get_db)):
     """Public aggregate job stats."""
-    return JobStatsResponse(**JobService.get_job_stats(db))
+    cache_key = ("stats",)
+    cached = _metadata_cache_get(cache_key)
+    if cached is not None:
+        _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "hit")
+        return cached
+    payload = JobService.get_job_stats(db)
+    _metadata_cache_set(cache_key, payload, _PUBLIC_METADATA_CACHE_TTL_SECONDS)
+    _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "miss")
+    return payload
 
 
 @router.get("/cities")
 @public_api_guard("cities")
-async def get_public_cities(db: Session = Depends(get_db)):
+async def get_public_cities(response: Response, db: Session = Depends(get_db)):
     """Public city options."""
+    cache_key = ("cities",)
+    cached = _metadata_cache_get(cache_key)
+    if cached is not None:
+        _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "hit")
+        return cached
     available_cities = JobService.get_unique_cities(db, normalized=True)
-    return {
+    payload = {
         "hot_cities": HOT_CITIES,
         "available_cities": available_cities,
         "cities": available_cities,
     }
+    _metadata_cache_set(cache_key, payload, _PUBLIC_METADATA_CACHE_TTL_SECONDS)
+    _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "miss")
+    return payload
 
 
 @router.get("/filter-options")
 @public_api_guard("filter_options")
 async def get_public_filter_options(
+    response: Response,
     days: int = Query(90, description="最近N天发布", ge=1, le=365),
     company_limit: int = Query(80, description="返回公司数量上限", ge=1, le=200),
     db: Session = Depends(get_db),
 ):
     """Public filter options."""
+    cache_key = ("filter_options", days, company_limit)
+    cached = _metadata_cache_get(cache_key)
+    if cached is not None:
+        _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "hit")
+        return cached
     if hasattr(JobService, "get_filter_options"):
-        return JobService.get_filter_options(db, days=days, company_limit=company_limit)
-    return {
+        payload = JobService.get_filter_options(db, days=days, company_limit=company_limit)
+        _metadata_cache_set(cache_key, payload, _PUBLIC_METADATA_CACHE_TTL_SECONDS)
+        _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "miss")
+        return payload
+    payload = {
         "education": [{"label": "学历不限", "value": "", "count": None}],
         "experience": [{"label": "经验不限", "value": "", "count": None}],
         "company": [{"label": "公司不限", "value": "", "count": None}],
     }
+    _metadata_cache_set(cache_key, payload, _PUBLIC_METADATA_CACHE_TTL_SECONDS)
+    _set_public_cache_headers(response, _PUBLIC_METADATA_CACHE_TTL_SECONDS, "miss")
+    return payload
 
 
 @router.get("/suggest", response_model=JobSuggestResponse)

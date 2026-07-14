@@ -27,7 +27,7 @@ from app.services.prompts import (
     normalize_stage_label,
     stage_strategy_hint as persona_stage_strategy_hint,
 )
-from app.services.agent.orchestrator import AgentOrchestrator, render_agent_prompt_context
+from app.services.agent.orchestrator import AgentOrchestrator, IntentRouter, render_agent_prompt_context
 from app.services.agent.response_composer import deterministic_job_recommendation_answer
 from app.services.agent.memory_service import MemoryService
 from app.services.membership_policy import is_user_pro
@@ -944,7 +944,10 @@ async def stream_chat_with_agent_setup(
                 yield create_sse_message({"error": limit_error}, "error")
                 return
 
-            if request.agent_mode:
+            lightweight_chat = request.agent_mode and IntentRouter.is_lightweight_chat(request)
+            if request.agent_mode and lightweight_chat:
+                agent_trace = AgentOrchestrator(db).run(user, request)
+            elif request.agent_mode:
                 yield create_agent_progress_message(
                     "load_context",
                     "jojo 正在获取简历、职业档案和投递记录",
