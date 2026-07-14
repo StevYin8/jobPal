@@ -12,6 +12,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
@@ -179,6 +180,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 @app.middleware("http")
@@ -285,7 +287,11 @@ async def public_jobs_head():
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     """Serve the JobPal favicon at the browser default path."""
-    return FileResponse(APP_DIR / "web" / "assets" / "jobpal-logo.png", media_type="image/png")
+    return FileResponse(
+        APP_DIR / "web" / "assets" / "jobpal-logo-128.webp",
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 if __name__ == "__main__":

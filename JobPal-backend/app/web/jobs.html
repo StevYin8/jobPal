@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPal 搜索</title>
   <meta name="description" content="JobPal 聚合校招、社招、远程和技术岗位，支持按岗位、公司、城市、经验和学历搜索。">
-  <link rel="icon" type="image/png" href="/favicon.ico?v=jobpal-rounded-20260617">
+  <link rel="icon" type="image/webp" href="/web-assets/jobpal-logo-128.webp?v=20260709">
   <link rel="apple-touch-icon" href="/web-assets/jobpal-logo.png">
   <style>
     :root {
@@ -5256,6 +5256,157 @@
       backdrop-filter: blur(12px);
     }
 
+    .memory-loading-scene {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(248, 250, 252, 0.2), rgba(255, 255, 255, 0.86) 76%),
+        radial-gradient(circle at 50% 46%, rgba(14, 165, 233, 0.08), transparent 34%);
+      backdrop-filter: blur(2px);
+    }
+
+    .memory-starmap-field.is-loading .memory-loading-scene {
+      display: grid;
+    }
+
+    .memory-loading-orbital {
+      position: relative;
+      width: min(520px, 88%);
+      aspect-ratio: 1.35;
+      display: grid;
+      place-items: center;
+      color: #102133;
+    }
+
+    .memory-loading-orbital::before,
+    .memory-loading-orbital::after {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      border-radius: 999px;
+      transform: rotate(-9deg);
+      animation: memory-loading-drift 8s linear infinite;
+    }
+
+    .memory-loading-orbital::after {
+      inset: 24% 8%;
+      border-color: rgba(14, 165, 233, 0.18);
+      transform: rotate(18deg);
+      animation-duration: 11s;
+      animation-direction: reverse;
+    }
+
+    .memory-loading-core {
+      position: relative;
+      z-index: 2;
+      width: min(320px, 88%);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 18px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.9));
+      padding: 18px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.9) inset,
+        0 22px 54px rgba(15, 23, 42, 0.12);
+    }
+
+    .memory-loading-mark {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      border-radius: 16px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 1000;
+      letter-spacing: 0;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2);
+    }
+
+    .memory-loading-core strong {
+      display: block;
+      color: #102133;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .memory-loading-core p {
+      margin: 8px 0 14px;
+      color: rgba(47, 67, 88, 0.72);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .memory-loading-track {
+      position: relative;
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.24);
+    }
+
+    .memory-loading-track::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 46%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0f172a, #0e7490, #b38b00);
+      animation: memory-loading-scan 1.8s ease-in-out infinite;
+    }
+
+    .memory-loading-steps {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .memory-loading-step {
+      display: grid;
+      grid-template-columns: 12px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      color: rgba(47, 67, 88, 0.68);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .memory-loading-step::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.72);
+    }
+
+    .memory-loading-step.is-active {
+      color: #102133;
+    }
+
+    .memory-loading-step.is-active::before {
+      background: #0e7490;
+      box-shadow: 0 0 0 5px rgba(14, 116, 144, 0.12);
+    }
+
+    @keyframes memory-loading-drift {
+      0% { rotate: 0deg; }
+      100% { rotate: 360deg; }
+    }
+
+    @keyframes memory-loading-scan {
+      0% { transform: translateX(-110%); }
+      55% { transform: translateX(78%); }
+      100% { transform: translateX(230%); }
+    }
+
     .memory-side-panel {
       min-height: 0;
       display: grid;
@@ -9185,6 +9336,20 @@
         border-radius: 16px;
       }
 
+      .memory-loading-scene {
+        padding: 14px;
+      }
+
+      .memory-loading-orbital {
+        width: 100%;
+        aspect-ratio: 0.92;
+      }
+
+      .memory-loading-core {
+        width: min(100%, 300px);
+        padding: 16px;
+      }
+
       .memory-side-panel {
         grid-template-columns: 1fr;
         grid-template-rows: auto auto auto;
@@ -9854,6 +10019,22 @@
             <section class="memory-starmap-field" id="memoryGraphField" aria-label="Jojo 记忆星图">
               <canvas class="memory-starmap-canvas" id="memoryGraphCanvas"></canvas>
               <div class="memory-core" aria-hidden="true">jojo</div>
+              <div class="memory-loading-scene" id="memoryGraphLoading" aria-hidden="true">
+                <div class="memory-loading-orbital">
+                  <div class="memory-loading-core">
+                    <div class="memory-loading-mark">jojo</div>
+                    <strong id="memoryGraphLoadingTitle">正在校准记忆星图</strong>
+                    <p id="memoryGraphLoadingText">读取近期行为、episode、长期记忆和职业画像，先展示可交互星图，再补齐深层信号。</p>
+                    <div class="memory-loading-track" aria-hidden="true"></div>
+                    <div class="memory-loading-steps">
+                      <span class="memory-loading-step is-active" data-memory-loading-step="workspace">工作台资料</span>
+                      <span class="memory-loading-step" data-memory-loading-step="events">行为事件</span>
+                      <span class="memory-loading-step" data-memory-loading-step="notes">长期记忆</span>
+                      <span class="memory-loading-step" data-memory-loading-step="render">星图渲染</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div class="memory-node-layer" id="memoryGraphNodes"></div>
               <article class="memory-hover-card" id="memoryGraphHoverCard" aria-live="polite" hidden></article>
               <div class="memory-empty-orbit" id="memoryGraphEmpty" hidden>Jojo 还没有长期记忆。你可以在职业档案页或对话里明确告诉 Jojo 目标、偏好和不想看的机会。</div>
@@ -10873,6 +11054,11 @@
       { delay: 6500, label: "jojo 正在核对简历亮点和短板" },
       { delay: 9000, label: "jojo 正在生成答案" }
     ];
+    const JOJO_LIGHTWEIGHT_MESSAGES = new Set([
+      "hi", "hello", "hey", "你好", "您好", "哈喽", "嗨", "在吗", "在不在",
+      "早", "早上好", "上午好", "中午好", "下午好", "晚上好",
+      "谢谢", "谢谢你", "感谢", "多谢", "好的", "好", "ok", "okay", "收到", "明白", "懂了"
+    ]);
     const JOJO_TYPEWRITER_BASE_DELAY = 26;
     const API_MODE_STORAGE_KEY = "jobpal_api_mode";
     const LOCAL_API_BASE = "/api";
@@ -10992,6 +11178,8 @@
       memoryGraphConstellation: null,
       memoryGraphProjectedNodes: [],
       memoryGraphEdges: [],
+      memoryGraphLoading: false,
+      memoryGraphLoadId: 0,
       jojoScene: "general",
       jojoSessionId: initialJojoChat.sessionId,
       jojoSessions: initialJojoChat.sessions,
@@ -11204,6 +11392,9 @@
       memoryInput: document.querySelector("#memoryInput"),
       memoryGraphField: document.querySelector("#memoryGraphField"),
       memoryGraphCanvas: document.querySelector("#memoryGraphCanvas"),
+      memoryGraphLoading: document.querySelector("#memoryGraphLoading"),
+      memoryGraphLoadingTitle: document.querySelector("#memoryGraphLoadingTitle"),
+      memoryGraphLoadingText: document.querySelector("#memoryGraphLoadingText"),
       memoryGraphNodes: document.querySelector("#memoryGraphNodes"),
       memoryGraphHoverCard: document.querySelector("#memoryGraphHoverCard"),
       memoryGraphDetail: document.querySelector("#memoryGraphDetail"),
@@ -12331,6 +12522,35 @@
       }
     }
 
+    function createTimeoutSignal(timeoutMs = 0, parentSignal = null) {
+      if (!timeoutMs && !parentSignal) return { signal: undefined, clear: () => {} };
+      const controller = new AbortController();
+      let timeoutId = null;
+      const abortWith = (reason = "timeout") => {
+        if (controller.signal.aborted) return;
+        try {
+          controller.abort(reason);
+        } catch (_error) {
+          controller.abort();
+        }
+      };
+      if (parentSignal) {
+        if (parentSignal.aborted) abortWith(parentSignal.reason || "aborted");
+        else parentSignal.addEventListener("abort", () => abortWith(parentSignal.reason || "aborted"), { once: true });
+      }
+      if (timeoutMs) timeoutId = window.setTimeout(() => abortWith("timeout"), timeoutMs);
+      return {
+        signal: controller.signal,
+        clear: () => {
+          if (timeoutId) window.clearTimeout(timeoutId);
+        }
+      };
+    }
+
+    function isRequestTimeoutError(error) {
+      return error?.name === "AbortError" || /aborted|timeout/i.test(String(error?.message || error || ""));
+    }
+
     async function requestAuthJson(path, body) {
       let lastRouteNotFound = null;
       let lastNetworkError = null;
@@ -12409,16 +12629,18 @@
       throw createApiError("请求失败，请稍后重试");
     }
 
-    async function requestProtectedJson(path, { method = "GET", body = null } = {}) {
+    async function requestProtectedJson(path, { method = "GET", body = null, timeoutMs = 0, signal = null } = {}) {
       const token = localStorage.getItem("jobpal_auth_token");
       if (!token) throw new Error("请先登录");
 
       let lastRouteNotFound = null;
       let lastNetworkError = null;
       let lastAuthError = null;
+      let lastTimeoutError = null;
 
       for (const authApiBase of protectedApiBases) {
         let response;
+        const timeout = createTimeoutSignal(timeoutMs, signal);
         try {
           response = await fetch(`${authApiBase}${path}`, {
             method,
@@ -12426,11 +12648,18 @@
               "Content-Type": "application/json",
               "Authorization": `Bearer ${token}`
             },
-            body: body ? JSON.stringify(body) : null
+            body: body ? JSON.stringify(body) : null,
+            signal: timeout.signal
           });
         } catch (error) {
+          if (isRequestTimeoutError(error)) {
+            lastTimeoutError = error;
+            continue;
+          }
           lastNetworkError = error;
           continue;
+        } finally {
+          timeout.clear();
         }
 
         const data = await parseApiResponse(response);
@@ -12453,6 +12682,9 @@
 
       if (lastAuthError) {
         throw lastAuthError;
+      }
+      if (lastTimeoutError) {
+        throw createApiError("记忆服务响应超时，请稍后重试");
       }
       if (lastRouteNotFound) {
         throw createApiError(getAuthErrorMessage(lastRouteNotFound.response, lastRouteNotFound.data), lastRouteNotFound.response);
@@ -14609,9 +14841,12 @@
       updateJojoMessage(message, label || JOJO_THINKING_TEXT, { persist: false, thinking: true, progressOnly: true });
     }
 
-    function startJojoProgressTicker(message) {
+    function startJojoProgressTicker(message, options = {}) {
       if (!message) return () => {};
-      const timers = JOJO_PROGRESS_FALLBACKS.map((item) => window.setTimeout(() => {
+      const fallbacks = options.lightweight
+        ? [{ delay: 0, label: "jojo 正在想" }, { delay: 1800, label: "jojo 正在连接模型服务" }]
+        : JOJO_PROGRESS_FALLBACKS;
+      const timers = fallbacks.map((item) => window.setTimeout(() => {
         if (!state.jojoSending || !message.pending || message.progressOnly === false) return;
         showJojoThinking(message, item.label);
       }, item.delay));
@@ -14767,8 +15002,20 @@
       });
     }
 
-    function buildJojoRequest(message) {
-      const history = state.jojoMessages
+    function normalizeJojoLightweightText(value = "") {
+      return Array.from(String(value || "").trim().toLowerCase())
+        .filter((char) => /[a-z0-9]/.test(char) || (char >= "\u4e00" && char <= "\u9fff"))
+        .join("");
+    }
+
+    function isLightweightJojoMessage(message) {
+      const normalized = normalizeJojoLightweightText(message);
+      return Boolean(normalized && normalized.length <= 12 && JOJO_LIGHTWEIGHT_MESSAGES.has(normalized));
+    }
+
+    function buildJojoRequest(message, options = {}) {
+      const lightweight = Boolean(options.lightweight);
+      const history = lightweight ? [] : state.jojoMessages
         .filter((item) => !item.error && (item.role === "user" || item.role === "assistant") && item.content)
         .slice(-8)
         .map((item) => ({
@@ -14789,14 +15036,17 @@
         is_pro: isProUser(),
         scene_type: state.jojoScene,
         message,
-        context_summary: buildJojoContextSummary(),
+        context_summary: lightweight ? null : buildJojoContextSummary(),
         history: history.length ? history : null,
         persona: "bestie_big_sis",
-        persona_prompt: getJojoPersonaPrompt(),
-        agent_mode: true,
+        persona_prompt: lightweight
+          ? `${getJojoPersonaPrompt()}\n\n轻量问候/确认模式：用户只是打招呼、感谢或确认时，只用 1 句自然回应；不要引用简历、职业档案、长期记忆、薪资或岗位信息；不要主动展开职业分析。`
+          : getJojoPersonaPrompt(),
+        agent_mode: !lightweight,
         agent_options: {
           surface: getRoute() === "ai" ? "web_jojo_ai_page" : "web_jojo_floating",
-          show_steps: true,
+          show_steps: !lightweight,
+          lightweight,
           previous_recommended_jobs: previousRecommendedJobs,
           previous_recommended_job_ids: previousRecommendedJobIds,
           previous_recommended_job_signatures: previousRecommendedJobSignatures,
@@ -15018,12 +15268,13 @@
       appendJojoMessage("user", text);
       const assistantMessage = appendJojoMessage("assistant", "", { pending: true, thinking: true, persist: false });
       setJojoSending(true);
-      const stopProgressTicker = startJojoProgressTicker(assistantMessage);
+      const lightweight = isLightweightJojoMessage(text);
+      const stopProgressTicker = startJojoProgressTicker(assistantMessage, { lightweight });
 
       try {
-        await ensureJojoContextReady();
+        if (!lightweight) await ensureJojoContextReady();
         if (abortController.signal.aborted) throw new DOMException("Aborted", "AbortError");
-        const payload = buildJojoRequest(text);
+        const payload = buildJojoRequest(text, { lightweight });
         let lastError = null;
         for (const base of aiApiBases) {
           try {
@@ -16579,10 +16830,38 @@
       return (state.agentMemories || []).find((memory) => getMemoryId(memory) === memoryId) || null;
     }
 
-    async function fetchAgentMemories() {
+    function setMemoryGraphLoading(isLoading, phase = "workspace", message = "") {
+      state.memoryGraphLoading = Boolean(isLoading);
+      el.memoryGraphField?.classList.toggle("is-loading", state.memoryGraphLoading);
+      if (el.memoryGraphLoading) el.memoryGraphLoading.hidden = !state.memoryGraphLoading;
+      const phaseCopy = {
+        workspace: ["正在整理工作台资料", "同步职业档案、简历、收藏和投递记录，先生成星图骨架。"],
+        events: ["正在读取行为事件", "拉取近期搜索、浏览、收藏、反馈和 open episode。"],
+        notes: ["正在同步长期记忆", "读取 active note、candidate、职业画像和治理策略。"],
+        render: ["正在点亮记忆星图", "计算节点大小、关系和检索上下文，即将完成。"],
+        slow: ["记忆服务响应偏慢", "星图骨架已可查看，后台同步还在等待接口返回。"]
+      };
+      const [title, text] = phaseCopy[phase] || phaseCopy.workspace;
+      if (el.memoryGraphLoadingTitle) el.memoryGraphLoadingTitle.textContent = title;
+      if (el.memoryGraphLoadingText) el.memoryGraphLoadingText.textContent = message || text;
+      document.querySelectorAll("[data-memory-loading-step]").forEach((step) => {
+        const order = ["workspace", "events", "notes", "render"];
+        const currentIndex = Math.max(0, order.indexOf(phase));
+        const stepIndex = Math.max(0, order.indexOf(step.dataset.memoryLoadingStep));
+        step.classList.toggle("is-active", isLoading && stepIndex <= currentIndex);
+      });
+    }
+
+    async function fetchAgentMemories(options = {}) {
       const result = await requestProtectedJson("/agent/memory/sync", {
         method: "POST",
-        body: { include_candidates: true, intent: "general_qa", reinforce: false }
+        timeoutMs: options.timeoutMs || 0,
+        body: {
+          include_candidates: true,
+          intent: options.intent || "general_qa",
+          reinforce: false,
+          lightweight: Boolean(options.lightweight)
+        }
       });
       const data = unwrapApiData(result);
       state.agentMemorySync = data;
@@ -16603,13 +16882,32 @@
         openLoginModal({ title: "登录后查看 Jojo 记忆", intro: "记忆星图需要读取你的账号事件、episode、长期记忆和职业画像。" });
         return;
       }
-      if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "正在同步 Jojo Memory OS。";
+      const loadId = state.memoryGraphLoadId + 1;
+      state.memoryGraphLoadId = loadId;
+      if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "正在校准星图：先展示 Memory OS 结构，再同步你的真实记忆信号。";
+      setMemoryGraphLoading(true, "workspace");
+      renderMemoryGraph();
+      let slowTimer = null;
       try {
-        await Promise.allSettled([
-          loadWorkspaceData(),
+        slowTimer = window.setTimeout(() => {
+          if (state.memoryGraphLoadId !== loadId || !state.memoryGraphLoading) return;
+          setMemoryGraphLoading(true, "slow", "接口超过 6 秒仍未返回，星图骨架已可查看；如果持续很久，通常是记忆检索或网络连接变慢。");
+          if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = "记忆服务响应偏慢，正在等待后端返回；你可以先查看当前星图骨架。";
+        }, 6000);
+        const workspaceTask = Promise.allSettled([
+          loadWorkspaceData({ skipAgentWorkspace: true }),
           fetchSavedJobs()
         ]);
-        await fetchAgentMemories();
+        await workspaceTask;
+        if (state.memoryGraphLoadId !== loadId) return;
+        setMemoryGraphLoading(true, "events");
+        await new Promise((resolve) => window.setTimeout(resolve, 120));
+        setMemoryGraphLoading(true, "notes");
+        await fetchAgentMemories({ lightweight: true, timeoutMs: 8000 });
+        window.clearTimeout(slowTimer);
+        if (state.memoryGraphLoadId !== loadId) return;
+        setMemoryGraphLoading(true, "render");
+        renderMemoryGraph();
         if (el.memoryGraphStatus) {
           const contextCount = Object.values(buildMemoryGraphContextSlots()).filter(Boolean).length;
           el.memoryGraphStatus.textContent = state.agentMemories.length || contextCount
@@ -16617,8 +16915,13 @@
             : "暂无可用记忆证据。Memory OS 节点已展示，搜索、收藏、投递或明确告诉 Jojo 偏好后会生成信号。";
         }
       } catch (error) {
-        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `记忆同步失败：${error.message}`;
+        if (state.memoryGraphLoadId !== loadId) return;
+        const message = error?.message || "记忆同步失败";
+        if (el.memoryGraphStatus) el.memoryGraphStatus.textContent = `记忆同步失败：${message}。已保留星图骨架，可点击“刷新星图”重试。`;
         renderMemoryGraph();
+      } finally {
+        if (slowTimer) window.clearTimeout(slowTimer);
+        if (state.memoryGraphLoadId === loadId) setMemoryGraphLoading(false);
       }
     }
 
