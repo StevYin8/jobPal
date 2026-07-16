@@ -66,9 +66,26 @@ class JobPreference(BaseModel):
     available_date: Optional[str] = Field(None, description="可入职时间")
 
 
+class CustomProfileSection(BaseModel):
+    """自定义档案/简历模块"""
+    id: str = Field(..., description="唯一ID")
+    title: str = Field(..., max_length=80, description="模块标题")
+    content: Optional[str] = Field(None, max_length=4000, description="模块内容")
+    visible: bool = Field(default=True, description="是否进入简历")
+
+
+class ResumeBuilderSettings(BaseModel):
+    """专业简历编辑器状态"""
+    template: Optional[str] = Field(None, description="简历模板")
+    visibility: Optional[dict[str, bool]] = Field(None, description="内置模块显隐状态")
+    section_order: Optional[list[str]] = Field(None, description="模块排序，含 custom:<id>")
+
+
 class CareerProfile(BaseModel):
     """完整的职业档案（不含求职意向，求职意向已独立管理）"""
     # 基本信息
+    real_name: Optional[str] = Field(None, max_length=80, description="真实姓名，用于职业档案和简历")
+    avatar_url: Optional[str] = Field(None, description="头像 URL 或 data URL，用于职业档案和简历")
     headline: Optional[str] = Field(None, max_length=128, description="职业头衔/一句话介绍")
     bio: Optional[str] = Field(None, max_length=1000, description="个人简介")
     location: Optional[str] = Field(None, description="所在城市")
@@ -94,7 +111,9 @@ class CareerProfile(BaseModel):
     languages: Optional[list[str]] = Field(None, description="语言能力")
     certifications: Optional[list[str]] = Field(None, description="证书")
     social_links: Optional[dict[str, str]] = Field(None, description="社交链接 {platform: url}")
-    
+    custom_sections: Optional[list[CustomProfileSection]] = Field(default=[], description="自定义模块，如个人简介、所获荣誉等")
+    resume_builder: Optional[ResumeBuilderSettings] = Field(None, description="Web 专业简历编辑器状态")
+
     # 元数据
     updated_at: Optional[datetime] = Field(None, description="最后更新时间")
     completeness: Optional[int] = Field(None, ge=0, le=100, description="档案完整度百分比")
