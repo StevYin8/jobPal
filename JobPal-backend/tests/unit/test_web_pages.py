@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.schemas.career_profile import CareerProfile
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -75,6 +76,134 @@ def test_jobs_workspace_job_intention_editor_is_wired_to_api():
     assert 'method: "PUT"' in response.text
     assert "求职意愿编辑入口已预留" not in response.text
     assert "编辑入口已预留" not in response.text
+
+
+def test_jobs_resume_builder_can_save_profile_without_saving_resume():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="resumeBuilderSaveProfileButton" type="button">保存档案</button>' in response.text
+    assert 'id="resumeBuilderInlineSaveProfileButton" type="button">保存档案</button>' in response.text
+    assert "function saveResumeBuilderProfile()" in response.text
+    assert 'requestProtectedJson("/career-profile/me", {' in response.text
+    assert 'requestProtectedJson("/auth/user/job-intention", {' in response.text
+    assert 'requestProtectedJson("/auth/user/profile", {' in response.text
+    assert 'el.resumeBuilderSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);' in response.text
+    assert 'el.resumeBuilderInlineSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);' in response.text
+
+
+def test_jobs_resume_builder_persists_layout_and_custom_sections():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="resumeBuilderCustomSections"' in response.text
+    assert "data-resume-builder-add-custom" in response.text
+    assert "function normalizeResumeBuilderCustomSections(value = [])" in response.text
+    assert "function renderResumeBuilderCustomSectionEditor(rawSection, index)" in response.text
+    assert "function syncResumeBuilderCustomSectionsFromDom()" in response.text
+    assert "custom_sections: customSections" in response.text
+    assert "resume_builder: resumeBuilderSettings" in response.text
+    assert "section_order: normalizeResumeBuilderSectionOrder(draft.sectionOrder, customSections)" in response.text
+    assert "renderResumeBuilderCustomSections(state.resumeBuilderDraft.customSections);" in response.text
+
+
+def test_jobs_resume_builder_has_word_export():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="resumeBuilderExportWordButton" type="button">导出 Word</button>' in response.text
+    assert "function exportResumeBuilderWord()" in response.text
+    assert 'new Blob([html], { type: "application/msword;charset=utf-8" })' in response.text
+
+
+def test_career_profile_schema_keeps_resume_builder_state():
+    profile = CareerProfile(
+        real_name="张三",
+        avatar_url="data:image/jpeg;base64,avatar",
+        headline="Java工程师",
+        custom_sections=[{
+            "id": "custom-awards",
+            "title": "所获荣誉",
+            "content": "校级一等奖学金",
+            "visible": True,
+        }],
+        resume_builder={
+            "template": "compact",
+            "visibility": {"skills": True, "projects": False},
+            "section_order": ["experiences", "custom:custom-awards", "skills"],
+        },
+    )
+
+    assert profile.real_name == "张三"
+    assert profile.avatar_url == "data:image/jpeg;base64,avatar"
+    assert profile.custom_sections[0].title == "所获荣誉"
+    assert profile.resume_builder.template == "compact"
+    assert profile.resume_builder.section_order == ["experiences", "custom:custom-awards", "skills"]
+
+
+def test_jobs_career_profile_uses_real_name_avatar_and_score_panel():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="profileScorePanel"' in response.text
+    assert 'id="profileScoreBadge"' in response.text
+    assert "function calculateCareerProfileScoreBreakdown(profile = {})" in response.text
+    assert "职业定位 5 分，所在地 5 分，工作年限 5 分，技能最多 20 分，教育经历 20 分，工作经历最多 30 分，项目经历最多 10 分" in response.text
+    assert 'name="real_name"' in response.text
+    assert "real_name: careerProfileRealName(profile)" in response.text
+    assert "avatar_url: careerProfileAvatarUrl(profile)" in response.text
+    assert "data-profile-avatar-input" in response.text
+    assert "function saveCareerProfileAvatar(file)" in response.text
+    assert "avatar_url: avatarUrl" in response.text
+    assert "profileBadge.textContent = inlineEdit ? \"编辑中\" : (hasData ? \"已保存\" : \"待完善\")" in response.text
+
+
+def test_jobs_resume_builder_uses_profile_real_name_and_avatar():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "const displayName = careerProfileRealName(profile);" in response.text
+    assert "const avatarUrl = careerProfileAvatarUrl(profile);" in response.text
+    assert "real_name: String(draft.name || \"\").trim() || currentProfile.real_name || \"\"" in response.text
+    assert "avatar_url: draft.avatarUrl || currentProfile.avatar_url || \"\"" in response.text
+    assert "resume-preview-avatar" in response.text
+    assert "draft.avatarUrl" in response.text
+    assert "accountPatch.nickname" not in response.text
+
+
+def test_jobs_career_profile_degree_display_is_localized():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "function careerProfileDegreeLabel(value = \"\")" in response.text
+    assert "careerProfileDegreeLabel(item.degree)" in response.text
+    assert "[\"bachelor\", \"本科\"]" in response.text
+    assert "[\"master\", \"硕士\"]" in response.text
+
+
+def test_jobs_career_profile_items_render_newest_first():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "function sortCareerProfileItemsByTime(items = [])" in response.text
+    assert "function careerProfileItemTimeRank(item = {})" in response.text
+    assert "educations: sortCareerProfileItemsByTime(profile.educations)" in response.text
+    assert "experiences: sortCareerProfileItemsByTime(profile.experiences)" in response.text
+    assert "projects: sortCareerProfileItemsByTime(profile.projects)" in response.text
 
 
 def test_jobs_account_menu_view_profile_opens_account_settings():
@@ -211,6 +340,29 @@ def test_jobs_jojo_history_syncs_with_account_cloud_cache():
     assert "restoreJojoChatSnapshot(jojoSnapshot);" in response.text
     assert "resetAccountScopedState({ keepJojo: true });" in response.text
     assert "chatSessions: (state.jojoSessions || []).map(buildJojoSyncSession).filter(Boolean)" in response.text
+
+
+def test_jobs_jojo_history_orders_by_last_message_not_open_time():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "function getJojoSessionActivityAt(session = {}, fallback = null)" in response.text
+    assert "const updatedAt = getJojoSessionActivityAt({ ...session, messages }, createdAt);" in response.text
+    assert "sessions.sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a));" in response.text
+    assert "formatJojoHistoryTime(getJojoSessionActivityAt(session))" in response.text
+    assert "if (state.jojoMessages.length) persistJojoChatState({ sync: false });" in response.text
+    assert "saveJojoChatStore({ sync: false });" in response.text
+
+    persist_start = response.text.index("    function persistJojoChatState")
+    persist_end = response.text.index("    function jojoSessionUpdatedMs", persist_start)
+    persist_body = response.text[persist_start:persist_end]
+
+    assert "const lastMessageAt = getJojoSessionActivityAt({ messages }" in persist_body
+    assert "updated_at: lastMessageAt" in persist_body
+    assert "updated_at: now" not in persist_body
+    assert ".sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a))" in persist_body
 
 
 def test_jobs_company_logos_use_local_optimized_cache():

@@ -5733,16 +5733,48 @@
       padding: 14px;
     }
 
-    .profile-score {
+    .profile-avatar-block {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+    }
+
+    .profile-avatar {
+      position: relative;
       display: grid;
       place-items: center;
       width: 72px;
       height: 72px;
       border-radius: 50%;
-      background: #eaf2ff;
+      overflow: hidden;
+      border: 1px solid #dbe6f6;
+      background: linear-gradient(145deg, #eaf2ff, #f8fbff);
       color: var(--primary);
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 900;
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-avatar-upload {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 26px;
+      border: 1px solid #dbe6f6;
+      border-radius: 999px;
+      background: #fff;
+      color: #0b5cff;
+      padding: 0 10px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 850;
+      line-height: 1;
+      white-space: nowrap;
     }
 
     .profile-lead h3 {
@@ -5772,6 +5804,115 @@
 
     .profile-lead-content {
       min-width: 0;
+    }
+
+    .profile-score-card {
+      display: grid;
+      gap: 14px;
+    }
+
+    .profile-score-hero {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      border: 1px solid #e4ecf7;
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 12px;
+    }
+
+    .profile-score-ring {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: conic-gradient(#0b5cff calc(var(--profile-score, 0) * 1%), #e7edf7 0);
+    }
+
+    .profile-score-ring span {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #fff;
+      color: #0b5cff;
+      font-size: 18px;
+      font-weight: 950;
+    }
+
+    .profile-score-copy {
+      min-width: 0;
+    }
+
+    .profile-score-copy strong {
+      display: block;
+      color: #172033;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .profile-score-copy p,
+    .profile-score-rule,
+    .profile-score-suggestions p {
+      margin: 4px 0 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .profile-score-breakdown,
+    .profile-score-suggestions ul {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .profile-score-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      color: #263246;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .profile-score-row small {
+      display: block;
+      margin-top: 2px;
+      color: #7a8798;
+      font-size: 11px;
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .profile-score-row span:last-child {
+      color: #0b5cff;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .profile-score-suggestions {
+      display: grid;
+      gap: 8px;
+      border-top: 1px solid #edf1f7;
+      padding-top: 12px;
+    }
+
+    .profile-score-suggestions li {
+      border: 1px solid #e4ecf7;
+      border-radius: 8px;
+      background: #fbfdff;
+      color: #263246;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.5;
     }
 
     .profile-lead-title,
@@ -6676,6 +6817,14 @@
       line-height: 1.35;
     }
 
+    .resume-editor-diagnosis-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
     .resume-editor-scroll {
       min-height: 0;
       overflow: auto;
@@ -7213,6 +7362,19 @@
       color: #0a56d6;
     }
 
+    #resumeBuilderPage .resume-action.primary {
+      border-color: rgba(255, 255, 255, 0.54);
+      background: rgba(255, 255, 255, 0.98);
+      color: #0b5cff;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    #resumeBuilderPage .resume-action.primary:hover {
+      border-color: #fff;
+      background: #fff;
+      color: #063fb3;
+    }
+
     #resumeBuilderPage .resume-action.danger {
       color: #b42318;
     }
@@ -7225,6 +7387,54 @@
       padding: 12px;
       font-size: 13px;
       line-height: 1.55;
+    }
+
+    .resume-builder-custom-space {
+      gap: 12px;
+    }
+
+    .resume-builder-custom-head-copy {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .resume-builder-custom-head-copy small {
+      color: var(--studio-muted);
+      font-size: 12px;
+      font-weight: 760;
+      line-height: 1.35;
+    }
+
+    .resume-builder-custom-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .resume-builder-custom-card {
+      display: grid;
+      gap: 12px;
+      border: 1px solid #dfe7f2;
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .resume-builder-custom-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .resume-builder-custom-card-head strong {
+      min-width: 0;
+      overflow: hidden;
+      color: #172033;
+      font-size: 14px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .resume-preview-wrap {
@@ -7367,10 +7577,31 @@
     }
 
     .resume-preview-head {
+      position: relative;
       text-align: center;
       padding-bottom: 11px;
       border-bottom: 2px solid #20242a;
       margin-bottom: 13px;
+    }
+
+    .resume-preview-head.has-avatar {
+      padding-right: 84px;
+      min-height: 74px;
+    }
+
+    .resume-preview-head-copy {
+      min-width: 0;
+    }
+
+    .resume-preview-avatar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 68px;
+      height: 68px;
+      border: 1px solid #d1d5db;
+      object-fit: cover;
+      background: #f8fafc;
     }
 
     .resume-preview-head h2 {
@@ -10353,6 +10584,18 @@
             <div id="careerProfilePanel"></div>
           </section>
           <aside class="workspace-side">
+            <section class="workspace-panel profile-score-panel">
+              <div class="workspace-panel-head">
+                <div>
+                  <h2>档案评分</h2>
+                  <p>根据职业档案完整度统计，并给出补全建议。</p>
+                </div>
+                <div class="panel-tools">
+                  <span class="panel-badge" id="profileScoreBadge">待完善</span>
+                </div>
+              </div>
+              <div id="profileScorePanel"></div>
+            </section>
             <section class="workspace-panel">
               <div class="workspace-panel-head">
                 <div>
@@ -10406,6 +10649,7 @@
               <button class="secondary" id="resumeBuilderExportPdfButton" type="button">导出 PDF</button>
               <button class="secondary" id="resumeBuilderExportTxtButton" type="button">导出 TXT</button>
               <button class="secondary" id="resumeBuilderExportWordButton" type="button">导出 Word</button>
+              <button class="secondary" id="resumeBuilderSaveProfileButton" type="button">保存档案</button>
               <button class="primary" id="resumeBuilderSaveButton" type="button">保存到简历库</button>
             </div>
           </div>
@@ -10422,7 +10666,10 @@
                   <strong>AI 简历整理助手</strong>
                   <span>把你的职业档案整理成简历草稿。默认保留全部经历，你可以隐藏板块、拖拽调整顺序。</span>
                 </div>
-                <button class="resume-action" id="resumeBuilderRegenerateButton" type="button">重新整理</button>
+                <div class="resume-editor-diagnosis-actions">
+                  <button class="resume-action primary" id="resumeBuilderInlineSaveProfileButton" type="button">保存档案</button>
+                  <button class="resume-action" id="resumeBuilderRegenerateButton" type="button">重新整理</button>
+                </div>
               </div>
               <div class="resume-editor-scroll">
                 <form class="resume-builder-form" id="resumeBuilderForm">
@@ -10532,6 +10779,18 @@
                   </div>
                 </div>
                 <div class="resume-builder-items" id="resumeBuilderEducations"></div>
+              </section>
+              <section class="resume-builder-section resume-builder-custom-space">
+                <div class="resume-builder-list-head">
+                  <div class="resume-builder-custom-head-copy">
+                    <strong>自定义空间</strong>
+                    <small>新增个人简介、所获荣誉、论文、开源贡献等模块。</small>
+                  </div>
+                  <div class="resume-builder-list-actions">
+                    <button class="resume-action" type="button" data-resume-builder-add-custom>新增模块</button>
+                  </div>
+                </div>
+                <div class="resume-builder-custom-list" id="resumeBuilderCustomSections"></div>
               </section>
                 </form>
               </div>
@@ -11158,6 +11417,7 @@
       resumeBuilderLastReorderAt: 0,
       resumeBuilderResizingLayout: false,
       resumeBuilderSaving: false,
+      resumeBuilderProfileSaving: false,
 	      careerProfileDraft: null,
 	      careerProfileActiveSection: "basic",
 	      careerProfileInlineEdit: null,
@@ -11347,10 +11607,12 @@
       workspaceSummary: document.querySelector("#workspaceSummary"),
       intentionBadge: document.querySelector("#intentionBadge"),
       profileBadge: document.querySelector("#profileBadge"),
+      profileScoreBadge: document.querySelector("#profileScoreBadge"),
       resumeBadge: document.querySelector("#resumeBadge"),
       interviewBadge: document.querySelector("#interviewBadge"),
       jobIntentionPanel: document.querySelector("#jobIntentionPanel"),
       careerProfilePanel: document.querySelector("#careerProfilePanel"),
+      profileScorePanel: document.querySelector("#profileScorePanel"),
       resumePanel: document.querySelector("#resumePanel"),
       generateResumeButton: document.querySelector("#generateResumeButton"),
       uploadResumeButton: document.querySelector("#uploadResumeButton"),
@@ -11364,6 +11626,8 @@
       resumeBuilderVisibility: document.querySelector("#resumeBuilderVisibility"),
       resumeBuilderStatus: document.querySelector("#resumeBuilderStatus"),
       resumeBuilderRegenerateButton: document.querySelector("#resumeBuilderRegenerateButton"),
+      resumeBuilderSaveProfileButton: document.querySelector("#resumeBuilderSaveProfileButton"),
+      resumeBuilderInlineSaveProfileButton: document.querySelector("#resumeBuilderInlineSaveProfileButton"),
       resumeBuilderSaveButton: document.querySelector("#resumeBuilderSaveButton"),
       resumeBuilderExportPdfButton: document.querySelector("#resumeBuilderExportPdfButton"),
       resumeBuilderExportTxtButton: document.querySelector("#resumeBuilderExportTxtButton"),
@@ -11381,6 +11645,7 @@
       resumeBuilderExperiences: document.querySelector("#resumeBuilderExperiences"),
       resumeBuilderProjects: document.querySelector("#resumeBuilderProjects"),
       resumeBuilderEducations: document.querySelector("#resumeBuilderEducations"),
+      resumeBuilderCustomSections: document.querySelector("#resumeBuilderCustomSections"),
       interviewPanel: document.querySelector("#interviewPanel"),
       agentBadge: document.querySelector("#agentBadge"),
       refreshAgentButton: document.querySelector("#refreshAgentButton"),
@@ -13656,11 +13921,31 @@
       return window.crypto?.randomUUID ? window.crypto.randomUUID() : `jojo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     }
 
-    function normalizeJojoTimestamp(value, fallback = null) {
-      const fallbackValue = fallback || new Date().toISOString();
-      if (!value) return fallbackValue;
+    function normalizeJojoTimestampOrNull(value) {
+      if (!value) return null;
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? fallbackValue : date.toISOString();
+      return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    }
+
+    function normalizeJojoTimestamp(value, fallback = null) {
+      return normalizeJojoTimestampOrNull(value)
+        || normalizeJojoTimestampOrNull(fallback)
+        || new Date().toISOString();
+    }
+
+    function getJojoSessionActivityAt(session = {}, fallback = null) {
+      const messages = Array.isArray(session?.messages) ? session.messages : [];
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const message = messages[index] || {};
+        if (!String(message.content || "").trim() && !message.error) continue;
+        const timestamp = normalizeJojoTimestampOrNull(
+          message.timestamp || message.createdAt || message.created_at || message.updatedAt || message.updated_at
+        );
+        if (timestamp) return timestamp;
+      }
+      return normalizeJojoTimestamp(
+        fallback || session.updated_at || session.updatedAt || session.created_at || session.createdAt
+      );
     }
 
     function getJojoStorageKey() {
@@ -13696,17 +13981,14 @@
 
     function normalizeJojoSession(session = {}) {
       if (!session || typeof session !== "object") return null;
-      const fallbackTime = normalizeJojoTimestamp(session.updatedAt || session.updated_at || session.createdAt || session.created_at);
+      const fallbackTime = normalizeJojoTimestamp(session.createdAt || session.created_at || session.updatedAt || session.updated_at);
       const messages = Array.isArray(session.messages)
         ? session.messages
           .map((message) => normalizeStoredJojoMessage({ ...message, timestamp: message.timestamp || fallbackTime }))
           .filter(Boolean)
         : [];
       const createdAt = normalizeJojoTimestamp(session.createdAt || session.created_at || messages[0]?.timestamp || fallbackTime, fallbackTime);
-      const updatedAt = normalizeJojoTimestamp(
-        session.updatedAt || session.updated_at || messages[messages.length - 1]?.timestamp || createdAt,
-        createdAt
-      );
+      const updatedAt = getJojoSessionActivityAt({ ...session, messages }, createdAt);
       return {
         id: String(session.id || session.client_id || createJojoSessionId()),
         title: session.title || getJojoSessionTitle(messages),
@@ -13769,7 +14051,8 @@
     function renderJojoHistory() {
       if (!el.aiHistoryList || !state) return;
       const sessions = (state.jojoSessions || [])
-        .filter((session) => session?.id && Array.isArray(session.messages) && hasJojoHistoryMessages(session.messages));
+        .filter((session) => session?.id && Array.isArray(session.messages) && hasJojoHistoryMessages(session.messages))
+        .sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a));
       if (!sessions.length) {
         el.aiHistoryList.innerHTML = `<div class="ai-history-empty">暂无历史</div>`;
         return;
@@ -13778,7 +14061,7 @@
         <button class="ai-history-item${session.id === state.jojoSessionId ? " is-active" : ""}" type="button" data-jojo-session="${escapeAttr(session.id)}">
           <span class="ai-history-item-title">${escapeHtml(session.title || getJojoSessionTitle(session.messages))}</span>
           <span class="ai-history-item-preview">${escapeHtml(getJojoSessionPreview(session))}</span>
-          <span class="ai-history-item-time">${escapeHtml(formatJojoHistoryTime(session.updated_at))}</span>
+          <span class="ai-history-item-time">${escapeHtml(formatJojoHistoryTime(getJojoSessionActivityAt(session)))}</span>
         </button>
       `).join("");
     }
@@ -13802,12 +14085,13 @@
         if (Array.isArray(parsed)) {
           const messages = parsed.map(normalizeStoredJojoMessage).filter(Boolean);
           const sessionId = createJojoSessionId();
+          const updatedAt = getJojoSessionActivityAt({ messages }, messages[messages.length - 1]?.timestamp || messages[0]?.timestamp);
           const sessions = hasJojoHistoryMessages(messages)
             ? [{
               id: sessionId,
               title: getJojoSessionTitle(messages),
               created_at: messages[0]?.timestamp || new Date().toISOString(),
-              updated_at: new Date().toISOString(),
+              updated_at: updatedAt,
               messages
             }]
             : [];
@@ -13820,6 +14104,7 @@
         const sessions = Array.isArray(parsed.sessions)
           ? parsed.sessions.map(normalizeJojoSession).filter((session) => session && hasJojoHistoryMessages(session.messages))
           : [];
+        sessions.sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a));
         const current = sessions.find((session) => session.id === parsed.currentSessionId) || sessions[0];
         return {
           sessionId: current?.id || parsed.currentSessionId || createJojoSessionId(),
@@ -13836,25 +14121,29 @@
       const now = new Date().toISOString();
       const messages = (state.jojoMessages || []).map(normalizeStoredJojoMessage).filter(Boolean).slice(-80);
       const existingSession = (state.jojoSessions || []).find((session) => session?.id === state.jojoSessionId);
+      const lastMessageAt = getJojoSessionActivityAt({ messages }, existingSession?.updated_at || existingSession?.updatedAt || now);
       const currentSession = {
         id: state.jojoSessionId || createJojoSessionId(),
         title: getJojoSessionTitle(messages),
         created_at: existingSession?.created_at || messages[0]?.timestamp || now,
-        updated_at: now,
+        updated_at: lastMessageAt,
         messages
       };
       const previousSessions = (state.jojoSessions || [])
         .filter((session) => session?.id && session.id !== currentSession.id)
         .filter((session) => Array.isArray(session.messages) && hasJojoHistoryMessages(session.messages));
       state.jojoSessionId = currentSession.id;
-      state.jojoSessions = hasJojoHistoryMessages(messages)
+      const nextSessions = hasJojoHistoryMessages(messages)
         ? [currentSession, ...previousSessions].slice(0, 20)
         : previousSessions.slice(0, 20);
+      state.jojoSessions = nextSessions
+        .sort((a, b) => jojoSessionUpdatedMs(b) - jojoSessionUpdatedMs(a))
+        .slice(0, 20);
       saveJojoChatStore(options);
     }
 
     function jojoSessionUpdatedMs(session = {}) {
-      const value = session.updated_at || session.updatedAt || session.created_at || session.createdAt;
+      const value = getJojoSessionActivityAt(session, session.updated_at || session.updatedAt || session.created_at || session.createdAt);
       const date = value ? new Date(value) : null;
       return date && !Number.isNaN(date.getTime()) ? date.getTime() : 0;
     }
@@ -13897,7 +14186,7 @@
         .slice(-80);
       if (!messages.length) return null;
       const createdAt = normalizeJojoTimestamp(normalized.created_at || messages[0]?.timestamp);
-      const updatedAt = normalizeJojoTimestamp(normalized.updated_at || messages[messages.length - 1]?.timestamp, createdAt);
+      const updatedAt = getJojoSessionActivityAt({ ...normalized, messages }, messages[messages.length - 1]?.timestamp || createdAt);
       return {
         id: normalized.id,
         title: normalized.title || getJojoSessionTitle(normalized.messages),
@@ -14872,7 +15161,7 @@
       const session = (state.jojoSessions || []).find((item) => item?.id === sessionId);
       if (!session) return;
       if (state.jojoSending) stopJojoGeneration();
-      if (state.jojoMessages.length) persistJojoChatState();
+      if (state.jojoMessages.length) persistJojoChatState({ sync: false });
       state.jojoSessionId = session.id;
       state.jojoMessages = (session.messages || []).map(normalizeStoredJojoMessage).filter(Boolean);
       state.jojoTraceLines = [];
@@ -14881,7 +15170,7 @@
       renderJojoMessages();
       renderAiTrace();
       renderAiResultCards();
-      saveJojoChatStore();
+      saveJojoChatStore({ sync: false });
       el.aiPage?.classList.remove("history-open");
       el.aiHistoryToggle?.setAttribute("aria-expanded", "false");
       if (getRoute() === "ai") {
@@ -18817,13 +19106,18 @@
     function hasCareerProfileData(career) {
       const profile = career?.profile || {};
       const skills = (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean);
+      const customSections = normalizeResumeBuilderCustomSections(profile.custom_sections || profile.customSections || []);
       return Boolean(
+        careerProfileRealName(profile) ||
+        careerProfileAvatarUrl(profile) ||
         profile.headline ||
+        profile.bio ||
         profile.location ||
         skills.length ||
         (profile.experiences || []).length ||
         (profile.educations || []).length ||
-        (profile.projects || []).length
+        (profile.projects || []).length ||
+        customSections.length
       );
     }
 
@@ -19107,6 +19401,98 @@
       ["phd", "博士"]
     ];
 
+    function careerProfileDegreeLabel(value = "") {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      const lower = text.toLowerCase();
+      const match = degreeOptions.find(([key, label]) => (
+        (key && lower === String(key).toLowerCase()) ||
+        lower === String(label).toLowerCase()
+      ));
+      return match?.[1] || text;
+    }
+
+    function careerProfileRealName(profile = {}) {
+      return String(profile.real_name || profile.realName || "").trim();
+    }
+
+    function careerProfileAvatarUrl(profile = {}) {
+      return String(profile.avatar_url || profile.avatarUrl || "").trim();
+    }
+
+    function careerProfileAvatarInitial(profile = {}) {
+      const name = careerProfileRealName(profile) || "你";
+      return Array.from(name.trim())[0] || "你";
+    }
+
+    function calculateCareerProfileScoreBreakdown(profile = {}) {
+      const skills = (Array.isArray(profile.skills) ? profile.skills : []).filter((skill) => skill?.name || skill);
+      const educations = Array.isArray(profile.educations) ? profile.educations : [];
+      const experiences = Array.isArray(profile.experiences) ? profile.experiences : [];
+      const projects = Array.isArray(profile.projects) ? profile.projects : [];
+      const years = Number(profile.years_of_experience || 0);
+      const breakdown = [
+        {
+          key: "headline",
+          label: "职业定位",
+          points: profile.headline ? 5 : 0,
+          total: 5,
+          rule: "填写一句职业定位可得 5 分",
+          suggestion: "补一句清晰的职业定位，档案完整度 +5。"
+        },
+        {
+          key: "location",
+          label: "所在地",
+          points: profile.location ? 5 : 0,
+          total: 5,
+          rule: "填写所在城市可得 5 分",
+          suggestion: "填写当前所在地，档案完整度 +5。"
+        },
+        {
+          key: "years",
+          label: "工作年限",
+          points: years > 0 ? 5 : 0,
+          total: 5,
+          rule: "填写大于 0 的工作年限可得 5 分",
+          suggestion: "补充工作年限，档案完整度 +5。"
+        },
+        {
+          key: "skills",
+          label: "技能",
+          points: Math.min(20, skills.length * 4),
+          total: 20,
+          rule: "每个技能 4 分，最多 20 分",
+          suggestion: `补充核心技能到 5 个，最多还可 +${Math.max(0, 20 - Math.min(20, skills.length * 4))}。`
+        },
+        {
+          key: "educations",
+          label: "教育经历",
+          points: educations.length ? 20 : 0,
+          total: 20,
+          rule: "至少一条教育经历可得 20 分",
+          suggestion: "添加学校、学历、专业和时间，档案完整度 +20。"
+        },
+        {
+          key: "experiences",
+          label: "工作经历",
+          points: Math.min(30, experiences.length * 15),
+          total: 30,
+          rule: "每条工作经历 15 分，最多 30 分",
+          suggestion: `补充最近 2 段工作经历，最多还可 +${Math.max(0, 30 - Math.min(30, experiences.length * 15))}。`
+        },
+        {
+          key: "projects",
+          label: "项目经历",
+          points: Math.min(10, projects.length * 5),
+          total: 10,
+          rule: "每条项目经历 5 分，最多 10 分",
+          suggestion: `补充代表性项目，最多还可 +${Math.max(0, 10 - Math.min(10, projects.length * 5))}。`
+        }
+      ];
+      const computed = Math.min(100, breakdown.reduce((sum, item) => sum + item.points, 0));
+      return { breakdown, computed };
+    }
+
     const skillCategoryOptions = [
       ["", "未分类"],
       ["language", "编程语言"],
@@ -19144,20 +19530,66 @@
       return `${prefix}-${randomId}`;
     }
 
+    function careerProfileDateRank(value = "", preferMonthEnd = false) {
+      const match = String(value || "").match(/(\d{4})[-/.年](\d{1,2})?(?:[-/.月](\d{1,2}))?/);
+      if (!match) return 0;
+      const year = Number(match[1]);
+      const month = Math.max(1, Math.min(12, Number(match[2] || (preferMonthEnd ? 12 : 1))));
+      const day = Math.max(1, Math.min(31, Number(match[3] || (preferMonthEnd ? 31 : 1))));
+      return (year * 10000) + (month * 100) + day;
+    }
+
+    function careerProfileItemTimeRank(item = {}) {
+      if (item.is_current) return 99991231;
+      return Math.max(
+        careerProfileDateRank(item.end_date, true),
+        careerProfileDateRank(item.start_date, false)
+      );
+    }
+
+    function sortCareerProfileItemsByTime(items = []) {
+      return (Array.isArray(items) ? items : [])
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) => {
+          const rankDiff = careerProfileItemTimeRank(b.item) - careerProfileItemTimeRank(a.item);
+          if (rankDiff) return rankDiff;
+          const startDiff = careerProfileDateRank(b.item?.start_date, false) - careerProfileDateRank(a.item?.start_date, false);
+          if (startDiff) return startDiff;
+          return a.index - b.index;
+        })
+        .map(({ item }) => item);
+    }
+
     function normalizeCareerProfile(profile = {}) {
+      const builderSettings = profile.resume_builder || profile.resumeBuilder
+        ? normalizeResumeBuilderSettings(profile.resume_builder || profile.resumeBuilder)
+        : null;
+      const customSections = normalizeResumeBuilderCustomSections(
+        profile.custom_sections || profile.customSections || builderSettings?.customSections || []
+      );
       return {
         ...profile,
+        real_name: careerProfileRealName(profile),
+        avatar_url: careerProfileAvatarUrl(profile),
         headline: profile.headline || "",
-        bio: "",
+        bio: profile.bio || "",
         location: profile.location || "",
         years_of_experience: profile.years_of_experience ?? null,
         skills: Array.isArray(profile.skills) ? profile.skills : [],
-        educations: Array.isArray(profile.educations) ? profile.educations : [],
-        experiences: Array.isArray(profile.experiences) ? profile.experiences : [],
-        projects: Array.isArray(profile.projects) ? profile.projects : [],
+        educations: sortCareerProfileItemsByTime(profile.educations),
+        experiences: sortCareerProfileItemsByTime(profile.experiences),
+        projects: sortCareerProfileItemsByTime(profile.projects),
         languages: Array.isArray(profile.languages) ? profile.languages : null,
         certifications: Array.isArray(profile.certifications) ? profile.certifications : null,
-        social_links: profile.social_links || profile.socialLinks || undefined
+        social_links: profile.social_links || profile.socialLinks || undefined,
+        custom_sections: customSections,
+        resume_builder: builderSettings
+          ? {
+            template: builderSettings.template || undefined,
+            visibility: normalizeResumeBuilderVisibility(builderSettings.visibility),
+            section_order: normalizeResumeBuilderSectionOrder(builderSettings.sectionOrder, customSections)
+          }
+          : undefined
       };
     }
 
@@ -19177,8 +19609,9 @@
     }
 
     function serializeBasicProfileFields(root, draft) {
+      draft.real_name = root.querySelector("[name='real_name']")?.value.trim() || "";
       draft.headline = root.querySelector("[name='headline']")?.value.trim() || "";
-      draft.bio = "";
+      draft.bio = draft.bio || "";
       draft.location = root.querySelector("[name='location']")?.value.trim() || "";
       const years = Number(root.querySelector("[name='years_of_experience']")?.value || 0);
       draft.years_of_experience = Number.isFinite(years) ? Math.max(0, Math.floor(years)) : 0;
@@ -19296,6 +19729,10 @@
       el.careerProfileEditorBody.innerHTML = `
         <section class="profile-editor-section" data-profile-section="basic">
           <div class="profile-editor-grid">
+            <div class="profile-field full">
+              <label for="profileRealName">真实姓名</label>
+              <input id="profileRealName" name="real_name" maxlength="80" value="${escapeAttr(careerProfileRealName(profile))}" placeholder="例如：张三">
+            </div>
             <div class="profile-field full">
               <label for="profileHeadline">职业定位</label>
               <input id="profileHeadline" name="headline" maxlength="128" value="${escapeAttr(profile.headline || "")}" placeholder="例如：前端工程师 / AI 产品经理">
@@ -19613,7 +20050,7 @@
     function profileAiItemTitle(section, item = {}) {
       if (section === "experience") return [item.company, item.position].filter(Boolean).join(" · ") || "工作经历";
       if (section === "project") return [item.name, item.role].filter(Boolean).join(" · ") || "项目经历";
-      if (section === "education") return [item.school, item.degree].filter(Boolean).join(" · ") || "教育经历";
+      if (section === "education") return [item.school, careerProfileDegreeLabel(item.degree)].filter(Boolean).join(" · ") || "教育经历";
       return careerProfileSectionLabel(section);
     }
 
@@ -19945,6 +20382,10 @@
           <section class="profile-editor-section" data-profile-section="basic">
             <div class="profile-editor-grid">
               <div class="profile-field full">
+                <label>真实姓名</label>
+                <input name="real_name" maxlength="80" value="${escapeAttr(careerProfileRealName(profile))}" placeholder="例如：张三">
+              </div>
+              <div class="profile-field full">
                 <label>职业定位</label>
                 <input name="headline" maxlength="128" value="${escapeAttr(profile.headline || "")}" placeholder="例如：前端工程师 / AI 产品经理">
               </div>
@@ -20099,6 +20540,119 @@
       }
     }
 
+    function renderCareerProfileScore(profile = {}) {
+      if (!el.profileScorePanel) return;
+      const normalized = normalizeCareerProfile(profile);
+      const { breakdown, computed } = calculateCareerProfileScoreBreakdown(normalized);
+      const score = Number.isFinite(Number(normalized.completeness)) ? Number(normalized.completeness) : computed;
+      const suggestions = breakdown
+        .filter((item) => item.points < item.total)
+        .map((item) => item.suggestion)
+        .filter((item) => !/\+0/.test(item))
+        .slice(0, 4);
+      if (el.profileScoreBadge) {
+        el.profileScoreBadge.textContent = `${Math.max(0, Math.min(100, Math.round(score)))}%`;
+      }
+      el.profileScorePanel.innerHTML = `
+        <div class="profile-score-card">
+          <div class="profile-score-hero">
+            <div class="profile-score-ring" style="--profile-score: ${escapeAttr(String(Math.max(0, Math.min(100, score))))}">
+              <span>${escapeHtml(String(Math.round(score)))}</span>
+            </div>
+            <div class="profile-score-copy">
+              <strong>职业档案完整度</strong>
+              <p>保存或读取档案时由后端按固定规则计算，用于判断资料是否足够支持搜索、简历生成和面试准备。</p>
+            </div>
+          </div>
+          <p class="profile-score-rule">规则：职业定位 5 分，所在地 5 分，工作年限 5 分，技能最多 20 分，教育经历 20 分，工作经历最多 30 分，项目经历最多 10 分。</p>
+          <div class="profile-score-breakdown">
+            ${breakdown.map((item) => `
+              <div class="profile-score-row">
+                <span>${escapeHtml(item.label)}<small>${escapeHtml(item.rule)}</small></span>
+                <span>${escapeHtml(`${item.points}/${item.total}`)}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="profile-score-suggestions">
+            <strong>提升建议</strong>
+            ${suggestions.length ? `
+              <ul>${suggestions.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+            ` : `<p>资料已经很完整，下一步可以让 jojo 优化具体经历表述。</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("头像读取失败，请换一张图片重试。"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function buildProfileAvatarDataUrl(file) {
+      if (!file || !String(file.type || "").startsWith("image/")) {
+        throw new Error("请上传 PNG、JPG、WebP 或 GIF 图片。");
+      }
+      const rawDataUrl = await readFileAsDataUrl(file);
+      return new Promise((resolve) => {
+        const image = new Image();
+        image.onload = () => {
+          const size = 360;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const context = canvas.getContext("2d");
+          if (!context || !image.width || !image.height) {
+            resolve(rawDataUrl);
+            return;
+          }
+          const sourceSize = Math.min(image.width, image.height);
+          const sourceX = Math.max(0, (image.width - sourceSize) / 2);
+          const sourceY = Math.max(0, (image.height - sourceSize) / 2);
+          context.drawImage(image, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/jpeg", 0.86));
+        };
+        image.onerror = () => resolve(rawDataUrl);
+        image.src = rawDataUrl;
+      });
+    }
+
+    async function saveCareerProfileAvatar(file) {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      try {
+        if (!state.career?.profile) await refreshCareerProfile();
+        setWorkspaceStatus("正在保存头像...");
+        const avatarUrl = await buildProfileAvatarDataUrl(file);
+        const nextProfile = normalizeCareerProfile({
+          ...(state.career?.profile || {}),
+          avatar_url: avatarUrl
+        });
+        state.career = {
+          ...(state.career || {}),
+          profile: nextProfile
+        };
+        renderCareerProfile(state.career);
+        const data = await requestProtectedJson("/career-profile/me", {
+          method: "PUT",
+          body: { profile: nextProfile }
+        });
+        state.career = data;
+        state.resumeBuilderDraft = null;
+        renderWorkspaceSummary(state.account, state.career, state.syncData);
+        renderCareerProfile(state.career);
+        setWorkspaceStatus("头像已保存，会同步用于生成简历。");
+      } catch (error) {
+        setWorkspaceStatus(error?.message || "头像保存失败，请稍后重试。");
+        renderCareerProfile(state.career);
+      }
+    }
+
     function renderCareerProfile(profileData) {
       const inlineEdit = state.careerProfileInlineEdit;
       const sourceProfile = profileData?.profile || {};
@@ -20107,8 +20661,12 @@
       const experiences = Array.isArray(profile.experiences) ? profile.experiences : [];
       const educations = Array.isArray(profile.educations) ? profile.educations : [];
       const projects = Array.isArray(profile.projects) ? profile.projects : [];
-      const hasData = Boolean(profile.headline || profile.location || skills.length || experiences.length || educations.length || projects.length);
-      el.profileBadge.textContent = inlineEdit ? "编辑中" : (hasData ? `${profile.completeness || 0}%` : "待完善");
+      const customSections = normalizeResumeBuilderCustomSections(profile.custom_sections || profile.customSections || []);
+      const realName = careerProfileRealName(profile);
+      const avatarUrl = careerProfileAvatarUrl(profile);
+      const hasData = Boolean(realName || avatarUrl || profile.headline || profile.bio || profile.location || skills.length || experiences.length || educations.length || projects.length || customSections.length);
+      renderCareerProfileScore(profile);
+      el.profileBadge.textContent = inlineEdit ? "编辑中" : (hasData ? "已保存" : "待完善");
       if (!hasData && !inlineEdit) {
         renderWorkspaceActionEmpty(
           el.careerProfilePanel,
@@ -20186,13 +20744,40 @@
           `}
         </section>
       `;
+      const renderCustomProfileSections = (sections) => sections.length ? `
+        <section class="profile-detail-section">
+          <div class="profile-section-head">
+            <h3>自定义模块</h3>
+          </div>
+          <div class="workspace-list">
+            ${sections.map((section) => `
+              <div class="workspace-item">
+                <div class="workspace-item-copy">
+                  <strong>${escapeHtml(section.title || "自定义模块")}</strong>
+                  ${renderProfileDescription(section.content)}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      ` : "";
       el.careerProfilePanel.innerHTML = `
         ${isInlineCareerProfileEditing("basic") ? renderInlineCareerProfileEditor("basic", profile) : `
           <div class="profile-lead">
-            <div class="profile-score">${escapeHtml(String(profile.completeness || 0))}</div>
+            <div class="profile-avatar-block">
+              <div class="profile-avatar">
+                ${avatarUrl
+                  ? `<img src="${escapeAttr(avatarUrl)}" alt="${escapeAttr(realName || "个人头像")}">`
+                  : `<span>${escapeHtml(careerProfileAvatarInitial(profile))}</span>`}
+              </div>
+              <label class="profile-avatar-upload">
+                上传头像
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-profile-avatar-input hidden>
+              </label>
+            </div>
             <div class="profile-lead-content">
               <div class="profile-lead-title">
-                <h3>${escapeHtml(profile.headline || "未填写职业定位")}</h3>
+                <h3>${escapeHtml(realName || "未填写真实姓名")}</h3>
                 <div class="profile-lead-actions">
                   <button class="resume-action" type="button" data-inline-profile-edit="basic">编辑基本信息</button>
                   <button class="resume-action" type="button" data-inline-profile-edit="skills">${skills.length ? "编辑技能" : "添加技能"}</button>
@@ -20220,10 +20805,11 @@
             ${renderProfileDescription(item.description)}
         `)}
         ${renderDetailList(educations, "教育经历", "education", "还没有教育经历。添加学校、专业和时间后会在这里展示。", "添加教育经历", (item) => `
-            <strong>${escapeHtml([item.school, item.degree].filter(Boolean).join(" · ") || "教育经历待补充")}</strong>
+            <strong>${escapeHtml([item.school, careerProfileDegreeLabel(item.degree)].filter(Boolean).join(" · ") || "教育经历待补充")}</strong>
             <span>${escapeHtml([item.major, dateRange(item)].filter(Boolean).join(" · ") || "专业待补充")}</span>
             ${renderProfileDescription(item.description)}
         `)}
+        ${renderCustomProfileSections(customSections)}
       `;
     }
 
@@ -20258,19 +20844,63 @@
       return ["skills", "experiences", "projects", "educations"];
     }
 
-    function resumeBuilderSectionLabels() {
+    function resumeBuilderCustomSectionKey(sectionOrId = "") {
+      const id = typeof sectionOrId === "object" ? sectionOrId?.id : sectionOrId;
+      return `custom:${String(id || "").trim()}`;
+    }
+
+    function isResumeBuilderCustomSectionKey(key = "") {
+      return String(key || "").startsWith("custom:");
+    }
+
+    function normalizeResumeBuilderCustomSection(section = {}, index = 0) {
+      const title = String(section.title || section.name || "").trim();
+      const content = String(section.content || section.description || section.value || "").replace(/\r\n?/g, "\n").trim();
+      const id = String(section.id || section.key || "").trim() || generateClientId("custom-section");
       return {
+        id,
+        title: title || `自定义模块 ${index + 1}`,
+        content,
+        visible: section.visible !== false
+      };
+    }
+
+    function normalizeResumeBuilderCustomSections(value = []) {
+      if (!Array.isArray(value)) return [];
+      return value
+        .map((section, index) => normalizeResumeBuilderCustomSection(section, index))
+        .filter((section) => section.title || section.content);
+    }
+
+    function normalizeResumeBuilderSettings(value = {}) {
+      const settings = value && typeof value === "object" ? value : {};
+      return {
+        template: settings.template || "",
+        visibility: settings.visibility || {},
+        sectionOrder: settings.section_order || settings.sectionOrder || [],
+        customSections: normalizeResumeBuilderCustomSections(settings.custom_sections || settings.customSections || [])
+      };
+    }
+
+    function resumeBuilderSectionLabels(customSections = state.resumeBuilderDraft?.customSections || []) {
+      const labels = {
         skills: "专业技能",
         experiences: "工作经历",
         projects: "项目经历",
         educations: "教育经历"
       };
+      normalizeResumeBuilderCustomSections(customSections).forEach((section) => {
+        labels[resumeBuilderCustomSectionKey(section)] = section.title || "自定义模块";
+      });
+      return labels;
     }
 
-    function normalizeResumeBuilderSectionOrder(value = []) {
+    function normalizeResumeBuilderSectionOrder(value = [], customSections = state.resumeBuilderDraft?.customSections || []) {
       const defaults = defaultResumeBuilderSectionOrder();
+      const customKeys = normalizeResumeBuilderCustomSections(customSections).map(resumeBuilderCustomSectionKey);
+      const allowed = [...defaults, ...customKeys];
       const incoming = Array.isArray(value) ? value : [];
-      return [...incoming, ...defaults].filter((key, index, list) => defaults.includes(key) && list.indexOf(key) === index);
+      return [...incoming, ...allowed].filter((key, index, list) => allowed.includes(key) && list.indexOf(key) === index);
     }
 
     function normalizeResumeBuilderVisibility(value = {}) {
@@ -20307,13 +20937,13 @@
     }
 
     function syncResumeBuilderSectionControls(draft = state.resumeBuilderDraft || {}) {
-      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder);
+      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder, draft.customSections);
       const visibility = normalizeResumeBuilderVisibility(draft.visibility);
       fillResumeBuilderVisibilityControls(visibility);
       document.querySelectorAll("[data-resume-builder-panel]").forEach((panel) => {
         const key = panel.dataset.resumeBuilderPanel;
         const index = order.indexOf(key);
-        const label = resumeBuilderSectionLabels()[key] || "简历板块";
+        const label = resumeBuilderSectionLabels(draft.customSections)[key] || "简历板块";
         panel.style.order = String(index === -1 ? 100 : index + 1);
         panel.classList.toggle("is-hidden-from-resume", visibility[key] === false);
         panel.setAttribute("aria-label", visibility[key] === false ? `${label}，不进入简历` : label);
@@ -20322,7 +20952,7 @@
 
     function moveResumeBuilderSection(sectionKey, direction) {
       const draft = syncResumeBuilderDraftFromForm();
-      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder);
+      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder, draft.customSections);
       const index = order.indexOf(sectionKey);
       if (index === -1) return;
       const nextIndex = direction === "up" ? index - 1 : index + 1;
@@ -20332,14 +20962,14 @@
       state.resumeBuilderDraft = draft;
       syncResumeBuilderSectionControls(draft);
       renderResumeBuilderPreview(draft);
-      const label = resumeBuilderSectionLabels()[sectionKey] || "板块";
+      const label = resumeBuilderSectionLabels(draft.customSections)[sectionKey] || "板块";
       setResumeBuilderStatus(`${label}已${direction === "up" ? "上移" : "下移"}，预览顺序已更新。`);
     }
 
     function reorderResumeBuilderSection(sourceKey, targetKey, position = "before") {
       if (!sourceKey || !targetKey || sourceKey === targetKey) return;
       const draft = syncResumeBuilderDraftFromForm();
-      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder);
+      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder, draft.customSections);
       const sourceIndex = order.indexOf(sourceKey);
       const targetIndex = order.indexOf(targetKey);
       if (sourceIndex === -1 || targetIndex === -1) return;
@@ -20350,7 +20980,7 @@
       state.resumeBuilderDraft = draft;
       syncResumeBuilderSectionControls(draft);
       renderResumeBuilderPreview(draft);
-      const labels = resumeBuilderSectionLabels();
+      const labels = resumeBuilderSectionLabels(draft.customSections);
       setResumeBuilderStatus(`${labels[sourceKey] || "板块"}顺序已更新。`);
     }
 
@@ -20377,7 +21007,7 @@
       const now = Date.now();
       if (state.resumeBuilderLastReorderTarget === targetKey && now - state.resumeBuilderLastReorderAt < 140) return false;
       const draft = state.resumeBuilderDraft || syncResumeBuilderDraftFromForm();
-      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder);
+      const order = normalizeResumeBuilderSectionOrder(draft.sectionOrder, draft.customSections);
       const sourceIndex = order.indexOf(sourceKey);
       const targetIndex = order.indexOf(targetKey);
       if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return false;
@@ -20459,7 +21089,7 @@
       state.resumeBuilderDraft = draft;
       syncResumeBuilderSectionControls(draft);
       renderResumeBuilderPreview(draft);
-      const labels = resumeBuilderSectionLabels();
+      const labels = resumeBuilderSectionLabels(draft.customSections);
       setResumeBuilderStatus(`${labels[sourceKey] || "板块"}顺序已更新。`);
       clearResumeBuilderDragState();
     }
@@ -20757,10 +21387,13 @@
     function buildResumeBuilderDraftFromProfile() {
       const account = state.account || getSavedUser() || {};
       const profile = normalizeCareerProfile(state.career?.profile || {});
+      const builderSettings = normalizeResumeBuilderSettings(profile.resume_builder || {});
+      const customSections = normalizeResumeBuilderCustomSections(profile.custom_sections || builderSettings.customSections || []);
       const detail = normalizeJobIntentionDetail(account.job_intention_detail || {});
       const skills = (profile.skills || []).map((skill) => skill.name || skill).filter(Boolean);
       const targetRole = detail.position || account.job_intention || profile.headline || "";
-      const displayName = account.nickname || "";
+      const displayName = careerProfileRealName(profile);
+      const avatarUrl = careerProfileAvatarUrl(profile);
       const github = pickResumeBuilderSocialLink(profile, ["github", "git hub"]);
       const portfolio = pickResumeBuilderSocialLink(profile, ["portfolio", "作品", "homepage", "home page", "website", "个人主页", "blog", "博客"]);
       const experiences = (profile.experiences || []).map((item) => {
@@ -20769,6 +21402,7 @@
           ...(Array.isArray(item.achievements) ? item.achievements.map((line) => `• ${line}`) : [])
         ];
         return buildResumeBuilderItem([item.company, item.position].filter(Boolean).join(" - "), resumeBuilderDateRange(item), details, {
+          id: item.id || generateClientId("resume-item"),
           company: item.company || "",
           position: item.position || "",
           startDate: normalizeResumeBuilderMonth(item.start_date),
@@ -20783,6 +21417,7 @@
         ];
         const meta = [resumeBuilderDateRange(item), Array.isArray(item.tech_stack) && item.tech_stack.length ? item.tech_stack.join("、") : ""].filter(Boolean).join(" | ");
         return buildResumeBuilderItem([item.name, item.role].filter(Boolean).join(" - "), meta, details, {
+          id: item.id || generateClientId("resume-item"),
           name: item.name || "",
           role: item.role || "",
           techStack: Array.isArray(item.tech_stack) ? item.tech_stack.join("、") : "",
@@ -20797,6 +21432,7 @@
           [resumeBuilderDegreeLabel(item.degree), item.major].filter(Boolean).join(" / ")
         ].filter(Boolean).join(" - ");
         return buildResumeBuilderItem(title, resumeBuilderDateRange(item), normalizeResumeBullets(item.description), {
+          id: item.id || generateClientId("resume-item"),
           school: item.school || "",
           degreeMajor: [resumeBuilderDegreeLabel(item.degree), item.major].filter(Boolean).join(" / "),
           startDate: normalizeResumeBuilderMonth(item.start_date),
@@ -20806,20 +21442,308 @@
       }).filter(Boolean);
       return {
         name: displayName,
+        avatarUrl,
         targetRole,
         phone: account.phone || "",
         email: account.email || "",
         location: profile.location || (Array.isArray(detail.work_cities) ? detail.work_cities[0] : "") || "",
         github,
         portfolio,
-        template: "classic",
-        visibility: defaultResumeBuilderVisibility(),
-        sectionOrder: defaultResumeBuilderSectionOrder(),
+        template: builderSettings.template || "classic",
+        visibility: normalizeResumeBuilderVisibility(builderSettings.visibility),
+        sectionOrder: normalizeResumeBuilderSectionOrder(builderSettings.sectionOrder, customSections),
         skills: skills.join("、"),
         experiences: normalizeResumeBuilderItems(experiences, "experiences"),
         projects: normalizeResumeBuilderItems(projects, "projects"),
-        educations: normalizeResumeBuilderItems(educations, "educations")
+        educations: normalizeResumeBuilderItems(educations, "educations"),
+        customSections
       };
+    }
+
+    function findResumeBuilderProfileItemById(items = [], id = "") {
+      if (!id) return null;
+      return items.find((item) => String(item?.id || "") === String(id)) || null;
+    }
+
+    function resumeBuilderProfileDescription(value = "") {
+      return normalizeResumeBuilderLines(value)
+        .map((line) => line.replace(/^[\-*●•]\s*/, "• ").trim())
+        .join("\n") || null;
+    }
+
+    function resumeBuilderProfileSkills(draft, currentProfile = {}) {
+      const existing = new Map((currentProfile.skills || [])
+        .map((skill) => [String(skill.name || skill || "").toLowerCase(), skill])
+        .filter(([name]) => name));
+      return normalizeResumeBuilderSkills(draft.skills)
+        .map((name) => {
+          const previous = existing.get(String(name).toLowerCase());
+          if (previous && typeof previous === "object") {
+            return {
+              ...previous,
+              name
+            };
+          }
+          return {
+            name,
+            level: 3,
+            category: null
+          };
+        });
+    }
+
+    function updateResumeBuilderSocialLink(links = {}, names = [], canonicalKey, value = "") {
+      const next = { ...(links || {}) };
+      const normalizedNames = names.map((name) => String(name).toLowerCase());
+      Object.entries(next).forEach(([key, existingValue]) => {
+        const normalizedKey = String(key || "").toLowerCase();
+        const normalizedValue = String(existingValue || "").toLowerCase();
+        const matches = normalizedNames.some((name) => normalizedKey.includes(name) || normalizedValue.includes(name));
+        if (matches) delete next[key];
+      });
+      const cleaned = String(value || "").trim();
+      if (cleaned) next[canonicalKey] = cleaned;
+      return next;
+    }
+
+    function resumeBuilderDegreeFromLabel(value = "") {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      const lower = text.toLowerCase();
+      const match = degreeOptions.find(([key, label]) => lower === String(key).toLowerCase() || text === label);
+      return match?.[0] || "";
+    }
+
+    function splitResumeBuilderDegreeMajor(value = "") {
+      const text = String(value || "").trim();
+      if (!text) return { degree: "", major: "" };
+      const explicitParts = text.split(/\s*[\/／|]\s*/).map((part) => part.trim()).filter(Boolean);
+      if (explicitParts.length > 1) {
+        return {
+          degree: resumeBuilderDegreeFromLabel(explicitParts[0]),
+          major: explicitParts.slice(1).join(" / ")
+        };
+      }
+      const degreeMatch = degreeOptions
+        .filter(([key]) => key)
+        .find(([key, label]) => text === key || text === label || text.startsWith(`${label} `) || text.startsWith(`${label}-`));
+      if (!degreeMatch) return { degree: "", major: text };
+      return {
+        degree: degreeMatch[0],
+        major: text.replace(degreeMatch[1], "").replace(/^[-\s/／|]+/, "").trim()
+      };
+    }
+
+    function resumeBuilderDraftToCareerProfile(draft) {
+      const currentProfile = normalizeCareerProfile(state.career?.profile || {});
+      const targetRole = String(draft.targetRole || "").trim();
+      let socialLinks = {
+        ...(currentProfile.social_links || currentProfile.socialLinks || {})
+      };
+      socialLinks = updateResumeBuilderSocialLink(socialLinks, ["github", "git hub"], "GitHub", draft.github);
+      socialLinks = updateResumeBuilderSocialLink(
+        socialLinks,
+        ["portfolio", "作品", "homepage", "home page", "website", "个人主页", "blog", "博客"],
+        "Portfolio",
+        draft.portfolio
+      );
+      if (!Object.keys(socialLinks).length) socialLinks = undefined;
+
+      const experiences = normalizeResumeBuilderItems(draft.experiences, "experiences")
+        .map((item) => {
+          const previous = findResumeBuilderProfileItemById(currentProfile.experiences, item.id) || {};
+          return {
+            ...previous,
+            id: previous.id || item.id || generateClientId("exp"),
+            company: String(item.company || "").trim(),
+            position: String(item.position || "").trim(),
+            start_date: item.startDate || null,
+            end_date: item.isCurrent ? null : (item.endDate || null),
+            is_current: Boolean(item.isCurrent),
+            description: resumeBuilderProfileDescription(item.description),
+            achievements: []
+          };
+        })
+        .filter((item) => item.company || item.position || item.description);
+
+      const projects = normalizeResumeBuilderItems(draft.projects, "projects")
+        .map((item) => {
+          const previous = findResumeBuilderProfileItemById(currentProfile.projects, item.id) || {};
+          return {
+            ...previous,
+            id: previous.id || item.id || generateClientId("project"),
+            name: String(item.name || "").trim(),
+            role: String(item.role || "").trim() || null,
+            start_date: item.startDate || null,
+            end_date: item.isCurrent ? null : (item.endDate || null),
+            description: resumeBuilderProfileDescription(item.description),
+            highlights: [],
+            tech_stack: normalizeResumeBuilderSkills(item.techStack),
+            link: previous.link || null
+          };
+        })
+        .filter((item) => item.name || item.description);
+
+      const educations = normalizeResumeBuilderItems(draft.educations, "educations")
+        .map((item) => {
+          const previous = findResumeBuilderProfileItemById(currentProfile.educations, item.id) || {};
+          const degreeMajor = splitResumeBuilderDegreeMajor(item.degreeMajor);
+          return {
+            ...previous,
+            id: previous.id || item.id || generateClientId("edu"),
+            school: String(item.school || "").trim(),
+            major: degreeMajor.major || previous.major || null,
+            degree: degreeMajor.degree || previous.degree || null,
+            start_date: item.startDate || null,
+            end_date: item.endDate || null,
+            is_current: false,
+            description: resumeBuilderProfileDescription(item.description)
+          };
+        })
+        .filter((item) => item.school || item.major || item.description);
+
+      const customSections = normalizeResumeBuilderCustomSections(draft.customSections)
+        .map((section) => ({
+          id: section.id || generateClientId("custom-section"),
+          title: String(section.title || "").trim() || "自定义模块",
+          content: String(section.content || "").trim() || null,
+          visible: section.visible !== false
+        }))
+        .filter((section) => section.title || section.content);
+      const resumeBuilderSettings = {
+        ...(currentProfile.resume_builder || currentProfile.resumeBuilder || {}),
+        template: draft.template || "classic",
+        visibility: normalizeResumeBuilderVisibility(draft.visibility),
+        section_order: normalizeResumeBuilderSectionOrder(draft.sectionOrder, customSections)
+      };
+
+      return normalizeCareerProfile({
+        ...currentProfile,
+        real_name: String(draft.name || "").trim() || currentProfile.real_name || "",
+        avatar_url: draft.avatarUrl || currentProfile.avatar_url || "",
+        headline: currentProfile.headline || targetRole,
+        bio: currentProfile.bio || "",
+        location: String(draft.location || "").trim(),
+        skills: resumeBuilderProfileSkills(draft, currentProfile),
+        experiences,
+        projects,
+        educations,
+        social_links: socialLinks,
+        custom_sections: customSections,
+        resume_builder: resumeBuilderSettings
+      });
+    }
+
+    function resumeBuilderProfileJson(value) {
+      return JSON.stringify(value || {});
+    }
+
+    function setResumeBuilderProfileSaving(saving) {
+      state.resumeBuilderProfileSaving = Boolean(saving);
+      [
+        el.resumeBuilderSaveProfileButton,
+        el.resumeBuilderInlineSaveProfileButton
+      ].forEach((button) => {
+        if (!button) return;
+        button.disabled = Boolean(saving);
+        button.textContent = saving ? "保存中..." : "保存档案";
+      });
+    }
+
+    async function saveResumeBuilderProfile() {
+      if (!localStorage.getItem("jobpal_auth_token")) {
+        openLoginModal();
+        return;
+      }
+      if (state.resumeBuilderProfileSaving) return;
+      const draft = syncResumeBuilderDraftFromForm();
+      const account = state.account || getSavedUser() || {};
+      const email = String(draft.email || "").trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setResumeBuilderStatus("邮箱格式不正确，请检查后再保存档案。");
+        el.resumeBuilderEmail?.focus();
+        return;
+      }
+
+      const accountPatch = {};
+      if (email !== String(account.email || "")) accountPatch.email = email || null;
+
+      const previousIntention = normalizeJobIntentionDetail(account.job_intention_detail || {});
+      const targetRole = String(draft.targetRole || "").trim();
+      const nextIntention = {
+        ...previousIntention,
+        position: targetRole
+      };
+      const shouldSaveIntention = targetRole !== String(previousIntention.position || account.job_intention || "");
+
+      const currentProfile = normalizeCareerProfile(state.career?.profile || {});
+      const nextProfile = resumeBuilderDraftToCareerProfile(draft);
+      const shouldSaveProfile = resumeBuilderProfileJson(nextProfile) !== resumeBuilderProfileJson(currentProfile);
+      const phoneChanged = String(draft.phone || "").trim() && String(draft.phone || "").trim() !== String(account.phone || "");
+
+      if (!Object.keys(accountPatch).length && !shouldSaveIntention && !shouldSaveProfile) {
+        setResumeBuilderStatus(phoneChanged
+          ? "手机号是登录绑定号，暂不在简历编辑器里修改；其他档案内容没有变化。"
+          : "档案内容没有变化。");
+        return;
+      }
+
+      setResumeBuilderProfileSaving(true);
+      setResumeBuilderStatus("正在保存左侧资料到职业档案...");
+      try {
+        if (Object.keys(accountPatch).length) {
+          await requestProtectedJson("/auth/user/profile", {
+            method: "PUT",
+            body: accountPatch
+          });
+          persistAccountProfilePatch(accountPatch);
+        }
+
+        if (shouldSaveIntention) {
+          await requestProtectedJson("/auth/user/job-intention", {
+            method: "PUT",
+            body: nextIntention
+          });
+          const savedUser = getSavedUser() || {};
+          state.account = {
+            ...(state.account || savedUser || {}),
+            job_intention: nextIntention.position,
+            job_intention_detail: nextIntention
+          };
+          localStorage.setItem("jobpal_user", JSON.stringify({
+            ...savedUser,
+            ...(state.account || {}),
+            job_intention: nextIntention.position,
+            job_intention_detail: nextIntention
+          }));
+        }
+
+        if (shouldSaveProfile) {
+          const data = await requestProtectedJson("/career-profile/me", {
+            method: "PUT",
+            body: { profile: nextProfile }
+          });
+          state.career = data;
+        }
+
+        renderWorkspaceSummary(state.account, state.career, state.syncData);
+        renderJobIntention(state.account);
+        renderCareerProfile(state.career);
+        const emptyWorkspace = isWorkspaceEmpty(state.account, state.career, state.syncData, state.resumeLibrary);
+        setWorkspaceEmptyMode(emptyWorkspace);
+        renderWorkspaceOnboarding(emptyWorkspace, true);
+        setWorkspaceStatus("职业档案已保存。");
+        setResumeBuilderStatus(phoneChanged
+          ? "档案已保存；手机号是登录绑定号，暂不在这里修改。"
+          : "左侧资料已保存到职业档案。");
+      } catch (error) {
+        if (isAuthSessionErrorMessage(error?.message, error?.status)) {
+          markAuthSessionExpired("登录状态已失效，请重新登录后保存档案。");
+        }
+        setResumeBuilderStatus(error?.message || "职业档案保存失败，请稍后重试。");
+      } finally {
+        setResumeBuilderProfileSaving(false);
+      }
     }
 
     function renderResumeBuilderItemEditor(type, rawItem, index) {
@@ -20908,6 +21832,45 @@
         : `<div class="resume-builder-empty">${escapeHtml(labels.empty)}点击上方按钮添加。</div>`;
     }
 
+    function renderResumeBuilderCustomSectionEditor(rawSection, index) {
+      const section = normalizeResumeBuilderCustomSection(rawSection, index);
+      return `
+        <article class="resume-builder-custom-card" data-resume-builder-custom-section data-section-id="${escapeAttr(section.id)}">
+          <div class="resume-builder-custom-card-head">
+            <strong>自定义模块 ${index + 1}</strong>
+            <div class="resume-builder-item-actions">
+              <button class="resume-section-move" type="button" data-resume-builder-custom-move="${escapeAttr(section.id)}" data-direction="up" aria-label="上移自定义模块">↑</button>
+              <button class="resume-section-move" type="button" data-resume-builder-custom-move="${escapeAttr(section.id)}" data-direction="down" aria-label="下移自定义模块">↓</button>
+              <label class="resume-section-toggle" title="控制此自定义模块是否进入简历">
+                <input type="checkbox" name="customVisible" ${section.visible !== false ? "checked" : ""}>
+                <span class="resume-section-switch" aria-hidden="true"></span>
+                <span class="resume-section-toggle-text">入简历</span>
+              </label>
+              <button class="resume-action danger" type="button" data-resume-builder-remove-custom="${escapeAttr(section.id)}">删除</button>
+            </div>
+          </div>
+          <div class="resume-builder-grid">
+            <div class="resume-builder-field full">
+              <label>模块标题</label>
+              <input name="customTitle" value="${escapeAttr(section.title)}" placeholder="例如：个人简介 / 所获荣誉">
+            </div>
+            <div class="resume-builder-field full">
+              <label>模块内容</label>
+              <textarea name="customContent" rows="5" placeholder="每行一个要点，或写成一段简介">${escapeHtml(section.content)}</textarea>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderResumeBuilderCustomSections(sections = []) {
+      if (!el.resumeBuilderCustomSections) return;
+      const normalized = normalizeResumeBuilderCustomSections(sections);
+      el.resumeBuilderCustomSections.innerHTML = normalized.length
+        ? normalized.map((section, index) => renderResumeBuilderCustomSectionEditor(section, index)).join("")
+        : `<div class="resume-builder-empty">还没有自定义模块。可以新增个人简介、所获荣誉、论文、开源贡献等内容。</div>`;
+    }
+
     function syncResumeBuilderItemsFromDom(type) {
       const container = resumeBuilderItemContainers()[type];
       if (!container) return [];
@@ -20962,17 +21925,31 @@
       }).filter((item) => item.title || item.meta || item.description);
     }
 
+    function syncResumeBuilderCustomSectionsFromDom() {
+      if (!el.resumeBuilderCustomSections) return [];
+      return Array.from(el.resumeBuilderCustomSections.querySelectorAll("[data-resume-builder-custom-section]"))
+        .map((card, index) => normalizeResumeBuilderCustomSection({
+          id: card.dataset.sectionId || generateClientId("custom-section"),
+          title: card.querySelector("[name='customTitle']")?.value.trim() || "",
+          content: card.querySelector("[name='customContent']")?.value || "",
+          visible: Boolean(card.querySelector("[name='customVisible']")?.checked)
+        }, index))
+        .filter((section) => section.title || section.content);
+    }
+
     function syncResumeBuilderDraftFromForm() {
       const fields = resumeBuilderFields();
       const draft = {};
       Object.entries(fields).forEach(([key, field]) => {
         draft[key] = field?.value || "";
       });
+      draft.avatarUrl = state.resumeBuilderDraft?.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {});
       draft.visibility = readResumeBuilderVisibilityFromDom();
-      draft.sectionOrder = normalizeResumeBuilderSectionOrder(state.resumeBuilderDraft?.sectionOrder);
       draft.experiences = syncResumeBuilderItemsFromDom("experiences");
       draft.projects = syncResumeBuilderItemsFromDom("projects");
       draft.educations = syncResumeBuilderItemsFromDom("educations");
+      draft.customSections = syncResumeBuilderCustomSectionsFromDom();
+      draft.sectionOrder = normalizeResumeBuilderSectionOrder(state.resumeBuilderDraft?.sectionOrder, draft.customSections);
       state.resumeBuilderDraft = draft;
       return draft;
     }
@@ -20985,16 +21962,19 @@
       renderResumeBuilderSkillTags(draft.skills || "");
       state.resumeBuilderDraft = {
         ...draft,
+        avatarUrl: draft.avatarUrl || careerProfileAvatarUrl(state.career?.profile || {}),
+        customSections: normalizeResumeBuilderCustomSections(draft.customSections),
         visibility: normalizeResumeBuilderVisibility(draft.visibility),
-        sectionOrder: normalizeResumeBuilderSectionOrder(draft.sectionOrder),
         experiences: normalizeResumeBuilderItems(draft.experiences, "experiences"),
         projects: normalizeResumeBuilderItems(draft.projects, "projects"),
         educations: normalizeResumeBuilderItems(draft.educations, "educations")
       };
+      state.resumeBuilderDraft.sectionOrder = normalizeResumeBuilderSectionOrder(draft.sectionOrder, state.resumeBuilderDraft.customSections);
       syncResumeBuilderSectionControls(state.resumeBuilderDraft);
       renderResumeBuilderItems("experiences", state.resumeBuilderDraft.experiences);
       renderResumeBuilderItems("projects", state.resumeBuilderDraft.projects);
       renderResumeBuilderItems("educations", state.resumeBuilderDraft.educations);
+      renderResumeBuilderCustomSections(state.resumeBuilderDraft.customSections);
       renderResumeBuilderPreview(state.resumeBuilderDraft);
     }
 
@@ -21015,6 +21995,59 @@
       renderResumeBuilderItems(type, draft[type]);
       renderResumeBuilderPreview(draft);
       setResumeBuilderStatus("已移除这条经历，预览已更新。");
+    }
+
+    function addResumeBuilderCustomSection() {
+      const draft = syncResumeBuilderDraftFromForm();
+      const section = normalizeResumeBuilderCustomSection({
+        id: generateClientId("custom-section"),
+        title: "自定义模块",
+        content: "",
+        visible: true
+      }, draft.customSections.length);
+      draft.customSections = [...normalizeResumeBuilderCustomSections(draft.customSections), section];
+      draft.sectionOrder = normalizeResumeBuilderSectionOrder([
+        ...normalizeResumeBuilderSectionOrder(draft.sectionOrder, draft.customSections),
+        resumeBuilderCustomSectionKey(section)
+      ], draft.customSections);
+      state.resumeBuilderDraft = draft;
+      renderResumeBuilderCustomSections(draft.customSections);
+      renderResumeBuilderPreview(draft);
+      setResumeBuilderStatus("已新增自定义模块，可填写个人简介、所获荣誉等内容。");
+    }
+
+    function removeResumeBuilderCustomSection(button) {
+      const card = button.closest("[data-resume-builder-custom-section]");
+      const removedKey = resumeBuilderCustomSectionKey(card?.dataset.sectionId || "");
+      card?.remove();
+      const draft = syncResumeBuilderDraftFromForm();
+      draft.sectionOrder = normalizeResumeBuilderSectionOrder(
+        (state.resumeBuilderDraft?.sectionOrder || []).filter((key) => key !== removedKey),
+        draft.customSections
+      );
+      state.resumeBuilderDraft = draft;
+      renderResumeBuilderCustomSections(draft.customSections);
+      renderResumeBuilderPreview(draft);
+      setResumeBuilderStatus("已删除自定义模块，预览已更新。");
+    }
+
+    function moveResumeBuilderCustomSection(button, direction) {
+      const id = button.dataset.resumeBuilderCustomMove || "";
+      const draft = syncResumeBuilderDraftFromForm();
+      const sections = normalizeResumeBuilderCustomSections(draft.customSections);
+      const index = sections.findIndex((section) => section.id === id);
+      if (index === -1) return;
+      const nextIndex = direction === "up" ? index - 1 : index + 1;
+      if (nextIndex < 0 || nextIndex >= sections.length) return;
+      [sections[index], sections[nextIndex]] = [sections[nextIndex], sections[index]];
+      const standardOrder = normalizeResumeBuilderSectionOrder(draft.sectionOrder, sections)
+        .filter((key) => !isResumeBuilderCustomSectionKey(key));
+      draft.customSections = sections;
+      draft.sectionOrder = [...standardOrder, ...sections.map(resumeBuilderCustomSectionKey)];
+      state.resumeBuilderDraft = draft;
+      renderResumeBuilderCustomSections(sections);
+      renderResumeBuilderPreview(draft);
+      setResumeBuilderStatus(`自定义模块已${direction === "up" ? "上移" : "下移"}，预览已更新。`);
     }
 
     function resumeBuilderSplitBlocks(value) {
@@ -21129,20 +22162,32 @@
       const contact = [draft.phone, draft.email, draft.location, draft.targetRole, draft.github, draft.portfolio].map((item) => String(item || "").trim()).filter(Boolean);
       const template = draft.template || "classic";
       const visibility = normalizeResumeBuilderVisibility(draft.visibility);
-      const sectionOrder = normalizeResumeBuilderSectionOrder(draft.sectionOrder);
+      const customSections = normalizeResumeBuilderCustomSections(draft.customSections);
+      const sectionOrder = normalizeResumeBuilderSectionOrder(draft.sectionOrder, customSections);
+      const avatarUrl = String(draft.avatarUrl || "").trim();
       const sectionRenderers = {
         skills: () => visibility.skills ? renderResumeBuilderSection("专业技能", draft.skills, { skills: true }) : "",
         experiences: () => visibility.experiences ? renderResumeBuilderItemsSection("工作经历", draft.experiences, { type: "experiences" }) : "",
         projects: () => visibility.projects ? renderResumeBuilderItemsSection("项目经历", draft.projects, { type: "projects" }) : "",
         educations: () => visibility.educations ? renderResumeBuilderItemsSection("教育经历", draft.educations, { type: "educations" }) : ""
       };
+      customSections.forEach((section) => {
+        sectionRenderers[resumeBuilderCustomSectionKey(section)] = () => (
+          section.visible !== false
+            ? renderResumeBuilderSection(section.title || "自定义模块", section.content, { simple: true })
+            : ""
+        );
+      });
       return `
         <article class="resume-preview-paper ${escapeAttr(template)}">
-          <header class="resume-preview-head">
-            <h2>${escapeHtml(draft.name || "姓名")}</h2>
-            <div class="resume-preview-contact">
-              ${(contact.length ? contact : ["联系方式待补充"]).map((item) => `<span>${escapeHtml(item)}</span>`).join("")}
+          <header class="resume-preview-head ${avatarUrl ? "has-avatar" : ""}">
+            <div class="resume-preview-head-copy">
+              <h2>${escapeHtml(draft.name || "姓名")}</h2>
+              <div class="resume-preview-contact">
+                ${(contact.length ? contact : ["联系方式待补充"]).map((item) => `<span>${escapeHtml(item)}</span>`).join("")}
+              </div>
             </div>
+            ${avatarUrl ? `<img class="resume-preview-avatar" src="${escapeAttr(avatarUrl)}" alt="${escapeAttr(draft.name || "个人头像")}">` : ""}
           </header>
           ${sectionOrder.map((key) => sectionRenderers[key]?.() || "").join("")}
         </article>
@@ -21508,6 +22553,7 @@
     }
 
     function buildResumeBuilderPlainText(draft) {
+      const customSections = normalizeResumeBuilderCustomSections(draft.customSections);
       const lines = [
         draft.name || "姓名",
         [draft.phone, draft.email, draft.location, draft.targetRole, draft.github, draft.portfolio].filter(Boolean).join(" | "),
@@ -21525,7 +22571,10 @@
         projects: () => visibility.projects ? appendSection("项目经历", resumeBuilderItemsToText(draft.projects, "projects")) : null,
         educations: () => visibility.educations ? appendSection("教育经历", resumeBuilderItemsToText(draft.educations, "educations")) : null
       };
-      normalizeResumeBuilderSectionOrder(draft.sectionOrder).forEach((key) => sectionText[key]?.());
+      customSections.forEach((section) => {
+        sectionText[resumeBuilderCustomSectionKey(section)] = () => section.visible !== false ? appendSection(section.title, section.content) : null;
+      });
+      normalizeResumeBuilderSectionOrder(draft.sectionOrder, customSections).forEach((key) => sectionText[key]?.());
       return lines.join("\n").replace(/\n{4,}/g, "\n\n\n").trim() + "\n";
     }
 
@@ -21537,7 +22586,10 @@
         .resume-preview-paper:last-child { break-after: auto; page-break-after: auto; }
         .resume-preview-paper.modern { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
         .resume-preview-paper.compact { padding: 34px 48px 30px; line-height: 1.2; }
-        .resume-preview-head { text-align: center; padding-bottom: 11px; border-bottom: 2px solid #20242a; margin-bottom: 13px; }
+        .resume-preview-head { position: relative; text-align: center; padding-bottom: 11px; border-bottom: 2px solid #20242a; margin-bottom: 13px; }
+        .resume-preview-head.has-avatar { min-height: 74px; padding-right: 84px; }
+        .resume-preview-head-copy { min-width: 0; }
+        .resume-preview-avatar { position: absolute; top: 0; right: 0; width: 68px; height: 68px; border: 1px solid #d1d5db; object-fit: cover; background: #f8fafc; }
         .resume-preview-paper.modern .resume-preview-head { text-align: left; border-bottom-color: #0b5cff; }
         .resume-preview-head h2 { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.2; letter-spacing: 0; }
         .resume-preview-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 8px; margin: 7px 0 0; color: #374151; font-size: 12px; line-height: 1.35; }
@@ -23394,6 +24446,13 @@
         renderCareerProfile({ ...(state.career || {}), profile: state.careerProfileDraft });
       }
     });
+    el.careerProfilePanel?.addEventListener("change", (event) => {
+      const avatarInput = event.target.closest("[data-profile-avatar-input]");
+      if (!avatarInput) return;
+      const file = avatarInput.files?.[0];
+      if (file) saveCareerProfileAvatar(file);
+      avatarInput.value = "";
+    });
 	    el.careerProfilePanel?.addEventListener("submit", (event) => {
 	      if (!event.target.closest("[data-inline-profile-form]")) return;
 	      submitInlineCareerProfileEditor(event);
@@ -23488,6 +24547,21 @@
       const addButton = event.target.closest("[data-resume-builder-add]");
       if (addButton) {
         addResumeBuilderItem(addButton.dataset.resumeBuilderAdd);
+        return;
+      }
+      const addCustomButton = event.target.closest("[data-resume-builder-add-custom]");
+      if (addCustomButton) {
+        addResumeBuilderCustomSection();
+        return;
+      }
+      const moveCustomButton = event.target.closest("[data-resume-builder-custom-move]");
+      if (moveCustomButton) {
+        moveResumeBuilderCustomSection(moveCustomButton, moveCustomButton.dataset.direction);
+        return;
+      }
+      const removeCustomButton = event.target.closest("[data-resume-builder-remove-custom]");
+      if (removeCustomButton) {
+        removeResumeBuilderCustomSection(removeCustomButton);
         return;
       }
       const removeButton = event.target.closest("[data-resume-builder-remove]");
@@ -23604,6 +24678,8 @@
     el.resumeBuilderRegenerateButton?.addEventListener("click", () => {
       prepareResumeBuilderPage({ force: true });
     });
+    el.resumeBuilderSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);
+    el.resumeBuilderInlineSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);
     el.resumeBuilderSaveButton?.addEventListener("click", saveResumeBuilderToLibrary);
     el.resumeBuilderExportPdfButton?.addEventListener("click", exportResumeBuilderPdf);
     el.resumeBuilderExportTxtButton?.addEventListener("click", exportResumeBuilderTxt);
