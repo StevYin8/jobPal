@@ -161,7 +161,14 @@ def test_jobs_career_profile_uses_real_name_avatar_and_score_panel():
     assert "real_name: careerProfileRealName(profile)" in response.text
     assert "avatar_url: careerProfileAvatarUrl(profile)" in response.text
     assert "data-profile-avatar-input" in response.text
-    assert "function saveCareerProfileAvatar(file)" in response.text
+    assert 'id="profileAvatarCropModal"' in response.text
+    assert 'id="profileAvatarCropStage"' in response.text
+    assert 'id="profileAvatarCropZoom" type="range" min="1" max="3" step="0.01" value="1"' in response.text
+    assert "function openProfileAvatarCropper(file)" in response.text
+    assert "function buildProfileAvatarCroppedDataUrl()" in response.text
+    assert "function confirmProfileAvatarCrop()" in response.text
+    assert "openProfileAvatarCropper(file)" in response.text
+    assert "saveCareerProfileAvatar(file)" not in response.text
     assert "avatar_url: avatarUrl" in response.text
     assert "profileBadge.textContent = inlineEdit ? \"编辑中\" : (hasData ? \"已保存\" : \"待完善\")" in response.text
 
@@ -177,8 +184,52 @@ def test_jobs_resume_builder_uses_profile_real_name_and_avatar():
     assert "real_name: String(draft.name || \"\").trim() || currentProfile.real_name || \"\"" in response.text
     assert "avatar_url: draft.avatarUrl || currentProfile.avatar_url || \"\"" in response.text
     assert "resume-preview-avatar" in response.text
+    assert "width: 20mm;" in response.text
+    assert "height: 28mm;" in response.text
+    assert '${avatarUrl ? `<img class="resume-preview-avatar"' in response.text
+    assert 'alt="${escapeAttr(draft.name || "一寸照片")}"' in response.text
     assert "draft.avatarUrl" in response.text
     assert "accountPatch.nickname" not in response.text
+
+
+def test_jobs_resume_builder_has_template_sidebar_with_nine_templates():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert 'id="resumeTemplateSidebar"' in response.text
+    assert 'id="resumeTemplateSidebarToggle"' in response.text
+    assert 'id="resumeTemplateList"' in response.text
+    assert "const RESUME_BUILDER_TEMPLATES = [" in response.text
+    for template_id in [
+        "classic",
+        "modern",
+        "compact",
+        "executive",
+        "campus",
+        "tech",
+        "ruby",
+        "slate",
+        "timeline",
+    ]:
+        assert f'id: "{template_id}"' in response.text
+        assert f'value="{template_id}"' in response.text
+    assert 'data-resume-template="${escapeAttr(template.id)}"' in response.text
+    assert "function renderResumeBuilderTemplateMini(template)" in response.text
+    assert "张姗姗 Alice" in response.text
+    assert "AI 产品经理" in response.text
+    assert "/web-assets/resume-templates/zhang-shanshan-alice.jpeg" in response.text
+    assert "resume-template-page-mini" in response.text
+    assert "--resume-template-thumb-scale: 0.245" in response.text
+    assert "resumeBuilderDocumentHtml(sample)" in response.text
+    assert ".resume-preview-head.has-avatar { padding-right: 30mm; }" in response.text
+    assert ".resume-preview-head.has-avatar + .resume-preview-section { padding-right: 30mm; }" in response.text
+    assert "resume-template-sample-avatar" not in response.text
+    assert "WonderCV - 高级产品经理" in response.text
+    assert "语言与证书" in response.text
+    assert "function selectResumeBuilderTemplate(template)" in response.text
+    assert ".resume-preview-paper.timeline" in response.text
 
 
 def test_jobs_career_profile_degree_display_is_localized():

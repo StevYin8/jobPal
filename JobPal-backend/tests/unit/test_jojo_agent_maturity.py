@@ -181,3 +181,19 @@ def test_memory_eval_reports_agent_maturity_metrics():
     assert resume["adoption_rate"] == 1.0
     assert reflection["coverage_rate"] == 1.0
     assert permission["accuracy"] == 1.0
+
+
+def test_memory_eval_runs_longmemeval_style_benchmark():
+    db = make_session()
+    user = make_user(db)
+
+    result = MemoryEvalService(db).run(user)
+    longmem = result["longmemeval_cases"]
+
+    assert longmem["tested"] >= 4
+    assert longmem["session_recall_at_5"] is not None
+    assert longmem["answerability_at_5"] is not None
+    assert longmem["abstention_accuracy"] is not None
+    assert longmem["knowledge_update_accuracy"] is not None
+    assert "longmemeval_session_recall_at_5" in result["metrics"]
+    assert any(item["question_type"] == "knowledge-update" for item in longmem["results"])
