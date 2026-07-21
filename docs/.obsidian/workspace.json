@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "RAG/JobPal_Jojo_RAG_Knowledge_Base_PRD_v1.md",
+                "file": "book/JobPal-Agent-Complete-Book.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "JobPal_Jojo_RAG_Knowledge_Base_PRD_v1"
+              "title": "JobPal-Agent-Complete-Book"
             }
           }
         ]
@@ -78,7 +78,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 300,
+    "collapsed": true
   },
   "right": {
     "id": "408d183e65234798",
@@ -185,9 +186,9 @@
   },
   "active": "6517e52bc568b2c9",
   "lastOpenFiles": [
+    "RAG/JobPal_Jojo_RAG_Knowledge_Base_PRD_v1.md",
     "RAG/JobPal_Jojo_RAG_Tool_Calling_Design_v1.md",
     "planned/JobPal_Jojo_Career_Task_Decomposition_Flow_Technical_Overview.md",
-    "RAG/JobPal_Jojo_RAG_Knowledge_Base_PRD_v1.md",
     "RAG",
     "planned/JobPal_Jojo_Career_Planning_Engine_PRD_v1.md",
     "planned/JobPal_Jojo_AI_Agent_Architecture_PRD_v2.md",

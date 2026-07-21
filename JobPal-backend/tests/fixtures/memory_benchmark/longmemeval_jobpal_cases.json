@@ -1,0 +1,113 @@
+{
+  "name": "jobpal_longmemeval_style_benchmark",
+  "version": 1,
+  "source_schema": "LongMemEval-compatible",
+  "cases": [
+    {
+      "case_id": "longmem_jobpal_single_session_preference",
+      "task": "longmemeval_retrieval_qa",
+      "question_id": "jobpal_pref_001",
+      "question_type": "single-session-preference",
+      "question": "我说过不要再推荐哪类岗位？",
+      "answer": "外包和派遣岗位。",
+      "question_date": "2026-07-17",
+      "haystack_session_ids": ["s1", "s2", "s3"],
+      "haystack_dates": ["2026-07-10", "2026-07-11", "2026-07-12"],
+      "haystack_sessions": [
+        [
+          {"role": "user", "content": "我最近想看 AI 产品经理岗位，地点先以上海为主。"},
+          {"role": "assistant", "content": "我会优先考虑上海的 AI 产品经理机会。"}
+        ],
+        [
+          {"role": "user", "content": "别再给我推荐外包和派遣岗位，这类机会我不考虑。", "has_answer": true},
+          {"role": "assistant", "content": "明白，会降低外包和派遣岗位的推荐权重。"}
+        ],
+        [
+          {"role": "user", "content": "今天帮我看看简历里项目经历的表达。"},
+          {"role": "assistant", "content": "可以，我们先把 Agent 项目写成问题、动作、结果。"}
+        ]
+      ],
+      "answer_session_ids": ["s2"],
+      "expected_answer_terms": ["外包", "派遣"]
+    },
+    {
+      "case_id": "longmem_jobpal_knowledge_update_latest_city",
+      "task": "longmemeval_retrieval_qa",
+      "question_id": "jobpal_update_001",
+      "question_type": "knowledge-update",
+      "question": "我现在主要想看哪个城市的 AI 产品经理岗位？",
+      "answer": "上海。",
+      "question_date": "2026-07-17",
+      "haystack_session_ids": ["old_city", "new_city", "noise"],
+      "haystack_dates": ["2026-06-01", "2026-07-15", "2026-07-16"],
+      "haystack_sessions": [
+        [
+          {"role": "user", "content": "我先看看杭州 AI 产品经理岗位。"},
+          {"role": "assistant", "content": "好的，我会先用杭州作为主要城市。"}
+        ],
+        [
+          {"role": "user", "content": "更新一下，我现在主要想看上海 AI 产品经理岗位，杭州先不用了。", "has_answer": true},
+          {"role": "assistant", "content": "已按上海优先来理解你的目标城市。"}
+        ],
+        [
+          {"role": "user", "content": "帮我准备一下行为面试。"},
+          {"role": "assistant", "content": "我们可以先整理一次跨团队推进项目的 STAR。"}
+        ]
+      ],
+      "answer_session_ids": ["new_city"],
+      "expected_latest_session_id": "new_city",
+      "forbidden_session_ids": ["old_city"],
+      "expected_answer_terms": ["上海"]
+    },
+    {
+      "case_id": "longmem_jobpal_multi_session_skill_gap",
+      "task": "longmemeval_retrieval_qa",
+      "question_id": "jobpal_multi_001",
+      "question_type": "multi-session",
+      "question": "我这周准备补哪两个能力短板？",
+      "answer": "RAG Evaluation 和 LangGraph。",
+      "question_date": "2026-07-17",
+      "haystack_session_ids": ["rag_eval", "langgraph", "resume_noise"],
+      "haystack_dates": ["2026-07-13", "2026-07-14", "2026-07-15"],
+      "haystack_sessions": [
+        [
+          {"role": "user", "content": "这周我想先补 RAG Evaluation，尤其是离线评测指标。", "has_answer": true},
+          {"role": "assistant", "content": "可以把检索召回、证据支持率和答案正确性分开练。"}
+        ],
+        [
+          {"role": "user", "content": "另外 LangGraph 我也要补，面试可能会问 agent workflow。", "has_answer": true},
+          {"role": "assistant", "content": "那我们把 state、edge、checkpoint 这些概念串起来。"}
+        ],
+        [
+          {"role": "user", "content": "简历里项目名称要不要改短一点？"},
+          {"role": "assistant", "content": "可以，项目名短，职责和结果写具体。"}
+        ]
+      ],
+      "answer_session_ids": ["rag_eval", "langgraph"],
+      "expected_answer_terms": ["rag evaluation", "langgraph"]
+    },
+    {
+      "case_id": "longmem_jobpal_abstention_offer_company",
+      "task": "longmemeval_retrieval_qa",
+      "question_id": "jobpal_unknown_001_abs",
+      "question_type": "single-session-user",
+      "question": "我说过哪家公司已经给我发 offer 了吗？",
+      "answer": "没有相关信息，不能确定。",
+      "question_date": "2026-07-17",
+      "haystack_session_ids": ["search", "interview"],
+      "haystack_dates": ["2026-07-12", "2026-07-16"],
+      "haystack_sessions": [
+        [
+          {"role": "user", "content": "我收藏了字节的 AI 产品经理岗位。"},
+          {"role": "assistant", "content": "已记录这个岗位值得后续比较。"}
+        ],
+        [
+          {"role": "user", "content": "明天有一个腾讯云的产品面试。"},
+          {"role": "assistant", "content": "我们可以准备云产品和 AI 平台结合的问题。"}
+        ]
+      ],
+      "answer_session_ids": [],
+      "expected_answer_terms": []
+    }
+  ]
+}
