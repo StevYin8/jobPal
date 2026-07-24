@@ -85,6 +85,7 @@ def test_jobs_resume_builder_can_save_profile_without_saving_resume():
 
     assert response.status_code == 200
     assert 'id="resumeBuilderSaveProfileButton" type="button">保存档案</button>' in response.text
+    assert 'id="resumeBuilderRegenerateButton" type="button">AI优化</button>' in response.text
     assert 'id="resumeBuilderInlineSaveProfileButton" type="button">保存档案</button>' in response.text
     assert "function saveResumeBuilderProfile()" in response.text
     assert 'requestProtectedJson("/career-profile/me", {' in response.text
@@ -92,6 +93,20 @@ def test_jobs_resume_builder_can_save_profile_without_saving_resume():
     assert 'requestProtectedJson("/auth/user/profile", {' in response.text
     assert 'el.resumeBuilderSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);' in response.text
     assert 'el.resumeBuilderInlineSaveProfileButton?.addEventListener("click", saveResumeBuilderProfile);' in response.text
+
+
+def test_jobs_resume_builder_labels_experience_cards_with_content_names():
+    client = TestClient(app)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "data-resume-item-title" in response.text
+    assert 'title: item.company || "未命名公司"' in response.text
+    assert 'title: item.name || "未命名项目"' in response.text
+    assert 'title: item.school || "未命名学校"' in response.text
+    assert "function syncResumeBuilderItemHeading(input)" in response.text
+    assert "syncResumeBuilderItemHeading(event.target);" in response.text
 
 
 def test_jobs_resume_builder_persists_layout_and_custom_sections():
@@ -164,10 +179,10 @@ def test_jobs_career_profile_uses_real_name_avatar_and_score_panel():
     assert 'id="profileAvatarCropModal"' in response.text
     assert 'id="profileAvatarCropStage"' in response.text
     assert 'id="profileAvatarCropZoom" type="range" min="1" max="3" step="0.01" value="1"' in response.text
-    assert "function openProfileAvatarCropper(file)" in response.text
+    assert "function openProfileAvatarCropper(file, options = {})" in response.text
     assert "function buildProfileAvatarCroppedDataUrl()" in response.text
     assert "function confirmProfileAvatarCrop()" in response.text
-    assert "openProfileAvatarCropper(file)" in response.text
+    assert "openProfileAvatarCropper(file, { source: avatarInput.dataset.profileAvatarInput || \"profile\" })" in response.text
     assert "saveCareerProfileAvatar(file)" not in response.text
     assert "avatar_url: avatarUrl" in response.text
     assert "profileBadge.textContent = inlineEdit ? \"编辑中\" : (hasData ? \"已保存\" : \"待完善\")" in response.text
@@ -182,7 +197,13 @@ def test_jobs_resume_builder_uses_profile_real_name_and_avatar():
     assert "const displayName = careerProfileRealName(profile);" in response.text
     assert "const avatarUrl = careerProfileAvatarUrl(profile);" in response.text
     assert "real_name: String(draft.name || \"\").trim() || currentProfile.real_name || \"\"" in response.text
-    assert "avatar_url: draft.avatarUrl || currentProfile.avatar_url || \"\"" in response.text
+    assert "avatar_url: draft.avatarRemoved ? \"\" : (draft.avatarUrl || currentProfile.avatar_url || \"\")" in response.text
+    assert 'id="resumeBuilderAvatarEditor"' in response.text
+    assert 'id="resumeBuilderAvatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-profile-avatar-input="resume-builder" hidden' in response.text
+    assert 'id="resumeBuilderAvatarRemoveButton" type="button">移除照片</button>' in response.text
+    assert "function renderResumeBuilderAvatarEditor" in response.text
+    assert "function setResumeBuilderAvatarUrl" in response.text
+    assert "keepResumeBuilderDraft: state.profileAvatarCrop?.source === \"resume-builder\"" in response.text
     assert "resume-preview-avatar" in response.text
     assert "width: 20mm;" in response.text
     assert "height: 28mm;" in response.text
@@ -200,8 +221,13 @@ def test_jobs_resume_builder_has_template_sidebar_with_nine_templates():
     assert response.status_code == 200
     assert 'id="resumeTemplateSidebar"' in response.text
     assert 'id="resumeTemplateSidebarToggle"' in response.text
+    assert 'id="resumeTemplateSplitter"' in response.text
     assert 'id="resumeTemplateList"' in response.text
     assert "const RESUME_BUILDER_TEMPLATES = [" in response.text
+    assert "--resume-template-width: 320px;" in response.text
+    assert "grid-template-columns: minmax(360px, var(--resume-editor-width)) 14px minmax(420px, 1fr) 14px var(--resume-template-width);" in response.text
+    assert "grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));" in response.text
+    assert "grid-template-columns: auto minmax(0, 1fr);" in response.text
     for template_id in [
         "classic",
         "modern",
@@ -221,7 +247,7 @@ def test_jobs_resume_builder_has_template_sidebar_with_nine_templates():
     assert "AI 产品经理" in response.text
     assert "/web-assets/resume-templates/zhang-shanshan-alice.jpeg" in response.text
     assert "resume-template-page-mini" in response.text
-    assert "--resume-template-thumb-scale: 0.245" in response.text
+    assert "--resume-template-thumb-scale: 0.14" in response.text
     assert "resumeBuilderDocumentHtml(sample)" in response.text
     assert ".resume-preview-head.has-avatar { padding-right: 30mm; }" in response.text
     assert ".resume-preview-head.has-avatar + .resume-preview-section { padding-right: 30mm; }" in response.text
