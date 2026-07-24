@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/Users/stev/Projects/jobPal/JobPal-backend}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_APP_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+APP_DIR="${APP_DIR:-$DEFAULT_APP_DIR}"
 VENV_DIR="${VENV_DIR:-$APP_DIR/.venv}"
 LOG_DIR="${LOG_DIR:-$APP_DIR/logs}"
 PYTHON_BIN="${PYTHON_BIN:-$VENV_DIR/bin/python}"

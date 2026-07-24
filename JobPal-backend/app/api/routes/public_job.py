@@ -21,10 +21,18 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.routes.auth import (
+    get_job_intention,
+    get_user_profile_by_token,
     login_with_phone,
     login_with_phone_password,
     register_with_phone_password,
     send_sms_code,
+    update_job_intention,
+    update_user_profile_by_token,
+)
+from app.api.routes.career_profile import (
+    get_current_career_profile,
+    update_current_career_profile,
 )
 from app.api.routes.payment import get_user_pro_status
 from app.api.routes.redeem_code import (
@@ -42,6 +50,7 @@ from app.schemas.auth import (
     SendSmsCodeResponse,
     VerifySmsCodeRequest,
 )
+from app.schemas.career_profile import CareerProfileResponse, UpdateCareerProfileRequest
 from app.schemas.job import (
     JobListItem,
     JobListResponse,
@@ -672,6 +681,61 @@ async def register_public_jobs_with_phone_password(
 ):
     """Compatibility auth endpoint for the public jobs page nginx allowlist."""
     return await register_with_phone_password(request, req, db)
+
+
+@router.get("/auth/user/profile")
+async def get_public_jobs_user_profile(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Expose the token-protected account profile through the public web allowlist."""
+    return await get_user_profile_by_token(req, db)
+
+
+@router.put("/auth/user/profile")
+async def update_public_jobs_user_profile(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Update the signed-in account profile through the public web allowlist."""
+    return await update_user_profile_by_token(req, db)
+
+
+@router.get("/auth/user/job-intention")
+async def get_public_jobs_job_intention(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Expose the token-protected job intention through the public web allowlist."""
+    return await get_job_intention(req, db)
+
+
+@router.put("/auth/user/job-intention")
+async def update_public_jobs_job_intention(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Update the signed-in job intention through the public web allowlist."""
+    return await update_job_intention(req, db)
+
+
+@router.get("/career-profile/me", response_model=CareerProfileResponse)
+async def get_public_jobs_career_profile(
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Load the signed-in user's cloud career profile for the web workspace."""
+    return await get_current_career_profile(req, db)
+
+
+@router.put("/career-profile/me", response_model=CareerProfileResponse)
+async def update_public_jobs_career_profile(
+    payload: UpdateCareerProfileRequest,
+    req: Request,
+    db: Session = Depends(get_db),
+):
+    """Persist the signed-in user's cloud career profile from the web workspace."""
+    return await update_current_career_profile(payload, req, db)
 
 
 @router.get("/payment/user/pro-status")

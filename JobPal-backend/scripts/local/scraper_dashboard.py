@@ -11770,7 +11770,7 @@ DASHBOARD_HTML = r"""<!doctype html>
         return;
       }
       if (!log.exists) {
-        document.getElementById("logView").textContent = `日志文件不存在：${log.path || "-"}\n\n这通常表示本地 scraper worker 还没启动，或启动后还没写第一行日志。\n可以运行：/Users/stev/Projects/jobPal/JobPal-backend/scripts/local/start_local_scraper_stack.sh`;
+        document.getElementById("logView").textContent = `日志文件不存在：${log.path || "-"}\n\n这通常表示本地 scraper worker 还没启动，或启动后还没写第一行日志。\n可以在 JobPal-backend 目录运行：./scripts/local/start_local_scraper_stack.sh`;
         return;
       }
       if (filtered.length === 0) {

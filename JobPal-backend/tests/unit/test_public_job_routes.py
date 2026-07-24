@@ -23,6 +23,15 @@ def test_public_job_router_exposes_jobs_page_auth_compat_routes():
     assert "/public/jobs/auth/login" in paths
     assert "/public/jobs/auth/phone-login" in paths
     assert "/public/jobs/auth/phone-register" in paths
+    assert "/public/jobs/auth/user/profile" in paths
+    assert "/public/jobs/auth/user/job-intention" in paths
+
+
+def test_public_job_router_exposes_token_protected_career_profile_routes():
+    routes = {(route.path, method) for route in router.routes for method in route.methods}
+
+    assert ("/public/jobs/career-profile/me", "GET") in routes
+    assert ("/public/jobs/career-profile/me", "PUT") in routes
 
 
 def test_public_job_router_exposes_jobs_page_membership_compat_routes():
