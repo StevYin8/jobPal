@@ -28,6 +28,7 @@ struct JobDetailView: View {
     @State private var showingInterviewResultConfirm = false
     @State private var pendingInterviewResult: InterviewResult = .none
     @State private var isAutoUpdatingStatus = false  // 标记是否正在自动更新状态
+    @State private var showingNextActionEditor = false
     
     // AI 功能相关
     @State private var showingResumeSelectionForMatch = false
@@ -212,6 +213,9 @@ struct JobDetailView: View {
                 .environmentObject(dataManager)
             }
             .sheet(isPresented: $showingAIInterviewParseView) { InterviewParseView(job: job).environmentObject(dataManager) }
+            .sheet(isPresented: $showingNextActionEditor) {
+                NextActionEditor(job: job) { action in dataManager.setNextAction(action, for: job.id) }
+            }
             .overlay(upgradePromptOverlay)
             .actionSheet(isPresented: $showMapActionSheet) { mapActionSheet }
             .alert("jobdetail.reject.confirm.title".localized, isPresented: $showingRejectConfirm, actions: rejectAlertActions, message: rejectAlertMessage)
@@ -307,7 +311,9 @@ struct JobDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 headerSection
+                nextActionSection
                 progressSection
+                sourceAndTimelineSection
                 salarySection
                 locationSection
                 applicationResultSection
@@ -414,8 +420,8 @@ struct JobDetailView: View {
                 
                 Spacer()
                 
-                // 简历匹配分析按钮
-                Button(action: {
+                // 旧 AI 匹配入口通过 flag 保留一个版本周期。
+                if TrackerFeatureFlags.aiChat { Button(action: {
                     if dataManager.isSubscriptionActive {
                         showingResumeSelectionForMatch = true
                     } else {
@@ -434,6 +440,7 @@ struct JobDetailView: View {
                             )
                         )
                         .cornerRadius(10)
+                }
                 }
             }
             
@@ -463,12 +470,12 @@ struct JobDetailView: View {
                     .background(Color(hex: "F44336").opacity(0.1))
                     .cornerRadius(20)
             } else {
-                Label(job.status.displayName, systemImage: job.status.icon)
+                Label(job.detailedStage.displayName, systemImage: job.status.icon)
                     .font(.system(size: 14))
-                    .foregroundColor(job.status.color)
+                    .foregroundColor(job.detailedStage.color)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(job.status.color.opacity(0.1))
+                    .background(job.detailedStage.color.opacity(0.1))
                     .cornerRadius(20)
             }
             
@@ -571,6 +578,7 @@ struct JobDetailView: View {
                 .onChange(of: selectedResume) { newResume in
                     var updatedJob = job
                     updatedJob.selectedResumeId = newResume?.id
+                    updatedJob.resumeVersionID = newResume?.id
                     dataManager.updateJob(updatedJob)
                     // 重新加载缩略图
                     resumeThumbnail = nil
@@ -578,6 +586,56 @@ struct JobDetailView: View {
                 }
         }
         .padding()
+        .background(Color.secondaryBackground)
+        .cornerRadius(12)
+    }
+
+    private var nextActionSection: some View {
+        Button(action: { showingNextActionEditor = true }) {
+            HStack(spacing: 12) {
+                Image(systemName: job.nextAction?.isCompleted == true ? "checkmark.circle.fill" : "bell.badge")
+                    .foregroundColor(job.nextAction?.isOverdue == true ? .red : Color(hex: "007AFF"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("下一步").font(.headline).foregroundColor(.primary)
+                    Text(job.nextAction?.title ?? "添加下一步行动")
+                        .foregroundColor(job.nextAction == nil ? .secondary : .primary)
+                    if let dueAt = job.nextAction?.dueAt {
+                        Text(dueAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundColor(job.nextAction?.isOverdue == true ? .red : .secondary)
+                    }
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundColor(.secondary)
+            }
+            .padding()
+            .background(Color.secondaryBackground)
+            .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var sourceAndTimelineSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("投递记录").font(.headline)
+            if let source = job.sourceType {
+                Label(source.displayName, systemImage: "link")
+                    .font(.subheadline).foregroundColor(.secondary)
+            }
+            ForEach(job.applicationEvents.sorted { $0.occurredAt > $1.occurredAt }) { event in
+                HStack(alignment: .top, spacing: 10) {
+                    Circle().fill((event.stage ?? event.eventType.projectedStage)?.color ?? .secondary)
+                        .frame(width: 8, height: 8).padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(event.summary ?? event.eventType.rawValue).font(.subheadline)
+                        Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundColor(.secondary)
+                    }
+                }
+            }
+            if job.applicationEvents.isEmpty { Text("暂无时间线事件").foregroundColor(.secondary) }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.secondaryBackground)
         .cornerRadius(12)
     }
@@ -1428,6 +1486,71 @@ extension DateFormatter {
         }
         return formatter
     }()
+}
+
+private struct NextActionEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let job: Job
+    let onSave: (NextAction?) -> Void
+    @State private var title: String
+    @State private var hasDueDate: Bool
+    @State private var dueAt: Date
+    @State private var reminderChoice: Int
+    @State private var isCompleted: Bool
+
+    init(job: Job, onSave: @escaping (NextAction?) -> Void) {
+        self.job = job
+        self.onSave = onSave
+        _title = State(initialValue: job.nextAction?.title ?? "")
+        _hasDueDate = State(initialValue: job.nextAction?.dueAt != nil)
+        _dueAt = State(initialValue: job.nextAction?.dueAt ?? Date().addingTimeInterval(86_400))
+        _reminderChoice = State(initialValue: job.nextAction?.reminderOffsetsSeconds.first ?? 3_600)
+        _isCompleted = State(initialValue: job.nextAction?.isCompleted ?? false)
+    }
+
+    var body: some View {
+        NavigationView {
+            Form {
+                TextField("例如：准备面试 / 跟进 Recruiter", text: $title)
+                Toggle("设置截止时间", isOn: $hasDueDate)
+                if hasDueDate {
+                    DatePicker("截止时间", selection: $dueAt)
+                    Picker("提醒", selection: $reminderChoice) {
+                        Text("提前 1 小时").tag(3_600)
+                        Text("提前 1 天").tag(86_400)
+                    }
+                }
+                if job.nextAction != nil { Toggle("已完成", isOn: $isCompleted) }
+                if job.nextAction != nil {
+                    Button("删除下一步", role: .destructive) { onSave(nil); dismiss() }
+                }
+            }
+            .navigationTitle("下一步")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        var action = job.nextAction ?? NextAction(
+                            applicationID: job.id,
+                            title: title,
+                            dueAt: nil,
+                            timeZoneIdentifier: nil,
+                            reminderOffsetsSeconds: []
+                        )
+                        action.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        action.dueAt = hasDueDate ? dueAt : nil
+                        action.timeZoneIdentifier = hasDueDate ? TimeZone.current.identifier : nil
+                        action.reminderOffsetsSeconds = hasDueDate ? [reminderChoice] : []
+                        action.isCompleted = isCompleted
+                        action.completedAt = isCompleted ? (action.completedAt ?? Date()) : nil
+                        onSave(action)
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
 }
 
 struct JobDetailView_Previews: PreviewProvider {

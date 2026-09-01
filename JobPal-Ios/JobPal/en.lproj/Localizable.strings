@@ -226,7 +226,7 @@
 
 /* Subscription */
 "subscription.upgrade.title" = "Upgrade to JobPal Pro";
-"subscription.upgrade.subtitle" = "Unlock all features and boost your job search";
+"subscription.upgrade.subtitle" = "Track more applications and manage multiple resume versions";
 "subscription.pro.title" = "JobPal Pro";
 "subscription.pro.thank.you" = "You're a Pro user, thank you for your support";
 "subscription.monthly" = "Monthly Pro";
@@ -313,7 +313,7 @@
 "upgrade.prompt.message.job" = "Free users can keep up to 20 active jobs. Archive some jobs or upgrade to Pro to keep adding more.";
 "upgrade.prompt.message.interview" = "Free version allows up to 2 interviews per job. Upgrade to Pro for unlimited interviews and more advanced features.";
 "upgrade.prompt.message.ai" = "Free users get 15 basic AI chats each month. AI resume matching, JD parsing, interview parsing and other advanced AI features are Pro exclusive.";
-"upgrade.prompt.message.data" = "Database sync works within the free plan limits. Manual import and export are Pro exclusive; upgrade for unlimited limits and full data migration tools.";
+"upgrade.prompt.message.data" = "Import and export are available to everyone.";
 "upgrade.prompt.message.resume" = "Free users can keep 1 resume. Upgrade to Pro to manage multiple resumes and use more resume intelligence features.";
 "upgrade.prompt.upgrade" = "Upgrade";
 "upgrade.prompt.cancel" = "Cancel";
@@ -924,11 +924,11 @@
 "onboarding.step2.desc" = "Interview times and locations at a glance - never miss an opportunity";
 "onboarding.step3.title" = "Data-Driven Insights";
 "onboarding.step3.desc" = "Application rates, interview performance - optimize your strategy with data";
-"onboarding.step4.title" = "AI Job Assistant";
-"onboarding.step4.desc" = "Resume optimization, interview prep, job advice - AI by your side";
+"onboarding.step4.title" = "Your Next Step, Clear";
+"onboarding.step4.desc" = "Keep timelines, resume versions, and reminders together. Core tracking works offline.";
 "onboarding.next" = "Next";
 "onboarding.start" = "Get Started";
-"onboarding.start.login" = "Login to Get Started";
+"onboarding.start.login" = "Start Tracking";
 "onboarding.skip" = "Skip Intro";
 "onboarding.load.sample" = "Load Sample Data";
 "onboarding.load.sample.hint" = "Experience full features first";

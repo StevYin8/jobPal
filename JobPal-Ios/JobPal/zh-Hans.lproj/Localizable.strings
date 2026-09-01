@@ -227,7 +227,7 @@
 
 /* Subscription */
 "subscription.upgrade.title" = "升级至 JobPal Pro";
-"subscription.upgrade.subtitle" = "解锁全部功能，提升求职效率";
+"subscription.upgrade.subtitle" = "记录更多职位，并管理多个简历版本";
 "subscription.pro.title" = "JobPal Pro";
 "subscription.pro.thank.you" = "您已是Pro用户，感谢您的支持";
 "subscription.monthly" = "月度Pro版";
@@ -314,7 +314,7 @@
 "upgrade.prompt.message.job" = "免费版最多保留20个活跃职位。归档部分职位或升级到Pro版即可继续添加。";
 "upgrade.prompt.message.interview" = "免费版每个职位最多添加2个面试记录。升级到Pro版即可无限制添加面试记录，并享受更多高级功能。";
 "upgrade.prompt.message.ai" = "免费版每月可使用15次基础AI对话。AI简历匹配分析、智能解析JD、智能解析面试通知等高级功能为Pro版专属。";
-"upgrade.prompt.message.data" = "数据库同步会按免费版额度正常同步。手动导入导出是Pro版专属功能，升级后可解除额度限制并使用完整数据迁移能力。";
+"upgrade.prompt.message.data" = "所有用户都可以使用数据导入与导出。";
 "upgrade.prompt.message.resume" = "免费版最多保留1份简历。升级到Pro版即可管理多份简历，并使用更多简历智能能力。";
 "upgrade.prompt.upgrade" = "升级";
 "upgrade.prompt.cancel" = "取消";
@@ -923,11 +923,11 @@
 "onboarding.step2.desc" = "面试时间、地点一目了然，永不错过机会";
 "onboarding.step3.title" = "数据分析洞察";
 "onboarding.step3.desc" = "投递成功率、面试表现，用数据优化求职策略";
-"onboarding.step4.title" = "AI求职助手";
-"onboarding.step4.desc" = "简历优化、面试准备、求职建议，AI全程陪伴";
+"onboarding.step4.title" = "下一步，一眼看清";
+"onboarding.step4.desc" = "时间线、简历版本和提醒集中管理，核心记录能力离线可用";
 "onboarding.next" = "下一步";
 "onboarding.start" = "开始使用";
-"onboarding.start.login" = "登录开始使用";
+"onboarding.start.login" = "开始记录";
 "onboarding.skip" = "跳过介绍";
 "onboarding.load.sample" = "加载示例数据";
 "onboarding.load.sample.hint" = "先体验完整功能";

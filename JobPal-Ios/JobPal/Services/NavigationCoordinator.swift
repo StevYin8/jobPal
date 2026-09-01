@@ -80,7 +80,16 @@ class NavigationCoordinator: ObservableObject {
     static let shared = NavigationCoordinator()
     
     /// Current selected tab index
-    @Published var selectedTab: Int = 0
+    @Published var selectedTab: Int {
+        didSet {
+            let migrated = Self.migratedTab(selectedTab)
+            if migrated != selectedTab {
+                selectedTab = migrated
+            } else {
+                UserDefaults.standard.set(selectedTab, forKey: Self.selectedTabKey)
+            }
+        }
+    }
     
     /// Pending JD match context to be processed by AI chat
     @Published var pendingJDMatchContext: JDMatchContext?
@@ -88,7 +97,15 @@ class NavigationCoordinator: ObservableObject {
     /// Flag to indicate AI chat should process pending context
     @Published var shouldProcessJDMatch: Bool = false
     
-    private init() {}
+    private static let selectedTabKey = "jobpal.selectedTab"
+
+    private init() {
+        selectedTab = Self.migratedTab(UserDefaults.standard.integer(forKey: Self.selectedTabKey))
+    }
+
+    static func migratedTab(_ value: Int) -> Int {
+        [0, 3, 4].contains(value) ? value : 0
+    }
     
     // MARK: - Navigation Actions
     
@@ -108,9 +125,9 @@ class NavigationCoordinator: ObservableObject {
         pendingJDMatchContext = context
         shouldProcessJDMatch = true
         
-        // Switch to AI tab (index 2)
+        // AI tab is hidden in tracker mode; keep context for rollback but return home.
         DispatchQueue.main.async {
-            self.selectedTab = 2
+            self.selectedTab = 0
         }
     }
     

@@ -4,8 +4,6 @@ struct MainTabView: View {
     @StateObject private var navigationCoordinator = NavigationCoordinator.shared
     @EnvironmentObject var themeManager: ThemeManager
     @EnvironmentObject var dataManager: DataManager
-    
-    // Keep AIChatViewModel alive across tab switches to prevent re-initialization
     @StateObject private var aiChatViewModel = AIChatViewModel()
     
     var body: some View {
@@ -18,24 +16,24 @@ struct MainTabView: View {
                 Text(LocalizedStrings.tabHome.localized)
             }
             .tag(0)
-            
-            NavigationView {
-                JobExploreView()
+
+            if TrackerFeatureFlags.explore {
+                NavigationView { JobExploreView() }
+                    .tabItem {
+                        Image(systemName: "magnifyingglass")
+                        Text(LocalizedStrings.tabExplore.localized)
+                    }
+                    .tag(1)
             }
-            .tabItem {
-                Image(systemName: "magnifyingglass")
-                Text(LocalizedStrings.tabExplore.localized)
+
+            if TrackerFeatureFlags.aiChat {
+                NavigationView { AIChatView(viewModel: aiChatViewModel) }
+                    .tabItem {
+                        Image(systemName: "sparkles")
+                        Text(LocalizedStrings.tabAI.localized)
+                    }
+                    .tag(2)
             }
-            .tag(1)
-            
-            NavigationView {
-                AIChatView(viewModel: aiChatViewModel)
-            }
-            .tabItem {
-                Image(systemName: "sparkles")
-                Text(LocalizedStrings.tabAI.localized)
-            }
-            .tag(2)
             
             NavigationView {
                 AnalyticsViewNew(selectedTab: $navigationCoordinator.selectedTab)
@@ -60,6 +58,7 @@ struct MainTabView: View {
         .navigationViewStyle(StackNavigationViewStyle()) // 强制在iPad上使用堆栈导航样式
         .refreshOnLanguageChange()
         .onAppear {
+            navigationCoordinator.selectedTab = NavigationCoordinator.migratedTab(navigationCoordinator.selectedTab)
             updateTabBarAppearance()
         }
         .onChange(of: themeManager.colorSchemeOption) { _ in

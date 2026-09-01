@@ -1,0 +1,56 @@
+import XCTest
+@testable import JobPal
+
+final class ApplicationTrackingTests: XCTestCase {
+    func testLegacyStatusMigrationKeepsExpectedBaseStage() {
+        XCTAssertEqual(ApplicationStage.migrated(from: .wishlist), .saved)
+        XCTAssertEqual(ApplicationStage.migrated(from: .interviewing), .interview)
+        XCTAssertEqual(ApplicationStage.migrated(from: .offer), .offer)
+    }
+
+    func testManualEventWinsAtSameEffectiveTime() {
+        let applicationID = UUID()
+        let time = Date()
+        let mail = ApplicationEvent(applicationID: applicationID, eventType: .interview, occurredAt: time, stageEffectiveAt: time, sourceType: .confirmedMail)
+        let manual = ApplicationEvent(applicationID: applicationID, eventType: .manualStageSet, occurredAt: time, stageEffectiveAt: time, sourceType: .manual, stage: .withdrawn)
+        XCTAssertEqual(ApplicationEventReducer.projectedStage(events: [manual, mail], fallback: .saved), .withdrawn)
+    }
+
+    func testReversalInvalidatesSupersedeChain() {
+        let applicationID = UUID()
+        let first = ApplicationEvent(applicationID: applicationID, eventType: .applied, occurredAt: Date(), stageEffectiveAt: Date(), sourceType: .confirmedMail)
+        let correction = ApplicationEvent(applicationID: applicationID, eventType: .interview, occurredAt: Date(), stageEffectiveAt: Date().addingTimeInterval(1), sourceType: .confirmedMail, supersedesEventID: first.id)
+        let reversal = ApplicationEvent(applicationID: applicationID, eventType: .note, occurredAt: Date(), stageEffectiveAt: nil, sourceType: .manual, reversesEventID: first.id)
+        XCTAssertEqual(ApplicationEventReducer.projectedStage(events: [first, correction, reversal], fallback: .saved), .saved)
+    }
+
+    func testUnknownSavedTabFallsBackToHome() {
+        XCTAssertEqual(NavigationCoordinator.migratedTab(1), 0)
+        XCTAssertEqual(NavigationCoordinator.migratedTab(2), 0)
+        XCTAssertEqual(NavigationCoordinator.migratedTab(99), 0)
+        XCTAssertEqual(NavigationCoordinator.migratedTab(3), 3)
+        XCTAssertEqual(NavigationCoordinator.migratedTab(4), 4)
+    }
+
+    func testLegacyJobDecodesWithoutChangingID() throws {
+        let id = UUID()
+        let legacy: [String: Any] = [
+            "id": id.uuidString,
+            "companyName": "Example",
+            "position": "iOS Engineer",
+            "status": "interviewing",
+            "interviews": [],
+            "salary": "",
+            "isFavorite": false,
+            "isPinned": false,
+            "isArchived": false,
+            "descriptionType": "text"
+        ]
+        let data = try JSONSerialization.data(withJSONObject: legacy)
+        let decoded = try JSONDecoder().decode(Job.self, from: data)
+        XCTAssertEqual(decoded.id, id)
+        XCTAssertEqual(decoded.detailedStage, .interview)
+        XCTAssertEqual(decoded.migrationVersion, 1)
+        XCTAssertTrue(decoded.applicationEvents.isEmpty)
+    }
+}

@@ -738,6 +738,10 @@ class CloudKitSyncManager: ObservableObject {
         record["applicationDate"] = job.applicationDate
         record["statusUpdatedAt"] = job.statusUpdatedAt
         record["createdAt"] = job.createdAt
+        record["schemaVersion"] = 2
+        if let v2Data = try? JSONEncoder().encode(job) {
+            record["v2PayloadJSON"] = String(data: v2Data, encoding: .utf8)
+        }
         
         // 面试关系以 JSON 存储
         if let interviewsData = try? JSONEncoder().encode(job.interviews) {
@@ -787,6 +791,10 @@ class CloudKitSyncManager: ObservableObject {
         record["fileType"] = resume.fileType
         record["fileSize"] = resume.fileSize
         record["isDefault"] = resume.isDefault ? 1 : 0
+        record["schemaVersion"] = 2
+        if let v2Data = try? JSONEncoder().encode(resume) {
+            record["v2PayloadJSON"] = String(data: v2Data, encoding: .utf8)
+        }
         
         // 如果有文件，上传为 CKAsset
         if let fileURL = resume.fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
@@ -835,6 +843,11 @@ class CloudKitSyncManager: ObservableObject {
     // MARK: - 数据转换：CKRecord -> Model
     
     private func ckRecordToJob(_ record: CKRecord) -> Job? {
+        if let payload = record["v2PayloadJSON"] as? String,
+           let data = payload.data(using: .utf8),
+           let job = try? JSONDecoder().decode(Job.self, from: data) {
+            return job
+        }
         guard let idString = record.recordID.recordName as String?,
               let id = UUID(uuidString: idString),
               let companyName = record["companyName"] as? String,
@@ -945,6 +958,19 @@ class CloudKitSyncManager: ObservableObject {
     }
     
     private func ckRecordToResume(_ record: CKRecord) -> Resume? {
+        if let payload = record["v2PayloadJSON"] as? String,
+           let data = payload.data(using: .utf8),
+           var resume = try? JSONDecoder().decode(Resume.self, from: data) {
+            if let asset = record["file"] as? CKAsset,
+               let assetURL = asset.fileURL,
+               let documentsDir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                let destinationURL = documentsDir.appendingPathComponent("\(resume.id.uuidString).\(resume.fileType.lowercased())")
+                try? FileManager.default.removeItem(at: destinationURL)
+                try? FileManager.default.copyItem(at: assetURL, to: destinationURL)
+                resume.fileURL = destinationURL
+            }
+            return resume
+        }
         guard let idString = record.recordID.recordName as String?,
               let id = UUID(uuidString: idString),
               let name = record["name"] as? String,

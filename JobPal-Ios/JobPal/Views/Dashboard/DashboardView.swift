@@ -97,7 +97,7 @@ struct DashboardView: View {
     }
     
     var body: some View {
-        if dataManager.currentMode == .publicTrack {
+        if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
             PublicTrackDashboardView()
                 .environmentObject(dataManager)
         } else {
@@ -106,6 +106,16 @@ struct DashboardView: View {
                 .ignoresSafeArea(.all, edges: .bottom)
             
             VStack(spacing: 0) {
+                if dataManager.migrationRecoveryError != nil {
+                    Label("数据升级备份失败，已保留旧数据且暂停迁移；请先在“我的 > 数据同步”导出备份。", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                        .padding(12)
+                        .background(Color.red.opacity(0.08))
+                        .cornerRadius(10)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                }
                 // 示例数据横幅
                 if dataManager.hasSampleData() {
                     SampleDataBanner(onClear: {
@@ -113,6 +123,23 @@ struct DashboardView: View {
                             dataManager.clearSampleData()
                         }
                     })
+                    .padding(.top, 8)
+                }
+
+                if let item = dataManager.pendingShareImports.first {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("待导入的职位").font(.headline)
+                            Text(item.url?.host ?? item.text ?? "分享内容").font(.caption).lineLimit(1)
+                        }
+                        Spacer()
+                        Button("忽略") { dataManager.discardShareImport(item) }
+                        Button("导入") { dataManager.acceptShareImport(item) }.buttonStyle(.borderedProminent)
+                    }
+                    .padding(12)
+                    .background(Color.secondaryBackground)
+                    .cornerRadius(12)
+                    .padding(.horizontal, 16)
                     .padding(.top, 8)
                 }
 
