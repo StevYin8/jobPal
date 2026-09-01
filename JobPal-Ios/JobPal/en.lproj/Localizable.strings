@@ -517,6 +517,27 @@
 "resume.management.replace.file" = "Replace File";
 "resume.management.delete.confirm.title" = "Confirm Delete";
 "resume.management.delete.confirm.message" = "Are you sure you want to delete this resume? This action cannot be undone.";
+"resume.profile.overwrite.title" = "Reparse this resume?";
+"resume.profile.overwrite.resume" = "Using “%@”";
+"resume.profile.overwrite.message" = "When parsing finishes, the new results will replace the related content in your current career profile.";
+"resume.profile.overwrite.scope" = "Replaces your target role, skills, and experience";
+"resume.profile.overwrite.confirm" = "Reparse and Replace";
+"resume.profile.overwrite.cancel" = "Not Now";
+"resume.profile.parse.title" = "Updating Career Profile";
+"resume.profile.parse.done.title" = "Career Profile Updated";
+"resume.profile.parse.extracting" = "Extracting resume content…";
+"resume.profile.parse.analyzing" = "Identifying skills and experience…";
+"resume.profile.parse.syncing" = "Saving and syncing your profile…";
+"resume.profile.parse.completed" = "Parsing and saving complete";
+"resume.profile.parse.step.extract" = "Extract";
+"resume.profile.parse.step.analyze" = "Parse";
+"resume.profile.parse.step.sync" = "Save";
+"resume.profile.parse.keep.open" = "Please keep this page open while processing";
+"resume.profile.parse.alert.title" = "Career Profile Parsing";
+"resume.profile.parse.error.extract" = "We couldn't extract text from this resume. Please use a PDF with selectable text or a TXT file.";
+"resume.profile.parse.error.empty" = "We couldn't find any information that can be added to your career profile.";
+"resume.profile.parse.success" = "Your career profile was reparsed and replaced using “%@”.";
+"resume.profile.parse.error.sync" = "Your career profile was updated on this device, but couldn't sync to the server. Please try again later.";
 
 /* Data Sync */
 "data.sync.title" = "Data Sync";

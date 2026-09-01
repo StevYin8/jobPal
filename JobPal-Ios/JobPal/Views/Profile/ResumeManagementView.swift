@@ -21,6 +21,7 @@ struct ResumeManagementView: View {
     @State private var showingSubscriptionUpgrade = false
     @State private var pendingProfileParseResume: Resume? = nil
     @State private var isParsingProfile = false
+    @State private var profileParseStage: ProfileParseStage = .extracting
     @State private var profileParseAlertMessage = ""
     @State private var showProfileParseAlert = false
 
@@ -211,30 +212,7 @@ struct ResumeManagementView: View {
                 dismissButton: .default(Text(LocalizedStrings.commonOK.localized))
             )
         }
-        .confirmationDialog(
-            "用这份简历重新解析并覆盖职业档案？",
-            isPresented: Binding(
-                get: { pendingProfileParseResume != nil },
-                set: { isPresented in
-                    if !isPresented {
-                        pendingProfileParseResume = nil
-                    }
-                }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("重新解析并覆盖", role: .destructive) {
-                guard let resume = pendingProfileParseResume else { return }
-                pendingProfileParseResume = nil
-                parseResumeIntoCareerProfile(resume)
-            }
-            Button("取消", role: .cancel) {
-                pendingProfileParseResume = nil
-            }
-        } message: {
-            Text("当前职业档案里的职业定位、技能、工作经历、教育经历和项目经历会被这份简历的解析结果替换。")
-        }
-        .alert("职业档案解析", isPresented: $showProfileParseAlert) {
+        .alert("resume.profile.parse.alert.title".localized, isPresented: $showProfileParseAlert) {
             Button(LocalizedStrings.commonOK.localized, role: .cancel) {}
         } message: {
             Text(profileParseAlertMessage)
@@ -252,9 +230,39 @@ struct ResumeManagementView: View {
             print("ResumeManagementView loaded - AI button should be visible!") // 调试日志
         }
         .overlay {
-            if showingUpgradePrompt {
-                upgradePromptOverlay
+            ZStack {
+                if let resume = pendingProfileParseResume, !isParsingProfile {
+                    ProfileOverwriteConfirmationView(
+                        resumeName: resume.name,
+                        onCancel: {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                pendingProfileParseResume = nil
+                            }
+                        },
+                        onConfirm: {
+                            pendingProfileParseResume = nil
+                            parseResumeIntoCareerProfile(resume)
+                        }
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(2)
+                }
+
+                if isParsingProfile {
+                    ProfileParsingProgressView(
+                        stage: profileParseStage
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(3)
+                }
+
+                if showingUpgradePrompt {
+                    upgradePromptOverlay
+                        .zIndex(4)
+                }
             }
+            .animation(.spring(response: 0.32, dampingFraction: 0.86), value: pendingProfileParseResume?.id)
+            .animation(.easeInOut(duration: 0.25), value: isParsingProfile)
         }
     }
 
@@ -291,44 +299,262 @@ struct ResumeManagementView: View {
 
     private func parseResumeIntoCareerProfile(_ resume: Resume) {
         guard !isParsingProfile else { return }
-        isParsingProfile = true
+        profileParseStage = .extracting
+        withAnimation(.easeInOut(duration: 0.2)) {
+            isParsingProfile = true
+        }
 
         DispatchQueue.global(qos: .userInitiated).async {
             guard let text = ResumeTextExtractor.shared.extractText(from: resume), !text.isEmpty else {
                 DispatchQueue.main.async {
                     self.isParsingProfile = false
-                    self.profileParseAlertMessage = "未能从这份简历提取文本，请使用可复制文本的 PDF 或 TXT 简历。"
-                    self.showProfileParseAlert = true
-                }
-                return
-            }
-
-            let draft = ResumeProfileParser.parse(text: text, sourceResumeName: resume.name)
-            guard !draft.isEmpty else {
-                DispatchQueue.main.async {
-                    self.isParsingProfile = false
-                    self.profileParseAlertMessage = "没有从这份简历解析到可写入职业档案的信息。"
+                    self.profileParseAlertMessage = "resume.profile.parse.error.extract".localized
                     self.showProfileParseAlert = true
                 }
                 return
             }
 
             DispatchQueue.main.async {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    self.profileParseStage = .analyzing
+                }
+            }
+
+            let draft = ResumeProfileParser.parse(text: text, sourceResumeName: resume.name)
+            guard !draft.isEmpty else {
+                DispatchQueue.main.async {
+                    self.isParsingProfile = false
+                    self.profileParseAlertMessage = "resume.profile.parse.error.empty".localized
+                    self.showProfileParseAlert = true
+                }
+                return
+            }
+
+            DispatchQueue.main.async {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    self.profileParseStage = .syncing
+                }
                 let overwrittenProfile = ResumeProfileParser.overwrite(with: draft)
                 self.careerProfileService.profile = overwrittenProfile
                 self.careerProfileService.saveToLocal()
                 Task {
                     let saved = await self.careerProfileService.saveProfile()
                     await MainActor.run {
-                        self.isParsingProfile = false
                         self.profileParseAlertMessage = saved
-                            ? "已根据《\(resume.name)》重新解析并覆盖职业档案。"
-                            : "已在本机覆盖职业档案，但同步到服务器失败，请稍后重试。"
-                        self.showProfileParseAlert = true
+                            ? String(format: "resume.profile.parse.success".localized, resume.name)
+                            : "resume.profile.parse.error.sync".localized
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            self.profileParseStage = .completed
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                self.isParsingProfile = false
+                            }
+                            self.showProfileParseAlert = true
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+// MARK: - Career Profile Parse Feedback
+private enum ProfileParseStage: Int {
+    case extracting
+    case analyzing
+    case syncing
+    case completed
+
+    var progress: Double {
+        switch self {
+        case .extracting: return 0.2
+        case .analyzing: return 0.58
+        case .syncing: return 0.88
+        case .completed: return 1
+        }
+    }
+
+    var statusText: String {
+        switch self {
+        case .extracting: return "resume.profile.parse.extracting".localized
+        case .analyzing: return "resume.profile.parse.analyzing".localized
+        case .syncing: return "resume.profile.parse.syncing".localized
+        case .completed: return "resume.profile.parse.completed".localized
+        }
+    }
+}
+
+private struct ProfileOverwriteConfirmationView: View {
+    let resumeName: String
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.38)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onCancel)
+
+            VStack(spacing: 20) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color.primaryAccent.opacity(0.1))
+                        .frame(width: 64, height: 64)
+
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundColor(Color.primaryAccent)
+                }
+
+                VStack(spacing: 8) {
+                    Text("resume.profile.overwrite.title".localized)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+                        .multilineTextAlignment(.center)
+
+                    Text(String(format: "resume.profile.overwrite.resume".localized, resumeName))
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Color.primaryAccent)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+
+                Text("resume.profile.overwrite.message".localized)
+                    .font(.system(size: 14))
+                    .foregroundColor(Color.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                    Text("resume.profile.overwrite.scope".localized)
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color.orange)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.orange.opacity(0.12))
+                .clipShape(Capsule())
+
+                VStack(spacing: 10) {
+                    Button(action: onConfirm) {
+                        Text("resume.profile.overwrite.confirm".localized)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(Color(hex: "E5484D"))
+                            .cornerRadius(12)
+                    }
+
+                    Button(action: onCancel) {
+                        Text("resume.profile.overwrite.cancel".localized)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Color.secondaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 340)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.secondaryBackground)
+                    .shadow(color: Color.black.opacity(0.18), radius: 28, x: 0, y: 12)
+            )
+            .padding(.horizontal, 28)
+            .onTapGesture { }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityAddTraits(.isModal)
+    }
+}
+
+private struct ProfileParsingProgressView: View {
+    let stage: ProfileParseStage
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.38)
+                .ignoresSafeArea()
+
+            VStack(spacing: 22) {
+                ZStack {
+                    Circle()
+                        .fill(Color.primaryAccent.opacity(0.1))
+                        .frame(width: 72, height: 72)
+
+                    if stage == .completed {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 30, weight: .bold))
+                            .foregroundColor(Color(hex: "22C55E"))
+                            .transition(.scale.combined(with: .opacity))
+                    } else {
+                        ProgressView()
+                            .controlSize(.large)
+                            .tint(Color.primaryAccent)
+                    }
+                }
+
+                VStack(spacing: 7) {
+                    Text(stage == .completed
+                         ? "resume.profile.parse.done.title".localized
+                         : "resume.profile.parse.title".localized)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(Color.primaryText)
+
+                    Text(stage.statusText)
+                        .font(.system(size: 14))
+                        .foregroundColor(Color.secondaryText)
+                        .animation(.easeInOut(duration: 0.2), value: stage)
+                }
+
+                VStack(spacing: 10) {
+                    ProgressView(value: stage.progress)
+                        .tint(stage == .completed ? Color(hex: "22C55E") : Color.primaryAccent)
+                        .animation(.easeInOut(duration: 0.35), value: stage.progress)
+
+                    HStack {
+                        parseStep("resume.profile.parse.step.extract".localized, index: 0)
+                        Spacer()
+                        parseStep("resume.profile.parse.step.analyze".localized, index: 1)
+                        Spacer()
+                        parseStep("resume.profile.parse.step.sync".localized, index: 2)
+                    }
+                }
+
+                Text("resume.profile.parse.keep.open".localized)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color.secondaryText.opacity(0.8))
+            }
+            .padding(26)
+            .frame(maxWidth: 340)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.secondaryBackground)
+                    .shadow(color: Color.black.opacity(0.18), radius: 28, x: 0, y: 12)
+            )
+            .padding(.horizontal, 28)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityAddTraits(.isModal)
+    }
+
+    @ViewBuilder
+    private func parseStep(_ title: String, index: Int) -> some View {
+        let isFinished = stage.rawValue > index
+        let isCurrent = stage.rawValue == index
+
+        HStack(spacing: 4) {
+            Image(systemName: isFinished ? "checkmark.circle.fill" : (isCurrent ? "circle.inset.filled" : "circle"))
+                .foregroundColor(isFinished ? Color(hex: "22C55E") : (isCurrent ? Color.primaryAccent : Color.secondaryText.opacity(0.45)))
+            Text(title)
+                .foregroundColor(isCurrent ? Color.primaryText : Color.secondaryText)
+        }
+        .font(.system(size: 11, weight: isCurrent ? .semibold : .regular))
     }
 }
 
