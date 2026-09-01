@@ -27,12 +27,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Jobpal Marketing/xuanchuan.md",
+                "file": "Jobpal Marketing/X.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "xuanchuan"
+              "title": "X"
             }
           }
         ],
@@ -56,7 +56,9 @@
               "type": "file-explorer",
               "state": {
                 "sortOrder": "alphabetical",
-                "autoReveal": false
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
               },
               "icon": "lucide-folder-closed",
               "title": "文件列表"
@@ -200,8 +202,9 @@
   },
   "active": "b8e620e7e03caf35",
   "lastOpenFiles": [
-    "book/JobPal-Agent-Complete-Book.md",
     "Jobpal Marketing/xuanchuan.md",
+    "Jobpal Marketing/X.md",
+    "book/JobPal-Agent-Complete-Book.md",
     "Jobpal Marketing",
     "RAG/JobPal_Jojo_RAG_Knowledge_Base_PRD_v1.md",
     "RAG/JobPal_Jojo_RAG_Tool_Calling_Design_v1.md",
