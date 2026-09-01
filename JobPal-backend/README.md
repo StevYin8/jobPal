@@ -116,21 +116,17 @@ scripts/local/run_mac_scraper_worker.sh
 本地 Mac mini 常驻运行：
 
 ```bash
-mkdir -p ~/Library/LaunchAgents
-mkdir -p /Users/stev/Projects/jobPal/JobPal-backend/logs
-cp /Users/stev/Projects/jobPal/JobPal-backend/deploy/launchd/com.jobpal.scraper-worker.plist.example ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist
-launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worker.plist
-launchctl enable "gui/$(id -u)/com.jobpal.scraper-worker"
-launchctl kickstart -k "gui/$(id -u)/com.jobpal.scraper-worker"
+./scripts/local/start_local_scraper_stack.sh
 ```
+
+该脚本会根据当前仓库路径生成 launchd 配置、创建日志目录，并启动 worker 与本地看板，无需修改模板中的路径。
 
 查看状态和日志：
 
 ```bash
 launchctl print "gui/$(id -u)/com.jobpal.scraper-worker"
-tail -f /Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-launchd.out.log
-tail -f /Users/stev/Projects/jobPal/JobPal-backend/logs/jobpal-scraper-worker.log
+tail -f logs/jobpal-scraper-launchd.out.log
+tail -f logs/jobpal-scraper-worker.log
 ```
 
 停止本地 worker：
@@ -144,7 +140,7 @@ launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.jobpal.scraper-worke
 看板是单独的本地服务，不启动线上 Web 后端入口 `app.main`。它只监听 `127.0.0.1`，读取本地 worker lock/state 文件、数据库爬虫日志和本地白名单配置。
 
 ```bash
-/Users/stev/Projects/jobPal/JobPal-backend/scripts/local/run_scraper_dashboard.sh
+./scripts/local/run_scraper_dashboard.sh
 ```
 
 打开：
@@ -163,7 +159,7 @@ http://127.0.0.1:8765/api/admin/scraper/dashboard/status
 
 ### 5.1.1 公开职位搜索页
 
-后端提供独立页面和只读公开 API：
+后端提供独立页面、公开职位 API，以及登录后由 Bearer Token 保护的账号、求职意向和职业档案接口：
 
 ```text
 http://127.0.0.1:8000/jobs
