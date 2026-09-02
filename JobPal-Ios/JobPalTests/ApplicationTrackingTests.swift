@@ -53,4 +53,54 @@ final class ApplicationTrackingTests: XCTestCase {
         XCTAssertEqual(decoded.migrationVersion, 1)
         XCTAssertTrue(decoded.applicationEvents.isEmpty)
     }
+
+    func testMailClassifierRecognizesEnglishAndChineseEvents() {
+        let offer = MailMessageEnvelope(
+            immutableMessageID: "gmail-1", sender: "recruiting@example.com",
+            subject: "Your job offer", receivedAt: Date(), bodyText: "We are pleased to share your offer letter.", links: []
+        )
+        let assessment = MailMessageEnvelope(
+            immutableMessageID: "gmail-2", sender: "noreply@hirevue.com",
+            subject: "在线测评邀请", receivedAt: Date(), bodyText: "请在本周完成在线测试", links: []
+        )
+        XCTAssertEqual(MailRuleEngine.classify(offer).eventType, .offer)
+        XCTAssertEqual(MailRuleEngine.classify(assessment).eventType, .assessment)
+    }
+
+    func testProviderNativeImmutableIDIsUsedForOAuthDeduplication() throws {
+        let connection = MailConnection(
+            provider: .gmail, displayEmail: "a@example.com", providerAccountStableID: "google-sub",
+            credentialKind: .oauth, keychainCredentialReference: "test"
+        )
+        let message = MailMessageEnvelope(
+            immutableMessageID: "gmail-api-id", internetMessageID: "<rfc@example.com>",
+            sender: "jobs@example.com", subject: "Application received", receivedAt: Date(),
+            bodyText: "Thank you for applying", links: []
+        )
+        let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: []))
+        XCTAssertEqual(candidate.immutableMessageID, "gmail-api-id")
+        XCTAssertEqual(candidate.sourceMessageHash, SourceMessageHasher.hash(provider: .gmail, stableAccountID: "google-sub", immutableMessageID: "gmail-api-id"))
+    }
+
+    func testRFCMessageIDIsPreferredForIMAPDeduplication() throws {
+        let connection = MailConnection(
+            provider: .qq, displayEmail: "a@qq.com", providerAccountStableID: "a@qq.com",
+            credentialKind: .imapAuthorizationCode, keychainCredentialReference: "test"
+        )
+        let message = MailMessageEnvelope(
+            immutableMessageID: "inbox:42:900", internetMessageID: "<stable@example.com>",
+            sender: "jobs@example.com", subject: "面试邀请", receivedAt: Date(), bodyText: "请安排面试", links: []
+        )
+        let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: []))
+        XCTAssertEqual(candidate.immutableMessageID, "<stable@example.com>")
+    }
+
+    func testCustomWorkflowReferencesRoundTrip() throws {
+        let workflowID = UUID()
+        let stageID = UUID()
+        let job = Job(companyName: "Example", position: "Engineer", salary: "", customWorkflowID: workflowID, customStageID: stageID)
+        let decoded = try JSONDecoder().decode(Job.self, from: JSONEncoder().encode(job))
+        XCTAssertEqual(decoded.customWorkflowID, workflowID)
+        XCTAssertEqual(decoded.customStageID, stageID)
+    }
 }

@@ -31,6 +31,8 @@ struct Job: Identifiable, Codable {
     var statusUpdatedAt: Date? // 进度更新时间
     var createdAt: Date // 创建时间
     var workflowTemplateID: WorkflowTemplate
+    var customWorkflowID: UUID?
+    var customStageID: UUID?
     var detailedStage: ApplicationStage
     var sourceType: ApplicationSourceType?
     var sourceURL: String?
@@ -48,7 +50,7 @@ struct Job: Identifiable, Codable {
     enum CodingKeys: String, CodingKey {
         case id, companyName, position, status, interviews, applicationDate, salary, logo
         case location, description, notes, contactPerson, contactEmail, contactPhone, isFavorite, isPinned, selectedResumeId, isArchived, jobUrl, descriptionType, descriptionImagePaths, statusUpdatedAt, createdAt
-        case workflowTemplateID, detailedStage, sourceType, sourceURL, externalJobID, resumeVersionID
+        case workflowTemplateID, customWorkflowID, customStageID, detailedStage, sourceType, sourceURL, externalJobID, resumeVersionID
         case jobDescriptionSnapshot, snapshotCapturedAt, nextActionID, migrationVersion, applicationEvents, nextAction, syncMetadata
     }
     
@@ -56,7 +58,7 @@ struct Job: Identifiable, Codable {
          interviews: [Interview] = [], applicationDate: Date? = nil, salary: String,
          logo: Data? = nil, location: String? = nil, description: String? = nil, 
          notes: String? = nil, contactPerson: String? = nil, contactEmail: String? = nil, 
-         contactPhone: String? = nil, isFavorite: Bool = false, isPinned: Bool = false, selectedResumeId: UUID? = nil, isArchived: Bool = false, jobUrl: String? = nil, descriptionType: DescriptionType = .text, descriptionImagePaths: [String]? = nil, statusUpdatedAt: Date? = nil, createdAt: Date = Date(), workflowTemplateID: WorkflowTemplate = .international, detailedStage: ApplicationStage? = nil, sourceType: ApplicationSourceType? = nil, sourceURL: String? = nil, externalJobID: String? = nil, resumeVersionID: UUID? = nil, jobDescriptionSnapshot: String? = nil, snapshotCapturedAt: Date? = nil, nextActionID: UUID? = nil, migrationVersion: Int = 2, applicationEvents: [ApplicationEvent] = [], nextAction: NextAction? = nil, syncMetadata: SyncMetadata = SyncMetadata()) {
+         contactPhone: String? = nil, isFavorite: Bool = false, isPinned: Bool = false, selectedResumeId: UUID? = nil, isArchived: Bool = false, jobUrl: String? = nil, descriptionType: DescriptionType = .text, descriptionImagePaths: [String]? = nil, statusUpdatedAt: Date? = nil, createdAt: Date = Date(), workflowTemplateID: WorkflowTemplate = .international, customWorkflowID: UUID? = nil, customStageID: UUID? = nil, detailedStage: ApplicationStage? = nil, sourceType: ApplicationSourceType? = nil, sourceURL: String? = nil, externalJobID: String? = nil, resumeVersionID: UUID? = nil, jobDescriptionSnapshot: String? = nil, snapshotCapturedAt: Date? = nil, nextActionID: UUID? = nil, migrationVersion: Int = 2, applicationEvents: [ApplicationEvent] = [], nextAction: NextAction? = nil, syncMetadata: SyncMetadata = SyncMetadata()) {
         self.id = id
         self.companyName = companyName
         self.position = position
@@ -80,6 +82,8 @@ struct Job: Identifiable, Codable {
         self.statusUpdatedAt = statusUpdatedAt
         self.createdAt = createdAt
         self.workflowTemplateID = workflowTemplateID
+        self.customWorkflowID = customWorkflowID
+        self.customStageID = customStageID
         self.detailedStage = detailedStage ?? ApplicationStage.migrated(from: status)
         self.sourceType = sourceType
         self.sourceURL = sourceURL ?? jobUrl
@@ -120,6 +124,8 @@ struct Job: Identifiable, Codable {
         try container.encodeIfPresent(statusUpdatedAt, forKey: .statusUpdatedAt)
         try container.encode(createdAt, forKey: .createdAt)
         try container.encode(workflowTemplateID, forKey: .workflowTemplateID)
+        try container.encodeIfPresent(customWorkflowID, forKey: .customWorkflowID)
+        try container.encodeIfPresent(customStageID, forKey: .customStageID)
         try container.encode(detailedStage, forKey: .detailedStage)
         try container.encodeIfPresent(sourceType, forKey: .sourceType)
         try container.encodeIfPresent(sourceURL, forKey: .sourceURL)
@@ -173,6 +179,8 @@ struct Job: Identifiable, Codable {
         statusUpdatedAt = try container.decodeIfPresent(Date.self, forKey: .statusUpdatedAt)
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         workflowTemplateID = try container.decodeIfPresent(WorkflowTemplate.self, forKey: .workflowTemplateID) ?? .international
+        customWorkflowID = try container.decodeIfPresent(UUID.self, forKey: .customWorkflowID)
+        customStageID = try container.decodeIfPresent(UUID.self, forKey: .customStageID)
         detailedStage = try container.decodeIfPresent(ApplicationStage.self, forKey: .detailedStage) ?? ApplicationStage.migrated(from: status)
         sourceType = try container.decodeIfPresent(ApplicationSourceType.self, forKey: .sourceType)
         sourceURL = try container.decodeIfPresent(String.self, forKey: .sourceURL) ?? jobUrl

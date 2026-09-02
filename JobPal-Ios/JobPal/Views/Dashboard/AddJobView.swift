@@ -10,12 +10,15 @@ import SwiftUI
 struct AddJobView: View {
     @EnvironmentObject var dataManager: DataManager
     @Environment(\.presentationMode) var presentationMode
+    @ObservedObject private var workflowManager = CustomWorkflowManager.shared
     
     @State private var companyName = ""
     @State private var position = ""
     @State private var status = JobStatus.wishlist
     @State private var detailedStage = ApplicationStage.saved
     @State private var workflowTemplate = WorkflowTemplate.international
+    @State private var selectedCustomWorkflowID: UUID?
+    @State private var selectedCustomStageID: UUID?
     @State private var sourceType = ApplicationSourceType.manual
     @State private var selectedResumeID: UUID?
     @State private var applicationDate: Date? = nil
@@ -49,6 +52,8 @@ struct AddJobView: View {
             _status = State(initialValue: job.status)
             _detailedStage = State(initialValue: job.detailedStage)
             _workflowTemplate = State(initialValue: job.workflowTemplateID)
+            _selectedCustomWorkflowID = State(initialValue: job.customWorkflowID)
+            _selectedCustomStageID = State(initialValue: job.customStageID)
             _sourceType = State(initialValue: job.sourceType ?? .manual)
             _selectedResumeID = State(initialValue: job.resumeVersionID ?? job.selectedResumeId)
             _applicationDate = State(initialValue: job.applicationDate ?? Date())
@@ -139,15 +144,44 @@ struct AddJobView: View {
                             Text("中国校招").tag(WorkflowTemplate.chinaCampus)
                         }
                         .pickerStyle(.segmented)
+                        .onChange(of: workflowTemplate) { _ in
+                            selectedCustomWorkflowID = nil
+                            selectedCustomStageID = nil
+                        }
 
-                        Picker("当前阶段", selection: $detailedStage) {
-                            ForEach(stagesForTemplate) { stage in
-                                Text(stage.displayName).tag(stage)
+                        if dataManager.isSubscriptionActive && !workflowManager.workflows.isEmpty {
+                            Picker("workflow.custom".localized, selection: $selectedCustomWorkflowID) {
+                                Text("workflow.builtin".localized).tag(UUID?.none)
+                                ForEach(workflowManager.workflows) { workflow in
+                                    Text(workflow.name).tag(UUID?.some(workflow.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .onChange(of: selectedCustomWorkflowID) { id in
+                                selectedCustomStageID = workflowManager.workflow(id: id)?.stages.sorted { $0.order < $1.order }.first?.id
+                                applySelectedCustomStage()
                             }
                         }
-                        .pickerStyle(.menu)
-                        .onChange(of: detailedStage) { newValue in status = newValue.legacyStatus }
-                        .padding(.vertical, 8)
+
+                        if let workflow = workflowManager.workflow(id: selectedCustomWorkflowID) {
+                            Picker("当前阶段", selection: $selectedCustomStageID) {
+                                ForEach(workflow.stages.sorted { $0.order < $1.order }) { stage in
+                                    Text(stage.name).tag(UUID?.some(stage.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .onChange(of: selectedCustomStageID) { _ in applySelectedCustomStage() }
+                            .padding(.vertical, 8)
+                        } else {
+                            Picker("当前阶段", selection: $detailedStage) {
+                                ForEach(stagesForTemplate) { stage in
+                                    Text(stage.displayName).tag(stage)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .onChange(of: detailedStage) { newValue in status = newValue.legacyStatus }
+                            .padding(.vertical, 8)
+                        }
                     }
                     
                     // 申请日期：只有在状态不是愿望清单时才显示
@@ -370,8 +404,10 @@ struct AddJobView: View {
             updatedJob.companyName = companyName
             updatedJob.position = position
             updatedJob.status = status
-            let stageChanged = updatedJob.detailedStage != detailedStage
+            let stageChanged = updatedJob.detailedStage != detailedStage || updatedJob.customStageID != selectedCustomStageID
             updatedJob.workflowTemplateID = workflowTemplate
+            updatedJob.customWorkflowID = selectedCustomWorkflowID
+            updatedJob.customStageID = selectedCustomStageID
             updatedJob.detailedStage = detailedStage
             updatedJob.sourceType = sourceType
             updatedJob.sourceURL = jobUrl.isEmpty ? nil : jobUrl
@@ -381,12 +417,16 @@ struct AddJobView: View {
             updatedJob.salary = salary
             updatedJob.location = location.isEmpty ? nil : location
             updatedJob.description = description.isEmpty ? nil : description
+            if descriptionType == .text {
+                updatedJob.jobDescriptionSnapshot = description.isEmpty ? nil : description
+                updatedJob.snapshotCapturedAt = description.isEmpty ? nil : (updatedJob.snapshotCapturedAt ?? Date())
+            }
             updatedJob.notes = notes.isEmpty ? nil : notes
             updatedJob.jobUrl = jobUrl.isEmpty ? nil : jobUrl
             updatedJob.descriptionType = descriptionType
             if stageChanged {
                 let now = Date()
-                updatedJob.applicationEvents.append(ApplicationEvent(applicationID: updatedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: detailedStage.displayName, stage: detailedStage))
+                updatedJob.applicationEvents.append(ApplicationEvent(applicationID: updatedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage))
                 updatedJob.statusUpdatedAt = now
             }
             
@@ -447,14 +487,18 @@ struct AddJobView: View {
                 descriptionType: descriptionType,
                 descriptionImagePaths: imagePaths
                 , workflowTemplateID: workflowTemplate
+                , customWorkflowID: selectedCustomWorkflowID
+                , customStageID: selectedCustomStageID
                 , detailedStage: detailedStage
                 , sourceType: sourceType
                 , sourceURL: jobUrl.isEmpty ? nil : jobUrl
                 , resumeVersionID: selectedResumeID
+                , jobDescriptionSnapshot: descriptionType == .text && !description.isEmpty ? description : nil
+                , snapshotCapturedAt: descriptionType == .text && !description.isEmpty ? Date() : nil
             )
             var trackedJob = newJob
             let now = Date()
-            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: detailedStage.displayName, stage: detailedStage))
+            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage))
             dataManager.addJob(trackedJob)
             presentationMode.wrappedValue.dismiss()
         }
@@ -465,6 +509,16 @@ struct AddJobView: View {
             return [.saved, .applied, .assessment, .groupInterview, .firstRound, .secondRound, .finalRound, .offer, .rejected, .withdrawn]
         }
         return [.saved, .applied, .assessment, .recruiterScreen, .interview, .finalRound, .offer, .rejected, .withdrawn]
+    }
+
+    private var selectedCustomStage: CustomWorkflowStage? {
+        workflowManager.stage(workflowID: selectedCustomWorkflowID, stageID: selectedCustomStageID)
+    }
+
+    private func applySelectedCustomStage() {
+        guard let stage = selectedCustomStage else { return }
+        status = stage.legacyStatus
+        detailedStage = ApplicationStage.migrated(from: stage.legacyStatus)
     }
 }
 

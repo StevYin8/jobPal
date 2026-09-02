@@ -314,6 +314,9 @@ struct JobDetailView: View {
                 nextActionSection
                 progressSection
                 sourceAndTimelineSection
+                if job.jobDescriptionSnapshot != nil {
+                    jobDescriptionSnapshotSection
+                }
                 salarySection
                 locationSection
                 applicationResultSection
@@ -633,6 +636,31 @@ struct JobDetailView: View {
                 }
             }
             if job.applicationEvents.isEmpty { Text("暂无时间线事件").foregroundColor(.secondary) }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondaryBackground)
+        .cornerRadius(12)
+    }
+
+    private var jobDescriptionSnapshotSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("snapshot.title".localized).font(.headline)
+                Spacer()
+                Button(role: .destructive) {
+                    dataManager.deleteJobDescriptionSnapshot(for: job.id)
+                } label: {
+                    Image(systemName: "trash")
+                }
+            }
+            if let capturedAt = job.snapshotCapturedAt {
+                Text(capturedAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundColor(.secondary)
+            }
+            Text(job.jobDescriptionSnapshot ?? "")
+                .font(.subheadline)
+                .textSelection(.enabled)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)

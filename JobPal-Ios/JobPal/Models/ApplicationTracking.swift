@@ -85,10 +85,33 @@ enum ApplicationEventSourceType: String, Codable {
     }
 }
 
-enum ApplicationEventType: String, Codable {
+enum ApplicationEventType: String, Codable, CaseIterable, Identifiable {
     case saved, applied, assessment, recruiterScreen, interview, finalRound
     case offer, rejected, withdrawn, interviewRescheduled, note
     case manualStageSet, nextActionCreated, nextActionCompleted, migration
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        let zh = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
+        switch self {
+        case .saved: return zh ? "意向记录" : "Saved"
+        case .applied: return zh ? "投递确认" : "Application received"
+        case .assessment: return zh ? "测评/笔试" : "Assessment"
+        case .recruiterScreen: return zh ? "招聘沟通" : "Recruiter screen"
+        case .interview: return zh ? "面试" : "Interview"
+        case .finalRound: return zh ? "终面" : "Final round"
+        case .offer: return "Offer"
+        case .rejected: return zh ? "拒绝" : "Rejected"
+        case .withdrawn: return zh ? "职位关闭/撤回" : "Closed / withdrawn"
+        case .interviewRescheduled: return zh ? "面试改期" : "Interview rescheduled"
+        case .note: return zh ? "其他更新" : "Other update"
+        case .manualStageSet: return zh ? "手动设置阶段" : "Manual stage"
+        case .nextActionCreated: return zh ? "创建下一步" : "Next action created"
+        case .nextActionCompleted: return zh ? "完成下一步" : "Next action completed"
+        case .migration: return zh ? "数据迁移" : "Migration"
+        }
+    }
 
     var projectedStage: ApplicationStage? {
         switch self {
@@ -104,6 +127,22 @@ enum ApplicationEventType: String, Codable {
         default: return nil
         }
     }
+}
+
+struct CustomWorkflowStage: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var mappedEventTypes: [ApplicationEventType]
+    var legacyStatus: JobStatus
+    var order: Int
+}
+
+struct CustomWorkflow: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var stages: [CustomWorkflowStage]
+    var createdAt: Date = Date()
+    var updatedAt: Date = Date()
 }
 
 struct SyncMetadata: Codable, Equatable {

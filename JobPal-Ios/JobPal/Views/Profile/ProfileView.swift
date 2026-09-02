@@ -91,6 +91,18 @@ struct ProfileView: View {
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
+
+                        if TrackerFeatureFlags.releaseCAdvancedOrganization {
+                            NavigationLink(destination: WorkflowManagementView().environmentObject(dataManager)) {
+                                SettingsRowWithSubtitle(
+                                    icon: "point.3.connected.trianglepath.dotted",
+                                    iconColor: Color(hex: "5856D6"),
+                                    title: "workflow.title".localized,
+                                    subtitle: "workflow.subtitle".localized
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
                     }
                     .padding(.vertical, 8)
                     
@@ -102,6 +114,17 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 8)
                             .padding(.bottom, 8)
+
+                        if TrackerFeatureFlags.emailConnections {
+                            NavigationLink(destination: MailConnectionsView().environmentObject(dataManager)) {
+                                SettingsRow(
+                                    icon: "envelope.badge",
+                                    iconColor: Color(hex: "007AFF"),
+                                    title: "mail.connections.title".localized
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
                         
                         NavigationLink(destination: DataImportExportView().environmentObject(dataManager)) {
                             SettingsRow(

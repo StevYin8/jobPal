@@ -31,6 +31,14 @@ struct JobPalApp: App {
                     cloudKitSyncManager.checkiCloudAvailability()
                     dataManager.reloadShareImports()
                     dataManager.revalidateNextActionNotifications()
+                    if TrackerFeatureFlags.emailConnections {
+                        Task {
+                            await MailTrackingManager.shared.syncAll(
+                                jobs: dataManager.jobs,
+                                isPro: dataManager.isSubscriptionActive
+                            )
+                        }
+                    }
                 }
                 .onOpenURL { url in
                     guard url.scheme == "jobpal", url.host == "import" else { return }

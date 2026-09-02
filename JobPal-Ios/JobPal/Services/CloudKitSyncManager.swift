@@ -74,11 +74,21 @@ class CloudKitSyncManager: ObservableObject {
     // MARK: - 初始化
     private init() {
         loadLastSyncDate()
-        checkiCloudAvailability()
+        // Host-based unit tests are launched without the app's CloudKit entitlement.
+        // Constructing a named CKContainer in that process traps before XCTest can connect.
+        if !Self.isRunningUnitTests {
+            checkiCloudAvailability()
+        }
+    }
+
+    private static var isRunningUnitTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+        NSClassFromString("XCTestCase") != nil
     }
     
     // MARK: - iCloud 可用性检查
     func checkiCloudAvailability() {
+        guard !Self.isRunningUnitTests else { return }
         container.accountStatus { [weak self] status, error in
             DispatchQueue.main.async {
                 switch status {

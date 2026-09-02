@@ -184,12 +184,12 @@ enum ResumeProfileParser {
             .precomposedStringWithCompatibilityMapping
 
         normalized = normalized.replacingOccurrences(
-            of: #"(教育经历|教育背景|工作经验|工作经历|实习经验|实习经历|项目经验|项目经历|专业技能|技术技能|技能)"#,
+            of: #"^[ \t]*(教育经历|教育背景|工作经验|工作经历|实习经验|实习经历|项目经验|项目经历|专业技能|技术技能|技能)[ \t]*$"#,
             with: "\n$1\n",
-            options: .regularExpression
+            options: [.regularExpression, .caseInsensitive]
         )
         normalized = normalized.replacingOccurrences(
-            of: #"(Education|Academic Background|Work Experience|Professional Experience|Internship Experience|Project Experience|Technical Skills|Experience|Projects|Skills)"#,
+            of: #"^[ \t]*(Education|Academic Background|Work Experience|Professional Experience|Internship Experience|Project Experience|Technical Skills|Experience|Projects|Skills)[ \t]*$"#,
             with: "\n$1\n",
             options: [.regularExpression, .caseInsensitive]
         )
@@ -432,7 +432,7 @@ enum ResumeProfileParser {
             experience.startDate = inferStartDate(from: text)
             experience.endDate = inferEndDate(from: text)
             experience.isCurrent = text.contains("至今") || text.contains("现在") || text.lowercased().contains("present")
-            let hasExperienceSignal = text.range(of: #"(公司|集团|科技|有限公司|工程师|开发|产品经理|设计师|运营|分析师|实习生|Engineer|Developer|Manager|Designer|Analyst|Intern)"#, options: [.regularExpression, .caseInsensitive]) != nil
+            let hasExperienceSignal = !experience.position.isEmpty || text.range(of: #"(公司|集团|科技|有限公司|工程师|开发|产品经理|设计师|运营|分析师|实习生|Engineer|Developer|Manager|Designer|Analyst|Intern|Lead)"#, options: [.regularExpression, .caseInsensitive]) != nil
             return (experience.company.isEmpty && experience.position.isEmpty) || !hasExperienceSignal ? nil : experience
         }
     }

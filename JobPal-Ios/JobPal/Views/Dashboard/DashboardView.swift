@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @EnvironmentObject var dataManager: DataManager
+    @ObservedObject private var mailManager = MailTrackingManager.shared
     @State private var searchText = ""
     @State private var selectedStatus: JobStatus? = nil
     @State private var showingUpgradePrompt = false
@@ -139,6 +140,36 @@ struct DashboardView: View {
                     .padding(12)
                     .background(Color.secondaryBackground)
                     .cornerRadius(12)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                }
+
+                if TrackerFeatureFlags.emailConnections,
+                   !mailManager.connections.isEmpty || !mailManager.pendingCandidates.isEmpty {
+                    NavigationLink(destination: PendingMailCandidatesView().environmentObject(dataManager)) {
+                        HStack(spacing: 12) {
+                            Image(systemName: mailManager.isSyncing ? "arrow.triangle.2.circlepath" : "envelope.badge")
+                                .foregroundColor(.accentColor)
+                                .frame(width: 32, height: 32)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("mail.pending.card.title".localized).font(.headline).foregroundColor(.primary)
+                                Text(mailManager.pendingCandidates.isEmpty ? "mail.pending.card.synced".localized : String(format: "mail.pending.card.count".localized, mailManager.pendingCandidates.count))
+                                    .font(.caption).foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            if !mailManager.pendingCandidates.isEmpty {
+                                Text("\(mailManager.pendingCandidates.count)")
+                                    .font(.caption.bold()).foregroundColor(.white)
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .background(Color.accentColor).clipShape(Capsule())
+                            }
+                            Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
+                        }
+                        .padding(12)
+                        .background(Color.secondaryBackground)
+                        .cornerRadius(12)
+                    }
+                    .buttonStyle(.plain)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                 }
