@@ -327,15 +327,19 @@ final class MailOAuthService: NSObject, ASWebAuthenticationPresentationContextPr
         return credential
     }
 
-    func revoke(_ connection: MailConnection) async {
+    /// Returns whether the provider confirmed revocation. Microsoft does not expose a
+    /// delegated-token revocation endpoint, so the caller must surface manual removal.
+    func revoke(_ connection: MailConnection, credential suppliedCredential: OAuthCredential? = nil) async -> Bool {
         guard connection.provider == .gmail,
-              let credential = try? SecureCredentialStore.shared.load(OAuthCredential.self, reference: connection.keychainCredentialReference),
-              let url = URL(string: "https://oauth2.googleapis.com/revoke") else { return }
+              let credential = suppliedCredential ?? (try? SecureCredentialStore.shared.load(OAuthCredential.self, reference: connection.keychainCredentialReference)),
+              let url = URL(string: "https://oauth2.googleapis.com/revoke") else { return false }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = formEncoded(["token": credential.refreshToken ?? credential.accessToken])
-        _ = try? await URLSession.shared.data(for: request)
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return false }
+        return (200..<300).contains(http.statusCode)
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

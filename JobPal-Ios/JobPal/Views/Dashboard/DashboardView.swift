@@ -232,6 +232,10 @@ struct DashboardView: View {
                         .padding(.bottom, 100) // 底部增加更多padding给TabBar留空间
                         .animation(.easeInOut(duration: 0.2), value: filteredJobs.count)
                     }
+                    .refreshable {
+                        guard TrackerFeatureFlags.emailConnections else { return }
+                        await mailManager.syncAll(jobs: dataManager.jobs, isPro: dataManager.isSubscriptionActive)
+                    }
                 }
             }
         }

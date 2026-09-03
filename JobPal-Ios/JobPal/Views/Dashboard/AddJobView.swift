@@ -426,7 +426,7 @@ struct AddJobView: View {
             updatedJob.descriptionType = descriptionType
             if stageChanged {
                 let now = Date()
-                updatedJob.applicationEvents.append(ApplicationEvent(applicationID: updatedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage))
+                updatedJob.applicationEvents.append(ApplicationEvent(applicationID: updatedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage, customStageID: selectedCustomStageID))
                 updatedJob.statusUpdatedAt = now
             }
             
@@ -498,7 +498,7 @@ struct AddJobView: View {
             )
             var trackedJob = newJob
             let now = Date()
-            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage))
+            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage, customStageID: selectedCustomStageID))
             dataManager.addJob(trackedJob)
             presentationMode.wrappedValue.dismiss()
         }

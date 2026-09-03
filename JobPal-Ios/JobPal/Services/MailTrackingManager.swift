@@ -1,12 +1,19 @@
 import Foundation
 import Combine
 
+struct MailDisconnectOutcome: Equatable {
+    var localDataRemoved: Bool
+    var providerRevoked: Bool?
+    var accountSecurityURL: URL?
+}
+
 @MainActor
 final class MailTrackingManager: ObservableObject {
     static let shared = MailTrackingManager()
 
     @Published private(set) var connections: [MailConnection] = []
     @Published private(set) var candidates: [PendingMailCandidate] = []
+    @Published private(set) var exclusionRules: [MailExclusionRule] = []
     @Published private(set) var isSyncing = false
     @Published var lastError: MailConnectionErrorCode?
 
@@ -17,9 +24,11 @@ final class MailTrackingManager: ObservableObject {
         do {
             connections = try store.loadConnections()
             candidates = try store.loadCandidates()
+            exclusionRules = try store.loadExclusionRules()
         } catch {
             connections = []
             candidates = []
+            exclusionRules = []
             lastError = .unknown
         }
     }
@@ -32,9 +41,11 @@ final class MailTrackingManager: ObservableObject {
         isPro && TrackerFeatureFlags.releaseCAdvancedOrganization ? 3 : 1
     }
 
-    func connectOAuth(provider: MailProvider, isPro: Bool) async throws {
+    func connectOAuth(provider: MailProvider, isPro: Bool, lookbackDays: Int = 90) async throws {
         try validateCanConnect(provider: provider, isPro: isPro)
-        let connection = try await MailOAuthService.shared.connect(provider: provider)
+        var connection = try await MailOAuthService.shared.connect(provider: provider)
+        connection.initialLookbackDays = isPro ? normalizedLookbackDays(lookbackDays) : 30
+        connection.gmailCursor?.rebuildLookbackDays = connection.initialLookbackDays
         connections.append(connection)
         do {
             try persist()
@@ -45,7 +56,7 @@ final class MailTrackingManager: ObservableObject {
         }
     }
 
-    func connectIMAP(provider: MailProvider, email: String, authorizationCode: String, confirmedDedicatedCode: Bool, isPro: Bool) async throws {
+    func connectIMAP(provider: MailProvider, email: String, authorizationCode: String, confirmedDedicatedCode: Bool, isPro: Bool, lookbackDays: Int = 90) async throws {
         try validateCanConnect(provider: provider, isPro: isPro)
         guard confirmedDedicatedCode else { throw MailConnectionErrorCode.invalidAuthorizationCode }
         guard let config = ProviderConfig.bundled[provider], config.authType == .imapAuthorizationCode,
@@ -60,7 +71,8 @@ final class MailTrackingManager: ObservableObject {
             displayEmail: normalizedEmail,
             providerAccountStableID: normalizedEmail,
             credentialKind: .imapAuthorizationCode,
-            keychainCredentialReference: reference
+            keychainCredentialReference: reference,
+            initialLookbackDays: isPro ? normalizedLookbackDays(lookbackDays) : 30
         )
         do {
             // Credentials are kept only after a trusted TLS connection and read-only EXAMINE succeeds.
@@ -107,6 +119,7 @@ final class MailTrackingManager: ObservableObject {
             var newCandidates = output.messages.compactMap { message in
                 MailRuleEngine.makeCandidate(message: message, connection: working, jobs: jobs)
             }
+            newCandidates.removeAll { Self.isExcluded($0, by: exclusionRules) }
             let acceptedHashes = Set(jobs.flatMap(\.applicationEvents).compactMap(\.sourceMessageHash))
             let existingHashes = Set(candidates.map(\.sourceMessageHash)).union(acceptedHashes)
             newCandidates.removeAll { existingHashes.contains($0.sourceMessageHash) }
@@ -153,6 +166,10 @@ final class MailTrackingManager: ObservableObject {
 
     func ignoreCandidate(id: UUID, notJobMail: Bool) {
         guard let index = candidates.firstIndex(where: { $0.id == id }) else { return }
+        if notJobMail {
+            let candidate = candidates[index]
+            exclusionRules = Self.addingExclusionRules(for: candidate, to: exclusionRules)
+        }
         candidates[index].state = notJobMail ? .notJobMail : .ignored
         try? persist()
     }
@@ -166,6 +183,14 @@ final class MailTrackingManager: ObservableObject {
     func setPaused(_ paused: Bool, connectionID: UUID) {
         guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
         connections[index].isPaused = paused
+        try? persist()
+    }
+
+    func setLookbackDays(_ days: Int, connectionID: UUID) {
+        guard let index = connections.firstIndex(where: { $0.id == connectionID }) else { return }
+        let normalized = normalizedLookbackDays(days)
+        connections[index].initialLookbackDays = normalized
+        connections[index].gmailCursor?.rebuildLookbackDays = normalized
         try? persist()
     }
 
@@ -189,16 +214,34 @@ final class MailTrackingManager: ObservableObject {
         try? persist()
     }
 
-    func disconnect(connectionID: UUID) async {
-        guard let connection = connections.first(where: { $0.id == connectionID }) else { return }
-        if connection.credentialKind == .oauth { await MailOAuthService.shared.revoke(connection) }
+    func disconnect(connectionID: UUID) async -> MailDisconnectOutcome {
+        guard let connection = connections.first(where: { $0.id == connectionID }) else {
+            return MailDisconnectOutcome(localDataRemoved: true, providerRevoked: nil, accountSecurityURL: nil)
+        }
+        let oauthCredential = connection.credentialKind == .oauth
+            ? try? credentialStore.load(OAuthCredential.self, reference: connection.keychainCredentialReference)
+            : nil
+        try? credentialStore.delete(reference: connection.keychainCredentialReference)
+        connections.removeAll { $0.id == connectionID }
+        candidates.removeAll { $0.mailConnectionID == connectionID }
+        exclusionRules.removeAll { $0.sourceLineageID == connection.sourceLineageID }
         do {
-            try credentialStore.delete(reference: connection.keychainCredentialReference)
-            connections.removeAll { $0.id == connectionID }
-            candidates.removeAll { $0.mailConnectionID == connectionID }
             try persist()
+            let revoked = connection.credentialKind == .oauth
+                ? await MailOAuthService.shared.revoke(connection, credential: oauthCredential)
+                : nil
+            return MailDisconnectOutcome(
+                localDataRemoved: true,
+                providerRevoked: revoked,
+                accountSecurityURL: ProviderConfig.bundled[connection.provider]?.accountSecurityURL
+            )
         } catch {
             lastError = .unknown
+            return MailDisconnectOutcome(
+                localDataRemoved: false,
+                providerRevoked: nil,
+                accountSecurityURL: ProviderConfig.bundled[connection.provider]?.accountSecurityURL
+            )
         }
     }
 
@@ -210,14 +253,35 @@ final class MailTrackingManager: ObservableObject {
         }
     }
 
+    private func normalizedLookbackDays(_ value: Int) -> Int {
+        [30, 90, 180].contains(value) ? value : 90
+    }
+
     private func persist() throws {
         try store.saveConnections(connections)
         try store.saveCandidates(candidates)
+        try store.saveExclusionRules(exclusionRules)
     }
 
     private func deduplicated(_ values: [PendingMailCandidate]) -> [PendingMailCandidate] {
         var seen = Set<String>()
         return values.filter { seen.insert($0.sourceMessageHash).inserted }
+    }
+
+    nonisolated static func isExcluded(_ candidate: PendingMailCandidate, by rules: [MailExclusionRule]) -> Bool {
+        let blocked = Set(rules.lazy.filter { $0.sourceLineageID == candidate.sourceLineageID }.map(\.fingerprint))
+        return !blocked.intersection(candidate.exclusionRuleKeys ?? []).isEmpty
+    }
+
+    nonisolated static func addingExclusionRules(for candidate: PendingMailCandidate, to rules: [MailExclusionRule]) -> [MailExclusionRule] {
+        var output = rules
+        var existing = Set(rules.map { "\($0.sourceLineageID.uuidString):\($0.fingerprint)" })
+        for fingerprint in candidate.exclusionRuleKeys ?? [] {
+            let key = "\(candidate.sourceLineageID.uuidString):\(fingerprint)"
+            guard existing.insert(key).inserted else { continue }
+            output.append(MailExclusionRule(sourceLineageID: candidate.sourceLineageID, fingerprint: fingerprint))
+        }
+        return output
     }
 
     private func mapIMAPError(_ error: Error) -> MailConnectionErrorCode {

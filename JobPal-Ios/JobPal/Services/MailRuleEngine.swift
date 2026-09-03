@@ -68,19 +68,25 @@ enum MailRuleEngine {
     ) -> PendingMailCandidate? {
         let classification = classify(message)
         guard classification.eventType != nil || classification.confidence >= 0.45 else { return nil }
-        let match = ApplicationMailMatcher.bestMatch(classification: classification, message: message, jobs: jobs)
         let immutableID = stableMessageID(message, provider: connection.provider)
         let hash = SourceMessageHasher.hash(
             provider: connection.provider,
             stableAccountID: connection.providerAccountStableID,
             immutableMessageID: immutableID
         )
+        let threadHash = message.threadID.map {
+            SourceMessageHasher.scopedHash(provider: connection.provider, stableAccountID: connection.providerAccountStableID, kind: "thread", value: $0)
+        }
+        let exclusionKeys = exclusionRuleKeys(message: message, connection: connection)
+        let match = ApplicationMailMatcher.bestMatch(classification: classification, message: message, sourceThreadHash: threadHash, jobs: jobs)
         return PendingMailCandidate(
             mailConnectionID: connection.id,
             sourceLineageID: connection.sourceLineageID,
             provider: connection.provider,
             immutableMessageID: immutableID,
             sourceMessageHash: hash,
+            sourceThreadHash: threadHash,
+            exclusionRuleKeys: exclusionKeys,
             receivedAt: message.receivedAt,
             senderDisplay: redactedSender(message.sender),
             subjectDisplay: String(message.subject.prefix(180)),
@@ -94,6 +100,17 @@ enum MailRuleEngine {
             classificationConfidence: classification.confidence,
             matchConfidence: match.confidence
         )
+    }
+
+    static func exclusionRuleKeys(message: MailMessageEnvelope, connection: MailConnection) -> [String] {
+        let normalizedSender = senderIdentity(message.sender)
+        let normalizedTemplate = normalize(message.subject)
+            .replacingOccurrences(of: #"\b\d+\b"#, with: "#", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return [
+            SourceMessageHasher.scopedHash(provider: connection.provider, stableAccountID: connection.providerAccountStableID, kind: "sender", value: normalizedSender),
+            SourceMessageHasher.scopedHash(provider: connection.provider, stableAccountID: connection.providerAccountStableID, kind: "template", value: "\(normalizedSender)|\(normalizedTemplate)")
+        ]
     }
 
     private static func stableMessageID(_ message: MailMessageEnvelope, provider: MailProvider) -> String {
@@ -161,10 +178,17 @@ enum MailRuleEngine {
     }
 
     private static func redactedSender(_ sender: String) -> String {
-        guard let at = sender.lastIndex(of: "@") else { return String(sender.prefix(80)) }
-        let local = sender[..<at]
-        let domain = sender[sender.index(after: at)...]
+        let identity = senderIdentity(sender)
+        guard let at = identity.lastIndex(of: "@") else { return String(identity.prefix(80)) }
+        let local = identity[..<at]
+        let domain = identity[identity.index(after: at)...]
         return "\(local.prefix(2))***@\(domain)"
+    }
+
+    private static func senderIdentity(_ sender: String) -> String {
+        let pattern = #"([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})"#
+        return firstCapture(pattern: pattern, in: sender)?.lowercased()
+            ?? normalize(sender).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func firstCapture(pattern: String, in value: String) -> String? {
@@ -193,9 +217,13 @@ enum ApplicationMailMatcher {
         var confidence: Double
     }
 
-    static func bestMatch(classification: MailClassification, message: MailMessageEnvelope, jobs: [Job]) -> Result {
+    static func bestMatch(classification: MailClassification, message: MailMessageEnvelope, sourceThreadHash: String? = nil, jobs: [Job]) -> Result {
         let scored = jobs.map { job -> (UUID, Double) in
             var score = 0.0
+            if let sourceThreadHash,
+               job.applicationEvents.contains(where: { $0.sourceThreadHash == sourceThreadHash }) {
+                score = 0.995
+            }
             if let externalID = classification.externalJobID,
                job.externalJobID?.caseInsensitiveCompare(externalID) == .orderedSame {
                 score = 1.0
