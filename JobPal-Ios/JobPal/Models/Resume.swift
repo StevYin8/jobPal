@@ -8,12 +8,18 @@ struct Resume: Identifiable, Codable, Equatable {
     var fileSize: String
     var fileURL: URL? // 添加文件URL以便预览
     var isDefault: Bool = false
+    var versionName: String
+    var languageCode: String?
+    var createdAt: Date
+    var fileFingerprint: String?
+    var syncMetadata: SyncMetadata
     
     enum CodingKeys: String, CodingKey {
         case id, name, lastUpdated, fileType, fileSize, fileURLString, isDefault
+        case versionName, languageCode, createdAt, fileFingerprint, syncMetadata
     }
     
-    init(id: UUID, name: String, lastUpdated: Date, fileType: String, fileSize: String, fileURL: URL? = nil, isDefault: Bool = false) {
+    init(id: UUID, name: String, lastUpdated: Date, fileType: String, fileSize: String, fileURL: URL? = nil, isDefault: Bool = false, versionName: String? = nil, languageCode: String? = nil, createdAt: Date? = nil, fileFingerprint: String? = nil, syncMetadata: SyncMetadata = SyncMetadata()) {
         self.id = id
         self.name = name
         self.lastUpdated = lastUpdated
@@ -21,9 +27,14 @@ struct Resume: Identifiable, Codable, Equatable {
         self.fileSize = fileSize
         self.fileURL = fileURL
         self.isDefault = isDefault
+        self.versionName = versionName ?? name
+        self.languageCode = languageCode
+        self.createdAt = createdAt ?? lastUpdated
+        self.fileFingerprint = fileFingerprint
+        self.syncMetadata = syncMetadata
     }
     
-    init(name: String, lastUpdated: Date, fileType: String, fileSize: String, fileURL: URL? = nil, isDefault: Bool = false) {
+    init(name: String, lastUpdated: Date, fileType: String, fileSize: String, fileURL: URL? = nil, isDefault: Bool = false, versionName: String? = nil, languageCode: String? = nil, createdAt: Date? = nil, fileFingerprint: String? = nil, syncMetadata: SyncMetadata = SyncMetadata()) {
         self.id = UUID()
         self.name = name
         self.lastUpdated = lastUpdated
@@ -31,6 +42,11 @@ struct Resume: Identifiable, Codable, Equatable {
         self.fileSize = fileSize
         self.fileURL = fileURL
         self.isDefault = isDefault
+        self.versionName = versionName ?? name
+        self.languageCode = languageCode
+        self.createdAt = createdAt ?? lastUpdated
+        self.fileFingerprint = fileFingerprint
+        self.syncMetadata = syncMetadata
     }
     
     init(from decoder: Decoder) throws {
@@ -41,6 +57,11 @@ struct Resume: Identifiable, Codable, Equatable {
         fileType = try container.decode(String.self, forKey: .fileType)
         fileSize = try container.decode(String.self, forKey: .fileSize)
         isDefault = try container.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+        versionName = try container.decodeIfPresent(String.self, forKey: .versionName) ?? name
+        languageCode = try container.decodeIfPresent(String.self, forKey: .languageCode)
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? lastUpdated
+        fileFingerprint = try container.decodeIfPresent(String.self, forKey: .fileFingerprint)
+        syncMetadata = try container.decodeIfPresent(SyncMetadata.self, forKey: .syncMetadata) ?? SyncMetadata()
         
         // 从存储的路径恢复 fileURL
         if let urlString = try container.decodeIfPresent(String.self, forKey: .fileURLString) {
@@ -72,7 +93,12 @@ struct Resume: Identifiable, Codable, Equatable {
         try container.encode(fileType, forKey: .fileType)
         try container.encode(fileSize, forKey: .fileSize)
         try container.encode(isDefault, forKey: .isDefault)
+        try container.encode(versionName, forKey: .versionName)
+        try container.encodeIfPresent(languageCode, forKey: .languageCode)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encodeIfPresent(fileFingerprint, forKey: .fileFingerprint)
+        try container.encode(syncMetadata, forKey: .syncMetadata)
         // 只存储文件名，而不是完整的绝对路径（因为iOS容器UUID会变化）
         try container.encodeIfPresent(fileURL?.lastPathComponent, forKey: .fileURLString)
     }
-} 
+}

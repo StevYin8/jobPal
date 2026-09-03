@@ -313,6 +313,8 @@ final class AIMemoryManager {
     private let defaults: UserDefaults
     private let encoder = AIMemoryCodec.makeEncoder()
     private let decoder = AIMemoryCodec.makeDecoder()
+    private let volatileMemoryLock = NSLock()
+    private var volatileBackendMemory: [AIMemoryKey: Data] = [:]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -389,10 +391,16 @@ final class AIMemoryManager {
     }
 
     func clearAllMemories() {
+        volatileMemoryLock.lock()
+        volatileBackendMemory.removeAll()
+        volatileMemoryLock.unlock()
         AIMemoryKey.allCases.forEach { defaults.removeObject(forKey: $0.rawValue) }
     }
 
     func clearBackendAuthoritativeLocalMirrors() {
+        volatileMemoryLock.lock()
+        AIMemoryBoundaryPolicy.backendAuthoritativeKeys.forEach { volatileBackendMemory.removeValue(forKey: $0) }
+        volatileMemoryLock.unlock()
         AIMemoryBoundaryPolicy.backendAuthoritativeKeys.forEach { defaults.removeObject(forKey: $0.rawValue) }
     }
 
@@ -769,20 +777,28 @@ final class AIMemoryManager {
     }
 
     private func getMemory<T: Codable>(key: AIMemoryKey) -> T? {
+        if AIMemoryBoundaryPolicy.authority(for: key) == .backendAuthoritative {
+            volatileMemoryLock.lock()
+            let volatileData = volatileBackendMemory[key]
+            volatileMemoryLock.unlock()
+            if let volatileData {
+                return try? decoder.decode(T.self, from: volatileData)
+            }
+        }
         guard let data = defaults.data(forKey: key.rawValue) else { return nil }
         return try? decoder.decode(T.self, from: data)
     }
 
     private func setMemory<T: Codable>(key: AIMemoryKey, value: T?) {
         if AIMemoryBoundaryPolicy.authority(for: key) == .backendAuthoritative {
-            if value == nil {
-                defaults.removeObject(forKey: key.rawValue)
+            volatileMemoryLock.lock()
+            if let value, let data = try? encoder.encode(value) {
+                volatileBackendMemory[key] = data
+            } else {
+                volatileBackendMemory.removeValue(forKey: key)
             }
-            #if DEBUG
-            if value != nil {
-                print("[AIMemoryManager] Ignored local write for backend-authoritative memory key: \(key.rawValue)")
-            }
-            #endif
+            volatileMemoryLock.unlock()
+            defaults.removeObject(forKey: key.rawValue)
             return
         }
         if let value, let data = try? encoder.encode(value) {

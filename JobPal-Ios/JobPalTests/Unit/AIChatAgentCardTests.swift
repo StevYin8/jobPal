@@ -360,10 +360,10 @@ struct AIChatAgentCardTests {
 
         viewModel.onTabAppear()
 
-        #expect(viewModel.modeQuickActions.contains("修改简历"))
-        #expect(viewModel.modeQuickActions.contains("推荐工作"))
-        #expect(viewModel.modeQuickActions.contains("简历匹配"))
-        #expect(viewModel.modeQuickActions.contains("模拟面试"))
+        #expect(viewModel.modeQuickActions.contains("帮我改简历"))
+        #expect(viewModel.modeQuickActions.contains("给我推荐岗位"))
+        #expect(viewModel.modeQuickActions.contains("看看这份简历匹不匹配"))
+        #expect(viewModel.modeQuickActions.contains("陪我模拟面试"))
     }
 
     @MainActor
