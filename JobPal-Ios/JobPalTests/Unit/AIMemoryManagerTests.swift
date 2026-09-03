@@ -150,7 +150,9 @@ struct AIMemoryManagerTests {
 
         viewModel.inputText = "产品经理"
         viewModel.sendMessage()
-        try? await Task.sleep(nanoseconds: 300_000_000)
+        for _ in 0..<20 where viewModel.messages.last?.actionCards?.first?.title != "补充目标城市" {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
 
         #expect(manager.inquiryState?.data.collectedParams["position"] == "产品经理")
         #expect(manager.inquiryState?.data.missingParams == ["city"])
@@ -186,6 +188,23 @@ struct AIMemoryManagerTests {
         #expect(manager.userProfile?.data.jobIntent?.position == "产品经理")
         #expect(manager.userProfile?.data.jobIntent?.city == "杭州")
         #expect(manager.userProfile?.data.stats.totalApplications == 1)
+    }
+
+    @Test("后端权威画像仅保留运行期镜像，不写入本地持久化")
+    func backendAuthoritativeProfileUsesVolatileMirror() {
+        let suite = "AIMemoryManagerTests.volatile.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let manager = AIMemoryManager(defaults: defaults)
+        let intention = JobIntention(workCities: ["深圳"], position: "iOS 工程师")
+
+        manager.updateUserProfile(jobIntention: intention, jobs: [], interviews: [], resumes: [])
+
+        #expect(manager.userProfile?.data.jobIntent?.position == "iOS 工程师")
+        #expect(defaults.data(forKey: AIMemoryKey.userProfile.rawValue) == nil)
+        manager.clearBackendAuthoritativeLocalMirrors()
+        #expect(manager.userProfile == nil)
     }
 
     @MainActor

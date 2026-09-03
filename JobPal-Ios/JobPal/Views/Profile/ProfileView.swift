@@ -17,7 +17,7 @@ struct ProfileView: View {
     @State private var offerCount = 0
     
     var body: some View {
-        if dataManager.currentMode == .publicTrack {
+        if TrackerFeatureFlags.publicTrack && dataManager.currentMode == .publicTrack {
             PublicTrackProfileView()
                 .environmentObject(dataManager)
         } else {
@@ -50,7 +50,7 @@ struct ProfileView: View {
                             .padding(.horizontal, 8)
                             .padding(.bottom, 8)
                         
-                        NavigationLink(destination: CareerProfileView()) {
+                        if TrackerFeatureFlags.careerProfile { NavigationLink(destination: CareerProfileView()) {
                             SettingsRowWithSubtitle(
                                 icon: "person.text.rectangle",
                                 iconColor: Color(hex: "007AFF"),
@@ -59,8 +59,9 @@ struct ProfileView: View {
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
+                        }
                         
-                        NavigationLink(destination: MBTITestEntryView()) {
+                        if TrackerFeatureFlags.mbti { NavigationLink(destination: MBTITestEntryView()) {
                             SettingsRowWithSubtitle(
                                 icon: "puzzlepiece.extension",
                                 iconColor: Color(hex: "FF8C42"),
@@ -69,6 +70,7 @@ struct ProfileView: View {
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
+                        }
                         
                         NavigationLink(destination: ResumeManagementView()) {
                             SettingsRowWithSubtitle(
@@ -89,6 +91,18 @@ struct ProfileView: View {
                             )
                         }
                         .buttonStyle(PlainButtonStyle())
+
+                        if TrackerFeatureFlags.releaseCAdvancedOrganization {
+                            NavigationLink(destination: WorkflowManagementView().environmentObject(dataManager)) {
+                                SettingsRowWithSubtitle(
+                                    icon: "point.3.connected.trianglepath.dotted",
+                                    iconColor: Color(hex: "5856D6"),
+                                    title: "workflow.title".localized,
+                                    subtitle: "workflow.subtitle".localized
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
                     }
                     .padding(.vertical, 8)
                     
@@ -100,6 +114,17 @@ struct ProfileView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 8)
                             .padding(.bottom, 8)
+
+                        if TrackerFeatureFlags.emailConnections {
+                            NavigationLink(destination: MailConnectionsView().environmentObject(dataManager)) {
+                                SettingsRow(
+                                    icon: "envelope.badge",
+                                    iconColor: Color(hex: "007AFF"),
+                                    title: "mail.connections.title".localized
+                                )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                        }
                         
                         NavigationLink(destination: DataImportExportView().environmentObject(dataManager)) {
                             SettingsRow(

@@ -19,6 +19,8 @@ class DataManager: ObservableObject {
     @Published var publicProfilePreference: PublicProfilePreference = PublicProfilePreference()
     @Published var isSubscriptionActive: Bool = false
     @Published var isSyncingFromServer: Bool = false
+    @Published var pendingShareImports: [ShareImportItem] = []
+    @Published var migrationRecoveryError: String?
     
     // StoreKit管理器
     @Published var storeKitManager: StoreKitManager!
@@ -83,6 +85,8 @@ class DataManager: ObservableObject {
     private let subscriptionKey = "subscriptionActive"
     private let aiConsentBaseKey = "AIConsent"
     private let aiConsentDateBaseKey = "AIConsentDate"
+    private let trackerMigrationVersion = 2
+    private let trackerBackupKey = "jobpal.v2.preMigrationBackup"
     private let apiBase = "http://120.55.96.42:8000/api"
     private var isReloadingAIConsent = false
     private let iso8601FormatterWithFractionalSeconds: ISO8601DateFormatter = {
@@ -105,6 +109,7 @@ class DataManager: ObservableObject {
     private var debouncedSyncWorkItem: DispatchWorkItem?
     /// 标记是否有待同步的数据
     private var hasPendingSync: Bool = false
+    private var canRunTrackerMigration = true
     
     init() {
         if let rawMode = UserDefaults.standard.string(forKey: currentModeKey),
@@ -120,9 +125,20 @@ class DataManager: ObservableObject {
         // 初始化 AI 同意状态
         self.aiConsent = false
         self.aiConsentDate = nil
+        if !TrackerFeatureFlags.publicTrack && self.currentMode == .publicTrack {
+            self.currentMode = .standard
+        }
         self.reloadAIConsentForCurrentAccount()
         
+        do {
+            try LegacyMigrationBackup.createIfNeeded()
+        } catch {
+            canRunTrackerMigration = false
+            migrationRecoveryError = error.localizedDescription
+            print("创建 v2 迁移备份失败: \(error.localizedDescription)")
+        }
         loadData()
+        reloadShareImports()
         
         // 在主线程上初始化StoreKit管理器
         Task { @MainActor in
@@ -137,6 +153,53 @@ class DataManager: ObservableObject {
         
         // 监听登录通知
         setupLoginObserver()
+    }
+
+    func reloadShareImports() {
+        pendingShareImports = (try? ShareImportQueue.read()) ?? []
+    }
+
+    func acceptShareImport(_ item: ShareImportItem) {
+        let rawText = ShareImportContentExtractor.text(for: item)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let inferredCompany = item.url?.host?.replacingOccurrences(of: "www.", with: "") ?? (rawText.isEmpty ? "待补充公司" : String(rawText.prefix(40)))
+        var job = Job(
+            companyName: inferredCompany,
+            position: "待补充职位",
+            status: .wishlist,
+            salary: "",
+            description: rawText.isEmpty ? nil : rawText,
+            jobUrl: item.url?.absoluteString,
+            workflowTemplateID: .international,
+            detailedStage: .saved,
+            sourceType: .other,
+            sourceURL: item.url?.absoluteString,
+            jobDescriptionSnapshot: rawText.isEmpty ? nil : rawText,
+            snapshotCapturedAt: rawText.isEmpty ? nil : item.createdAt
+        )
+        job.applicationEvents.append(ApplicationEvent(applicationID: job.id, eventType: .saved, occurredAt: item.createdAt, stageEffectiveAt: Date(), sourceType: .shareExtension, summary: "从分享导入", stage: .saved))
+        addJob(job)
+        discardShareImport(item)
+    }
+
+    func discardShareImport(_ item: ShareImportItem) {
+        try? ShareImportQueue.remove(id: item.id)
+        pendingShareImports.removeAll { $0.id == item.id }
+    }
+
+    func revalidateNextActionNotifications() {
+        for job in jobs {
+            guard var action = job.nextAction, action.dueAt != nil, !action.isCompleted else { continue }
+            NextActionNotificationManager.schedule(action, company: job.companyName, position: job.position) { [weak self] identifiers in
+                DispatchQueue.main.async {
+                    guard let self,
+                          let index = self.jobs.firstIndex(where: { $0.id == job.id }),
+                          self.jobs[index].nextAction?.id == action.id else { return }
+                    action.notificationIDs = identifiers
+                    self.jobs[index].nextAction = action
+                    self.saveJobs()
+                }
+            }
+        }
     }
     
     private func setupLoginObserver() {
@@ -470,13 +533,44 @@ class DataManager: ObservableObject {
     private func loadJobs() {
         if let data = UserDefaults.standard.data(forKey: jobsKey) {
             do {
+                if UserDefaults.standard.data(forKey: trackerBackupKey) == nil {
+                    UserDefaults.standard.set(data, forKey: trackerBackupKey)
+                }
                 let decoder = JSONDecoder()
                 jobs = try decoder.decode([Job].self, from: data)
+                migrateJobsToTrackerV2IfNeeded()
             } catch {
                 print("加载职位数据失败: \(error.localizedDescription)")
                 jobs = []
             }
         }
+    }
+
+    private func migrateJobsToTrackerV2IfNeeded() {
+        guard canRunTrackerMigration else { return }
+        var changed = false
+        for index in jobs.indices where jobs[index].migrationVersion < trackerMigrationVersion {
+            let stage = ApplicationStage.migrated(from: jobs[index].status)
+            let effectiveAt = jobs[index].statusUpdatedAt ?? jobs[index].applicationDate ?? jobs[index].createdAt
+            if jobs[index].applicationEvents.isEmpty {
+                jobs[index].applicationEvents.append(ApplicationEvent(
+                    applicationID: jobs[index].id,
+                    eventType: .migration,
+                    occurredAt: effectiveAt,
+                    stageEffectiveAt: effectiveAt,
+                    sourceType: .migration,
+                    summary: "legacy:\(jobs[index].status.rawValue)",
+                    stage: stage
+                ))
+            }
+            jobs[index].detailedStage = stage
+            jobs[index].migrationVersion = trackerMigrationVersion
+            jobs[index].syncMetadata.revision += 1
+            jobs[index].syncMetadata.mutationID = UUID()
+            jobs[index].syncMetadata.modifiedAt = Date()
+            changed = true
+        }
+        if changed { saveJobs() }
     }
     
     private func loadInterviews() {
@@ -668,18 +762,254 @@ class DataManager: ObservableObject {
     }
     
     func addJob(_ job: Job) {
-        jobs.append(job)
+        var trackedJob = job
+        if trackedJob.applicationEvents.isEmpty {
+            let now = trackedJob.statusUpdatedAt ?? trackedJob.applicationDate ?? trackedJob.createdAt
+            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: trackedJob.detailedStage.displayName, stage: trackedJob.detailedStage))
+        }
+        jobs.append(trackedJob)
         saveJobs()
-        syncJobToCloud(job)
+        syncJobToCloud(trackedJob)
         triggerDebouncedSync()
     }
     
     func updateJob(_ job: Job) {
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
-            jobs[index] = job
+            var trackedJob = job
+            let previous = jobs[index]
+            if previous.status != trackedJob.status && previous.applicationEvents.count == trackedJob.applicationEvents.count {
+                let stage = ApplicationStage.migrated(from: trackedJob.status)
+                let now = trackedJob.statusUpdatedAt ?? Date()
+                trackedJob.detailedStage = stage
+                trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: stage.displayName, stage: stage))
+            }
+            trackedJob.resumeVersionID = trackedJob.resumeVersionID ?? trackedJob.selectedResumeId
+            trackedJob.nextActionID = trackedJob.nextAction?.id
+            trackedJob.syncMetadata.revision = max(previous.syncMetadata.revision + 1, trackedJob.syncMetadata.revision)
+            trackedJob.syncMetadata.mutationID = UUID()
+            trackedJob.syncMetadata.modifiedAt = Date()
+            jobs[index] = trackedJob
             saveJobs()
-            syncJobToCloud(job)
+            syncJobToCloud(trackedJob)
             triggerDebouncedSync()
+        }
+    }
+
+    func deleteJobDescriptionSnapshot(for jobID: UUID) {
+        guard var job = getJob(byId: jobID), job.jobDescriptionSnapshot != nil else { return }
+        job.jobDescriptionSnapshot = nil
+        job.snapshotCapturedAt = nil
+        updateJob(job)
+    }
+
+    func setStage(_ stage: ApplicationStage, for jobID: UUID, source: ApplicationEventSourceType = .manual) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        let now = Date()
+        jobs[index].applicationEvents.append(ApplicationEvent(
+            applicationID: jobID,
+            eventType: source == .manual ? .manualStageSet : (stageEventType(stage)),
+            occurredAt: now,
+            stageEffectiveAt: now,
+            sourceType: source,
+            summary: stage.displayName,
+            stage: stage
+        ))
+        jobs[index].detailedStage = ApplicationEventReducer.projectedStage(events: jobs[index].applicationEvents, fallback: stage)
+        jobs[index].status = jobs[index].detailedStage.legacyStatus
+        jobs[index].statusUpdatedAt = now
+        touchJob(at: index)
+        let changedJob = jobs[index]
+        saveJobs()
+        syncJobToCloud(changedJob)
+        triggerDebouncedSync()
+    }
+
+    @MainActor
+    @discardableResult
+    func acceptMailCandidate(
+        _ candidateID: UUID,
+        selectedJobID: UUID? = nil,
+        company: String? = nil,
+        position: String? = nil,
+        eventType overrideEventType: ApplicationEventType? = nil
+    ) -> Bool {
+        let mailManager = MailTrackingManager.shared
+        guard let candidate = mailManager.candidate(id: candidateID) else { return false }
+        let eventType = overrideEventType ?? candidate.suggestedEventType ?? .note
+        let stage = eventType.projectedStage
+        let targetID = selectedJobID ?? candidate.suggestedApplicationID
+        let acceptedAt = Date()
+
+        if let targetID, let index = jobs.firstIndex(where: { $0.id == targetID }) {
+            let event = ApplicationEvent(
+                applicationID: targetID,
+                eventType: eventType,
+                occurredAt: candidate.suggestedOccurredAt ?? candidate.receivedAt,
+                stageEffectiveAt: stage == nil ? nil : acceptedAt,
+                sourceType: .confirmedMail,
+                sourceLineageID: candidate.sourceLineageID,
+                sourceMessageHash: candidate.sourceMessageHash,
+                summary: candidate.summary,
+                confidence: candidate.classificationConfidence,
+                stage: stage
+            )
+            jobs[index].applicationEvents.append(event)
+            if stage != nil {
+                if let customStage = mappedCustomStage(for: eventType, job: jobs[index]) {
+                    jobs[index].customStageID = customStage.id
+                    jobs[index].status = customStage.legacyStatus
+                    jobs[index].detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
+                } else {
+                    jobs[index].detailedStage = ApplicationEventReducer.projectedStage(events: jobs[index].applicationEvents, fallback: jobs[index].detailedStage)
+                    jobs[index].status = jobs[index].detailedStage.legacyStatus
+                }
+                jobs[index].statusUpdatedAt = acceptedAt
+            }
+            if let dueAt = candidate.suggestedDueAt, jobs[index].nextAction == nil {
+                jobs[index].nextAction = suggestedNextAction(for: eventType, applicationID: targetID, dueAt: dueAt, sourceEventID: event.id)
+                jobs[index].nextActionID = jobs[index].nextAction?.id
+            }
+            touchJob(at: index)
+            let changed = jobs[index]
+            saveJobs()
+            syncJobToCloud(changed)
+            if let action = changed.nextAction {
+                NextActionNotificationManager.schedule(action, company: changed.companyName, position: changed.position) { [weak self] identifiers in
+                    DispatchQueue.main.async {
+                        guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == targetID }), self.jobs[jobIndex].nextAction?.id == action.id else { return }
+                        self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
+                        self.saveJobs()
+                    }
+                }
+            }
+        } else {
+            let resolvedCompany = (company ?? candidate.suggestedCompany ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedPosition = (position ?? candidate.suggestedPosition ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !resolvedCompany.isEmpty, !resolvedPosition.isEmpty else { return false }
+            let jobID = UUID()
+            let resolvedStage = stage ?? .saved
+            let event = ApplicationEvent(
+                applicationID: jobID,
+                eventType: eventType,
+                occurredAt: candidate.suggestedOccurredAt ?? candidate.receivedAt,
+                stageEffectiveAt: stage == nil ? nil : acceptedAt,
+                sourceType: .confirmedMail,
+                sourceLineageID: candidate.sourceLineageID,
+                sourceMessageHash: candidate.sourceMessageHash,
+                summary: candidate.summary,
+                confidence: candidate.classificationConfidence,
+                stage: stage
+            )
+            let action = candidate.suggestedDueAt.map { suggestedNextAction(for: eventType, applicationID: jobID, dueAt: $0, sourceEventID: event.id) }
+            let job = Job(
+                id: jobID,
+                companyName: resolvedCompany,
+                position: resolvedPosition,
+                status: resolvedStage.legacyStatus,
+                applicationDate: candidate.receivedAt,
+                salary: "",
+                workflowTemplateID: .international,
+                detailedStage: resolvedStage,
+                sourceType: .other,
+                nextActionID: action?.id,
+                applicationEvents: [event],
+                nextAction: action
+            )
+            addJob(job)
+            if let action {
+                NextActionNotificationManager.schedule(action, company: resolvedCompany, position: resolvedPosition) { identifiers in
+                    DispatchQueue.main.async {
+                        guard let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }) else { return }
+                        self.jobs[jobIndex].nextAction?.notificationIDs = identifiers
+                        self.saveJobs()
+                    }
+                }
+            }
+        }
+        mailManager.removeCandidate(id: candidateID)
+        triggerDebouncedSync()
+        return true
+    }
+
+    @MainActor
+    func acceptSafeMailCandidates(_ candidateIDs: [UUID]) -> Int {
+        candidateIDs.reduce(0) { count, id in
+            guard let candidate = MailTrackingManager.shared.candidate(id: id), !candidate.isHighRisk else { return count }
+            return count + (acceptMailCandidate(id) ? 1 : 0)
+        }
+    }
+
+    private func suggestedNextAction(for eventType: ApplicationEventType, applicationID: UUID, dueAt: Date, sourceEventID: UUID) -> NextAction {
+        let title: String
+        switch eventType {
+        case .assessment: title = "完成在线测评"
+        case .interview, .interviewRescheduled, .finalRound: title = "准备并参加面试"
+        case .offer: title = "回复 Offer"
+        default: title = "跟进招聘进度"
+        }
+        return NextAction(
+            applicationID: applicationID,
+            title: title,
+            dueAt: dueAt,
+            timeZoneIdentifier: TimeZone.current.identifier,
+            reminderOffsetsSeconds: [86_400, 3_600],
+            sourceEventID: sourceEventID
+        )
+    }
+
+    @MainActor
+    private func mappedCustomStage(for eventType: ApplicationEventType, job: Job) -> CustomWorkflowStage? {
+        CustomWorkflowManager.shared.workflow(id: job.customWorkflowID)?.stages
+            .filter { $0.mappedEventTypes.contains(eventType) }
+            .sorted { $0.order < $1.order }
+            .first
+    }
+
+    func setNextAction(_ action: NextAction?, for jobID: UUID) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        if let old = jobs[index].nextAction { NextActionNotificationManager.cancel(old.notificationIDs) }
+        jobs[index].nextAction = action
+        jobs[index].nextActionID = action?.id
+        let now = Date()
+        jobs[index].applicationEvents.append(ApplicationEvent(
+            applicationID: jobID,
+            eventType: action?.isCompleted == true ? .nextActionCompleted : .nextActionCreated,
+            occurredAt: now,
+            sourceType: .manual,
+            summary: action?.title
+        ))
+        touchJob(at: index)
+        saveJobs()
+        guard var action else { return }
+        let company = jobs[index].companyName
+        let position = jobs[index].position
+        NextActionNotificationManager.schedule(action, company: company, position: position) { [weak self] identifiers in
+            DispatchQueue.main.async {
+                guard let self, let jobIndex = self.jobs.firstIndex(where: { $0.id == jobID }), self.jobs[jobIndex].nextAction?.id == action.id else { return }
+                action.notificationIDs = identifiers
+                self.jobs[jobIndex].nextAction = action
+                self.saveJobs()
+            }
+        }
+    }
+
+    private func touchJob(at index: Int) {
+        jobs[index].syncMetadata.revision += 1
+        jobs[index].syncMetadata.mutationID = UUID()
+        jobs[index].syncMetadata.modifiedAt = Date()
+    }
+
+    private func stageEventType(_ stage: ApplicationStage) -> ApplicationEventType {
+        switch stage {
+        case .saved: return .saved
+        case .applied: return .applied
+        case .assessment: return .assessment
+        case .recruiterScreen: return .recruiterScreen
+        case .groupInterview, .interview, .firstRound, .secondRound: return .interview
+        case .finalRound: return .finalRound
+        case .offer: return .offer
+        case .rejected: return .rejected
+        case .withdrawn: return .withdrawn
         }
     }
     

@@ -34,7 +34,7 @@ struct OnboardingFlowView: View {
             color: Color(hex: "FF9500")
         ),
         OnboardingStep(
-            icon: "sparkles",
+            icon: "checklist",
             title: "onboarding.step4.title",
             description: "onboarding.step4.desc",
             color: Color(hex: "AF52DE")
@@ -141,7 +141,7 @@ struct OnboardingView: View {
             color: Color(hex: "FF9500")
         ),
         OnboardingStep(
-            icon: "sparkles",
+            icon: "checklist",
             title: "onboarding.step4.title",
             description: "onboarding.step4.desc",
             color: Color(hex: "AF52DE")
