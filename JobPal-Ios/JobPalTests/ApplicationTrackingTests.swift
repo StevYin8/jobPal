@@ -82,6 +82,16 @@ final class ApplicationTrackingTests: XCTestCase {
         XCTAssertEqual(candidate.sourceMessageHash, SourceMessageHasher.hash(provider: .gmail, stableAccountID: "google-sub", immutableMessageID: "gmail-api-id"))
     }
 
+    func testMailLookbackAllowsOnlySupportedWindows() {
+        var connection = MailConnection(
+            provider: .gmail, displayEmail: "a@example.com", providerAccountStableID: "google-sub",
+            credentialKind: .oauth, keychainCredentialReference: "test", initialLookbackDays: 180
+        )
+        XCTAssertEqual(connection.normalizedLookbackDays, 180)
+        connection.initialLookbackDays = 42
+        XCTAssertEqual(connection.normalizedLookbackDays, 90)
+    }
+
     func testRFCMessageIDIsPreferredForIMAPDeduplication() throws {
         let connection = MailConnection(
             provider: .qq, displayEmail: "a@qq.com", providerAccountStableID: "a@qq.com",
@@ -93,6 +103,96 @@ final class ApplicationTrackingTests: XCTestCase {
         )
         let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: []))
         XCTAssertEqual(candidate.immutableMessageID, "<stable@example.com>")
+    }
+
+    func testCandidateStoresOnlyHashedThreadAndExclusionReferences() throws {
+        let connection = MailConnection(
+            provider: .gmail, displayEmail: "a@example.com", providerAccountStableID: "google-sub",
+            credentialKind: .oauth, keychainCredentialReference: "test"
+        )
+        let message = MailMessageEnvelope(
+            immutableMessageID: "gmail-3", threadID: "private-thread-123",
+            sender: "Recruiting@Example.com", subject: "Interview invitation 98765",
+            receivedAt: Date(), bodyText: "Please schedule an interview", links: []
+        )
+        let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: []))
+        XCTAssertNotNil(candidate.sourceThreadHash)
+        XCTAssertEqual(candidate.exclusionRuleKeys?.count, 2)
+        XCTAssertFalse(candidate.sourceThreadHash?.contains("private-thread") == true)
+        XCTAssertFalse(candidate.exclusionRuleKeys?.contains(where: { $0.localizedCaseInsensitiveContains("recruiting") }) == true)
+        var sameSender = message
+        sameSender.sender = "Hiring Team <recruiting@example.com>"
+        sameSender.subject = "Interview invitation 12345"
+        XCTAssertEqual(
+            candidate.exclusionRuleKeys,
+            MailRuleEngine.exclusionRuleKeys(message: sameSender, connection: connection)
+        )
+    }
+
+    func testPreviouslyConfirmedThreadHasHighestMatchingPriority() throws {
+        let connection = MailConnection(
+            provider: .microsoft, displayEmail: "a@example.com", providerAccountStableID: "entra-object-id",
+            credentialKind: .oauth, keychainCredentialReference: "test"
+        )
+        let threadID = "conversation-42"
+        let threadHash = SourceMessageHasher.scopedHash(
+            provider: .microsoft, stableAccountID: connection.providerAccountStableID, kind: "thread", value: threadID
+        )
+        let jobID = UUID()
+        let event = ApplicationEvent(
+            applicationID: jobID, eventType: .applied, occurredAt: Date(), stageEffectiveAt: Date(),
+            sourceType: .confirmedMail, sourceThreadHash: threadHash
+        )
+        let matchingJob = Job(id: jobID, companyName: "Different Company", position: "Different Role", salary: "", applicationEvents: [event])
+        let competingJob = Job(companyName: "Example", position: "iOS Engineer", salary: "")
+        let message = MailMessageEnvelope(
+            immutableMessageID: "graph-2", threadID: threadID, sender: "jobs@example.com",
+            subject: "Interview invitation", receivedAt: Date(), bodyText: "Interview", links: []
+        )
+        let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: [competingJob, matchingJob]))
+        XCTAssertEqual(candidate.suggestedApplicationID, jobID)
+        XCTAssertEqual(candidate.matchConfidence, 0.995)
+    }
+
+    @MainActor
+    func testExclusionRulesAreDeduplicatedAndScopedToMailboxLineage() throws {
+        let connection = MailConnection(
+            provider: .gmail, displayEmail: "a@example.com", providerAccountStableID: "google-sub",
+            credentialKind: .oauth, keychainCredentialReference: "test"
+        )
+        let message = MailMessageEnvelope(
+            immutableMessageID: "gmail-4", sender: "jobs@example.com", subject: "Online assessment 1234",
+            receivedAt: Date(), bodyText: "Complete your online assessment", links: []
+        )
+        let candidate = try XCTUnwrap(MailRuleEngine.makeCandidate(message: message, connection: connection, jobs: []))
+        let rules = MailTrackingManager.addingExclusionRules(for: candidate, to: [])
+        XCTAssertEqual(rules.count, 2)
+        XCTAssertEqual(MailTrackingManager.addingExclusionRules(for: candidate, to: rules).count, 2)
+        XCTAssertTrue(MailTrackingManager.isExcluded(candidate, by: rules))
+
+        var otherLineage = candidate
+        otherLineage.sourceLineageID = UUID()
+        XCTAssertFalse(MailTrackingManager.isExcluded(otherLineage, by: rules))
+    }
+
+    func testReversingMailEventDoesNotOverrideLaterManualStage() {
+        let applicationID = UUID()
+        let mailStageID = UUID()
+        let manualStageID = UUID()
+        let mail = ApplicationEvent(
+            applicationID: applicationID, eventType: .interview, occurredAt: Date(), stageEffectiveAt: Date(),
+            sourceType: .confirmedMail, customStageID: mailStageID
+        )
+        let manual = ApplicationEvent(
+            applicationID: applicationID, eventType: .manualStageSet, occurredAt: Date().addingTimeInterval(1),
+            stageEffectiveAt: Date().addingTimeInterval(1), sourceType: .manual, stage: .offer, customStageID: manualStageID
+        )
+        let reversal = ApplicationEvent(
+            applicationID: applicationID, eventType: .note, occurredAt: Date().addingTimeInterval(2),
+            sourceType: .manual, reversesEventID: mail.id
+        )
+        XCTAssertEqual(ApplicationEventReducer.projectedStage(events: [mail, manual, reversal], fallback: .saved), .offer)
+        XCTAssertEqual(ApplicationEventReducer.projectedCustomStageID(events: [mail, manual, reversal]), manualStageID)
     }
 
     func testCustomWorkflowReferencesRoundTrip() throws {

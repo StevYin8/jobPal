@@ -841,6 +841,8 @@ class DataManager: ObservableObject {
         let acceptedAt = Date()
 
         if let targetID, let index = jobs.firstIndex(where: { $0.id == targetID }) {
+            let customStage = stage == nil ? nil : mappedCustomStage(for: eventType, job: jobs[index])
+            let effectiveStage = customStage.map { ApplicationStage.migrated(from: $0.legacyStatus) } ?? stage
             let event = ApplicationEvent(
                 applicationID: targetID,
                 eventType: eventType,
@@ -849,13 +851,15 @@ class DataManager: ObservableObject {
                 sourceType: .confirmedMail,
                 sourceLineageID: candidate.sourceLineageID,
                 sourceMessageHash: candidate.sourceMessageHash,
+                sourceThreadHash: candidate.sourceThreadHash,
                 summary: candidate.summary,
                 confidence: candidate.classificationConfidence,
-                stage: stage
+                stage: effectiveStage,
+                customStageID: customStage?.id
             )
             jobs[index].applicationEvents.append(event)
             if stage != nil {
-                if let customStage = mappedCustomStage(for: eventType, job: jobs[index]) {
+                if let customStage {
                     jobs[index].customStageID = customStage.id
                     jobs[index].status = customStage.legacyStatus
                     jobs[index].detailedStage = ApplicationStage.migrated(from: customStage.legacyStatus)
@@ -896,6 +900,7 @@ class DataManager: ObservableObject {
                 sourceType: .confirmedMail,
                 sourceLineageID: candidate.sourceLineageID,
                 sourceMessageHash: candidate.sourceMessageHash,
+                sourceThreadHash: candidate.sourceThreadHash,
                 summary: candidate.summary,
                 confidence: candidate.classificationConfidence,
                 stage: stage
@@ -931,6 +936,82 @@ class DataManager: ObservableObject {
         return true
     }
 
+    func confirmedMailEventCount(sourceLineageID: UUID) -> Int {
+        jobs.reduce(0) { count, job in
+            count + job.applicationEvents.filter {
+                $0.sourceType == .confirmedMail && $0.sourceLineageID == sourceLineageID
+            }.count
+        }
+    }
+
+    /// Removes only confirmed events from one disconnected mailbox. Later manual events
+    /// remain authoritative; next actions derived from removed events are cancelled.
+    func deleteConfirmedMailEvents(sourceLineageID: UUID) {
+        var changedJobs: [Job] = []
+        for index in jobs.indices {
+            let removedIDs = Set(jobs[index].applicationEvents.compactMap { event in
+                event.sourceType == .confirmedMail && event.sourceLineageID == sourceLineageID ? event.id : nil
+            })
+            guard !removedIDs.isEmpty else { continue }
+            jobs[index].applicationEvents.removeAll { removedIDs.contains($0.id) }
+            if let action = jobs[index].nextAction, let sourceEventID = action.sourceEventID,
+               removedIDs.contains(sourceEventID) {
+                if !action.isCompleted && action.syncMetadata.revision == 1 {
+                    NextActionNotificationManager.cancel(action.notificationIDs)
+                    jobs[index].nextAction = nil
+                    jobs[index].nextActionID = nil
+                } else {
+                    // A user-edited or completed action is independent data and must survive bulk source deletion.
+                    jobs[index].nextAction?.sourceEventID = nil
+                }
+            }
+            jobs[index].detailedStage = ApplicationEventReducer.projectedStage(
+                events: jobs[index].applicationEvents,
+                fallback: .saved
+            )
+            jobs[index].customStageID = ApplicationEventReducer.projectedCustomStageID(events: jobs[index].applicationEvents)
+            jobs[index].status = jobs[index].detailedStage.legacyStatus
+            jobs[index].statusUpdatedAt = Date()
+            touchJob(at: index)
+            changedJobs.append(jobs[index])
+        }
+        saveJobs()
+        changedJobs.forEach(syncJobToCloud)
+        triggerDebouncedSync()
+    }
+
+    func undoConfirmedMailEvent(jobID: UUID, eventID: UUID, removeLinkedNextAction: Bool) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }),
+              let target = jobs[index].applicationEvents.first(where: { $0.id == eventID && $0.sourceType == .confirmedMail }),
+              !jobs[index].applicationEvents.contains(where: { $0.reversesEventID == eventID }) else { return }
+        let now = Date()
+        jobs[index].applicationEvents.append(ApplicationEvent(
+            applicationID: jobID,
+            eventType: .note,
+            occurredAt: now,
+            sourceType: .manual,
+            summary: "mail.timeline.reversal.summary".localized,
+            reversesEventID: target.id
+        ))
+        if removeLinkedNextAction, let action = jobs[index].nextAction, action.sourceEventID == eventID {
+            NextActionNotificationManager.cancel(action.notificationIDs)
+            jobs[index].nextAction = nil
+            jobs[index].nextActionID = nil
+        }
+        jobs[index].detailedStage = ApplicationEventReducer.projectedStage(
+            events: jobs[index].applicationEvents,
+            fallback: .saved
+        )
+        jobs[index].customStageID = ApplicationEventReducer.projectedCustomStageID(events: jobs[index].applicationEvents)
+        jobs[index].status = jobs[index].detailedStage.legacyStatus
+        jobs[index].statusUpdatedAt = now
+        touchJob(at: index)
+        let changed = jobs[index]
+        saveJobs()
+        syncJobToCloud(changed)
+        triggerDebouncedSync()
+    }
+
     @MainActor
     func acceptSafeMailCandidates(_ candidateIDs: [UUID]) -> Int {
         candidateIDs.reduce(0) { count, id in
@@ -942,10 +1023,10 @@ class DataManager: ObservableObject {
     private func suggestedNextAction(for eventType: ApplicationEventType, applicationID: UUID, dueAt: Date, sourceEventID: UUID) -> NextAction {
         let title: String
         switch eventType {
-        case .assessment: title = "完成在线测评"
-        case .interview, .interviewRescheduled, .finalRound: title = "准备并参加面试"
-        case .offer: title = "回复 Offer"
-        default: title = "跟进招聘进度"
+        case .assessment: title = "next.action.suggested.assessment".localized
+        case .interview, .interviewRescheduled, .finalRound: title = "next.action.suggested.interview".localized
+        case .offer: title = "next.action.suggested.offer".localized
+        default: title = "next.action.suggested.followup".localized
         }
         return NextAction(
             applicationID: applicationID,
@@ -968,6 +1049,12 @@ class DataManager: ObservableObject {
     func setNextAction(_ action: NextAction?, for jobID: UUID) {
         guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
         if let old = jobs[index].nextAction { NextActionNotificationManager.cancel(old.notificationIDs) }
+        var action = action
+        if action?.id == jobs[index].nextAction?.id {
+            action?.syncMetadata.revision = (jobs[index].nextAction?.syncMetadata.revision ?? 0) + 1
+            action?.syncMetadata.mutationID = UUID()
+            action?.syncMetadata.modifiedAt = Date()
+        }
         jobs[index].nextAction = action
         jobs[index].nextActionID = action?.id
         let now = Date()

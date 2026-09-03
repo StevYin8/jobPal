@@ -400,10 +400,14 @@ actor IMAPReadOnlySession {
                     guard gate.claim() else { return }
                     connection.stateUpdateHandler = nil
                     continuation.resume()
-                case .failed:
+                case .failed(let error):
                     guard gate.claim() else { return }
                     connection.stateUpdateHandler = nil
-                    continuation.resume(throwing: MailConnectionErrorCode.tlsTrustFailed)
+                    if case .tls = error {
+                        continuation.resume(throwing: MailConnectionErrorCode.tlsTrustFailed)
+                    } else {
+                        continuation.resume(throwing: MailConnectionErrorCode.networkUnavailable)
+                    }
                 default: break
                 }
             }
@@ -474,6 +478,13 @@ actor IMAPReadOnlySession {
         let output = try await receiveUntil { $0.hasPrefix(currentTag + " ") }
         let lines = output.components(separatedBy: "\r\n")
         guard let completion = lines.last(where: { $0.hasPrefix(currentTag + " ") }) else { throw SessionError.invalidResponse }
+        let upper = completion.uppercased()
+        if upper.contains("RATE") || upper.contains("LIMIT") || upper.contains("TOO MANY") {
+            throw MailConnectionErrorCode.providerRateLimited
+        }
+        if upper.contains("UNAVAILABLE") || upper.contains("SERVERBUG") || upper.contains("TEMP") {
+            throw MailConnectionErrorCode.serverUnavailable
+        }
         return (output, completion)
     }
 

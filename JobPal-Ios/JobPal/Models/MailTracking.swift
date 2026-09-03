@@ -131,6 +131,10 @@ struct PendingMailCandidate: Identifiable, Codable, Equatable {
     var provider: MailProvider
     var immutableMessageID: String
     var sourceMessageHash: String
+    /// Irreversible account-scoped reference used only to associate later mail in the same thread.
+    var sourceThreadHash: String? = nil
+    /// Irreversible sender/template fingerprints used by the local "not job mail" rules.
+    var exclusionRuleKeys: [String]? = nil
     var receivedAt: Date
     var senderDisplay: String?
     var subjectDisplay: String?
@@ -151,6 +155,13 @@ struct PendingMailCandidate: Identifiable, Codable, Equatable {
     var isHighRisk: Bool {
         suggestedEventType == .offer || suggestedEventType == .rejected || suggestedEventType == .withdrawn
     }
+}
+
+struct MailExclusionRule: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var sourceLineageID: UUID
+    var fingerprint: String
+    var createdAt: Date = Date()
 }
 
 /// Ephemeral transport object. `bodyText` must never be written to persistent storage.
@@ -215,5 +226,14 @@ enum SourceMessageHasher {
             bytes.append(data)
         }
         return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+    }
+
+
+    static func scopedHash(provider: MailProvider, stableAccountID: String, kind: String, value: String) -> String {
+        hash(
+            provider: provider,
+            stableAccountID: stableAccountID,
+            immutableMessageID: "\(kind):\(value.precomposedStringWithCompatibilityMapping)"
+        )
     }
 }
