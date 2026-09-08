@@ -99,8 +99,9 @@ enum MailConnectionErrorCode: String, Codable, Error {
     case unknown
 
     var localizedDescription: String {
+        let isChinese = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
         switch self {
-        case .configurationMissing: return "该服务商尚未完成发布配置。"
+        case .configurationMissing: return isChinese ? "当前版本缺少该邮箱的 OAuth 配置，请更新到已完成配置的版本。" : "This build is missing the OAuth configuration for this mail provider."
         case .authorizationDeclined: return "你取消了邮箱授权，现有求职数据未受影响。"
         case .invalidCallback: return "授权回调校验失败，请重新连接。"
         case .tokenVerificationFailed: return "无法验证账号身份，请重新连接。"

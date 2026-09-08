@@ -38,6 +38,8 @@ struct OAuthProviderSettings {
               isConfigured(clientID),
               let redirectURI = bundle.object(forInfoDictionaryKey: "\(prefix)_REDIRECT_URI") as? String,
               isConfigured(redirectURI),
+              let callbackScheme = URL(string: redirectURI)?.scheme?.lowercased(),
+              registeredCallbackSchemes(in: bundle).contains(callbackScheme),
               let authorizationEndpoint = URL(string: authorization),
               let tokenEndpoint = URL(string: token),
               let discoveryEndpoint = URL(string: discovery) else {
@@ -49,6 +51,12 @@ struct OAuthProviderSettings {
     private static func isConfigured(_ value: String) -> Bool {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         return !trimmed.isEmpty && !trimmed.contains("$(")
+    }
+
+    private static func registeredCallbackSchemes(in bundle: Bundle) -> Set<String> {
+        let urlTypes = bundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
+        let schemes = urlTypes.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        return Set(schemes.filter(isConfigured).map { $0.lowercased() })
     }
 }
 

@@ -11,7 +11,13 @@ enum TrackerFeatureFlags {
     static let emailConnections = true
     static let releaseCAdvancedOrganization = true
 
-    static func isMailProviderEnabled(_ provider: MailProvider, bundle: Bundle = .main) -> Bool {
+    enum MailProviderAvailability: Equatable {
+        case available
+        case disabled
+        case configurationMissing
+    }
+
+    static func mailProviderAvailability(_ provider: MailProvider, bundle: Bundle = .main) -> MailProviderAvailability {
         let key: String
         switch provider {
         case .gmail: key = "JOBPAL_ENABLE_GMAIL"
@@ -19,6 +25,17 @@ enum TrackerFeatureFlags {
         case .qq: key = "JOBPAL_ENABLE_QQ"
         case .netease163: key = "JOBPAL_ENABLE_163"
         }
-        return bundle.object(forInfoDictionaryKey: key) as? Bool == true
+
+        guard bundle.object(forInfoDictionaryKey: key) as? Bool == true else {
+            return .disabled
+        }
+        guard !provider.isOAuth || (try? OAuthProviderSettings.load(provider: provider, bundle: bundle)) != nil else {
+            return .configurationMissing
+        }
+        return .available
+    }
+
+    static func isMailProviderEnabled(_ provider: MailProvider, bundle: Bundle = .main) -> Bool {
+        mailProviderAvailability(provider, bundle: bundle) == .available
     }
 }
