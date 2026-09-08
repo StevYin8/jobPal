@@ -10,15 +10,10 @@ import SwiftUI
 struct AddJobView: View {
     @EnvironmentObject var dataManager: DataManager
     @Environment(\.presentationMode) var presentationMode
-    @ObservedObject private var workflowManager = CustomWorkflowManager.shared
     
     @State private var companyName = ""
     @State private var position = ""
-    @State private var status = JobStatus.wishlist
-    @State private var detailedStage = ApplicationStage.saved
-    @State private var workflowTemplate = WorkflowTemplate.international
-    @State private var selectedCustomWorkflowID: UUID?
-    @State private var selectedCustomStageID: UUID?
+    @State private var hasApplied = false
     @State private var sourceType = ApplicationSourceType.manual
     @State private var selectedResumeID: UUID?
     @State private var applicationDate: Date? = nil
@@ -49,15 +44,11 @@ struct AddJobView: View {
         if let job = job {
             _companyName = State(initialValue: job.companyName)
             _position = State(initialValue: job.position)
-            _status = State(initialValue: job.status)
-            _detailedStage = State(initialValue: job.detailedStage)
-            _workflowTemplate = State(initialValue: job.workflowTemplateID)
-            _selectedCustomWorkflowID = State(initialValue: job.customWorkflowID)
-            _selectedCustomStageID = State(initialValue: job.customStageID)
+            _hasApplied = State(initialValue: job.status != .wishlist)
             _sourceType = State(initialValue: job.sourceType ?? .manual)
             _selectedResumeID = State(initialValue: job.resumeVersionID ?? job.selectedResumeId)
             _applicationDate = State(initialValue: job.applicationDate ?? Date())
-            _salary = State(initialValue: job.salary ?? "")
+            _salary = State(initialValue: job.salary)
             _location = State(initialValue: job.location ?? "")
             _description = State(initialValue: job.description ?? "")
             _notes = State(initialValue: job.notes ?? "")
@@ -138,54 +129,24 @@ struct AddJobView: View {
                             .cornerRadius(10)
                     }
                     
-                    FormFieldView(label: LocalizedStrings.addJobStatus.localized) {
-                        Picker("流程", selection: $workflowTemplate) {
-                            Text("International").tag(WorkflowTemplate.international)
-                            Text("中国校招").tag(WorkflowTemplate.chinaCampus)
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: workflowTemplate) { _ in
-                            selectedCustomWorkflowID = nil
-                            selectedCustomStageID = nil
-                        }
+                }
 
-                        if dataManager.isSubscriptionActive && !workflowManager.workflows.isEmpty {
-                            Picker("workflow.custom".localized, selection: $selectedCustomWorkflowID) {
-                                Text("workflow.builtin".localized).tag(UUID?.none)
-                                ForEach(workflowManager.workflows) { workflow in
-                                    Text(workflow.name).tag(UUID?.some(workflow.id))
-                                }
+                FormSectionView(title: "addjob.application.info".localized) {
+                    if !isEditing {
+                        FormFieldView(label: "addjob.application.question".localized) {
+                            Picker("addjob.application.question".localized, selection: $hasApplied) {
+                                Text("addjob.application.pending".localized).tag(false)
+                                Text("addjob.application.applied".localized).tag(true)
                             }
-                            .pickerStyle(.menu)
-                            .onChange(of: selectedCustomWorkflowID) { id in
-                                selectedCustomStageID = workflowManager.workflow(id: id)?.stages.sorted { $0.order < $1.order }.first?.id
-                                applySelectedCustomStage()
-                            }
-                        }
+                            .pickerStyle(.segmented)
 
-                        if let workflow = workflowManager.workflow(id: selectedCustomWorkflowID) {
-                            Picker("当前阶段", selection: $selectedCustomStageID) {
-                                ForEach(workflow.stages.sorted { $0.order < $1.order }) { stage in
-                                    Text(stage.name).tag(UUID?.some(stage.id))
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .onChange(of: selectedCustomStageID) { _ in applySelectedCustomStage() }
-                            .padding(.vertical, 8)
-                        } else {
-                            Picker("当前阶段", selection: $detailedStage) {
-                                ForEach(stagesForTemplate) { stage in
-                                    Text(stage.displayName).tag(stage)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .onChange(of: detailedStage) { newValue in status = newValue.legacyStatus }
-                            .padding(.vertical, 8)
+                            Text(hasApplied ? "addjob.application.applied.hint".localized : "addjob.application.pending.hint".localized)
+                                .font(.system(size: 13))
+                                .foregroundColor(Color.secondaryText)
                         }
                     }
-                    
-                    // 申请日期：只有在状态不是愿望清单时才显示
-                    if status != .wishlist {
+
+                    if hasApplied {
                         FormFieldView(label: LocalizedStrings.addJobDate.localized) {
                             DatePicker(
                                 LocalizedStrings.addJobDatePicker.localized,
@@ -202,21 +163,19 @@ struct AddJobView: View {
                             .cornerRadius(10)
                         }
                     }
-                }
 
-                FormSectionView(title: "投递来源") {
-                    FormFieldView(label: "来源") {
-                        Picker("来源", selection: $sourceType) {
+                    FormFieldView(label: "addjob.source".localized) {
+                        Picker("addjob.source".localized, selection: $sourceType) {
                             ForEach(ApplicationSourceType.allCases) { source in
                                 Text(source.displayName).tag(source)
                             }
                         }
                         .pickerStyle(.menu)
                     }
-                    if !dataManager.resumes.isEmpty {
-                        FormFieldView(label: "使用的简历版本") {
-                            Picker("简历版本", selection: $selectedResumeID) {
-                                Text("未关联").tag(UUID?.none)
+                    if hasApplied && !dataManager.resumes.isEmpty {
+                        FormFieldView(label: "addjob.resume".localized) {
+                            Picker("addjob.resume".localized, selection: $selectedResumeID) {
+                                Text("addjob.resume.none".localized).tag(UUID?.none)
                                 ForEach(dataManager.resumes) { resume in
                                     Text(resume.versionName).tag(UUID?.some(resume.id))
                                 }
@@ -381,34 +340,12 @@ struct AddJobView: View {
         }
     }
     
-    // 获取状态对应的颜色
-    private func statusColor(for status: JobStatus) -> Color {
-        switch status {
-        case .wishlist:
-            return Color(hex: "2196F3") // 蓝色
-        case .applied:
-            return Color(hex: "FF9800") // 橙色
-        case .interviewing:
-            return Color(hex: "9C27B0") // 紫色
-        case .offer:
-            return Color(hex: "4CAF50") // 绿色
-        case .rejected:
-            return Color(hex: "F44336") // 红色
-        }
-    }
-    
     private func saveJob() {
         if let existingJob = job {
             // 编辑模式：更新现有职位
             var updatedJob = existingJob
             updatedJob.companyName = companyName
             updatedJob.position = position
-            updatedJob.status = status
-            let stageChanged = updatedJob.detailedStage != detailedStage || updatedJob.customStageID != selectedCustomStageID
-            updatedJob.workflowTemplateID = workflowTemplate
-            updatedJob.customWorkflowID = selectedCustomWorkflowID
-            updatedJob.customStageID = selectedCustomStageID
-            updatedJob.detailedStage = detailedStage
             updatedJob.sourceType = sourceType
             updatedJob.sourceURL = jobUrl.isEmpty ? nil : jobUrl
             updatedJob.selectedResumeId = selectedResumeID
@@ -424,12 +361,6 @@ struct AddJobView: View {
             updatedJob.notes = notes.isEmpty ? nil : notes
             updatedJob.jobUrl = jobUrl.isEmpty ? nil : jobUrl
             updatedJob.descriptionType = descriptionType
-            if stageChanged {
-                let now = Date()
-                updatedJob.applicationEvents.append(ApplicationEvent(applicationID: updatedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage, customStageID: selectedCustomStageID))
-                updatedJob.statusUpdatedAt = now
-            }
-            
             // 处理图片保存
             if descriptionType == .images && !descriptionImages.isEmpty {
                 // 删除旧图片
@@ -467,16 +398,15 @@ struct AddJobView: View {
                 imagePaths = JobDescriptionImageManager.shared.saveImages(descriptionImages, forJobId: jobId)
             }
             
-            // 根据状态决定是否设置申请日期
-            // 如果状态是愿望清单，不设置申请日期
-            // 如果状态是已申请或更高，设置申请日期
-            let finalApplicationDate: Date? = status == .wishlist ? nil : (applicationDate ?? Date())
+            let initialStatus: JobStatus = hasApplied ? .applied : .wishlist
+            let initialStage: ApplicationStage = hasApplied ? .applied : .saved
+            let finalApplicationDate: Date? = hasApplied ? (applicationDate ?? Date()) : nil
             
             let newJob = Job(
                 id: jobId,
                 companyName: companyName,
                 position: position,
-                status: status,
+                status: initialStatus,
                 interviews: [],
                 applicationDate: finalApplicationDate,
                 salary: salary,
@@ -486,10 +416,7 @@ struct AddJobView: View {
                 jobUrl: jobUrl.isEmpty ? nil : jobUrl,
                 descriptionType: descriptionType,
                 descriptionImagePaths: imagePaths
-                , workflowTemplateID: workflowTemplate
-                , customWorkflowID: selectedCustomWorkflowID
-                , customStageID: selectedCustomStageID
-                , detailedStage: detailedStage
+                , detailedStage: initialStage
                 , sourceType: sourceType
                 , sourceURL: jobUrl.isEmpty ? nil : jobUrl
                 , resumeVersionID: selectedResumeID
@@ -498,82 +425,12 @@ struct AddJobView: View {
             )
             var trackedJob = newJob
             let now = Date()
-            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: .manualStageSet, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: selectedCustomStage?.name ?? detailedStage.displayName, stage: detailedStage, customStageID: selectedCustomStageID))
+            trackedJob.applicationEvents.append(ApplicationEvent(applicationID: trackedJob.id, eventType: hasApplied ? .applied : .saved, occurredAt: now, stageEffectiveAt: now, sourceType: .manual, summary: initialStage.displayName, stage: initialStage))
             dataManager.addJob(trackedJob)
             presentationMode.wrappedValue.dismiss()
         }
     }
 
-    private var stagesForTemplate: [ApplicationStage] {
-        if workflowTemplate == .chinaCampus {
-            return [.saved, .applied, .assessment, .groupInterview, .firstRound, .secondRound, .finalRound, .offer, .rejected, .withdrawn]
-        }
-        return [.saved, .applied, .assessment, .recruiterScreen, .interview, .finalRound, .offer, .rejected, .withdrawn]
-    }
-
-    private var selectedCustomStage: CustomWorkflowStage? {
-        workflowManager.stage(workflowID: selectedCustomWorkflowID, stageID: selectedCustomStageID)
-    }
-
-    private func applySelectedCustomStage() {
-        guard let stage = selectedCustomStage else { return }
-        status = stage.legacyStatus
-        detailedStage = ApplicationStage.migrated(from: stage.legacyStatus)
-    }
-}
-
-// 状态选择按钮
-struct StatusButton: View {
-    let title: String
-    let isSelected: Bool
-    let color: Color
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .padding(.vertical, 8)
-                .padding(.horizontal, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(isSelected ? Color(hex: "2196F3").opacity(0.1) : Color.clear)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(isSelected ? Color(hex: "2196F3") : Color.gray.opacity(0.3), lineWidth: 1)
-                        )
-                )
-        }
-        .buttonStyle(PlainButtonStyle())
-        .foregroundColor(isSelected ? Color(hex: "2196F3") : .gray)
-    }
-}
-
-// 面试类型选择按钮，更紧凑的版本
-struct CompactStatusButton: View {
-    let title: String
-    let isSelected: Bool
-    let color: Color
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
-                .padding(.vertical, 6)
-                .padding(.horizontal, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(isSelected ? Color(hex: "2196F3").opacity(0.1) : Color.clear)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(isSelected ? Color(hex: "2196F3") : Color.gray.opacity(0.3), lineWidth: 1)
-                        )
-                )
-        }
-        .buttonStyle(PlainButtonStyle())
-        .foregroundColor(isSelected ? Color(hex: "2196F3") : .gray)
-    }
 }
 
 struct FormSectionView<Content: View>: View {

@@ -788,7 +788,7 @@ struct JobListingDetailView: View {
         generator.notificationOccurred(.success)
         
         // 显示 Toast 提示
-        showToastMessage("已从意愿清单移除", icon: "minus.circle.fill", color: Color.warning)
+        showToastMessage("已从待投递移除", icon: "minus.circle.fill", color: Color.warning)
     }
     
     private func addToWishlist() {
@@ -827,7 +827,7 @@ struct JobListingDetailView: View {
         generator.notificationOccurred(.success)
         
         // 显示 Toast 提示
-        showToastMessage("已添加到意愿清单", icon: "checkmark.circle.fill", color: Color.success)
+        showToastMessage("已添加到待投递", icon: "checkmark.circle.fill", color: Color.success)
     }
     
     private func shareJob() {

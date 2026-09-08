@@ -28,7 +28,7 @@ enum ApplicationStage: String, Codable, CaseIterable, Identifiable {
     var displayName: String {
         let isChinese = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
         switch self {
-        case .saved: return isChinese ? "意向清单" : "Saved"
+        case .saved: return isChinese ? "待投递" : "To Apply"
         case .applied: return isChinese ? "已投递" : "Applied"
         case .assessment: return isChinese ? "测评/笔试" : "Assessment"
         case .recruiterScreen: return isChinese ? "招聘初筛" : "Recruiter Screen"
@@ -95,7 +95,7 @@ enum ApplicationEventType: String, Codable, CaseIterable, Identifiable, Hashable
     var displayName: String {
         let zh = Locale.current.language.languageCode?.identifier.hasPrefix("zh") == true
         switch self {
-        case .saved: return zh ? "意向记录" : "Saved"
+        case .saved: return zh ? "已添加职位" : "Position added"
         case .applied: return zh ? "投递确认" : "Application received"
         case .assessment: return zh ? "测评/笔试" : "Assessment"
         case .recruiterScreen: return zh ? "招聘沟通" : "Recruiter screen"

@@ -43,19 +43,19 @@
 "dashboard.select.action" = "Select Action";
 
 /* Job Status */
-"status.wishlist" = "Wishlist";
+"status.wishlist" = "To Apply";
 "status.applied" = "Applied";
 "status.interviewing" = "Interviewing";
 "status.offer" = "Offer";
 "status.rejected" = "Terminated";
-"status.wishlist.short" = "Wish";
+"status.wishlist.short" = "To Apply";
 "status.applied.short" = "Applied";
 "status.interviewing.short" = "Interview";
 "status.offer.short" = "Offer";
 "status.rejected.short" = "Terminated";
 
 /* Status Short Names */
-"status.wishlist.short" = "Wish";
+"status.wishlist.short" = "To Apply";
 "status.applied.short" = "Applied";
 "status.interviewing.short" = "Interview";
 "status.offer.short" = "Offer";
@@ -85,6 +85,15 @@
 "addjob.position" = "Position Title";
 "addjob.position.placeholder" = "Enter position title";
 "addjob.status" = "Position Status";
+"addjob.application.info" = "Application";
+"addjob.application.question" = "Have you applied for this position?";
+"addjob.application.pending" = "Not Yet";
+"addjob.application.applied" = "Applied";
+"addjob.application.pending.hint" = "This position will be saved under To Apply. Update progress from the position details after applying.";
+"addjob.application.applied.hint" = "Add the application date and resume. Later progress can update from mail or position details.";
+"addjob.source" = "Position Source";
+"addjob.resume" = "Resume Used";
+"addjob.resume.none" = "Not linked";
 "addjob.date" = "Application Date";
 "addjob.date.picker" = "Select date";
 "addjob.salary.info" = "Salary Information";
@@ -157,7 +166,7 @@
 
 /* Analytics - Funnel */
 "analytics.funnel.title" = "Application Funnel";
-"analytics.funnel.wishlist" = "Wishlist";
+"analytics.funnel.wishlist" = "To Apply";
 "analytics.funnel.applied" = "Applied";
 "analytics.funnel.round" = "Round %d";
 "analytics.funnel.offer" = "Hired";
@@ -190,7 +199,7 @@
 "analytics.action.add.application" = "Add New Application";
 "analytics.action.review.interview" = "Review Interview Records";
 "analytics.action.check.resume" = "Check Resume";
-"analytics.action.view.wishlist" = "View Wishlist";
+"analytics.action.view.wishlist" = "View Positions to Apply";
 
 /* Analytics - Empty State */
 "analytics.empty.title" = "No Job Data Yet";
@@ -347,7 +356,7 @@
 "job.unarchive.confirm" = "Restore";
 "job.unarchive.message" = "This job is archived. Would you like to restore it and continue adjusting progress?";
 "job.progress.updated" = "Progress updated";
-"job.clear.application.date.title" = "Switch to Wishlist";
+"job.clear.application.date.title" = "Move to To Apply";
 "job.clear.application.date.confirm" = "Confirm";
 "job.clear.application.date.message" = "Switching to wishlist will clear the application date. Are you sure?";
 
@@ -393,7 +402,7 @@
 "jobdetail.default" = "Default";
 "jobdetail.last.updated" = "Last updated: %@";
 "jobdetail.unarchive.confirm.title" = "Unarchive Job";
-"jobdetail.unarchive.confirm.message" = "This job has been archived. If you change the status to Interviewing, Wishlist, or Applied, it will be removed from the archive. Do you want to proceed?";
+"jobdetail.unarchive.confirm.message" = "This job has been archived. If you change the status to Interviewing, To Apply, or Applied, it will be removed from the archive. Do you want to proceed?";
 "jobdetail.unarchive.confirm.button" = "Confirm";
 
 /* Resume Selection */
@@ -723,7 +732,7 @@
 "dashboard.summary.interviewing" = "You're in late-stage interviews with %d companies, keep going!";
 "dashboard.summary.has.interviews" = "Interviews in progress, keep up the momentum!";
 "dashboard.summary.applied.only" = "Few interviews recently, consider more applications ☕️";
-"dashboard.summary.wishlist.only" = "Wishlist ready, start applying!";
+"dashboard.summary.wishlist.only" = "Your positions are ready. Start applying!";
 "dashboard.summary.start" = "Start your job search journey!";
 
 /* Job Detail - Update Application Result */
@@ -1768,11 +1777,11 @@
 "explore.detail.apply.title" = "Apply for Job";
 "explore.detail.apply.message" = "You will be redirected to the original job posting";
 "explore.detail.apply.confirm" = "Go to Apply";
-"explore.detail.add.wishlist.title" = "Add to Wishlist";
-"explore.detail.add.wishlist.message" = "Add this job to your wishlist on the home page for tracking your job search progress";
+"explore.detail.add.wishlist.title" = "Add to To Apply";
+"explore.detail.add.wishlist.message" = "Add this position to To Apply on the home page so you can track its progress";
 "explore.detail.add.wishlist.confirm" = "Confirm";
 "explore.detail.add.wishlist.success.title" = "Added Successfully";
-"explore.detail.add.wishlist.success.message" = "Job has been added to your wishlist. View and manage it on the home page";
+"explore.detail.add.wishlist.success.message" = "The position was added to To Apply. View and manage it on the home page";
 "explore.saved.title" = "My Saved Jobs";
 "explore.saved.empty.title" = "No Saved Jobs";
 "explore.saved.empty.subtitle" = "Tap the heart button on job details to save jobs you're interested in";
@@ -1864,7 +1873,9 @@
 "mail.connections.resume" = "Resume";
 "mail.connections.pause" = "Pause";
 "mail.connections.sync.now" = "Sync now";
-"mail.connections.provider.gated" = "This provider is still behind its TestFlight release gate.";
+"mail.connections.provider.unavailable" = "This mail provider is temporarily unavailable. Please try again later.";
+"mail.connections.setup.required" = "Setup required";
+"mail.connections.unavailable" = "Unavailable";
 "mail.connections.oauth.subtitle" = "Official OAuth, read-only";
 "mail.connections.imap.subtitle" = "App authorization code, read-only IMAPS";
 "mail.connections.testflight" = "Testing";
@@ -1922,7 +1933,7 @@
 "workflow.mapping.footer" = "Choose the stage each recognized mail event should suggest. Unmapped events stay in the timeline without changing the stage.";
 "workflow.mapping.none" = "Timeline only";
 "workflow.stage.unnamed" = "Unnamed stage";
-"workflow.default.saved" = "Saved";
+"workflow.default.saved" = "To Apply";
 "workflow.default.applied" = "Applied";
 "workflow.default.interview" = "Interview";
 "workflow.default.offer" = "Offer";

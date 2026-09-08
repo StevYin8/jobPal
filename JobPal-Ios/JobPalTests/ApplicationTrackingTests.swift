@@ -2,6 +2,34 @@ import XCTest
 @testable import JobPal
 
 final class ApplicationTrackingTests: XCTestCase {
+    func testMailProviderAvailabilityRequiresBothReleaseFlagAndOAuthConfiguration() throws {
+        let disabled = try makeBundle(info: ["JOBPAL_ENABLE_GMAIL": false])
+        XCTAssertEqual(TrackerFeatureFlags.mailProviderAvailability(.gmail, bundle: disabled), .disabled)
+
+        let missingConfiguration = try makeBundle(info: ["JOBPAL_ENABLE_GMAIL": true])
+        XCTAssertEqual(TrackerFeatureFlags.mailProviderAvailability(.gmail, bundle: missingConfiguration), .configurationMissing)
+
+        let missingCallbackRegistration = try makeBundle(info: [
+            "JOBPAL_ENABLE_GMAIL": true,
+            "JOBPAL_GOOGLE_CLIENT_ID": "client-id.apps.googleusercontent.com",
+            "JOBPAL_GOOGLE_REDIRECT_URI": "com.googleusercontent.apps.client-id:/oauthredirect"
+        ])
+        XCTAssertEqual(TrackerFeatureFlags.mailProviderAvailability(.gmail, bundle: missingCallbackRegistration), .configurationMissing)
+
+        let configured = try makeBundle(info: [
+            "JOBPAL_ENABLE_GMAIL": true,
+            "JOBPAL_GOOGLE_CLIENT_ID": "client-id.apps.googleusercontent.com",
+            "JOBPAL_GOOGLE_REDIRECT_URI": "com.googleusercontent.apps.client-id:/oauthredirect",
+            "CFBundleURLTypes": [["CFBundleURLSchemes": ["com.googleusercontent.apps.client-id"]]]
+        ])
+        XCTAssertEqual(TrackerFeatureFlags.mailProviderAvailability(.gmail, bundle: configured), .available)
+    }
+
+    func testIMAPProviderDoesNotRequireOAuthConfiguration() throws {
+        let configured = try makeBundle(info: ["JOBPAL_ENABLE_QQ": true])
+        XCTAssertEqual(TrackerFeatureFlags.mailProviderAvailability(.qq, bundle: configured), .available)
+    }
+
     func testLegacyStatusMigrationKeepsExpectedBaseStage() {
         XCTAssertEqual(ApplicationStage.migrated(from: .wishlist), .saved)
         XCTAssertEqual(ApplicationStage.migrated(from: .interviewing), .interview)
@@ -202,5 +230,15 @@ final class ApplicationTrackingTests: XCTestCase {
         let decoded = try JSONDecoder().decode(Job.self, from: JSONEncoder().encode(job))
         XCTAssertEqual(decoded.customWorkflowID, workflowID)
         XCTAssertEqual(decoded.customStageID, stageID)
+    }
+
+    private func makeBundle(info: [String: Any]) throws -> Bundle {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("bundle")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        try plist.write(to: directory.appendingPathComponent("Info.plist"))
+        return try XCTUnwrap(Bundle(url: directory))
     }
 }

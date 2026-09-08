@@ -44,19 +44,19 @@
 "dashboard.select.action" = "选择操作";
 
 /* Job Status */
-"status.wishlist" = "意愿清单";
+"status.wishlist" = "待投递";
 "status.applied" = "已申请";
 "status.interviewing" = "面试中";
 "status.offer" = "已录用";
 "status.rejected" = "已中止";
-"status.wishlist.short" = "意愿";
+"status.wishlist.short" = "待投";
 "status.applied.short" = "申请";
 "status.interviewing.short" = "面试";
 "status.offer.short" = "录用";
 "status.rejected.short" = "中止";
 
 /* Status Short Names */
-"status.wishlist.short" = "意愿";
+"status.wishlist.short" = "待投";
 "status.applied.short" = "申请";
 "status.interviewing.short" = "面试";
 "status.offer.short" = "录用";
@@ -86,6 +86,15 @@
 "addjob.position" = "职位名称";
 "addjob.position.placeholder" = "请输入职位名称";
 "addjob.status" = "职位状态";
+"addjob.application.info" = "投递信息";
+"addjob.application.question" = "这个职位投递了吗？";
+"addjob.application.pending" = "还没有";
+"addjob.application.applied" = "已投递";
+"addjob.application.pending.hint" = "保存后会放入「待投递」，投递后可在职位详情更新进度。";
+"addjob.application.applied.hint" = "补充投递日期和简历，后续进展由邮件或职位详情自动更新。";
+"addjob.source" = "职位来源";
+"addjob.resume" = "投递所用简历";
+"addjob.resume.none" = "未关联";
 "addjob.date" = "申请日期";
 "addjob.date.picker" = "选择日期";
 "addjob.salary.info" = "薪资信息";
@@ -158,7 +167,7 @@
 
 /* Analytics - Funnel */
 "analytics.funnel.title" = "求职漏斗";
-"analytics.funnel.wishlist" = "意愿清单";
+"analytics.funnel.wishlist" = "待投递";
 "analytics.funnel.applied" = "已申请";
 "analytics.funnel.round" = "第%d轮面试";
 "analytics.funnel.offer" = "已录用";
@@ -191,7 +200,7 @@
 "analytics.action.add.application" = "新增投递";
 "analytics.action.review.interview" = "复盘面试记录";
 "analytics.action.check.resume" = "查看简历管理";
-"analytics.action.view.wishlist" = "查看意愿清单";
+"analytics.action.view.wishlist" = "查看待投递职位";
 
 /* Analytics - Empty State */
 "analytics.empty.title" = "暂无求职数据";
@@ -348,9 +357,9 @@
 "job.unarchive.confirm" = "恢复";
 "job.unarchive.message" = "该职位已归档，是否要恢复并继续调整进度？";
 "job.progress.updated" = "进度更新于";
-"job.clear.application.date.title" = "确认切换到意愿清单";
+"job.clear.application.date.title" = "确认改为待投递";
 "job.clear.application.date.confirm" = "确认";
-"job.clear.application.date.message" = "切换到意愿清单将清除申请日期，是否确认？";
+"job.clear.application.date.message" = "改为待投递将清除申请日期，是否确认？";
 
 /* Language */
 "language.system" = "跟随系统";
@@ -724,7 +733,7 @@
 "dashboard.summary.interviewing" = "你正在冲刺 %d 家公司的中后期面试，加油！";
 "dashboard.summary.has.interviews" = "面试进展中，继续保持良好状态！";
 "dashboard.summary.applied.only" = "近期面试较少，适合增加主动投递 ☕️";
-"dashboard.summary.wishlist.only" = "意愿清单已准备好，开始投递吧！";
+"dashboard.summary.wishlist.only" = "待投递职位已准备好，开始投递吧！";
 "dashboard.summary.start" = "开始你的求职之旅吧！";
 
 /* Job Detail - Update Application Result */
@@ -1767,11 +1776,11 @@
 "explore.detail.apply.title" = "申请职位";
 "explore.detail.apply.message" = "将跳转到原始招聘页面进行申请";
 "explore.detail.apply.confirm" = "前往申请";
-"explore.detail.add.wishlist.title" = "添加到意愿清单";
-"explore.detail.add.wishlist.message" = "将此职位添加到首页的意愿清单，方便后续跟踪求职进度";
+"explore.detail.add.wishlist.title" = "添加到待投递";
+"explore.detail.add.wishlist.message" = "将此职位添加到首页的待投递列表，方便后续跟踪求职进度";
 "explore.detail.add.wishlist.confirm" = "确认添加";
 "explore.detail.add.wishlist.success.title" = "添加成功";
-"explore.detail.add.wishlist.success.message" = "职位已添加到首页意愿清单，可在首页查看和管理";
+"explore.detail.add.wishlist.success.message" = "职位已添加到首页待投递列表，可在首页查看和管理";
 "explore.saved.title" = "我的收藏";
 "explore.saved.empty.title" = "暂无收藏";
 "explore.saved.empty.subtitle" = "在职位详情页点击爱心按钮，即可收藏感兴趣的职位";
@@ -1862,7 +1871,9 @@
 "mail.connections.resume" = "继续";
 "mail.connections.pause" = "暂停";
 "mail.connections.sync.now" = "立即同步";
-"mail.connections.provider.gated" = "该服务商仍处于 TestFlight 验证阶段，尚未通过正式发布门。";
+"mail.connections.provider.unavailable" = "该邮箱服务暂时不可用，请稍后再试。";
+"mail.connections.setup.required" = "需要配置";
+"mail.connections.unavailable" = "暂不可用";
 "mail.connections.oauth.subtitle" = "官方 OAuth，只读访问";
 "mail.connections.imap.subtitle" = "客户端授权码，IMAPS 只读";
 "mail.connections.testflight" = "测试中";
@@ -1920,7 +1931,7 @@
 "workflow.mapping.footer" = "为每种已识别邮件事件选择建议阶段；未映射的事件只进入时间线，不改变阶段。";
 "workflow.mapping.none" = "仅记录时间线";
 "workflow.stage.unnamed" = "未命名阶段";
-"workflow.default.saved" = "意向清单";
+"workflow.default.saved" = "待投递";
 "workflow.default.applied" = "已投递";
 "workflow.default.interview" = "面试中";
 "workflow.default.offer" = "Offer";

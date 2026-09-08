@@ -164,9 +164,12 @@ struct MailConnectionsView: View {
     }
 
     private func providerRow(_ provider: MailProvider) -> some View {
-        Button {
-            guard TrackerFeatureFlags.isMailProviderEnabled(provider) else {
-                errorMessage = "mail.connections.provider.gated".localized
+        let availability = TrackerFeatureFlags.mailProviderAvailability(provider)
+        return Button {
+            guard availability == .available else {
+                errorMessage = availability == .configurationMissing
+                    ? MailConnectionErrorCode.configurationMissing.localizedDescription
+                    : "mail.connections.provider.unavailable".localized
                 return
             }
             if provider.isOAuth { Task { await connectOAuth(provider) } }
@@ -180,8 +183,10 @@ struct MailConnectionsView: View {
                         .font(.caption).foregroundColor(.secondary)
                 }
                 Spacer()
-                if !TrackerFeatureFlags.isMailProviderEnabled(provider) {
-                    Text("mail.connections.testflight".localized).font(.caption2).foregroundColor(.orange)
+                if availability != .available {
+                    Text(availability == .configurationMissing ? "mail.connections.setup.required".localized : "mail.connections.unavailable".localized)
+                        .font(.caption2)
+                        .foregroundColor(.orange)
                 }
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
             }
